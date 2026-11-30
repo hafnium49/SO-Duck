@@ -2,6 +2,7 @@
 
     python hollow/postures.py                  # replay targets.csv, pickup.csv and the viewer clips
     python hollow/postures.py --search         # search targets whose row fails or is over the load limit, rewrite targets.csv
+    python hollow/postures.py --search-tolerant 83 90   # for these targets, take the posture that tolerates the most extra plastic
     python hollow/postures.py --search-pickup  # search a pickup crouch that passes, rewrite pickup.csv
     python hollow/postures.py --make-clips     # find the overhead and parked postures and the fold between them
     python hollow/postures.py --write-viewer   # write the postures of every clip into viewer.html
@@ -16,6 +17,8 @@ collision/build_bvh.py and hollow/cad/build_parts.py --stock.
 import argparse
 import base64
 import csv
+from contextlib import contextmanager
+from functools import lru_cache
 import gzip
 import json
 import re
@@ -38,6 +41,12 @@ UNREACHED = (64, 74, 78, 89, 93)
 # worst case. They are reached, and not counted as covered.
 OVER_LIMIT = (5, 18, 21, 50, 53, 60)
 MARGIN = resolve.MARGIN
+# A heavier way to print the three parts: three walls of 0.45 mm and 20 % infill. The
+# two weighings, as built and this one, give how much extra plastic a posture tolerates.
+HEAVIER_PRINT = (1.35, 0.20)
+# The stored postures must still give the count with the parts weighed like this:
+# walls of 1.1 mm instead of 0.9 mm.
+TOLERATED_PRINT = (1.1, 0.15)
 
 
 def read_targets():
@@ -129,6 +138,12 @@ def replay_targets(robot, pairs):
         f"{shoulder_torque(robot, q[covered], params.PAYLOAD_KG).max():.3f} N m with {1000 * params.PAYLOAD_KG:.0f} g"
     )
     assert np.flatnonzero(ok & ~inside).tolist() == list(OVER_LIMIT)
+    grams = tolerated_grams(robot, q[covered])
+    least = np.argsort(grams)[:3]
+    print(
+        "  extra plastic in the three parts that the count tolerates, estimated: "
+        + ", ".join(f"target {int(np.flatnonzero(covered)[k])} {grams[k]:.0f} g" for k in least)
+    )
     return q, ok, margin
 
 
@@ -141,6 +156,103 @@ def within_limit(robot, q):
     """Whether each posture loads the shoulder no more than the stock SO-101's worst case, empty and with the payload."""
     empty, loaded = loads.stock_baseline()
     return (shoulder_torque(robot, q) <= empty) & (shoulder_torque(robot, q, params.PAYLOAD_KG) <= loaded)
+
+
+@lru_cache(maxsize=None)
+def _part_solids():
+    import cadquery as cq
+
+    import assemble
+    import build_parts
+
+    return {geom: cq.importers.importStep(str(build_parts.OUT / f"{assemble.CUSTOM[geom]}.step")).val() for geom in build_parts.CUSTOM}
+
+
+@contextmanager
+def weighed(robot, wall_mm, infill):
+    """Inside the block the three printed parts are weighed by another print rule. Yields the grams added to the robot."""
+    import mujoco
+
+    import build_parts
+
+    model = robot.model
+    mass, centre = model.body_mass.copy(), model.body_ipos.copy()
+    rule = params.PRINT_WALL_MM, params.PRINT_INFILL
+    params.PRINT_WALL_MM, params.PRINT_INFILL = wall_mm, infill
+    try:
+        carriers = {body for _, body, _ in build_parts.CUSTOM.values()}
+        for body, (kg, at) in build_parts.masses(_part_solids()).items():
+            if body in carriers:
+                model.body_mass[model.body(body).id], model.body_ipos[model.body(body).id] = kg, at
+        mujoco.mj_setConst(model, robot.data)
+        yield 1000 * float(model.body_mass.sum() - mass.sum())
+    finally:  # the model may be shared
+        params.PRINT_WALL_MM, params.PRINT_INFILL = rule
+        model.body_mass[:], model.body_ipos[:] = mass, centre
+        mujoco.mj_setConst(model, robot.data)
+
+
+def tolerated_grams(robot, q):
+    """How much heavier the three printed parts may be before each posture leaves the load limit or the support margin.
+
+    The shoulder torque and the centre of mass change in proportion to the added plastic,
+    so the answer is read off two weighings: as built and at HEAVIER_PRINT. It is an
+    estimate; a posture outside either limit as built gives zero or less.
+    """
+    q = np.atleast_2d(q)
+
+    def state():
+        empty, loaded = loads.stock_baseline()
+        use = np.maximum(shoulder_torque(robot, q) / empty, shoulder_torque(robot, q, params.PAYLOAD_KG) / loaded)
+        return use, pose_test.GROUND.margin(place(robot, q)[1])
+
+    use, margin = state()
+    with weighed(robot, *HEAVIER_PRINT) as grams:
+        heavier_use, heavier_margin = state()
+    with np.errstate(divide="ignore", invalid="ignore"):
+        by_load = np.where(heavier_use > use, (1 - use) / (heavier_use - use), np.inf)
+        by_margin = np.where(heavier_margin < margin, (margin - MARGIN) / (margin - heavier_margin), np.inf)
+    return grams * np.minimum(by_load, by_margin)
+
+
+def search_tolerant(robot, pairs, targets, starts):
+    """For the given targets, store the passing posture that tolerates the most extra plastic.
+
+    search_targets takes the lowest shoulder torque under the payload. A target can still
+    hang on the torque of the empty arm or on its support margin, and then a few grams
+    more in the printed parts lose it. Here candidates are tried in order of falling
+    tolerance, and the first that passes every check replaces the stored row if it
+    tolerates more.
+    """
+    q, _ = read_targets()
+    positions, rotations, _ = target_frames()
+    found = resolve.candidates(robot, resolve.chain_frames(robot), pairs, targets, positions, rotations, starts)
+    for t in targets:
+        rows = found[t]
+        cheap, _ = resolve.passes(robot, [], rows, np.full(len(rows), t), positions, rotations, full=False)
+        rows = rows[cheap]
+        grams = tolerated_grams(robot, rows) if len(rows) else np.zeros(0)
+        stored = float(tolerated_grams(robot, q[t])[0])
+        order = np.argsort(-grams)
+        order = order[grams[order] > max(stored, 0.0)]
+        tried, taken = 0, None
+        for first in range(0, len(order), 64):
+            block = order[first : first + 64]
+            tried += len(block)
+            ok, _ = resolve.passes(robot, pairs, rows[block], np.full(len(block), t), positions, rotations)
+            if ok.any():
+                taken = block[np.flatnonzero(ok)[0]]
+                break
+        if taken is None:
+            print(f"  target {t}: {len(found[t])} converged, {len(order)} tolerate more than the stored {stored:.1f} g, none of them passes", flush=True)
+        else:
+            q[t] = rows[taken]
+            print(f"  target {t}: {len(found[t])} converged, tried {tried}; tolerates {grams[taken]:.1f} g instead of {stored:.1f} g", flush=True)
+    ok, margin = resolve.passes(robot, pairs, q, np.arange(96), positions, rotations)
+    write_targets(q, ["re-solved"] * 96, ok, margin)
+    covered = ok & within_limit(robot, q)
+    grams = tolerated_grams(robot, q[covered])
+    print(f"Rewrote targets.csv. Within the load limit {int(covered.sum())}; the least tolerant is target {int(np.flatnonzero(covered)[grams.argmin()])} with {grams.min():.1f} g")
 
 
 def search_targets(robot, pairs, starts):
@@ -543,6 +655,7 @@ def write_viewer(robot):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--search", action="store_true")
+    parser.add_argument("--search-tolerant", type=int, nargs="+", metavar="TARGET")
     parser.add_argument("--search-pickup", action="store_true")
     parser.add_argument("--write-viewer", action="store_true")
     parser.add_argument("--make-clips", action="store_true")
@@ -552,6 +665,8 @@ def main():
     pairs = tested_pairs(robot)
     if args.search:
         search_targets(robot, pairs, args.starts)
+    elif args.search_tolerant:
+        search_tolerant(robot, pairs, args.search_tolerant, args.starts)
     elif args.search_pickup:
         search_pickup(robot, pairs, args.starts)
     elif args.make_clips:

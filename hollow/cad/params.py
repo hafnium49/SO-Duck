@@ -65,10 +65,15 @@ DENSITY = 1240.0  # kg/m3, solid PLA; printed parts are weighed by printed_grams
 # Printed parts are weighed as printed, not as solid: walls of this thickness on every
 # surface, and this infill inside. These values reproduce the plastic masses of the six
 # stock SO-101 bodies in collision/inputs/so101.xml (hollow/tests/test_build.py), so the
-# custom parts and the stock parts they are compared with are weighed alike. They are
-# the SO-101's own print settings: two walls of 0.45 mm and 15 % infill.
+# custom parts and the stock parts they are compared with are weighed alike. The 15 %
+# infill is the SO-101 guide's; the guide gives no wall count, and 0.9 mm is fitted. It
+# equals two perimeters of 0.45 mm.
 PRINT_WALL_MM = 0.9
 PRINT_INFILL = 0.15
+# The stock masses do not pin the rule. These (wall mm, infill) pairs all reproduce them
+# within the same bounds; the last weighs the three custom parts 15 g heavier than the
+# first. The coverage gate has to hold under every one of them (hollow/tests).
+FITTING_RULES = ((0.9, 0.15), (0.95, 0.15), (1.05, 0.10), (1.15, 0.05))
 
 
 def printed_grams(volume_mm3, area_mm2):
