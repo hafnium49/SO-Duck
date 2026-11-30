@@ -64,7 +64,7 @@ Each of the two seats is the stock SO-101 seat: the end of the under arm and the
 
 ## Printing
 
-Material: PLA. Print the three parts with the SO-101's own settings, as for the stock parts: 0.4 mm nozzle, 0.2 mm layers, two walls and 15 % infill. The model weighs the parts printed this way, and the same rule gives the stock SO-101 parts the masses their own model gives them, within 4 g. Heavier settings load the shoulder servo more: with three walls and 20 % infill, the stored postures keep 83 targets within the limit instead of 85. Most walls are 1.6 mm thick, so they print solid. The thinnest place is at the two rear neck screws: 1.05 mm from the pilot hole to the end of the plug.
+Material: PLA. Print the three parts with the SO-101's own settings, as for the stock parts: 0.4 mm nozzle, 0.2 mm layers, two walls and 15 % infill. The model weighs the parts printed this way, and the same rule gives the stock SO-101 parts the masses their own model gives them, within 4 g. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 37 g heavier, the stored postures keep 80 targets within the limit instead of 85, and target 90 loses its 5 mm support margin. Most walls are 1.6 mm thick, so they print solid. The thinnest place is at the two rear neck screws: 1.05 mm from the pilot hole to the end of the plug.
 
 The orientations below put the layers along the direction in which each part bends. The overhang areas come from `python hollow/cad/build_parts.py --orientations`, which lists all six ways to lay each part down. "Up" names the axis of the part's file that points away from the bed.
 

@@ -99,9 +99,6 @@ def roll_servo_frame():
     return frame
 
 
-# The servo's body ends this far behind its centre, and its two wide faces are this far
-# either side of it. The seat's own screw passages meet two of the servo's tapped M2 holes:
-# (x, y) in the servo's frame, and the face they are on (-1 back, +1 horn side).
 SERVO_FACE_MM = 15.9  # the servo's two wide faces lie this far either side of its centre
 # The four screws that hold a servo in its seat: (x, y) in the servo's frame and the face
 # they go into (-1 back, +1 horn side). The end of the under arm takes the two at -y, the

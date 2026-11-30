@@ -637,13 +637,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 10300,
-      "sha256": "bde7f626bc841265b0cd5d5eda23146f9fdc7b8eb20afd26a24a1a1078ae612d"
+      "bytes": 10403,
+      "sha256": "550d8d81f17bd72061d4f936390b047ed5c50ba65a72499df0de2ca88d930ce0"
     },
     {
       "path": "hollow/README.md",
-      "bytes": 13829,
-      "sha256": "fd25dcbfe52e987b56ea66a4e706d223c03ede0e1371d17190cba2b1ccd850ee"
+      "bytes": 13989,
+      "sha256": "bf187e34a1effcafb2f0fe5c68470c871a2206caa03209c2a96848e7a224b764"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -717,13 +717,13 @@
     },
     {
       "path": "hollow/cad/params.py",
-      "bytes": 5517,
-      "sha256": "41d02d4c5d6934f9891b26f14e83ca6fc941c016253ddd0579ad4ee05ed6f957"
+      "bytes": 5537,
+      "sha256": "0f0258137cba87635e919853b123db4ff141e159e11b29b030d63cb868261576"
     },
     {
       "path": "hollow/cad/parts.py",
-      "bytes": 16024,
-      "sha256": "06ac79ded8da82e4baacd1280991a223faa698f2e06d68aa185a59f94e96f2bc"
+      "bytes": 15763,
+      "sha256": "af9f6f81bd22494ab2a1a4d12ff6bb91b211af5682cdd443a21ca90bbf8e0757"
     },
     {
       "path": "hollow/cad/placements.json",
@@ -907,8 +907,8 @@
     },
     {
       "path": "hollow/tests/test_docs.py",
-      "bytes": 4812,
-      "sha256": "2a0b60902df9e71d901203853329b976cb361705c4c24b7fd1753c13627df399"
+      "bytes": 6819,
+      "sha256": "283f20a428493938c75b3839e9f020111035f15a733aa6dd0ef0414f691da619"
     },
     {
       "path": "hollow/tests/test_forearm_link.py",
@@ -1221,5 +1221,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 73586170
+  "total_bytes": 73588199
 }

@@ -13,6 +13,8 @@ import postures
 
 JOINTS7 = ["shoulder yaw", "shoulder pitch", "elbow", "forearm roll", "wrist flex", "wrist roll", "gripper"]
 PARTS = ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist")
+# The heavier print setting the guides warn about: three walls of 0.45 mm, 20 % infill.
+HEAVIER_PRINT = {"PRINT_WALL_MM": 1.35, "PRINT_INFILL": 0.20}
 # The orientation that BUILD.md recommends for each part.
 ORIENTATION = {"neck_socket_mount": "+y", "elbow_to_forearm_roll": "+y", "forearm_roll_to_wrist": "+x"}
 
@@ -34,7 +36,7 @@ def test_build_guide_covers_every_joint_and_part(build):
     assert "14.4" in text and "not yet printed" in text
 
 
-def test_build_guide_masses_are_the_solids(build, readme):
+def test_build_guide_masses_are_as_printed(build, readme):
     for name in PARTS:
         solid = cq.importers.importStep(str(build_parts.OUT / f"{name}.step")).val()
         grams = f"{params.printed_grams(solid.Volume(), solid.Area()):.1f} g"
@@ -95,3 +97,40 @@ def test_no_readiness_claim(root, build, readme):
         assert "ready to print" not in text.lower() and "ready to build" not in text.lower()
     assert "not yet printed" in readme.lower() and "not yet printed" in top.lower()
     assert set(assemble.CUSTOM.values()) == set(PARTS)
+
+
+def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypatch):
+    """The stored postures replayed with the three parts weighed at the heavier print setting."""
+    import mujoco
+
+    import model
+    import resolve
+
+    solids = {geom: cq.importers.importStep(str(build_parts.OUT / f"{assemble.CUSTOM[geom]}.step")).val() for geom in build_parts.CUSTOM}
+    carriers = {body for _, body, _ in build_parts.CUSTOM.values()}
+    q, _ = postures.read_targets()
+    positions, rotations, _ = postures.target_frames()
+    covered = 96 - len(postures.UNREACHED) - len(postures.OVER_LIMIT)
+    m = robot.model
+    mass, centre = m.body_mass.copy(), m.body_ipos.copy()
+    for name, value in HEAVIER_PRINT.items():
+        monkeypatch.setattr(params, name, value)
+    try:
+        for body, (kg, at) in build_parts.masses(solids).items():
+            if body in carriers:
+                m.body_mass[m.body(body).id], m.body_ipos[m.body(body).id] = kg, at
+        mujoco.mj_setConst(m, robot.data)
+        extra = round(1000 * (m.body_mass.sum() - mass.sum()))
+        ok, _ = resolve.passes(robot, model.tested_pairs(robot), q, np.arange(96), positions, rotations)
+        kept = int((ok & postures.within_limit(robot, q)).sum())
+        lost = sorted(set(np.flatnonzero(~ok).tolist()) - set(postures.UNREACHED))
+    finally:  # the model is shared by the whole session
+        m.body_mass[:], m.body_ipos[:] = mass, centre
+        mujoco.mj_setConst(m, robot.data)
+    assert lost == [90] and kept < covered
+    claim = (
+        f"with three walls (1.35 mm) and 20 % infill the robot is {extra} g heavier, the stored postures keep {kept} "
+        f"targets within the limit instead of {covered}, and target 90 loses its 5 mm support margin"
+    )
+    assert claim in build, claim
+    assert claim[0].upper() + claim[1:] in readme, claim

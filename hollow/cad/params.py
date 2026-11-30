@@ -61,7 +61,7 @@ OVERHEAD_XY_MM = (200.0, 0.0)  # the overhead posture holds the tool on the cent
 MOVING_CLEARANCE_MM = 1.5  # between parts that move relative to each other
 MIN_WALL_MM = 1.6
 BED_MM = 180.0
-DENSITY = 1240.0  # kg/m3; custom parts count at full solid volume
+DENSITY = 1240.0  # kg/m3, solid PLA; printed parts are weighed by printed_grams below
 # Printed parts are weighed as printed, not as solid: walls of this thickness on every
 # surface, and this infill inside. These values reproduce the plastic masses of the six
 # stock SO-101 bodies in collision/inputs/so101.xml (hollow/tests/test_build.py), so the
