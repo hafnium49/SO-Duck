@@ -36,3 +36,31 @@ def test_over_limit_targets_are_over_the_limit(robot):
     q, _ = postures.read_targets()
     for target in postures.OVER_LIMIT:
         assert not postures.within_limit(robot, q[target])[0], target
+
+
+def covered_when_weighed(robot, wall, infill):
+    q, _ = postures.read_targets()
+    positions, rotations, _ = postures.target_frames()
+    with postures.weighed(robot, wall, infill) as grams:
+        ok, _ = resolve.passes(robot, model.tested_pairs(robot), q, np.arange(96), positions, rotations)
+        return grams, int((ok & postures.within_limit(robot, q)).sum())
+
+
+def test_gate_holds_under_every_rule_that_fits_the_stock_masses(robot):
+    for wall, infill in params.FITTING_RULES:
+        assert covered_when_weighed(robot, wall, infill)[1] >= GATE, (wall, infill)
+
+
+def test_gate_tolerates_a_heavier_print(robot):
+    before = robot.model.body_mass.copy()
+    grams, covered = covered_when_weighed(robot, *postures.TOLERATED_PRINT)
+    assert grams > 15.0 and covered >= GATE
+    assert np.array_equal(robot.model.body_mass, before)  # the weighing is undone
+    heavier, fewer = covered_when_weighed(robot, 1.2, 0.15)
+    assert heavier > grams and fewer < GATE  # and the tolerance has an end
+
+
+def test_estimated_tolerance_agrees_with_the_replay(robot, passing_q):
+    estimate = postures.tolerated_grams(robot, passing_q).min()
+    grams, _ = covered_when_weighed(robot, *postures.TOLERATED_PRINT)
+    assert grams <= estimate < grams + 8.0

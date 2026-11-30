@@ -134,3 +134,11 @@ def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypat
     )
     assert claim in build, claim
     assert claim[0].upper() + claim[1:] in readme, claim
+
+
+def test_guides_state_how_much_weight_the_count_tolerates(robot, build, readme, passing_q):
+    grams = postures.tolerated_grams(robot, passing_q).min()
+    claim = f"about {grams:.0f} g more"
+    assert claim in readme and claim in build, claim
+    total = sum(params.printed_grams(s.Volume(), s.Area()) for s in postures._part_solids().values())
+    assert f"{total:.0f} g" in readme and f"{total:.0f} g" in build

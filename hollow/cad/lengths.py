@@ -8,6 +8,9 @@ with the lowest loaded shoulder torque is taken among those that reach it inside
 joint ranges with the support margin and the leg gap. A target counts as covered when
 that posture's shoulder torque is within the stock SO-101 baseline, empty and loaded.
 The smallest shortening that covers at least 85 targets is the one the CAD has to pack.
+
+The study weighed the two links as solid plastic (assemble.PRESENT_MASSES), heavier than
+the built parts are weighed. Its choice is the smallest shortening of the grid.
 """
 
 import argparse

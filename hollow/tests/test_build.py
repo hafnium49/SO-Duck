@@ -2,6 +2,7 @@ import xml.etree.ElementTree as ET
 
 import cadquery as cq
 import numpy as np
+import pytest
 
 import assemble
 import build_parts
@@ -57,6 +58,19 @@ def test_print_rule_weighs_the_stock_parts_as_their_model_does(root):
             weighed += params.printed_grams(volume, area)
         errors.append(weighed - plastic)
     assert max(abs(e) for e in errors) < 4.0 and np.sqrt(np.mean(np.square(errors))) < 2.5, errors
+
+
+def test_the_other_fitting_rules_fit_too(root, monkeypatch):
+    """The stock masses do not pin the rule: every pair of params.FITTING_RULES passes the same bounds."""
+    assert params.FITTING_RULES[0] == (params.PRINT_WALL_MM, params.PRINT_INFILL)
+    for wall, infill in params.FITTING_RULES[1:]:
+        monkeypatch.setattr(params, "PRINT_WALL_MM", wall)
+        monkeypatch.setattr(params, "PRINT_INFILL", infill)
+        test_print_rule_weighs_the_stock_parts_as_their_model_does(root)
+    monkeypatch.setattr(params, "PRINT_WALL_MM", 1.0)  # and a rule that does not fit is refused
+    monkeypatch.setattr(params, "PRINT_INFILL", 0.15)
+    with pytest.raises(AssertionError):
+        test_print_rule_weighs_the_stock_parts_as_their_model_does(root)
 
 
 def test_zero_pose_has_no_intersections(robot):

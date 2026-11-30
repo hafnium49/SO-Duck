@@ -597,8 +597,8 @@
     },
     {
       "path": "docs/PROVENANCE.md",
-      "bytes": 2756,
-      "sha256": "b00fac36d5181edc653d70340a5da67cbd82ac48f7edec6f91f174dc955966bc"
+      "bytes": 2787,
+      "sha256": "a9026395008ae40d3f7c1c770e183a8f698768ed623b8dd1c21a3eaf412118d9"
     },
     {
       "path": "docs/REPRODUCIBILITY.md",
@@ -637,13 +637,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 10403,
-      "sha256": "550d8d81f17bd72061d4f936390b047ed5c50ba65a72499df0de2ca88d930ce0"
+      "bytes": 10935,
+      "sha256": "bed47a7f29c106692db393e00a26fd7ceb0e9937c425b9011aa57754cb816009"
     },
     {
       "path": "hollow/README.md",
-      "bytes": 13989,
-      "sha256": "bf187e34a1effcafb2f0fe5c68470c871a2206caa03209c2a96848e7a224b764"
+      "bytes": 15294,
+      "sha256": "9e5cf068508161a5dee4f9af9e86958f0ebab1b36f1dc92ccad4ed5d5d0ceeee"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -677,8 +677,8 @@
     },
     {
       "path": "hollow/cad/donors/README.md",
-      "bytes": 927,
-      "sha256": "690d99d8c859c7f5708a1e20bc95dfeb8af352bc5b58cb1b0c9ef67af3447673"
+      "bytes": 937,
+      "sha256": "c9d37c7aedb565fc7e91378a945de35768d31951be4d27decd03441520ccedbf"
     },
     {
       "path": "hollow/cad/donors/Rotation_Pitch_SO101.step",
@@ -712,13 +712,13 @@
     },
     {
       "path": "hollow/cad/lengths.py",
-      "bytes": 7605,
-      "sha256": "6ac42fb7aa6b61f94b4a7d688f60475257ec02410f4db283c68668eb5ec4253f"
+      "bytes": 7775,
+      "sha256": "c944d17078379e4794341f77537c8044fcce80e5dbdaf884b72c90e6f5cbf0d3"
     },
     {
       "path": "hollow/cad/params.py",
-      "bytes": 5537,
-      "sha256": "0f0258137cba87635e919853b123db4ff141e159e11b29b030d63cb868261576"
+      "bytes": 5915,
+      "sha256": "2b8ad6038cbc5bbe34f937d709f0be4492d9dc90fbfd52f91106092165ae6e49"
     },
     {
       "path": "hollow/cad/parts.py",
@@ -857,8 +857,8 @@
     },
     {
       "path": "hollow/postures.py",
-      "bytes": 26870,
-      "sha256": "5e23d7f8ad9b0591f2c88e5ce719e163aca2f4cc9bf74a5f521a7a29ccace678"
+      "bytes": 32535,
+      "sha256": "a4c2a9ff51e61a3ff57d8df1287bb295f298e91e7c1558a7aaff83fecc8dc268"
     },
     {
       "path": "hollow/review-meshes/elbow-to-forearm-roll.preview.stl",
@@ -882,8 +882,8 @@
     },
     {
       "path": "hollow/targets.csv",
-      "bytes": 23680,
-      "sha256": "c9b955a55fd7405d550a9319b1e80a31b8f59b3f15f4f9ec72f76ad115b77c63"
+      "bytes": 23683,
+      "sha256": "2b2897cc31baccfbcbc5733c842c63f88998852b662056ea70d8ae515c2b93bb"
     },
     {
       "path": "hollow/tests/conftest.py",
@@ -892,8 +892,8 @@
     },
     {
       "path": "hollow/tests/test_build.py",
-      "bytes": 7004,
-      "sha256": "163cd695691f6f6a6620431a844e0a6347470f0dc6bd982817698fd515222279"
+      "bytes": 7776,
+      "sha256": "7d943d0e355cc59b63f5e2ae880ef770550d56e68266c0d6d60fd44dfc33acf3"
     },
     {
       "path": "hollow/tests/test_checks.py",
@@ -907,8 +907,8 @@
     },
     {
       "path": "hollow/tests/test_docs.py",
-      "bytes": 6819,
-      "sha256": "283f20a428493938c75b3839e9f020111035f15a733aa6dd0ef0414f691da619"
+      "bytes": 7237,
+      "sha256": "e82e0bb57aee4b5249bb8f744fb9c3055ef5222e8b083bb26a9d665b4876cad2"
     },
     {
       "path": "hollow/tests/test_forearm_link.py",
@@ -942,8 +942,8 @@
     },
     {
       "path": "hollow/tests/test_targets.py",
-      "bytes": 1291,
-      "sha256": "d6292f67372046dd919c7ef989215fe93b9076a676a5171d6df64cb146d0ed04"
+      "bytes": 2549,
+      "sha256": "e48c600d1e74c5312d853c3becf6310dfc91b887dbd049a793020be0ea540332"
     },
     {
       "path": "hollow/tests/test_viewer.py",
@@ -957,8 +957,8 @@
     },
     {
       "path": "hollow/viewer.html",
-      "bytes": 1838101,
-      "sha256": "90c438374860b9e1dc42991a2e955c6f61b50e1f09322e35b45cfd7e766a14de"
+      "bytes": 1838121,
+      "sha256": "690bfa7da5f1089313cd7b3cd7c5a113257a29e39ab11d0af5183d60ccbd5cc7"
     },
     {
       "path": "hollow/viewer_build.py",
@@ -1221,5 +1221,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 73588199
+  "total_bytes": 73598761
 }
