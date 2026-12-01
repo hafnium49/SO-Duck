@@ -54,9 +54,9 @@ def test_gate_holds_under_every_rule_that_fits_the_stock_masses(robot):
 def test_gate_tolerates_a_heavier_print(robot):
     before = robot.model.body_mass.copy()
     grams, covered = covered_when_weighed(robot, *postures.TOLERATED_PRINT)
-    assert grams > 15.0 and covered >= GATE
+    assert grams > 12.0 and covered >= GATE
     assert np.array_equal(robot.model.body_mass, before)  # the weighing is undone
-    heavier, fewer = covered_when_weighed(robot, 1.2, 0.15)
+    heavier, fewer = covered_when_weighed(robot, 1.1, 0.15)
     assert heavier > grams and fewer < GATE  # and the tolerance has an end
 
 

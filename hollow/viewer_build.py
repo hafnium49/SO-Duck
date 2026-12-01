@@ -42,9 +42,9 @@ def texts(robot):
     count = 96 - len(postures.UNREACHED)
     none = ", ".join(str(t) for t in postures.UNREACHED[:-1]) + f" and {postures.UNREACHED[-1]}"
     return {
-        "mount": "A plug fills the Duck neck socket and takes its four screws. A channel upright leans back to the SO-101 base holder, which wraps the yaw motor.",
-        "forearm": "The round ends of the SO-101 under arm seat on the elbow horns. Two plates run outside the upper arm to the SO-101 seat that holds the roll motor.",
-        "wrist": "An SO-101 cheek sits on the roll horn. A three-sided channel carries the SO-101 seat that holds the flex motor.",
+        "mount": "A plug fills the Duck neck socket and takes its four screws. A solid upright leans back to the SO-101 base holder, which wraps the yaw motor.",
+        "forearm": "The round ends of the SO-101 under arm seat on the elbow horns. Two thick plates run outside the upper arm to the SO-101 seat that holds the roll motor.",
+        "wrist": "An SO-101 cheek sits on the roll horn. A solid bridge carries the SO-101 seat that holds the flex motor.",
         "fold": f"The gripper starts {postures.overhead_height_mm(robot):.1f} mm above the floor and finishes on the rear pad. The fixed fingertip seats on the rear pad.",
         "targets": (
             "Each target specifies gripper position and orientation. With both feet planted and a required gap between the legs and the trunk, "
