@@ -220,11 +220,13 @@ BRIDGE_Z_MM = (10.0, 36.5)
 # The bridge is a solid block, a section like the stock arm's, printed with walls and infill.
 BRIDGE_X_MM = (-12.5, 10.0)
 BRIDGE_HALF_MM = 14.0
-# The four screws of the round end go in from beyond the seat, before the wrist servo does:
-# a bore over each takes the screw's head and the driver.
-ROLL_BORE_RADIUS_MM = 3.1  # an M3 cap screw's head is 5.5 mm across
-ROLL_BORE_FROM_MM = 9.0  # the bores start inside the round end, in its own recesses for the screw heads
+# The four screws of the round end go in from beyond the seat, before the wrist servo does.
+# Each seats in the round end's own recess, 5.4 mm wide, as in the stock arm. A wider bore
+# above the recess lets the head and the driver down to it.
+ROLL_BORE_RADIUS_MM = 3.1
+ROLL_BORE_FROM_MM = 9.0  # the bores start inside the round end, in its recesses
 ROLL_DRIVER_PATH_MM = (41.0, 62.0)  # centre and length along z of the bores, from the round end to above the seat
+ROLL_HEAD_PATH_MM = (37.8, 68.0)  # the same for a screw head's whole way down, from above the seat to its shoulder
 
 
 def wrist_servo_frame():

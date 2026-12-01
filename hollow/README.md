@@ -114,7 +114,7 @@ python hollow/stiffness.py --check
 
 - **Each part.** One valid closed solid, walls of at least 1.6 mm over 99 % of the surface, and a fit on a 180 mm bed.
 - **Servos.** Each servo sits in its seat no deeper than the stock SO-101 holder sits on its own servo, 0.45 mm in the servo mesh. It can be slid in or lifted out along a straight line. The printed part leaves both of its plugs open. All four screw passages of each seat are open, with a wall under each screw head, and the seat stops the servo in every direction but out along its long axis.
-- **Horns.** Each round end touches the face of its horn. A 2.9 mm bore is open at each of its four horn screws. In the wrist link a 6 mm bore above each lets the screw's head and the driver through.
+- **Horns.** Each round end touches the face of its horn. A 2.9 mm bore is open at each of its four horn screws. In the wrist link a 6 mm bore above each leads the screw's head and the driver down to the stock recess, and a head of 5.3 mm passes all the way to its shoulder.
 - **Neck.** The four recorded neck screws are holes in the trunk mesh, and the plug has a pilot hole at each. The mount touches no trunk mesh. The two shelf screws meet holes in the servo mesh.
 - **Moving clearance.** Each part keeps 1.5 mm to the parts that move against it: the mount over ±108° of yaw, the forearm link over ±95° of the elbow, the wrist link over ±155° of roll. Only the 13 mm around each horn is left out.
 - **Build.** The committed STEP and STL files are what `parts.py` draws, surface against surface within 0.05 mm. The model's masses are the parts as printed, the print rule reproduces the stock SO-101 masses, and the zero pose has no intersection.

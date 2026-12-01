@@ -56,7 +56,9 @@ Sizes follow the holes. Lengths are worked out from the wall each screw passes t
 | 4 × M2 × 6 | Through the seat of `elbow_to_forearm_roll` into the forearm roll servo, two on each wide face. | The stock passages: two of the SO-101 under arm, 2 mm of wall then a 4 mm recess for the head, and two of the wrist motor holder. |
 | 4 × M2 × 6 | Through the seat of `forearm_roll_to_wrist` into the wrist flex servo, two on each wide face. | The same stock passages. |
 | 8 × M3 × 6 | `elbow_to_forearm_roll` onto the elbow servo: four into the horn, four into the idler on the opposite face. | The 3.0 mm holes with 5.4 mm recesses in the two round ends of the SO-101 under arm, centred on the joint axis. |
-| 4 × M3 × 6 | `forearm_roll_to_wrist` onto the horn of the forearm roll servo. | The same holes of the same round end. Above each, a 6.2 mm bore runs through the bridge and the seat; it passes the screw's head and the driver. |
+| 4 × M3 × 6 | `forearm_roll_to_wrist` onto the horn of the forearm roll servo. | The same holes of the same round end. Above each, a 6.2 mm bore runs through the seat and the bridge down to the recess; the screw's head and the driver pass through it. |
+
+The heads of the M3 screws sit in the stock recesses, 5.4 mm wide, as in the stock arm. Use the M3 × 6 of the SO-101 kit or screws with heads no wider; a head of 5.5 mm does not go in.
 
 Every horn also takes its centre screw, as supplied with the servo. Every other joint is a stock SO-101 joint. Fasten those as the SO-101 assembly guide says.
 
@@ -102,7 +104,7 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 4. **Shoulder and upper arm.** Build `Rotation_Pitch_SO101`, the shoulder pitch servo, `Motor_holder_SO101_Base`, `Upper_arm_SO101` and the elbow servo as in the SO-101 guide, and fit `Rotation_Pitch_SO101` on the horn of the shoulder yaw servo.
 5. **Forearm roll servo.** Slide it into the seat of `elbow_to_forearm_roll` tail first, horn away from the elbow. Expect a tight fit: the seat is the stock one closed into a band, and in the model the servo sits up to 0.40 mm inside it over the first 16 mm. If it does not slide in, ease the band with a file; do not force the servo. Fasten it with four M2 × 6, two from the elbow side and two from the horn side.
 6. **Elbow.** Spring the two round ends of `elbow_to_forearm_roll` over the horn and the idler of the elbow servo. Fasten four M3 × 6 on each side.
-7. **Wrist link.** Before the wrist flex servo goes in, put the round end of `forearm_roll_to_wrist` on the horn of the forearm roll servo. Lower each of the four M3 × 6 on the tip of the driver down its bore, from above the seat, and tighten it. The bores are 6.2 mm wide and pass the head of an M3 cap screw, 5.5 mm; clear a tight one with a 6 mm drill.
+7. **Wrist link.** Before the wrist flex servo goes in, put the round end of `forearm_roll_to_wrist` on the horn of the forearm roll servo. Lower each of the four M3 × 6 on the tip of the driver down its bore, from above the seat, and tighten it. The bore is 6.2 mm wide and ends in the stock recess, 5.4 mm wide, where the head seats.
 8. **Wrist flex servo.** Slide it into the seat tail first, with the same care as in step 5, and fasten it with four M2 × 6, two on each face.
 9. **Wrist and gripper.** Build `Wrist_Roll_Pitch_SO101`, the wrist roll servo, `Wrist_Roll_Follower_SO101`, the gripper servo and `Moving_Jaw_SO101` as in the SO-101 guide, and fit `Wrist_Roll_Pitch_SO101` on the horn and idler of the wrist flex servo.
 10. **Parking pad.** Glue it on the roof 104 mm behind the trunk's origin and 23 mm to the left.
