@@ -2,6 +2,6 @@ part,kind,grams,deg_per_Nm_x,deg_per_Nm_y,deg_per_Nm_z,deg_per_Nm_worst,tool_mm
 Under_arm_SO101 with Motor_holder_SO101_Wrist,stock,48.6,0.193,0.035,0.189,0.195,
 Upper_arm_SO101,stock,48.3,0.241,0.033,0.197,0.242,
 Wrist_Roll_Pitch_SO101,stock,23.1,0.023,0.054,0.240,0.257,
-neck_socket_mount,printed,59.7,0.431,0.395,0.404,0.489,5.17
+neck_socket_mount,printed,60.6,0.356,0.366,0.335,0.386,4.84
 elbow_to_forearm_roll,printed,46.2,0.377,0.179,0.376,0.485,0.73
 forearm_roll_to_wrist,printed,27.8,0.175,0.330,0.158,0.331,0.43

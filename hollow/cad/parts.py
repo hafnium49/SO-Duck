@@ -266,15 +266,18 @@ NECK_SCREW_ROWS_MM = (57.27, 61.02)  # either row may be the one a wall uses
 # the plug, then leaning back to a neck behind the yaw servo. The shoulder stage hooks
 # under that servo and sweeps z 131 to 144 out to 51 mm from the yaw axis, except behind
 # x = -35, so the neck stays behind x = -36.
-# Behind the holder it rises to the holder's top, in place of the cover that was cut off.
+# Behind the servo's tail (x = -34.2) it fills the space between the holder's two walls,
+# as high as the room between the shoulder stage's arms (HOLDER_ROOM_Z_MM).
+BEHIND_SERVO_MM = -37.5  # the servo's tail ends at x = -34.2
+HOLDER_ROOM_Z_MM = (146.6, 171.6)  # between the shoulder stage's two arms, which reach z 145.1 from below and z 173.1 from above
 UPRIGHT_PROFILE_MM = [
     (15.5, 71.0),
     (15.5, 105.0),
     (-36.0, 127.5),
     (-36.0, 150.5),
-    (-52.0, 150.5),
-    (-52.0, 181.5),
-    (-65.0, 181.5),
+    (BEHIND_SERVO_MM, 150.5),
+    (BEHIND_SERVO_MM, HOLDER_ROOM_Z_MM[1]),
+    (-65.0, HOLDER_ROOM_Z_MM[1]),
     (-65.0, 128.0),
     (-11.2, 88.0),
     (-11.2, 71.0),
@@ -285,6 +288,16 @@ UPRIGHT_HALF_MM = 15.9  # in the socket
 UPRIGHT_WIDER_MM = ((78.0, 20.0), (128.0, 22.0))
 # Behind this the stock holder is a 1 mm cover over the SO-101 base's electronics. It is left off.
 HOLDER_BACK_MM = -52.0
+# The stock holder is a horseshoe round the servo, open at the back, and the mount can
+# hold it only from behind: the shoulder stage turns round the servo with one arm over
+# the holder, one arm under it and a spine in front. Like a stock SO-101 link, whose body
+# runs into its servo holder at full width, the body behind the servo spreads into a
+# collar beside the holder's two walls, where the stage never comes: between the stage's
+# arms (HOLDER_ROOM_Z_MM) and in the sector behind the servo.
+BACK_SECTOR_DEG = 42.0  # either side of straight back; the stage's spine turns to 134 degrees from the front
+COLLAR_HALF_MM = 24.0
+COLLAR_FRONT_MM = -25.0  # forward of this the holder's walls step in to grip the servo
+HOLDER_INNER_HALF_MM = 17.6  # between the holder's walls behind COLLAR_FRONT_MM
 # The STS3215 has two tapped M2 holes on its back face near the tail. A bracket under
 # the tail carries the servo's weight and takes two screws from below.
 YAW_SERVO_HOLES_MM = [(-20.30, 10.27), (-20.30, -10.27)]  # in the servo's frame
@@ -319,8 +332,21 @@ def _extrude_xz(points, half):
     return cq.Workplane("XZ").polyline(points).close().extrude(half, both=True).val()
 
 
+def _collar():
+    """The body behind the servo, spread beside the stock holder's two walls as far forward as the stage's sweep allows."""
+    z0, z1 = HOLDER_ROOM_Z_MM
+    x, y = (1000 * value for value in params.FRAME["shoulder_yaw"][0][:2])
+    reach = 150.0
+    spread = np.radians(BACK_SECTOR_DEG)
+    corners = [(x, y), (x - reach * np.cos(spread), y + reach * np.sin(spread)), (x - reach * np.cos(spread), y - reach * np.sin(spread))]
+    sector = cq.Workplane("XY").workplane(offset=z0).polyline(corners).close().extrude(z1 - z0).val()
+    back = min(px for px, _ in UPRIGHT_PROFILE_MM)
+    collar = _box(back, COLLAR_FRONT_MM, -COLLAR_HALF_MM, COLLAR_HALF_MM, z0, z1).intersect(sector)
+    return collar.cut(_box(BEHIND_SERVO_MM, 100, -HOLDER_INNER_HALF_MM, HOLDER_INNER_HALF_MM, z0 - 1, z1 + 1))
+
+
 def neck_mount():
-    """Neck socket mount: a plug in the trunk's neck socket, a solid upright, the SO-101 base holder."""
+    """Neck socket mount: a plug in the trunk's neck socket, a solid upright, the SO-101 base holder with a collar behind it."""
     (x0, x1), (z0, z1) = PLUG_X_MM, PLUG_Z_MM
     plug = _box(x0, x1, -PLUG_HALF_MM, PLUG_HALF_MM, z0, z1)
     top = max(z for _, z in UPRIGHT_PROFILE_MM)
@@ -332,7 +358,7 @@ def neck_mount():
     bracket = _box(SHELF_X_MM[0], SHELF_X_MM[1], middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat).fuse(
         _box(SHELF_X_MM[0], BRACKET_FRONT_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat - SHELF_MM)
     )
-    mount = _join("neck mount", _base_holder(), upright, plug, bracket)
+    mount = _join("neck mount", _base_holder(), upright, plug, bracket, _collar())
     for x, y, z in YAW_SERVO_SCREWS_MM:
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_SCREW_RADIUS_MM, SHELF_MM + 2, cq.Vector(x, y, seat - SHELF_MM - 1)))
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_HEAD_RADIUS_MM, 80, cq.Vector(x, y, seat - SHELF_MM - 80)))
