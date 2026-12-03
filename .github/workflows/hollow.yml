@@ -21,3 +21,4 @@ jobs:
       - run: python -m pytest hollow/tests -q
       - run: python hollow/inspect_viewer.py --screen --legs --replay
       - run: python hollow/postures.py
+      - run: python hollow/stiffness.py --check

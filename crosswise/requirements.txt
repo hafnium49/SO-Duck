@@ -9,3 +9,4 @@ pytest
 trimesh
 rtree
 shapely
+pyamg
