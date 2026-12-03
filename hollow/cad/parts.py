@@ -125,8 +125,8 @@ SEAT_SCREWS_MM = (
 )
 
 
-def _servo_seat(servo_frame):
-    """The SO-101 seat of the wrist servo, placed around a servo at servo_frame.
+def _stock_wrist_seat():
+    """Return the donor seat and its servo frame in the original SO-101 lower arm.
 
     It is the end of the under arm and the wrist motor holder that clips onto it,
     printed as one band. The under arm is kept as far toward the elbow as the holder
@@ -137,7 +137,13 @@ def _servo_seat(servo_frame):
     clip = stock.moved(params.donor("Motor_holder_SO101_Wrist"), holder)  # in the lower arm's frame
     reach = clip.BoundingBox().xmax  # the elbow is toward +x
     seat = stock.moved(params.donor("Under_arm_SO101"), under).intersect(_box(-200, reach, -100, 100, -100, 100))
-    return stock.moved(_join("servo seat", seat, clip), servo_frame @ np.linalg.inv(servo))
+    return _join("servo seat", seat, clip), servo
+
+
+def _servo_seat(servo_frame):
+    """Move the stock interface as one piece; do not redraw it for each joint."""
+    seat, donor_servo = _stock_wrist_seat()
+    return stock.moved(seat, servo_frame @ np.linalg.inv(donor_servo))
 
 
 def seat_screws(servo_frame):
@@ -321,7 +327,11 @@ YAW_SERVO_SCREWS_MM = _yaw_servo_screws()
 
 
 def _base_holder():
-    """The SO-101 base motor holder, placed around the yaw servo as it is in the stock base."""
+    """Reuse the SO-101 base holder at the stock servo-to-holder transform.
+
+    The rear crop removes the electronics cover outside the servo interface.
+    The Duck-side upright, collar and lower support are separate additions.
+    """
     holder, servo = so101("base", "base_motor_holder_so101_v1"), so101("base", "sts3215_03a_v1")
     placed = stock.moved(params.donor("Base_motor_holder_SO101"), stock.placement("shoulder_yaw_case") @ np.linalg.inv(servo) @ holder)
     return _join("base holder", placed.intersect(_box(HOLDER_BACK_MM, 100, -100, 100, 0, 300)))
