@@ -42,7 +42,7 @@ The following results use restored native meshes, a level torso, the study’s n
 | Check | Result |
 |---|---|
 | Park and release | Both 6 × 10 mm pads meet the native forearm STEP. Maximum corner-to-surface mismatch below 0.001 mm. Rigid bridge clearance 1.456 mm. The first 0.5° of elbow release opens 1.160 mm at the nearest pad |
-| Sampled path | 329 configurations spaced by at most 0.5° per joint. Zero unintended surface intersections across the original 146 robot pairs, added neck checks and fixture-to-moving-link pairs. Minimum nonfoot robot-to-floor clearance 24.7 mm |
+| Sampled path | 329 configurations spaced by at most 0.5° per joint. Zero unintended surface intersections across the original 146 robot pairs, added neck checks and fixture-to-moving-link pairs. Minimum nonfoot robot-to-floor clearance 24.7 mm. The fixed legs exceed their required trunk gaps by at least 1.22 mm |
 | Static balance | Minimum signed center-of-mass margin 31.9 mm along the path and 34.6 mm seated |
 | Static load transfer | Empty elbow gravity moment 0.672 N·m. The pads supply a modeled 135.9 mm normal moment arm, giving a combined 4.94 N reaction to balance that elbow moment with the other axes held |
 | Roof and fasteners | Native panel re-imports as a closed solid. Four bores remove the calculated four-cylinder volume. Installed bridge, pads, backers and fastener envelopes clear the revised roof volume within the fit-check tolerance |
@@ -51,24 +51,24 @@ Stowing is a slow, empty-arm design case. The sampled path does not bound all co
 
 ### Forward-grasp regression
 
-All 288 saved grasp configurations were replayed against the new fixed hardware. The table counts previously accepted targets that still pass. The three columns distinguish the published study, the same configurations with the heavier arm mass model, and that heavier model with the cradle installed. Results use the existing 5 mm static-margin threshold.
+The replay compares all 288 saved stance–target combinations. The historical column uses the original screen. Both heavier-arm columns require a 5 mm static support margin and the same full-resolution leg-to-trunk gaps on each side: 0.3 mm at the hip-roll link and 1 mm at the thigh, shin and foot. The installed column also checks the fixture for collisions.
 
-| Stance and target bank | Published | Heavier arm without cradle | Heavier arm with cradle |
+| Stance and target bank | Historical study | Heavier arm without cradle | Heavier arm with cradle |
 |---|---:|---:|---:|
-| Nominal, forward | 45/64 | 40/64 | 40/64 |
-| Nominal, broad orientation | 9/32 | 8/32 | 7/32 |
-| Replant 220 mm, forward | 43/64 | 34/64 | 34/64 |
-| Replant 220 mm, broad orientation | 21/32 | 18/32 | 17/32 |
-| Replant 270 mm, forward | 59/64 | 59/64 | 59/64 |
-| Replant 270 mm, broad orientation | 26/32 | 26/32 | 26/32 |
-| Union of forward targets | **62/64** | **62/64** | **62/64** |
-| Union of broad-orientation targets | **26/32** | **26/32** | **26/32** |
+| Nominal, forward | 45/64 | 7/64 | 7/64 |
+| Nominal, broad orientation | 9/32 | 1/32 | 1/32 |
+| Replant 220 mm, forward | 43/64 | 13/64 | 13/64 |
+| Replant 220 mm, broad orientation | 21/32 | 2/32 | 2/32 |
+| Replant 270 mm, forward | 59/64 | 17/64 | 17/64 |
+| Replant 270 mm, broad orientation | 26/32 | 7/32 | 7/32 |
+| Union of forward targets | **62/64** | **33/64** | **33/64** |
+| Union of broad-orientation targets | **26/32** | **10/32** | **10/32** |
 
-The cradle costs one otherwise accepted broad-orientation solution in each of the first two stances. Alternatives in the 270 mm stance preserve both targets. The original joint frames and forward-grasp FK remain valid in effective joint coordinates. Replanting and loaded transitions are outside these endpoint comparisons.
+The installed cradle passes 47 stance–target combinations covering 43 distinct targets. The bare arm covers the same 43 targets. Each row of [the replay](results/grasp_replay.csv) records the smallest excess over a link's required gap. A negative value flags a failed clearance check. These results cover saved endpoints. Replanting and loaded transitions require separate checks.
 
 ## Reproduce
 
-From the repository root, with Python 3.12, a C++17 compiler, NumPy, SciPy, CadQuery 2.7.0 and VTK 9.3.1:
+From the repository root, with Python 3.12, a C++17 compiler, NumPy, SciPy, CadQuery 2.7.0 VTK 9.3.1 and python-fcl:
 
 ```sh
 python scripts/restore_assets.py

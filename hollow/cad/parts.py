@@ -1,0 +1,370 @@
+"""The three custom parts of the hollow arm, built from SO-101 solids. Millimetres.
+
+Each part is given in the frame of the model body that carries it. Where a part holds a
+servo it reuses the SO-101 feature that holds the same servo in the stock arm, placed
+by the same servo-to-holder relation, so the fit is the stock one.
+"""
+
+import xml.etree.ElementTree as ET
+from functools import lru_cache
+
+import cadquery as cq
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+import params
+import stock
+
+# The STS3215 horn's four tapped M3 holes about its axis. The round ends of the SO-101
+# under arm have a 3.0 mm hole at each, centred on the joint axis, with a 5.4 mm recess
+# for the screw head.
+HORN_HOLES_MM = [(-4.95, -4.95), (-4.95, 4.95), (4.95, -4.95), (4.95, 4.95)]
+
+# --- elbow-to-forearm-roll link, in the frame of forearm_pitch_linkage -----------------
+# The frame's origin is on the elbow axis, z along it. The elbow servo's horn is at z = 0
+# and its idler near z = 36.4. The forearm runs along +x.
+CHEEK_RADIUS_MM = 12.4  # the SO-101 cheek is a 12 mm disc
+# The screw passages run through the whole thickness of each cheek, so that a screwdriver
+# reaches the horn from outside: centre and length along z, for the horn and the idler side.
+ELBOW_BORES_MM = ((-6.0, 11.8), (42.2, 11.4))
+CHEEK_Z_MM = ((-12.5, 2.0), (34.5, 48.0))  # the two cheeks; above 48 the donor has only ribs
+# The upper arm passes between the plates when the elbow folds. Outside this band of z
+# it is absent near the elbow, so the plates run below and above it.
+PLATE_LOW_MM = (-12.0, -8.8)
+PLATE_HIGH_MM = (45.0, 48.0)
+# Over the elbow's swing the upper arm leaves free, at plate height, a corridor of this
+# half-width along the forearm, and everything beyond this x at any height.
+CORRIDOR_HALF_MM = 9.0
+CORRIDOR_END_MM = 50.0
+# The donor's own web leaves each cheek along the arm. This much of it is kept, at plate
+# height, as the root of each plate: it carries the screw passages and the donor's fillets.
+ROOT_END_MM = 18.0
+ROOT_HALF_MM = 10.5
+PLATE_START_MM = 14.0  # the plates begin here, inside the root and beyond the screw passages
+# A plate's weight follows its area and hardly its thickness, so the plates are thick,
+# sections like the stock arm's printed with walls and infill, and have no windows.
+# Along the corridor a plate can only grow outward, away from the upper arm: within 48 mm
+# of the elbow axis the upper arm stays between z = -9.5 and z = 45.9, and a second, wider
+# layer lies outside that band with 1.5 mm to spare. The folded gripper passes close to
+# the plates' outer faces, so that layer is kept thin. Beyond the corridor's end the upper
+# arm never comes, and there the upper plate grows inward instead, down to the seat. The
+# lower plate does not: the folded gripper also passes between it and the seat.
+OUTER_LOW_MM = (-14.0, -11.0)
+OUTER_HIGH_MM = (47.4, 50.4)
+OUTER_START_MM = 9.0  # beyond the recesses of the horn screws
+OUTER_HALF_MM = 14.0
+FAN_LOW_MM = (-14.0, -8.8)
+FAN_HIGH_MM = (37.0, 48.0)
+FAN_HALF_MM = 14.0
+STRIP_MM = 6.0  # width of the strips joining the plates to the near side of the seat
+HORN_PLANE_GAP_MM = 1.5  # the link ends this far before the roll joint's plane
+
+
+def _frame(position, wxyz):
+    out = np.eye(4)
+    out[:3, :3] = Rotation.from_quat(np.roll(np.asarray(wxyz, dtype=float), -1)).as_matrix()
+    out[:3, 3] = position
+    return out
+
+
+def _box(x0, x1, y0, y1, z0, z1):
+    return cq.Solid.makeBox(x1 - x0, y1 - y0, z1 - z0, cq.Vector(x0, y0, z0))
+
+
+def _invalid(shape):
+    """Bounding boxes of the faces that make a shape invalid, for an error message."""
+    from OCP.BRepCheck import BRepCheck_Analyzer
+
+    out = []
+    for face in shape.Faces():
+        if not BRepCheck_Analyzer(face.wrapped).IsValid():
+            box = face.BoundingBox()
+            out.append([round(v, 1) for v in (box.xmin, box.xmax, box.ymin, box.ymax, box.zmin, box.zmax)])
+    return out
+
+
+def _join(name, first, *more):
+    """Fuse pieces one at a time into one valid solid, or say where it went wrong."""
+    shape = first
+    for index, piece in enumerate(more, start=1):
+        shape = shape.fuse(piece).clean()
+        if not shape.isValid():
+            raise ValueError(f"{name}: invalid after piece {index}, at faces {_invalid(shape)[:4]}")
+    solids = shape.Solids()
+    if len(solids) != 1 or not solids[0].isValid():
+        raise ValueError(f"{name}: {len(solids)} solids")
+    return solids[0]
+
+
+@lru_cache(maxsize=None)
+def so101(body, mesh):
+    """Where the stock SO-101 puts a part in one of its bodies: 4x4, millimetres."""
+    root = ET.parse(stock.ROOT / "collision" / "inputs" / "so101.xml")
+    geom = root.find(f".//body[@name='{body}']/geom[@mesh='{mesh}'][@class='visual']")
+    frame = _frame(1000 * np.fromstring(geom.get("pos"), sep=" "), np.fromstring(geom.get("quat"), sep=" "))
+    frame.setflags(write=False)
+    return frame
+
+
+def roll_servo_frame():
+    """The forearm-roll servo in the forearm frame, moved back by the chosen shortening."""
+    frame = stock.placement("forearm_roll_case").copy()
+    frame[0, 3] -= 1000 * params.FOREARM_SHORTEN
+    return frame
+
+
+SERVO_FACE_MM = 15.9  # the servo's two wide faces lie this far either side of its centre
+# The four screws that hold a servo in its seat: (x, y) in the servo's frame and the face
+# they go into (-1 back, +1 horn side). The end of the under arm takes the two at -y, the
+# wrist motor holder the two at +y, as in the stock arm.
+SEAT_SCREWS_MM = (
+    ((-20.30, -10.27), -1),
+    ((-16.58, -10.25), 1),
+    ((-20.30, 10.27), -1),
+    ((-16.58, 10.25), 1),
+)
+
+
+def _servo_seat(servo_frame):
+    """The SO-101 seat of the wrist servo, placed around a servo at servo_frame.
+
+    It is the end of the under arm and the wrist motor holder that clips onto it,
+    printed as one band. The under arm is kept as far toward the elbow as the holder
+    reaches, so the two meet as they do in the stock arm. The servo slides in along its
+    long axis and is held on all sides and by four screws.
+    """
+    under, holder, servo = (so101("lower_arm", m) for m in ("under_arm_so101_v1", "motor_holder_so101_wrist_v1", "sts3215_03a_v1"))
+    clip = stock.moved(params.donor("Motor_holder_SO101_Wrist"), holder)  # in the lower arm's frame
+    reach = clip.BoundingBox().xmax  # the elbow is toward +x
+    seat = stock.moved(params.donor("Under_arm_SO101"), under).intersect(_box(-200, reach, -100, 100, -100, 100))
+    return stock.moved(_join("servo seat", seat, clip), servo_frame @ np.linalg.inv(servo))
+
+
+def seat_screws(servo_frame):
+    """Centre and outward direction of the seat's four screw passages, where servo_frame puts them."""
+    out = []
+    for (x, y), side in SEAT_SCREWS_MM:
+        centre = np.array([x, y, side * (SERVO_FACE_MM + 3.0), 1.0])
+        out.append((tuple((servo_frame @ centre)[:3]), tuple(servo_frame[:3, 2] * side)))
+    return out
+
+
+def _horn_cheek():
+    """The horn-side round end of the SO-101 under arm, hole pattern on the z axis.
+
+    As in the stock arm: the horn's face at z = 0, the cheek below it, a lip around the horn above.
+    """
+    centred = stock.moved(params.donor("Under_arm_SO101"), so101("lower_arm", "under_arm_so101_v1"))
+    z0, z1 = CHEEK_Z_MM[0]
+    return _join("horn cheek", centred.intersect(cq.Solid.makeCylinder(CHEEK_RADIUS_MM, z1 - z0, cq.Vector(0, 0, z0))))
+
+
+def _elbow_roots():
+    """The donor's material at the elbow: its two round ends, each with the start of its web.
+
+    Returned for the horn side and the idler side, hole patterns on the elbow axis.
+    """
+    # Half a turn about the joint axis puts the side the SO-101 arm leaves from toward +x.
+    turned = stock.moved(params.donor("Under_arm_SO101"), _frame([0, 0, 0], [0, 0, 0, 1]) @ so101("lower_arm", "under_arm_so101_v1"))
+    roots = []
+    for (z0, z1), plate in zip(CHEEK_Z_MM, (PLATE_LOW_MM, PLATE_HIGH_MM)):
+        disc = cq.Solid.makeCylinder(CHEEK_RADIUS_MM, z1 - z0, cq.Vector(0, 0, z0))
+        # at plate height only: between the plates the upper arm passes
+        web = _box(0, ROOT_END_MM, -ROOT_HALF_MM, ROOT_HALF_MM, max(plate[0], z0), min(plate[1], z1))
+        roots.append(_join("elbow root", turned.intersect(disc.fuse(web))))
+    return roots
+
+
+def _fan(z, x0, x1, y_near):
+    """The part of a plate beyond the corridor: it fans out to the near side of the seat."""
+    z0, z1 = z
+    outline = [
+        (CORRIDOR_END_MM, FAN_HALF_MM),
+        (x1, y_near),
+        (x1, y_near - STRIP_MM),
+        (x0, y_near - STRIP_MM),
+        (CORRIDOR_END_MM, -FAN_HALF_MM),
+    ]
+    return cq.Workplane("XY").workplane(offset=z0).polyline(outline).close().extrude(z1 - z0).val()
+
+
+def forearm_link():
+    """Elbow-to-forearm-roll link: the SO-101 ends on the elbow horns, two thick plates, the SO-101 seat for the roll servo."""
+    pocket = _servo_seat(roll_servo_frame())
+    box = pocket.BoundingBox()
+    x0 = box.xmin
+    x1 = min(box.xmax, 1000 * (params.FRAME["forearm_roll"][0][0] - params.FOREARM_SHORTEN) - HORN_PLANE_GAP_MM)
+    y_near = box.ymax
+    root_low, root_high = _elbow_roots()
+    halves = []
+    for root, inner, outer, fan, (z0, z1) in (
+        (root_low, PLATE_LOW_MM, OUTER_LOW_MM, FAN_LOW_MM, (PLATE_LOW_MM[0], box.zmin + 0.2)),
+        (root_high, PLATE_HIGH_MM, OUTER_HIGH_MM, FAN_HIGH_MM, (box.zmax - 0.2, PLATE_HIGH_MM[1])),
+    ):
+        end = CORRIDOR_END_MM + 2.0
+        corridor = _box(PLATE_START_MM, end, -CORRIDOR_HALF_MM, CORRIDOR_HALF_MM, *inner).fuse(_box(OUTER_START_MM, end, -OUTER_HALF_MM, OUTER_HALF_MM, *outer))
+        # A strip along the near side of the seat joins the plate to it.
+        strip = _box(x0, x1, y_near - STRIP_MM, y_near, z0, z1)
+        halves.append(_join("forearm plate", root, corridor, _fan(fan, x0, x1, y_near), strip))
+    return _join("forearm link", pocket, *halves)
+
+
+# --- forearm-roll-to-wrist link, in the frame of forearm_roll_linkage ------------------
+# The origin is on the roll axis, z along it, away from the roll servo. The screw face of
+# the servo's horn is at z = 0. The wrist-flex servo lies across the axis with its tail over it.
+ROLL_HORN_FACE_MM = 0.0  # the horn's screw face; only its centre hub reaches z = 1.5, into the cheek's recess
+ROLL_SEAT_BORE_MM = (6.0, 11.8)  # centre and length along z of the screw passages in the seat
+# The forearm link's pocket reaches 8.2 mm past the roll joint's plane, 16.3 mm from the
+# axis. The seat turns inside it; the bridge starts above it.
+BRIDGE_Z_MM = (10.0, 36.5)
+# The bridge is a solid block, a section like the stock arm's, printed with walls and infill.
+BRIDGE_X_MM = (-12.5, 10.0)
+BRIDGE_HALF_MM = 14.0
+# The four screws of the round end go in from beyond the seat, before the wrist servo does.
+# Each seats in the round end's own recess, 5.4 mm wide, as in the stock arm. A wider bore
+# above the recess lets the head and the driver down to it.
+ROLL_BORE_RADIUS_MM = 3.1
+ROLL_BORE_FROM_MM = 9.0  # the bores start inside the round end, in its recesses
+ROLL_DRIVER_PATH_MM = (41.0, 62.0)  # centre and length along z of the bores, from the round end to above the seat
+ROLL_HEAD_PATH_MM = (37.8, 68.0)  # the same for a screw head's whole way down, from above the seat to its shoulder
+
+
+def wrist_servo_frame():
+    """The wrist-flex servo in the roll body's frame, moved by the chosen shortening."""
+    frame = stock.placement("wrist_flex_case").copy()
+    frame[0, 3] += 1000 * params.WRIST_SIDE_SHORTEN
+    frame[2, 3] -= 1000 * params.WRIST_AXIAL_SHORTEN
+    return frame
+
+
+def wrist_link():
+    """Forearm-roll-to-wrist link: an SO-101 cheek on the roll horn, a solid bridge, the SO-101 seat for the wrist servo."""
+    # The cheek turned over: its horn face on the roll horn, the cheek beyond it.
+    seat = stock.moved(_horn_cheek(), _frame([0, 0, ROLL_HORN_FACE_MM], [0, 1, 0, 0]))
+    pocket = _servo_seat(wrist_servo_frame())
+    (x0, x1), (z0, z1), half = BRIDGE_X_MM, BRIDGE_Z_MM, BRIDGE_HALF_MM
+    bridge = _box(x0, x1, -half, half, z0, z1)
+    link = _join("wrist link", pocket, bridge, seat)
+    top = ROLL_DRIVER_PATH_MM[0] + ROLL_DRIVER_PATH_MM[1] / 2 + 10
+    for x, y in HORN_HOLES_MM:
+        path = cq.Solid.makeCylinder(ROLL_BORE_RADIUS_MM, top - ROLL_BORE_FROM_MM, cq.Vector(x, y, ROLL_BORE_FROM_MM))
+        link = _join("wrist link", link.cut(path))
+    return link
+
+
+# --- neck socket mount, in the trunk frame ---------------------------------------------
+# The socket in the trunk top that held the Duck's neck servo: floor at z = 54.9, side
+# walls 16.1 mm either side of the middle, up to z = 72.5, a back wall at x = -11.4.
+PLUG_X_MM = (-11.2, 15.5)
+PLUG_HALF_MM = 15.9
+PLUG_Z_MM = (55.0, 73.0)
+PLUG_TAB_MM = 4.9  # depth of the pilot holes for the neck screws
+NECK_PILOT_RADIUS_MM = 0.9  # an M2 screw cuts its own thread
+NECK_SCREW_ROWS_MM = (57.27, 61.02)  # either row may be the one a wall uses
+# The upright is one solid body, as deep and as wide as the room allows, printed with
+# walls and infill like the stock SO-101 links. Side profile, (x, z): straight up from
+# the plug, then leaning back to a neck behind the yaw servo. The shoulder stage hooks
+# under that servo and sweeps z 131 to 144 out to 51 mm from the yaw axis, except behind
+# x = -35, so the neck stays behind x = -36.
+# Behind the servo's tail (x = -34.2) it fills the space between the holder's two walls,
+# as high as the room between the shoulder stage's arms (HOLDER_ROOM_Z_MM).
+BEHIND_SERVO_MM = -37.5  # the servo's tail ends at x = -34.2
+HOLDER_ROOM_Z_MM = (146.6, 171.6)  # between the shoulder stage's two arms, which reach z 145.1 from below and z 173.1 from above
+UPRIGHT_PROFILE_MM = [
+    (15.5, 71.0),
+    (15.5, 105.0),
+    (-36.0, 127.5),
+    (-36.0, 150.5),
+    (BEHIND_SERVO_MM, 150.5),
+    (BEHIND_SERVO_MM, HOLDER_ROOM_Z_MM[1]),
+    (-65.0, HOLDER_ROOM_Z_MM[1]),
+    (-65.0, 128.0),
+    (-11.2, 88.0),
+    (-11.2, 71.0),
+]
+UPRIGHT_HALF_MM = 15.9  # in the socket
+# Above the socket walls the body is wider, and wider again above the trunk's cover,
+# whose opening is 43 mm across: (from this z, half-width).
+UPRIGHT_WIDER_MM = ((78.0, 20.0), (128.0, 22.0))
+# Behind this the stock holder is a 1 mm cover over the SO-101 base's electronics. It is left off.
+HOLDER_BACK_MM = -52.0
+# The stock holder is a horseshoe round the servo, open at the back, and the mount can
+# hold it only from behind: the shoulder stage turns round the servo with one arm over
+# the holder, one arm under it and a spine in front. Like a stock SO-101 link, whose body
+# runs into its servo holder at full width, the body behind the servo spreads into a
+# collar beside the holder's two walls, where the stage never comes: between the stage's
+# arms (HOLDER_ROOM_Z_MM) and in the sector behind the servo.
+BACK_SECTOR_DEG = 42.0  # either side of straight back; the stage's spine turns to 134 degrees from the front
+COLLAR_HALF_MM = 24.0
+COLLAR_FRONT_MM = -25.0  # forward of this the holder's walls step in to grip the servo
+HOLDER_INNER_HALF_MM = 17.6  # between the holder's walls behind COLLAR_FRONT_MM
+# The STS3215 has two tapped M2 holes on its back face near the tail. A bracket under
+# the tail carries the servo's weight and takes two screws from below.
+YAW_SERVO_HOLES_MM = [(-20.30, 10.27), (-20.30, -10.27)]  # in the servo's frame
+YAW_SERVO_BACK_FACE_MM = -15.9
+SHELF_MM = 2.9  # of plastic under each screw head
+BRACKET_FROM_MM = 118.0  # the bracket under the tail starts at this z, inside the upright, so that no slot is left under it
+SHELF_X_MM = (-36.5, -29.2)  # the servo's back is flat only this far from the tail; then its cover stands proud
+BRACKET_FRONT_MM = -26.0  # below the shelf the bracket reaches further forward, under that cover
+SHELF_HALF_MM = 15.5
+SERVO_SCREW_RADIUS_MM = 1.2
+SERVO_HEAD_RADIUS_MM = 2.25  # the screw's head and the driver go up this bore
+
+
+def _yaw_servo_screws():
+    """Where the two shelf screws enter the yaw servo: trunk frame, on its back face."""
+    frame = stock.placement("shoulder_yaw_case")
+    return [tuple(float(v) for v in (frame @ [x, y, YAW_SERVO_BACK_FACE_MM, 1.0])[:3]) for x, y in YAW_SERVO_HOLES_MM]
+
+
+YAW_SERVO_SCREWS_MM = _yaw_servo_screws()
+
+
+def _base_holder():
+    """The SO-101 base motor holder, placed around the yaw servo as it is in the stock base."""
+    holder, servo = so101("base", "base_motor_holder_so101_v1"), so101("base", "sts3215_03a_v1")
+    placed = stock.moved(params.donor("Base_motor_holder_SO101"), stock.placement("shoulder_yaw_case") @ np.linalg.inv(servo) @ holder)
+    return _join("base holder", placed.intersect(_box(HOLDER_BACK_MM, 100, -100, 100, 0, 300)))
+
+
+def _extrude_xz(points, half):
+    """A side profile given as (x, z) points, extruded to both sides of y = 0."""
+    return cq.Workplane("XZ").polyline(points).close().extrude(half, both=True).val()
+
+
+def _collar():
+    """The body behind the servo, spread beside the stock holder's two walls as far forward as the stage's sweep allows."""
+    z0, z1 = HOLDER_ROOM_Z_MM
+    x, y = (1000 * value for value in params.FRAME["shoulder_yaw"][0][:2])
+    reach = 150.0
+    spread = np.radians(BACK_SECTOR_DEG)
+    corners = [(x, y), (x - reach * np.cos(spread), y + reach * np.sin(spread)), (x - reach * np.cos(spread), y - reach * np.sin(spread))]
+    sector = cq.Workplane("XY").workplane(offset=z0).polyline(corners).close().extrude(z1 - z0).val()
+    back = min(px for px, _ in UPRIGHT_PROFILE_MM)
+    collar = _box(back, COLLAR_FRONT_MM, -COLLAR_HALF_MM, COLLAR_HALF_MM, z0, z1).intersect(sector)
+    return collar.cut(_box(BEHIND_SERVO_MM, 100, -HOLDER_INNER_HALF_MM, HOLDER_INNER_HALF_MM, z0 - 1, z1 + 1))
+
+
+def neck_mount():
+    """Neck socket mount: a plug in the trunk's neck socket, a solid upright, the SO-101 base holder with a collar behind it."""
+    (x0, x1), (z0, z1) = PLUG_X_MM, PLUG_Z_MM
+    plug = _box(x0, x1, -PLUG_HALF_MM, PLUG_HALF_MM, z0, z1)
+    top = max(z for _, z in UPRIGHT_PROFILE_MM)
+    upright = _extrude_xz(UPRIGHT_PROFILE_MM, UPRIGHT_HALF_MM)
+    for from_z, half in UPRIGHT_WIDER_MM:
+        upright = upright.fuse(_extrude_xz(UPRIGHT_PROFILE_MM, half).intersect(_box(-200, 200, -100, 100, from_z, top + 1)))
+    middle = stock.placement("shoulder_yaw_case")[1, 3]
+    seat = stock.placement("shoulder_yaw_case")[2, 3] + YAW_SERVO_BACK_FACE_MM - 0.1
+    bracket = _box(SHELF_X_MM[0], SHELF_X_MM[1], middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat).fuse(
+        _box(SHELF_X_MM[0], BRACKET_FRONT_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat - SHELF_MM)
+    )
+    mount = _join("neck mount", _base_holder(), upright, plug, bracket, _collar())
+    for x, y, z in YAW_SERVO_SCREWS_MM:
+        mount = mount.cut(cq.Solid.makeCylinder(SERVO_SCREW_RADIUS_MM, SHELF_MM + 2, cq.Vector(x, y, seat - SHELF_MM - 1)))
+        mount = mount.cut(cq.Solid.makeCylinder(SERVO_HEAD_RADIUS_MM, 80, cq.Vector(x, y, seat - SHELF_MM - 80)))
+    for x in sorted({centre[0] for centre in params.NECK_SCREWS_MM}):
+        for z in NECK_SCREW_ROWS_MM:
+            for sign in (1, -1):
+                start = cq.Vector(x, sign * (PLUG_HALF_MM - PLUG_TAB_MM - 0.5), z)
+                mount = mount.cut(cq.Solid.makeCylinder(NECK_PILOT_RADIUS_MM, PLUG_TAB_MM + 1.0, start, cq.Vector(0, sign, 0)))
+    return _join("neck mount", mount)

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'stow/**'
+      - 'study/**'
       - 'collision/**'
       - 'legs/**'
       - 'search/arm_model.py'
@@ -16,9 +17,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'cadquery==2.7.0' 'cadquery-ocp==7.8.1.1.post1' 'vtk==9.3.1' numpy scipy
+      - run: python -m pip install 'cadquery==2.7.0' 'cadquery-ocp==7.8.1.1.post1' 'vtk==9.3.1' numpy scipy python-fcl
       - run: python scripts/restore_assets.py
       - run: python collision/build_bvh.py
       - run: python stow/verify.py --out "$RUNNER_TEMP/so-duck-stow"
         env:
           OPENBLAS_NUM_THREADS: '1'
+      - run: diff -ru stow/results "$RUNNER_TEMP/so-duck-stow"

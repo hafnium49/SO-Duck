@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import cadquery as cq
 import numpy as np
@@ -13,6 +14,7 @@ from design import OUT, PARK, PAD_Z82, WORK_ELBOW, elbow_motor, parts, screws, d
 ROOT = OUT.parent
 sys.path.insert(0, str(ROOT / 'collision'))
 import screen
+from leg_clearance import LEG_GAP, leg_distances
 import balance
 import torque
 import pose_test
@@ -182,6 +184,15 @@ def main(out):
         banks.append((name, rows, q, original))
     q = np.vstack([q_path]+[b[2] for b in banks])
     dyn = screen.motions(q)
+    # Legs are fixed during the approach. Check that stance once, then every saved endpoint.
+    frame_indices = np.r_[0, np.arange(len(q_path), len(q))]
+    trunk = np.concatenate([tri for name, tri in geometry.items() if links[name] == 'trunk'])
+    leg_mesh = SimpleNamespace(mesh={**geometry, 'trunk': trunk})
+    members = [[f'{side}_{joint}' for joint in legs.NAMES[1:]] for side in legs.SIDES]
+    gaps = leg_distances(leg_mesh, {k: v[frame_indices] for k, v in dyn.items()}, 'trunk', members)
+    # Minimum excess over the corresponding link's required gap, in millimetres.
+    excess = 1000 * (gaps - LEG_GAP).min(axis=(1, 2))
+    path_excess, endpoint_excess = excess[0], iter(excess[1:])
     fixture_hits = [[] for _ in q]
     for part in fixtures:
         for n,link in links.items():
@@ -226,9 +237,9 @@ def main(out):
     for i,(q0,row) in enumerate(zip(q_path,baseline)):
         collisions = '|'.join(filter(None,[row['intersecting_pairs'],*extra[i],*fixture_hits[i]]))
         path.append((i,*angles[i],round(elbow_motor(angles[i,1]),3),round(margin(q0,hardware),3),
-                     round(float(row['min_nonfoot_ground_clearance_mm']),3),collisions))
+                     round(float(row['min_nonfoot_ground_clearance_mm']),3),round(path_excess,6),collisions))
     write_csv(out/'stow_path.csv',['sample',*[n+'_deg' for n in ARM_NAMES],'elbow_motor_deg',
-                                  'static_margin_mm','min_nonfoot_floor_mm','unintended_contacts'],path)
+                                  'static_margin_mm','min_nonfoot_floor_mm','leg_clearance_excess_mm','unintended_contacts'],path)
     report = []
     offset = len(path)
     for name,rows,qs,original in banks:
@@ -237,20 +248,24 @@ def main(out):
                    original[row['target']]['hit_count']=='0')
             m = margin(qi,hardware)
             bare = margin(qi,(0.,np.zeros(3)))
-            report.append((name,row['bank'],row['target'],int(old),round(bare,3),round(m,3),'|'.join(hits),
-                           int(old and m>=5 and not hits)))
+            gap = next(endpoint_excess)
+            bare_pass = old and bare >= 5 and gap >= 0
+            retained = old and m >= 5 and gap >= 0 and not hits
+            report.append((name,row['bank'],row['target'],int(old),round(bare,3),round(m,3),
+                           '|'.join(hits),round(gap,6),int(bare_pass),int(retained)))
         offset += len(rows)
     write_csv(out/'grasp_replay.csv',['stance','bank','target','original_pass',
-              'bare_heavier_margin_mm','revised_margin_mm','fixture_contacts','retained'],report)
+              'bare_heavier_margin_mm','revised_margin_mm','fixture_contacts','leg_clearance_excess_mm',
+              'bare_pass','retained'],report)
     print('Path samples',len(path),'unintended-hit samples',sum(bool(r[-1]) for r in path),
-          'min/end static margins (mm)', min(r[-3] for r in path), path[-1][-3])
-    for bank in ('front','all_directions'):
+          'min/end static margins (mm)', min(r[-4] for r in path), path[-1][-4],
+          'minimum leg clearance beyond threshold (mm)',path_excess)
+    for bank, expected in [('front',33),('all_directions',10)]:
         subgroup = [r for r in report if r[1]==bank]
-        print(bank,'retained unique targets / original:',
-              len({r[2] for r in subgroup if r[-1]}),len({r[2] for r in subgroup if r[3]}))
-        assert {r[2] for r in subgroup if r[-1]} == {r[2] for r in subgroup if r[3]}, (
-            f'Lost a previously feasible {bank} target across all stances')
-    if any(r[-1] or r[-3]<5 or r[-2]<0 for r in path):
+        counts = [len({r[2] for r in subgroup if r[col]}) for col in (3,-2,-1)]
+        print(bank,'unique targets (original, bare, installed):',counts)
+        assert counts[-1] == expected, f'Unexpected installed coverage for {bank}'
+    if path_excess < 0 or any(r[-1] or r[-4]<5 or r[-3]<0 for r in path):
         raise RuntimeError('Stow path failed; see stow_path.csv')
 
 
