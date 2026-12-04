@@ -9,7 +9,7 @@
 | File in [`parts/`](parts/) | Mass, printed as below | Size |
 | --- | ---: | --- |
 | `neck_socket_mount` | 60.6 g | 81 × 49 × 127 mm |
-| `elbow_to_forearm_roll` | 46.2 g | 120 × 84 × 64 mm |
+| `elbow_to_forearm_roll` | 48.0 g | 120 × 84 × 64 mm |
 | `forearm_roll_to_wrist` | 27.8 g | 36 × 56 × 72 mm |
 
 Each part has a STEP and an STL file in millimetres. All three fit a 180 mm bed.
@@ -68,7 +68,7 @@ Each of the two seats is the stock SO-101 seat: the end of the under arm and the
 
 Material: PLA. Print the three parts as the stock parts are printed: 0.4 mm nozzle, 0.2 mm layers, two walls and 15 % infill. The SO-101 guide gives the nozzle, the layers and the infill; it gives no wall count, and two is the usual slicer default. The model weighs each part as 0.9 mm of solid wall on every surface plus 15 % infill inside. That rule gives the stock SO-101 parts the masses their own model gives them, within 4 g.
 
-Weigh the three parts after printing. The model gives them 135 g together, and the count of 85 targets holds until they weigh about 19 g more. Walls of 1.05 mm instead of 0.9 mm add 14 g and keep the count; walls of 1.1 mm add 18 g and lose two targets. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 51 g heavier, the stored postures keep 80 targets within the limit instead of 85, and target 90 loses its 5 mm support margin.
+Weigh the three parts after printing. The model gives them 136 g together, and the count of 85 targets holds until they weigh about 16 g more. Walls of 1.05 mm instead of 0.9 mm add 14 g and keep the count; walls of 1.1 mm add 18 g and lose two targets. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin.
 
 The upright of the mount, the plates of the forearm link and the bridge of the wrist link are thick sections: they print as two walls round infill, like the stock parts. Do not thin them in the slicer and do not print them solid. The stock ends keep their own walls of 1.6 mm or more. The thinnest places are at the two rear neck screws, 1.05 mm from the pilot hole to the end of the plug, and the edges where the two driver bores leave the back of the mount's upright.
 
@@ -77,7 +77,7 @@ The orientations below put the layers along the direction in which each part ben
 | Part | Orientation | Supports |
 | --- | --- | --- |
 | `neck_socket_mount` | +y up, on its side, 49 mm tall | 56.0 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. Add a brim: 9.9 cm² touch the bed. |
-| `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 84 mm tall | 25.3 cm² of overhang: under the edges of the two plates, inside the seat and under the round ends. |
+| `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 84 mm tall | 28.0 cm² of overhang: under the edges of the two plates and their slabs, inside the seat and under the round ends. |
 | `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 23.8 cm² of overhang, under the bridge, the seat and the round end. 5.9 cm² touch the bed. |
 
 The mount could also lie on the back of its holder (+x up) with 21.7 cm² of overhang and 20.2 cm² on the bed, but then the layers lie across the leaning upright, which carries the whole arm. Keep supports out of the screw holes, or clear them with a 2 mm or 3 mm drill.
