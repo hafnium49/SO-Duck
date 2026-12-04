@@ -225,7 +225,7 @@
               <geom type="mesh" mesh="forearm_pitch_link" name="forearm_pitch_link" rgba=".62 .68 .71 1" />
               <body name="forearm_pitch_linkage" pos="-0.0479319306 -0.1056339645 -4.13096353e-08" quat="-0.4354342695 2.506430322e-10 -6.718601977e-10 0.9002205268">
                 <joint name="forearm_pitch" type="hinge" axis="0 0 1" range="-1.658062789 1.658062789" />
-                <inertial pos="0.07243569325 -0.0359539564 0.01825554604" mass="0.101189759" diaginertia="1e-5 1e-5 1e-5" />
+                <inertial pos="0.07224100336 -0.03530138646 0.01830036277" mass="0.103015172" diaginertia="1e-5 1e-5 1e-5" />
                 <geom type="mesh" mesh="forearm_roll_case" name="forearm_roll_case" rgba=".24 .26 .29 1" />
                 <geom type="mesh" mesh="forearm_roll_link" name="forearm_roll_link" rgba=".12 .57 .55 1" />
                 <body name="forearm_roll_linkage" pos="0.1000000007 -0.02600000073 0.01819999992" quat="0.5000003498 0.4999996508 0.5000003493 0.4999996502">

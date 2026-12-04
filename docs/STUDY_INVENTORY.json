@@ -636,6 +636,11 @@
       "sha256": "b9158acb044801eaa0c0097d734ec096e4a126464d9bb509578449c617d39cbf"
     },
     {
+      "path": "docs/precision-manipulation-benchmark-landscape.md",
+      "bytes": 12112,
+      "sha256": "d3007e2d8621bf79dcc4ea278c9fd011a76941ed5d7664d7c6f152835886af00"
+    },
+    {
       "path": "docs/superpowers/plans/2026-11-25-buildable-hollow-arm.md",
       "bytes": 38586,
       "sha256": "aee6853a29dfd77c13ac5a2a802e4f755d4ce5f308fbc8eb7994c3e71e53163c"
@@ -647,13 +652,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 11954,
-      "sha256": "9943751b51e600719cfc2ff47e6a2bcf6e4e5d91e92cc270966dce210157e945"
+      "bytes": 11970,
+      "sha256": "88450ecfe0dd937298f223d1a81ebcf0cc8fc97dda2a1872cbed503862bba7ce"
     },
     {
       "path": "hollow/README.md",
-      "bytes": 19369,
-      "sha256": "e41e17fb3e01e0dcdad0484162bf82010231c6a5265c43d20f0723ff00548fe5"
+      "bytes": 20332,
+      "sha256": "6c09b18bde80726f0571cb08a287aa441320cce1ac239f7e1dec63fa0a6bcd87"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -732,8 +737,8 @@
     },
     {
       "path": "hollow/cad/parts.py",
-      "bytes": 19316,
-      "sha256": "368658b894c5b549be1400269633f33e360f7a4ed0d54157ca4eca30bb00577c"
+      "bytes": 20471,
+      "sha256": "dafdd19fd0c5a65eaced4948ab6df165eb6b6876b043e32763b1c7be1e500e9d"
     },
     {
       "path": "hollow/cad/placements.json",
@@ -832,13 +837,13 @@
     },
     {
       "path": "hollow/parts/elbow_to_forearm_roll.step",
-      "bytes": 2496992,
-      "sha256": "b764c70dd1bee1282799ab5b0d130b4ecace41dcc5cd8f6e320e845302f6125a"
+      "bytes": 2520801,
+      "sha256": "f142794181dd57e1e160d6aebf4f1784ad8681b6ec62679cba5f4482253a5e3a"
     },
     {
       "path": "hollow/parts/elbow_to_forearm_roll.stl",
-      "bytes": 978784,
-      "sha256": "ac049fac1b313759940014f424180e80d78b780e79064492e6003a710add0098"
+      "bytes": 979984,
+      "sha256": "6b8451df4f1ab62e6848bf337275f32106f0c642d70bf719190776f94092670b"
     },
     {
       "path": "hollow/parts/forearm_roll_to_wrist.step",
@@ -887,13 +892,13 @@
     },
     {
       "path": "hollow/robot.xml",
-      "bytes": 29776,
-      "sha256": "749b967fc30652c13eb2709ed24c3a2e1232d776a488613c49e967229472e81f"
+      "bytes": 29777,
+      "sha256": "1b9141ea9c554d4a4ff09d61444a1fdd8bb52a429201fc607efe77048f03609f"
     },
     {
       "path": "hollow/stiffness.csv",
       "bytes": 461,
-      "sha256": "c8baf46857720124fb760c178e027061a3bf4904e4a641449594707c73aba7b6"
+      "sha256": "ae2cd9526ac40a630a9911558706db873e316aec456ab75205a363677f02fab3"
     },
     {
       "path": "hollow/stiffness.py",
@@ -902,8 +907,8 @@
     },
     {
       "path": "hollow/targets.csv",
-      "bytes": 23667,
-      "sha256": "460633e5cdcbb6ed61aee880cd48bffa3bffeec9cc3e7803c80e9783b804fb4b"
+      "bytes": 23668,
+      "sha256": "30348ca0a95151a1921651c55e618cad05ef809cbd9107acaa3007e6a3849dd1"
     },
     {
       "path": "hollow/tests/conftest.py",
@@ -982,8 +987,8 @@
     },
     {
       "path": "hollow/viewer.html",
-      "bytes": 1792869,
-      "sha256": "e7c5565288357248b485036dfcecd96890c5e72054626a7d3472b05812bd454b"
+      "bytes": 1793405,
+      "sha256": "5b8fc1fc438d39b2b4b75e416d1c380f92f287ce10e72b65f1c521f7f5a85384"
     },
     {
       "path": "hollow/viewer_build.py",
@@ -1306,5 +1311,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 74956555
+  "total_bytes": 74996348
 }

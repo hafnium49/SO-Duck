@@ -47,8 +47,7 @@ PLATE_START_MM = 14.0  # the plates begin here, inside the root and beyond the s
 # of the elbow axis the upper arm stays between z = -9.5 and z = 45.9, and a second, wider
 # layer lies outside that band with 1.5 mm to spare. The folded gripper passes close to
 # the plates' outer faces, so that layer is kept thin. Beyond the corridor's end the upper
-# arm never comes, and there the upper plate grows inward instead, down to the seat. The
-# lower plate does not: the folded gripper also passes between it and the seat.
+# arm never comes, and there the upper plate grows inward instead, down to the seat.
 OUTER_LOW_MM = (-14.0, -11.0)
 OUTER_HIGH_MM = (47.4, 50.4)
 OUTER_START_MM = 9.0  # beyond the recesses of the horn screws
@@ -57,6 +56,16 @@ FAN_LOW_MM = (-14.0, -8.8)
 FAN_HIGH_MM = (37.0, 48.0)
 FAN_HALF_MM = 14.0
 STRIP_MM = 6.0  # width of the strips joining the plates to the near side of the seat
+# Beyond the corridor both plates also grow toward the roll servo, into slabs: the lower
+# one to 8.2 mm, about a fork prong of the stock arm, the upper one to 16 mm. They stop
+# 25 mm short of the seat's side, where the folded gripper passes between the plates and
+# the servo's connectors open. They are no thicker because of their weight: the count of
+# covered targets has to hold with heavier prints (hollow/tests/test_targets.py), and that
+# leaves the two links about 2 g.
+SLAB_LOW_TOP_MM = -5.8
+SLAB_HIGH_BOTTOM_MM = 32.0  # the servo's top is at z = 30.6
+SLAB_FROM_MM = -25.0  # y
+SLAB_LOW_TO_MM = 2.0  # y; beyond this the upper arm sweeps over the lower plate
 HORN_PLANE_GAP_MM = 1.5  # the link ends this far before the roll joint's plane
 
 
@@ -125,8 +134,8 @@ SEAT_SCREWS_MM = (
 )
 
 
-def _servo_seat(servo_frame):
-    """The SO-101 seat of the wrist servo, placed around a servo at servo_frame.
+def _stock_wrist_seat():
+    """Return the donor seat and its servo frame in the original SO-101 lower arm.
 
     It is the end of the under arm and the wrist motor holder that clips onto it,
     printed as one band. The under arm is kept as far toward the elbow as the holder
@@ -137,7 +146,13 @@ def _servo_seat(servo_frame):
     clip = stock.moved(params.donor("Motor_holder_SO101_Wrist"), holder)  # in the lower arm's frame
     reach = clip.BoundingBox().xmax  # the elbow is toward +x
     seat = stock.moved(params.donor("Under_arm_SO101"), under).intersect(_box(-200, reach, -100, 100, -100, 100))
-    return stock.moved(_join("servo seat", seat, clip), servo_frame @ np.linalg.inv(servo))
+    return _join("servo seat", seat, clip), servo
+
+
+def _servo_seat(servo_frame):
+    """Move the stock interface as one piece; do not redraw it for each joint."""
+    seat, donor_servo = _stock_wrist_seat()
+    return stock.moved(seat, servo_frame @ np.linalg.inv(donor_servo))
 
 
 def seat_screws(servo_frame):
@@ -206,7 +221,9 @@ def forearm_link():
         # A strip along the near side of the seat joins the plate to it.
         strip = _box(x0, x1, y_near - STRIP_MM, y_near, z0, z1)
         halves.append(_join("forearm plate", root, corridor, _fan(fan, x0, x1, y_near), strip))
-    return _join("forearm link", pocket, *halves)
+    slab = lambda z0, z1, y1: _fan((z0, z1), x0, x1, y_near).intersect(_box(-200, 300, SLAB_FROM_MM, y1, -200, 200))
+    slabs = [slab(PLATE_LOW_MM[1], SLAB_LOW_TOP_MM, SLAB_LOW_TO_MM), slab(SLAB_HIGH_BOTTOM_MM, FAN_HIGH_MM[0], 200)]
+    return _join("forearm link", pocket, *halves, *slabs)
 
 
 # --- forearm-roll-to-wrist link, in the frame of forearm_roll_linkage ------------------
@@ -321,7 +338,11 @@ YAW_SERVO_SCREWS_MM = _yaw_servo_screws()
 
 
 def _base_holder():
-    """The SO-101 base motor holder, placed around the yaw servo as it is in the stock base."""
+    """Reuse the SO-101 base holder at the stock servo-to-holder transform.
+
+    The rear crop removes the electronics cover outside the servo interface.
+    The Duck-side upright, collar and lower support are separate additions.
+    """
     holder, servo = so101("base", "base_motor_holder_so101_v1"), so101("base", "sts3215_03a_v1")
     placed = stock.moved(params.donor("Base_motor_holder_SO101"), stock.placement("shoulder_yaw_case") @ np.linalg.inv(servo) @ holder)
     return _join("base holder", placed.intersect(_box(HOLDER_BACK_MM, 100, -100, 100, 0, 300)))
