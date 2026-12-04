@@ -36,6 +36,12 @@ The earlier design uses a **crosswise forearm connector** on an Open Duck Mini V
 
 With both feet planted, the folded model is **449 mm high**, down from **659 mm** upright. The fixed finger seats on a small pad bonded to the rear roof. At the floor, the jaws can enclose a 20 mm cube 140 mm ahead of the toes and follow a 30 mm lift. At a separate overhead pose, the gripper reference point reaches **651 mm above the floor** at 200 mm forward of the torso origin. These results come from CAD and kinematic replay. Printed fit, harness clearance, motor duty, grip friction and walking with the arm parked remain unverified.
 
+## Centered elbow stow for the earlier four-axis neck
+
+A torso-mounted cradle supports the empty forearm at rest. All 329 sampled approach poses clear the checked pairs, with a minimum static balance margin of 31.9 mm. With the leg-to-trunk gaps applied, the installed cradle retains 33/64 forward and 10/32 broad-orientation targets across the three stances.
+
+[Design and verified replay](stow/README.md) · [Folding animation](stow/Centered_stow.glb).
+
 ## Earlier whole-body study
 
 The original longitudinal-roll design, orientation search, changing-stance experiments and published data remain available through the [study index](docs/STUDY_INDEX.md) and [original pose explorer](study/legacy_pose_explorer.html). The [earlier crosswise results](crosswise/nominal_targets.csv) use the crosswise model and its revised joint limits. [Upstream geometry and licenses](docs/PROVENANCE.md) cover Open Duck Mini V2, Duck Playground and TheRobotStudio SO-101.

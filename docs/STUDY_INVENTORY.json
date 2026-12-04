@@ -6,6 +6,11 @@
       "sha256": "4c52e1f62908a05900d73a716459fc8c928a49b7959d3238092c21404cbf65be"
     },
     {
+      "path": ".github/workflows/centered-stow.yml",
+      "bytes": 797,
+      "sha256": "d86e8e9744f76e23d218461f3b2799b24a7430714e0fcd502947a61a05051e81"
+    },
+    {
       "path": ".github/workflows/checks.yml",
       "bytes": 387,
       "sha256": "ce3e591fe6f978e8fc071824586bb479f6bfcab019f2783692dc36f5c5cf7168"
@@ -52,8 +57,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 4273,
-      "sha256": "a2a910ac509dac42a657399e0b9e62f331be6971ab119833737deb210ca66fd2"
+      "bytes": 4728,
+      "sha256": "540c684f5ee33728433419c558125a123d677ad2fc22211f90bfe3044b4cbb7c"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -361,9 +366,14 @@
       "sha256": "870ccc86e1d0dafe37c7735080e7cd30aeeda29c7c313e9ec0ceefeb7a208d43"
     },
     {
+      "path": "collision/leg_clearance.py",
+      "bytes": 1890,
+      "sha256": "6931cd788712c50ef888f63c4ebb6d6aead691c007fa492c49490899b95a8eb4"
+    },
+    {
       "path": "collision/screen.py",
-      "bytes": 8817,
-      "sha256": "baa6b19b9af9c868bf098fcfba80aca1cb9d9b604374ff04bae458130d9e416e"
+      "bytes": 8840,
+      "sha256": "b265e1d4bd62f90377f2a99419fdd9ad2993b524e82822a53fe38e0ea4ed83d4"
     },
     {
       "path": "coverage/README.md",
@@ -432,8 +442,8 @@
     },
     {
       "path": "coverage/replay.py",
-      "bytes": 13177,
-      "sha256": "369bf8abef36f664da84a63b34c684870bb10a2a75f4986b0c33f60149126732"
+      "bytes": 11524,
+      "sha256": "ffcd448ae6c7a2305e4ea333737ef274074a3ac4cc1753b4c0146646e550c47a"
     },
     {
       "path": "coverage/resolve.py",
@@ -1166,6 +1176,66 @@
       "sha256": "dc7dc5c4707bbd78b9caf21b9bfc3b1b312ef044481c9f61b0738072d0c23275"
     },
     {
+      "path": "stow/Centered_stow.glb",
+      "bytes": 675688,
+      "sha256": "0f9e502c69d3505274708a82f77cd21e8c47f332427786996b086e1bf0f196b2"
+    },
+    {
+      "path": "stow/Centered_stow.png",
+      "bytes": 270250,
+      "sha256": "2a63311c09cb2c99b53ce7144c239bd617bd300963f3f4593c56a0c359812ce0"
+    },
+    {
+      "path": "stow/Cradle_assembly.step",
+      "bytes": 245623,
+      "sha256": "09d98fb5a344405ba914e03dd93680869c0039892b302a1596a198d816320362"
+    },
+    {
+      "path": "stow/README.md",
+      "bytes": 8547,
+      "sha256": "849815e1a391054f4ff24433c1cadc3d29738440669d4663aa279b7654df69c9"
+    },
+    {
+      "path": "stow/contact_pad.stl",
+      "bytes": 684,
+      "sha256": "06d17758ace96375509a42f3dce92d1eeffcb08bc606b45259f5ce21fcf05f19"
+    },
+    {
+      "path": "stow/cradle.stl",
+      "bytes": 206684,
+      "sha256": "0f1e8a4ba82a4e658e90d417b308bdc93cff5f954a09db51410f8bc4ad673bca"
+    },
+    {
+      "path": "stow/design.py",
+      "bytes": 6258,
+      "sha256": "d367fcdba23e5f3e2b2c236c40308234d62ce93d1b04478906472679234e3ee6"
+    },
+    {
+      "path": "stow/preview.py",
+      "bytes": 5435,
+      "sha256": "1ed2cfb74038bf9fa1fd7e077f066cb8e100bd5baf8b341b23c237776e99c374"
+    },
+    {
+      "path": "stow/results/grasp_replay.csv",
+      "bytes": 14029,
+      "sha256": "1c8e9324d37c26b74b32417921e6d8afc8e8c8840703c3ee49a915b2cbbacb85"
+    },
+    {
+      "path": "stow/results/stow_path.csv",
+      "bytes": 19904,
+      "sha256": "bc63ffe4d365bdb4e9148b0f15b8ddc10dae667b3655574d1400dcfaa22d6061"
+    },
+    {
+      "path": "stow/roof_drilled.stl",
+      "bytes": 402284,
+      "sha256": "3178a2aa4b90e0b90c9f350376c4fa34dfe8cd2eb0277adf66c9fc3b316f0350"
+    },
+    {
+      "path": "stow/verify.py",
+      "bytes": 13370,
+      "sha256": "1f7cc1e5751cb8cb75b6e9b13c0eb641ec4eab991c241590a58c1a6e03047bfb"
+    },
+    {
       "path": "study/README.md",
       "bytes": 940,
       "sha256": "2cd43fc1ad1e0433592a00746c49889d29527eb722569bdac51ececf0d017056"
@@ -1241,5 +1311,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 73126080
+  "total_bytes": 74996348
 }
