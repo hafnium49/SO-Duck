@@ -1,0 +1,11 @@
+61 solids near the body
+occupied 1267 cm3
+free enclosed volume 580 cm3 of 2854 cm3 in the box
+box (np.int64(32), np.int64(67), np.int64(12)) mm (x, y, z):    66 placements, centres x  -90.. -66  y   -7..   9  z  -15..  -7
+x -150..-120 mm: free enclosed 59 cm3
+x -120.. -90 mm: free enclosed 108 cm3
+x  -90.. -60 mm: free enclosed 108 cm3
+x  -60.. -30 mm: free enclosed 83 cm3
+x  -30..   0 mm: free enclosed 100 cm3
+x    0..  30 mm: free enclosed 88 cm3
+x   30..  60 mm: free enclosed 35 cm3
