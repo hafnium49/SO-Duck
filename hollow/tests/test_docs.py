@@ -136,6 +136,19 @@ def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypat
     assert claim[0].upper() + claim[1:] in readme, claim
 
 
+def test_readme_stiffness_table_is_the_csv(readme):
+    import stiffness
+
+    rows = stiffness.read()
+    for row in rows:
+        name = " with ".join(f"`{part}`" for part in row["part"].split(" with ")) + (", stock" if row["kind"] == "stock" else "")
+        tool = f" {row['tool_mm']} mm |" if row["tool_mm"] else " |"
+        assert f"| {name} | {row['grams']} g | {row['deg_per_Nm_worst']}° |{tool}" in readme, row["part"]
+    stock = max(float(row["deg_per_Nm_worst"]) for row in rows if row["kind"] == "stock")
+    printed = [float(row["deg_per_Nm_worst"]) / stock for row in rows if row["kind"] == "printed"]
+    assert f"turn {min(printed):.1f} to {max(printed):.1f} times as far as the seat of the most flexible stock link" in readme
+
+
 def test_guides_state_how_much_weight_the_count_tolerates(robot, build, readme, passing_q):
     grams = postures.tolerated_grams(robot, passing_q).min()
     claim = f"about {grams:.0f} g more"

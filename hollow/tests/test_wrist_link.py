@@ -69,7 +69,12 @@ def test_seat_takes_the_roll_horn_screws(link, x, y):
 def test_a_screwdriver_reaches_the_roll_horn_screws(link, x, y):
     # with the wrist servo not yet in its pocket, straight down the roll axis' direction
     z, length = parts.ROLL_DRIVER_PATH_MM
-    assert checks.hole_is_open(link, (x, y, z), (0, 0, 1), radius=2.0, depth=length)  # a 4 mm driver shaft
+    assert checks.hole_is_open(link, (x, y, z), (0, 0, 1), radius=3.0, depth=length)  # the bore above the recess
+    # A head that fits the stock recess, 5.4 mm, goes all the way down to its shoulder; a wider one does not.
+    z, length = parts.ROLL_HEAD_PATH_MM
+    assert checks.hole_is_open(link, (x, y, z), (0, 0, 1), radius=2.65, depth=length)
+    assert not checks.hole_is_open(link, (x, y, z), (0, 0, 1), radius=2.75, depth=length)
+    assert not checks.hole_is_open(link, (x, y, z - 2.0), (0, 0, 1), radius=2.65, depth=length)  # the shoulder under the head
 
 
 def roll_frame():
