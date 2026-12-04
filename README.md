@@ -42,6 +42,11 @@ A torso-mounted cradle supports the empty forearm at rest. All 329 sampled appro
 
 [Design and verified replay](stow/README.md) · [Folding animation](stow/Centered_stow.glb).
 
+## Stock SO-101 on the first Duck neck joint
+
+A single printed adapter carries the stock SO-101 arm on the original Duck neck pitch axis. The installed range is −20° to +30°. In fixed-foot replay, 26/64 forward and 3/32 broad-orientation grasp targets clear the trunk. A separate 81-frame replay lifts a 20 mm floor cube by 30 mm under a no-slip assumption.
+
+[Assembly and validation](stock/README.md) · [Connector STEP](stock/connector.step) · [Printable STL](stock/connector.stl) · [Offline pose viewer](stock/poses.html).
 ## Earlier whole-body study
 
 The original longitudinal-roll design, orientation search, changing-stance experiments and published data remain available through the [study index](docs/STUDY_INDEX.md) and [original pose explorer](study/legacy_pose_explorer.html). The [earlier crosswise results](crosswise/nominal_targets.csv) use the crosswise model and its revised joint limits. [Upstream geometry and licenses](docs/PROVENANCE.md) cover Open Duck Mini V2, Duck Playground and TheRobotStudio SO-101.
