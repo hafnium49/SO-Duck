@@ -1,0 +1,16 @@
+[0;93m2026-12-04 15:39:22.671043391 [W:onnxruntime:Default, device_discovery.cc:164 DiscoverDevicesForPlatform] GPU device discovery failed: device_discovery.cc:89 ReadFileContents Failed to open file: "/sys/class/drm/card0/device/vendor"[m
+stock Duck: trunk with head 1.280 kg, centre in the trunk frame (mm) [-19.9  -1.2 108.5]; head chain alone 0.582 kg
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 6  ok 6  ok 6  ok 6  |  ok 6  ok 6  ok 7  ok 6  |
+   20 s walk: walked 1.91 m, drift 0.37 m, largest tilt 5 deg
+arm parked: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-43.9  20.1 134.2]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 7  ok 7  ok 7  ok 7  |  FELL stand back  FELL stand back  FELL stand back  FELL stand back  |
+   20 s walk: walked 0.02 m, drift 0.84 m, largest tilt 5 deg
+arm at zero pose (upright): trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-28.9   0.5 198.4]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 6  ok 7  ok 7  ok 6  |  ok 12  ok 9  ok 8  ok 7  |
+   20 s walk: walked 1.46 m, drift 1.58 m, largest tilt 4 deg
+arm at fold waypoint: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-26.6   3.8 186.5]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 6  ok 7  ok 7  ok 6  |  ok 14  ok 11  ok 7  ok 6  |
+   20 s walk: walked 1.35 m, drift 1.63 m, largest tilt 5 deg
+arm at overhead reach: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [ 18.    1.5 205.2]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): FELL stand forw  FELL stand forw  FELL stand forw  FELL stand forw  |  FELL stand forw  FELL stand forw  FELL stand forw  FELL stand forw  |
+   20 s walk: FELL at 1.4 s after 0.54 m

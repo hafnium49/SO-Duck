@@ -2,6 +2,8 @@
 
 **The three parts are not yet printed.** Every fit in this guide comes from the CAD and the checks in [`tests/`](tests/). Nothing here has been confirmed on a printer or on the robot. Print one part and try it on a servo before printing the rest.
 
+**Do not wire or power an arm from this guide yet.** Three things in it are known to be open and are settled in [DESIGN.md](../DESIGN.md): the servo IDs 31 to 37 below clash with the IDs 30 to 33 that the Duck's program gives its head servos; the Duck's Raspberry Pi sits in the head, and this guide does not say where it goes; and no way is drawn for the arm's cable into the trunk.
+
 ## Parts and fasteners
 
 ### Printed parts
