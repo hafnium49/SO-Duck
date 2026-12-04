@@ -6,6 +6,11 @@
       "sha256": "4c52e1f62908a05900d73a716459fc8c928a49b7959d3238092c21404cbf65be"
     },
     {
+      "path": ".github/workflows/centered-stow.yml",
+      "bytes": 797,
+      "sha256": "d86e8e9744f76e23d218461f3b2799b24a7430714e0fcd502947a61a05051e81"
+    },
+    {
       "path": ".github/workflows/checks.yml",
       "bytes": 387,
       "sha256": "ce3e591fe6f978e8fc071824586bb479f6bfcab019f2783692dc36f5c5cf7168"
@@ -57,8 +62,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 4806,
-      "sha256": "ac1baf9b50269d2fc515dc9bfc77a8e12ffc2c421735e406ef7e85d1b9d44be0"
+      "bytes": 5260,
+      "sha256": "678bc20ef213c3f2b9f9b8c776cf9df423215ea68582928e268a33e009457e98"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -372,8 +377,8 @@
     },
     {
       "path": "collision/screen.py",
-      "bytes": 8817,
-      "sha256": "baa6b19b9af9c868bf098fcfba80aca1cb9d9b604374ff04bae458130d9e416e"
+      "bytes": 8840,
+      "sha256": "b265e1d4bd62f90377f2a99419fdd9ad2993b524e82822a53fe38e0ea4ed83d4"
     },
     {
       "path": "coverage/README.md",
@@ -636,6 +641,11 @@
       "sha256": "b9158acb044801eaa0c0097d734ec096e4a126464d9bb509578449c617d39cbf"
     },
     {
+      "path": "docs/precision-manipulation-benchmark-landscape.md",
+      "bytes": 12112,
+      "sha256": "d3007e2d8621bf79dcc4ea278c9fd011a76941ed5d7664d7c6f152835886af00"
+    },
+    {
       "path": "docs/superpowers/plans/2026-11-25-buildable-hollow-arm.md",
       "bytes": 38586,
       "sha256": "aee6853a29dfd77c13ac5a2a802e4f755d4ce5f308fbc8eb7994c3e71e53163c"
@@ -647,13 +657,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 11954,
-      "sha256": "9943751b51e600719cfc2ff47e6a2bcf6e4e5d91e92cc270966dce210157e945"
+      "bytes": 11970,
+      "sha256": "88450ecfe0dd937298f223d1a81ebcf0cc8fc97dda2a1872cbed503862bba7ce"
     },
     {
       "path": "hollow/README.md",
-      "bytes": 19369,
-      "sha256": "e41e17fb3e01e0dcdad0484162bf82010231c6a5265c43d20f0723ff00548fe5"
+      "bytes": 20332,
+      "sha256": "6c09b18bde80726f0571cb08a287aa441320cce1ac239f7e1dec63fa0a6bcd87"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -732,8 +742,8 @@
     },
     {
       "path": "hollow/cad/parts.py",
-      "bytes": 19316,
-      "sha256": "368658b894c5b549be1400269633f33e360f7a4ed0d54157ca4eca30bb00577c"
+      "bytes": 20471,
+      "sha256": "dafdd19fd0c5a65eaced4948ab6df165eb6b6876b043e32763b1c7be1e500e9d"
     },
     {
       "path": "hollow/cad/placements.json",
@@ -832,13 +842,13 @@
     },
     {
       "path": "hollow/parts/elbow_to_forearm_roll.step",
-      "bytes": 2496992,
-      "sha256": "b764c70dd1bee1282799ab5b0d130b4ecace41dcc5cd8f6e320e845302f6125a"
+      "bytes": 2520801,
+      "sha256": "f142794181dd57e1e160d6aebf4f1784ad8681b6ec62679cba5f4482253a5e3a"
     },
     {
       "path": "hollow/parts/elbow_to_forearm_roll.stl",
-      "bytes": 978784,
-      "sha256": "ac049fac1b313759940014f424180e80d78b780e79064492e6003a710add0098"
+      "bytes": 979984,
+      "sha256": "6b8451df4f1ab62e6848bf337275f32106f0c642d70bf719190776f94092670b"
     },
     {
       "path": "hollow/parts/forearm_roll_to_wrist.step",
@@ -887,13 +897,13 @@
     },
     {
       "path": "hollow/robot.xml",
-      "bytes": 29776,
-      "sha256": "749b967fc30652c13eb2709ed24c3a2e1232d776a488613c49e967229472e81f"
+      "bytes": 29777,
+      "sha256": "1b9141ea9c554d4a4ff09d61444a1fdd8bb52a429201fc607efe77048f03609f"
     },
     {
       "path": "hollow/stiffness.csv",
       "bytes": 461,
-      "sha256": "c8baf46857720124fb760c178e027061a3bf4904e4a641449594707c73aba7b6"
+      "sha256": "ae2cd9526ac40a630a9911558706db873e316aec456ab75205a363677f02fab3"
     },
     {
       "path": "hollow/stiffness.py",
@@ -902,8 +912,8 @@
     },
     {
       "path": "hollow/targets.csv",
-      "bytes": 23667,
-      "sha256": "460633e5cdcbb6ed61aee880cd48bffa3bffeec9cc3e7803c80e9783b804fb4b"
+      "bytes": 23668,
+      "sha256": "30348ca0a95151a1921651c55e618cad05ef809cbd9107acaa3007e6a3849dd1"
     },
     {
       "path": "hollow/tests/conftest.py",
@@ -982,8 +992,8 @@
     },
     {
       "path": "hollow/viewer.html",
-      "bytes": 1792869,
-      "sha256": "e7c5565288357248b485036dfcecd96890c5e72054626a7d3472b05812bd454b"
+      "bytes": 1793405,
+      "sha256": "5b8fc1fc438d39b2b4b75e416d1c380f92f287ce10e72b65f1c521f7f5a85384"
     },
     {
       "path": "hollow/viewer_build.py",
@@ -1311,6 +1321,66 @@
       "sha256": "64018d0b57379615422fc07070d921266119cd3aa1bb87e0383292992f006bd9"
     },
     {
+      "path": "stow/Centered_stow.glb",
+      "bytes": 675688,
+      "sha256": "0f9e502c69d3505274708a82f77cd21e8c47f332427786996b086e1bf0f196b2"
+    },
+    {
+      "path": "stow/Centered_stow.png",
+      "bytes": 270250,
+      "sha256": "2a63311c09cb2c99b53ce7144c239bd617bd300963f3f4593c56a0c359812ce0"
+    },
+    {
+      "path": "stow/Cradle_assembly.step",
+      "bytes": 245623,
+      "sha256": "09d98fb5a344405ba914e03dd93680869c0039892b302a1596a198d816320362"
+    },
+    {
+      "path": "stow/README.md",
+      "bytes": 8547,
+      "sha256": "849815e1a391054f4ff24433c1cadc3d29738440669d4663aa279b7654df69c9"
+    },
+    {
+      "path": "stow/contact_pad.stl",
+      "bytes": 684,
+      "sha256": "06d17758ace96375509a42f3dce92d1eeffcb08bc606b45259f5ce21fcf05f19"
+    },
+    {
+      "path": "stow/cradle.stl",
+      "bytes": 206684,
+      "sha256": "0f1e8a4ba82a4e658e90d417b308bdc93cff5f954a09db51410f8bc4ad673bca"
+    },
+    {
+      "path": "stow/design.py",
+      "bytes": 6258,
+      "sha256": "d367fcdba23e5f3e2b2c236c40308234d62ce93d1b04478906472679234e3ee6"
+    },
+    {
+      "path": "stow/preview.py",
+      "bytes": 5435,
+      "sha256": "1ed2cfb74038bf9fa1fd7e077f066cb8e100bd5baf8b341b23c237776e99c374"
+    },
+    {
+      "path": "stow/results/grasp_replay.csv",
+      "bytes": 14029,
+      "sha256": "1c8e9324d37c26b74b32417921e6d8afc8e8c8840703c3ee49a915b2cbbacb85"
+    },
+    {
+      "path": "stow/results/stow_path.csv",
+      "bytes": 19904,
+      "sha256": "bc63ffe4d365bdb4e9148b0f15b8ddc10dae667b3655574d1400dcfaa22d6061"
+    },
+    {
+      "path": "stow/roof_drilled.stl",
+      "bytes": 402284,
+      "sha256": "3178a2aa4b90e0b90c9f350376c4fa34dfe8cd2eb0277adf66c9fc3b316f0350"
+    },
+    {
+      "path": "stow/verify.py",
+      "bytes": 13370,
+      "sha256": "1f7cc1e5751cb8cb75b6e9b13c0eb641ec4eab991c241590a58c1a6e03047bfb"
+    },
+    {
       "path": "study/README.md",
       "bytes": 940,
       "sha256": "2cd43fc1ad1e0433592a00746c49889d29527eb722569bdac51ececf0d017056"
@@ -1386,5 +1456,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 81855149
+  "total_bytes": 83764972
 }

@@ -41,6 +41,11 @@ With both feet planted, the folded model is **449 mm high**, down from **659 mm*
 A single printed adapter carries the stock SO-101 arm on the original Duck neck pitch axis. The installed range is −20° to +30°. In fixed-foot replay, 26/64 forward and 3/32 broad-orientation grasp targets clear the trunk. A separate 81-frame replay lifts a 20 mm floor cube by 30 mm under a no-slip assumption.
 
 [Assembly and validation](stock/README.md) · [Connector STEP](stock/connector.step) · [Printable STL](stock/connector.stl) · [Offline pose viewer](stock/poses.html).
+## Centered elbow stow for the earlier four-axis neck
+
+A torso-mounted cradle supports the empty forearm at rest. All 329 sampled approach poses clear the checked pairs, with a minimum static balance margin of 31.9 mm. With the leg-to-trunk gaps applied, the installed cradle retains 33/64 forward and 10/32 broad-orientation targets across the three stances.
+
+[Design and verified replay](stow/README.md) · [Folding animation](stow/Centered_stow.glb).
 
 ## Earlier whole-body study
 
