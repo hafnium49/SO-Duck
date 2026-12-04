@@ -116,11 +116,14 @@ def check_fit(r):
     )
 
 
-def stored():
+def stored(candidates=False):
     with (HERE / "targets.csv").open() as src:
         rows = list(csv.DictReader(src))
     assert [int(r["target"]) for r in rows] == list(range(96))
-    ids = np.array([i for i, r in enumerate(rows) if int(r["found"])])
+    ids = np.array([
+        i for i, row in enumerate(rows)
+        if (bool(row["left_hip_yaw_rad"]) if candidates else int(row["found"]))
+    ])
     q = np.array(
         [
             [float(v) for k, v in rows[i].items() if k.endswith("_rad")] + [0.0]
@@ -162,6 +165,7 @@ def physical(r, q, reserve=0):
         cm.min(),
         floor.min(),
     )
+    assert r.leg_clearance_ok(f).all(), "Leg-to-trunk clearance below the required gap"
     foot_error(r, f)
     return f, cm
 
@@ -185,6 +189,9 @@ def replay():
         "Installed neck range -20° to +30° clear of trunk at 0.5° intervals; stock base contacts trunk at +31°"
     )
     ids, q = stored()
+    candidate_ids, candidate_q = stored(candidates=True)
+    candidate_frames, _ = r.placements(candidate_q)
+    assert np.array_equal(ids, candidate_ids[r.leg_clearance_ok(candidate_frames)])
     f, margin = physical(r, q, 2)
     pos, rot = pose_test.make_targets()
     tcp = f["gripper"] @ screen.a.TCP
@@ -193,7 +200,7 @@ def replay():
         Rotation.from_matrix(rot[ids] @ tcp[:, :3, :3].transpose(0, 2, 1)).magnitude()
     )
     assert err.max() < 1.5 and angle.max() < 1.0
-    assert (ids < 64).sum() >= 52 and (ids >= 64).sum() >= 7
+    assert ((ids < 64).sum(), (ids >= 64).sum()) == (26, 3)
     print(
         f"Grasp targets: {(ids<64).sum()}/64 forward, {(ids>=64).sum()}/32 broad. Worst residuals {err.max():.3f} mm, {angle.max():.3f}°. Minimum static support margin {margin.min()*1000:.2f} mm"
     )

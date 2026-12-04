@@ -13,6 +13,7 @@ from build import HERE, ROOT, JOINTS, legs
 sys.path[:0] = [str(ROOT / "collision"), str(ROOT / "study")]
 import screen
 import pose_test
+from leg_clearance import LEG_GAP, leg_distances
 
 LEG_NAMES = tuple(f"{s}_{j}" for s in legs.SIDES for j in legs.NAMES)
 ARM_BODIES = (
@@ -69,6 +70,15 @@ class Robot:
             vv = np.ascontiguousarray(v * 1000)
             self.handles[n] = self.lib.load(vv.ctypes.data, len(vv))
             self.body[n] = self.model.body(n).id
+        self.leg_chains = [
+            [
+                self.model.body(
+                    self.model.jnt_bodyid[self.model.joint(s + "_" + j).id]
+                ).name
+                for j in legs.NAMES
+            ]
+            for s in legs.SIDES
+        ]
         self.pairs = list(self.collision_pairs())
         self.data.qpos[2] = pose_test.W0[2, 3]
         self.data.qpos[self.indices[:10]] = pose_test.REF.ravel()
@@ -96,25 +106,20 @@ class Robot:
             ):
                 continue
             yield a, b
-        chains = [
-            [
-                self.model.body(
-                    self.model.jnt_bodyid[self.model.joint(s + "_" + j).id]
-                ).name
-                for j in legs.NAMES
-            ]
-            for s in legs.SIDES
-        ]
-        for a in chains[0]:
-            for b in chains[1]:
+        for a in self.leg_chains[0]:
+            for b in self.leg_chains[1]:
                 yield a, b
-        for chain in chains:
+        for chain in self.leg_chains:
             for i, a in enumerate(chain):
                 for b in chain[i + 2 :]:
                     yield a, b
                 yield a, SHEETS
-            for a in chain[3:]:
+            for a in chain[1:]:
                 yield a, "trunk_assembly"
+
+    def leg_clearance_ok(self, frames):
+        gaps = leg_distances(self, frames, "trunk_assembly", [leg[1:] for leg in self.leg_chains])
+        return (gaps >= LEG_GAP).all(axis=(1, 2))
 
     def placements(self, q):
         transforms = []
