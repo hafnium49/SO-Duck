@@ -7,21 +7,21 @@ This list gives the steps from the owner's Open Duck Mini v2 plus one SO-101 fol
 - **owner**: the hands-on work, everything powered, and the decisions;
 - **builder**: software, CAD, simulation and documents.
 
-Wiring and assembly on the Duck are done with its battery disconnected. Powered work happens only in the bring-up stages of section 8. Each stage starts only after the one before has passed, and each has written stop rules.
+Wiring and assembly on the Duck are done with its battery disconnected. The Duck as it is runs powered only for the record of section 2. After the conversion, powered work happens only in the bring-up stages of section 8. Each stage starts only after the one before has passed, and its pass criteria, readings and stop rules are written down before it starts (section 4).
 
 ## 0. Decisions before work starts
 
 | # | Decision | Recommended | Why | What it changes |
 | --- | --- | --- | --- | --- |
 | 1 | Which walking policy | A policy from the owner's walking repository, trained on the arm as it will be built | Training there moves the arm while the robot walks. The official policy walks only in some carry postures, and with the arm parked it falls when the IMU is dead (DESIGN §5, finding 2). The current candidate there was trained on an earlier revision of the hollow arm, about 40 g lighter than this one (0.68 kg with its mount). A file trained on this revision has been proposed; the decision waits on a robustness package. | DESIGN 7.5 and 7.11 keep the head-command inputs at zero. This policy needs the arm's centre of mass there at every step, and fails with zeros. 7.5's rule that the legs' path is untouched no longer holds, because the program must match training (section 10). 7.7 and appendix A test the official policy. 7.5's comparison with the program on the robot therefore runs with the official policy file: it shows the legs' path unchanged before the contract changes. The trained policy is checked by replay against the walking repository's simulation. |
-| 2 | Moving the arm freely from the gamepad | Yes. The sticks jog the gripper in space, and a guard on the Pi checks every step. | You asked for arm control from the gamepad. The design so far gives three wrist joints inside a box, plus stored motions. | DESIGN §5's table for the Pi says no solver runs on it. This adds a small inverse-kinematics solver and the guard (sections 4 and 5). |
-| 3 | The arm while walking | The arm may move between a few checked **carry postures**, no faster than the walking simulation has passed. Free jogging only while the legs are held. In Walk the jaw stays open until the walking repository has cleared a load. | In that simulation every fall that came while the arm moved during walking came at moves of 1 s, none at 2 s or longer. A first payload test there found falls with 50 g held overhead. No payload test has passed, and no load limit exists. | Adds carry postures to DESIGN 7.6; these are not its "walking set", which is the reach postures at the walking stance. Changes DESIGN 7.10, where the jaw keeps its state across modes. |
+| 2 | Moving the arm freely from the gamepad | Yes. The sticks jog the gripper in space, and a guard on the Pi checks every step. | You asked for arm control from the gamepad. The design so far gives three wrist joints inside a box, plus stored motions. | DESIGN §5's table for the Pi says no solver runs on it. This adds a small inverse-kinematics solver and the guard (sections 4 and 5). It also changes DESIGN 7.10's Reach mode, called Arm here (section 9): the sticks jog the gripper instead of posing the last three joints inside 7.6's look box, RB switches between free control and stored motions instead of going to a stored motion and back, and the projector moves from X to RB in Walk. Holding A to start comes from DESIGN 7.5. |
+| 3 | The arm while walking | While walking, the arm holds one carry posture. It moves between carry postures while walking only where the policy file in use has passed those exact moves, at those speeds, in the walking simulation. Free jogging only while the legs are held. In Walk the jaw stays open until the walking repository has cleared a load. | In that simulation, walking while the arm moved between reach postures fell often, with moves of 2 to 12 s. In the test of folding the arm while walking, nearly all falls came at the fastest moves, of 1 s. While walking, the arm's servos sat at their torque limit for 43 to 78 % of each move's steps, against a limit of 5 %. A first payload test found falls with 50 g held overhead. No payload test has passed, and no load limit exists. | Adds carry postures to DESIGN 7.6; these are not its "walking set", which is the reach postures at the walking stance. Changes DESIGN 7.10, where the jaw keeps its state across modes. |
 | 4 | What the triggers do | The jaw, in Arm mode | The gripper is the part used most. Upstream gives the triggers to the antennas, which sat in the head. | DESIGN 7.10 and 7.11 |
-| 5 | Eyes, projector, antennas and speaker | Eyes, projector and speaker into the body; the antennas retired | The owner's configuration switches all four on. In upstream's design all four sit in the head with the Pi (DESIGN §5). The projector could instead go on the wrist, as a light the arm aims. That needs a holder, which would be a fourth custom part (a non-goal in DESIGN §3); weight on links that tolerate about 7 g; and a wire through six joints, which 7.2 does not route. | DESIGN 7.3 and 7.11. Each part kept adds weight that the walking model must carry. |
+| 5 | Eyes, projector, antennas and speaker | Eyes, projector and speaker into the body; the antennas retired | The owner's configuration switches all four on. In upstream's design all four sit in the head with the Pi (DESIGN §5). The projector could instead go on the wrist, as a light the arm aims. That would need a holder, which is a fourth custom part (a non-goal in DESIGN §3). It would put weight at the end of the arm, where the two printed links together tolerate only about 7 g more. And it needs a wire through six joints, which 7.2 does not route. | DESIGN 7.3 and 7.11. Each part kept adds weight that the walking model must carry. |
 | 6 | The seventh servo | A new STS3215 of the 7.4 V kind (1/345) | The arm has seven joints and a follower kit has six. A new servo keeps the head whole, so the conversion can be undone. One of the four freed head servos is the same kind and is the fallback. | DESIGN 7.3 |
-| 7 | Where the robot's program lives | A public GitHub fork of upstream's runtime at `c1876c5`, without the seller's changes | Upstream publishes no licence. GitHub's terms allow a fork of a public repository, and such a fork is itself public; a private repository would be a copy rather than a fork, which those terms do not cover. The seller's changes only move the IMU's calibration file, replace the servo setup scripts and add an audio script. The fork does those its own way, so no unlicensed seller code and no path from the robot is published. | DESIGN 7.5, which plans a private fork with the seller's changes as one commit |
+| 7 | Where the robot's program lives | Ask upstream to add a licence. The program goes in a public GitHub fork of upstream's runtime at `c1876c5`, without the seller's changes. | Upstream publishes no licence. GitHub's terms let other users view and fork a public repository. A fork of a public repository is public and cannot be made private (GitHub's documentation on forks); a private repository would be a copy, which the terms do not grant. The terms do not clearly allow publishing modified files, and the fork will hold them: a 17-joint hardware layer, the contract changes and the gamepad driver. A licence from upstream settles that; without one, the owner accepts the risk. The seller's changes move the IMU's calibration file, rewrite one setup script, and add a script that writes acceleration 0 and D 0 into the servos, an audio script and a requirements file. None changes how the robot walks. Without them, no unlicensed seller code and no path from the robot is published. | DESIGN 7.5, which leaves the seller's changes to this decision |
 | 8 | Which follower arm | One of the 7.4 V kind | The Duck's battery is 7.4 V. If the arm has been calibrated with LeRobot, its servos hold offsets and angle limits, which are read first and then overwritten. Its own bus board and power supply serve the bench work of section 8. | DESIGN 7.4 |
-| 9 | An independent stop | A switch on the servos' supply within the operator's reach, used in every powered stage, with the robot held by a stand or a tether | Every other stop goes through the Pi and the gamepad link. The walking repository requires an independent stop before its first test on hardware. Cutting the power drops the arm (DESIGN §11), so while the switch may be used the arm is kept low and the robot held. | Adds a part to DESIGN 7.3 and a check to 7.8 |
+| 9 | An independent stop | A hand switch on a lead, or a relay that does not depend on the Pi, in the servos' supply, rated from section 4's current budget. It is used in every powered stage, with the robot held by a stand or a tether. | Every other stop goes through the Pi and the gamepad link. The walking repository requires an independent stop before its first test on hardware. Cutting the power drops the arm from wherever it is (DESIGN §11), and stages 2, 3, 4 and 6 raise it. That risk is accepted and stated: whenever the switch may be used, hands stay clear of the arm and the robot is supported. | Adds a part to DESIGN 7.3 and a check to 7.8 |
 
 ## 1. Order and gates
 
@@ -35,12 +35,12 @@ Wiring and assembly on the Duck are done with its battery disconnected. Powered 
 
 | Who | Step | Package |
 | --- | --- | --- |
-| owner | Shut the Pi down over ssh, take out the SD card and copy it. Copy `~/duck_config.json` and the IMU's calibration file. | 7.8 |
+| owner | Shut the Pi down with one ssh command, take out the SD card and copy it. Copy `~/duck_config.json` and the IMU's calibration file. | 7.8 |
 | owner | Run [`duck_capture.py`](spikes/ready-to-build/duck_capture.py) on the Pi as one ssh command, never in an interactive login (that starts the walking program). The `--bus` run needs the walking program stopped, and it is started at every boot. So put the robot on a stand with its feet off the floor and stop the program with one ssh command; the servos keep their torque and hold the pose. Then run the capture with the runtime's virtualenv python. Read the file before passing it on. | 7.12 |
 | owner | Fill in the sheet: cells, protection board, regulator, servo board, which port carries which chain. Add photographs of the inside of the body. | 7.12 |
 | owner | Hold the Pi's expansion board down so it cannot work loose again. Check that the BNO055 reports no system error. | 7.3, 7.5 |
-| builder, owner | Read the legs' calibration (the offset and limit registers) before writing anything. Calibrate only if nothing is there. | 7.4 |
-| owner | Record the Duck walking: loop overruns, battery voltage, drift over a measured distance, servo and Pi temperatures (the Pi has reached 82 °C). If the legs were calibrated in the step before, record before and after. Stage 5 is compared with this record. | 7.8 |
+| owner | Record the Duck walking as it is: loop overruns, battery voltage, drift over a measured distance, servo and Pi temperatures (the Pi has reached 82 °C). | 7.8 |
+| builder, owner | Read the legs' calibration (the offset and limit registers) before writing anything. Calibrate only if nothing is there, and if so record the walk again. Stage 5 is compared with the last record. | 7.4, 7.8 |
 | owner | Weigh the whole Duck. | 7.12 |
 
 ## 3. The test print (owner, at once)
@@ -52,33 +52,37 @@ Print `forearm_roll_to_wrist` (27.8 g) as [`hollow/BUILD.md`](hollow/BUILD.md) s
 - whether the four screws and the driver bores work;
 - how the supports came off.
 
-If the seat needs more than light filing, the builder changes its clearance in CAD for both links before anything else is printed (7.1).
+If the seat needs more than light filing, the builder changes its clearance in CAD for both links, and this part is printed again before anything else is printed (7.1).
 
-## 4. CAD and simulation (builder, at once)
+## 4. CAD, simulation and the checklist (builder, at once)
 
 - **Cable route (7.2).**
-  - Find a way for the arm's bus cable from the yaw servo into the trunk. If there is none, cut a channel in the mount and rerun its checks; this can change the mount, which is why the mount is printed after this.
+  - Find a way for the arm's bus cable from the yaw servo into the trunk. If there is none, cut a channel in the mount and rerun its checks. This can change the mount, which is why the mount is printed after this.
   - Give the length, route, fixing and slack of each of the six hops between servos.
   - Add the cables' weight to the model.
-- **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it. Section 8 builds the arm on the bench first.
+- **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it, since section 8 builds the arm on the bench first. If they cannot, the mount goes on the trunk first and the arm is built on it there, as `hollow/BUILD.md` orders it. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board.
 - **The Pi's place (7.3).** Settle a place for the Pi, its expansion board, the regulator and the eyes, projector and speaker. Give the cable lengths and the weights at those places.
 - **Power (7.3).**
   - Draw up the power budget for 17 servos from the 2S battery and its protection board, and the 5 V budget.
-  - Set the voltage watch's thresholds.
+  - Set the voltage watch's thresholds, and the independent stop's current rating.
   - Draw the wiring diagram, with the independent stop of decision 9.
   - Write the purchase list, with cable lengths.
 - **The walking model.** Hand the weights (the model's first, then the printed ones), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
 - **Carry postures** (decision 3).
-  - Choose a few postures for walking from those the walking simulation has tried, with the moves between them.
+  - Choose them only from the postures and moves that the policy file in use has passed in the walking simulation, at the speeds it passed.
   - Check them against the legs over a recorded walking motion; the study's checks hold the legs fixed.
-  - State a shortest move time from the walking results.
 - **The guard for free arm control.**
   - A model of the arm and body made of capsules, conservative by construction: each capsule encloses its link's mesh, and that is checked.
   - The study's limits: joint ranges with their 2° reserve, the support margin computed from where the leg angles put the feet, and the shoulder load limit.
   - Random postures checked against the study's full-resolution collision checks confirm the model.
   - Time it, with the inverse kinematics, on a Pi Zero 2 W or on a PC scaled to one.
 - **Accuracy budget (7.6).** Add up the mount's flex, joint sag, backlash, offset error and foot placement, for the pickup and for the worst target.
+- **The bring-up checklist (7.8).** For each stage of section 8:
+  - its pass criteria, the readings to record, and its stop rules;
+  - the walking repository's stop rules for stage 5: a slip, an unexpected contact, a servo at its limit, a dropout of telemetry or a loss of balance stops progression, and a result with the robot supported does not count as free walking;
+  - what the arm does when the robot falls;
+  - where the robot is held when it is lifted.
 
 ## 5. The robot's program (builder, at once)
 
@@ -92,7 +96,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 - **The policy's inputs.**
   - The arm's centre of mass is computed from its joint angles and the mass table at every step, and filled into the head-command inputs as the walking repository defines them.
   - The head joints are reported at their target with zero speed, as in training.
-  - The program is changed to match the training where they differ (section 10), and a replay against the walking repository's simulation proves each change.
+  - Where the program differs from training's contract, it is changed to match as section 10 says.
   - Before those changes, the program's leg targets are compared with the program on the robot, both running the official policy.
 - **The arm program.**
   - Stored postures and their checked paths. Jaw open, close and hold.
@@ -102,10 +106,18 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - Each step is checked by the guard of section 4 before it is sent. A refused step is not taken, and the gamepad rumbles.
   - Every accepted step is kept, so the way back to the hub is the jog's own path in reverse. After a stored motion it is that motion's own path back.
 - **Safety.**
-  - **Lost link.** Without a fresh sample the walking command goes to zero and the arm slows and holds. Stage 1 measures how a lost link actually shows through pygame (the controller dropping off, or samples that stop changing) and sets the watch by that. DESIGN 7.10 asks for 0.3 s.
-  - **Sticks centred.** After every mode switch, resume or lost link, nothing moves until both sticks are centred. The triggers count only after each has been seen at rest.
-  - **IMU.** Its status is checked at start and watched while running. With a dead IMU the robot does not walk. If it dies while walking, the command goes to zero, the robot comes to rest and parks.
-  - **Watches.** Battery voltage, and the temperatures of the servos and the Pi.
+  - **Lost link.** Without a fresh sample, the walking command goes to zero and the arm slows and holds.
+    - Stage 1 measures how a lost link actually shows through pygame. The controller dropping off is clear, but samples that stop changing look the same as a stick held steady.
+    - DESIGN 7.10 asks for 0.3 s. If that cannot be met, the measured time is stated and the walking speed is limited to suit it.
+  - **Sticks centred.**
+    - After a lost link, nothing resumes until both sticks are centred and A is pressed (DESIGN 7.10).
+    - After a mode switch or a resume, nothing moves until both sticks are centred.
+    - The triggers count only after each has been seen at rest.
+  - **IMU.**
+    - Its status is checked at start, and its readings are watched for being all zero or for not changing, since upstream's reader keeps returning its last reading after an error.
+    - With a dead IMU the robot does not walk.
+    - What it does when the IMU dies while walking is set after the walking repository has tried a dead and a frozen IMU with its policy. With the arm parked, the official policy falls backward with a dead IMU (DESIGN §5), so the robot may fall; until then the tether is the protection.
+  - **Watches.** Battery voltage, the temperatures of the servos and the Pi, and the arm servos' load and position error during moves.
   - **A servo that lets go by itself** is detected, and the others hold.
   - **Park and shutdown.** A park is always available, and shutdown parks first.
   - **Boot.** Nothing moves at boot: the program starts idle. (7.5, 7.10)
@@ -117,6 +129,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - Servo setup, one servo at a time on a bus of its own, since new servos share a default ID.
   - Checks of all seventeen servos, offsets, voltage, turn on and turn off.
   - Recording and replay of observations with the arm included, and upstream's low-pass option.
+  - Timestamped telemetry of every joint (command against actual), the foot contacts, and the loop and bus timing, from which latency is measured.
 - **Tests in CI.**
   - A simulated bus and a fake gamepad, covering every rule of section 9.
   - The leg comparison above.
@@ -128,6 +141,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 | Part | Notes |
 | --- | --- |
 | `elbow_to_forearm_roll` (48.0 g) and `neck_socket_mount` (60.6 g), as section 4 leaves them | PLA, 0.4 mm nozzle, 0.2 mm layers, two walls, 15 % infill, in the orientations of `hollow/BUILD.md`. Weigh each part and pass the weights to the builder. The count of 85 covered targets holds until the two links together weigh about 7 g more than the table, or the mount about 44 g more. |
+| `forearm_roll_to_wrist` again | Only if section 3 changed the seat |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
 | A holder for the Pi | Only if section 4 finds no way to hold the board without one; it is put to the owner first. |
 | The floor template, on paper | For the study's stance (7.9) |
@@ -144,49 +158,51 @@ To buy:
   - 12 × M3 × 6 with heads no wider than 5.4 mm, like those of the SO-101 kit
 - Thread-locker, for screws that go metal into metal only.
 - Stand-offs or adhesive pads to hold the Pi and its expansion board, and a heatsink for the Pi.
-- For decision 9: the switch for the servos' supply, a stand or frame to hang the robot from, and a tether for the floor stages.
+- For decision 9: the hand switch on its lead, or the relay, at the rating section 4 gives; a stand or frame to hang the robot from; and a tether for the floor stages.
 - Only if the bus timing fails (7.3): a second bus board and a micro-USB OTG hub.
 
 ## 7. Converting the body (owner, battery disconnected)
 
-1. Take off the head, with its servos 30 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator, and take out the neck servo and the neck parts. Weigh the head and the neck.
+1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Weigh the head and the neck.
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.
 3. Shorten or reroute the cables that ran up the neck: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
-4. Fit the independent stop in the servos' supply.
+4. Fit the independent stop of decision 9 in the servos' supply.
 
 The arm goes on after stage 2.
 
 ## 8. Bring-up
 
-These are the six stages of DESIGN 7.8, with the arm's preparation and fitting between them. The arm is parked before the power switch is touched.
+These are the six stages of DESIGN 7.8, with the arm's preparation and fitting between them, run by the checklist of section 4. In normal use, the arm is parked before the main power switch is touched.
 
-1. **Stage 1: the Pi in the body.**
+1. **Stage 1: the Pi in the body.** Nothing is powered but the Pi, and the robot is on its stand.
    - Install the program.
-   - Gamepad: pairing, `identify`, rumble, how a lost link shows (which sets the watch), and the rule that the sticks must be centred.
+   - Gamepad: pairing, `identify`, rumble, how a lost link shows (which sets the watch), and the rules for centred sticks.
    - The IMU and its frame. Calibrate it now if it needs it, with the head off and the arm not yet on: calibration means turning the robot through several orientations.
-   - The foot switches, the temperature in the closed body, and the independent stop.
+   - The foot switches, and the temperature in the closed body.
 2. **The arm, prepared off the robot** (owner, with the builder's tools).
    - Work on the follower's own bus board and supply, never on the Duck's bus, and one servo at a time.
    - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. They replace the 31 to 37 of `hollow/BUILD.md`, whose warning against wiring or powering stands until then.
    - Clear old offsets and limits and centre the servo at 2048. Write the settings table and read it back: P 16, I 0, D 32, LeRobot's three gripper limits, and the protection registers set explicitly (7.4).
-   - Build the arm on the mount with the mount clamped to the bench: `hollow/BUILD.md` steps 2 and 4 to 9, indexing each horn by its table.
+   - Build the arm on the mount with the mount clamped to the bench: `hollow/BUILD.md` steps 2 and 4 to 9, indexing each horn by its table. If section 4 found that the mount must go on the trunk first, follow its fallback instead.
 3. **Stage 2: the arm on the bench**, powered from the follower's supply.
    - Check the indexing, find the offsets and write the angle limits.
    - Run a step test per joint to settle the gains, and sweep each joint slowly.
    - The arm's part of the stored postures, and temperatures after holding.
    - Unplug one servo under power. This is the one powered test that pulls a connector, and it is done on the bench supply.
    - The guard at its limits.
-4. **The arm onto the robot** (battery disconnected). `hollow/BUILD.md` steps 1, 3 and 10, in the order section 4 found:
+4. **The arm onto the robot** (battery disconnected). `hollow/BUILD.md` steps 3 and 10, in the order section 4 found:
    - the mount into the neck socket (4 × M2 × 10);
    - the pad glued to the roof;
    - the arm's chain into the port the head's chain used, as the sheet of section 2 records it.
 5. **Stage 3: the robot hanging, feet off the floor.**
+   - First the independent stop: with the arm low and hands clear, the switch must cut every servo.
    - Stored postures.
    - Free jogging near the body: the guard must refuse before any contact.
-   - The mode switches, and the independent stop.
+   - The mode switches.
 6. **Stage 4: standing on the floor on a tether.**
    - Reaching in the study's stance on the template, starting with the postures that have the largest support margin.
    - Then the walking set, from its hub.
+   - In stages 3 and 4, record what stage 5 needs: as-built zeros and signs of every joint, timestamped telemetry with command against actual, foot contacts, the servos' limits, and the loop's latency.
 7. **Stage 5: walking on a tether.**
    - Entered only when all of these hold:
      - section 10's items are settled;
@@ -195,9 +211,9 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
      - the arm's centre of mass computed on the robot agrees with the simulation's;
      - the walking repository's transfer tests have been repeated with the measured values, latency among them.
    - Then, in the walking repository's order: a supported stand, a stop and unload check, a slow walk with the arm parked and the jaw empty, slow arm motion without load.
-   - Then this list's own additions: moving between carry postures while walking, and the switch from Walk to Arm and back on the floor.
-   - Compare each with the record of section 2.
-8. **Stage 6: the floor pickup.** Holding a load, standing or walking, is a separate gate after the walking repository has cleared it.
+   - Then this list's own additions: moving between carry postures while walking, only as decision 3 allows, and the switch from Walk to Arm and back on the floor.
+   - Progression stops on any of the stop rules in the checklist. Compare each step with the record of section 2.
+8. **Stage 6: the floor pickup**, with the legs held and the policy off, gated by the study's checks and DESIGN 7.8. Walking with a load is a separate gate: it waits until the walking repository has cleared a load, and that repository leaves pickup and arbitrary loads out of its scope.
 
 ## 9. Gamepad bindings, proposed
 
@@ -209,35 +225,37 @@ These start from upstream's bindings, which the owner's robot uses, and from DES
 | Right stick, up and down | — | Gripper up and down | — |
 | Right stick, sideways | Turn | Gripper turns left and right | — |
 | D-pad up, down | Gait frequency trim (upstream) | Gripper tilts | — |
-| D-pad left, right | Arm to the previous or next carry posture, no faster than the stated move time | Gripper rolls. With stored motions: picks a motion | — |
+| D-pad left, right | Arm to the previous or next carry posture, only for moves decision 3 allows; otherwise nothing | Gripper rolls. With stored motions: picks a motion | — |
 | X | Nothing: the jaw stays open in Walk until a load is cleared (upstream: projector) | Jaw open or close | — |
 | Triggers | Nothing (upstream: antennas) | Jaw, finer: right closes, left opens, at a rate set by the pull. Both pulled: nothing | — |
 | LB held | Faster gait, only if simulation allows it (upstream) | Fine speed | — |
 | RB | The projector on or off, if fitted | Switch between free control and stored motions | — |
-| A | Pause and resume: the legs hold their last targets (upstream). Held 1 s when idle: start | With stored motions: go to the picked motion when none runs; pause or resume the one running. In free control: pause and resume | — |
+| A | Pause and resume: the legs hold their last targets (upstream). Held 1 s when idle: start (DESIGN 7.5) | With stored motions: go to the picked motion when none runs; pause or resume the one running. In free control: pause and resume | — |
 | B | A sound (upstream) | Stop and hold | Held: torque off with the finger on the pad, then halt the Pi |
 | Y | To Arm, when the robot stands still with its feet in tolerance | Back to the hub, then to Walk, paused. Accepted only in the walking stance and with the jaw open | — |
 | Y held | Park | Park | Out of Park, to the hub |
 
 - **The stop in each mode.** In Walk: A pauses, and releasing the sticks commands zero. In Arm: B. In every mode: the independent stop of decision 9, which also drops the arm.
-- **Sticks after a switch.** After a mode switch, a resume or a lost link, nothing moves until both sticks are centred.
+- **Sticks after a lost link.** Nothing resumes until both sticks are centred and A is pressed.
+- **Sticks after a mode switch or a resume.** Nothing moves until both sticks are centred.
 
 What phosphobot (MIT licence, read at `a5de051`) shows:
 
 - Its gamepad control runs in a browser, which sends about 30 relative moves a second to a server that solves the arm's pose with PyBullet. Only the bindings are taken from it.
-- It has no watchdog for a lost gamepad and no check that a pose can be reached. It writes no speed limit, and its stop only stops sending. The SO-Duck adds a link watch, the guard, speed limits, a stop that holds, and the independent stop.
+- It stops sending when the browser reports the gamepad gone. But nothing watches for a link that freezes, nothing checks that a pose can be reached, it writes no speed limit, and its stop only stops sending. The SO-Duck adds a link watch, the guard, speed limits, a stop that holds, and the independent stop.
 
 ## 10. What the walking repository still has to settle
 
 The owner's walking repository decides these questions. The robot's program follows its answers.
 
 - **Which file is the candidate.** Promotion waits on the robustness package. The newer file was trained on this revision of the arm.
-- **Where the robot's program differs from training's contract.** The program is changed to match, each change proven by replay:
+- **Where the robot's program differs from training's contract.** For the first two, the program is changed to match, each change proven by replay against that repository's simulation:
   - the phase is advanced before the observation is read, where upstream's program reads first;
   - training limits target speed to 5.24 rad/s, a limit that is commented out in upstream's program;
-  - the order of the past actions in the input (still open with the owner there).
-- **The action delay.** Recent training runs leave it out, and a built robot's delay is not known. It is measured at bring-up and fed back.
-- **Not yet tried on the SO-Duck in simulation:**
+  - the order of the past actions in the input. Here that repository's own simulation uses upstream's order and its training differs. The question is open with the owner there, and the program keeps upstream's order until it is settled.
+- **The action delay.** Recent training runs leave it out, and a built robot's delay is not known. It is measured from the telemetry of stages 3 and 4 and fed back.
+- **The arm's servos at their torque limit.** While the robot walks with the arm moving, they sit at their limit for 43 to 78 % of each move's steps, against a limit of 5 %; the owner there has ruled this reported but not blocking. On the robot, the load and position-error watch of section 5 and the stop rules of section 4 apply.
+- **Not yet tried on the SO-Duck with that repository's policy** (the official policy has been tried with a dead IMU; DESIGN §5):
   - a dead or frozen IMU;
   - sideways walking and turning (the benchmarks walk straight ahead);
   - a load in the gripper beyond a first look;
@@ -256,10 +274,10 @@ The owner's walking repository decides these questions. The robot's program foll
 | Four head joints and the head | Gone. The arm takes their place: six joints and a jaw. |
 | Eyes, projector, antennas, speaker | As decision 5: eyes, projector and speaker in the body, the antennas retired. |
 | IMU, foot switches, `duck_config.json` | The same; the configuration is extended for the arm. |
-| Servo tools, soft start, recording and replay, low-pass | Counterparts for seventeen servos. |
+| Servo tools, soft start, recording and replay, low-pass | Counterparts for seventeen servos, with telemetry for latency. |
 | Starts walking at every login | Idle at boot, started by the operator. **Safer.** |
 | Nothing happens when the gamepad is lost; the last command stays | Link watch. **Upgrade.** |
 | A dead IMU goes unnoticed | IMU check. **Upgrade.** |
-| No battery or temperature watch | Both. **Upgrade.** |
-| The power switch is the only stop | A stop that holds in Arm mode, and an independent stop on the servos' supply. **Upgrade.** |
+| No battery or temperature watch | Both, and the arm servos' load. **Upgrade.** |
+| The pause button and the power switch are the only stops | Pause in Walk, a stop that holds in Arm, and an independent stop on the servos' supply. **Upgrade.** |
 | Power-off at any moment | Park first, with shutdown from the gamepad. **Upgrade.** |

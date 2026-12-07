@@ -99,7 +99,7 @@ What is on record, from the owner's maintenance records of November 2026 (kept o
 - Its gamepad came with the robot. It is paired with the Pi, connects by itself when switched on, and presents itself as an Xbox controller with 6 axes and 16 buttons. The program on the robot reads it with upstream's module and binds it as upstream does (described below): A pause, B a sound, X the projector, Y head mode. Instructions that came with the robot give Y for a sound; that is not what the program on the robot does.
 - Its configuration switches on the eyes, the projector, the antennas and the speaker, and leaves the microphone and the camera off. Whether each of them works has not been checked.
 
-What is not on record, and therefore not known here: the settings inside each servo; where the policy file came from; which optional parts work; the cells, protection board, regulator and servo board as fitted (the seller's documents disagree on the battery, though all of them give 7.4 V); how it is wired; what the inside of the body looks like. A bought Duck need not match upstream's parts list, and this one does not in places. Package 7.12 closes these gaps from the robot itself.
+What is not on record, and therefore not known here: the settings inside each servo; which optional parts work; the cells, protection board, regulator and servo board as fitted (the seller's documents disagree on the battery, though all of them give 7.4 V); how it is wired; what the inside of the body looks like. A bought Duck need not match upstream's parts list, and this one does not in places. Package 7.12 closes these gaps from the robot itself.
 
 ### Related work in the owner's walking repository
 
@@ -233,7 +233,7 @@ Done when the procedure is written, the settings table exists, and the check scr
 Settles what runs on the robot.
 
 - **(call) The robot's program is a fork of the program that works on the owner's robot.** This replaces the earlier plan of new code that only depends on upstream.
-  - *What is forked:* the walking program and its hardware layer as they are on the owner's Pi. That copy is upstream's commit `c1876c5` with the seller's few changes, and not a git checkout (section 5). The fork therefore starts at `c1876c5`, confirmed against the checksums of 7.12, and the seller's changes go on top as one commit, so that they stay visible as a difference. The seller's changes carry no licence either. A GitHub fork of a public repository is itself public, so whether the seller's changes go into it is the owner's decision ([BUILD_PLAN.md](BUILD_PLAN.md), decision 7). Not upstream's newest: upstream was last changed on 2026-11-29, and only the copy on the robot is proven on this hardware.
+  - *What is forked:* the walking program and its hardware layer as they are on the owner's Pi. That copy is upstream's commit `c1876c5` with the seller's few changes, and not a git checkout (section 5). The fork therefore starts at `c1876c5`, confirmed against the checksums of 7.12. Whether the seller's changes go on top as one commit, so that they stay visible as a difference, is the owner's decision ([BUILD_PLAN.md](BUILD_PLAN.md), decision 7): they carry no licence either, and a GitHub fork of a public repository is itself public. Not upstream's newest: upstream was last changed on 2026-11-29, and only the copy on the robot is proven on this hardware.
   - *Why:* the loop, the IMU handling, the timing and the start-up of that copy are known to walk this Duck. New code would have to earn that again. A fork makes every change a visible difference from working code, and going back is a change of branch.
   - *Where:* a fork of apirrone/Open_Duck_Mini_Runtime under the owner's GitHub account, on a branch `so-duck`. Upstream publishes no licence for the runtime, so its code is not copied into this repository; GitHub's terms allow a fork there. Creating the fork is the owner's step.
   - *The rule for the difference:* the legs' path through the program is not touched, except the list of joints, the IDs and what is fed for the head. Every change is covered by the comparison of outputs below.
@@ -462,7 +462,7 @@ Most of the facts below come out of one run of the capture script and one filled
 - Which SO-101 kit: 7.4 V or 12 V servos.
 - The Duck's battery, protection board and servo board, as built.
 - Where the head's cables enter the trunk on the owner's robot.
-- Which version of the walking program the robot runs, which policy file, and whether the Pi was set up from upstream's ready-made image.
+- Whether the Pi was set up from upstream's ready-made image. Which program and policy file it runs is now known (section 5).
 - Which optional parts the Duck has: eyes, projector, antennas, speaker, microphone, camera.
 - Photographs and rough measurements of the inside of the body: where the cells, the servo board and the IMU sit, and which servo port carries which chain.
 - Which gamepad is used.
@@ -513,7 +513,7 @@ The spike used the benchmark of the owner's private Duck repository without chan
 
 - **Policy:** `BEST_WALK_ONNX_2.onnx` from apirrone/Open_Duck_Mini at commit `b23317a`, SHA-256 `3c606f93…3a1067`. The owner's robot runs this file (section 5).
 - **Model and simulator:** the Open Duck Mini v2 model of apirrone/Open_Duck_Playground at commit `b9be205`, flat floor with friction 0.6, MuJoCo with a 2 ms step, ten steps per control step (50 Hz).
-- **Controller:** the contract of section 4: action scale 0.25, no action filter, targets slewed at no more than 5.24 rad/s, head commands zero. The slew limit is the benchmark's. In upstream's program at `376de65` the same limit is written but switched off, so 7.7 runs both ways; which one the owner's robot has is among the facts of section 9.
+- **Controller:** the contract of section 4: action scale 0.25, no action filter, targets slewed at no more than 5.24 rad/s, head commands zero. The slew limit is the benchmark's. In upstream's program at `376de65` the same limit is written but switched off, so 7.7 runs both ways. The owner's robot runs it switched off: its program is `c1876c5` (section 5), where the limit is commented out.
 - **Commands.** The owner's benchmark accepts forward commands up to 0.15 m/s only. The harness rebuilt here also takes backward, sideways and turning commands over upstream's gamepad ranges, and the faster gait.
 - **A nominal run:** stand for 2 s, command 0.15 m/s forward for 0.5, 1, 2 or 5 s, set the command to zero, watch for 6 s. Four runs with a working IMU and four with a dead one make the eight nominal runs.
 - **A dead IMU** reads zero on all gyro and accelerometer axes for the whole run, as measured once on the owner's robot.

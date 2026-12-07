@@ -52,13 +52,13 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 25847,
-      "sha256": "ee8a908a7bbc5104b1e0481634ed7b771e1d1e056d5886c0febf0c57c90e1a3a"
+      "bytes": 30561,
+      "sha256": "da15100dca6195567760310a10fa9fe91c288c6a3dcd6f00c2dbb6ca6096d70a"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 68979,
-      "sha256": "0a3b9c2cd5a48dfaae5f1cc4e3e7eb36a1a021236884546864217a1d616631d6"
+      "bytes": 68930,
+      "sha256": "6418ed98a728681ef04d27a567961b75dafd7e8c8e1aaaab0f5051eb0eca820a"
     },
     {
       "path": "HANDOFF.md",
@@ -1531,5 +1531,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 84023775
+  "total_bytes": 84028440
 }
