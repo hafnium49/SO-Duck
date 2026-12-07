@@ -78,7 +78,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - Random postures checked against the study's full-resolution collision checks confirm the model.
   - Time it, with the inverse kinematics, on a Pi Zero 2 W or on a PC scaled to one.
 - **Accuracy budget (7.6).** Add up the mount's flex, joint sag, backlash, offset error and foot placement, for the pickup and for the worst target.
-- **The bring-up checklist (7.8).** For each stage of section 8:
+- **The bring-up checklist (7.8)**, drafted in [BRINGUP.md](BRINGUP.md). For each stage of section 8:
   - its pass criteria, the readings to record, and its stop rules;
   - the walking repository's stop rules for stage 5: a slip, an unexpected contact, a servo at its limit, a dropout of telemetry or a loss of balance stops progression, and a result with the robot supported does not count as free walking;
   - what "a servo at its limit" means, in numbers: how long an arm servo may stay at its torque limit, and how large its position error may grow, before a move stops. In simulation every allowed move sits at the limit for much of its steps, so the figures come from the simulation's figures for those moves: a move that behaves as in simulation passes, and one that saturates longer or lags further stops. The simulation scores only moves with the walking policy running, walking or standing. For the bench and for Arm mode, the figures come from what stage 2 measures, read against the torque limits written into each servo (7.4), and they are written in before stage 3. In stage 2 itself, a move stops on any sustained time at the torque limit. The checklist also says how a real servo's load reading is compared with the simulation's torque limit;
