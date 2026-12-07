@@ -52,13 +52,13 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 18990,
-      "sha256": "a04394515870692e0d093a10fbf20579921bca780aae6ccb9c9deb0b5b501dc9"
+      "bytes": 25847,
+      "sha256": "ee8a908a7bbc5104b1e0481634ed7b771e1d1e056d5886c0febf0c57c90e1a3a"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 68843,
-      "sha256": "22dbf26e630cdd601d8c9a9b00291059efbbbae4c04abc73a4100f03dd109f8b"
+      "bytes": 68979,
+      "sha256": "0a3b9c2cd5a48dfaae5f1cc4e3e7eb36a1a021236884546864217a1d616631d6"
     },
     {
       "path": "HANDOFF.md",
@@ -77,8 +77,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 5657,
-      "sha256": "c2b350426915f41b41cb5b9dfccee0e427049985f77811534d60d0574050b116"
+      "bytes": 5667,
+      "sha256": "9cb0349a72748fe5b99abea5af3536bacdf571d21bf4f855c3383ecebe6c632f"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -1531,5 +1531,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 84016772
+  "total_bytes": 84023775
 }
