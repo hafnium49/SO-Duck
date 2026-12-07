@@ -212,7 +212,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
      - recorded inputs have been replayed offline, with stale-data handling and the stop path verified;
      - the arm's centre of mass computed on the robot agrees with the simulation's;
      - the walking repository's transfer tests have been repeated with the measured values, latency among them.
-   - Then, in the walking repository's order: a supported stand, a stop and unload check, a slow walk with the arm parked and the jaw empty, slow arm motion without load.
+   - In order: a supported stand, a stop and unload check, and a slow tethered walk with the arm held in the carry posture and the jaw empty (DESIGN §7.8). Then try slow arm motion without load.
    - Then this list's own additions: moving between carry postures while walking, only as decision 3 allows, and the switch from Walk to Arm and back on the floor.
    - Progression stops on any of the stop rules in the checklist. Compare each step with the record of section 2.
 8. **Stage 6: the floor pickup**, with the legs held and the policy off, gated by the study's checks and DESIGN 7.8. Walking with a load is a separate gate: it waits until the walking repository has cleared a load, and that repository leaves pickup and arbitrary loads out of its scope.
