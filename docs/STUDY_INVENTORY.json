@@ -52,13 +52,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 14532,
-      "sha256": "31f19a1b5588c89cc3fdd09428cb238baa4006f33fb19bf0458179b5cdeb3327"
+      "bytes": 14590,
+      "sha256": "e437d3faab5a208e2f67f1357b2227e0722b12875067c7d0bd7ee54cb5de85c9"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 32933,
-      "sha256": "2871c4db0c7c068085dc7ff9cd0a75e5e974a88b0ab11010b65f6d96a62017f7"
+      "bytes": 32958,
+      "sha256": "8b923182eab150f674fdb2a59db8172e64571697a5bd5b9beb0343b825803917"
     },
     {
       "path": "DESIGN.md",
@@ -1536,5 +1536,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 84045800
+  "total_bytes": 84045883
 }
