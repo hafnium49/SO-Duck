@@ -131,7 +131,7 @@ Then, in order:
 
 1. A supported stand.
 2. A stop and unload check.
-3. A slow walk with the arm parked and the jaw empty.
+3. A slow tethered walk with the arm held in the carry posture and the jaw empty, as specified in DESIGN §7.8.
 4. Slow arm motion, without load.
 5. Moving between carry postures while walking, only as decision 3 allows.
 6. The switch from Walk to Arm and back, on the floor.
