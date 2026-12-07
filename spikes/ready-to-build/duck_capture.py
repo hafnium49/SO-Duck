@@ -13,9 +13,12 @@ It writes ~/so_duck_capture.json and prints a summary. It changes nothing:
 - it never writes to a servo, never switches torque on or off, never moves a joint;
 - it reads five registers of the IMU and writes none;
 - it reads neither the servos nor the IMU while the walking program runs or another
-  process holds the servo port, and says so in the record;
-- it leaves out host name, network names, addresses and serial numbers, and withholds
-  any start-up line that looks as if it holds a key, token or password.
+  process holds the servo port, and says so in the record. Another user's process, whose
+  open files only sudo can read, counts as holding the port if its command line looks
+  like a robot program; run it with sudo to have every process inspected;
+- it leaves out host name, network names and serial numbers, masks addresses in the text
+  it keeps, and withholds any start-up or process line that looks as if it holds a key,
+  token or password. It does keep the names of paired Bluetooth devices, to show the gamepad.
 Read the file before you pass it on.
 """
 import glob, hashlib, json, os, re, shlex, shutil, subprocess, sys, time
@@ -33,7 +36,14 @@ READERS = [  # only get_* calls; the first eight are the ones upstream's own scr
     "get_protective_torque", "get_protection_time", "get_overload_torque", "get_protection_current",
 ]
 STARTS = re.compile(r"python|v2_rl_walk|head_puppet|duck|workon|activate", re.I)
-SECRET = re.compile(r"key|token|passw|secret", re.I)
+# Wide on purpose: a line withheld by mistake costs nothing, a key in the record does.
+SECRET = re.compile(r"key|token|pass|pwd|secret|auth|credential|bearer|sk-|ghp_|github_pat_|hf_[a-z0-9]", re.I)
+ADDRESS = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"            # IPv4
+                     r"|\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b"     # MAC
+                     r"|[\w.+-]+@[\w.-]+"                       # user@host, e-mail
+                     r"|\b[\w-]+\.(?:local|lan|home)\b"         # mDNS and home-network names
+                     r"|(?<=--host[ =])\S+", re.I)
+OWN_FILES = re.compile(r"tty(?:ACM|USB)|rustypot|pypot|feetech|duck|bdx|walk|puppet", re.I)
 NOT_INTERACTIVE = re.compile(r"case \$- in|\[\[? -z \"?\$PS1\"? \]\]?|\$- != \*i\*")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".mypy_cache", ".pytest_cache"}
 
@@ -52,6 +62,12 @@ OUT = os.path.join(HOME, "so_duck_capture.json")
 
 def shorten(text):
     return text.replace(HOME, "~") if isinstance(text, str) else text
+
+
+def redact(text):
+    """Free text fit for the record, line by line: withheld if it may hold a secret, addresses masked."""
+    return "\n".join("[withheld: may hold a secret]" if SECRET.search(line) else ADDRESS.sub("<address>", shorten(line))
+                     for line in text.splitlines())
 
 
 def run(cmd, timeout=20):
@@ -95,17 +111,36 @@ def command_line(pid):
         return "pid %d" % pid
 
 
+def may_hold_port(cmd):
+    """Whether a process whose open files cannot be read may be a robot program: by its command line,
+    which every user can read. A Python script outside the system's own directories counts; a
+    module run with -m counts only by its name."""
+    words = cmd.split()
+    if OWN_FILES.search(cmd):
+        return True
+    if words and os.path.basename(words[0]).startswith("python") and "-m" not in words:  # a module: by its name only
+        script = next((w for w in words[1:] if not w.startswith("-")), "")
+        return not script.startswith(("/usr/", "/lib/", "/opt/", "/snap/"))
+    return False
+
+
 def port_holders(device=None):
-    """Command lines of the processes, among those this user may inspect, that hold the servo port open."""
+    """(holding, unsure): command lines of the processes that hold the servo port open, and of those
+    of other users that cannot be inspected without sudo but may be robot programs."""
     device = device or PORT
-    found = []
+    found, unsure = [], []
     for fd_dir in glob.glob("/proc/[0-9]*/fd"):
         pid = int(fd_dir.split("/")[2])
         if pid == os.getpid():
             continue
         try:
             fds = os.listdir(fd_dir)
-        except OSError:  # another user's process, or one that has ended
+        except PermissionError:  # another user's process: fail closed if it may be a robot program
+            cmd = command_line(pid)
+            if may_hold_port(cmd):
+                unsure.append(cmd)
+            continue
+        except OSError:  # one that has ended
             continue
         for fd in fds:
             try:
@@ -114,7 +149,7 @@ def port_holders(device=None):
                     break
             except OSError:
                 continue
-    return found
+    return found, unsure
 
 
 def busy():
@@ -125,10 +160,13 @@ def busy():
     else:
         walking = run("pgrep -af '%s' | grep -v duck_capture || true" % WALKING)
         if walking:
-            reasons.append("the walking program is running: " + shorten(walking))
-    holders = port_holders()
+            reasons.append("the walking program is running: " + redact(walking))
+    holders, unsure = port_holders()
     if holders:
-        reasons.append("%s is held open by: %s" % (PORT, "; ".join(holders)))
+        reasons.append("%s is held open by: %s" % (PORT, redact("; ".join(holders))))
+    if unsure:
+        reasons.append("processes of another user, whose open files only sudo can read, may hold %s: %s"
+                       % (PORT, redact("; ".join(unsure))))
     return reasons
 
 
@@ -159,12 +197,13 @@ def startup_lines(lines):
     for n, line in enumerate(lines, 1):
         text = line.strip()
         if text and not text.startswith("#") and STARTS.search(text):
-            hits.append("%d: %s" % (n, "[withheld: may hold a secret]" if SECRET.search(text) else shorten(text)))
+            hits.append("%d: %s" % (n, redact(text)))
     return hits
 
 
 def autostart():
-    """What can start a program at login or at boot, apart from the services listed under system."""
+    """The usual ways a program starts at login or at boot: login files, crontabs, systemd units,
+    desktop autostart and automatic login on the console or a serial line. Not proof that there is no other."""
     a = {"login_files": {}}
     files = [os.path.join(HOME, name) for name in (".bashrc", ".profile", ".bash_profile", ".bash_login")]
     files += ["/etc/rc.local", "/etc/profile", "/etc/bash.bashrc"] + sorted(glob.glob("/etc/profile.d/*.sh"))
@@ -181,8 +220,22 @@ def autostart():
             entry["returns_early_when_not_interactive"] = any(NOT_INTERACTIVE.search(l) for l in lines[:first - 1])
         a["login_files"][shorten(path)] = entry
     a["crontab"] = startup_lines(run("crontab -l 2>/dev/null || true").splitlines())
-    autologin = []
-    for path in sorted(glob.glob("/etc/systemd/system/getty@*.service.d/*.conf")):
+    if os.geteuid() == 0:
+        a["root_crontab"] = startup_lines(run("crontab -l -u root 2>/dev/null || true").splitlines())
+    else:
+        a["root_crontab"] = "not read: needs sudo"
+    a["other_start_files"] = {}  # system crontabs, systemd units and desktop autostart files that start such a program
+    others = ["/etc/crontab"] + sorted(glob.glob("/etc/cron.d/*"))
+    others += sorted(glob.glob("/etc/systemd/system/*.service") + glob.glob("/etc/systemd/system/*/*.service"))
+    others += sorted(glob.glob(HOME + "/.config/systemd/user/*.service") + glob.glob(HOME + "/.config/systemd/user/*/*.service"))
+    others += sorted(glob.glob("/etc/xdg/autostart/*.desktop") + glob.glob(HOME + "/.config/autostart/*.desktop"))
+    others += sorted(glob.glob("/etc/xdg/lxsession/*/autostart") + glob.glob(HOME + "/.config/lxsession/*/autostart"))
+    for path in dict.fromkeys(others):
+        hits = startup_lines(read_lines(path) or [])
+        if hits:
+            a["other_start_files"][shorten(path)] = hits
+    autologin = []  # on the console (getty@) or on a serial line (serial-getty@)
+    for path in sorted(glob.glob("/etc/systemd/system/*getty@*.service.d/*.conf")):
         if any("--autologin" in l for l in (read_lines(path) or [])):
             autologin.append(path)
     a["console_autologin"] = autologin  # with autologin, the login files above also run at boot
@@ -193,7 +246,7 @@ def runtime_files(repo, limit=800):
     """Size and checksum of each file of a runtime copy, so that it can be compared with upstream's."""
     files = []
     for root, dirs, names in os.walk(repo):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.endswith(".egg-info")
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith(".") and not d.endswith(".egg-info")
                          and not os.path.exists(os.path.join(root, d, "pyvenv.cfg")))
         for name in sorted(names):
             path = os.path.join(root, name)
@@ -206,14 +259,32 @@ def runtime_files(repo, limit=800):
     return files
 
 
+def runtime_root(script):
+    """The directory of the runtime copy that holds a walking script, or None when the script lies
+    loose in the home directory. Upstream keeps the script in the copy's scripts/ directory; anywhere
+    else its own directory is taken. Never the home directory or anything above it."""
+    here = os.path.dirname(os.path.realpath(script))
+    root = os.path.dirname(here) if os.path.basename(here) == "scripts" else here
+    home = os.path.realpath(HOME)
+    if root == home or not root.startswith(home + os.sep):
+        root = here if here != home and here.startswith(home + os.sep) else None
+    return root
+
+
 def software():
     s = {}
     hits = [p for p in glob.glob(HOME + "/**/v2_rl_walk_mujoco.py", recursive=True) if "/site-packages/" not in p]
     s["runtime_copies"] = []
     for p in hits[:4]:
-        repo = os.path.dirname(os.path.dirname(p))
+        repo = runtime_root(p)
+        if repo is None:
+            s["runtime_copies"].append({"path": shorten(p), "git": "a loose script, not in a runtime directory",
+                                        "files": [{"path": os.path.basename(p), "bytes": os.path.getsize(p), "sha256": sha256(p)}]})
+            continue
         copy = {"path": shorten(repo)}
-        worked, head = git(repo, "rev-parse", "HEAD")
+        worked, top = git(repo, "rev-parse", "--show-toplevel")
+        worked = worked and os.path.realpath(top) == repo  # not a checkout that merely encloses the copy
+        head = git(repo, "rev-parse", "HEAD")[1] if worked else ""
         if worked:
             copy["commit"] = head
             copy["branch"] = git(repo, "rev-parse", "--abbrev-ref", "HEAD")[1]
@@ -221,7 +292,7 @@ def software():
             copy["local_changes"] = git(repo, "status", "--short")[1]
             copy["local_diff_stat"] = git(repo, "diff", "--stat")[1]
         else:
-            copy["git"] = "not a git checkout"
+            copy["git"] = "not a git checkout of its own"
         copy["files"] = runtime_files(repo)
         s["runtime_copies"].append(copy)
     s["policies"] = [{"path": shorten(p), "bytes": os.path.getsize(p), "sha256": sha256(p)}

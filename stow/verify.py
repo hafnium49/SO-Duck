@@ -241,6 +241,7 @@ def main(out):
     write_csv(out/'stow_path.csv',['sample',*[n+'_deg' for n in ARM_NAMES],'elbow_motor_deg',
                                   'static_margin_mm','min_nonfoot_floor_mm','leg_clearance_excess_mm','unintended_contacts'],path)
     report = []
+    lost_to_neck = []  # endpoints that would pass, bare or installed, but for the added neck checks
     offset = len(path)
     for name,rows,qs,original in banks:
         for row,qi,hits,neck in zip(rows,qs,fixture_hits[offset:offset+len(rows)],extra[offset:offset+len(rows)]):
@@ -251,6 +252,8 @@ def main(out):
             gap = next(endpoint_excess)
             bare_pass = old and bare >= 5 and gap >= 0 and not neck
             retained = old and m >= 5 and gap >= 0 and not hits and not neck
+            if neck and old and gap >= 0 and (bare >= 5 or (m >= 5 and not hits)):
+                lost_to_neck.append((name, row['bank'], row['target']))
             report.append((name,row['bank'],row['target'],int(old),round(bare,3),round(m,3),
                            '|'.join(hits),round(gap,6),int(bare_pass),int(retained)))
         offset += len(rows)
@@ -262,7 +265,8 @@ def main(out):
           'minimum leg clearance beyond threshold (mm)',path_excess)
     touched = [i for i in range(len(path), len(q)) if extra[i]]
     print('Saved endpoints touched by the added neck checks:', len(touched), 'of', len(q)-len(path),
-          '(none of them counts as a bare or installed pass)')
+          '; passes they remove:', len(lost_to_neck))
+    assert not lost_to_neck, f'The added neck checks now remove passes, which stow/README.md says they do not: {lost_to_neck}'
     for bank, expected in [('front',33),('all_directions',10)]:
         subgroup = [r for r in report if r[1]==bank]
         counts = [len({r[2] for r in subgroup if r[col]}) for col in (3,-2,-1)]

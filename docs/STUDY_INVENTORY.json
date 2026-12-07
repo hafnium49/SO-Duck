@@ -52,13 +52,13 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 67810,
-      "sha256": "4507ace0cf33d2223456c38eb0266209523db9657e70cf1e1a7c5de7c9211dea"
+      "bytes": 68843,
+      "sha256": "22dbf26e630cdd601d8c9a9b00291059efbbbae4c04abc73a4100f03dd109f8b"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 8852,
-      "sha256": "90075324e62ceced745a68986c8e865dbf22bcd84326665f1256f755b4f1e27e"
+      "bytes": 9017,
+      "sha256": "c61985391460ce23685eceb572598fefca2371263ec96064c7c911ce43593dc9"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -887,8 +887,8 @@
     },
     {
       "path": "hollow/postures.py",
-      "bytes": 33390,
-      "sha256": "614015d745847650e956748a7643c860d58d6a3a98f92a9dde555a2b8eb4b79b"
+      "bytes": 33595,
+      "sha256": "8a4fddd7e5069bd42972ca3c539f10cd2c1ab25c15407a83511bdf6bd09467ad"
     },
     {
       "path": "hollow/review-meshes/elbow-to-forearm-roll.preview.stl",
@@ -947,8 +947,8 @@
     },
     {
       "path": "hollow/tests/test_docs.py",
-      "bytes": 9684,
-      "sha256": "bac4429d0a01663a69623dda7e21c6b5ca63e51d4d76ccc21e7bfd0db9d6d6d6"
+      "bytes": 11316,
+      "sha256": "10090326fd79dd39eaf7b53cf6c68c8af8543737e571c09574c03d245daed164"
     },
     {
       "path": "hollow/tests/test_forearm_link.py",
@@ -1192,8 +1192,8 @@
     },
     {
       "path": "spikes/ready-to-build/README.md",
-      "bytes": 5212,
-      "sha256": "8ca9f6a2c7f13578e9a153eccbbfae784a2b1f75d6f65e1a43a01a215e2bfa14"
+      "bytes": 5899,
+      "sha256": "b1379fb4fab51bfab1173f0dd88fb8adce4f41f1ad47ff5e20ab3ec5ce358139"
     },
     {
       "path": "spikes/ready-to-build/carry.json",
@@ -1207,8 +1207,8 @@
     },
     {
       "path": "spikes/ready-to-build/duck_capture.py",
-      "bytes": 14911,
-      "sha256": "b80093f572500997ef8ea5854a1311ffb0a0e657c3750d6207fcc91dff8b0bed"
+      "bytes": 19511,
+      "sha256": "f328de52ab79273481ff122c3d3af96020e2877cb034151e7ef6ea37a9736a09"
     },
     {
       "path": "spikes/ready-to-build/passage.png",
@@ -1447,8 +1447,8 @@
     },
     {
       "path": "stow/verify.py",
-      "bytes": 13668,
-      "sha256": "0cb0f305ecfbcb4274f87507cabb9d3e1481e5236120bba837d6be610bf79bc0"
+      "bytes": 14042,
+      "sha256": "35422589981fb121349aaa872af59c48147e429f25335bb19223604dc7ebc620"
     },
     {
       "path": "study/README.md",
@@ -1526,5 +1526,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 83988944
+  "total_bytes": 83997640
 }

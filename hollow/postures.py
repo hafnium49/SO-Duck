@@ -212,6 +212,11 @@ def tolerated_grams(robot, q, parts=None):
     those of build_parts.CUSTOM take the extra plastic; by default all three share it as
     HEAVIER_PRINT shares it.
     """
+    return np.minimum(*tolerance_by_limit(robot, q, parts))
+
+
+def tolerance_by_limit(robot, q, parts=None):
+    """(by_load, by_margin): as tolerated_grams, for the load limit and the support margin apart."""
     q = np.atleast_2d(q)
 
     def state():
@@ -225,7 +230,7 @@ def tolerated_grams(robot, q, parts=None):
     with np.errstate(divide="ignore", invalid="ignore"):
         by_load = np.where(heavier_use > use, (1 - use) / (heavier_use - use), np.inf)
         by_margin = np.where(heavier_margin < margin, (margin - MARGIN) / (margin - heavier_margin), np.inf)
-    return grams * np.minimum(by_load, by_margin)
+    return grams * by_load, grams * by_margin
 
 
 def search_tolerant(robot, pairs, targets, starts):

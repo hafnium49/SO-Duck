@@ -182,3 +182,24 @@ def test_guides_state_how_much_weight_the_count_tolerates(robot, build, readme, 
     assert f"{alone['forearm_roll_link']:.0f} g more in the forearm link alone" in readme
     total = sum(params.printed_grams(s.Volume(), s.Area()) for s in postures._part_solids().values())
     assert f"{total:.0f} g" in readme and f"{total:.0f} g" in build
+    # The targets the guides name, and the limit each one loses.
+    wrist, forearm, mount = (first_lost(robot, passing_q, (part,)) for part in ("wrist_flex_link", "forearm_roll_link", "shoulder_mount"))
+    assert wrist[2] == "support margin" and forearm[2] == "load limit" and mount[2] == "support margin"
+    assert f"in the wrist link alone costs target {wrist[1]} its support margin" in readme
+    assert f"in the wrist link alone already costs target {wrist[1]} its support margin" in build
+    assert f"in the forearm link alone takes target {forearm[1]} out of the load limit" in readme
+    assert f"target {mount[1]} loses its margin first" in readme
+    first, second = first_lost(robot, passing_q), first_lost(robot, passing_q, rank=1)
+    assert first[2] == "load limit" and second[2] == "support margin"
+    assert f"about {first[0]:.0f} g more than the {total:.0f} g the model gives them: target {first[1]} then leaves the load limit, "            f"and at about {second[0]:.0f} g target {second[1]} loses its support margin" in readme
+
+
+def first_lost(robot, q, parts=None, rank=0):
+    """(grams, target, limit) of the covered target that is lost first, or rank-th, as the printed parts get heavier."""
+    import numpy as np
+
+    by_load, by_margin = postures.tolerance_by_limit(robot, q, parts)
+    grams = np.minimum(by_load, by_margin)
+    k = int(np.argsort(grams, kind="stable")[rank])
+    covered = [t for t in range(len(postures.read_targets()[0])) if t not in postures.UNREACHED + postures.OVER_LIMIT]
+    return float(grams[k]), covered[k], "load limit" if by_load[k] <= by_margin[k] else "support margin"
