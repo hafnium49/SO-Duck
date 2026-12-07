@@ -1,4 +1,3 @@
-[0;93m2026-12-04 15:39:22.671043391 [W:onnxruntime:Default, device_discovery.cc:164 DiscoverDevicesForPlatform] GPU device discovery failed: device_discovery.cc:89 ReadFileContents Failed to open file: "/sys/class/drm/card0/device/vendor"[m
 stock Duck: trunk with head 1.280 kg, centre in the trunk frame (mm) [-19.9  -1.2 108.5]; head chain alone 0.582 kg
    stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 6  ok 6  ok 6  ok 6  |  ok 6  ok 6  ok 7  ok 6  |
    20 s walk: walked 1.91 m, drift 0.37 m, largest tilt 5 deg
@@ -14,3 +13,18 @@ arm at fold waypoint: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (
 arm at overhead reach: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [ 18.    1.5 205.2]
    stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): FELL stand forw  FELL stand forw  FELL stand forw  FELL stand forw  |  FELL stand forw  FELL stand forw  FELL stand forw  FELL stand forw  |
    20 s walk: FELL at 1.4 s after 0.54 m
+carry low 1: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-22.4   0.4 153.1]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 6  ok 6  ok 7  ok 6  |  ok 10  ok 7  ok 11  ok 6  |
+   20 s walk: walked 1.74 m, drift 1.26 m, largest tilt 6 deg
+carry low 2: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-21.7   0.9 154. ]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 6  ok 7  ok 7  ok 6  |  ok 10  ok 8  ok 14  ok 6  |
+   20 s walk: walked 1.64 m, drift 1.37 m, largest tilt 6 deg
+carry low 3: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-19.    0.2 161.5]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 7  ok 6  ok 7  ok 6  |  FELL after_release forw  FELL after_release forw  FELL after_release forw  FELL walk forw  |
+   20 s walk: walked 1.53 m, drift 1.36 m, largest tilt 6 deg
+carry closest in plan: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-20.   -1.5 187.6]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 6  ok 7  ok 8  ok 6  |  FELL after_release forw  FELL after_release forw  FELL walk forw  FELL walk forw  |
+   20 s walk: walked 1.55 m, drift 1.48 m, largest tilt 6 deg
+carry 8 mm forward of stock: trunk with arm 1.326 kg (arm and mount 0.683 kg), centre (mm) [-12.6  -2.  160.2]
+   stop runs, IMU ok then IMU zero (walk [0.5, 1.0, 2.0, 5.0] s): ok 8  ok 9  ok 8  ok 7  |  FELL after_release forw  FELL after_release forw  FELL walk forw  FELL walk forw  |
+   20 s walk: walked 1.38 m, drift 1.37 m, largest tilt 8 deg

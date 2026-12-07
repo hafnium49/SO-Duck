@@ -218,8 +218,8 @@ def main(out):
         lowest = (world[:,2,:3] @ verts.T).min(axis=1)+world[:,2,3]
         for i in np.flatnonzero(lowest < -.0001):
             fixture_hits[i].append(f'{part}/ground')
-    # Extra near-neighbor checks skipped by the legacy robot screen.
-    extra = [[] for _ in q_path]
+    # Extra near-neighbor checks skipped by the legacy robot screen, on the path and at every saved endpoint.
+    extra = [[] for _ in q]
     for n,link in links.items():
         others = []
         if link=='neck_pitch' and 'sheet' in n:
@@ -230,7 +230,7 @@ def main(out):
         if link=='yaw':
             others += [k for k in links if k.startswith('trunk.')]
         for o in others:
-            hits = checker.hits(n,o,dyn[link][:len(q_path)],dyn[links[o]][:len(q_path)])
+            hits = checker.hits(n,o,dyn[link],dyn[links[o]])
             for i in np.flatnonzero(hits):
                 extra[i].append(f'{n}/{o}')
     path = []
@@ -243,14 +243,14 @@ def main(out):
     report = []
     offset = len(path)
     for name,rows,qs,original in banks:
-        for row,qi,hits in zip(rows,qs,fixture_hits[offset:offset+len(rows)]):
+        for row,qi,hits,neck in zip(rows,qs,fixture_hits[offset:offset+len(rows)],extra[offset:offset+len(rows)]):
             old = (row['pose_and_feet_ok']=='1' and row['static_margin_5mm_ok']=='1' and
                    original[row['target']]['hit_count']=='0')
             m = margin(qi,hardware)
             bare = margin(qi,(0.,np.zeros(3)))
             gap = next(endpoint_excess)
-            bare_pass = old and bare >= 5 and gap >= 0
-            retained = old and m >= 5 and gap >= 0 and not hits
+            bare_pass = old and bare >= 5 and gap >= 0 and not neck
+            retained = old and m >= 5 and gap >= 0 and not hits and not neck
             report.append((name,row['bank'],row['target'],int(old),round(bare,3),round(m,3),
                            '|'.join(hits),round(gap,6),int(bare_pass),int(retained)))
         offset += len(rows)
@@ -260,6 +260,9 @@ def main(out):
     print('Path samples',len(path),'unintended-hit samples',sum(bool(r[-1]) for r in path),
           'min/end static margins (mm)', min(r[-4] for r in path), path[-1][-4],
           'minimum leg clearance beyond threshold (mm)',path_excess)
+    touched = [i for i in range(len(path), len(q)) if extra[i]]
+    print('Saved endpoints touched by the added neck checks:', len(touched), 'of', len(q)-len(path),
+          '(none of them counts as a bare or installed pass)')
     for bank, expected in [('front',33),('all_directions',10)]:
         subgroup = [r for r in report if r[1]==bank]
         counts = [len({r[2] for r in subgroup if r[col]}) for col in (3,-2,-1)]

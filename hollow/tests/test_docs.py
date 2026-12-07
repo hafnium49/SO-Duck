@@ -53,6 +53,23 @@ def test_build_guide_tooth_checks_are_computed(build, robot):
     assert f"the tool point {-tool[0]:.0f} mm behind the trunk's origin and {tool[2]:.0f} mm above it" in build
 
 
+def test_build_guide_measures_from_features_a_builder_can_find(robot, build):
+    """The pad and the trunk's origin are placed from the shoulder yaw axis and the roof."""
+    import mujoco
+
+    m = robot.model
+    d = mujoco.MjData(m)
+    mujoco.mj_kinematics(m, d)
+    trunk = m.body("trunk_assembly").id
+    rotation, origin = d.xmat[trunk].reshape(3, 3), d.xpos[trunk]
+    yaw = m.joint("shoulder_yaw").id
+    assert np.allclose(d.xaxis[yaw] @ rotation, [0, 0, 1])
+    axis = 1000 * (d.xanchor[yaw] - origin) @ rotation
+    pad = 1000 * (d.xpos[m.body("park_pad").id] - origin) @ rotation  # the pad's base, on the roof
+    assert f"its centre {axis[0] - pad[0]:.0f} mm behind the shoulder yaw axis and {pad[1] - axis[1]:.0f} mm to the left of it" in build
+    assert f"lies on the shoulder yaw axis, within {np.hypot(*axis[:2]):.0f} mm, and {pad[2]:.0f} mm below the flat top of the roof" in build
+
+
 def test_build_guide_orientations_are_computed(build):
     for name, up in ORIENTATION.items():
         overhang, bed, height = build_parts.orientations(name)[up]
@@ -152,6 +169,16 @@ def test_readme_stiffness_table_is_the_csv(readme):
 def test_guides_state_how_much_weight_the_count_tolerates(robot, build, readme, passing_q):
     grams = postures.tolerated_grams(robot, passing_q).min()
     claim = f"about {grams:.0f} g more"
-    assert claim in readme and claim in build, claim
+    assert claim in readme, claim
+    # Extra plastic in one link costs the count more than the same spread over the three parts,
+    # so the guides give the worst split: all of it in the more sensitive link.
+    alone = {part: postures.tolerated_grams(robot, passing_q, (part,)).min() for part in postures.PARTS_ALONE}
+    links = min(alone[part] for part in postures.LINKS)
+    assert links < grams and alone["shoulder_mount"] > grams
+    for claim in (f"the two links together weigh about {links:.0f} g more", f"the mount about {alone['shoulder_mount']:.0f} g more"):
+        assert claim in build and claim in readme, claim
+    claim = f"{alone['wrist_flex_link']:.0f} g more in the wrist link alone"
+    assert claim in build and claim in readme, claim
+    assert f"{alone['forearm_roll_link']:.0f} g more in the forearm link alone" in readme
     total = sum(params.printed_grams(s.Volume(), s.Area()) for s in postures._part_solids().values())
     assert f"{total:.0f} g" in readme and f"{total:.0f} g" in build

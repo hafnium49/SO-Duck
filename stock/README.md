@@ -44,4 +44,4 @@ python collision/build_bvh.py
 python stock/verify.py
 ```
 
-To regenerate the CAD and assembled MJCF, run `python stock/build.py`. To regenerate the self-contained viewer, run `python stock/viewer.py`. The viewer includes the whole robot, the isolated and exploded connector, all verified grasp endpoints and the floor pickup replay. Read [geometry provenance](../docs/PROVENANCE.md) for pinned donor revisions.
+To regenerate the CAD and assembled MJCF, run `python stock/build.py`. `verify.py` fails if the keyframes in `robot.xml` are not the ones `build.py` makes from `examples.csv` and `pickup.csv`, so a changed posture file cannot leave the published model behind. To regenerate the self-contained viewer, run `python stock/viewer.py`. The viewer includes the whole robot, the isolated and exploded connector, all verified grasp endpoints and the floor pickup replay. Read [geometry provenance](../docs/PROVENANCE.md) for pinned donor revisions.

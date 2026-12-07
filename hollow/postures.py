@@ -47,6 +47,10 @@ HEAVIER_PRINT = (1.35, 0.20)
 # The stored postures must still give the count with the parts weighed like this:
 # walls of 1.05 mm instead of 0.9 mm. At 1.1 mm they no longer do.
 TOLERATED_PRINT = (1.05, 0.15)
+# The printed parts, as build_parts.CUSTOM names them. The two links hang from the shoulder
+# servo, so extra plastic in them loads it; the mount sits below it and shifts only the balance.
+PARTS_ALONE = ("shoulder_mount", "forearm_roll_link", "wrist_flex_link")
+LINKS = PARTS_ALONE[1:]
 
 
 def read_targets():
@@ -144,6 +148,10 @@ def replay_targets(robot, pairs):
         "  extra plastic in the three parts that the count tolerates, estimated: "
         + ", ".join(f"target {int(np.flatnonzero(covered)[k])} {grams[k]:.0f} g" for k in least)
     )
+    print("  the same, in one part alone: " + ", ".join(
+        f"{part} {grams.min():.1f} g (target {int(np.flatnonzero(covered)[grams.argmin()])})"
+        for part, grams in ((part, tolerated_grams(robot, q[covered], (part,))) for part in PARTS_ALONE)
+    ))
     return q, ok, margin
 
 
@@ -169,8 +177,11 @@ def _part_solids():
 
 
 @contextmanager
-def weighed(robot, wall_mm, infill):
-    """Inside the block the three printed parts are weighed by another print rule. Yields the grams added to the robot."""
+def weighed(robot, wall_mm, infill, parts=None):
+    """Inside the block the printed parts are weighed by another print rule. Yields the grams added to the robot.
+
+    parts names some of build_parts.CUSTOM; the others keep their weight. All three by default.
+    """
     import mujoco
 
     import build_parts
@@ -180,7 +191,7 @@ def weighed(robot, wall_mm, infill):
     rule = params.PRINT_WALL_MM, params.PRINT_INFILL
     params.PRINT_WALL_MM, params.PRINT_INFILL = wall_mm, infill
     try:
-        carriers = {body for _, body, _ in build_parts.CUSTOM.values()}
+        carriers = {build_parts.CUSTOM[part][1] for part in (parts or build_parts.CUSTOM)}
         for body, (kg, at) in build_parts.masses(_part_solids()).items():
             if body in carriers:
                 model.body_mass[model.body(body).id], model.body_ipos[model.body(body).id] = kg, at
@@ -192,12 +203,14 @@ def weighed(robot, wall_mm, infill):
         mujoco.mj_setConst(model, robot.data)
 
 
-def tolerated_grams(robot, q):
-    """How much heavier the three printed parts may be before each posture leaves the load limit or the support margin.
+def tolerated_grams(robot, q, parts=None):
+    """How much heavier the printed parts may be before each posture leaves the load limit or the support margin.
 
     The shoulder torque and the centre of mass change in proportion to the added plastic,
     so the answer is read off two weighings: as built and at HEAVIER_PRINT. It is an
-    estimate; a posture outside either limit as built gives zero or less.
+    estimate; a posture outside either limit as built gives zero or less. With parts, only
+    those of build_parts.CUSTOM take the extra plastic; by default all three share it as
+    HEAVIER_PRINT shares it.
     """
     q = np.atleast_2d(q)
 
@@ -207,7 +220,7 @@ def tolerated_grams(robot, q):
         return use, pose_test.GROUND.margin(place(robot, q)[1])
 
     use, margin = state()
-    with weighed(robot, *HEAVIER_PRINT) as grams:
+    with weighed(robot, *HEAVIER_PRINT, parts) as grams:
         heavier_use, heavier_margin = state()
     with np.errstate(divide="ignore", invalid="ignore"):
         by_load = np.where(heavier_use > use, (1 - use) / (heavier_use - use), np.inf)

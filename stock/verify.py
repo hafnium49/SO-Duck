@@ -170,9 +170,31 @@ def physical(r, q, reserve=0):
     return f, cm
 
 
+def check_keyframes():
+    """The keyframes in robot.xml are the ones build.py makes now from examples.csv and pickup.csv."""
+    import build
+
+    duck = ET.parse(HERE / "robot.xml").getroot()
+    keys = duck.find("keyframe")
+    stored_keys = {k.get("name"): k for k in keys}
+    duck.remove(keys)
+    build.add_keyframes(duck)
+    made = {k.get("name"): k for k in duck.find("keyframe")}
+    assert stored_keys.keys() == made.keys(), (sorted(stored_keys), sorted(made))
+    for name, key in made.items():
+        for field in ("qpos", "ctrl"):
+            old = np.fromstring(stored_keys[name].get(field), sep=" ")
+            new = np.fromstring(key.get(field), sep=" ")
+            assert old.shape == new.shape and np.allclose(old, new, atol=1e-9), (
+                f"keyframe {name} in robot.xml is not what build.py makes now; run python stock/build.py"
+            )
+    print(f"Keyframes: the {len(made)} in robot.xml are those build.py makes from examples.csv and pickup.csv")
+
+
 def replay():
     r = Robot()
     check_donors(r)
+    check_keyframes()
     check_fit(r)
     # Sweep the fixed neck/base interface through the installed range and out
     # to the original upper stop. All these pairs move only with neck pitch.

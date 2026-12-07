@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 """Read-only record of an Open Duck Mini v2 as it is, for the SO-Duck preparation.
 
-Run it ON THE DUCK'S RASPBERRY PI, with the walking program stopped:
+Run it ON THE DUCK'S RASPBERRY PI, with the walking program stopped, as one ssh command
+and not from an interactive login: some Ducks start the walking program from ~/.bashrc,
+so every interactive login starts it again. The owner's Duck does.
 
-    python3 duck_capture.py            # system and files only
-    python3 duck_capture.py --bus      # also read the servos (run inside the runtime's virtualenv)
+    scp duck_capture.py <duck>:
+    ssh <duck> 'python3 duck_capture.py'                             # system and files only
+    ssh <duck> '<runtime virtualenv>/bin/python duck_capture.py --bus'  # also read the servos
 
 It writes ~/so_duck_capture.json and prints a summary. It changes nothing:
 - it never writes to a servo, never switches torque on or off, never moves a joint;
-- it reads four status registers of the IMU and writes none;
-- it leaves out host name, network names, addresses and serial numbers.
+- it reads five registers of the IMU and writes none;
+- it reads neither the servos nor the IMU while the walking program runs or another
+  process holds the servo port, and says so in the record;
+- it leaves out host name, network names, addresses and serial numbers, and withholds
+  any start-up line that looks as if it holds a key, token or password.
 Read the file before you pass it on.
 """
-import glob, hashlib, json, os, subprocess, sys, time
+import glob, hashlib, json, os, re, shlex, shutil, subprocess, sys, time
 
-OUT = os.path.expanduser("~/so_duck_capture.json")
 PORT = "/dev/ttyACM0"
+WALKING = "v2_rl_walk|head_puppet"
 IDS = list(range(1, 7)) + list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34)) + list(range(40, 47))
 READERS = [  # only get_* calls; the first eight are the ones upstream's own scripts use
     "get_present_position", "get_present_voltage", "get_P_coefficient", "get_I_coefficient", "get_D_coefficient",
@@ -26,6 +32,26 @@ READERS = [  # only get_* calls; the first eight are the ones upstream's own scr
     "get_max_temperature_limit", "get_min_voltage_limit", "get_max_voltage_limit", "get_unloading_condition",
     "get_protective_torque", "get_protection_time", "get_overload_torque", "get_protection_current",
 ]
+STARTS = re.compile(r"python|v2_rl_walk|head_puppet|duck|workon|activate", re.I)
+SECRET = re.compile(r"key|token|passw|secret", re.I)
+NOT_INTERACTIVE = re.compile(r"case \$- in|\[\[? -z \"?\$PS1\"? \]\]?|\$- != \*i\*")
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".mypy_cache", ".pytest_cache"}
+
+
+def home():
+    """The home of the user who runs it, also under sudo."""
+    user = os.environ.get("SUDO_USER")
+    if user and getattr(os, "geteuid", lambda: 1)() == 0:
+        return os.path.expanduser("~" + user)
+    return os.path.expanduser("~")
+
+
+HOME = home()
+OUT = os.path.join(HOME, "so_duck_capture.json")
+
+
+def shorten(text):
+    return text.replace(HOME, "~") if isinstance(text, str) else text
 
 
 def run(cmd, timeout=20):
@@ -37,11 +63,12 @@ def run(cmd, timeout=20):
 
 
 def git(repo, *args):
+    """(worked, output) of a git command in repo."""
     try:
         r = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True, timeout=20)
-        return (r.stdout + r.stderr).strip()
+        return r.returncode == 0, (r.stdout + r.stderr).strip()
     except Exception as e:
-        return "not available: %s" % type(e).__name__
+        return False, "not available: %s" % type(e).__name__
 
 
 def sha256(path):
@@ -50,6 +77,59 @@ def sha256(path):
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def read_lines(path):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read().splitlines()
+    except OSError:
+        return None
+
+
+def command_line(pid):
+    try:
+        with open("/proc/%d/cmdline" % pid, "rb") as f:
+            return shorten(f.read().replace(b"\0", b" ").decode(errors="replace").strip())
+    except OSError:
+        return "pid %d" % pid
+
+
+def port_holders(device=None):
+    """Command lines of the processes, among those this user may inspect, that hold the servo port open."""
+    device = device or PORT
+    found = []
+    for fd_dir in glob.glob("/proc/[0-9]*/fd"):
+        pid = int(fd_dir.split("/")[2])
+        if pid == os.getpid():
+            continue
+        try:
+            fds = os.listdir(fd_dir)
+        except OSError:  # another user's process, or one that has ended
+            continue
+        for fd in fds:
+            try:
+                if os.readlink(os.path.join(fd_dir, fd)) == device:
+                    found.append(command_line(pid))
+                    break
+            except OSError:
+                continue
+    return found
+
+
+def busy():
+    """Why the hardware must not be read now; empty if nothing is in the way."""
+    reasons = []
+    if shutil.which("pgrep") is None:  # fail closed: without pgrep a running walk cannot be ruled out
+        reasons.append("pgrep is not installed, so a running walking program cannot be ruled out")
+    else:
+        walking = run("pgrep -af '%s' | grep -v duck_capture || true" % WALKING)
+        if walking:
+            reasons.append("the walking program is running: " + shorten(walking))
+    holders = port_holders()
+    if holders:
+        reasons.append("%s is held open by: %s" % (PORT, "; ".join(holders)))
+    return reasons
 
 
 def system():
@@ -69,39 +149,103 @@ def system():
     s["udev_rules"] = run("ls /etc/udev/rules.d/ 2>&1")
     s["services"] = run("systemctl list-unit-files --no-pager 2>/dev/null | grep -iE 'duck|bdx|walk|puppet'")
     s["bluetooth_paired_names"] = run("bluetoothctl devices Paired 2>/dev/null | cut -d' ' -f3- || true")
-    s["walk_program_running"] = run("pgrep -af 'v2_rl_walk|head_puppet' | grep -v duck_capture || true")
+    s["in_the_way"] = busy()
     return s
+
+
+def startup_lines(lines):
+    """The lines of a shell file that can start a program, numbered; secrets withheld."""
+    hits = []
+    for n, line in enumerate(lines, 1):
+        text = line.strip()
+        if text and not text.startswith("#") and STARTS.search(text):
+            hits.append("%d: %s" % (n, "[withheld: may hold a secret]" if SECRET.search(text) else shorten(text)))
+    return hits
+
+
+def autostart():
+    """What can start a program at login or at boot, apart from the services listed under system."""
+    a = {"login_files": {}}
+    files = [os.path.join(HOME, name) for name in (".bashrc", ".profile", ".bash_profile", ".bash_login")]
+    files += ["/etc/rc.local", "/etc/profile", "/etc/bash.bashrc"] + sorted(glob.glob("/etc/profile.d/*.sh"))
+    for path in files:
+        lines = read_lines(path)
+        if lines is None:
+            continue
+        hits = startup_lines(lines)
+        if not hits:
+            continue
+        entry = {"lines": hits}
+        if path.endswith(".bashrc"):  # does a one-command ssh session stop before these lines?
+            first = int(hits[0].split(":")[0])
+            entry["returns_early_when_not_interactive"] = any(NOT_INTERACTIVE.search(l) for l in lines[:first - 1])
+        a["login_files"][shorten(path)] = entry
+    a["crontab"] = startup_lines(run("crontab -l 2>/dev/null || true").splitlines())
+    autologin = []
+    for path in sorted(glob.glob("/etc/systemd/system/getty@*.service.d/*.conf")):
+        if any("--autologin" in l for l in (read_lines(path) or [])):
+            autologin.append(path)
+    a["console_autologin"] = autologin  # with autologin, the login files above also run at boot
+    return a
+
+
+def runtime_files(repo, limit=800):
+    """Size and checksum of each file of a runtime copy, so that it can be compared with upstream's."""
+    files = []
+    for root, dirs, names in os.walk(repo):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.endswith(".egg-info")
+                         and not os.path.exists(os.path.join(root, d, "pyvenv.cfg")))
+        for name in sorted(names):
+            path = os.path.join(root, name)
+            if len(files) >= limit:
+                return files + [{"path": "...", "note": "stopped after %d files" % limit}]
+            try:
+                files.append({"path": os.path.relpath(path, repo), "bytes": os.path.getsize(path), "sha256": sha256(path)})
+            except OSError as e:
+                files.append({"path": os.path.relpath(path, repo), "error": type(e).__name__})
+    return files
 
 
 def software():
     s = {}
-    home = os.path.expanduser("~")
-    hits = [p for p in glob.glob(home + "/**/v2_rl_walk_mujoco.py", recursive=True) if "/site-packages/" not in p]
+    hits = [p for p in glob.glob(HOME + "/**/v2_rl_walk_mujoco.py", recursive=True) if "/site-packages/" not in p]
     s["runtime_copies"] = []
     for p in hits[:4]:
         repo = os.path.dirname(os.path.dirname(p))
-        s["runtime_copies"].append({
-            "path": repo.replace(home, "~"),
-            "commit": git(repo, "rev-parse", "HEAD"),
-            "branch": git(repo, "rev-parse", "--abbrev-ref", "HEAD"),
-            "remote": git(repo, "remote", "get-url", "origin"),
-            "local_changes": git(repo, "status", "--short"),
-            "local_diff_stat": git(repo, "diff", "--stat"),
-        })
-    s["policies"] = [{"path": p.replace(home, "~"), "bytes": os.path.getsize(p), "sha256": sha256(p)}
-                     for p in glob.glob(home + "/**/*.onnx", recursive=True)[:12]]
-    cfg = os.path.join(home, "duck_config.json")
+        copy = {"path": shorten(repo)}
+        worked, head = git(repo, "rev-parse", "HEAD")
+        if worked:
+            copy["commit"] = head
+            copy["branch"] = git(repo, "rev-parse", "--abbrev-ref", "HEAD")[1]
+            copy["remote"] = re.sub(r"//[^/@]+@", "//", git(repo, "remote", "get-url", "origin")[1])  # no credentials
+            copy["local_changes"] = git(repo, "status", "--short")[1]
+            copy["local_diff_stat"] = git(repo, "diff", "--stat")[1]
+        else:
+            copy["git"] = "not a git checkout"
+        copy["files"] = runtime_files(repo)
+        s["runtime_copies"].append(copy)
+    s["policies"] = [{"path": shorten(p), "bytes": os.path.getsize(p), "sha256": sha256(p)}
+                     for p in glob.glob(HOME + "/**/*.onnx", recursive=True)[:12]]
+    cfg = os.path.join(HOME, "duck_config.json")
     try:
-        s["duck_config"] = json.load(open(cfg))
+        with open(cfg) as f:
+            s["duck_config"] = json.load(f)
     except Exception as e:
-        s["duck_config"] = "not read: %s" % e
-    s["imu_calibration_files"] = [p.replace(home, "~") for p in glob.glob(home + "/**/imu_calib_data.pkl", recursive=True)[:6]]
-    s["pip_freeze"] = run(sys.executable + " -m pip freeze 2>/dev/null | grep -iE 'rustypot|pypot|onnx|numpy|scipy|pygame|adafruit|bno|lgpio|RPi|openai|picam|smbus'")
+        s["duck_config"] = "not read: %s" % type(e).__name__
+    s["imu_calibration_files"] = [shorten(p) for p in glob.glob(HOME + "/**/imu_calib_data.pkl", recursive=True)[:6]]
+    pythons = [sys.executable] + sorted(glob.glob(HOME + "/.virtualenvs/*/bin/python")) + sorted(glob.glob(HOME + "/*/.venv/bin/python"))
+    s["libraries"] = {}
+    for py in dict.fromkeys(pythons):  # each environment once, in order
+        s["libraries"][shorten(py)] = run(shlex.quote(py) + " -m pip freeze 2>/dev/null | grep -iE "
+                                          "'rustypot|pypot|onnx|numpy|scipy|pygame|adafruit|bno|lgpio|RPi|openai|picam|smbus'")
     return s
 
 
 def imu():
-    """Chip id, system status, system error, calibration status of a BNO055 at 0x28. Reads only."""
+    """Chip id, calibration, system status, system error and mode of a BNO055 at 0x28. Reads only."""
+    reasons = busy()
+    if reasons:
+        return {"skipped": reasons}
     regs = {"chip_id (expect 0xa0)": 0x00, "calib_stat": 0x35, "sys_status": 0x39, "sys_err": 0x3A, "opr_mode": 0x3D}
     try:
         try:
@@ -118,8 +262,9 @@ def imu():
 
 def bus():
     b = {"port": PORT}
-    if run("pgrep -af 'v2_rl_walk|head_puppet' | grep -v duck_capture || true"):
-        b["skipped"] = "the walking program is running; stop it first"
+    reasons = busy()
+    if reasons:
+        b["skipped"] = reasons
         return b
     try:
         from pypot.feetech import FeetechSTS3215IO
@@ -166,22 +311,30 @@ def bus():
 
 
 def main():
-    record = {"made": time.strftime("%Y-%m-%d %H:%M"), "tool": "so-duck capture, read-only", "system": system(), "software": software(), "imu": imu()}
+    record = {"made": time.strftime("%Y-%m-%d %H:%M"), "tool": "so-duck capture, read-only",
+              "system": system(), "autostart": autostart(), "software": software(), "imu": imu()}
     if "--bus" in sys.argv:
         record["bus"] = bus()
     with open(OUT, "w") as f:
         json.dump(record, f, indent=1, default=str)
-    print("written:", OUT)
+    print("written:", shorten(OUT))
     print("board:", record["system"]["board"])
+    for reason in record["system"]["in_the_way"]:
+        print("IN THE WAY:", reason)
+    for path, entry in record["autostart"]["login_files"].items():
+        print("starts at login:", path, entry["lines"])
+    if record["autostart"]["console_autologin"]:
+        print("console autologin: on, so the login files run at boot too")
     for c in record["software"]["runtime_copies"]:
-        print("runtime:", c["path"], c["commit"][:12], "| local changes:", "yes" if c["local_changes"] else "none")
+        state = ("commit " + c["commit"][:12] + ", local changes: " + ("yes" if c["local_changes"] else "none")) if "commit" in c else c["git"]
+        print("runtime:", c["path"], "|", state, "|", len(c["files"]), "files hashed")
     print("imu:", record["imu"])
     if "bus" in record:
         print("servos answering:", record["bus"].get("ids_answering", record["bus"].get("skipped")))
         for i, row in record["bus"].get("servos", {}).items():
-            print(" ", i, {k: row[k] for k in ("present_voltage", "present_temperature", "P_coefficient", "mode") if k in row})
+            print(" ", i, {k: row[k] for k in ("present_voltage", "present_temperature", "P_coefficient", "mode", "offset") if k in row})
     else:
-        print("servos: not read (add --bus, inside the runtime's virtualenv)")
+        print("servos: not read (add --bus, with the runtime's virtualenv python)")
 
 
 if __name__ == "__main__":
