@@ -1,0 +1,4 @@
+rear screws, driver line checked against the trunk frame without the hip yaw servos (as before they are fitted):
+  parts kept: roll_bearing, trunk_bottom, trunk_top
+  screw (-9.25, -13.45, 57.27): clear
+  screw (-9.25, 13.45, 61.02): clear

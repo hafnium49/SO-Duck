@@ -40,6 +40,7 @@ BUILD_PLAN section 2. Nothing is changed before this record exists. Commands on 
 | The sheet: cells, protection board, regulator, servo board, which port carries which chain; photographs of the inside of the body | Filled in |
 | The IMU board: held down; the BNO055 reports no system error | Both true |
 | Walking as it is: loop overruns, battery voltage, drift over a measured distance, servo and Pi temperatures | Recorded. This is what stage 5 is compared with. |
+| The bus as it is: [`bus_probe.py`](spikes/bus_timing/bus_probe.py) with `--preset duck14 --sweep`, then with `--backend raw --registers`, the walking program stopped | Both files written; each leg servo's return delay read |
 | The legs' calibration: the offset and limit registers of all fourteen leg servos, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again. |
 | The whole Duck's weight | Weighed |
 
@@ -72,7 +73,7 @@ On the follower arm's own bus board and supply, never on the Duck's bus, one ser
 | Read every setting of the servo before writing anything, including offsets, limits and the protection registers | The full register dump, filed | Read |
 | Set the ID: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46 | ID | Answers on its new ID only |
 | Clear old offsets and limits, centre at 2048 | Position | 2048 |
-| Write the settings table (7.4): P 16, I 0, D 32, LeRobot's three gripper limits, the protection registers set explicitly, the torque limit from the study's largest static torque for that joint with margin | Read-back | Read-back equals the table, every register |
+| Write the settings table (7.4): P 16, I 0, D 32, LeRobot's three gripper limits, the protection registers set explicitly, the return delay at its minimum, the torque limit from the study's largest static torque for that joint with margin | Read-back | Read-back equals the table, every register |
 | Build the arm on the mount, clamped to the bench: `hollow/BUILD.md` steps 2 and 4 to 9, indexing each horn | — | Every step done |
 
 The temperature limit for the stop rules is set here, from the protection limit just read.
@@ -92,18 +93,19 @@ The mount is clamped to the bench. Power comes from the follower arm's supply, a
 | The arm's part of the stored postures, and holding the worst one | Load, position error, temperature after holding | Within the limits written in the arm's preparation |
 | **The figures for the saturation stop.** From the sweeps and the stored postures: each servo's load and position error, against the torque limit written into it | Per joint | Written into the stop rules above, with how a real servo's load reading compares with the simulation's torque limit |
 | Unplug one servo under power, on the bench supply. This is the one powered test that pulls a connector. | Program log | The program names the servo; the others hold; nothing releases by itself |
+| The bus timing of the seven, on the Pi through the follower's board: `bus_probe.py --preset arm7 --sweep`, then `--backend raw --registers` | Cost of one more servo; each return delay | Recorded; `model.py --from-probe` with the record before the conversion predicts the seventeen |
 | The guard at its limits: free jogging into each joint limit and into the arm's own links | Refusals | The guard refuses before any contact |
 
 ## Mounting the arm on the robot
 
-The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order section 4 of BUILD_PLAN found: the mount into the neck socket (four M2 × 10), the pad glued to the roof, and the arm's chain into the port the head's chain used, as the sheet records it.
+The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order section 4 of BUILD_PLAN found: the mount into the neck socket (four M2 × 10), the pad glued to the roof, and the arm's chain into the port the head's chain used, as the sheet records it. The rear pair of screws needs the hip yaw servos out, and the front pair the shell off or lifted ([spike](spikes/mount_access/REPORT.md)). After the legs go back in, each leg's zero is checked against the record made before the conversion; nothing walks until it matches.
 
 ## Stage 3: the robot hanging, feet off the floor
 
 | Step | Reading | Pass |
 | --- | --- | --- |
 | **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
-| Bus timing: a read-only probe of all seventeen servos at 50 Hz, in the pattern the program uses | Loop time distribution, missed answers | Inside the 20 ms loop with margin, with no missed answers; otherwise the second bus of section 4 |
+| Bus timing: `bus_probe.py --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe of all seventeen servos at 50 Hz, in the pattern the program uses | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
 | Voltage at the gripper servo against the board, with the arm holding its worst stored posture | V | Drop within section 4's budget |
 | Stored postures, from the hub and back | Position error, load | Within the limits; no contact |
 | Free jogging near the body | Refusals | The guard refuses before any contact |
