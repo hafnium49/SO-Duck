@@ -51,7 +51,7 @@ Stowing is a slow, empty-arm design case. The sampled path does not bound all co
 
 ### Forward-grasp regression
 
-The replay compares all 288 saved stance–target combinations. The historical column uses the original screen. Both heavier-arm columns require a 5 mm static support margin and the same full-resolution leg-to-trunk gaps on each side: 0.3 mm at the hip-roll link and 1 mm at the thigh, shin and foot. The installed column also checks the fixture for collisions.
+The replay compares all 288 saved stance–target combinations. The historical column uses the original screen. Both heavier-arm columns require a 5 mm static support margin and the same full-resolution leg-to-trunk gaps on each side: 0.3 mm at the hip-roll link and 1 mm at the thigh, shin and foot. They also require the added neck checks of the path, which the original screen skips. Those touch 13 endpoints, all of them failing already for other reasons, so the counts below do not change. The installed column also checks the fixture for collisions.
 
 | Stance and target bank | Historical study | Heavier arm without cradle | Heavier arm with cradle |
 |---|---:|---:|---:|

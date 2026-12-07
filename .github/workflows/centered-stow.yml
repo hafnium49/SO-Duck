@@ -7,6 +7,10 @@ on:
       - 'collision/**'
       - 'legs/**'
       - 'search/arm_model.py'
+      # The replay also reads the forearm STEP and the meshes restored from the archive.
+      - 'cad/**'
+      - 'archives/**'
+      - 'scripts/restore_assets.py'
       - '.github/workflows/centered-stow.yml'
   workflow_dispatch:
 jobs:

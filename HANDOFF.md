@@ -24,7 +24,7 @@ Asked by the owner and answered with a recommendation that is now in the design,
 
 ## What comes next, in order
 
-1. **The owner runs the capture** on the Duck's Raspberry Pi and fills in the sheet of things only eyes can see. See [spikes/ready-to-build/README.md](spikes/ready-to-build/README.md) and section 7.12 of the design. The script has never run on a robot.
+1. **The owner runs the capture** on the Duck's Raspberry Pi and fills in the sheet of things only eyes can see. See [spikes/ready-to-build/README.md](spikes/ready-to-build/README.md) and section 7.12 of the design. Run it as one ssh command, never in an interactive login: the owner's Duck starts its walking program at every interactive login. The script has never run on a robot.
 2. **The owner says which arm** goes onto the Duck: one of the SO-101 arms already in use, or a new kit.
 3. **The owner approves the design**, or says what to change.
 4. **Read the related walking work** before touching section 7.7. See below.
@@ -41,11 +41,11 @@ The copy of that repository on the old PC was an old one, on a branch whose task
 All from simulation, CAD or reading; none from hardware.
 
 1. **Servo IDs clash.** The Duck's program addresses head servos 30 to 33; the build guide numbers the arm 31 to 37. The design renumbers the arm 40 to 46.
-2. **Walking depends on how the arm is held.** Parked, the robot does not walk ahead and falls backward with a dead IMU. With the arm's weight over the old head position it walks 1.74 m in 20 s against 1.91 m for the stock Duck, with more drift.
+2. **Walking depends on how the arm is held.** Parked, the robot does not walk ahead and falls backward with a dead IMU. With the arm's weight over the old head position and as low as possible it walks 1.74 m in 20 s against 1.91 m for the stock Duck, with more drift; of four other postures with the weight over the old head position, three fall in every run with a dead IMU (`spikes/ready-to-build/walk_arm.txt`, rerun on 2026-12-07).
 3. **No cable passage** from the arm into the trunk: the mount's plug fills the neck socket.
 4. **The reaching stance is not the walking stance**, and no motion with planted feet joins them.
 5. **The Duck's computer is in the head**, with its 5 V regulator and every optional light, speaker, antenna and camera. The body shell in the model has one pocket that takes the board.
-6. **The owner's Duck** was bought assembled; its IMU was once found reading zero on every axis, cause unknown; all 14 joint offsets in its configuration are zero. Its real specification is otherwise unknown here.
+6. **The owner's Duck** was bought assembled and runs upstream's program of April 2025 (commit `c1876c5`) with a few changes by the seller, not as a git checkout, and starts it at every interactive login. Its IMU failed twice: once from the seller's expansion board working loose on the Pi's pin header, once in an error state reading zero on every axis, cause unknown. All 14 joint offsets in its configuration are zero; whether the servos hold a calibration has not been read. Section 5 of the design has the rest; the servo settings and the wiring are still unknown.
 7. A second reader found, among other things: the mount's flex moves the tool 4.86 mm against a solving tolerance of 1.5 mm; the pickup passes the cube with under 0.05 mm of clearance; an STS3215 can release itself on overload; upstream's pitch-bias option is accepted but never applied.
 
 ## Rules the owner has set for this work

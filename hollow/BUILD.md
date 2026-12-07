@@ -70,7 +70,7 @@ Each of the two seats is the stock SO-101 seat: the end of the under arm and the
 
 Material: PLA. Print the three parts as the stock parts are printed: 0.4 mm nozzle, 0.2 mm layers, two walls and 15 % infill. The SO-101 guide gives the nozzle, the layers and the infill; it gives no wall count, and two is the usual slicer default. The model weighs each part as 0.9 mm of solid wall on every surface plus 15 % infill inside. That rule gives the stock SO-101 parts the masses their own model gives them, within 4 g.
 
-Weigh the three parts after printing. The model gives them 136 g together, and the count of 85 targets holds until they weigh about 16 g more. Walls of 1.05 mm instead of 0.9 mm add 14 g and keep the count; walls of 1.1 mm add 18 g and lose two targets. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin.
+Weigh each part after printing and compare it with the table above; the model gives them 136 g together. The count of 85 targets holds until the two links together weigh about 7 g more than the table, however the extra is split between them, and the mount about 44 g more. The links count most because they hang from the shoulder servo: extra plastic in them loads it and shifts the balance, and 7 g more in the wrist link alone already costs target 90 its support margin. The mount sits below the servo and only shifts the balance. Each figure assumes the other parts weigh what the table gives; both are estimates from two weighings. Walls of 1.05 mm instead of 0.9 mm add 14 g and keep the count; walls of 1.1 mm add 18 g and lose two targets. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin.
 
 The upright of the mount, the plates of the forearm link and the bridge of the wrist link are thick sections: they print as two walls round infill, like the stock parts. Do not thin them in the slicer and do not print them solid. The stock ends keep their own walls of 1.6 mm or more. The thinnest places are at the two rear neck screws, 1.05 mm from the pilot hole to the end of the plug, and the edges where the two driver bores leave the back of the mount's upright.
 
@@ -109,11 +109,11 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 7. **Wrist link.** Before the wrist flex servo goes in, put the round end of `forearm_roll_to_wrist` on the horn of the forearm roll servo. Lower each of the four M3 × 6 on the tip of the driver down its bore, from above the seat, and tighten it. The bore is 6.2 mm wide and ends in the stock recess, 5.4 mm wide, where the head seats.
 8. **Wrist flex servo.** Slide it into the seat tail first, with the same care as in step 5, and fasten it with four M2 × 6, two on each face.
 9. **Wrist and gripper.** Build `Wrist_Roll_Pitch_SO101`, the wrist roll servo, `Wrist_Roll_Follower_SO101`, the gripper servo and `Moving_Jaw_SO101` as in the SO-101 guide, and fit `Wrist_Roll_Pitch_SO101` on the horn and idler of the wrist flex servo.
-10. **Parking pad.** Glue it on the roof 104 mm behind the trunk's origin and 23 mm to the left.
+10. **Parking pad.** Glue it on the flat top of the roof, its centre 105 mm behind the shoulder yaw axis and 23 mm to the left of it.
 
 ### Indexing the horns
 
-The output shaft has 25 teeth, so a horn can sit 14.4° off. With all seven servos at 2048 the arm must stand in its zero pose:
+The output shaft has 25 teeth, so a horn can sit 14.4° off. The trunk's origin, which the checks below measure from, lies on the shoulder yaw axis, within 1 mm, and 108 mm below the flat top of the roof. With all seven servos at 2048 the arm must stand in its zero pose:
 
 - the upper arm and the forearm stand upright above the mount, the elbow 344 mm above the trunk's origin and the forearm roll axis vertical,
 - the wrist and the gripper lie level and point to the rear, the tool point 166 mm behind the trunk's origin and 502 mm above it, on the centre line,
@@ -133,4 +133,4 @@ Fit each part as close to that pose as the teeth allow, then check it. The table
 
 Work from the trunk outward. An error at an earlier joint moves every later check.
 
-Before powering the arm on the robot, set the joint limits in the controller to the ranges of [`cad/params.py`](cad/params.py), `RANGES_DEG`, and move each joint slowly through its range by hand.
+Before powering the arm on the robot, set the joint limits in the controller. Take them from `RANGES_DEG` in [`cad/params.py`](cad/params.py), but keep shoulder yaw between −105° and +104.5° and shoulder pitch below 98.75°: beyond those the stock meshes cross (see Limits in the [README](README.md)). No stored posture needs more. The angles count from the zero pose above, all servos at 2048, with the model's signs: positive shoulder yaw turns the arm counter-clockwise seen from above, positive shoulder pitch tips the upper arm forward, and positive wrist roll turns the gripper clockwise seen from its tip. A servo may count the other way. Check the direction of each joint before writing a limit that is not symmetric, or the limit lands on the wrong side. Then move each joint slowly through its range by hand. In wrist roll, watch the gripper pass the wrist link between −117.5° and −115°, where the meshes cross as well.
