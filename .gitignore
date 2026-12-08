@@ -25,3 +25,6 @@ results/private/
 /hollow/parts/stock/
 # Written by spikes/mount_access/common.py: stock meshes and a model copy that uses them
 /spikes/mount_access/build/
+# Written by spikes/accuracy/common.py and spikes/ik_guard/make_assets.py, as above
+/spikes/accuracy/model/
+/spikes/ik_guard/assets/
