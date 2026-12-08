@@ -35,11 +35,16 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 
 **Gamepad.** Upstream's indices, signs, trigger threshold, walking ranges and 20 Hz thread, with four additions: a dead zone of 0.08, press-on-release for A and Y (each also has a meaning when held for a second), triggers that count only after being seen at rest (some drivers report a trigger as half pulled until it is first moved), and the link watch. A lost link is no fresh sample for 0.3 s; it zeroes the walking command, pauses, and holds a moving arm. Centred sticks and A restore it, and that A acts as A does in the mode.
 
-**Modes.** As the module's docstring lists them. Three points are worth knowing before reading the code:
+**Modes.** As the module's docstring lists them. Four points are worth knowing before reading the code:
 
 - Every stored posture moves the legs too, because the study solves legs and arm together with the feet planted. Stored motions are therefore paths of 16 joints.
 - From Walk to Arm the robot settles from where the policy stopped to the hub. The feet tolerance of DESIGN 7.6 is what covers that settle; bring-up confirms it.
 - Parking from Walk keeps the legs where they stopped and runs the park motion's arm path. DESIGN 7.6 asks for one park motion checked over the whole spread of stopping positions, and this is the motion it means.
+- The jaw is closed from the start of a park until the arm is back at the hub.
+  - The study checked the park path with the jaw closed, and at the pad a jaw opened by 5° to 75° runs into the shoulder mount ([hand-off spike](../spikes/handoff/REPORT.md)).
+  - So parking closes the jaw (from Walk, once standing still) and starts the path only when the jaw's servo reads it closed, within 3°. With something in the gripper the park waits, and B cancels it.
+  - A start in Park needs the jaw read closed. `Status.jaw` carries that reading.
+  - The other stored paths were also checked with the jaw closed. Their export (part 2) carries the jaw angle they were checked with.
 
 **Watches.** The battery thresholds (3.5 V and 3.3 V a cell), the saturation time (0.2 s) and the lag (5°) are marked as assumptions until DESIGN 7.3's power budget and bring-up stage 2 set them. Temperature limits are read from each servo.
 

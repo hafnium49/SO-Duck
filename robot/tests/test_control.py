@@ -97,12 +97,15 @@ def machine():
     return ModeMachine(lib, HUB, PARK)
 
 
-def run(m, status, intents=(), cycles=1):
+def run(m, status, intents=(), cycles=1, jaw_follows=True):
+    """Each cycle the joints reach their targets; so does the jaw, unless jaw_follows is False."""
     out = None
     for _ in range(cycles):
         out = m.cycle(list(intents), status)
         if out.pose is not None:
             status.present = out.pose.copy()
+        if jaw_follows and out.jaw is not None:
+            status.jaw = out.jaw
         intents = ()
     return out
 
@@ -110,9 +113,55 @@ def run(m, status, intents=(), cycles=1):
 def test_start_only_from_park_or_hub():
     m = machine()
     out = run(m, Status(present=TARGET.copy()), [gp.Intent("start")])
-    assert m.mode == "idle" and "refused" in out.messages[0]
-    run(m, Status(present=PARK.copy()), [gp.Intent("start")])
+    assert m.mode == "idle" and "refused" in out.messages[0] and out.jaw is None
+    run(m, Status(present=PARK.copy(), jaw=0.0), [gp.Intent("start")])
     assert m.mode == "park"
+
+
+def test_start_in_park_refused_with_the_jaw_open():
+    m = machine()
+    for jaw in (None, 0.9):
+        out = run(m, Status(present=PARK.copy(), jaw=jaw), [gp.Intent("start")])
+        assert m.mode == "idle" and "jaw" in out.messages[0] and out.jaw is None
+
+
+def test_parking_from_walk_closes_the_jaw_before_the_arm_moves_and_keeps_it_closed():
+    m = machine()
+    m.mode = "walk"
+    legs = np.full(10, 0.05)
+    st = Status(present=np.r_[legs, HUB[10:]], jaw=m.jaw_open, standing_still=False)
+    out = run(m, st, [gp.Intent("park")])
+    assert out.jaw == m.jaw_open                        # still walking: decision 3 keeps it open
+    st.standing_still = True
+    run(m, st, cycles=50, jaw_follows=False)            # standing still, but the jaw has not closed
+    assert m.mode == "arm" and np.allclose(st.present[10:], HUB[10:])
+    st.jaw = m.jaw_closed
+    jaws = []
+    for _ in range(400):
+        out = run(m, st, [gp.Intent("jaw", "toggle"), gp.Intent("jaw_rate", -1.0)])
+        jaws.append(out.jaw)
+        if m.mode == "park":
+            break
+    assert m.mode == "park" and np.allclose(st.present[10:], PARK[10:])
+    assert all(j == m.jaw_closed for j in jaws)
+    for _ in range(400):                                # out of Park: closed all the way to the hub
+        out = run(m, st, [gp.Intent("unpark"), gp.Intent("jaw", "toggle")])
+        assert out.jaw == m.jaw_closed
+        if m.mode == "arm":
+            break
+    assert np.allclose(st.present[10:], HUB[10:])
+    run(m, st, [gp.Intent("jaw", "toggle")], cycles=2)  # at the hub the trigger works again
+    assert st.jaw == m.jaw_open
+
+
+def test_a_park_waiting_for_the_jaw_is_cancelled_by_b():
+    m = machine()
+    m.mode = "arm"
+    st = Status(present=HUB.copy(), jaw=0.5)            # something in the gripper
+    out = run(m, st, [gp.Intent("park")], cycles=5, jaw_follows=False)
+    assert m.parking and "jaw" in out.messages[-1] and np.allclose(st.present, HUB)
+    run(m, st, [gp.Intent("stop")], jaw_follows=False)
+    assert not m.parking and m.mode == "arm"
 
 
 def test_walk_to_arm_needs_standing_still():
@@ -190,7 +239,7 @@ def test_out_of_park_after_walking_returns_along_the_same_path():
 def test_start_in_park_holds_the_legs_where_they_are():
     m = machine()
     legs = np.full(10, 0.05)
-    out = run(m, Status(present=np.r_[legs, PARK[10:]]), [gp.Intent("start")])
+    out = run(m, Status(present=np.r_[legs, PARK[10:]], jaw=0.0), [gp.Intent("start")])
     assert m.mode == "park"
     out = run(m, Status(present=np.r_[legs, PARK[10:]]))
     assert np.allclose(out.pose[:10], legs)
