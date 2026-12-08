@@ -1217,8 +1217,8 @@
     },
     {
       "path": "spikes/bus_timing/model_output.txt",
-      "bytes": 5525,
-      "sha256": "de8623dcbe7b398233bce6e52610b7c9851a57547c7421bf483ffbc2bbd286a4"
+      "bytes": 5455,
+      "sha256": "b17176fd7cc141e2c186572919f29bfa3b9f9966330f6636dbae18c851abc65b"
     },
     {
       "path": "spikes/mount_access/REPORT.md",
@@ -1247,18 +1247,18 @@
     },
     {
       "path": "spikes/mount_access/drivers.txt",
-      "bytes": 2072,
-      "sha256": "09a80a4d8570605d121573430e30bba87d8df5a7801cd4b324e6d28786acaadb"
+      "bytes": 2040,
+      "sha256": "9189c64b8eb3f67a33f85e0f1b5289d364a307b807dbd86441abeb28f35694a8"
     },
     {
       "path": "spikes/mount_access/drivers_no_hip_servo.txt",
-      "bytes": 244,
-      "sha256": "d157fff64769e7fe6820d2f1e35c4932aa5154a7ac96c12f4ddb45ead8a14cd1"
+      "bytes": 240,
+      "sha256": "1818b7557ac72cea59d533a28a25b9e24244da2d6dfba8a8e87a0a7da0f0f3c2"
     },
     {
       "path": "spikes/mount_access/drivers_raised.txt",
-      "bytes": 206,
-      "sha256": "881cf3d7d2a58c73d3899d3aa1c81a48bd5f50fb5382f6fcb30f31e62f55018f"
+      "bytes": 204,
+      "sha256": "61f58166e1aa5becd4e94a7b19801b027c64bcd630846407d1c8596c9e9d0cda"
     },
     {
       "path": "spikes/mount_access/plugs.csv",
@@ -1277,8 +1277,8 @@
     },
     {
       "path": "spikes/mount_access/plugs.txt",
-      "bytes": 1569,
-      "sha256": "a16e9ec77d3b9179a70694420de2eb7addfa5d31074f34de36e2b3088238e756"
+      "bytes": 1551,
+      "sha256": "853ff02b9167bcd27fde84ac4be3c8cd598f9c7be96ac64829d421d1f189a424"
     },
     {
       "path": "spikes/mount_access/route.csv",
@@ -1287,13 +1287,13 @@
     },
     {
       "path": "spikes/mount_access/route.py",
-      "bytes": 11218,
-      "sha256": "1bffd16f2db59e0ac47f3127dd12bee0eea2b4e908f239ab6acdf7087479a62d"
+      "bytes": 10992,
+      "sha256": "d6ba86333ecd652b4388b749c50ebfc7d409ed416826287262c7b8b2a625ed07"
     },
     {
       "path": "spikes/mount_access/route.txt",
-      "bytes": 2150,
-      "sha256": "98029a2222ae77479e638b820820190f17cbc26b6aded0812cc104961a20b2f5"
+      "bytes": 2122,
+      "sha256": "7db1b185fac39ca9c8480c4870eb84ae09715f3d05b03fc678ed6f0e4f095cad"
     },
     {
       "path": "spikes/mount_access/sections.png",
@@ -1302,8 +1302,8 @@
     },
     {
       "path": "spikes/mount_access/sections.py",
-      "bytes": 3765,
-      "sha256": "2de5c0d4af324f16b55b003538bd45379a8e6b63222de968790b0fc440d529a5"
+      "bytes": 3708,
+      "sha256": "f79fafd99fbcc7997564fb6825f0fbbb9b6d1331a988b8e295fc7fa6972f4ff4"
     },
     {
       "path": "spikes/mount_access/shell.png",
@@ -1312,23 +1312,23 @@
     },
     {
       "path": "spikes/mount_access/shell.py",
-      "bytes": 10007,
-      "sha256": "45ab9478e11eaf1824dbef8226e443886164892c10f9d6c982426f2abeba3b8b"
+      "bytes": 9828,
+      "sha256": "bf9e03dc9de0b0e5ffb4126509ee3cd4dd3c2a765153836a8a32ef7bb59649b9"
     },
     {
       "path": "spikes/mount_access/shell.txt",
-      "bytes": 3686,
-      "sha256": "8b4dd8dc847ff4728547858650bd7eba5db7d9266a592e23ca4753fe9bbeaf11"
+      "bytes": 3648,
+      "sha256": "ca02a867bfdb6ef6018dc8ad3c2f43b840846501e5a8bbd41c3814dd37f161bb"
     },
     {
       "path": "spikes/mount_access/voxels.py",
-      "bytes": 6230,
-      "sha256": "8592a9cfc6854faa8404c1a3c7b3f492dfbc0b6d0f4550e8b54dc2df36688635"
+      "bytes": 6086,
+      "sha256": "28c04b9f0e80d06a2d31cbe781051450ce68d73ada9becd9ea6a726db75482a6"
     },
     {
       "path": "spikes/mount_access/voxels.txt",
-      "bytes": 745,
-      "sha256": "4f3a611225648b7d664cd96ad3f0c1f7e711df2dc893d5d730033a40671cd248"
+      "bytes": 735,
+      "sha256": "2f70a2cc4ff0241b7d89818510f9b0baf67037aadf7b6e7cd8ef726f77ed5a49"
     },
     {
       "path": "spikes/ready-to-build/README.md",
@@ -1666,5 +1666,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 84606046
+  "total_bytes": 84605238
 }
