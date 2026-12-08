@@ -1,0 +1,7 @@
+Masses the model does not have: 72.1 g, of which 8.8 g on the arm (cables) and 63.3 g in the body.
+Stored postures with all of them: support margin changes by at most -1.84 mm, shoulder torque by at most +14.0 mN m. Postures lost: 0.
+  least headroom (smallest of margin above 5 mm in mm, and torque below each limit in mN m): target 75 0.6; target 65 2.2; target 90 3.2; target 54 4.5
+Carry candidates against the legs (6250 leg postures: each leg over its model ranges, 5 values a joint, the other leg at the reference), the jaw at each of 0, 30, 60, 90, 98 deg (closed to fully open), worst of them. Guard bounds (lower bounds on the true distance):
+  park           legs  -10.2 mm, body  -29.5 mm; at the reference stance: margin 5.3 mm, shoulder 0.514 N m (60 % of the limit), centre of mass 224 mm above the floor
+  fold_waypoint  legs   55.2 mm, body   15.0 mm; at the reference stance: margin 15.8 mm, shoulder 0.204 N m (24 % of the limit), centre of mass 255 mm above the floor
+  overhead       legs   63.4 mm, body   15.0 mm; at the reference stance: margin 42.5 mm, shoulder 0.419 N m (49 % of the limit), centre of mass 266 mm above the floor
