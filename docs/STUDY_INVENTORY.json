@@ -52,13 +52,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 15612,
-      "sha256": "aeba4ae149a2d68929b8f5d23bc815e2aea0da0f5e2a8f23c00fb78e03c24f1d"
+      "bytes": 16071,
+      "sha256": "a96231e3a60b83f1d3dfe871d3c818c7861916a12ad1402dd607ed1a01e8ef26"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 34443,
-      "sha256": "8c246a302328fb5d4f7e435a09c409ce243cda83a9a29c437fd2a9d6e966b060"
+      "bytes": 35124,
+      "sha256": "e2a473b891197ae6c05332695fd81e4885d3eef555f45c14e142ae120669384a"
     },
     {
       "path": "DESIGN.md",
@@ -1316,6 +1316,126 @@
       "sha256": "b17176fd7cc141e2c186572919f29bfa3b9f9966330f6636dbae18c851abc65b"
     },
     {
+      "path": "spikes/ik_guard/REPORT.md",
+      "bytes": 9010,
+      "sha256": "8259b29679a773ba5b437a6c35fbca2720babc66acc6e84d7d45ef32377fbe59"
+    },
+    {
+      "path": "spikes/ik_guard/armguard.py",
+      "bytes": 20090,
+      "sha256": "99818cd1e11eb6308c95ed0035a1080c14806c3977d6a96c0fa6b4f3ddc1aea0"
+    },
+    {
+      "path": "spikes/ik_guard/bench_pi.py",
+      "bytes": 184535,
+      "sha256": "ad4b9cb639b41027c9ea1870fdf36c5ab0861f28d44a2cba32f2af6166be990f"
+    },
+    {
+      "path": "spikes/ik_guard/check_guard.py",
+      "bytes": 15043,
+      "sha256": "eea0635cf3057106c114223c364e76fe800bf2af17e8bf3a30cb2958d8a2f60d"
+    },
+    {
+      "path": "spikes/ik_guard/check_kinematics.py",
+      "bytes": 8236,
+      "sha256": "23a70f84cd600c4974775451a9a2adf51eafcd5e7771fb6ddc4cec352699ac37"
+    },
+    {
+      "path": "spikes/ik_guard/common.py",
+      "bytes": 2849,
+      "sha256": "b392e36a5f21ee1e3b01f19e34cac88bb451b5484a9d7196bd33260c10955ed1"
+    },
+    {
+      "path": "spikes/ik_guard/fit.txt",
+      "bytes": 4010,
+      "sha256": "9ce9d8fef4262b37f6ada84a664ed35df1d7ef7c95085aeead9d46c4d7f3ef2a"
+    },
+    {
+      "path": "spikes/ik_guard/fit_8caps.txt",
+      "bytes": 4182,
+      "sha256": "b01a3d0931d4505db15046bb8e6d04ffc411ac91ce611809e2f5ef55edf82ad8"
+    },
+    {
+      "path": "spikes/ik_guard/fit_guard.py",
+      "bytes": 22949,
+      "sha256": "c9a880eea7cb8341ab86e5dbc1f8d55165596059fbf0e52ef4db67df45d3e641"
+    },
+    {
+      "path": "spikes/ik_guard/guard_data.json",
+      "bytes": 138696,
+      "sha256": "f13f30c6df6db974b134e1ca27bddb9635e16392270671e30995cbde91214ae4"
+    },
+    {
+      "path": "spikes/ik_guard/kinematics.txt",
+      "bytes": 1087,
+      "sha256": "be1715d0ddafd2571232eb8bedac3b79da9ca871ddf930ae29683e7b6db2fd1a"
+    },
+    {
+      "path": "spikes/ik_guard/make_assets.py",
+      "bytes": 1093,
+      "sha256": "bd949f48c510fce538cf78db8030cb9775a3a0209f4e3833ad8d5751619cb4fa"
+    },
+    {
+      "path": "spikes/ik_guard/make_bench.py",
+      "bytes": 9234,
+      "sha256": "865fbed261e225eccf07176f143cd8f6ed4252f2089c89aea90abf7e6347c1fd"
+    },
+    {
+      "path": "spikes/ik_guard/near.txt",
+      "bytes": 2026,
+      "sha256": "8ba5a280632efc982cf08d248386fc4ac376d8c9c2e9be64ee0baabb7f0b9084"
+    },
+    {
+      "path": "spikes/ik_guard/near_pairs.py",
+      "bytes": 9062,
+      "sha256": "fb6e83643abd1b03056d2365eab5bd9893918cf973bb8ab49f897aedd6165c78"
+    },
+    {
+      "path": "spikes/ik_guard/near_tables.json",
+      "bytes": 149160,
+      "sha256": "3c1586fa658abde948b07a3118d4c957002c8434ada2b397d61682ab53db7a60"
+    },
+    {
+      "path": "spikes/ik_guard/refit_caps.py",
+      "bytes": 4865,
+      "sha256": "fbd187df01a686273d118feaad55242e6f21346b3c8fc485dd3c6639fef9392a"
+    },
+    {
+      "path": "spikes/ik_guard/solver.txt",
+      "bytes": 4293,
+      "sha256": "4f7f88756877bf1b20b9687d57bda381e14533df1f4a0102ed8c487bcb47d6b0"
+    },
+    {
+      "path": "spikes/ik_guard/solver_demo.py",
+      "bytes": 10485,
+      "sha256": "6b58ad8563183687e21e284abd4ad7fd614e0c221ae1dd053d6476189889a43a"
+    },
+    {
+      "path": "spikes/ik_guard/stored.txt",
+      "bytes": 1802,
+      "sha256": "bfda49b031223ddd3f925b4318e259f77839c9305b761bd3f7d22441af392c38"
+    },
+    {
+      "path": "spikes/ik_guard/stored_8caps.txt",
+      "bytes": 1842,
+      "sha256": "e72e6c30f90d67e3fc2ab89b495d7ef07a2171a5b32e57a1b3739014e8c6a7e5"
+    },
+    {
+      "path": "spikes/ik_guard/stored_check.py",
+      "bytes": 3315,
+      "sha256": "0483f69f494c4c1b7140f573d7bafb536b416521ddd7c7f1dd4b161b1374fb66"
+    },
+    {
+      "path": "spikes/ik_guard/stored_exact.py",
+      "bytes": 4233,
+      "sha256": "b9f73f0d92fa0b1683fc187be98c4ee653bfc540d626fd2b76b75c80cd4e7051"
+    },
+    {
+      "path": "spikes/ik_guard/stored_exact.txt",
+      "bytes": 2135,
+      "sha256": "18a6b5af8e4fe7372c5714e732e46f523f80cc2863cb76a40016481434685440"
+    },
+    {
       "path": "spikes/mount_access/REPORT.md",
       "bytes": 20767,
       "sha256": "8dc8e71a367e4b2798507944f7f108d008706fa66d15bd7993f54a92a016fc2f"
@@ -1761,5 +1881,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 84888305
+  "total_bytes": 85503677
 }
