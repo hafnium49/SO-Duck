@@ -20,8 +20,8 @@ Some limits cannot be known yet: they come from the power budget, from the servo
 
   Either way no new motion starts, and the operator uses the stop. The choice is the owner's, from the arm's servo settings found in stage 2.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
-  - a servo's temperature above **[set by the arm's preparation: the protection limit read from the servos, less a margin]**;
-  - battery voltage below **[set by section 4's power budget: the second threshold]**;
+  - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo in the arm's preparation (the program's temperature watch, [WIRING.md](WIRING.md));
+  - battery voltage below **6.6 V at the bus**, 3.3 V a cell, as the median of the servos' readings ([WIRING.md](WIRING.md)'s second threshold);
   - a joint's position error above **[set by stage 2's measurements]**;
   - an arm servo at its torque limit for longer than **[set by stage 2's measurements; in stage 2 itself, any sustained time at the limit]**;
   - any contact that was not planned;
@@ -54,7 +54,7 @@ Nothing is powered but the Pi. The robot is on its stand.
 | The program's start checks: policy file, gait file, the IMU's calibration file where the program loads it, I2C on, servo board present | One message per check | Every check reports. Missing servos are expected here and are reported, not fatal. |
 | Peak memory of the program, idle and replaying recorded observations | MB | Fits in 512 MB with margin |
 | The Pi's temperature in the closed body, idle and during replay, and the throttling flag | °C, flag | No throttling (the Pi has reached 82 °C in the Duck as it is) |
-| The 5 V supply at the Pi under load | V | Within the regulator's rating from section 4's 5 V budget |
+| The 5 V supply at the Pi under load, and the current drawn from it | V, A | At or above 4.75 V, the under-voltage flag never set, and the current within the regulator's rating ([WIRING.md](WIRING.md)'s 5 V budget) |
 | Gamepad: pairing and `identify` | Every control's index | Matches the mapping table, or the table is corrected |
 | Rumble and, if a speaker is fitted, sound | Which channels exist | Written on the operator's card |
 | **The lost link**: switch the controller off; take it out of range; and hold a stick still, to see whether a frozen link can be told from a steady stick | How each shows through pygame, and the time to detect it | Detected within 0.3 s (DESIGN 7.10), or the measured time is stated and the walking speed limited to suit it |
@@ -98,7 +98,7 @@ The mount is clamped to the bench. Power comes from the follower arm's supply, a
 
 ## Mounting the arm on the robot
 
-The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order section 4 of BUILD_PLAN found: the mount into the neck socket (four M2 × 10), the pad glued to the roof, and the arm's chain into the port the head's chain used, as the sheet records it. The rear pair of screws needs the hip yaw servos out, and the front pair the shell off or lifted ([spike](spikes/mount_access/REPORT.md)). After the legs go back in, each leg's zero is checked against the record made before the conversion; nothing walks until it matches.
+The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order section 4 of BUILD_PLAN found: the mount into the neck socket (four M2 × 10), the pad glued to the roof, and the arm's chain on its own lead from the servo board, not hung off a leg's chain ([WIRING.md](WIRING.md): through a leg's chain, the drop at the gripper servo is two to three times larger). The rear pair of screws needs the hip yaw servos out, and the front pair the shell off or lifted ([spike](spikes/mount_access/REPORT.md)). After the legs go back in, each leg's zero is checked against the record made before the conversion; nothing walks until it matches.
 
 ## Stage 3: the robot hanging, feet off the floor
 
@@ -106,7 +106,7 @@ The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order sect
 | --- | --- | --- |
 | **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
 | Bus timing: `bus_probe.py --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe of all seventeen servos at 50 Hz, in the pattern the program uses | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
-| Voltage at the gripper servo against the board, with the arm holding its worst stored posture | V | Drop within section 4's budget |
+| Voltage at the gripper servo against the board, with the arm holding target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
 | Stored postures, from the hub and back | Position error, load | Within the limits; no contact |
 | Free jogging near the body | Refusals | The guard refuses before any contact |
 | Mode switches: Walk, Arm, Park and back, with the legs unloaded | Program log | Each switch only where its conditions hold |

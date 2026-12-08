@@ -57,8 +57,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 35552,
-      "sha256": "f9a3ba2c93e0331dd552583179a075eaec40db4dea7e2d955c96775e530737ab"
+      "bytes": 36305,
+      "sha256": "9cc9e2e70cffeea73f39a6379717dabc145e06967127b74dbc6b926d57b4e5b7"
     },
     {
       "path": "DESIGN.md",
@@ -89,6 +89,11 @@
       "path": "SO_Duck_pose_explorer.html",
       "bytes": 900877,
       "sha256": "62a2fd5c0af52e487028febda41153663cb748d342af52b92945d549d3228d60"
+    },
+    {
+      "path": "WIRING.md",
+      "bytes": 13309,
+      "sha256": "198d959dab2b0c0f171cee788c30012dd8c0087110179d3b87e1ce52657ab9c8"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1336,6 +1341,36 @@
       "sha256": "902cfced46869184e619cd9996d85069707ef5b57eb7524613f2b583e042c73f"
     },
     {
+      "path": "spikes/electrical/arm_current.py",
+      "bytes": 2962,
+      "sha256": "4e3d0addc7117bb2a0295fe8c7b231db4d4cec3fbe8d5886982fc8961bb1efb3"
+    },
+    {
+      "path": "spikes/electrical/arm_current.txt",
+      "bytes": 2602,
+      "sha256": "413669eb71149f442ede9cc76e3d45ebafa4e3afca75e282fb76988322717619"
+    },
+    {
+      "path": "spikes/electrical/pi_place.py",
+      "bytes": 3713,
+      "sha256": "3e37babfddeb131c43493061e95a00c25e216170e4333e971e11c27cbfba1752"
+    },
+    {
+      "path": "spikes/electrical/pi_place.txt",
+      "bytes": 2539,
+      "sha256": "0c7c27931dd18f289057c357910c63ed9f98ea8d86fd813218eabbda5f39ac46"
+    },
+    {
+      "path": "spikes/electrical/voltage_drop.py",
+      "bytes": 3502,
+      "sha256": "ef4087dedcda81ad36b5db432a2a5833c840070dcab50bc857e1faf5894b8d31"
+    },
+    {
+      "path": "spikes/electrical/voltage_drop.txt",
+      "bytes": 1236,
+      "sha256": "1fd722fab6c1827b140c402b4f77ab417a8dd4bb98a2993d9438a89551f070f6"
+    },
+    {
       "path": "spikes/ik_guard/REPORT.md",
       "bytes": 9010,
       "sha256": "8259b29679a773ba5b437a6c35fbca2720babc66acc6e84d7d45ef32377fbe59"
@@ -1901,5 +1936,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85525521
+  "total_bytes": 85556137
 }
