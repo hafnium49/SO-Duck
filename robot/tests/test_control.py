@@ -1,0 +1,290 @@
+"""Motions, gamepad layers, modes and watches, without hardware."""
+
+import math
+
+import numpy as np
+import pytest
+
+from soduck import gamepad as gp
+from soduck.modes import ModeMachine, Status
+from soduck.motions import MAX_ACCEL, MAX_SPEED, Motion, Player
+from soduck.watches import BatteryWatch, ImuWatch, LetGoWatch, SaturationWatch
+
+
+# ------------------------------------------------------------------ motions
+def test_motion_never_exceeds_its_limits_and_follows_the_path():
+    path = np.array([[0.0, 0.0], [1.0, -0.5], [1.2, 0.3]])
+    m = Motion(path)
+    s = m.samples(0.002)
+    v = np.diff(s, axis=0) / 0.002
+    a = np.diff(v, axis=0) / 0.002
+    assert np.abs(v).max() <= MAX_SPEED * 1.01
+    assert np.abs(a).max() <= MAX_ACCEL * 1.05
+    # every sample lies on one of the straight segments
+    for q in s[::50]:
+        k = min(range(2), key=lambda k: np.linalg.norm(np.cross(np.r_[path[k + 1] - path[k], 0], np.r_[q - path[k], 0])))
+        d = np.r_[path[k + 1] - path[k], 0]
+        assert np.linalg.norm(np.cross(d, np.r_[q - path[k], 0])) / np.linalg.norm(d) < 1e-9
+
+
+def test_player_refuses_a_jump():
+    with pytest.raises(ValueError):
+        Player().start(Motion([[0.0], [1.0]]), [0.2])
+
+
+# ------------------------------------------------------------------ gamepad
+def sample(t, axes=None, buttons=None, hat=(0, 0), connected=True):
+    base = {"left_x": 0.0, "left_y": 0.0, "right_x": 0.0, "right_y": 0.0, "left_trigger": -1.0, "right_trigger": -1.0}
+    b = {k: False for k in gp.DEFAULT_MAP["buttons"]}
+    return gp.Sample(t, base | (axes or {}), b | (buttons or {}), hat, connected)
+
+
+def test_dead_zone_and_upstream_signs():
+    c = gp.Conditioner()(sample(0, {"left_y": -1.0, "left_x": 0.05}))
+    assert c.left_y == pytest.approx(1.0) and c.left_x == 0.0
+
+
+def test_a_press_acts_on_release_and_a_hold_after_one_second():
+    con = gp.Conditioner()
+    con(sample(0.0, buttons={"A": True}))
+    assert "A" in con(sample(0.3)).presses
+    con(sample(1.0, buttons={"A": True}))
+    assert "A_hold" in con(sample(2.05, buttons={"A": True})).presses
+    assert "A" not in con(sample(2.2)).presses
+
+
+def test_b_acts_on_the_way_down():
+    assert "B" in gp.Conditioner()(sample(0.0, buttons={"B": True})).presses
+
+
+def test_triggers_count_only_after_being_seen_at_rest():
+    con = gp.Conditioner()
+    assert con(sample(0.0, {"right_trigger": 1.0})).right_trigger == 0.0
+    con(sample(0.1))
+    assert con(sample(0.2, {"right_trigger": 1.0})).right_trigger == 1.0
+
+
+def test_link_watch_trips_on_a_stale_sample_and_needs_centred_sticks_and_a():
+    w = gp.LinkWatch()
+    assert w.update(sample(0.0), now=0.5)
+    con = gp.Conditioner()
+    off_centre = con(sample(1.0, {"left_y": -0.5}))
+    off_centre.presses.append("A")
+    assert not w.try_restore(off_centre)
+    centred = con(sample(1.1))
+    centred.presses.append("A")
+    assert w.try_restore(centred) and not w.lost
+
+
+def test_intents_follow_the_bindings():
+    c = gp.Controls(t=0, left_y=1.0, presses=["Y"])
+    walk = {i.kind: i for i in gp.intents("walk", c)}
+    assert walk["walk"].value[0] == pytest.approx(0.15) and walk["mode"].value == "arm"
+    assert "jaw" not in walk
+    arm = {i.kind: i for i in gp.intents("arm", gp.Controls(t=0, presses=["X", "B", "Y_hold"]))}
+    assert "stop" in arm and len(arm) == 1        # B acts alone, even over a park in the same cycle
+    assert {i.kind for i in gp.intents("park", gp.Controls(t=0, presses=["B_hold"]))} == {"shutdown"}
+
+
+# ------------------------------------------------------------------ modes
+HUB = np.zeros(16)
+PARK = np.r_[np.zeros(10), np.full(6, 0.5)]
+TARGET = np.r_[np.full(10, 0.1), np.full(6, -0.4)]
+
+
+def machine():
+    lib = {"hub_to_park": Motion([HUB, PARK]), "hub_to_t1": Motion([HUB, TARGET])}
+    return ModeMachine(lib, HUB, PARK)
+
+
+def run(m, status, intents=(), cycles=1):
+    out = None
+    for _ in range(cycles):
+        out = m.cycle(list(intents), status)
+        if out.pose is not None:
+            status.present = out.pose.copy()
+        intents = ()
+    return out
+
+
+def test_start_only_from_park_or_hub():
+    m = machine()
+    out = run(m, Status(present=TARGET.copy()), [gp.Intent("start")])
+    assert m.mode == "idle" and "refused" in out.messages[0]
+    run(m, Status(present=PARK.copy()), [gp.Intent("start")])
+    assert m.mode == "park"
+
+
+def test_walk_to_arm_needs_standing_still():
+    m = machine()
+    m.mode = "walk"
+    run(m, Status(present=HUB.copy(), standing_still=False), [gp.Intent("mode", "arm")])
+    assert m.mode == "walk"
+    run(m, Status(present=HUB.copy()), [gp.Intent("mode", "arm")])
+    assert m.mode == "arm"
+
+
+def test_stored_motion_out_and_back_to_walk_paused():
+    m = machine()
+    m.mode, m.arm_mode = "arm", "stored"
+    st = Status(present=HUB.copy())
+    run(m, st, [gp.Intent("go")], cycles=400)
+    assert np.allclose(st.present, TARGET)
+    run(m, st, [gp.Intent("mode", "walk")], cycles=400)
+    assert m.mode == "walk" and m.paused
+
+
+def test_arm_to_walk_refused_from_the_study_stance_and_with_the_jaw_closed():
+    m = machine()
+    m.mode = "arm"
+    out = run(m, Status(present=HUB.copy(), stance="study"), [gp.Intent("mode", "walk")])
+    assert m.mode == "arm" and "template" in out.messages[0]
+    out = run(m, Status(present=HUB.copy(), jaw_open=False), [gp.Intent("mode", "walk")])
+    assert m.mode == "arm" and "jaw" in out.messages[0]
+
+
+def test_park_from_walk_waits_for_standing_still_then_parks_with_the_legs_where_they_are():
+    m = machine()
+    m.mode = "walk"
+    legs = np.full(10, 0.05)
+    st = Status(present=np.r_[legs, HUB[10:]], standing_still=False)
+    out = run(m, st, [gp.Intent("park")])
+    assert out.walk == (0.0, 0.0, 0.0, False) and m.parking
+    st.standing_still = True
+    run(m, st, cycles=400)
+    assert m.mode == "park" and np.allclose(st.present[:10], legs) and np.allclose(st.present[10:], PARK[10:])
+
+
+def test_walk_to_arm_settles_from_where_it_stopped_to_the_hub_then_reaches():
+    m = machine()
+    m.mode, m.arm_mode = "walk", "stored"
+    stopped = np.r_[np.full(10, 0.1), HUB[10:]]          # 6 deg from the hub: beyond the start tolerance
+    st = Status(present=stopped.copy())
+    out = run(m, st, [gp.Intent("mode", "arm")])
+    assert out.walk is None and m.mode == "moving"
+    run(m, st, cycles=100)
+    assert m.mode == "arm" and np.allclose(st.present, HUB)
+    m.arm_mode = "stored"
+    run(m, st, [gp.Intent("go")], cycles=400)
+    assert np.allclose(st.present, TARGET)
+
+
+def test_walk_to_arm_refused_with_the_feet_out_of_tolerance():
+    m = machine()
+    m.mode = "walk"
+    out = run(m, Status(present=HUB.copy(), feet_in_tolerance=False), [gp.Intent("mode", "arm")])
+    assert m.mode == "walk" and out.walk is not None
+
+
+def test_out_of_park_after_walking_returns_along_the_same_path():
+    m = machine()
+    m.mode = "walk"
+    legs = np.full(10, 0.05)
+    st = Status(present=np.r_[legs, HUB[10:]])
+    run(m, st, [gp.Intent("park")], cycles=400)
+    assert m.mode == "park"
+    run(m, st, [gp.Intent("unpark")], cycles=400)
+    assert m.mode == "arm" and np.allclose(st.present, np.r_[legs, HUB[10:]])
+
+
+def test_start_in_park_holds_the_legs_where_they_are():
+    m = machine()
+    legs = np.full(10, 0.05)
+    out = run(m, Status(present=np.r_[legs, PARK[10:]]), [gp.Intent("start")])
+    assert m.mode == "park"
+    out = run(m, Status(present=np.r_[legs, PARK[10:]]))
+    assert np.allclose(out.pose[:10], legs)
+
+
+def test_sticks_do_nothing_after_a_mode_switch_until_centred():
+    m = machine()
+    m.mode = "walk"
+    walk = gp.Intent("walk", (0.1, 0.0, 0.0, False))
+    run(m, Status(present=HUB.copy()), [gp.Intent("mode", "arm")])
+    run(m, Status(present=HUB.copy()), [gp.Intent("mode", "walk")])
+    assert m.mode == "walk"
+    out = run(m, Status(present=HUB.copy(), sticks_centred=False), [gp.Intent("pause"), walk])
+    assert out.walk == (0.0, 0.0, 0.0, False)          # unpaused, but the stick is ignored
+    out = run(m, Status(present=HUB.copy(), sticks_centred=True), [walk])
+    assert out.walk == walk.value
+
+
+def test_link_lost_while_walking_pauses_and_a_resumes():
+    m = machine()
+    m.mode = "walk"
+    walk = gp.Intent("walk", (0.1, 0.0, 0.0, False))
+    out = run(m, Status(present=HUB.copy(), link_lost=True), [walk])
+    assert out.walk == (0.0, 0.0, 0.0, False)
+    out = run(m, Status(present=HUB.copy()), [walk])
+    assert out.walk == (0.0, 0.0, 0.0, False)          # still paused after the link returns
+    out = run(m, Status(present=HUB.copy()), [gp.Intent("pause"), walk])
+    assert out.walk == walk.value
+
+
+def test_b_stops_and_holds_a_moving_arm():
+    m = machine()
+    m.mode, m.arm_mode = "arm", "stored"
+    st = Status(present=HUB.copy())
+    run(m, st, [gp.Intent("go")], cycles=20)
+    held = st.present.copy()
+    run(m, st, [gp.Intent("stop")], cycles=10)
+    assert np.allclose(st.present, held) and m.mode == "arm"
+
+
+def test_link_lost_holds_and_battery_low_refuses_a_new_reach():
+    m = machine()
+    m.mode, m.arm_mode = "arm", "stored"
+    st = Status(present=HUB.copy(), battery="low")
+    out = run(m, st, [gp.Intent("go")])
+    assert m.mode == "arm" and "battery" in out.messages[0]
+    m.mode = "walk"
+    out = run(m, Status(present=HUB.copy(), link_lost=True))
+    assert out.walk == (0.0, 0.0, 0.0, False)
+
+
+def test_critical_battery_in_arm_parks():
+    m = machine()
+    m.mode = "arm"
+    st = Status(present=HUB.copy(), battery="critical")
+    run(m, st, cycles=400)
+    assert m.mode == "park"
+
+
+def test_dead_imu_does_not_walk():
+    m = machine()
+    m.mode = "walk"
+    out = run(m, Status(present=HUB.copy(), imu_ok=False), [gp.Intent("walk", (0.1, 0, 0, False))])
+    assert out.walk == (0.0, 0.0, 0.0, False)
+
+
+def test_shutdown_only_from_park():
+    m = machine()
+    m.mode = "park"
+    out = run(m, Status(present=PARK.copy()), [gp.Intent("shutdown")])
+    assert out.torque_off and out.halt
+
+
+# ------------------------------------------------------------------ watches
+def test_battery_watch_levels_once_a_second():
+    w = BatteryWatch()
+    assert w.update(0.0, [7.4] * 17) == "ok"
+    assert w.update(0.5, [6.0] * 17) == "ok"          # not yet a second
+    assert w.update(1.0, [6.8] * 17) == "low"
+    assert w.update(2.0, [6.4] * 17) == "critical"
+
+
+def test_saturation_and_lag_trip():
+    w = SaturationWatch({40: 600})
+    assert not w.update(0.1, {40: 590}, {})
+    assert 40 in w.update(0.2, {40: 590}, {})
+    assert 40 in SaturationWatch({40: 600}).update(0.02, {40: 0}, {40: math.radians(6)})
+
+
+def test_let_go_and_imu_watches():
+    assert "overload" in LetGoWatch.check({41: 0}, [41], {41: 1 << 5})[41]
+    w = ImuWatch(frozen_s=0.1)
+    assert w.update(0.02, [0, 0, 0]) == "all zero"
+    w.update(0.02, [0.1, 0.2, 0.3])
+    for _ in range(5):
+        r = w.update(0.02, [0.1, 0.2, 0.3])
+    assert r == "frozen"
