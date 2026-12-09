@@ -1,0 +1,21 @@
+Guard: 28 capsules, 160 capsule pairs, 2 exact tables. 91 rows of hollow/targets.csv that pass the study's checks, each at its own legs.
+Jaw 0 deg: accepted 36 of 91. Refused: [0, 1, 3, 4, 5, 8, 11, 12, 13, 14, 16, 17, 18, 21, 22, 23, 25, 28, 30, 31, 33, 35, 36, 39, 40, 42, 43, 44, 47, 48, 49, 50, 51, 52, 53, 54, 56, 58, 59, 60, 62, 63, 67, 68, 71, 72, 79, 81, 82, 83, 85, 88, 91, 92, 94]
+  reasons (a posture can have several): arm against itself 48, shoulder load 6, body or legs 3, wrist roll band 1
+  shapes under the 5 mm clearance (pair: shape pairs over the refused postures, smallest bound mm):
+    forearm / gripper                    98   -18.1
+    forearm / jaw                        41   -19.0
+    forearm / wrist flex                  6     0.4
+    forearm / shoulder_mount              5    -8.6
+    upper arm / gripper                   4     1.8
+    forearm / shoulder_yaw_case           2    -1.6
+    upper arm / jaw                       1     2.0
+Jaw 30 deg: accepted 36 of 91. Refused: [0, 1, 3, 4, 5, 8, 11, 12, 13, 14, 16, 17, 18, 21, 22, 23, 25, 28, 30, 31, 33, 35, 36, 39, 40, 42, 43, 44, 47, 48, 49, 50, 51, 52, 53, 54, 56, 58, 59, 60, 62, 63, 67, 68, 71, 72, 79, 81, 82, 83, 85, 88, 91, 92, 94]
+  reasons (a posture can have several): arm against itself 48, shoulder load 6, body or legs 3, wrist roll band 1
+  shapes under the 5 mm clearance (pair: shape pairs over the refused postures, smallest bound mm):
+    forearm / gripper                    98   -18.1
+    forearm / jaw                        55   -19.3
+    forearm / wrist flex                  6     0.4
+    upper arm / jaw                       6    -4.3
+    forearm / shoulder_mount              5    -8.6
+    upper arm / gripper                   4     1.8
+    forearm / shoulder_yaw_case           2    -1.6
