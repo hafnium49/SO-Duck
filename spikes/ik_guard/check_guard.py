@@ -3,6 +3,7 @@
     python spikes/ik_guard/check_guard.py [--count 5000] [--boundary 1000]
     python spikes/ik_guard/check_guard.py --parts 8 --part K     (K = 0..7, one at a time)
     python spikes/ik_guard/check_guard.py --parts 8 --report
+    python spikes/ik_guard/check_guard.py --check      (CI: .github/workflows/hollow.yml)
 
 Postures: the six arm joints uniform inside the guard's limits, the jaw uniform over
 -8 to 98 degrees, the legs at the study's reference stance. The exact check uses
@@ -31,6 +32,10 @@ parts (--parts, --part), each saved to its own file, and then --report to combin
 
 A second set probes the guard's boundary: postures found by bisection between an accepted
 and a refused posture, just on the accepting side. That is where a false accept would be.
+
+--check is the CI's form (BUILD_PLAN section 5, "the guard against the full checks"). It draws the
+same postures, writes nothing, and fails if the guard accepts any posture, random or on its
+boundary, whose meshes come closer than the clearance it was asked for, at any of CLEARANCES_MM.
 """
 
 import argparse
@@ -307,6 +312,38 @@ def report(arm, args, q, jaw, results, neighbour_hits, seconds, bresults, bsecon
     print("Wrote", OUT)
 
 
+def false_accepts(name, results):
+    """Lines for each clearance at which the guard accepts a posture whose meshes come closer; empty if none."""
+    es, eb, ef, gs, gb, gf = results[:, :6].T
+    exact = np.minimum(np.minimum(es, eb), ef)
+    guard = np.minimum(np.minimum(gs, gb), gf)
+    out = []
+    for c_mm in CLEARANCES_MM:
+        bad = (guard >= c_mm / 1000) & ((exact < c_mm / 1000) | (exact <= 0.0))   # 0: the meshes touch or intersect
+        if bad.any():
+            out.append(f"{name}: at {c_mm:.1f} mm the guard accepts {int(bad.sum())} postures closer than that, "
+                       f"nearest {1000 * exact[bad].min():.2f} mm")
+    return out
+
+
+def ci_check(arm, robot, exact, legs, args, q, jaw, bq, bjaw):
+    start = time.time()
+    results, _ = evaluate(q, jaw, legs, args.workers, (arm, robot, exact))
+    bresults, _ = evaluate(bq, bjaw, legs, args.workers, (arm, robot, exact))
+    seconds = time.time() - start
+    failures = false_accepts("random", results) + false_accepts("boundary", bresults)
+    accepted = np.minimum(np.minimum(bresults[:, 3], bresults[:, 4]), bresults[:, 5]) >= 0.005
+    if len(bq) and not accepted.all():
+        failures.append(f"boundary: {int((~accepted).sum())} of the bisected postures are not accepted at 5 mm")
+    nearest = np.minimum(np.minimum(bresults[:, 0], bresults[:, 1]), bresults[:, 2]).min() if len(bq) else np.nan
+    print(f"guard against the exact meshes: {len(q)} random and {len(bq)} boundary postures (seed {args.seed}) in "
+          f"{seconds:.0f} s; nearest accepted boundary posture {1000 * nearest:.2f} mm")
+    for line in failures:
+        print("FAIL", line)
+    print("GUARD CHECK " + ("FAILED" if failures else "PASSED"))
+    return 1 if failures else 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--count", type=int, default=5000)
@@ -316,6 +353,8 @@ def main():
     parser.add_argument("--parts", type=int, default=1, help="split the postures into this many parts")
     parser.add_argument("--part", type=int, help="evaluate only this part (0-based) and save it")
     parser.add_argument("--report", action="store_true", help="combine the saved parts and write the report")
+    parser.add_argument("--check", action="store_true",
+                        help="CI: fail if the guard accepts a posture closer than its clearance; writes nothing")
     args = parser.parse_args()
     import pose_test
 
@@ -334,6 +373,8 @@ def main():
         return
     robot = common.robot()
     exact = Exact(robot, arm)
+    if args.check:
+        sys.exit(ci_check(arm, robot, exact, legs, args, q, jaw, bq, bjaw))
     header = (f"Exact check: python-fcl on the model's triangles; "
               f"{len(exact.static_pairs)} arm-to-body/leg pairs, {len(exact.arm_pairs)} arm-to-arm pairs, floor; {len(exact.neighbour_pairs)} neighbour pairs reported apart")
     parts = range(args.parts) if args.part is None else [args.part]

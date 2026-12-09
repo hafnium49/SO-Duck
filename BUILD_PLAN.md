@@ -173,6 +173,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - A simulated bus and a fake gamepad, covering every rule of section 9.
   - The leg comparison above.
   - The guard against the full checks.
+    - *In CI on 2026-12-09* (`.github/workflows/hollow.yml`): `spikes/ik_guard/check_guard.py --check` compares the guard with python-fcl on the model's meshes over 5000 random and 1000 boundary postures. It fails if the guard accepts any posture closer than the clearance asked of it. About 4 minutes. The robot program's tests check that its guard is the spike's, byte for byte.
 - **Install steps** for the Pi, and the steps to go back to the seller's program. They include placing the copied IMU calibration file where the fork loads it: upstream looks in the directory it is started from, and runs uncalibrated if the file is not there.
 
 ## 6. Print the rest and buy (owner, after section 4)
