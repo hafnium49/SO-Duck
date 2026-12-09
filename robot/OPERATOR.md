@@ -1,0 +1,126 @@
+# Operator's card
+
+The SO-Duck's controls by mode, the commands, and what each message means (DESIGN 7.9). Every message the program on this branch says is here: [`tests/test_operator.py`](tests/test_operator.py) fails if one is added or changed without this card. A message the program stops saying is not caught; remove its row by hand.
+
+**Every powered stage:**
+- The independent stop is within reach. It cuts every servo, and the arm drops.
+- The robot is on its stand, hung, or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage.
+- In normal use the arm is parked before the main power switch is touched.
+
+## Modes
+
+| Mode | Legs | Arm | How to enter |
+| --- | --- | --- | --- |
+| Idle | Off | Off | At boot. Nothing moves until a start. |
+| Park | Held | Fixed finger on the pad | Start with the arm on its pad, or hold Y |
+| Arm | Held, both feet planted | Free control or stored motions | Start at a hub, or Y from Walk |
+| Walk | The policy | Carry posture, jaw open | Y from Arm, in the walking stance. It starts paused. |
+
+A hold is 1 s.
+
+## Gamepad
+
+| Control | Walk | Arm, free control | Arm, stored motions | Park | Idle |
+| --- | --- | --- | --- | --- | --- |
+| Left stick | Walk forward, back and sideways | Gripper forward, back, left, right | — | — | — |
+| Right stick, up and down | — | Gripper up and down | — | — | — |
+| Right stick, sideways | Turn | Gripper turns | — | — | — |
+| D-pad up, down | Gait trim | Gripper tilts | — | — | — |
+| D-pad left, right | Previous or next carry posture, if cleared | Gripper rolls | Pick a target | — | — |
+| LB held | Faster gait | Fine speed (0.3) | — | — | — |
+| RB | Projector | To stored motions | To free control | Nothing | — |
+| X | Nothing: the jaw stays open in Walk | Jaw open or close | Jaw open or close | Nothing | — |
+| Triggers | — | Jaw: right closes, left opens, by the pull | The same | — | — |
+| A | Pause or resume | Pause or resume | Go to the picked target; while moving, pause or resume | Nothing | Held: start |
+| B | A sound | **Stop and hold** | **Stop and hold** | Held: torque off with the finger on the pad, then halt | — |
+| Y | To Arm | To Walk, by the hub | To Walk, by the hub | Nothing | — |
+| Y held | Park | Park | Park | Out of Park, to the hub | — |
+
+- **Stops.** In Walk: A pauses, and releasing the sticks commands zero. In Arm: B. In every mode: the independent stop.
+- **After a mode switch or a resume:** nothing moves until both sticks are centred.
+- **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
+- **The triggers** count only after each has been seen at rest.
+
+## Commands (terminal)
+
+The same actions as typed lines, through the same refusals. The gamepad is not needed for any of them.
+
+| Command | Does |
+| --- | --- |
+| `start` | As holding A in Idle |
+| `stop` | As B in Arm |
+| `park`, `unpark` | As holding Y |
+| `shutdown` | As holding B in Park |
+| `walk`, `arm` | Switch mode, as Y |
+| `pause` | As A |
+| `free`, `stored` | Free control or stored motions, as RB |
+| `go <target>` | Stored motions: go to the target, from the hub |
+| `jaw open`, `jaw close`, `jaw <degrees>` | The jaw |
+| `stance walking`, `stance study` | Move the legs between the two hubs, with the robot lifted |
+| `move <x> <y> <z> [cycles]` | Free control: jog the gripper, mm per second in the trunk's frame |
+| `status` | The mode, the set in use, the battery and the last messages |
+| `help` | The list |
+
+## Messages
+
+**Refusals and stops**, and what to do. All but the last two make the gamepad rumble:
+
+| Message | Means | Do |
+| --- | --- | --- |
+| start refused: a start check failed | A start line above it says which: files, servos, old head IDs, servo limits, saturation figures | Fix that, then restart the program |
+| start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
+| start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again |
+| IMU not working: not walking | The IMU reads all zero or has frozen | Park (hold Y), shut down (hold B), switch off. With the battery disconnected, check that the expansion board is held down and the IMU's wires are seated. Then repeat stage 1's IMU rows (BRINGUP.md) before walking |
+| battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
+| not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
+| Walk only from the walking stance: lift the robot off the template | Y to Walk in the study stance | Lift it off the template, then use `stance walking` |
+| open the jaw before walking | Y to Walk with the jaw closed | X, then Y |
+| no checked path for … | That target has no checked path in this set | Pick another |
+| no checked path back to the hub from here: jog back, or stop | The way back is not checked from here | Jog back the way you came, or B |
+| no checked path to the pad | The set in use has no stored park motion | Report it. Before any stop, support the arm by hand: the stop drops it |
+| no checked path from the pad | The same, leaving Park | It stays parked. Report it |
+| no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
+| go back to the hub first | A stance change away from the hub | Go back to the hub |
+| lift the robot first: the legs move with the feet off the ground | A stance change on the floor | Lift it as BRINGUP.md says, then repeat |
+| battery low: no new reach | Below 7.0 V: no new reach or jog starts | Park, and charge |
+| free control is not available | The guard did not load | Use stored motions. Report it |
+| refused: … ahead | The guard refuses the next step: joint limit, wrist roll band, body or legs, arm against itself, floor, support margin, shoulder load | Jog the other way |
+| fallen: holding where it is, the arm at a lowered torque limit; use the stop | The trunk tilted past 35° | Use the stop. Then the check after any fall (BRINGUP.md) |
+| fallen: nothing starts until the stop and a restart | After a fall | The same |
+| fallen: nothing moves until the stop and a restart | After a fall | The same |
+
+**The servos** (the arm stops and holds):
+
+| Message | Means |
+| --- | --- |
+| servo N: too hot | Within 10 °C of its own protection limit |
+| servo N: at its torque limit for … s | Saturated longer than the stop rule allows |
+| servo N: … deg behind its target | Position error above its figure |
+| servo N: torque off by itself (…) | It let go: the causes are its error bits |
+| servo N: did not answer | Missing on the bus |
+
+For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
+
+**Status:**
+
+| Message | Means |
+| --- | --- |
+| started in Park, started in Arm at the hub | The start was accepted |
+| Walk mode, paused; Walk mode, paused: press A to walk | In Walk, legs holding; A walks |
+| Arm mode: legs held | In Arm |
+| no move between carry postures is cleared for walking (decision 3) | The d-pad's carry change in Walk does nothing yet |
+| arm: free, arm: stored | Free control or stored motions |
+| selected … | The picked target |
+| back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
+| waiting for the jaw before … (empty the gripper, or B) | The motion waits for the jaw |
+| at the other stance's hub | A stance change finished |
+| already in the … stance | Nothing to do |
+| stopping, stopped: holding | B or a watch: slowing, then holding |
+| link lost: holding; centre both sticks and press A | The gamepad link is lost |
+| link restored | It is back; centre the sticks and press A |
+| battery critical: parking | Below 6.6 V in Arm: it parks by itself |
+| parking, parked, parking cancelled | Park under way, done, or cancelled |
+| standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
+| parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw |
+| torque off with the finger on the pad; halting | Shutdown |
+| no stored target … in the … set | `go` named a target the set in use does not have |

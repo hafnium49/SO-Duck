@@ -1,0 +1,343 @@
+"""The SO-Duck's walking script: upstream's own, unchanged, with the SO-Duck's hardware layer and controller around it.
+
+DESIGN 7.5 keeps the legs' path the code known to walk this Duck: upstream's runtime at
+`c1876c5`. This module does that without changing any of upstream's files. It loads upstream's
+walking script, `scripts/v2_rl_walk_mujoco.py`, after checking it is that commit's, puts the
+SO-Duck's HWI (soduck.hwi) where the script's HWI is, and subclasses its RLWalk. So a fork of
+upstream's runtime needs no changed file, only one added: `robot/fork/soduck_walk.py`, which
+`robot/tools/make_fork.py` puts into a checkout (robot/INSTALL.md).
+
+What the subclass changes, each one stated:
+
+- start(): in a live run, only the gains. The legs stay off until the controller leaves Idle
+  (DESIGN 7.5: nothing moves at start). With --replay_obs, upstream's start() as it is.
+- run(): upstream's loop, step for step: the observation, the phase, the policy, the action
+  history, the motor targets, upstream's low-pass filter, the head targets, one write of the
+  legs, the timing. In a live run, three things are added:
+  - at the top of every cycle, paused or not, one read of all seventeen servos and the
+    controller's cycle on that read; the observation then uses the same read;
+  - the policy runs only when the controller says so, with its commands (walking x, y, yaw and
+    the four head-command inputs); the gait trim, the faster gait, the projector and the sound
+    come from it too, as upstream's gamepad gave them;
+  - the leg goals go into the controller's telemetry beside what it records itself.
+  When a read misses a leg servo, upstream's loop tries again at once; a live run waits for the
+  next cycle instead, since the controller runs every cycle. No leg goal changes by it.
+- contract="training": BUILD_PLAN section 10's two differences between upstream's program and
+  the walking repository's training, for a policy trained there: the phase advanced before the
+  observation is read, and each motor target kept within 5.24 rad/s of the one before (the limit
+  upstream's script has, commented out). Off by default: the official policy runs upstream's way.
+  The order of the past actions stays upstream's until that repository settles it.
+
+With --replay_obs no controller is made and nothing else differs from upstream's script, which is
+what robot/tools/compare_legs.py relies on.
+"""
+
+import hashlib
+import importlib.util
+import os
+import pickle
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import config
+
+UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
+# SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
+# removed: the seller's copy differs from upstream's only in its last line ending (DESIGN section 5).
+UPSTREAM_SHA256 = "43bc123368aa3d8e2295ad9de6807d7f6b465486b5679dee40984f889b301392"
+CONTRACTS = ("upstream", "training")
+HEAD_KP = 8                       # upstream's start() lowers the head's four P gains; they go to no servo here
+DATA = Path(__file__).resolve().parent / "data"
+BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
+BNO055_FUSION_RUNNING = 5
+I2C_DEVICE = "/dev/i2c-1"
+
+
+def script_digest(path):
+    text = Path(path).read_bytes().replace(b"\r\n", b"\n").rstrip(b"\n")
+    return hashlib.sha256(text).hexdigest()
+
+
+def load_upstream(scripts_dir, expect=UPSTREAM_SHA256):
+    """Upstream's walking script as a module, with the SO-Duck's HWI in place of upstream's.
+
+    scripts_dir: the runtime's scripts/ folder. Its runtime's own mini_bdx_runtime package is put
+    first on the path, so that a copy installed elsewhere (the seller's) is not the one used.
+    expect: the script's digest; None skips the check (tests on small runtimes only)."""
+    scripts = Path(scripts_dir).resolve()
+    path = scripts / UPSTREAM_SCRIPT
+    if not path.exists():
+        raise FileNotFoundError(f"no {UPSTREAM_SCRIPT} in {scripts}: run from the scripts folder of upstream's runtime")
+    if expect is not None and script_digest(path) != expect:
+        raise RuntimeError(f"{path} is not upstream's walking script at c1876c5 (SHA-256 {script_digest(path)})")
+    package = scripts.parent / "mini_bdx_runtime"
+    if package.is_dir() and str(package) not in sys.path:
+        sys.path.insert(0, str(package))
+    spec = importlib.util.spec_from_file_location("soduck_upstream_walk", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["soduck_upstream_walk"] = module
+    spec.loader.exec_module(module)
+    from .hwi import HWI
+    module.HWI = HWI                          # the name upstream's RLWalk creates its hardware layer from
+    return module
+
+
+def imu_vector(data):
+    """Upstream's IMU reading, gyro then accelerometer, as one array for the IMU watch."""
+    if data is None:
+        return None
+    return np.r_[np.asarray(data["gyro"], float), np.asarray(data["accelero"], float)]
+
+
+def imu_status(imu):
+    """(ok, message) from the BNO055's system status and error registers, read once at start (DESIGN 7.5).
+    imu: upstream's Imu, which holds the adafruit driver as .imu."""
+    try:
+        device = imu.imu
+        status, error = device._read_register(BNO055_SYS_STATUS), device._read_register(BNO055_SYS_ERR)
+    except Exception as exc:                       # no driver, no board, or another driver version
+        return False, f"IMU status: not readable ({type(exc).__name__}: {exc})"
+    ok = status == BNO055_FUSION_RUNNING and error == 0
+    return ok, f"IMU status: system status {status}, system error {error}" + ("" if ok else " (fusion running and no error wanted)")
+
+
+def build_controller(walker, motions=DATA / "motions.json", no_pad=False, com_contract=None, pad=None,
+                     terminal=None, say=print, recorder=None, clock=None):
+    """The controller of a live run, wired to the walker's own HWI, IMU and foot switches."""
+    from . import library
+    from .arm import FreeControl, load_arm
+    from .com import HeadInputs
+    from .commands import Terminal
+    from .controller import Controller
+    sets, restance, _ = library.load(Path(motions))
+    if pad is None and not no_pad:
+        from .gamepad import Device
+        mapping = Path.home() / "soduck_gamepad.json"
+        pad = Device(Device.load_map(mapping) if mapping.exists() else None)
+        pad.start()
+    if terminal is None:
+        terminal = Terminal(sys.stdin).start()
+    arm = load_arm()
+    return Controller(walker.hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
+                      head_inputs=HeadInputs.load(com_contract), say=say, recorder=recorder,
+                      clock=clock or time.monotonic,
+                      imu=lambda: imu_vector(walker.imu.get_data()),
+                      feet=lambda: tuple(bool(v) for v in walker.feet_contacts.get()))
+
+
+def subclass(upstream):
+    """The SO-Duck's RLWalk, a subclass of upstream's (module from load_upstream)."""
+    make_action_dict = upstream.make_action_dict
+
+    class SoDuckWalk(upstream.RLWalk):
+        def __init__(self, onnx_model_path, contract="upstream", soduck=None, serial_port="/dev/ttyACM0", **kwargs):
+            if contract not in CONTRACTS:
+                raise ValueError(f"contract: one of {CONTRACTS}")
+            self.contract = contract
+            self.live = kwargs.get("replay_obs") is None
+            self.serial_port = serial_port
+            self.controller = None
+            self.halted = False
+            self.record = None
+            self.motions = DATA / "motions.json"
+            kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
+            super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
+            if self.live:
+                options = dict(soduck or {})
+                self.record = options.pop("record", None)
+                self.motions = Path(options.get("motions") or self.motions)
+                self.controller = build_controller(self, **options)
+
+        # ------------------------------------------------------------ start
+        def start(self):
+            if not self.live:
+                return super().start()
+            kps = [self.pid[0]] * 14
+            kds = [self.pid[2]] * 14
+            kps[5:9] = [HEAD_KP] * 4
+            self.hwi.set_kps(kps)               # kept for when the controller powers the legs
+            self.hwi.set_kds(kds)
+
+        def start_checks(self, say=print):
+            files = [("policy file", self.onnx_model_path), ("gait file", Path("polynomial_coefficients.pkl").resolve()),
+                     ("IMU calibration", Path("imu_calib_data.pkl").resolve()),
+                     ("stored motions", self.motions), ("guard data", DATA / "guard_data.json")]
+            devices = [("servo board", self.serial_port), ("I2C", I2C_DEVICE)]
+            results = self.controller.start_checks(files, devices)
+            ok, text = imu_status(self.imu)
+            results.append(("IMU", ok, text))
+            runtime = Path(sys.modules["soduck_upstream_walk"].__file__).resolve().parents[1]
+            used = Path(sys.modules[type(self.duck_config).__module__].__file__).resolve()
+            beside = runtime in used.parents
+            results.append(("runtime", beside, f"runtime: {used.parent}" + ("" if beside else f", not the one beside the script ({runtime})")))
+            self.controller.start_checks_ok = all(r[1] for r in results)
+            for _, _, line in results:
+                say(line)
+            return results
+
+        # ------------------------------------------------------------ the loop
+        def advance_phase(self):
+            self.imitation_i += 1 * (self.phase_frequency_factor + self.phase_frequency_factor_offset)
+            self.imitation_i = self.imitation_i % self.PRM.nb_steps_in_period
+            angle = self.imitation_i / self.PRM.nb_steps_in_period * 2 * np.pi
+            self.imitation_phase = np.array([np.cos(angle), np.sin(angle)])
+
+        def events(self, step):
+            for event in step.events:
+                if event[0] == "gait_trim":
+                    self.phase_frequency_factor_offset += 0.05 * event[1]
+                    print(f"Phase frequency factor offset {round(self.phase_frequency_factor_offset, 3)}")
+                elif event[0] == "projector" and self.duck_config.projector:
+                    self.projector.switch()
+                elif event[0] == "sound" and self.duck_config.speaker:
+                    self.sounds.play_random_sound()
+
+        def wait(self, t):
+            time.sleep(max(0, 1 / self.control_freq - (time.time() - t)))
+
+        def run(self):
+            if self.controller is not None:
+                self.start_checks(self.controller.say)
+            i = 0
+            try:
+                print("Starting")
+                start_t = time.time()
+                while True:
+                    t = time.time()
+                    if self.controller is not None:
+                        self.hwi.read()
+                        step = self.controller.cycle(read=False)
+                        self.events(step)
+                        if step.halt:
+                            self.halted = True
+                            break
+                        if not step.policy:
+                            self.wait(t)
+                            continue
+                        self.last_commands = list(step.commands)
+                        self.phase_frequency_factor = 1.3 if step.fast else 1.0
+                    elif self.paused:
+                        time.sleep(0.1)
+                        continue
+
+                    if self.contract == "training":
+                        self.advance_phase()
+                    obs = self.get_obs()
+                    if obs is None:
+                        if self.controller is not None:
+                            self.wait(t)
+                        continue
+                    if self.contract == "upstream":
+                        self.advance_phase()
+
+                    if self.save_obs:
+                        self.saved_obs.append(obs)
+                    if self.replay_obs is not None:
+                        if i < len(self.replay_obs):
+                            obs = self.replay_obs[i]
+                        else:
+                            print("BREAKING ")
+                            break
+
+                    action = self.policy.infer(obs)
+                    self.last_last_last_action = self.last_last_action.copy()
+                    self.last_last_action = self.last_action.copy()
+                    self.last_action = action.copy()
+                    self.motor_targets = self.init_pos + action * self.action_scale
+                    if self.contract == "training":
+                        most = self.max_motor_velocity * (1 / self.control_freq)
+                        self.motor_targets = np.clip(self.motor_targets, self.prev_motor_targets - most,
+                                                     self.prev_motor_targets + most)
+                    if self.action_filter is not None:
+                        self.action_filter.push(self.motor_targets)
+                        filtered_motor_targets = self.action_filter.get_filtered_action()
+                        if time.time() - start_t > 1:
+                            self.motor_targets = filtered_motor_targets
+                    self.prev_motor_targets = self.motor_targets.copy()
+                    head_motor_targets = self.last_commands[3:] + self.motor_targets[5:9]
+                    self.motor_targets[5:9] = head_motor_targets
+                    action_dict = make_action_dict(self.motor_targets, list(self.hwi.joints.keys()))
+                    self.hwi.set_position_all(action_dict)
+                    if self.controller is not None:
+                        self.controller.recorder.note(legs=[float(action_dict[n]) for n in config.STUDY_LEGS],
+                                                      policy=True)
+                    i += 1
+
+                    took = time.time() - t
+                    if (1 / self.control_freq - took) < 0:
+                        print("Policy control budget exceeded by", np.around(took - 1 / self.control_freq, 3))
+                    time.sleep(max(0, 1 / self.control_freq - took))
+            except KeyboardInterrupt:
+                if self.duck_config.antennas:
+                    self.antennas.stop()
+            if self.save_obs:
+                pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
+            if self.controller is not None and self.record:
+                self.controller.recorder.save(self.record)
+                print(f"recorded: {self.record}")
+            print("TURNING OFF")
+
+    return SoDuckWalk
+
+
+def upstream_rlwalk(scripts_dir=None, expect=UPSTREAM_SHA256):
+    """The SO-Duck's RLWalk for the runtime whose scripts folder is given (default: the current folder)."""
+    return subclass(load_upstream(Path.cwd() if scripts_dir is None else scripts_dir, expect))
+
+
+def parser():
+    import argparse
+    home = os.path.expanduser("~")
+    p = argparse.ArgumentParser(description="The SO-Duck's walking script: upstream's at c1876c5 with the SO-Duck's "
+                                "hardware layer and controller. Run it from the scripts folder of upstream's runtime.")
+    p.add_argument("--onnx_model_path", type=str, required=True)
+    p.add_argument("--duck_config_path", type=str, default=f"{home}/duck_config.json")
+    p.add_argument("-a", "--action_scale", type=float, default=0.25)
+    p.add_argument("-p", type=int, default=30)
+    p.add_argument("-i", type=int, default=0)
+    p.add_argument("-d", type=int, default=0)
+    p.add_argument("-c", "--control_freq", type=int, default=50)
+    p.add_argument("--pitch_bias", type=float, default=0, help="deg")
+    p.add_argument("--save_obs", type=str, default=False, help="save the run's observations")
+    p.add_argument("--replay_obs", type=str, default=None, help="replay recorded observations; no controller")
+    p.add_argument("--cutoff_frequency", type=float, default=None)
+    p.add_argument("--serial_port", default="/dev/ttyACM0")
+    p.add_argument("--contract", choices=CONTRACTS, default="upstream",
+                   help="training: the two changes of BUILD_PLAN section 10, for a policy trained in the walking repository")
+    p.add_argument("--motions", default=str(DATA / "motions.json"))
+    p.add_argument("--no-pad", action="store_true")
+    p.add_argument("--record", help="save the controller's telemetry (JSON lines) at the end")
+    p.add_argument("--com-contract", help="the head-command inputs' contract file (decision 1); zeros without one")
+    return p
+
+
+def main(rlwalk=None, argv=None, halt=None):
+    args = parser().parse_args(argv)
+    rlwalk = rlwalk or upstream_rlwalk()
+    scripts = Path(sys.modules["soduck_upstream_walk"].__file__).resolve().parent
+    if Path.cwd().resolve() != scripts:
+        print(f"run this from {scripts}: upstream's script reads its gait file and the IMU's calibration from there")
+        return 2
+    walker = rlwalk(args.onnx_model_path, duck_config_path=args.duck_config_path, action_scale=args.action_scale,
+                    pid=[args.p, args.i, args.d], control_freq=args.control_freq, pitch_bias=args.pitch_bias,
+                    save_obs=args.save_obs, replay_obs=args.replay_obs, cutoff_frequency=args.cutoff_frequency,
+                    serial_port=args.serial_port, contract=args.contract,
+                    soduck={"motions": args.motions, "no_pad": args.no_pad, "com_contract": args.com_contract,
+                            "record": args.record})
+    walker.run()
+    if walker.halted:
+        (halt or _halt)()
+    return 0
+
+
+def _halt():
+    """B held in Park: torque is off with the finger on the pad; halt the Pi (BUILD_PLAN section 9)."""
+    import subprocess
+    subprocess.run(["sudo", "shutdown", "-h", "now"], check=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

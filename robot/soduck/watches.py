@@ -1,0 +1,192 @@
+"""Watches that run every cycle on what the hardware layer read (DESIGN 7.4, 7.5; BRINGUP.md stop rules).
+
+Each watch returns findings; the program decides what to do with them. Thresholds are
+parameters, set from DESIGN 7.3's budget (battery), the protection limits read from each
+servo (temperature), and stage 2's measurements (saturation). Values given here are the
+defaults until those exist, and say so.
+"""
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass
+class BatteryThresholds:
+    """Per cell of the 2S pack, volts. ASSUMED until DESIGN 7.3's budget sets them from the cells as built."""
+    low: float = 3.5          # no new reach
+    critical: float = 3.3     # in Arm: back to the hub and park; in Walk: warn
+    cells: int = 2
+
+
+class BatteryWatch:
+    """The bus voltage once a second, the median of the servos' readings, so one bad reading does not trip it."""
+
+    def __init__(self, thresholds=BatteryThresholds(), period_s=1.0):
+        self.th = thresholds
+        self.period_s = period_s
+        self.last_t = -math.inf
+        self.level = "ok"
+        self.volts = None
+
+    def update(self, t, voltages):
+        if t - self.last_t < self.period_s or not voltages:
+            return self.level
+        self.last_t = t
+        self.volts = float(np.median(voltages))
+        per_cell = self.volts / self.th.cells
+        self.level = "critical" if per_cell < self.th.critical else "low" if per_cell < self.th.low else "ok"
+        return self.level
+
+
+class TemperatureWatch:
+    """Stops new motion when a servo comes within `margin` of its own protection limit, read from it at start."""
+
+    def __init__(self, limits, margin=10):
+        self.limits = dict(limits)       # id -> Max_Temperature_Limit read from the servo
+        self.margin = margin
+
+    def hot(self, temperatures):
+        return [i for i, t in temperatures.items() if i in self.limits and t >= self.limits[i] - self.margin]
+
+
+class SaturationWatch:
+    """A move stops when an arm servo stays at its torque limit too long, or lags its target too far.
+
+    The load reading (Present_Load) is the duty cycle driving the motor, in 0.1 %, and the servo's own
+    Torque_Limit caps that duty in the same unit, so the two compare directly: a servo is at its limit
+    when its reading reaches `share` of its Torque_Limit, read from it at start. max_error_rad is one
+    figure or one per servo ID: the predicted ones of data/saturation.json until stage 2 (BRINGUP.md)
+    measures them. STAGE_2 is stage 2's own rule, before any figure exists: any sustained time at the
+    limit, and 5 degrees."""
+
+    STAGE_2 = dict(max_time_s=0.2, max_error_rad=math.radians(5.0))
+
+    def __init__(self, torque_limits, max_time_s=STAGE_2["max_time_s"], max_error_rad=STAGE_2["max_error_rad"], share=0.95):
+        self.torque_limits = dict(torque_limits)
+        self.max_time_s, self.max_error_rad, self.share = max_time_s, max_error_rad, share
+        self.saturated_s = {i: 0.0 for i in self.torque_limits}
+
+    def set_limits(self, torque_limits=None, max_error_rad=None, max_time_s=None):
+        if torque_limits is not None:
+            self.torque_limits = dict(torque_limits)
+            self.saturated_s = {i: 0.0 for i in self.torque_limits}
+        if max_error_rad is not None:
+            self.max_error_rad = max_error_rad
+        if max_time_s is not None:
+            self.max_time_s = max_time_s
+
+    def error_limit(self, servo_id):
+        if isinstance(self.max_error_rad, dict):
+            return self.max_error_rad.get(servo_id, self.STAGE_2["max_error_rad"])
+        return self.max_error_rad
+
+    def update(self, dt, loads, errors):
+        """loads: id -> load reading; errors: id -> |target - present| rad. Returns the ids that trip, with why."""
+        trips = {}
+        for i, limit in self.torque_limits.items():
+            if i in loads and abs(loads[i]) >= self.share * limit:
+                self.saturated_s[i] += dt
+            else:
+                self.saturated_s[i] = 0.0
+            if self.saturated_s[i] > self.max_time_s:
+                trips[i] = f"at its torque limit for {self.saturated_s[i]:.2f} s"
+            elif i in errors and errors[i] > self.error_limit(i):
+                trips[i] = f"{math.degrees(errors[i]):.1f} deg behind its target"
+        return trips
+
+
+class LetGoWatch:
+    """A servo that released its torque by itself (overload protection) while the program wants it on."""
+
+    @staticmethod
+    def check(torque_enabled, wanted_on, status_bytes):
+        out = {}
+        for i in wanted_on:
+            if torque_enabled.get(i) == 0:
+                bits = status_bytes.get(i, 0)
+                causes = [name for bit, name in enumerate(("voltage", "sensor", "temperature", "current", "angle", "overload"))
+                          if bits >> bit & 1]
+                out[i] = "torque off by itself" + (f" ({', '.join(causes)})" if causes else "")
+        return out
+
+
+class ImuWatch:
+    """Dead or frozen IMU: all-zero readings, or readings that do not change for `frozen_s`.
+    Upstream's reader keeps returning its last reading after an error, so a frozen value is the symptom."""
+
+    def __init__(self, frozen_s=0.5, eps=1e-6):
+        self.frozen_s, self.eps = frozen_s, eps
+        self.last = None
+        self.same_s = 0.0
+
+    def update(self, dt, reading):
+        r = np.asarray(reading, float)
+        if not np.any(np.abs(r) > self.eps):
+            return "all zero"
+        if self.last is not None and np.all(np.abs(r - self.last) <= self.eps):
+            self.same_s += dt
+        else:
+            self.same_s = 0.0
+        self.last = r
+        return "frozen" if self.same_s >= self.frozen_s else None
+
+
+class FallWatch:
+    """A fall: the trunk turned more than tilt_deg from how it stood (BRINGUP.md's falls rule; spikes/falls).
+
+    The IMU's accelerometer, low-passed over time_const_s, gives gravity's direction in the trunk. The
+    first time the robot stands still on both feet, that direction becomes the reference. While it
+    stands, the reference follows slow changes only, at most drift_deg_s, so a robot that tips over
+    with its feet still down cannot carry the reference with it. After the robot has been off its feet
+    for lifted_s (carried, or set into the other stance), the watch disarms until it stands again. A
+    reading far from one g (a throw, a drop) neither arms it nor moves the reference. Once the watch
+    trips it stays tripped: the stop and a restart clear it."""
+
+    G = 9.81
+
+    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0):
+        self.cos_limit = math.cos(math.radians(tilt_deg))
+        self.time_const_s = time_const_s
+        self.drift_rad_s = math.radians(drift_deg_s)
+        self.lifted_limit_s = lifted_s
+        self.lifted_s = 0.0
+        self.filtered = None
+        self.reference = None
+        self.fallen = False
+
+    def update(self, dt, accel, standing, lifted=False):
+        a = np.asarray(accel, float)
+        if self.filtered is None:
+            self.filtered = a.copy()
+        else:
+            self.filtered += dt / (self.time_const_s + dt) * (a - self.filtered)
+        norm = float(np.linalg.norm(self.filtered))
+        if self.fallen or norm < 0.3 * self.G:
+            return self.fallen
+        self.lifted_s = self.lifted_s + dt if lifted else 0.0
+        if self.lifted_s >= self.lifted_limit_s:
+            self.reference = None
+        if standing and 0.8 * self.G <= norm <= 1.2 * self.G:
+            here = self.filtered / norm
+            if self.reference is None:
+                self.reference = here
+            else:
+                angle = math.acos(max(-1.0, min(1.0, float(here @ self.reference))))
+                step = self.drift_rad_s * dt
+                if angle <= step:
+                    self.reference = here
+                else:
+                    axis = here - (here @ self.reference) * self.reference
+                    axis /= np.linalg.norm(axis)
+                    self.reference = math.cos(step) * self.reference + math.sin(step) * axis
+        if self.reference is not None and self.filtered @ self.reference / norm < self.cos_limit:
+            self.fallen = True
+        return self.fallen
+
+    def tilt_deg(self):
+        if self.reference is None or self.filtered is None or not np.linalg.norm(self.filtered):
+            return None
+        cos = self.filtered @ self.reference / np.linalg.norm(self.filtered)
+        return math.degrees(math.acos(max(-1.0, min(1.0, float(cos)))))

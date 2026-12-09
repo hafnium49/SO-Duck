@@ -128,6 +128,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 - **Where.** A public fork of upstream's [Open_Duck_Mini_Runtime](https://github.com/apirrone/Open_Duck_Mini_Runtime) at `c1876c5`, the commit the robot's program matches (DESIGN §5); see decision 7.
   - It is installed beside the seller's copy, which stays as it is.
   - When it goes in, the console's automatic login and the line in `~/.bashrc` that starts the old program are switched off.
+  - *Made on 2026-12-09 ([robot/INSTALL.md](robot/INSTALL.md) section 4), not published:* the fork changes no file of upstream's. It adds `scripts/soduck_walk.py`, which runs upstream's walking script, checked and unchanged, with the SO-Duck's hardware layer and controller around it (`robot/soduck/walk.py`). `robot/tools/make_fork.py` makes it as a branch of a local clone and never pushes. So a published fork would hold upstream's files unmodified and one new file, which narrows decision 7's question about modified files; publishing stays the owner's call.
 - **Hardware layer.**
   - Seventeen joints: legs 10 to 14 and 20 to 24, and the arm 40 to 46. The four head joints get no servo.
   - Each servo that does not answer is named.
@@ -137,6 +138,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - The head joints are reported at their target with zero speed, as in training.
   - Where the program differs from training's contract, it is changed to match as section 10 says.
   - Before those changes, the program's leg targets are compared with the program on the robot, both running the official policy.
+  - *Done on 2026-12-09 for upstream's program:* on synthetic observations with the official policy, the fork's leg goals equal upstream's within half a servo step, with and without the low-pass filter. Section 10's first two changes are `--contract training`, off by default. The comparison with the seller's copy waits on observations recorded on the robot (section 2).
 - **The arm program.**
   - Stored postures and their checked paths. Jaw open, close and hold.
   - The arm starts from wherever it is and ramps; it never jumps. Speed and acceleration are limited per move.
@@ -157,6 +159,8 @@ If the seat needs more than light filing, the builder changes its clearance in C
     - With a dead IMU the robot does not walk.
     - What it does when the IMU dies while walking is set after the walking repository has tried a dead and a frozen IMU with its policy. With the arm parked, the official policy falls backward with a dead IMU (DESIGN §5), so the robot may fall; until then the tether is the protection.
   - **Watches.** Battery voltage, the temperatures of the servos and the Pi, and the arm servos' load and position error during moves.
+    - *Written on 2026-12-09:* the temperature and torque limits are read from the servos at start; the saturation stop's per-joint figures are predicted by `robot/tools/saturation.py` until stage 2 measures them ([robot/README.md](robot/README.md), Watches).
+    - *Written on 2026-12-09:* a fall watch from the IMU's accelerometer: past 35° the policy stops, everything holds, the arm's torque limits drop to 15 %, and nothing moves until the stop and a restart (BRINGUP.md's falls rule, option 1 as the working assumption).
   - **A servo that lets go by itself** is detected, and the others hold.
   - **Park and shutdown.** A park is always available, and shutdown parks first.
   - **Boot.** Nothing moves at boot: the program starts idle. (7.5, 7.10)
@@ -164,11 +168,14 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - The four layers of DESIGN 7.10: device, conditioning, intents and link watch.
   - The bindings of section 9.
   - An `identify` command that prints each control's index.
+  - *Written on 2026-12-09:* the operator's card, [robot/OPERATOR.md](robot/OPERATOR.md): the controls by mode, the commands, and every message the program says, with what it means and what to do. A test reads the messages from the source and fails if the card lacks one.
 - **Tools.**
   - Servo setup, one servo at a time on a bus of its own, since new servos share a default ID.
   - Checks of all seventeen servos, offsets, voltage, turn on and turn off.
+    - *Written on 2026-12-09:* `python -m soduck status`, `on`, `off` and `step` ([robot/README.md](robot/README.md)). `on` moves nothing; `off` needs `--supported`; `step` is stage 2's step test for the arm's IDs.
   - Recording and replay of observations with the arm included, and upstream's low-pass option.
   - Timestamped telemetry of every joint (command against actual), the foot contacts, and the loop and bus timing, from which latency is measured.
+    - *Written on 2026-12-09:* `--record` keeps each cycle's goals and readings of all seventeen, loads, temperatures, voltage, foot switches and IMU, and `robot/tools/latency.py` gives each joint's delay and the loop's timing from it.
 - **Tests in CI.**
   - A simulated bus and a fake gamepad, covering every rule of section 9.
   - The leg comparison above.

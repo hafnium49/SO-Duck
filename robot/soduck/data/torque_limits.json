@@ -1,0 +1,50 @@
+{
+  "source": "robot/tools/torque_limits.py over the study's stored postures; ASSUMED margin and floor, checked in stage 2 (BRINGUP.md)",
+  "unit": "0.1 % of the stall torque, 1.912 N m (19.5 kg cm at 7.4 V)",
+  "payload_kg": 0.1,
+  "margin": 2.0,
+  "floor": 300,
+  "postures": 169,
+  "joints": {
+    "shoulder_yaw": {
+      "static_max_Nm_empty": 0.3575,
+      "static_max_Nm_loaded": 0.4529,
+      "worst_posture": "target 66",
+      "torque_limit": 474
+    },
+    "shoulder_pitch": {
+      "static_max_Nm_empty": 0.8491,
+      "static_max_Nm_loaded": 1.173,
+      "worst_posture": "overhead frame 0",
+      "torque_limit": 1000
+    },
+    "forearm_pitch": {
+      "static_max_Nm_empty": 0.4733,
+      "static_max_Nm_loaded": 0.7159,
+      "worst_posture": "overhead frame 0",
+      "torque_limit": 749
+    },
+    "forearm_roll": {
+      "static_max_Nm_empty": 0.1944,
+      "static_max_Nm_loaded": 0.3812,
+      "worst_posture": "target 2",
+      "torque_limit": 399
+    },
+    "wrist_flex": {
+      "static_max_Nm_empty": 0.1113,
+      "static_max_Nm_loaded": 0.2603,
+      "worst_posture": "fold_waypoint frame 0",
+      "torque_limit": 300
+    },
+    "wrist_roll": {
+      "static_max_Nm_empty": 0.0023,
+      "static_max_Nm_loaded": 0.0051,
+      "worst_posture": "target 86",
+      "torque_limit": 300
+    }
+  },
+  "gripper": {
+    "torque_limit": 500,
+    "source": "LeRobot's SO follower"
+  }
+}

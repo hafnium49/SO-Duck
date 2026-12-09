@@ -1,0 +1,186 @@
+"""A simulated bus of STS3215 servos, behind a fake serial port, for tests without hardware.
+
+SimPort takes the bytes the program writes, answers as the servos would, and keeps a
+modelled wire time (bytes at 1 Mbaud plus each servo's return delay). Each SimServo holds a
+register file and moves toward its goal at the servo's no-load speed, sagging under the
+load a test gives it by the stiffness its P gain gives (spikes/accuracy, from Rhoban's BAM
+identification of the STS3215 at 7.4 V).
+
+Writes below EEPROM_END take effect at once but are saved through a power cycle only
+with Lock = 0 (power_cycle() shows the difference).
+
+Present_Load is modelled as the share of the datasheet's stall torque the load takes. On a real
+servo it is the duty cycle driving the motor, which also carries the back-EMF and friction; robot/tools/
+saturation.py converts between the two.
+
+Faults a test can inject: a servo that does not answer, a servo that lets go (torque off by
+itself, as the firmware's overload protection may do), a voltage, a temperature.
+
+Values marked ASSUMED are not from a source; they only make the simulator behave plausibly.
+"""
+
+import math
+
+from . import feetech as ft
+
+NO_LOAD_STEPS_S = 52 / 60 * ft.STEPS_PER_TURN     # 52 rpm at 7.4 V (Feetech STS3215 specification, A/0)
+STALL_NM = 19.5 * 0.0980665                       # 19.5 kg.cm at 7.4 V (same)
+STIFFNESS_NM_RAD_PER_P = 0.661                    # BAM m6 at 7.4 V: 7.4 * kt / R * 0.166 * ratio
+FACTORY_RETURN_DELAY = 250                        # 500 us, as LeRobot's driver states (feetech.py, v0.3.3)
+
+FACTORY = {                                       # register values of a new servo
+    "Model_Number": 777,                          # STS3215 (LeRobot tables.py, MODEL_NUMBER_TABLE)
+    "Baud_Rate": 0, "Return_Delay_Time": FACTORY_RETURN_DELAY, "Response_Status_Level": 1,
+    "Min_Position_Limit": 0, "Max_Position_Limit": 4095,
+    "Max_Temperature_Limit": 70, "Max_Voltage_Limit": 140, "Min_Voltage_Limit": 40,   # ASSUMED
+    "Max_Torque_Limit": 1000, "P_Coefficient": 32, "D_Coefficient": 32, "I_Coefficient": 0,
+    "CW_Dead_Zone": 1, "CCW_Dead_Zone": 1,       # Waveshare ST memory table: one step each
+    "Protection_Current": 500, "Overload_Torque": 80, "Protection_Time": 200,          # ASSUMED
+    "Homing_Offset": 0, "Operating_Mode": 0, "Torque_Enable": 0, "Acceleration": 0,
+    "Goal_Position": ft.CENTRE, "Torque_Limit": 1000, "Lock": 1,
+    "Present_Position": ft.CENTRE, "Present_Voltage": 74, "Present_Temperature": 30,
+}
+
+
+class SimServo:
+    def __init__(self, servo_id, position=ft.CENTRE, **registers):
+        self.mem = bytearray(256)
+        for name, value in {**FACTORY, "ID": servo_id, "Present_Position": position,
+                            "Goal_Position": position, **registers}.items():
+            self.set(name, value)
+        self.saved = bytearray(self.mem)             # the EEPROM area as it survives a power cycle
+        self.true_position = float(position)
+        self.external_nm = lambda servo: 0.0     # a test's load on the output, N m, signed
+        self.mute = False                        # answers nothing
+        self.overloaded_s = 0.0
+
+    # registers
+    def get(self, name):
+        address, size = ft.REGISTERS[name]
+        return ft.decode(name, self.mem[address:address + size])
+
+    def set(self, name, value):
+        address, size = ft.REGISTERS[name]
+        self.mem[address:address + size] = ft.encode(name, value)
+
+    @property
+    def id(self):
+        return self.mem[ft.REGISTERS["ID"][0]]
+
+    def write_bytes(self, address, data):
+        """A write takes effect at once. Below EEPROM_END it is also saved, to survive a power cycle,
+        only with Lock = 0 (Waveshare ST memory table: with the lock on, a value written to the
+        EEPROM area is not saved at power off). Upstream's start-up writes P this way."""
+        self.mem[address:address + len(data)] = data
+        if address < ft.EEPROM_END and not self.get("Lock"):
+            self.saved[address:address + len(data)] = data
+        return 0
+
+    def power_cycle(self):
+        """Off and on: the EEPROM area comes back as last saved, torque is off, the lock on, and Torque_Limit
+        starts at Max_Torque_Limit (address 16), as the ST memory table gives its power-on value."""
+        self.mem[:ft.EEPROM_END] = self.saved[:ft.EEPROM_END]
+        self.set("Torque_Enable", 0)
+        self.set("Lock", 1)
+        self.set("Torque_Limit", self.get("Max_Torque_Limit"))
+
+    # motion
+    def step(self, dt):
+        load_nm = self.external_nm(self)
+        if self.get("Torque_Enable"):
+            goal = min(max(self.get("Goal_Position"), self.get("Min_Position_Limit")), self.get("Max_Position_Limit"))
+            p_gain = max(self.get("P_Coefficient"), 1)
+            sag = load_nm / (STIFFNESS_NM_RAD_PER_P * p_gain) * ft.STEPS_PER_TURN / (2 * math.pi)
+            target = goal + sag
+            limit = self.get("Torque_Limit") / 1000 * STALL_NM
+            if abs(load_nm) > limit:              # the motor cannot hold: it is pushed by the load
+                target = self.true_position + math.copysign(NO_LOAD_STEPS_S * dt, load_nm)
+            move = max(-NO_LOAD_STEPS_S * dt, min(NO_LOAD_STEPS_S * dt, target - self.true_position))
+            self.true_position += move
+            load_share = min(abs(load_nm) / STALL_NM, 1.0)
+            self.set("Present_Load", int(round(math.copysign(load_share * 1000, -load_nm))))
+            self.set("Present_Velocity", int(round(move / dt)) if dt else 0)
+            if load_share * 100 > self.get("Overload_Torque"):
+                self.overloaded_s += dt
+                if self.overloaded_s > self.get("Protection_Time") * 0.01:  # ASSUMED: units of 10 ms
+                    self.let_go(status_bit=5)
+            else:
+                self.overloaded_s = 0.0
+        else:
+            self.set("Present_Load", 0)
+            self.set("Present_Velocity", 0)
+        self.set("Present_Position", int(round(self.true_position)) % ft.STEPS_PER_TURN)
+
+    def let_go(self, status_bit=5):
+        """Torque off by itself, as overload protection does, with the status bit set."""
+        self.set("Torque_Enable", 0)
+        self.mem[ft.REGISTERS["Status"][0]] |= 1 << status_bit
+
+
+class SimPort:
+    """A fake serial port in front of SimServos. Writes are answered at once; time is modelled, not slept."""
+
+    def __init__(self, servos, baud=1_000_000):
+        self.servos = {s.id: s for s in servos}
+        self.byte_s = 10 / baud
+        self.timeout = 0.01
+        self.pending = bytearray()
+        self.wire_s = 0.0
+        self.log = []                              # (instruction, address) of every packet, for tests
+
+    def reset_input_buffer(self):
+        self.pending.clear()
+
+    def read(self, n):
+        out = bytes(self.pending[:n])
+        del self.pending[:n]
+        return out
+
+    def step(self, dt):
+        for s in self.servos.values():
+            s.step(dt)
+
+    def _answer(self, servo, error=0, data=b""):
+        if servo.mute:
+            return
+        body = bytes([servo.id, len(data) + 2, error]) + bytes(data)
+        frame = ft.HEADER + body + bytes([ft.checksum(body)])
+        self.pending += frame
+        self.wire_s += servo.get("Return_Delay_Time") * 2e-6 + len(frame) * self.byte_s
+
+    def write(self, data):
+        self.wire_s += len(data) * self.byte_s
+        parsed = ft.parse_instruction(data)
+        if parsed is None:
+            return len(data)
+        servo_id, instruction, params = parsed
+        self.log.append((instruction, params[0] if params else None))
+        if instruction == ft.SYNC_READ:
+            address, size = params[0], params[1]
+            for i in params[2:]:
+                if i in self.servos:
+                    s = self.servos[i]
+                    self._answer(s, s.mem[ft.REGISTERS["Status"][0]] & 0x3F, s.mem[address:address + size])
+        elif instruction == ft.SYNC_WRITE:
+            address, size = params[0], params[1]
+            for k in range(2, len(params), size + 1):
+                s = self.servos.get(params[k])
+                if s is not None and not s.mute:
+                    s.write_bytes(address, params[k + 1:k + 1 + size])
+        elif servo_id in self.servos:
+            s = self.servos[servo_id]
+            if instruction == ft.PING:
+                self._answer(s)
+            elif instruction == ft.READ:
+                self._answer(s, 0, s.mem[params[0]:params[0] + params[1]])
+            elif instruction == ft.WRITE:
+                err = 0 if s.mute else s.write_bytes(params[0], params[1:])
+                if not s.mute and params[0] == ft.REGISTERS["ID"][0] and err == 0:
+                    self.servos[s.id] = self.servos.pop(servo_id)
+                self._answer(s, err)
+        return len(data)
+
+
+def duck(ids, **registers):
+    """A SimPort with one servo per ID, each at the centre."""
+    return SimPort([SimServo(i, **registers) for i in ids])

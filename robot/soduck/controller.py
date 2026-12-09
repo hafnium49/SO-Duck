@@ -1,0 +1,384 @@
+"""The program's cycle: what the fork's walking script calls once per loop (DESIGN 7.5; robot/INSTALL.md).
+
+Controller.cycle() reads the seventeen servos (or uses the read the walking script just made),
+takes the gamepad and the terminal, works out the robot's status, runs the mode machine and
+the watches, writes the held legs, the arm and the jaw, and tells the walking script whether to
+run the policy this cycle and with which commands. The policy itself, its observation and its
+leg targets stay in the walking script, upstream's code, untouched (DESIGN 7.5's rule).
+
+What the walking script does with a Step:
+- step.policy False: it does not run the policy, and writes nothing to the legs; the
+  controller holds them (or they are off, in Idle).
+- step.policy True: it runs the policy with step.commands as its last_commands (walking x, y,
+  yaw, then the four head-command inputs) and writes the legs as before. The arm and the jaw
+  are written by the controller.
+- step.events: the gait trim, projector and sound requests of upstream's bindings.
+- step.halt: stop the loop and halt the Pi; torque is already off.
+"""
+
+import json
+import math
+import time
+from collections import deque
+from pathlib import Path
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import arm as armlib
+from . import commands as cmdline
+from . import config
+from . import gamepad as gp
+from .modes import ModeMachine, Status
+from .watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
+
+SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # predicted figures (tools/saturation.py)
+FALL_TILT_DEG = 35.0                 # ASSUMED (spikes/falls): the trunk's turn at which the fall watch acts
+FALL_TORQUE_LIMIT = 150              # ASSUMED (spikes/falls): each arm servo's Torque_Limit once fallen, 0.1 %
+
+FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED until the walking set's search states it (DESIGN 7.6)
+STILL_SPEED = 0.1                    # rad/s: every leg slower than this ...
+STILL_S = 0.5                        # ... for this long, with the walking command zero: standing still (ASSUMED)
+JAW_OPEN_TOLERANCE = math.radians(3.0)
+LOW_P, LOW_P_S = 2, 1.0              # stiffness at start-up and how long it is kept, as upstream's turn_on
+LET_GO_PERIOD_S = 1.0
+
+
+@dataclass
+class Step:
+    policy: bool = False
+    commands: list = field(default_factory=lambda: [0.0] * 7)
+    paused: bool = True
+    fast: bool = False
+    events: list = field(default_factory=list)
+    halt: bool = False
+    messages: list = field(default_factory=list)
+
+
+class StillWatch:
+    """Standing still: every leg's speed below STILL_SPEED for STILL_S while the walking command is zero."""
+
+    def __init__(self):
+        self.since = None
+
+    def update(self, t, leg_speeds, command_zero):
+        if leg_speeds is None or not command_zero or np.abs(leg_speeds).max() >= STILL_SPEED:
+            self.since = None
+            return False
+        if self.since is None:
+            self.since = t
+        return t - self.since >= STILL_S
+
+
+class Recorder:
+    """Telemetry of every cycle, in memory (DESIGN 7.5: nothing is written unless a recording is asked for).
+
+    One row a cycle: the time, the mode, the goals sent (legs in the study's order and the arm, rad), the
+    positions read at the cycle's start (posture16 order), the jaw, each servo's load (0.1 % of its largest
+    torque, signed) and temperature, the bus voltage, the foot switches, the IMU (gyro, then accelerometer),
+    and the bus and cycle times. The walking script adds the leg goals it wrote (note). robot/tools/latency.py
+    reads it: command against actual, and the loop's timing (BUILD_PLAN sections 5 and 10)."""
+
+    def __init__(self, seconds=120):
+        self.rows = deque(maxlen=int(seconds * config.LOOP_HZ))
+
+    def add(self, **row):
+        self.rows.append(row)
+
+    def note(self, **fields):
+        """Add to this cycle's row what was done after the controller's cycle (the policy's leg goals)."""
+        if self.rows:
+            self.rows[-1].update(fields)
+
+    def save(self, path):
+        import json
+        with open(path, "w", encoding="utf-8") as stream:
+            for row in self.rows:
+                stream.write(json.dumps({k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in row.items()}) + "\n")
+
+
+def start_checks(bus, files=(), devices=()):
+    """DESIGN 7.5: each start check with its own message, as (what, ok, message). files, devices:
+    (what, path) pairs. Then every one of the seventeen servos must answer, and the old head IDs must not."""
+    from pathlib import Path
+    results = []
+    for what, path in list(files) + list(devices):
+        ok = path is not None and Path(path).exists()
+        results.append((what, ok, f"{what}: {'found' if ok else 'missing'} ({path})"))
+    ids = list(config.ALL_IDS.values())
+    missing = [i for i in ids if not bus.ping(i)]
+    results.append(("servos", not missing, "all seventeen servos answer" if not missing else f"servos not answering: {missing}"))
+    old = [i for i in config.OLD_HEAD_IDS if bus.ping(i)]
+    results.append(("old head IDs", not old, "no servo answers at the old head IDs" if not old else f"old head IDs answer: {old}"))
+    return results
+
+
+class Controller:
+    def __init__(self, hwi, sets, restance=None, arm=None, free=None, pad=None, terminal=None, head_inputs=None,
+                 imu=None, feet=None, clock=time.monotonic, say=print, jaw_open=0.9, jaw_closed=0.0,
+                 temperature_limits=None, torque_limits=None, feet_tolerance=FEET_TOLERANCE, recorder=None):
+        self.hwi, self.pad, self.terminal = hwi, pad, terminal
+        self.arm = arm if arm is not None else armlib.load_arm()
+        self.free = free
+        self.machine = ModeMachine(sets=sets, restance=restance, free=free, jaw_open=jaw_open, jaw_closed=jaw_closed)
+        self.hubs = {name: s.hub[:10] for name, s in sets.items()}
+        self.head_inputs = head_inputs
+        self.imu, self.feet = imu, feet
+        self.clock, self.say = clock, say
+        self.feet_tolerance = feet_tolerance
+        self.conditioner = gp.Conditioner()
+        self.link = gp.LinkWatch()
+        self.pad_seen = False
+        self.still = StillWatch()
+        self.battery = BatteryWatch()
+        self.imu_watch = ImuWatch()
+        self.fall = FallWatch(FALL_TILT_DEG)
+        self.temperature = TemperatureWatch(temperature_limits or {})
+        self.saturation = SaturationWatch(torque_limits or {})
+        self.saturation_source = "stage 2's rule"
+        self.start_checks_ok = True
+        self.lines = deque()             # typed lines not yet taken
+        self.repeat = []                 # (intent, cycles left) from the terminal
+        self.inject = []                 # intents the watches add to the next cycle
+        self.last_t = None
+        self.last_walk = None
+        self.arm_targets = None
+        self.powered = False
+        self.low_p_until = None
+        self.next_let_go = 0.0
+        self.recorder = recorder or Recorder()
+        self.messages = deque(maxlen=20)
+        self.last_feet = None
+        self.last_imu = None
+
+    # ---------------------------------------------------------------- start
+    def start_checks(self, files=(), devices=()):
+        results = start_checks(self.hwi.bus, files, devices)
+        results.append(self.read_limits())
+        results.append(self.load_saturation())
+        self.start_checks_ok = all(ok for _, ok, _ in results)
+        return results
+
+    def read_limits(self):
+        """The watches' limits, read from the servos themselves (BRINGUP.md's stop rules): each servo's
+        Max_Temperature_Limit, and each arm servo's Torque_Limit, which its load reading is compared with."""
+        temperature, torque, failed = {}, {}, []
+        for name, i in config.ALL_IDS.items():
+            try:
+                temperature[i] = self.hwi.bus.read_register(i, "Max_Temperature_Limit")
+                if name in config.ARM:
+                    torque[i] = self.hwi.bus.read_register(i, "Torque_Limit")
+            except Exception:
+                failed.append(i)
+        self.temperature.limits = temperature
+        self.saturation.set_limits(torque_limits=torque)
+        if failed:
+            return ("servo limits", False, f"servo limits: not read from {failed}; their watches are off")
+        return ("servo limits", True, "servo limits: temperature and torque limits read from the servos")
+
+    def load_saturation(self, path=SATURATION):
+        """The saturation stop's figures: stage 2's, kept in ~/duck_config.json as "saturation"
+        ({"max_time_s": s, "max_error_deg": {joint: deg}}), or else the predicted ones."""
+        measured = getattr(self.hwi, "saturation", None)
+        try:
+            data = measured or json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return ("saturation figures", False, f"saturation figures: not read ({exc}); stage 2's rule applies")
+        per_joint = data.get("max_error_deg") or {j: v["max_error_deg"] for j, v in data.get("joints", {}).items()}
+        self.saturation.set_limits(max_error_rad={config.ARM_IDS[j]: math.radians(v) for j, v in per_joint.items()
+                                                  if j in config.ARM_IDS},
+                                   max_time_s=data.get("max_time_s"))
+        self.saturation_source = "stage 2's measurements" if measured else "predicted (robot/tools/saturation.py)"
+        return ("saturation figures", True, f"saturation figures: {self.saturation_source}")
+
+    # ---------------------------------------------------------------- one cycle
+    def _gamepad(self, t):
+        if self.pad is None:
+            return [], gp.Controls(t=t), False
+        sample = self.pad.latest
+        if sample is not None and sample.connected:
+            self.pad_seen = True
+        if not self.pad_seen:            # no gamepad yet: it waits, idle (DESIGN 7.5); the terminal still works
+            return [], gp.Controls(t=t), False
+        lost = self.link.update(sample, t)
+        controls = self.conditioner(sample) if sample is not None else gp.Controls(t=t, connected=False)
+        if lost and self.link.try_restore(controls):
+            lost = False
+            self._tell("link restored")
+        mode = {"moving": "arm"}.get(self.machine.mode, self.machine.mode)
+        return gp.intents(mode, controls, self.machine.arm_mode), controls, lost
+
+    def _terminal(self, intents):
+        """One typed line a cycle, in the order typed: each is one command, as a press is."""
+        self.lines.extend(self.terminal.pending() if self.terminal is not None else [])
+        for line in ([self.lines.popleft()] if self.lines else []):
+            try:
+                command = cmdline.parse(line, self.machine.jaw_open, self.machine.jaw_closed)
+            except ValueError as e:
+                self._tell(str(e))
+                continue
+            if command.query == "help":
+                self._tell(cmdline.HELP)
+                continue
+            if command.query == "status":
+                self._tell(self.describe())
+                continue
+            if command.arm_mode:
+                self.machine.arm_mode = command.arm_mode
+            if command.select is not None:
+                if command.select not in self.machine.targets:
+                    self._tell(f"no stored target {command.select} in the {self.machine.stance} set")
+                    continue
+                self.machine.selected = self.machine.targets.index(command.select)
+            for intent in command.intents:
+                if command.repeat > 1:
+                    self.repeat.append([intent, command.repeat])
+                else:
+                    intents.append(intent)
+        for item in self.repeat:
+            intents.append(item[0])
+            item[1] -= 1
+        self.repeat = [item for item in self.repeat if item[1] > 0]
+        return intents
+
+    def describe(self):
+        m = self.machine
+        return (f"mode {m.mode} ({m.arm_mode}), set {m.stance}, battery {self.battery.level}"
+                f"{'' if self.battery.volts is None else f' ({self.battery.volts:.2f} V)'}, last: {' | '.join(self.messages) or '-'}")
+
+    def _tell(self, text):
+        self.messages.append(text)
+        self.say(text)
+
+    def _status(self, t, present, jaw, controls, lost):
+        state = self.hwi.state
+        legs = [config.LEG_IDS[n] for n in config.STUDY_LEGS]
+        speeds = None
+        if all(i in state and i not in self.hwi.missing for i in legs):
+            speeds = np.array([state[i]["speed"] for i in legs]) * (2 * math.pi / 4095)
+        command_zero = self.last_walk is None or not any(self.last_walk[:3])
+        status = Status(start_checks_ok=self.start_checks_ok, link_lost=lost, sticks_centred=controls.sticks_centred(),
+                        present=present, jaw=jaw)
+        status.standing_still = self.still.update(t, speeds, command_zero)
+        stance, in_tolerance = None, False
+        if present is not None:
+            stance = armlib.stance_of(self.arm, present[:10], self.hubs, self.feet_tolerance)
+            in_tolerance = stance is not None
+        status.stance = stance or "none"
+        status.feet_in_tolerance = in_tolerance and (stance == "walking" or self.machine.mode != "walk")
+        if self.feet is not None:
+            left, right = self.feet()
+            self.last_feet = [bool(left), bool(right)]
+            status.feet_off_ground = not left and not right
+        volts = [s["voltage"] for i, s in state.items() if i not in self.hwi.missing]
+        status.battery = self.battery.update(t, volts)
+        if self.imu is not None:
+            reading = self.imu()
+            self.last_imu = None if reading is None else [float(v) for v in reading]
+            status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading) is None
+            if reading is not None and status.imu_ok:
+                on_feet = self.last_feet is None or all(self.last_feet)
+                status.fallen = self.fall.update(config.LOOP_S, reading[3:6], status.standing_still and on_feet,
+                                                 lifted=status.feet_off_ground)
+            else:
+                status.fallen = self.fall.fallen
+        status.jaw_open = jaw is not None and jaw >= self.machine.jaw_open - JAW_OPEN_TOLERANCE
+        return status
+
+    def _watches(self, t, out):
+        """Temperature, saturation and lag of the arm during moves, a servo letting go: each stops and holds the arm."""
+        state = self.hwi.state
+        hot = self.temperature.hot({i: s["temperature"] for i, s in state.items()})
+        trips = {}
+        for i in hot:
+            trips[i] = "too hot"
+        moving = self.machine.mode == "moving" or (self.machine.mode == "arm" and self.machine.arm_mode == "free")
+        if moving and self.arm_targets is not None:
+            loads = {config.ARM_IDS[n]: state[config.ARM_IDS[n]]["load"] for n in config.ARM if config.ARM_IDS[n] in state}
+            present = self.hwi.posture16()
+            errors = {} if present is None else {config.ARM_IDS[n]: abs(self.arm_targets[k] - present[10 + k])
+                                                 for k, n in enumerate(config.ARM)}
+            trips.update(self.saturation.update(config.LOOP_S, loads, errors))
+        if self.powered and t >= self.next_let_go:
+            self.next_let_go = t + LET_GO_PERIOD_S
+            arm_ids = list(config.ARM_IDS.values())
+            enabled = {}
+            for i in arm_ids:
+                try:
+                    enabled[i] = self.hwi.bus.read_register(i, "Torque_Enable")
+                except Exception:
+                    pass
+            trips.update(LetGoWatch.check(enabled, arm_ids, self.hwi.errors))
+        missing_arm = [i for i in self.hwi.missing if i in config.ARM_IDS.values()]
+        for i in missing_arm:
+            trips[i] = "did not answer"
+        if trips and self.machine.mode in ("arm", "moving"):
+            self.inject.append(gp.Intent("stop", why="watch"))
+        for i, why in trips.items():
+            self._tell(f"servo {i}: {why}")
+
+    def _power(self, t, out):
+        """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""
+        if not self.powered and self.machine.mode != "idle" and not out.torque_off:
+            self.hwi.hold_present()
+            legs = list(config.LEG_IDS.values())
+            self.hwi.bus.sync_write("P_Coefficient", {i: LOW_P for i in legs})
+            self.hwi.torque(True)
+            self.powered, self.low_p_until = True, t + LOW_P_S
+        if self.low_p_until is not None and t >= self.low_p_until:
+            self.hwi.set_kps(self.hwi.kps)
+            self.low_p_until = None
+
+    def cycle(self, now=None, read=True):
+        t = self.clock() if now is None else now
+        start = time.perf_counter()
+        if read:
+            self.hwi.read()
+        present, jaw = self.hwi.posture16(), self.hwi.jaw()
+        intents, controls, lost = self._gamepad(t)
+        intents = self._terminal(intents) + self.inject
+        self.inject = []
+        status = self._status(t, present, jaw, controls, lost)
+        out = self.machine.cycle(intents, status)
+        step = Step(messages=list(out.messages), events=list(out.events), halt=out.halt)
+        for text in out.messages:
+            self._tell(text)
+        if out.rumble and self.pad is not None and hasattr(self.pad, "rumble"):
+            self.pad.rumble()
+        if out.fallen and self.powered:
+            self.hwi.bus.sync_write("Torque_Limit", {config.ARM_IDS[n]: FALL_TORQUE_LIMIT for n in config.ARM})
+        if out.torque_off:
+            self.hwi.torque(False)
+            self.powered = False
+        else:
+            self._power(t, out)
+            if out.pose is not None:
+                self.hwi.set_legs(out.pose[:10])
+                self.arm_targets = np.asarray(out.pose[10:], float)
+                self.hwi.set_arm(self.arm_targets, out.jaw)
+            elif out.arm is not None:
+                self.arm_targets = np.asarray(out.arm, float)
+                self.hwi.set_arm(self.arm_targets, out.jaw)
+        self.last_walk = out.walk
+        if out.walk is not None:
+            head = np.zeros(4)
+            if self.head_inputs is not None and present is not None:
+                head = self.head_inputs.values(self.arm, present[10:], jaw or 0.0)
+            step.policy = not out.paused
+            step.paused = out.paused
+            step.commands = [float(v) for v in out.walk[:3]] + [float(v) for v in head]
+            step.fast = bool(out.walk[3])
+        if self.powered:
+            self._watches(t, out)
+        answered = {i: s for i, s in self.hwi.state.items() if i not in self.hwi.missing}
+        volts = [s["voltage"] for s in answered.values()]
+        self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, pose=out.pose,
+                          legs=None if out.pose is None else [float(v) for v in out.pose[:10]], policy=False,
+                          arm=self.arm_targets, jaw=out.jaw, present=present, jaw_read=jaw,
+                          load={i: s["load"] for i, s in answered.items()},
+                          temperature={i: s["temperature"] for i, s in answered.items()},
+                          voltage=float(np.median(volts)) if volts else None,
+                          missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
+                          bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
+        self.last_t = t
+        return step
