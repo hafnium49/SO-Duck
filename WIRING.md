@@ -1,0 +1,167 @@
+# Wiring and power
+
+The wiring document of [DESIGN.md](DESIGN.md) 7.3 and BUILD_PLAN section 4 ("Power" and "The Pi's place"): the diagram with the independent stop, the current and 5 V budgets, the voltage drop to the arm, the battery thresholds, the Pi's place and the purchase list. No SO-Duck has been built.
+
+Each figure is marked as one of:
+- **computed**, from the model, with its script in [spikes/electrical](spikes/electrical);
+- **assumed**, from a datasheet or upstream's parts list, until the owner's sheet (DESIGN 7.12) or a measurement confirms it;
+- **measured**, in bring-up, with the stage named.
+
+Where BUILD_PLAN section 0 leaves a decision open, its recommended option is used and marked *(decision n)*.
+
+## Parts
+
+As upstream's parts list gives them (DESIGN section 5). The owner's sheet confirms each on the owner's Duck.
+
+| Part | Count | Role |
+| --- | --- | --- |
+| 18650 Li-ion cell | 2, in series (2S, 7.4 V nominal, 8.4 V full) | Battery. Continuous rating from the sheet. |
+| 2S protection board, USB-C charger, power switch | 1 each | Cuts the battery off on over-current and under-voltage. Ratings from the sheet. |
+| 5 V regulator | 1 | Feeds the Pi and the kept expression parts. Rating from the sheet. |
+| Waveshare bus servo adapter (A) | 1 | USB to the servo bus; passes the battery to the servos. |
+| STS3215, 7.4 V, 1/345 | 10 legs + 7 arm | The four head servos come off (DESIGN 7.3). |
+| Raspberry Pi Zero 2 W with the seller's expansion board | 1 | Moves from the head into the body (below). |
+| BNO055 IMU, two foot switches | 1, 2 | Stay where they are. |
+| Independent stop *(decision 9)* | 1 | New: a hand switch on a lead in the servos' supply (below). |
+| Eyes, projector and speaker *(decision 5)* | as fitted | Into the body; the antennas are retired. |
+
+## Diagram
+
+```mermaid
+flowchart LR
+  BAT["2 x 18650 in series<br/>7.4 V nominal"] --> PROT["2S protection board<br/>+ power switch"]
+  PROT --> STOP["Independent stop<br/>hand switch on a lead"]
+  PROT --> REG["5 V regulator"]
+  STOP --> SB["Servo board<br/>(bus servo adapter A)"]
+  REG --> PI["Pi Zero 2 W<br/>+ expansion board"]
+  REG --> EXP["Eyes, projector,<br/>speaker amplifier"]
+  PI -- "USB (data)" --> SB
+  PI -- "I2C" --> IMU["BNO055"]
+  PI -- "GPIO" --> FS["Foot switches"]
+  SB -- "lead" --> L["Left leg<br/>20 to 24"]
+  SB -- "lead" --> R["Right leg<br/>10 to 14"]
+  SB -- "own lead (recommended)" --> ARM["Arm<br/>40 to 46"]
+```
+
+- **The independent stop** sits between the protection board and the servo board, so it cuts all seventeen servos and nothing else. The Pi stays powered and records why everything went limp.
+- **One bus, 17 servos, 1 Mbaud**, return delay 0 on every servo ([spikes/bus_timing](spikes/bus_timing/REPORT.md)).
+  - IDs: legs 10 to 14 and 20 to 24 as now, arm 40 to 46 from the trunk outward.
+  - The head's IDs, 30 to 33, must no longer answer.
+- **The arm on its own lead from the servo board.**
+  - BRINGUP has the arm's chain plug in where the head's chain did. If that is the end of a leg's chain, the arm's current also crosses that leg's five hops, and the drop at the gripper servo is two to three times larger (voltage drop, below).
+  - The recommended connection is a lead of its own from the servo board: a free port if the board has one, or a three-way lead at a port.
+  - Electrically it is still one bus. The owner's sheet says which chain is on which port.
+
+## Current at the battery
+
+The servos run straight from the battery through the servo board, so their current is the battery's.
+
+| Load | Current | Source |
+| --- | --- | --- |
+| Arm holding its heaviest covered posture (target 66), motor current | 2.21 A empty, 3.19 A with 100 g | **Computed:** [`arm_current.py`](spikes/electrical/arm_current.py) ([output](spikes/electrical/arm_current.txt)), static gravity torque / Kt; Kt 8 kg·cm/A at 7.4 V (STS3215 specification) |
+| The same, median over the 85 covered postures | 0.95 A empty, 1.21 A with 100 g | Computed |
+| Shoulder pitch alone, at its worst | 1.09 A empty, 1.47 A with 100 g | Computed |
+| The pickup, every frame | at most 1.07 A empty, 1.28 A with 100 g | Computed |
+| Gripper squeezing at its torque limit (Torque_Limit 500 of 1000) | up to 1.25 A | Half the 2.5 A stall current (specification) |
+| Arm moving at the program's 30°/s | up to 0.9 A more | No-load 150 mA a servo at 52 rpm (specification), six servos. At these speeds the dynamic torque is 2.4 % of the shoulder's limit (robot/README.md). |
+| Legs walking | **I_walk, measured** | Present_Current (address 69, 6.5 mA a count) of the fourteen servos, read while the owner's Duck walks, before the conversion (BUILD_PLAN section 2). The SO-Duck model is 2.2 % heavier (2.153 kg against 2.107 kg): allow 5 % until the walking model gives the torques. |
+| Legs standing | **I_stand, measured** | Same read, standing |
+| 5 V regulator input | up to 0.6 A | About 3 W at 5 V for the Pi and the expression parts, through a regulator of at least 70 % from 7.4 V. *Assumed* until stage 1 measures it. |
+
+**These servo figures are motor currents.** At standstill they are an upper bound on what the battery gives. The servo's H-bridge drives the motor at a duty d, and the supply carries d times the motor current. Holding still needs d = I·R/V, so the supply gives I²·R/V:
+- 0.58 A for the heaviest posture empty, and 1.09 A with 100 g (R 2.5 Ω);
+- this assumes sign-magnitude drive, which is not confirmed for this servo.
+
+The budget keeps the bound.
+
+**The budget DESIGN 7.3 asks for:** the legs walking, plus the arm at its heaviest stored posture with 100 g, squeezing and moving:
+
+  I_walk × 1.05 + 3.19 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**.
+
+This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
+
+- **The protection board's and the cells' continuous rating: at least 1.25 × (I_walk × 1.05 + 5.9 A).**
+- **The independent stop's rating:** at least 1.25 × (I_walk × 1.05 + 5.3 A) continuous at 8.4 V DC, the servos' share without the 5 V. It must also be able to break the protection board's trip current, which is on the sheet.
+
+Both ratings are on the owner's sheet, and I_walk comes from the walk recorded before the conversion. If the board's rating is short, the fix is a 2S board of the next rating with the same connections. A trip only cuts power, but it drops the arm wherever it is (DESIGN section 8).
+
+## Voltage drop to the arm
+
+Each hop between servos is one three-wire cable with a plug at each end. Its power path is two wires and four contacts, R = 2·r_wire·L + 4·r_contact, and each hop carries the current of every servo beyond it.
+- The arm's hop lengths come from the [cable spike](spikes/cables/REPORT.md).
+- The other lengths and every resistance are assumed, so the drop is given over a range of them ([`voltage_drop.py`](spikes/electrical/voltage_drop.py), [output](spikes/electrical/voltage_drop.txt)).
+- The arm is at target 66 with 100 g, and the gripper is squeezing.
+
+| Feed | Supply current, holding still (1.6 A) | Motor current, the bound (4.4 A) |
+| --- | --- | --- |
+| Through the left leg's chain (five hops of 150 mm, then 300 mm to the yaw servo) | 0.67 to 1.76 V | 1.84 to 4.79 V |
+| On its own lead from the servo board (300 mm to the yaw servo) | 0.31 to 0.79 V | 0.83 to 2.12 V |
+
+The ranges span 24 and 26 AWG wire and 5 to 20 mΩ a contact. Torque falls in proportion to the voltage, so 0.74 V is 10 %. The leg servos' own current on the leg hops comes on top.
+
+**So the arm gets its own lead**, and stage 3 measures the drop: the gripper servo's voltage register against the board's, with the arm holding target 66 with 100 g. If the drop exceeds 0.5 V even then, the arm's own lead is made heavier: shorter, 24 AWG, crimped rather than plugged at the board.
+
+## The 5 V budget
+
+| Load | Current at 5 V |
+| --- | --- |
+| Pi Zero 2 W, busy, Wi-Fi on | up to 0.6 A, *assumed*; its recommended supply is 2.5 A |
+| Eye LEDs, projector LED, speaker amplifier *(decision 5)* | measured at stage 1 |
+| BNO055, foot switches | under 0.02 A |
+
+The regulator's rating, from the owner's sheet, must cover the Pi's recommended 2.5 A if the regulator is the Pi's only supply, as on upstream's Duck. Retiring the antennas *(decision 5)* takes their two 9 g servos off the 5 V supply. Stage 1 passes if the Pi's 5 V stays at or above 4.75 V under load and its under-voltage flag is never set.
+
+## Battery thresholds
+
+The program reads the bus voltage once a second, as the median of the seventeen servos' voltage registers (0.1 V a count), so one bad reading does not trip it ([robot/soduck/watches.py](robot/soduck/watches.py)). The reading is taken under load and after the cables' drop, so it is lower than the cells' resting voltage.
+
+| Threshold | Per cell | At the bus (2S) | What the program does |
+| --- | --- | --- | --- |
+| First | 3.5 V | 7.0 V | Says so; starts no new reach |
+| Second | 3.3 V | 6.6 V | In Arm: back to the hub, then park. In Walk: warns; the operator stops and parks (Y held). |
+
+**Reason.**
+- Li-ion cells give most of their charge above 3.5 V and fall quickly below 3.3 V under load.
+- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed* until the sheet gives the board), and a cut drops the arm. The second threshold leaves time to park: about 10 s, the longest park path at the motion limits.
+- The walk recorded before the conversion shows how far the bus sags while walking. If it sags below 7.0 V on a full pack, the first threshold moves down by that sag.
+
+## The Pi's place
+
+The model has no Pi. It went with the head, whose 0.582 kg the arm and mount replace. The Pi, its expansion board, the regulator and the kept expression parts therefore go into the body. The heavier they are, the more their place matters to balance.
+
+- **Provisional place.** The pocket that [`pi_space.py`](spikes/ready-to-build/pi_space.py) found in the modelled shell. It is 32 × 67 × 12 mm, centred at x −78 mm, in the trunk frame, behind the hips. A 65 × 30 mm board fits flat.
+  - The Duck's own boards and cells are not in that model, and the pocket is 12 mm tall.
+  - Whether the Pi with the expansion board on its header fits there, and where the servo board and the IMU actually sit, is settled from the owner's photographs of the inside of the body (BUILD_PLAN section 2).
+- **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) puts 30, 60 and 90 g at the pocket and at slabs along the body. It rechecks every stored posture's support margin, 91 targets and 81 pickup frames, each at its own legs.
+  - At the pocket, up to 90 g loses no posture. Spread over the whole slab from x −90 to −60 mm, 90 g already costs target 75, so it is the pocket's place that was checked, not just its x range.
+  - Further back, behind x −90 mm, 60 g costs target 75.
+  - **So nothing heavier than 30 g goes behind x −90 mm.**
+  - With the cables and an assumed 61 g of Pi and parts at the pocket, every stored posture still passes, and target 75 is left with 0.6 mm of margin ([hand-off](spikes/handoff/REPORT.md)).
+- **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Each is measured along its new route, with 20 mm of slack at each end, once the place is fixed from the photographs.
+- **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone.
+
+## Purchase list
+
+| Item | Count | Note |
+| --- | --- | --- |
+| STS3215, 7.4 V, 1/345 *(decision 6)* | 1 | The arm's seventh servo, forearm roll. One of the four freed head servos is the same kind and is the fallback; using it makes the conversion harder to undo. |
+| Servo cables, 3-pin, as the SO-101's | 6, and 2 spares | Lengths from the [cable spike](spikes/cables/REPORT.md): 140, 160, 150, 150, 80 and 120 mm. Hops 3 and 4 cross the new forearm roll stage; the others may use the kit's cables where they are at least as long. |
+| A lead for the arm from the servo board | 1 | 300 mm to the yaw servo, *assumed* until the photographs give the route; or a three-way lead at a board port. |
+| Independent stop: a DC-rated latching switch on a lead *(decision 9)* | 1 | Rated as above. |
+| Stand-offs and screws for the Pi's expansion board | as the place needs | |
+| Thread-locker, medium strength | 1 | Metal into metal only (DESIGN 7.9). |
+
+Nothing else is new, unless the owner's sheet shows a rating that the budget above does not meet.
+
+## What the owner's sheet and the first records settle
+
+- **The sheet:**
+  - the cells and their continuous rating;
+  - the protection board's current and cut-off ratings;
+  - the regulator's rating;
+  - which chain is on which port, and whether the board has a free port;
+  - the gauge of the servo cables, and the weight of one.
+- **The records before the conversion:** I_walk and I_stand, and the bus voltage's sag while walking.
+- **The photographs:** the Pi's place and the cables in the body.
+
+Each changes a figure above, and nothing else.

@@ -61,7 +61,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 - Three printable parts, a fastener list, ten assembly steps, a horn-indexing check and print orientations are in `hollow/BUILD.md`. Nothing has been printed.
 - The servo seats are expected to be tight: in the model the servo sits up to 0.40 mm inside the seat band.
 - The model weighs 2.153 kg. The stock Duck model weighs 2.107 kg. Arm and mount weigh 0.683 kg; the head they replace weighs 0.582 kg.
-- `hollow/BUILD.md` numbers the arm's servos 31 to 37 and says the bus runs from the trunk to the gripper. Cable lengths and routes are not worked out.
+- `hollow/BUILD.md` numbered the arm's servos 31 to 37 and said the bus runs from the trunk to the gripper. Cable lengths and routes were not worked out. Since 2026-12-09 it has the IDs 40 to 46, the cable lengths and routes of BUILD_PLAN section 4, and a print and fit checklist (7.9).
 - The study checks end postures only. Motion between them is unchecked.
 
 ### From five spikes run on 2026-12-04 (throwaway scripts, kept in `spikes/ready-to-build/`)
@@ -310,7 +310,10 @@ The gate of 85 in `hollow/tests` stays on the study set. The walking set gets it
 - The switch from Reach back to Walk happens only in the walking set, at its hub. From the study set the operator lifts the robot off the template.
 - Speeds: slow enough that the static checks are a fair model. The limit is stated with its reason.
 - **A park that is always available. (call)** Parking is what makes power-off, a low battery and a lost link safe, so it must not depend on the feet being within the tolerance for reaching. One park motion is checked over the whole spread of foot positions in which the policy stops (measured in 7.7). From Walk the path to it is: command zero, stand still, hold the legs, park. If no motion passes over the whole spread, the spread it does cover is stated as a limit.
-- **An accuracy budget for the tool point.** The study solves each target to 1.5 mm and assumes rigid joints. Against that stand: the mount's flex (4.86 mm at the tool in the stiffness check), sag of each joint under its gains, backlash, offset error, and feet that are not exactly on their anchors. The budget adds these for the pickup and for the worst target and says what the gripper's opening forgives. The pickup clip lowers the fixed jaw past the cube with under 0.05 mm of clearance, which a real arm cannot do; the clip is changed to approach with clearance, and checked again.
+- **An accuracy budget for the tool point.** The study solves each target to 1.5 mm and assumes rigid joints. Against that stand: the mount's flex (4.86 mm at the tool in the stiffness check), sag of each joint under its gains, backlash, offset error, and feet that are not exactly on their anchors. The budget adds these for the pickup and for the worst target and says what the gripper's opening forgives. The pickup clip lowers the fixed jaw past the cube with under 0.05 mm of clearance, which a real arm cannot do; the clip is changed to approach with clearance, and checked again. *Made on 2026-12-08 and 09 ([spike](spikes/accuracy/REPORT.md)):*
+  - Holding the stored joint targets, the pickup misses by up to 85.3 mm (root-sum-square 33.4 mm), mostly from sag and gear friction. Reading the joints back once settled and re-solving the arm leaves 30.6 mm (14.7 mm): the feet, backlash and offsets, which no reading corrects.
+  - A pickup with clearance exists: the fixed jaw on the far face, backed off 21 mm (the budget's worst case in x), the jaw open 60° on the way down, the grasp raised 4.5 mm. One crouch passes every check on all 91 frames. A 10 mm back-off has one too; with the fixed jaw on the near face, neither has.
+  - It forgives 21 mm away from the robot and about 10 mm sideways, which covers the worst case in x and the root-sum-square budget in x and z, but not y. With the soles placed to 1 mm and 0.5° on a one-piece template, and backlash read back by the encoder (stage 2), the budget falls to 9.6 mm (4.2 mm) and is covered. A funnel for the cube on the template is the next step if stage 6 shows sideways misses. **(call)** for the owner: replacing the stored clip by the 21 mm one.
 - **The look box**, for the gamepad's counterpart of the Duck's head mode (7.10, 7.11): at each hub, the largest box of angles for the last three arm joints (forearm roll, wrist flex, wrist roll) in which every sample passes the same checks. Inside it the operator poses the gripper freely with the sticks.
 
 Done when every stored motion of both sets has a checked path or is listed as having none, the walking set's count is stated and pinned by a test, and the mode switches are specified with their conditions.
@@ -356,12 +359,12 @@ Done when the checklist is written and every earlier package's "confirmed on har
 - `hollow/BUILD.md`: new IDs, cable routes, print and fit checklist.
 - A wiring document with the diagram and the purchase list.
 - A bring-up document with the six stages: [BRINGUP.md](BRINGUP.md), a draft written before the hardware.
-- A conversion guide for an existing Duck: what comes off (head, neck, neck servo, the cables up the neck), what moves into the body (the Pi, the regulator, any kept expression part), what stays.
+- A conversion guide for an existing Duck: what comes off (head, neck, neck servo, the cables up the neck), what moves into the body (the Pi, the regulator, any kept expression part), what stays: [CONVERSION.md](CONVERSION.md).
 - Steps to put the fork onto the Pi beside the Duck's own program, and to go back to that program.
 - An operator's card: the gamepad's bindings by mode, the commands, what each refusal means.
 - The parity table of 7.11, kept current.
-- A maintenance page: thread-locker on every screw that goes metal into metal, as upstream asks because walking shakes screws loose, and none on screws into plastic; what to inspect after the first hour of walking and then at a stated interval (screws, play at each horn, cables where they bend); which printed parts are worth keeping as spares.
-- The floor template for the study stance, to print or draw at full size.
+- A maintenance page: thread-locker on every screw that goes metal into metal, as upstream asks because walking shakes screws loose, and none on screws into plastic; what to inspect after the first hour of walking and then at a stated interval (screws, play at each horn, cables where they bend); which printed parts are worth keeping as spares: [MAINTENANCE.md](MAINTENANCE.md).
+- The floor template for the study stance, to print or draw at full size: [`hollow/template/floor_template.svg`](hollow/template/floor_template.svg), with its coordinates in `floor_template.txt`.
 - The limits section of `hollow/README.md` brought up to date: what is now checked and what is still not.
 - CI: the software tests and the motion-path checks, with their running time stated.
 
