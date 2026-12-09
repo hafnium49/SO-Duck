@@ -61,6 +61,10 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - Find a way for the arm's bus cable from the yaw servo into the trunk. If there is none, cut a channel in the mount and rerun its checks. This can change the mount, which is why the mount is printed after this. *Found on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)): in front of the mount's upright and down through the shell's opening, with no cut in the mount. The owner confirms that the front of the body is free (section 2's photographs).*
   - Give the length, route, fixing and slack of each of the six hops between servos.
   - Add the cables' weight to the model.
+  - *Computed on 2026-12-08 ([spike](spikes/cables/REPORT.md)):*
+    - Lengths to order: 140, 160, 150, 150, 80 and 120 mm.
+    - At an assumed 6 g a metre the six weigh 9.6 g, and every stored posture still passes. From 7 g a metre, targets 90 and then 65 drop out.
+    - The owner weighs one kit cable. The weights go into the walking-model hand-off; `hollow/robot.xml` takes them when the stored postures are searched again.
 - **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it, since section 8 builds the arm on the bench first. If they cannot, the mount goes on the trunk first and the arm is built on it there, as `hollow/BUILD.md` orders it.
   - *Checked in CAD on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)).* The arm blocks none of the four screws.
     - The front pair needs the shell off or lifted by 11.5 mm.

@@ -1,0 +1,13 @@
+Plug exits: the middle of each plug space's lower face in hollow/cad/stock.py, 5 mm on. Length to order: L_axis + 30 mm, rounded up to 10 mm. Joint ranges are the model's full ranges.
+hop  servos   joint            L_axis  straight over the range  order  slack at the far end  ends (mm from the axis, along it)
+  1  40->41  shoulder_yaw     109.9    98.9 to  109.9          140    20.1               A 14.7, -53.1; B 43.4, +40.2
+  2  41->42  shoulder_pitch   123.7   109.6 to  123.7          160    26.3               A 14.7, +53.1; B 109.0, +53.1
+  3  42->43  forearm_pitch    114.5    86.5 to  114.5          150    25.5               A 14.7, +53.1; B 95.7, +22.7  (new stage)
+  4  43->44  forearm_roll     113.7    92.5 to  113.7          150    26.3               A 14.7, -13.1; B 74.4, +57.5  (new stage)
+  5  44->45  wrist_flex        41.9    27.6 to   40.5           80    29.5               A 27.1, +53.1; B 9.2, +32.1
+  6  45->46  wrist_roll        87.4    74.8 to   87.4          120    22.6               A 14.7, +53.1; B 34.9, -18.9
+Weight at 6.0 g/m and 0.4 g a plug: hop 1 1.64 g, hop 2 1.76 g, hop 3 1.70 g, hop 4 1.70 g, hop 5 1.28 g, hop 6 1.52 g; 9.6 g in all. Half of each hop's weight is put at each of its plugs.
+Stored postures rechecked with the cables, at their own legs: 172 (91 passing targets and 81 pickup frames).
+  support margin changes by at most -0.82 mm; shoulder torque by at most +14.0 mN m empty, +14.0 mN m with the payload (limits 0.8642 and 1.2666 N m)
+  postures that pass without the cables and fail with them: 0
+  closest to the shoulder limit with the cables: target 65 99.7 %, target 66 98.7 %, target 83 97.2 %

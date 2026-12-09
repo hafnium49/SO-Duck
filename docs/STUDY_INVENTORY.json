@@ -57,8 +57,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 35317,
-      "sha256": "ab21ba7c22873a4a16726c7a3207a3a294e8a098274940ae2131eb00a1578b0e"
+      "bytes": 35745,
+      "sha256": "f75c13e5b13930d38c72723ad23a57e3cce6a862e13557b0090a007901b3a012"
     },
     {
       "path": "DESIGN.md",
@@ -1326,6 +1326,26 @@
       "sha256": "b17176fd7cc141e2c186572919f29bfa3b9f9966330f6636dbae18c851abc65b"
     },
     {
+      "path": "spikes/cables/REPORT.md",
+      "bytes": 4934,
+      "sha256": "405b80fb7b01c3b6fd509bfd895053a0974d2d64630cfc0707ad08fa36764435"
+    },
+    {
+      "path": "spikes/cables/cable_hops.py",
+      "bytes": 12092,
+      "sha256": "d739d1832589359b045d04270bde95cdd2c48b17e6bd57df5a72455b8524d451"
+    },
+    {
+      "path": "spikes/cables/cables.json",
+      "bytes": 2733,
+      "sha256": "d9c815a6ef1b971506a454d92422f59a0de277f47e067c87b72f66b79f9fd098"
+    },
+    {
+      "path": "spikes/cables/cables.txt",
+      "bytes": 1657,
+      "sha256": "902cfced46869184e619cd9996d85069707ef5b57eb7524613f2b583e042c73f"
+    },
+    {
       "path": "spikes/ik_guard/REPORT.md",
       "bytes": 10251,
       "sha256": "38f12bde74cee843ea5117157fe5d4e0ae45d856c9b331e7d86c57e9a1d1dc7f"
@@ -1896,5 +1916,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85541777
+  "total_bytes": 85563621
 }
