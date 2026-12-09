@@ -61,36 +61,67 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - Find a way for the arm's bus cable from the yaw servo into the trunk. If there is none, cut a channel in the mount and rerun its checks. This can change the mount, which is why the mount is printed after this. *Found on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)): in front of the mount's upright and down through the shell's opening, with no cut in the mount. The owner confirms that the front of the body is free (section 2's photographs).*
   - Give the length, route, fixing and slack of each of the six hops between servos.
   - Add the cables' weight to the model.
+  - *Computed on 2026-12-08 ([spike](spikes/cables/REPORT.md)):*
+    - Lengths to order: 140, 160, 150, 150, 80 and 120 mm.
+    - At an assumed 6 g a metre the six weigh 9.6 g, and every stored posture still passes. From 7 g a metre, targets 90 and then 65 drop out.
+    - The owner weighs one kit cable. The weights go into the walking-model hand-off; `hollow/robot.xml` takes them when the stored postures are searched again.
 - **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it, since section 8 builds the arm on the bench first. If they cannot, the mount goes on the trunk first and the arm is built on it there, as `hollow/BUILD.md` orders it.
   - *Checked in CAD on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)).* The arm blocks none of the four screws.
     - The front pair needs the shell off or lifted by 11.5 mm.
-    - The rear pair needs the hip yaw servos out of the trunk; so does taking the neck servo out (section 7).
+    - The rear pair needs the hip yaw servos out of the trunk; so does taking the neck servo out (section 7). It also needs the shell off or lifted by 11.5 mm, as the front pair does (checked on 2026-12-09).
     - The shell cannot pass over the built arm. As drawn, it cannot pass over the bare mount either: one wall of the mount is 0.30 mm too wide.
   - So the arm can be built on the bench only if the shell lifts 12 mm in place with the mount through it; the owner looks at that on the Duck.
   - Otherwise the mount's holder wall is trimmed by 1.3 mm and the mount's checks are run again. The mount then goes on the trunk first, the shell over it, and the arm is built there. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.
 - **The Pi's place (7.3).** Settle a place for the Pi, its expansion board, the regulator and the eyes, projector and speaker. Give the cable lengths and the weights at those places.
+  - *Provisional on 2026-12-08 ([WIRING.md](WIRING.md)):* the pocket behind the hips, where up to 90 g loses no stored posture. Behind x −90 mm, 60 g costs target 75. The owner's photographs of the inside of the body settle the place and the cable lengths there.
 - **Power (7.3).**
   - Draw up the power budget for 17 servos from the 2S battery and its protection board, and the 5 V budget.
   - Set the voltage watch's thresholds, and the independent stop's current rating.
   - Draw the wiring diagram, with the independent stop of decision 9.
   - Write the purchase list, with cable lengths.
+  - *Drawn up on 2026-12-08 ([WIRING.md](WIRING.md)):*
+    - Budget I_walk × 1.05 + 5.9 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that, and I_walk is read while the Duck walks before the conversion.
+    - Thresholds 7.0 and 6.6 V at the bus.
+    - The arm gets its own lead from the servo board: through a leg's chain the drop at the gripper servo is two to three times larger.
+    - The ratings wait on the owner's sheet.
 - **The walking model.** Hand the weights (the model's first, then the printed ones), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
+  - *Listed on 2026-12-08 ([spike](spikes/handoff/REPORT.md)):* `spikes/handoff/handoff.json` gives 72.1 g the model lacks, each in a named body with its source. With all of it every stored posture still passes, target 75 with 0.6 mm to spare.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
+  - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
+  - Check each path with the jaw at the angle the program holds on it, and each target over the jaw opening allowed there; the exported motions carry that jaw angle. The study checked them all with the jaw closed, and at park the open jaw runs into the mount ([hand-off spike](spikes/handoff/REPORT.md)).
 - **Carry postures** (decision 3).
   - Choose them only from the postures and moves that the policy file in use has passed in the walking simulation, at the speeds it passed.
   - Check them against the legs over a recorded walking motion; the study's checks hold the legs fixed.
+  - *Candidates checked on 2026-12-08 ([spike](spikes/handoff/REPORT.md)):*
+    - `fold_waypoint` clears the legs by 55 mm over a sweep wider than any walk, with the jaw at any opening, and loads the shoulder least: it is proposed.
+    - `park` is not cleared for walking: the guard cannot prove it clear of the legs at the ends of their ranges, and its jaw must stay closed.
+    - Which candidate the policy file has passed is for the walking repository to answer.
 - **The guard for free arm control.**
   - A model of the arm and body made of capsules, conservative by construction: each capsule encloses its link's mesh, and that is checked.
   - The study's limits: joint ranges with their 2° reserve, the support margin computed from where the leg angles put the feet, and the shoulder load limit.
   - Random postures checked against the study's full-resolution collision checks confirm the model.
   - Time it, with the inverse kinematics, on a Pi Zero 2 W or on a PC scaled to one.
+  - *Built on 2026-12-08 ([spike](spikes/ik_guard/REPORT.md)):*
+    - The kinematics and balance match the study's to 1e-7 mm.
+    - The guard's bound stays below the exact distance at every stored posture.
+    - The jog solver holds limits and the wrist band.
+    - On a PC a cycle takes 0.6 ms at the median; the Pi is not yet timed (`bench_pi.py`).
+    - The guard accepts 36 of the 91 stored postures. Most of the others put the gripper within 5 mm of the forearm, two of them touching, so the next search of the stored postures asks for clearance between the arm's own links.
+    - *Checked on 2026-12-09:* against exact meshes, over 5000 random postures and 1000 just inside its boundary, the guard accepted no posture closer than its 5 mm clearance (nearest 5.30 mm). It refuses 5.7 % of the random postures that are clear by 5 mm, mostly for the arm against itself.
 - **Accuracy budget (7.6).** Add up the mount's flex, joint sag, backlash, offset error and foot placement, for the pickup and for the worst target.
+  - *Added up on 2026-12-09 ([spike](spikes/accuracy/REPORT.md); figures in DESIGN 7.6):*
+    - Holding the stored joint targets, the pickup misses by up to 85.3 mm (33.4 mm root-sum-square), mostly from sag and gear friction. Reading the joints back once settled and solving the arm again leaves 30.6 mm (14.7 mm).
+    - A pickup with the fixed jaw on the cube's far face, backed off 21 mm, covers that worst case in x, and the root-sum-square in x and z, but not y. The owner decides whether it replaces the stored clip.
+    - With the soles on the floor template to 1 mm and 0.5° ([`hollow/template`](hollow/template/floor_template.svg)) and backlash read back in stage 2, the budget falls to 9.6 mm (4.2 mm) and is covered.
 - **The bring-up checklist (7.8)**, drafted in [BRINGUP.md](BRINGUP.md). For each stage of section 8:
   - its pass criteria, the readings to record, and its stop rules;
   - the walking repository's stop rules for stage 5: a slip, an unexpected contact, a servo at its limit, a dropout of telemetry or a loss of balance stops progression, and a result with the robot supported does not count as free walking;
   - what "a servo at its limit" means, in numbers: how long an arm servo may stay at its torque limit, and how large its position error may grow, before a move stops. In simulation every allowed move sits at the limit for much of its steps, so the figures come from the simulation's figures for those moves: a move that behaves as in simulation passes, and one that saturates longer or lags further stops. The simulation scores only moves with the walking policy running, walking or standing. For the bench and for Arm mode, the figures come from what stage 2 measures, read against the torque limits written into each servo (7.4), and they are written in before stage 3. In stage 2 itself, a move stops on any sustained time at the torque limit. The checklist also says how a real servo's load reading is compared with the simulation's torque limit;
+    - *Written on 2026-12-09* ([BRINGUP.md](BRINGUP.md), the rules): a load reading is the motor's duty and compares with the servo's own `Torque_Limit` directly; a simulation's torque converts to a reading through the BAM motor model. Predicted figures for Arm mode come from the robot program's `saturation.py`, and Walk mode's come from the walking simulation's figures per move.
   - what the arm does when the robot falls;
+    - *Simulated on 2026-12-09* ([spikes/falls](spikes/falls/REPORT.md)): a limp arm puts the most torque through its gears; lowering the torque limit barely changes the impact, which is mostly the rotor being stopped. Working assumption: option 1, with a check of the arm after any fall, until the owner decides.
   - where the robot is held when it is lifted.
+    - *Worked out on 2026-12-09 from the model* ([spikes/handling](spikes/handling/REPORT.md)): hands on the sides' upper half over the centre of mass to carry it, at the tail when the legs move; a two-line sling at 60° from the sides for stage 3; a tether from the tail at 45° to 60° back for stages 4 and 5. Stage 1 confirms them on the body.
 
 ## 5. The robot's program (builder, at once)
 
@@ -147,6 +178,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - A simulated bus and a fake gamepad, covering every rule of section 9.
   - The leg comparison above.
   - The guard against the full checks.
+    - *In CI on 2026-12-09* (`.github/workflows/hollow.yml`): `spikes/ik_guard/check_guard.py --check` compares the guard with python-fcl on the model's meshes over 5000 random and 1000 boundary postures. It fails if the guard accepts any posture closer than the clearance asked of it. About 4 minutes. The robot program's tests check that its guard is the spike's, byte for byte.
 - **Install steps** for the Pi, and the steps to go back to the seller's program. They include placing the copied IMU calibration file where the fork loads it: upstream looks in the directory it is started from, and runs uncalibrated if the file is not there.
 
 ## 6. Print the rest and buy (owner, after section 4)
@@ -157,7 +189,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 | `forearm_roll_to_wrist` again | Only if section 3 changed the seat |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
 | A holder for the Pi | Only if section 4 finds no way to hold the board without one; it is put to the owner first. |
-| The floor template, on paper | For the study's stance (7.9) |
+| The floor template, on paper | For the study's stance (7.9): [`hollow/template/floor_template.svg`](hollow/template/floor_template.svg) printed on A3 at 100 %, both scale bars measured, or drawn by hand from [`floor_template.txt`](hollow/template/floor_template.txt). One piece: the budget counts on soles placed to 1 mm and 0.5°. |
 
 The follower arm supplies six stock parts: `Rotation_Pitch_SO101`, `Motor_holder_SO101_Base`, `Upper_arm_SO101`, `Wrist_Roll_Pitch_SO101`, `Wrist_Roll_Follower_SO101` and `Moving_Jaw_SO101`. Five of its parts are not used: the base, the base motor holder, the under arm, the wrist motor holder and the mounting plate. Keep them, so the follower can be rebuilt.
 
@@ -169,12 +201,14 @@ To buy:
   - 4 × M2 × 10 thread-forming
   - 10 × M2 × 6
   - 12 × M3 × 6 with heads no wider than 5.4 mm, like those of the SO-101 kit
-- Thread-locker, for screws that go metal into metal only.
+- Thread-locker, for screws that go metal into metal only ([MAINTENANCE.md](MAINTENANCE.md)), and the spares it lists.
 - Stand-offs or adhesive pads to hold the Pi and its expansion board, and a heatsink for the Pi.
 - For decision 9: the hand switch on its lead, or the relay, at the rating section 4 gives; a stand or frame to hang the robot from; and a tether for the floor stages. For stage 2, a switch on the follower's supply, unless it already has one within reach.
 - Only if the bus timing fails (7.3): a second bus board and a micro-USB OTG hub.
 
 ## 7. Converting the body (owner, battery disconnected)
+
+[CONVERSION.md](CONVERSION.md) is the guide for these steps: what comes off, what moves into the body, what stays, and how to go back.
 
 1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes out with its hip yaw servo first, the reverse of upstream's "Assemble the hips"; note how each went in. Weigh the head and the neck.
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.
@@ -194,7 +228,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - The foot switches, and the temperature in the closed body.
 2. **The arm, prepared off the robot** (owner, with the builder's tools).
    - Work on the follower's own bus board and supply, never on the Duck's bus, and one servo at a time.
-   - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. They replace the 31 to 37 of `hollow/BUILD.md`, whose warning against wiring or powering stands until then.
+   - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. `hollow/BUILD.md` numbers them so since 2026-12-09. Its warning stands: the arm is wired and powered only in the order of BRINGUP.md.
    - Clear old offsets and limits and centre the servo at 2048. Write the settings table and read it back: P 16, I 0, D 32, LeRobot's three gripper limits, and the protection registers set explicitly (7.4).
    - Build the arm on the mount with the mount clamped to the bench: `hollow/BUILD.md` steps 2 and 4 to 9, indexing each horn by its table. If section 4 found that the mount must go on the trunk first, follow its fallback instead.
 3. **Stage 2: the arm on the bench**, powered from the follower's supply, with a switch within reach on that supply as the stop.

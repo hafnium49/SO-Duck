@@ -1,0 +1,30 @@
+Robot as converted, 2.153 kg, walking stance, arm parked.
+Centre of mass in the trunk's frame: x -40.3, y 12.5, z 61.2 mm (x forward, y left, z up; the neck socket at the origin)
+The parked arm: y -54 to 152 mm, z 112 to 357 mm (the trunk's side faces are at y +-55, its top at z 108)
+
+175 stored arm postures, 173 stored stances. Nearest approach, mm:
+place                                                              arm, any  parked   legs
+hand zone, left side, over the centre of mass, z 0 to 40               89.0    89.0    0.0
+hand zone, left side, over the centre of mass, z 40 to 86              49.5    53.6    3.0
+hand zone, left side, behind the hips, z 0 to 40                       78.2    78.2    2.1
+hand zone, left side, behind the hips, z 40 to 86                      38.1    38.1    8.2
+hand zone, left side, at the tail, z 0 to 40                           78.4    78.4   11.2
+hand zone, left side, at the tail, z 40 to 86                          38.5    38.5   33.1
+hand zone, right side, over the centre of mass, z 0 to 40              82.0    95.9    0.0
+hand zone, right side, over the centre of mass, z 40 to 86             42.9    54.2    2.0
+hand zone, right side, behind the hips, z 0 to 40                     100.6   100.6    5.3
+hand zone, right side, behind the hips, z 40 to 86                     70.0    72.0    7.5
+hand zone, right side, at the tail, z 0 to 40                         103.4   103.4   25.6
+hand zone, right side, at the tail, z 40 to 86                         76.0    76.0   41.3
+tail top, line 45 deg back from vertical                               29.7    52.4  121.8
+left side's top edge over the centre of mass, line 45 deg out          32.4    41.2   34.2
+right side's top edge over the centre of mass, line 45 deg out         18.2    62.7   27.4
+tail top, line 60 deg back from vertical                               43.4    53.3  121.3
+left side's top edge over the centre of mass, line 60 deg out          36.8    62.8   31.5
+right side's top edge over the centre of mass, line 60 deg out         46.8    65.3   26.0
+front top, line 45 deg forward                                          0.1    35.7   78.1
+straight up over the centre of mass                                     0.1     4.9   70.3
+post straight down under the belly at x -40, y 0                      160.5   162.3   13.5
+post straight down under the belly at x -80, y 0                      155.3   155.3   10.3
+post straight down under the belly at x -100, y 0                     153.5   153.5   13.1
+post straight down under the belly at x -120, y 0                     154.3   154.3   14.3
