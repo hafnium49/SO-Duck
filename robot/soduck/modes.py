@@ -44,6 +44,9 @@ Rules, each from the design:
 - Battery: below the first threshold no new reach starts; below the second, in Arm the robot
   returns to the hub and parks; in Walk the program warns.
 - A dead IMU: no walking.
+- A fall (the controller's fall watch, BRINGUP.md's rule): from any powered mode the policy stops,
+  the legs, the arm and the jaw hold where they are, and nothing moves again; every command is
+  refused until the operator has used the stop and restarted the program.
 - Walk: the d-pad's left and right would move between carry postures, but only moves the policy
   file has passed in the walking simulation are allowed (decision 3), and none has been, so they
   do nothing and say so.
@@ -74,6 +77,7 @@ class Status:
     sticks_centred: bool = True
     battery: str = "ok"                 # "ok", "low", "critical"
     imu_ok: bool = True
+    fallen: bool = False                # the fall watch has tripped
     present: np.ndarray = None          # sixteen joints, rad: ten legs then six arm
     jaw_open: bool = True               # the jaw reads open
     jaw: float = None                   # the jaw's angle read from its servo, rad; None until read
@@ -91,6 +95,7 @@ class Output:
     messages: list = field(default_factory=list)
     rumble: bool = False
     events: list = field(default_factory=list)   # for the walking script: ("gait_trim", +-1), ("projector",), ("sound",)
+    fallen: bool = False                # this cycle the robot was found fallen: the controller lowers the arm's limits
 
 
 def _near(present, posture):
@@ -317,6 +322,28 @@ class ModeMachine:
         if self.need_centre:
             intents = [i for i in intents if i.kind not in ("walk", "jog")]
         kinds = {i.kind: i for i in intents}
+
+        if status.fallen and self.mode not in ("idle", "fallen"):
+            self.mode = "fallen"
+            self.parking, self.pending, self.paused = False, None, True
+            self.player.motion = None
+            if status.present is not None:
+                self.hold = np.asarray(status.present, float).copy()
+            if status.jaw is not None:
+                self.jaw = status.jaw
+            out.fallen = True
+            self._say(out, "fallen: holding where it is, the arm at a lowered torque limit; use the stop", True)
+        if self.mode == "idle" and status.fallen:
+            if kinds and "fallen" != self._last_refusal:
+                self._last_refusal = "fallen"
+                self._say(out, "fallen: nothing starts until the stop and a restart")
+            return out
+        if self.mode == "fallen":
+            out.pose, out.jaw = self.hold, self.jaw
+            if kinds and "fallen" != self._last_refusal:
+                self._last_refusal = "fallen"
+                self._say(out, "fallen: nothing moves until the stop and a restart")
+            return out
 
         if status.link_lost:
             if self.mode == "walk":

@@ -77,10 +77,12 @@ class SimServo:
         return 0
 
     def power_cycle(self):
-        """Off and on: the EEPROM area comes back as last saved, torque is off, the lock on."""
+        """Off and on: the EEPROM area comes back as last saved, torque is off, the lock on, and Torque_Limit
+        starts at Max_Torque_Limit (address 16), as the ST memory table gives its power-on value."""
         self.mem[:ft.EEPROM_END] = self.saved[:ft.EEPROM_END]
         self.set("Torque_Enable", 0)
         self.set("Lock", 1)
+        self.set("Torque_Limit", self.get("Max_Torque_Limit"))
 
     # motion
     def step(self, dt):

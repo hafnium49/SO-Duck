@@ -30,9 +30,11 @@ from . import commands as cmdline
 from . import config
 from . import gamepad as gp
 from .modes import ModeMachine, Status
-from .watches import BatteryWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
+from .watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
 
 SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # predicted figures (tools/saturation.py)
+FALL_TILT_DEG = 35.0                 # ASSUMED (spikes/falls): the trunk's turn at which the fall watch acts
+FALL_TORQUE_LIMIT = 150              # ASSUMED (spikes/falls): each arm servo's Torque_Limit once fallen, 0.1 %
 
 FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED until the walking set's search states it (DESIGN 7.6)
 STILL_SPEED = 0.1                    # rad/s: every leg slower than this ...
@@ -130,6 +132,7 @@ class Controller:
         self.still = StillWatch()
         self.battery = BatteryWatch()
         self.imu_watch = ImuWatch()
+        self.fall = FallWatch(FALL_TILT_DEG)
         self.temperature = TemperatureWatch(temperature_limits or {})
         self.saturation = SaturationWatch(torque_limits or {})
         self.saturation_source = "stage 2's rule"
@@ -273,6 +276,12 @@ class Controller:
             reading = self.imu()
             self.last_imu = None if reading is None else [float(v) for v in reading]
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading) is None
+            if reading is not None and status.imu_ok:
+                on_feet = self.last_feet is None or all(self.last_feet)
+                status.fallen = self.fall.update(config.LOOP_S, reading[3:6], status.standing_still and on_feet,
+                                                 lifted=status.feet_off_ground)
+            else:
+                status.fallen = self.fall.fallen
         status.jaw_open = jaw is not None and jaw >= self.machine.jaw_open - JAW_OPEN_TOLERANCE
         return status
 
@@ -336,6 +345,8 @@ class Controller:
             self._tell(text)
         if out.rumble and self.pad is not None and hasattr(self.pad, "rumble"):
             self.pad.rumble()
+        if out.fallen and self.powered:
+            self.hwi.bus.sync_write("Torque_Limit", {config.ARM_IDS[n]: FALL_TORQUE_LIMIT for n in config.ARM})
         if out.torque_off:
             self.hwi.torque(False)
             self.powered = False
