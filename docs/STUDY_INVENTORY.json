@@ -57,13 +57,13 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 40256,
-      "sha256": "16d0a683d535d3b44efc9d2f8ecb4322df3de7d679596dab58361c30b158d406"
+      "bytes": 40354,
+      "sha256": "4796d8cd8956c441646f4d3978585eb3a9b96c9b024856f83c7c57f1e60fffcb"
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 6656,
-      "sha256": "6e96069862f9b6562b8435669bfa9c8b932264e15c30edac5553a0a5740090ac"
+      "bytes": 7218,
+      "sha256": "04126ae9876b0ceb7a433818acaec64fc7963013cd540fd5d809d61f5e697244"
     },
     {
       "path": "DESIGN.md",
@@ -692,8 +692,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 18151,
-      "sha256": "662b8db53bf7727bd67d79d596770b020826d761adacf607e29395c41baf30f9"
+      "bytes": 18217,
+      "sha256": "7bde74e4c0242c927beb0be8722e6b9e2db44af359d67128ac4376f89fc88852"
     },
     {
       "path": "hollow/README.md",
@@ -1602,8 +1602,8 @@
     },
     {
       "path": "spikes/mount_access/REPORT.md",
-      "bytes": 20767,
-      "sha256": "8dc8e71a367e4b2798507944f7f108d008706fa66d15bd7993f54a92a016fc2f"
+      "bytes": 21243,
+      "sha256": "da411c63465cf901d1c159791da8c1967bf2ad840dcffb017911f13c4dd319db"
     },
     {
       "path": "spikes/mount_access/common.py",
@@ -1622,8 +1622,8 @@
     },
     {
       "path": "spikes/mount_access/drivers.py",
-      "bytes": 10557,
-      "sha256": "67d2ee37a393cb29692cad8c54ffdf1e674cc579c161d2d5d4f906385873fa96"
+      "bytes": 10794,
+      "sha256": "ac04a83c585b14a9c93ed7d51ffb2fb8493ecda931e298c82053e315999f0918"
     },
     {
       "path": "spikes/mount_access/drivers.txt",
@@ -1637,8 +1637,8 @@
     },
     {
       "path": "spikes/mount_access/drivers_raised.txt",
-      "bytes": 204,
-      "sha256": "61f58166e1aa5becd4e94a7b19801b027c64bcd630846407d1c8596c9e9d0cda"
+      "bytes": 448,
+      "sha256": "e9de02031cab2c167aabb9700566c7135d88841b4b0b888b55a8eeab86d53cb4"
     },
     {
       "path": "spikes/mount_access/plugs.csv",
@@ -2046,5 +2046,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85776174
+  "total_bytes": 85777857
 }
