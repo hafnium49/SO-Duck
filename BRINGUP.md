@@ -14,11 +14,17 @@ Some limits cannot be known yet: they come from the power budget, from the servo
 - **Hands.** No wiring is changed and no connector is pulled on the robot while it is powered. The one powered unplugging test is in stage 2, on the bench supply, with the arm off the robot.
 - **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. Where exactly the hands go is fixed in stage 1, from the body as converted, and written here.
 - **Power-off.** In normal use, the arm is parked before the main power switch is touched. Shutdown from the gamepad or the command line parks first.
-- **What the arm does when the robot falls.** Not yet decided; it must be decided before stage 4. Two options:
+- **What the arm does when the robot falls.** It must be decided before stage 4. Two options:
   1. The arm holds its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears.
   2. The arm goes limp.
 
   Either way no new motion starts, and the operator uses the stop. The choice is the owner's, from the arm's servo settings found in stage 2.
+
+  **Working assumption until then: option 1**, from simulation ([spike](spikes/falls/REPORT.md)):
+  - **Limp is the worst option.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to twice as fast before it lands. It puts the largest torque through the gears in 7 or 8 of the 8 falls.
+  - **The lowered limit barely changes the impact.** Most of the impact is the rotor being stopped, which no motor setting changes. The lowered limit stops the arm pushing at full torque while the robot lies on it.
+  - **The program's side.** When the trunk has tilted 35°, the walking policy stops, the legs and the arm hold where they are, and every arm servo's `Torque_Limit` drops to 15 %. The 35° and 15 % are assumed figures.
+- **After any fall.** Every option puts several times the stall torque through the arm's gears, and no figure for their strength is known. So a fall stops the stage. The robot is lifted, and each arm servo then gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. Only then does the stage go on.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
   - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo in the arm's preparation (the program's temperature watch, [WIRING.md](WIRING.md));
   - battery voltage below **6.6 V at the bus**, 3.3 V a cell, as the median of the servos' readings ([WIRING.md](WIRING.md)'s second threshold);
@@ -123,7 +129,7 @@ The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order sect
 | The feet's tolerance for reaching after walking (7.6) | How far the feet sit from the walking set's anchors | The program refuses to reach outside the tolerance |
 | Recording, as in stage 3 | Files | Filed |
 
-The rule for what the arm does when the robot falls is decided before this stage starts.
+The rule for what the arm does when the robot falls is decided before this stage starts. Until the owner decides, it is option 1 (the rules above).
 
 ## Stage 5: walking on a tether
 
