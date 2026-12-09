@@ -6,6 +6,9 @@ register file and moves toward its goal at the servo's no-load speed, sagging un
 load a test gives it by the stiffness its P gain gives (spikes/accuracy, from Rhoban's BAM
 identification of the STS3215 at 7.4 V).
 
+Writes below EEPROM_END take effect at once but are saved through a power cycle only
+with Lock = 0 (power_cycle() shows the difference).
+
 Faults a test can inject: a servo that does not answer, a servo that lets go (torque off by
 itself, as the firmware's overload protection may do), a voltage, a temperature.
 
@@ -41,6 +44,7 @@ class SimServo:
         for name, value in {**FACTORY, "ID": servo_id, "Present_Position": position,
                             "Goal_Position": position, **registers}.items():
             self.set(name, value)
+        self.saved = bytearray(self.mem)             # the EEPROM area as it survives a power cycle
         self.true_position = float(position)
         self.external_nm = lambda servo: 0.0     # a test's load on the output, N m, signed
         self.mute = False                        # answers nothing
@@ -60,10 +64,19 @@ class SimServo:
         return self.mem[ft.REGISTERS["ID"][0]]
 
     def write_bytes(self, address, data):
-        if address < ft.EEPROM_END and self.get("Lock"):
-            return 0x08                           # ASSUMED error bit for a write the lock refused
+        """A write takes effect at once. Below EEPROM_END it is also saved, to survive a power cycle,
+        only with Lock = 0 (Waveshare ST memory table: with the lock on, a value written to the
+        EEPROM area is not saved at power off). Upstream's start-up writes P this way."""
         self.mem[address:address + len(data)] = data
+        if address < ft.EEPROM_END and not self.get("Lock"):
+            self.saved[address:address + len(data)] = data
         return 0
+
+    def power_cycle(self):
+        """Off and on: the EEPROM area comes back as last saved, torque is off, the lock on."""
+        self.mem[:ft.EEPROM_END] = self.saved[:ft.EEPROM_END]
+        self.set("Torque_Enable", 0)
+        self.set("Lock", 1)
 
     # motion
     def step(self, dt):

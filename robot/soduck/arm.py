@@ -1,0 +1,158 @@
+"""Free arm control, the guard's view of the legs, and where the feet are (BUILD_PLAN section 5, decision 2).
+
+FreeControl turns the sticks into small steps of the gripper. Each step goes through the
+guard's jog solver (guard.Jogger): damped least squares, joint limits held, the wrist-roll
+band refused, and the new posture checked against the body, the legs, the floor, the arm
+itself, the support margin and the shoulder load, with the motion of the step included. A
+refused step is not taken. The jaw moves through the same check.
+
+Speeds: the gripper moves at up to TOOL_SPEED and turns at up to TURN_SPEED at full stick
+(30 % with LB held). No joint moves faster than the stored motions' 30 deg/s, and no joint's
+speed changes by more than 60 deg/s^2: the limits whose reason robot/README.md gives. So the
+arm does not stop dead when the stick is let go or a step is refused: it brakes, and a step is
+taken only if the arm could still brake to a stop on postures the guard accepts. While it
+brakes, `moving` is True and the caller keeps stepping with the stick at zero.
+
+Every accepted step is kept (a point every TRAIL_STEP), so the way back is the jog's own path
+in reverse, with the jaw retracing its own angles: every posture on the way back is one the
+guard accepted. The trail restarts when the arm comes back to where the jog began.
+
+The guard's frame is the trunk's, and the bindings move the gripper in it (section 9).
+"""
+
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+from . import guard
+from .config import LOOP_S
+from .motions import MAX_ACCEL, MAX_SPEED, Motion
+
+DATA = Path(__file__).resolve().parent / "data"
+GUARD_DATA = DATA / "guard_data.json"
+CLEARANCE = 0.005                   # m: the guard's clearance, as the stored postures' self-clearance
+TOOL_SPEED = 0.05                   # m/s at full stick
+TURN_SPEED = math.radians(30.0)     # rad/s at full stick
+JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
+TRAIL_STEP = math.radians(0.25)     # a trail point whenever a joint or the jaw has moved this far
+TRAIL_MAX = 3000                    # beyond this many points the trail keeps every other one
+
+
+def load_arm(path=GUARD_DATA):
+    with open(path, encoding="utf-8") as stream:
+        return guard.Arm(json.load(stream))
+
+
+class FreeControl:
+    def __init__(self, arm=None, clearance=CLEARANCE, dt=LOOP_S):
+        self.arm = arm if arm is not None else load_arm()
+        self.clearance, self.dt = clearance, dt
+        self.jogger = None
+        self.legs = None
+        self.trail = []        # (sixteen-joint posture, jaw)
+
+    @property
+    def jaw(self):
+        return None if self.jogger is None else self.jogger.jaw
+
+    @property
+    def moving(self):
+        """Still braking after the stick was let go: keep calling step() with the stick at zero."""
+        return self.jogger is not None and self.jogger.moving
+
+    def take_over(self, present, jaw):
+        """Start jogging from `present` (sixteen joints; the legs are held there) with the jaw at `jaw`."""
+        present = np.asarray(present, float)
+        self.legs = present[:10].copy()
+        self.arm.set_stance(self.legs)
+        jaw = float(np.clip(jaw, self.arm.jaw_low, self.arm.jaw_high))
+        self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=MAX_SPEED * self.dt,
+                                   max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
+                                   jaw_step=JAW_SPEED * self.dt)
+        self.trail = [(present.copy(), jaw)]
+
+    def posture(self):
+        return np.r_[self.legs, self.jogger.q]
+
+    def check_here(self):
+        """The guard's verdict on the posture jogging starts from: (ok, reasons)."""
+        Rs, ps = self.arm.fk(self.jogger.q, self.jogger.jaw)
+        return self.arm.check(self.jogger.q, self.jogger.jaw, Rs, ps, self.clearance)
+
+    def step(self, value, jaw):
+        """value: {"move": (forward, left, up), "turn": (roll, tilt, yaw)}, each -1..1, in the trunk's frame.
+        Returns (sixteen-joint posture, jaw, refusal text or None)."""
+        move = np.asarray(value["move"], float) * TOOL_SPEED * self.dt
+        turn = np.asarray(value["turn"], float) * TURN_SPEED * self.dt
+        if not move.any() and not turn.any():
+            self.jogger.settle()                # stick let go: brake to a stop where the arm is
+        ok, reasons, dq = self.jogger.step(move, turn, jaw=jaw)
+        here = self.posture()
+        if np.abs(dq).max() > 0 or abs(self.jogger.jaw - self.trail[-1][1]) > 0:
+            self._keep(here, self.jogger.jaw)
+        return here, self.jogger.jaw, None if ok else "refused: " + ", ".join(reasons)
+
+    def _keep(self, here, jaw):
+        start, start_jaw = self.trail[0]
+        last, last_jaw = self.trail[-1]
+        if max(np.abs(here - start).max(), abs(jaw - start_jaw)) < TRAIL_STEP / 2 and len(self.trail) > 1:
+            self.trail = [self.trail[0]]       # back where the jog began: nothing to retrace
+            return
+        if max(np.abs(here - last).max(), abs(jaw - last_jaw)) >= TRAIL_STEP:
+            self.trail.append((here.copy(), jaw))
+            if len(self.trail) > TRAIL_MAX:
+                self.trail = self.trail[:1] + self.trail[1:-1][1::2] + self.trail[-1:]
+
+    def way_back(self):
+        """The motion from here back to where the jog began, along the trail, or None if there is nothing to retrace."""
+        if self.jogger is None:
+            return None
+        points = [(self.posture(), self.jogger.jaw)] + self.trail[::-1]
+        poses = np.array([p for p, _ in points])
+        jaws = np.array([j for _, j in points])
+        if max(np.abs(poses - poses[0]).max(), np.abs(jaws - jaws[0]).max()) < 1e-9:
+            return None
+        return Motion(poses, name="back along the jog", through=True, jaw_path=jaws)
+
+
+# ------------------------------------------------------------------ where the feet are
+def sole_frames(arm, legs):
+    """The two sole frames (4x4) in the trunk's frame for ten leg angles (left five, then right five)."""
+    frames = []
+    for side in range(2):
+        R, p = np.eye(3), np.zeros(3)
+        for k in range(5):
+            i = 5 * side + k
+            p = p + R @ arm.leg_p[i]
+            R = R @ arm.leg_R[i] @ guard._rz(legs[i])
+        S = np.eye(4)
+        S[:3, :3], S[:3, 3] = R @ arm.site[side][:3, :3], R @ arm.site[side][:3, 3] + p
+        frames.append(S)
+    return frames
+
+
+def feet_offset(arm, legs, reference_legs):
+    """How far the right sole sits from where it does at reference_legs, both seen from the left sole:
+    (distance in mm, turn in degrees). The left sole is where the robot stands, so this is how far
+    the feet are from a set's anchors."""
+    def right_from_left(q):
+        left, right = sole_frames(arm, q)
+        return np.linalg.inv(left) @ right
+
+    now, ref = right_from_left(np.asarray(legs, float)), right_from_left(np.asarray(reference_legs, float))
+    mm = 1000 * float(np.linalg.norm(now[:3, 3] - ref[:3, 3]))
+    turn = now[:3, :3] @ ref[:3, :3].T
+    deg = math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(turn) - 1) / 2))))
+    return mm, deg
+
+
+def stance_of(arm, legs, hubs, tolerance):
+    """The name of the hub whose feet the legs match within tolerance (mm, deg), nearest first; or None."""
+    best = None
+    for name, hub_legs in hubs.items():
+        mm, deg = feet_offset(arm, legs, hub_legs)
+        if mm <= tolerance[0] and deg <= tolerance[1] and (best is None or mm < best[1]):
+            best = (name, mm)
+    return None if best is None else best[0]

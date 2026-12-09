@@ -48,6 +48,13 @@ class Device:
         self.latest = None
         self._stop = threading.Event()
         self._thread = None
+        self._rumble_s = 0.0
+        self.can_rumble = None        # unknown until tried: pygame 2.0.2+ and a pad and driver that rumble
+
+    def rumble(self, seconds=0.25):
+        """A short buzz for a refusal (DESIGN 7.10). The device's thread does it, as SDL wants the
+        pad used from the thread that opened it. Without rumble nothing happens; stage 1 records which."""
+        self._rumble_s = seconds
 
     @staticmethod
     def load_map(path):
@@ -75,6 +82,12 @@ class Device:
             if pad is None:
                 self.latest = Sample(time.monotonic(), {}, {}, (0, 0), connected=False)
             else:
+                if self._rumble_s:
+                    try:
+                        self.can_rumble = bool(pad.rumble(0.6, 0.6, int(1000 * self._rumble_s)))
+                    except (AttributeError, pygame.error):
+                        self.can_rumble = False
+                    self._rumble_s = 0.0
                 m = self.mapping
                 self.latest = Sample(time.monotonic(),
                                      {k: pad.get_axis(i) for k, i in m["axes"].items()},

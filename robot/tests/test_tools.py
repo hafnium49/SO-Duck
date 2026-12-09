@@ -1,0 +1,135 @@
+"""The tools: the leg comparison on small runtimes in upstream's layout, and the static torques."""
+
+import pickle
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from conftest import ROBOT
+
+NAMES = ["left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle", "neck_pitch", "head_pitch",
+         "head_yaw", "head_roll", "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle"]
+IDS = [20, 21, 22, 23, 24, 30, 31, 32, 33, 10, 11, 12, 13, 14]
+
+DUCK_CONFIG = '''
+import json
+class DuckConfig:
+    def __init__(self, config_json_path=None, ignore_default=False):
+        self.json_config = json.load(open(config_json_path)) if config_json_path else {}
+        self.start_paused = self.json_config.get("start_paused", False)
+        self.joints_offset = self.json_config.get("joints_offsets", {})
+'''
+ONNX = '''
+import numpy as np
+class OnnxInfer:
+    def __init__(self, path, input_name="obs", awd=False):
+        self.w = np.load(path)
+    def infer(self, obs):
+        return np.tanh(self.w @ np.asarray(obs))
+'''
+HWI_SOURCE = '''
+import numpy as np
+import rustypot
+class HWI:
+    def __init__(self, duck_config, usb_port="/dev/ttyACM0"):
+        self.joints = dict(zip({names!r}, {ids!r}))
+        self.init_pos = {init!r}
+        self.offsets = {{n: duck_config.joints_offset.get(n, 0.0) for n in self.joints}}
+        self.io = rustypot.feetech(usb_port, 1000000)
+    def turn_on(self):
+        self.set_position_all(self.init_pos)
+    def set_position_all(self, positions):
+        self.io.write_goal_position([self.joints[j] for j in positions], [p + self.offsets[j] for j, p in positions.items()])
+    def get_present_positions(self, ignore=[]):
+        return np.zeros(14)
+    def get_present_velocities(self, ignore=[]):
+        return np.zeros(14)
+'''
+SCRIPT = '''
+import pickle
+import time
+import numpy as np
+from {hwi_module} import HWI
+from mini_bdx_runtime.onnx_infer import OnnxInfer
+from mini_bdx_runtime.raw_imu import Imu
+from mini_bdx_runtime.duck_config import DuckConfig
+
+class RLWalk:
+    def __init__(self, onnx_model_path, duck_config_path="", action_scale=0.25, control_freq=50, commands=False,
+                 replay_obs=None, cutoff_frequency=None):
+        self.duck_config = DuckConfig(config_json_path=duck_config_path)
+        self.policy = OnnxInfer(onnx_model_path, awd=True)
+        self.replay_obs = pickle.load(open(replay_obs, "rb"))
+        self.hwi = HWI(self.duck_config, "/dev/ttyACM0")
+        self.hwi.turn_on()
+        time.sleep(2)
+        self.imu = Imu()
+        self.action_scale = action_scale
+        self.init_pos = np.array(list(self.hwi.init_pos.values()))
+        self.paused = self.duck_config.start_paused
+
+    def run(self):
+        i = 0
+        while True:
+            if self.paused:
+                time.sleep(0.1)
+                continue
+            self.imu.get_data()
+            if i >= len(self.replay_obs):
+                print("BREAKING ")
+                break
+            targets = self.init_pos + self.policy.infer(self.replay_obs[i]) * self.action_scale
+            self.hwi.set_position_all(dict(zip({names!r}, targets)))
+            i += 1
+        print("TURNING OFF")
+'''
+
+
+def runtime(root, init, hwi_module="mini_bdx_runtime.rustypot_position_hwi"):
+    package = root / "mini_bdx_runtime" / "mini_bdx_runtime"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (package / "duck_config.py").write_text(DUCK_CONFIG)
+    (package / "onnx_infer.py").write_text(ONNX)
+    (package / "rustypot_position_hwi.py").write_text(HWI_SOURCE.format(names=NAMES, ids=IDS, init=init))
+    (root / "scripts").mkdir()
+    (root / "scripts" / "v2_rl_walk_mujoco.py").write_text(SCRIPT.format(hwi_module=hwi_module, names=NAMES))
+    return root
+
+
+def test_compare_legs_finds_the_same_goals_and_a_changed_initial_posture(tmp_path):
+    rng = np.random.default_rng(5)
+    np.save(tmp_path / "policy.npy", rng.normal(0, 0.3, (14, 20)))
+    with open(tmp_path / "obs.pkl", "wb") as stream:
+        pickle.dump([rng.normal(0, 1, 20) for _ in range(30)], stream)
+    (tmp_path / "duck_config.json").write_text('{"joints_offsets": {"left_knee": 0.05}, "start_paused": true}')
+    init = {n: v for n, v in zip(NAMES, [0.002, 0.053, -0.63, 1.368, -0.784, 0, 0, 0, 0,
+                                         -0.003, -0.065, 0.635, 1.379, -0.796])}
+    seller = runtime(tmp_path / "seller", init)
+    upstream = runtime(tmp_path / "upstream", init)
+    changed = runtime(tmp_path / "changed", init | {"left_knee": init["left_knee"] + 0.01})
+    fork = runtime(tmp_path / "fork", init, hwi_module="soduck.hwi")
+    common = [sys.executable, str(ROBOT / "tools" / "compare_legs.py"), "--obs", str(tmp_path / "obs.pkl"),
+              "--policy", str(tmp_path / "policy.npy"), "--duck-config", str(tmp_path / "duck_config.json")]
+    same = subprocess.run(common + ["--program", f"seller={seller}", "--program", f"upstream={upstream}",
+                                    "--program", f"fork={fork}"], capture_output=True, text=True)
+    assert same.returncode == 0, same.stdout + same.stderr
+    assert "31 writes" in same.stdout and same.stdout.count("the same") == 2
+    other = subprocess.run(common + ["--program", f"seller={seller}", "--program", f"changed={changed}"],
+                           capture_output=True, text=True)
+    assert other.returncode == 1 and "changed: DIFFERENT" in other.stdout
+    assert "servo 23: largest difference 0.010000" in other.stdout
+
+
+def test_static_torque_of_the_shoulder_pitch_is_the_guards():
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import torque_limits
+    from soduck import arm as armlib
+    arm = armlib.load_arm()
+    for name, q in torque_limits.postures(arm)[:20]:
+        arm.set_stance(q[:10])
+        _, empty, loaded = arm.balance(*arm.fk(q[10:], 0.0))
+        assert abs(torque_limits.static_torques(arm, q, 0.0)[1]) == pytest.approx(empty, abs=1e-9)
+        assert abs(torque_limits.static_torques(arm, q, arm.payload)[1]) == pytest.approx(loaded, abs=1e-9)
