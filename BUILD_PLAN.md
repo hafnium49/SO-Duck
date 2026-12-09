@@ -85,10 +85,17 @@ If the seat needs more than light filing, the builder changes its clearance in C
     - The arm gets its own lead from the servo board: through a leg's chain the drop at the gripper servo is two to three times larger.
     - The ratings wait on the owner's sheet.
 - **The walking model.** Hand the weights (the model's first, then the printed ones), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
+  - *Listed on 2026-12-08 ([spike](spikes/handoff/REPORT.md)):* `spikes/handoff/handoff.json` gives 72.1 g the model lacks, each in a named body with its source. With all of it every stored posture still passes, target 75 with 0.6 mm to spare.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
+  - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
+  - Check each path with the jaw at the angle the program holds on it, and each target over the jaw opening allowed there; the exported motions carry that jaw angle. The study checked them all with the jaw closed, and at park the open jaw runs into the mount ([hand-off spike](spikes/handoff/REPORT.md)).
 - **Carry postures** (decision 3).
   - Choose them only from the postures and moves that the policy file in use has passed in the walking simulation, at the speeds it passed.
   - Check them against the legs over a recorded walking motion; the study's checks hold the legs fixed.
+  - *Candidates checked on 2026-12-08 ([spike](spikes/handoff/REPORT.md)):*
+    - `fold_waypoint` clears the legs by 55 mm over a sweep wider than any walk, with the jaw at any opening, and loads the shoulder least: it is proposed.
+    - `park` is not cleared for walking: the guard cannot prove it clear of the legs at the ends of their ranges, and its jaw must stay closed.
+    - Which candidate the policy file has passed is for the walking repository to answer.
 - **The guard for free arm control.**
   - A model of the arm and body made of capsules, conservative by construction: each capsule encloses its link's mesh, and that is checked.
   - The study's limits: joint ranges with their 2° reserve, the support margin computed from where the leg angles put the feet, and the shoulder load limit.

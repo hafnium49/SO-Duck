@@ -1,0 +1,216 @@
+{
+ "model": "hollow/robot.xml",
+ "model_sha256": "1b9141ea9c554d4a4ff09d61444a1fdd8bb52a429201fc607efe77048f03609f",
+ "frame_note": "pos_mm in the named body's frame; trunk_assembly and upper_mount share the trunk's frame",
+ "additions": [
+  {
+   "body": "upper_mount",
+   "grams": 0.82,
+   "pos_mm": [
+    -13.0,
+    -4.39,
+    123.9
+   ],
+   "what": "half of cable hop 1 (40 to 41), 140 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "shoulder_yaw_linkage",
+   "grams": 0.82,
+   "pos_mm": [
+    25.92,
+    34.81,
+    40.22
+   ],
+   "what": "half of cable hop 1 (40 to 41), 140 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "shoulder_yaw_linkage",
+   "grams": 0.88,
+   "pos_mm": [
+    25.92,
+    34.81,
+    40.22
+   ],
+   "what": "half of cable hop 2 (41 to 42), 160 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "shoulder_pitch_linkage",
+   "grams": 0.88,
+   "pos_mm": [
+    -56.12,
+    -93.43,
+    53.1
+   ],
+   "what": "half of cable hop 2 (41 to 42), 160 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "shoulder_pitch_linkage",
+   "grams": 0.85,
+   "pos_mm": [
+    -56.12,
+    -93.43,
+    53.1
+   ],
+   "what": "half of cable hop 3 (42 to 43), 150 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "forearm_pitch_linkage",
+   "grams": 0.85,
+   "pos_mm": [
+    86.9,
+    -40.0,
+    22.7
+   ],
+   "what": "half of cable hop 3 (42 to 43), 150 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "forearm_pitch_linkage",
+   "grams": 0.85,
+   "pos_mm": [
+    86.9,
+    -40.0,
+    13.7
+   ],
+   "what": "half of cable hop 4 (43 to 44), 150 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "forearm_roll_linkage",
+   "grams": 0.85,
+   "pos_mm": [
+    -66.0,
+    34.4,
+    57.5
+   ],
+   "what": "half of cable hop 4 (43 to 44), 150 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "forearm_roll_linkage",
+   "grams": 0.64,
+   "pos_mm": [
+    -66.0,
+    34.4,
+    57.5
+   ],
+   "what": "half of cable hop 5 (44 to 45), 80 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "wrist_flex_linkage",
+   "grams": 0.64,
+   "pos_mm": [
+    -4.49,
+    -7.99,
+    32.07
+   ],
+   "what": "half of cable hop 5 (44 to 45), 80 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "wrist_flex_linkage",
+   "grams": 0.76,
+   "pos_mm": [
+    -4.49,
+    -7.99,
+    32.07
+   ],
+   "what": "half of cable hop 6 (45 to 46), 120 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "gripper",
+   "grams": 0.76,
+   "pos_mm": [
+    6.2,
+    -34.3,
+    -18.9
+   ],
+   "what": "half of cable hop 6 (45 to 46), 120 mm",
+   "source": "computed length, assumed weight per metre (spikes/cables)"
+  },
+  {
+   "body": "upper_mount",
+   "grams": 1.5,
+   "pos_mm": [
+    -13.0,
+    -4.39,
+    123.9
+   ],
+   "what": "cable from the yaw servo into the trunk, put at the yaw servo's plug",
+   "source": "assumed: the 111 mm route of spikes/mount_access at 6 g/m, and two plugs"
+  },
+  {
+   "body": "trunk_assembly",
+   "grams": 11.0,
+   "pos_mm": [
+    -78.0,
+    1.0,
+    -11.0
+   ],
+   "what": "Raspberry Pi Zero 2 W",
+   "source": "assumed weight; provisional place"
+  },
+  {
+   "body": "trunk_assembly",
+   "grams": 15.0,
+   "pos_mm": [
+    -78.0,
+    1.0,
+    -11.0
+   ],
+   "what": "the seller's expansion board, with stand-offs",
+   "source": "assumed weight; provisional place"
+  },
+  {
+   "body": "trunk_assembly",
+   "grams": 10.0,
+   "pos_mm": [
+    -78.0,
+    1.0,
+    -11.0
+   ],
+   "what": "5 V regulator",
+   "source": "assumed weight; provisional place"
+  },
+  {
+   "body": "trunk_assembly",
+   "grams": 15.0,
+   "pos_mm": [
+    -78.0,
+    1.0,
+    -11.0
+   ],
+   "what": "speaker and its amplifier (decision 5: kept, in the body)",
+   "source": "assumed weight; provisional place"
+  },
+  {
+   "body": "trunk_assembly",
+   "grams": 5.0,
+   "pos_mm": [
+    -78.0,
+    1.0,
+    -11.0
+   ],
+   "what": "eye LEDs and projector LED with holders (decision 5)",
+   "source": "assumed weight; provisional place"
+  },
+  {
+   "body": "trunk_assembly",
+   "grams": 5.0,
+   "pos_mm": [
+    -78.0,
+    1.0,
+    -11.0
+   ],
+   "what": "their wires",
+   "source": "assumed weight; provisional place"
+  }
+ ]
+}
