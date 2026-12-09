@@ -6,18 +6,25 @@ What it takes from the search, and how:
 - the joints: the study's sixteen columns are the program's JOINTS_16, in the same order and
   units (rad), so the postures are copied as they are;
 - each motion from a hub: its postures; the jaw's range on the path and at its start, closed,
-  as the path was checked; at its end, the end posture's range; or the pickup's jaw path;
+  as the path was checked; at its end, the end posture's range; or the pickup's jaw path, with
+  the jaw it is held at on the way back where the search checked that;
 - each set's hub, park, the jaw's range at the hub, and the targets without a path, with why;
-- each set's feet tolerance: the largest level of the search's table at which every stored
-  posture, and the park's path, still pass;
+- each set's feet tolerance: the largest level of the search's table up to which standing with
+  the feet that far off, the legs' move to the hub and the park from there all pass;
 - the move between the two hubs, with the robot lifted.
 
-It refuses the file of a quick run, and one whose joints are not the program's.
+Angles are written to five decimals. A joint the search left on one of the program's limits
+must not round to the far side of it, so it is written as the nearest value inside.
+
+It refuses the file of a quick run, one whose joints are not the program's, one with a
+posture further outside the program's arm limits than rounding explains, and one in which a
+stance has no feet tolerance: the program is not left to assume one.
 """
 
 import argparse
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -31,8 +38,24 @@ STORED = ROOT / "spikes" / "stored_motions" / "stored.json"
 DIGITS = 5            # 1e-5 rad, a hundredth of a servo step
 
 
+STEP = 10.0 ** -DIGITS
+ARM_LIMITS = {10 + k: config.arm_limits_rad()[name] for k, name in enumerate(config.ARM)}   # column: (low, high)
+
+
 def rounded(rows):
-    return [[round(float(v), DIGITS) for v in row] for row in rows]
+    """Rows of sixteen angles at DIGITS decimals, the arm's inside the program's limits (see the top)."""
+    out = []
+    for row in rows:
+        row = [round(float(v), DIGITS) for v in row]
+        for k, (low, high) in ARM_LIMITS.items():
+            if row[k] < low - STEP or row[k] > high + STEP:
+                raise SystemExit(f"{config.JOINTS_16[k]} at {row[k]} rad is outside the program's limits {low:.5f} to {high:.5f}")
+            if row[k] < low:
+                row[k] = round(math.ceil(low / STEP) * STEP, DIGITS)
+            elif row[k] > high:
+                row[k] = round(math.floor(high / STEP) * STEP, DIGITS)
+        out.append(row)
+    return out
 
 
 def pair(value):
@@ -53,6 +76,8 @@ def motion(entry, closed):
     out = {"postures": rounded(entry["postures"])}
     if entry.get("jaw_path") is not None:
         out["jaw_path"] = [round(float(v), DIGITS) for v in entry["jaw_path"]]
+        if entry.get("back_jaw") is not None:
+            out["back_jaw"] = round(float(entry["back_jaw"]), DIGITS)
         return out
     shut = [closed, closed]
     out.update(jaw=shut, start_jaw=shut, end_jaw=pair(entry.get("end_jaw")) or shut)
@@ -72,14 +97,23 @@ def export(stored):
         motions["hub_to_park"]["end_jaw"] = [closed, closed]   # closed on the pad (spikes/handoff)
         for name, m in entry["motions"].items():
             motions[f"hub_to_{name}"] = motion(m, closed)
+        feet = tolerance(entry["tolerance"])
+        if feet is None:
+            first = entry["tolerance"][0] if entry["tolerance"] else None
+            raise SystemExit(f"{stance}: no feet tolerance: " + (
+                "the search was run without it" if first is None else
+                f"at {first['mm']} mm, {first['deg']} deg already {', '.join(first['failing'])} fail") +
+                ". Nothing is assumed in its place")
         sets[stance] = {
-            "hub": [round(float(v), DIGITS) for v in entry["hub"]],
-            "park": [round(float(v), DIGITS) for v in entry["park"]],
+            "hub": rounded([entry["hub"]])[0],
+            "park": rounded([entry["park"]])[0],
             "hub_jaw": pair(entry["hub_jaw"]),
             "motions": motions,
             "without_path": entry["without_path"],
-            "feet_tolerance": tolerance(entry["tolerance"]),
+            "feet_tolerance": feet,
             "covered": entry["covered"],
+            "as_stored": entry.get("as_stored") if stance == "study" else None,   # the study's count means its own stance
+            "policy_stand": entry.get("policy_stand"),
         }
     restance = {}
     for key, rows in stored["restance"].items():
@@ -110,8 +144,8 @@ def main():
     for stance, s in sets.items():
         targets = [t for t in s.targets]
         tol = data["sets"][stance]["feet_tolerance"]
-        print(f"{stance}: {len(targets)} motions from the hub ({', '.join(targets[-3:])} ...), park; "
-              f"feet tolerance {tol}")
+        print(f"{stance}: {len(targets)} motions from the hub ({', '.join(targets[-3:])} ...), of them "
+              f"{sum(t.isdigit() for t in targets)} targets; park; feet tolerance {tol}")
     print(f"restance: {sorted(f'{a}>{b}' for a, b in restance)}; wrote {args.out}")
 
 

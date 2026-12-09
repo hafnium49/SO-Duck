@@ -4,8 +4,11 @@ The file holds, for each stance ("study", "walking"), the hub, the park posture,
 at the hub, and every checked motion from the hub: its postures (sixteen joints, finely
 sampled, so each is played through rather than stopped at) and the jaw's range the study
 checked it over (for the path, and at its two ends), or the jaw's angle at every posture
-("jaw_path", the pickup). Each set also states its feet tolerance: how far the right sole may sit
-from the hub's, seen from the left sole, with every stored posture of the set still passing.
+("jaw_path", the pickup) with the angle it is held at on the way back ("back_jaw": checked over
+the whole path; without it the motion has no way back). Each set also states its feet tolerance:
+how far from the hub's the feet may read, as the program reads them from the leg angles, with
+standing there, the legs' move to the hub and the park from there still passing. A set that
+states none is not run: nothing is assumed in its place.
 Motions between the two hubs, with the robot lifted, are kept apart ("restance"). Targets with
 no checked path are listed with the reason, not dropped (DESIGN 7.6).
 
@@ -36,15 +39,18 @@ def _pair(value):
 def motion(name, entry):
     return Motion(entry["postures"], name=name, through=True, jaw=_pair(entry.get("jaw")),
                   start_jaw=_pair(entry.get("start_jaw")), end_jaw=_pair(entry.get("end_jaw")),
-                  jaw_path=entry.get("jaw_path"))
+                  jaw_path=entry.get("jaw_path"), back_jaw=entry.get("back_jaw"))
 
 
-def feet_tolerance(data, default):
-    """Each stance's feet tolerance (mm, deg) from the file's contents; `default` where it states none."""
+def feet_tolerance(data):
+    """Each stance's feet tolerance (mm, deg) from the file's contents; None where it states none.
+
+    None means the search found no level at which the stance's checks pass, or was not asked.
+    The caller must not put a number in its place: cli run refuses such a file."""
     out = {}
     for stance, entry in data["sets"].items():
         value = entry.get("feet_tolerance")
-        out[stance] = default if value is None else (float(value["mm"]), float(value["deg"]))
+        out[stance] = None if value is None else (float(value["mm"]), float(value["deg"]))
     return out
 
 

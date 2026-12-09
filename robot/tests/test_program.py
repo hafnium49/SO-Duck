@@ -87,7 +87,8 @@ def motions_file(tmp_path, **change):
             "sets": {"walking": {"hub": list(HUB), "park": list(PARK), "hub_jaw": [0.0, 0.9],
                                  "motions": {"hub_to_park": entry(HUB, PARK),
                                              "hub_to_7": entry(HUB, T1, jaw=[0.0, 0.5], start_jaw=[0.0, 0.5], end_jaw=[0.2, 0.4])},
-                                 "without_path": {"64": "no posture passes"}}},
+                                 "without_path": {"64": "no posture passes"},
+                                 "feet_tolerance": {"mm": 3.0, "deg": 2.0}}},
             "restance": {"study>walking": entry(T1, HUB)}}
     data.update(change)
     path = tmp_path / "motions.json"
@@ -120,7 +121,43 @@ def test_a_jaw_path_and_each_sets_feet_tolerance_come_from_the_file(tmp_path):
     pickup = sets["walking"].library["hub_to_pickup"]
     assert pickup.start_jaw == (0.0, 0.0) and pickup.end_jaw == (0.06, 0.06) and pickup.jaw == (0.0, 1.0)
     assert np.allclose(pickup.reversed().jaw_path, [0.06, 1.0, 0.0])
-    assert library.feet_tolerance(data, (5.0, 3.0)) == {"walking": (3.0, 2.0), "study": (5.0, 3.0)}
+    assert pickup.way_back() is None                   # no checked way back: the file gives no back_jaw
+    assert library.feet_tolerance(data) == {"walking": (3.0, 2.0), "study": None}   # none stated: none assumed
+
+
+def test_run_refuses_a_file_in_which_a_stance_states_no_feet_tolerance(tmp_path):
+    from soduck import cli
+    path = motions_file(tmp_path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["sets"]["walking"]["feet_tolerance"] = None
+    path.write_text(json.dumps(data), encoding="utf-8")
+    said = []
+    args = cli.parser().parse_args(["run", "--sim", "--no-pad", "--motions", str(path)])
+    assert cli.cmd_run(args, said.append, io.StringIO(""), max_cycles=1) == 1
+    assert "no feet tolerance for walking" in said[0] and "none is assumed" in said[0]
+
+
+def test_the_way_back_from_the_pickup_keeps_the_jaw_closed_on_the_cube():
+    down = [HUB, (HUB + T1) / 2, T1, T1]
+    pickup = Motion(down, through=True, jaw_path=[0.0, 1.0, 1.0, 0.06], back_jaw=0.06)
+    back = pickup.way_back()
+    assert np.allclose(back.postures[0], T1) and np.allclose(back.postures[-1], HUB)
+    assert np.allclose(back.jaw_path, 0.06) and back.start_jaw == back.end_jaw == (0.06, 0.06)
+    assert Motion([HUB, T1], jaw=(0.0, 0.5)).way_back().jaw == (0.0, 0.5)       # any other motion: simply reversed
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_pickup": pickup}, HUB, PARK)
+    m.mode, m.arm_mode, m.jaw, m.hold = "arm", "stored", 0.06, T1.copy()
+    st = Status(present=T1.copy(), jaw=0.06)
+    widest = 0.0
+    assert m._back_to_hub(st, m.cycle([], st)) is True
+    for _ in range(600):
+        out = run(m, st)
+        widest = max(widest, out.jaw if out.jaw is not None else 0.0)
+    assert np.allclose(st.present, HUB) and widest == pytest.approx(0.06)     # never opened on the way
+    unchecked = Motion(down, through=True, jaw_path=[0.0, 1.0, 1.0, 0.06])
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_pickup": unchecked}, HUB, PARK)
+    m.mode, m.arm_mode, m.jaw, m.hold = "arm", "stored", 0.06, T1.copy()
+    out = m.cycle([], st := Status(present=T1.copy(), jaw=0.06))
+    assert m._back_to_hub(st, out) is False and "no checked way back" in out.messages[-1]
 
 
 # ------------------------------------------------------------------ the mode machine

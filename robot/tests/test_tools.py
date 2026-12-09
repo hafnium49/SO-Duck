@@ -154,7 +154,8 @@ def stored_result(quick=False):
                           {"mm": 3.0, "deg": 2.0, "failing": ["03"]}, {"mm": 5.0, "deg": 3.0, "failing": []}],
         }
     sets["study"]["motions"]["pickup"] = {"postures": line(hubs["study"], hubs["study"] + 0.2, 4),
-                                          "jaw_path": [0.0, 1.0, 1.0, 0.06], "via": "direct", "margin_mm": 20.0}
+                                          "jaw_path": [0.0, 1.0, 1.0, 0.06], "back_jaw": 0.06, "via": "direct",
+                                          "margin_mm": 20.0}
     return {"columns": [n + "_rad" for n in config.JOINTS_16], "sets": sets, "quick": quick,
             "restance": {"study>walking": line(hubs["study"], hubs["walking"])},
             "sources": {"hollow/targets.csv": "0" * 64}, "carry": "fold_waypoint", "walking_legs_from": "init_pos"}
@@ -174,7 +175,8 @@ def test_the_export_writes_what_the_program_loads(tmp_path):
     assert sets["study"].library["hub_to_park"].end_jaw == (0.0, 0.0)      # closed on the pad
     pickup = sets["study"].library["hub_to_pickup"]
     assert pickup.start_jaw == (0.0, 0.0) and pickup.end_jaw == (0.06, 0.06)
-    assert library.feet_tolerance(data, None) == {"study": (2.0, 1.0), "walking": (2.0, 1.0)}   # the last level before a failure
+    assert np.allclose(pickup.way_back().jaw_path, 0.06)        # the way back holds the jaw as the search checked it
+    assert library.feet_tolerance(data) == {"study": (2.0, 1.0), "walking": (2.0, 1.0)}   # the last level before a failure
     assert ("walking", "study") in restance and data["sets"]["study"]["without_path"] == {"64": "no posture passes"}
     with pytest.raises(SystemExit):
         export_motions.export(stored_result(quick=True))
@@ -182,3 +184,28 @@ def test_the_export_writes_what_the_program_loads(tmp_path):
     wrong["columns"] = wrong["columns"][::-1]
     with pytest.raises(SystemExit):
         export_motions.export(wrong)
+
+
+def test_the_export_refuses_a_stance_without_a_feet_tolerance_and_keeps_the_arm_inside_its_limits():
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import export_motions
+    from soduck import config
+    none = stored_result()
+    none["sets"]["walking"]["tolerance"][0]["failing"] = ["park"]         # the first level fails already
+    with pytest.raises(SystemExit, match="walking: no feet tolerance"):
+        export_motions.export(none)
+    skipped = stored_result()
+    skipped["sets"]["study"]["tolerance"] = []                             # search.py --no-tolerance
+    with pytest.raises(SystemExit, match="study: no feet tolerance"):
+        export_motions.export(skipped)
+    low, high = config.arm_limits_rad()["forearm_pitch"]
+    edge = stored_result()
+    for row in edge["sets"]["study"]["motions"]["03"]["postures"]:
+        row[12] = low                              # on the limit: five decimals would round it to outside
+    edge["sets"]["study"]["motions"]["03"]["postures"][-1][12] = high
+    rows = np.array(export_motions.export(edge)["sets"]["study"]["motions"]["hub_to_03"]["postures"])
+    assert (rows[:, 12] >= low).all() and (rows[:, 12] <= high).all()
+    assert abs(rows[0, 12] - low) <= 1e-5 and abs(rows[-1, 12] - high) <= 1e-5
+    edge["sets"]["study"]["motions"]["03"]["postures"][0][12] = low - 0.001     # further out than rounding explains
+    with pytest.raises(SystemExit, match="outside the program's limits"):
+        export_motions.export(edge)

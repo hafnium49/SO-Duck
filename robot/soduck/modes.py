@@ -250,7 +250,11 @@ class ModeMachine:
                 return self._start(back, status, out, after=("then", after))
         for motion in self.library.values():
             if _near(status.present, motion.postures[-1]):
-                return self._start(motion.reversed(), status, out, after)
+                back = motion.way_back()        # the pickup's keeps the jaw closed on the cube
+                if back is None:
+                    self._say(out, f"no checked way back from {motion.name or 'here'} with the jaw held: jog back, or stop", True)
+                    return False
+                return self._start(back, status, out, after)
         if _arm_near(status.present, self.hub) and status.feet_in_tolerance:
             return self._start(Motion([status.present, self.hub], name="settle at the hub"), status, out, after)
         self._say(out, "no checked path back to the hub from here: jog back, or stop", True)

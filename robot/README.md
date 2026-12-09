@@ -87,6 +87,6 @@ Two details matter for parity:
 
 ## Not yet
 
-- The stored motions of both stances (`data/motions.json`), with each stance's feet tolerance: the search in `spikes/stored_motions` has its work order and is not yet run in full. A file that states no tolerance gets `controller.FEET_TOLERANCE`, 5 mm and 3°.
+- The stored motions of both stances (`data/motions.json`), with each stance's feet tolerance: the search in `spikes/stored_motions` has its work order and is not yet run in full. `soduck run` refuses a file in which a stance states no tolerance: none is assumed in its place.
 - The fork itself, made from INSTALL.md's list, and the comparison on recordings from the robot.
 - Values that only hardware gives: the joints' directions and offsets, the gains from step tests, the protection limits, the battery thresholds. Each is a parameter with its source named, and BRINGUP.md says where it is measured.

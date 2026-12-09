@@ -18,12 +18,16 @@ spikes/handoff proposes):
    every mesh pair, and 5 mm between arm bodies that are not neighbours (spikes/ik_guard, #21: the
    study checks the arm against itself for intersection only). The legs are bent at every sample
    so both soles stay on their anchors. The path is direct in joint angles if that passes,
-   otherwise through one waypoint. A target whose stored posture lacks the 5 mm is searched again;
-3. the pickup: the 21 mm far-face clip of spikes/accuracy (#20), at the study's stance only;
+   otherwise through one waypoint, otherwise through several. A target whose stored posture
+   lacks the 5 mm, or lies beyond the angle at which the two links at a joint meet (no path
+   from the hub reaches it), is searched again;
+3. the pickup: the 21 mm far-face clip of spikes/accuracy (#20), at the study's stance only,
+   its frames joined at 0.5 degree, with the way back checked with the jaw held on the cube;
 4. the jaw's range at the hub and at the end of each motion: the openings from closed, every 5
    degrees, at which the end posture passes;
-5. the feet tolerance: how far the right sole may sit from where it should, seen from the left
-   sole, before the hub, the park and its path or a stored target stop passing;
+5. the feet tolerance: how far from the hub's the feet may read, as the program reads them from
+   the leg angles, before standing there, the legs' move to the hub or the park from there stop
+   passing; and where upstream's standing posture reads against it;
 6. the move between the two hubs with the robot lifted.
 
 Writes spikes/stored_motions/stored.json, which robot/tools/export_motions.py turns into the
@@ -69,6 +73,9 @@ ARM_BODIES = ("shoulder_yaw_linkage", "shoulder_pitch_linkage", "forearm_pitch_l
               "wrist_flex_linkage", "gripper", "moving_jaw_so101_v1")      # spikes/ik_guard's arm bodies, yaw link to jaw
 SELF_CLEARANCE = 0.005   # m: the guard's clearance, between arm bodies two or more joints apart
 TOLERANCE_LEVELS = ((1.0, 0.5), (2.0, 1.0), (3.0, 2.0), (5.0, 3.0), (8.0, 4.0), (10.0, 5.0))  # (mm, deg)
+STUDY_GATE = 85          # the study's own count at its stance: targets reached within the shoulder load limit (hollow/tests)
+CHAIN_RCOND = 0.01       # close_chain: a direction the legs move the sole in this much less than their best is left alone
+GRAPH_NODES, GRAPH_NEAREST, GRAPH_STRETCHES = 600, 10, 60   # graph_path: waypoints drawn, neighbours each, stretches checked in full
 
 
 def say(*text):
@@ -137,6 +144,7 @@ class Checker:
                 self.low[k] = max(self.low[k], np.deg2rad(low))
             if high is not None:
                 self.high[k] = min(self.high[k], np.deg2rad(high))
+        self.free = resolve.free_arm_ranges(self.robot, self.pairs)   # rad, whole degrees: see beyond_stop
         self.rows_checked = 0
         self._arm_bodies()
 
@@ -195,8 +203,34 @@ class Checker:
         q = np.atleast_2d(q)[:, :16]
         return np.all(q >= self.low - 1e-7, axis=1) & np.all(q <= self.high + 1e-7, axis=1)
 
+    def light(self, rows):
+        """The two checks that cost little, the joint limits and the shoulder load: what fails them fails `check`."""
+        q = np.array(np.atleast_2d(rows), float)[:, :16]
+        return self.built(q) & postures.within_limit(self.robot, q)
+
+    def beyond_stop(self, q):
+        """The arm joint at which this posture lies past the angle where the joint's two links meet, or None.
+
+        The model's range of wrist roll reaches past that angle (resolve.free_arm_ranges). The two
+        links meet whatever the rest of the arm does, so no path from a posture on the near side,
+        as the hub is, reaches one beyond it. The ranges are found to a whole degree, so a posture
+        counts as beyond only when it is more than a degree outside.
+        """
+        arm = np.asarray(q, float)[10:16]
+        for k, name in enumerate(resolve.JOINTS[:6]):
+            if arm[k] < self.free[k, 0] - np.deg2rad(1) or arm[k] > self.free[k, 1] + np.deg2rad(1):
+                return name
+        return None
+
     def close_chain(self, q, steps=60):
-        """Bend the legs of each row, the arm kept, until the right sole sits on its anchor (least change)."""
+        """Bend the legs of each row, the arm kept, until the right sole sits on its anchor (least change).
+
+        The legs have no ankle roll joint. With the feet parallel they cannot move one sole
+        sideways against the other, and an exact solve answers a sideways error of a hundredth of a
+        millimetre with a degree at the hips, which shows as a jump between samples. So a direction
+        the legs can barely move the sole in (CHAIN_RCOND) is left as it is; `check` still wants
+        the sole within 0.2 mm and 0.15 degree of its anchor.
+        """
         q = np.array(np.atleast_2d(q), float)
         for _ in range(steps):
             tip, foot, jacobian = pose_test.FK(q[:, :16], self.frames)
@@ -204,9 +238,10 @@ class Checker:
             bad = np.abs(error).max(axis=1) > 1e-10
             if not bad.any():
                 break
-            a = jacobian[bad, 6:, :10]
-            normal = a @ a.transpose(0, 2, 1) + 1e-12 * np.eye(6)
-            q[bad, :10] += (a.transpose(0, 2, 1) @ np.linalg.solve(normal, error[bad][:, :, None]))[:, :, 0]
+            step = (np.linalg.pinv(jacobian[bad, 6:, :10], rcond=CHAIN_RCOND) @ error[bad][:, :, None])[:, :, 0]
+            q[bad, :10] += step
+            if np.abs(step).max() < 1e-13:
+                break
         return q
 
     def check(self, rows, pad=(), lifted=False):
@@ -257,15 +292,32 @@ class Checker:
         return pose_test.GROUND.margin(postures.place(self.robot, np.atleast_2d(rows))[1])
 
     # ------------------------------------------------------------ paths
-    def path_rows(self, a, b):
-        """Rows from a to b, at most 0.5 degree a joint apart, the legs bent so both soles stay planted."""
+    def path_rows(self, a, b, at_least=1):
+        """Rows from a to b, at most 0.5 degree a joint apart, the legs bent so both soles stay planted.
+
+        Bending the legs moves them between samples too, so the samples are counted again until
+        the widest step, legs included, is inside 0.5 degree. A step that more samples do not
+        shrink is a jump (an end whose legs the bending would put elsewhere): past eight times
+        the first count the rows are returned as they are, and path_ok fails them.
+        at_least: a smallest number of steps.
+        """
         a, b = np.asarray(a, float), np.asarray(b, float)
-        steps = max(1, int(np.ceil(np.abs(b - a).max() / STEP - 1e-9)))
-        rows = np.linspace(a, b, steps + 1)
-        rows[1:-1] = self.close_chain(rows[1:-1])
-        return rows
+        steps = max(1, at_least, int(np.ceil(np.abs(b - a).max() / STEP - 1e-9)))
+        most = 8 * steps
+        while True:
+            rows = np.linspace(a, b, steps + 1)
+            rows[1:-1] = self.close_chain(rows[1:-1])
+            widest = np.abs(np.diff(rows, axis=0)).max()
+            more = int(np.ceil(steps * widest / STEP * 1.05))
+            if widest <= STEP * (1 + 1e-6) or more > most:
+                return rows
+            steps = more
 
     def path_ok(self, rows, pad_last=False, jaw=None):
+        """Whether every row passes, and no joint moves more than 0.6 degree from one row to the next
+        (the stored file's own limit: a jump in the legs is not a path)."""
+        if np.abs(np.diff(rows[:, :16], axis=0)).max() > 1.2 * STEP or not self.light(rows).all():
+            return False
         if jaw is not None:
             rows = np.c_[rows[:, :16], np.full(len(rows), jaw)]
         last = len(rows) - 1
@@ -276,7 +328,10 @@ class Checker:
 
     def find_path(self, a, b, samples, pad_last=False, jaw=None):
         """A clear path from a to b, the jaw held at `jaw` (rad; None: closed): direct, else through one
-        waypoint. (rows, how) or (None, why)."""
+        waypoint, else through several (graph_path). (rows, how) or (None, why)."""
+        stop = self.beyond_stop(b)
+        if stop is not None:
+            return None, f"beyond the angle at which the links at {stop} meet: no path from the hub reaches it"
         direct = self.path_rows(a, b)
         if self.path_ok(direct, pad_last, jaw):
             return direct, "direct"
@@ -298,7 +353,95 @@ class Checker:
             if not self.path_ok(second, pad_last, jaw):
                 continue
             return np.vstack([first[:-1], second]), "one waypoint"
-        return None, f"no clear path from the hub (direct and {len(vias)} waypoints tried)"
+        found = self.graph_path(a, b, pad_last, jaw)
+        if found is not None:
+            return found
+        return None, f"no clear path from the hub (direct, {len(vias)} single waypoints and a graph of {GRAPH_NODES} tried)"
+
+    def graph_path(self, a, b, pad_last=False, jaw=None):
+        """A path from a to b through several waypoints, for where no single one does it, or None.
+
+        The way down to the pickup is the case: lowering the shoulder overloads it unless the
+        forearm is folded and rolled first, and unfolded again below. Waypoints are drawn over the
+        arm's range on the hub's side of every stop, with the legs between a's and b's. The cheap
+        checks (joint limits, shoulder load) give the shortest route over them; then each of its
+        waypoints and stretches is checked in full, one that fails is dropped, and the route is
+        found again. A route that passes is shortened where two of its waypoints join directly.
+        """
+        import heapq
+
+        rng = np.random.default_rng(26)
+        low = np.maximum(self.low[10:], self.free[:, 0])
+        high = np.minimum(self.high[10:], self.free[:, 1])
+        drawn = np.tile(a, (GRAPH_NODES, 1))
+        drawn[:, :10] = a[:10] + rng.random((GRAPH_NODES, 1)) * (b[:10] - a[:10])
+        drawn[:, 10:] = low + rng.random((GRAPH_NODES, 6)) * (high - low)
+        drawn = self.close_chain(drawn)
+        nodes = np.vstack([a, b, drawn[self.light(drawn)]])        # 0: a, 1: b
+        gap = np.abs(nodes[:, None, :] - nodes[None, :, :]).max(axis=2)
+        near = [set() for _ in nodes]
+        for i, row in enumerate(np.argsort(gap, axis=1)[:, 1:GRAPH_NEAREST + 1]):
+            for j in row:
+                near[i].add(int(j))
+                near[int(j)].add(i)
+        light, node_ok, stretch, dead = {}, {0: True, 1: True}, {}, set()
+
+        def light_ok(i, j):
+            key = (min(i, j), max(i, j))
+            if key not in light:
+                rows = np.linspace(nodes[i], nodes[j], max(2, int(np.ceil(gap[i, j] / np.deg2rad(3))) + 1))
+                light[key] = bool(self.light(rows).all())
+            return light[key]
+
+        def route():
+            best, back, heap = {0: 0.0}, {}, [(0.0, 0)]
+            while heap:
+                d, i = heapq.heappop(heap)
+                if i == 1:
+                    out = [1]
+                    while out[-1] != 0:
+                        out.append(back[out[-1]])
+                    return out[::-1]
+                if d > best.get(i, np.inf):
+                    continue
+                for j in near[i]:
+                    if node_ok.get(j, True) and (min(i, j), max(i, j)) not in dead and d + gap[i, j] < best.get(j, np.inf) \
+                            and light_ok(i, j):
+                        best[j], back[j] = d + gap[i, j], i
+                        heapq.heappush(heap, (d + gap[i, j], j))
+            return None
+
+        def full(i, j):
+            """The checked rows from waypoint i to j, or None."""
+            if (i, j) not in stretch:
+                rows = self.path_rows(nodes[i], nodes[j])
+                stretch[i, j] = rows if self.path_ok(rows, pad_last and j == 1, jaw) else None
+                if stretch[i, j] is None:
+                    dead.add((min(i, j), max(i, j)))
+            return stretch[i, j]
+
+        while len(stretch) < GRAPH_STRETCHES:
+            way = route()
+            if way is None:
+                return None
+            for i in way[1:-1]:
+                if i not in node_ok:
+                    node_ok[i] = bool(self.check(nodes[i] if jaw is None else np.r_[nodes[i], jaw]).all())
+            if not all(node_ok[i] for i in way):
+                continue
+            if any(full(i, j) is None for i, j in zip(way[:-1], way[1:])):
+                continue
+            k = 0
+            while k < len(way) - 2:                  # shorten: join a waypoint to the furthest later one it reaches
+                for far in range(len(way) - 1, k + 1, -1):
+                    if len(stretch) < GRAPH_STRETCHES and light_ok(way[k], way[far]) and full(way[k], way[far]) is not None:
+                        way = way[:k + 1] + way[far:]
+                        break
+                k += 1
+            parts = [full(i, j) for i, j in zip(way[:-1], way[1:])]
+            rows = np.vstack([part[:-1] for part in parts[:-1]] + [parts[-1]])
+            return rows, f"{len(way) - 2} waypoints"
+        return None
 
     def jaw_range(self, row, pad=False):
         """The openings from closed, every 5 degrees, at which the posture passes: [0, top] in rad, or None."""
@@ -312,12 +455,15 @@ class Checker:
 
 # ---------------------------------------------------------------- the sets
 def covered_targets(c, stance, starts, limit):
-    """Rows of 16 angles for the 96 targets, which are covered at the current stance, and why the rest are not.
+    """Rows of 16 angles for the 96 targets, which are covered at the current stance, why the rest are
+    not, and the study's own count of the postures as stored.
 
     Covered: the study's checks (resolve.passes) within the shoulder load limit and the build
-    limits, with 5 mm between the arm's own bodies. At the study's stance only targets whose stored
-    posture passes the study but lacks the clearance are searched again; at the walking stance
-    every target is.
+    limits, on the hub's side of every stop (Checker.beyond_stop), with 5 mm between the arm's
+    own bodies. At the study's stance the postures as stored must give the study's count, 85
+    reached within the load limit: that is the test that the model is the study's. Those of them
+    that fail one of this search's further rules are searched again. At the walking stance every
+    target is.
     """
     q, _ = postures.read_targets()
     positions, rotations, _ = postures.target_frames()
@@ -327,17 +473,25 @@ def covered_targets(c, stance, starts, limit):
         study, _ = resolve.passes(c.robot, c.pairs, rows, targets, positions, rotations)
         load = postures.within_limit(c.robot, rows)
         built = c.built(rows)
+        near = np.array([c.beyond_stop(row) is None for row in rows])
         clear = np.zeros(len(rows), bool)
-        keep = np.flatnonzero(study & load & built)
+        keep = np.flatnonzero(study & load & built & near)
         if len(keep):
             clear[keep] = c.self_clear(rows[keep])
-        return study, load, built, clear
+        return study, load, built, near, clear
 
-    study, load, built, clear = parts(q, everything)
+    study, load, built, near, clear = parts(q, everything)
+    as_stored = int((study & load).sum())
     if stance == "study":
-        missing = np.flatnonzero(study & load & built & ~clear)
+        say(f"  as stored: {int(study.sum())} reached, {as_stored} within the shoulder load limit (the study's count); of those "
+            f"{int((study & load & ~built).sum())} beyond the build limits, {int((study & load & built & ~near).sum())} beyond a stop, "
+            f"{int((study & load & built & near & ~clear).sum())} without the 5 mm")
+        if as_stored != STUDY_GATE:
+            raise SystemExit(f"study: the postures as stored give {as_stored} within the load limit, not the study's "
+                             f"{STUDY_GATE}: the model or its inputs differ from the study's. Stop and report it")
+        missing = np.flatnonzero(study & load & ~(built & near & clear))
     else:
-        missing = np.flatnonzero(~(study & load & built & clear))
+        missing = np.flatnonzero(~(study & load & built & near & clear))
     if limit is not None:
         missing = missing[:limit]
     if len(missing):
@@ -352,7 +506,7 @@ def covered_targets(c, stance, starts, limit):
         rank = lambda rows: postures.shoulder_torque(c.robot, rows, params.PAYLOAD_KG)  # noqa: E731
         for t, row in resolve.choose(c.robot, c.pairs, found, positions, rotations, rank=rank).items():
             q[t] = row
-        study, load, built, clear = parts(q, everything)
+        study, load, built, near, clear = parts(q, everything)
     reasons = {}
     for t in everything:
         if not study[t]:
@@ -361,9 +515,12 @@ def covered_targets(c, stance, starts, limit):
             reasons[t] = "over the shoulder load limit"
         elif not built[t]:
             reasons[t] = "beyond the build limits of shoulder yaw or pitch (hollow/BUILD.md)"
+        elif not near[t]:
+            reasons[t] = (f"its only posture lies beyond the angle at which the links at {c.beyond_stop(q[t])} meet: "
+                          "no path from the hub reaches it")
         elif not clear[t]:
             reasons[t] = "no posture keeps 5 mm between the arm's own bodies"
-    return q, study & load & built & clear, reasons
+    return q, study & load & built & near & clear, reasons, as_stored
 
 
 def find_overhead(c, hub, samples):
@@ -399,67 +556,154 @@ def find_park(c, hub, samples):
     return None, None, "no parked posture with a clear path from the hub"
 
 
-def pickup_motion(c, hub, samples):
-    """The hub to the end of the pickup clip: rows of 16 and the jaw at each, or None and why.
+def fine_clip(c, q, jaw):
+    """The clip's frames joined at most 0.5 degree apart at every joint and at the jaw, the legs bent to stay planted."""
+    rows, jaws = [q[:1]], [jaw[:1]]
+    for k in range(len(q) - 1):
+        part = c.path_rows(q[k], q[k + 1], at_least=int(np.ceil(abs(jaw[k + 1] - jaw[k]) / STEP - 1e-9)))
+        rows.append(part[1:])
+        jaws.append(np.linspace(jaw[k], jaw[k + 1], len(part))[1:])
+    return np.vstack(rows), np.concatenate(jaws)
 
-    The clip descends with the jaw open. The jaw opens either above the cube, after a path with
-    it closed, or at the hub, before a path with it open.
+
+def pickup_motion(c, hub, samples):
+    """The hub to the end of the pickup clip: (rows of 16, the jaw at each, how, the jaw for the way
+    back), or None and why.
+
+    The clip's frames are up to 3 degrees apart, so they are joined at 0.5 degree like any other
+    path and checked at every sample. The clip descends with the jaw open. The jaw opens either
+    above the cube, after a path with it closed, or at the hub, before a path with it open.
+
+    The way back: the motion ends with the jaw closed on the cube, so the program runs it
+    backwards with the jaw held as it ended. The whole path is checked once more with the jaw
+    there; where that fails the jaw for the way back is None and the program has no way back.
+    The cube in the jaw is not in the model.
     """
     clip = np.loadtxt(PICKUP, delimiter=",", skiprows=1)[:, 1:]
-    q, jaw = clip[:, :16], clip[:, 16]
-    if not c.check(np.c_[q, jaw]).all():
+    if not c.check(np.c_[clip[:, :16], clip[:, 16]]).all():
         return None, "the clip fails at this stance"
+    q, jaw = fine_clip(c, clip[:, :16], clip[:, 16])
+    if not c.check(np.c_[q, jaw]).all():
+        return None, "the clip fails between its frames"
     opening = np.linspace(0, jaw[0], max(2, int(np.ceil(jaw[0] / STEP)) + 1))
+    found = None
     if c.check(np.c_[np.tile(q[0], (len(opening), 1)), opening]).all():
         rows, how = c.find_path(hub, q[0], samples)
         if rows is not None:
             rows = np.vstack([rows, np.tile(q[0], (len(opening) - 1, 1))])
             path_jaw = np.r_[np.zeros(len(rows) - len(opening) + 1), opening[1:]]
-            return (np.vstack([rows, q[1:]]), np.r_[path_jaw, jaw[1:]], f"{how}, the jaw opened above the cube"), None
-    if c.check(np.c_[np.tile(hub, (len(opening), 1)), opening]).all():
+            found = np.vstack([rows, q[1:]]), np.r_[path_jaw, jaw[1:]], f"{how}, the jaw opened above the cube"
+    if found is None and c.check(np.c_[np.tile(hub, (len(opening), 1)), opening]).all():
         rows, how = c.find_path(hub, q[0], samples, jaw=jaw[0])
         if rows is not None:
             rows = np.vstack([np.tile(hub, (len(opening) - 1, 1)), rows])
             path_jaw = np.r_[opening[:-1], np.full(len(rows) - len(opening) + 1, jaw[0])]
-            return (np.vstack([rows, q[1:]]), np.r_[path_jaw, jaw[1:]], f"the jaw opened at the hub, {how}"), None
-    return None, "no clear path from the hub to the clip's first frame"
+            found = np.vstack([rows, q[1:]]), np.r_[path_jaw, jaw[1:]], f"the jaw opened at the hub, {how}"
+    if found is None:
+        return None, "no clear path from the hub to the clip's first frame"
+    rows, path_jaw, how = found
+    if np.abs(np.diff(rows, axis=0)).max() > 1.2 * STEP:        # the clip's part did not go through path_ok
+        return None, "the clip's legs jump between its frames"
+    held = float(path_jaw[-1])
+    back = held if c.check(np.c_[rows, np.full(len(rows), held)]).all() else None
+    return (rows, path_jaw, how, back), None
 
 
-def tolerance(c, legs, rows_by_name, park_path):
-    """For each level (mm, deg): which stored postures still pass with the right sole that far off."""
+def offset_legs(legs, nominal, dx, dy, turn):
+    """The legs nearest to `legs` whose right sole, seen from the left one, sits dx, dy (m) along
+    the floor from `nominal` and turned by `turn` (rad) about the upright. Its height and tilt follow."""
+    legs = np.asarray(legs, float)
+    want = math.atan2(nominal[1, 0], nominal[0, 0]) + turn
+
+    def residual(q):
+        rel, _ = right_from_left(q)
+        return np.r_[q - legs, 1e6 * (rel[0, 3] - nominal[0, 3] - dx), 1e6 * (rel[1, 3] - nominal[1, 3] - dy),
+                     1e4 * (math.atan2(rel[1, 0], rel[0, 0]) - want)]
+
+    return least_squares(residual, legs, xtol=1e-14, ftol=1e-14, gtol=1e-14).x
+
+
+def offset_state(legs, nominal, mm, deg, angle, sign):
+    """Legs the program would read as (mm, deg) from the hub's, or as less in one of the two: the
+    right sole moved in the direction `angle` (deg) and turned to the side `sign`, scaled until
+    what robot/soduck/arm.py feet_offset measures (distance in space, whole turn) is at the level."""
+    scale = 1.0
+    for _ in range(5):
+        reach = 0.001 * mm * scale
+        off = offset_legs(legs, nominal, reach * math.cos(math.radians(angle)), reach * math.sin(math.radians(angle)),
+                          sign * math.radians(deg) * scale)
+        reads = sole_offset(right_from_left(off)[0], nominal)
+        over = max(reads[0] / mm, reads[1] / deg)
+        if abs(over - 1) < 0.005:
+            break
+        scale /= over
+    return off, reads
+
+
+def standing(c, legs, hub, park_rows):
+    """What fails for a robot standing on these legs with the arm in the carry posture, and the
+    smallest support margin (mm). Three things, as robot/soduck/modes.py does them:
+
+    - "standing": the posture itself;
+    - "settle": the legs' move from there to the hub's angles, the arm kept (modes.py "settle at
+      the hub"; a stored motion to a target starts only from the hub);
+    - "park": the park from there with the legs where they stopped (modes.py _park_from).
+
+    Every posture is placed on the feet its own legs give it. Leaves that stance in force.
+    """
+    failing, margins = [], []
+    carry = hub[10:]
+
+    def passes(rows, pad=()):
+        margins.append(float(1000 * c.margin(rows).min()))
+        return bool(c.check(rows, pad=pad).all())
+
+    use_stance(legs)
+    if not passes(np.r_[legs, carry]):
+        failing.append("standing")
+    rows = park_rows.copy()
+    rows[:, :10] = legs
+    if not passes(rows, pad=[len(rows) - 1]):
+        failing.append("park")
+    steps = max(1, int(np.ceil(np.abs(legs - hub[:10]).max() / STEP)))
+    for between in np.linspace(legs, hub[:10], steps + 1)[1:-1]:
+        use_stance(between)
+        if not passes(np.r_[between, carry]):
+            failing.append("settle")
+            break
+    return failing, min(margins)
+
+
+def tolerance(c, legs, hub, park_rows):
+    """For each level (mm, deg): what fails for a robot whose feet read that far from the hub's.
+
+    The program reads the feet from the leg angles (arm.feet_offset) and takes the stance when
+    they read inside the tolerance. So a level is tried with legs that read it: the legs nearest
+    to the hub's whose right sole sits that far off, in eight directions and both turns
+    (offset_state), and `standing` says what fails there. It is not tried with the feet planted
+    apart and the legs solved again flat: that is a robot set down in a different stance, which
+    walking does not produce at the study's stance and the legs cannot do sideways at the
+    walking stance.
+    """
     nominal, _ = right_from_left(legs)
     table = []
     for mm, deg in TOLERANCE_LEVELS:
-        failing = set()
+        failing, margin = set(), np.inf
         for angle in np.arange(0, 360, 45):
-            for turn in (-deg, deg):
-                shift = np.eye(4)
-                shift[:3, :3] = Rotation.from_euler("z", turn, degrees=True).as_matrix()
-                shift[:2, 3] = 0.001 * mm * np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
-                right = nominal.copy()
-                right[:3, :3] = shift[:3, :3] @ nominal[:3, :3]
-                right[:3, 3] = nominal[:3, 3] + shift[:3, 3]
-                off_legs = flat_legs(legs, right)
-                use_stance(off_legs)
-                for name, rows in rows_by_name.items():
-                    if name in failing:
-                        continue
-                    pad = [len(rows) - 1] if name in ("park", "hub to park") else ()
-                    bent = c.close_chain(rows)
-                    if not c.check(bent, pad=pad).all():
-                        failing.add(name)
-                if "hub to park" not in failing:
-                    bent = c.close_chain(park_path[::4])
-                    if not c.check(bent, pad=[len(bent) - 1]).all():
-                        failing.add("hub to park")
+            for sign in (-1, 1):
+                off, _ = offset_state(legs, nominal, mm, deg, angle, sign)
+                bad, least = standing(c, off, hub, park_rows)
+                failing.update(bad)
+                margin = min(margin, least)
         use_stance(legs)
-        table.append({"mm": mm, "deg": deg, "failing": sorted(failing)})
-        say(f"  feet {mm:.0f} mm, {deg:.1f} deg off: {len(failing)} of {len(rows_by_name) + 1} fail "
-            f"{sorted(failing)[:6]}{' ...' if len(failing) > 6 else ''}")
+        table.append({"mm": mm, "deg": deg, "failing": sorted(failing), "margin_mm": round(margin, 2)})
+        say(f"  feet {mm:.0f} mm, {deg:.1f} deg off: {'passes' if not failing else 'fails: ' + ', '.join(sorted(failing))}; "
+            f"smallest margin {margin:.1f} mm")
     return table
 
 
-def build_set(c, stance, legs, carry, args):
+def build_set(c, stance, legs, carry, args, stand=None):
+    """stand: ten leg angles at which the walking policy stands, to try against this hub's feet tolerance."""
     t0 = time.time()
     use_stance(legs)
     rel, _ = right_from_left(legs)
@@ -471,7 +715,7 @@ def build_set(c, stance, legs, carry, args):
     hub_jaw = c.jaw_range(hub)
     say(f"  hub passes; margin {1000 * c.margin(hub)[0]:.1f} mm; jaw 0 to {np.rad2deg(hub_jaw[1]):.0f} deg")
     samples = postures.arm_starts(c.robot, 400, VIA_SAMPLES)
-    q, covered, reasons = covered_targets(c, stance, args.starts, 4 if args.quick else None)
+    q, covered, reasons, as_stored = covered_targets(c, stance, args.starts, 4 if args.quick else None)
     targets = np.flatnonzero(covered)
     say(f"  covered targets: {len(targets)} (front {int((targets < 64).sum())}/64, broad {int((targets >= 64).sum())}/32)")
     if args.quick:
@@ -513,19 +757,34 @@ def build_set(c, stance, legs, carry, args):
             without["pickup"] = why
             say(f"  pickup: {why}")
         else:
-            rows, jaw, how = found
-            motions["pickup"] = {"postures": rows, "jaw_path": jaw, "via": how,
+            rows, jaw, how, back = found
+            motions["pickup"] = {"postures": rows, "jaw_path": jaw, "back_jaw": back, "via": how,
                                  "margin_mm": float(1000 * c.margin(np.c_[rows, jaw]).min())}
-            say(f"  pickup: {how}, {len(rows)} samples")
+            say(f"  pickup: {how}, {len(rows)} samples; the way back with the jaw held at "
+                + (f"{np.rad2deg(back):.1f} deg passes" if back is not None else f"{np.rad2deg(jaw[-1]):.1f} deg FAILS: no way back"))
     else:
         without["pickup"] = "stored at the study's stance only: the cube's place is on the floor template"
-    ends = {"hub": hub[None], "park": park[None]}
-    ends.update({name: m["postures"][-1:] for name, m in motions.items() if name != "pickup"})
-    table = tolerance(c, legs, ends, park_rows) if not args.no_tolerance else []
+    table = tolerance(c, legs, hub, park_rows) if not args.no_tolerance else []
+    passing = [level for k, level in enumerate(table) if not any(lower["failing"] for lower in table[:k + 1])]
+    if table:
+        say("  feet tolerance: " + (f"{passing[-1]['mm']:.0f} mm, {passing[-1]['deg']:.1f} deg" if passing else "none: the first level fails"))
+    policy = None
+    if stand is not None:
+        nominal, _ = right_from_left(legs)
+        reads = sole_offset(right_from_left(stand)[0], nominal)
+        bad, least = standing(c, np.asarray(stand, float), hub, park_rows)
+        use_stance(legs)
+        inside = bool(passing and reads[0] <= passing[-1]["mm"] and reads[1] <= passing[-1]["deg"]) if table else None
+        policy = {"legs": stand, "reads_mm": float(reads[0]), "reads_deg": float(reads[1]), "failing": bad,
+                  "margin_mm": least, "inside_tolerance": inside}
+        say(f"  where the policy stands: its feet read {reads[0]:.1f} mm, {reads[1]:.1f} deg from this hub's"
+            + ("" if inside is None else ", inside the tolerance" if inside else
+               ", OUTSIDE the tolerance: the program would not leave Walk there")
+            + f"; there {'everything passes' if not bad else ', '.join(bad) + ' fail'}, smallest margin {least:.1f} mm")
     say(f"  {stance} done in {time.time() - t0:.0f} s")
     return {"legs": legs, "hub": hub, "hub_jaw": hub_jaw, "park": park, "park_motion": park_motion,
             "motions": motions, "without_path": without, "covered": [int(t) for t in np.flatnonzero(covered)],
-            "tolerance": table}
+            "as_stored": as_stored, "tolerance": table, "policy_stand": policy}
 
 
 def restance(c, study, walking, carry):
@@ -571,7 +830,8 @@ def main():
     walking = walking_legs() if given is None else flat_legs(given)
     sets = {}
     for stance, legs in (("study", STUDY_LEGS), ("walking", walking)):
-        sets[stance] = build_set(c, stance, legs, carry, args)
+        stand = None if stance == "study" else UPSTREAM_INIT if given is None else given
+        sets[stance] = build_set(c, stance, legs, carry, args, stand)
     moves = restance(c, STUDY_LEGS, walking, carry)
     use_stance(STUDY_LEGS)
     out = {

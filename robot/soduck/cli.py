@@ -175,13 +175,19 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     from . import library
     from .com import HeadInputs
     from .commands import Terminal
-    from .controller import FEET_TOLERANCE, Controller
+    from .controller import Controller
     from .hwi import HWI
     motions = Path(args.motions)
     if not motions.exists():
         say(f"no stored motions at {motions}: robot/tools/export_motions.py writes them")
         return 1
     sets, restance, data = library.load(motions)
+    tolerance = library.feet_tolerance(data)
+    without = sorted(stance for stance, value in tolerance.items() if value is None)
+    if without:
+        say(f"{motions} states no feet tolerance for {', '.join(without)}: the search found none, and none is assumed. "
+            "Run spikes/stored_motions/search.py and robot/tools/export_motions.py again")
+        return 1
     port = None
     if args.sim:
         port, bus = sim_bus(sets)
@@ -199,7 +205,7 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     terminal = Terminal(stdin or sys.stdin).start()
     controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
                             head_inputs=HeadInputs.load(args.com_contract), say=say,
-                            feet_tolerance=library.feet_tolerance(data, FEET_TOLERANCE))
+                            feet_tolerance=tolerance)
     checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])
     for _, _, text in checks:
         say(text)

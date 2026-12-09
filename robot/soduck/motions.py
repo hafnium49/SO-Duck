@@ -61,8 +61,9 @@ class Motion:
     through=False: rest at every posture. through=True: rest only at the ends and sharp corners."""
 
     def __init__(self, postures, speed=MAX_SPEED, accel=MAX_ACCEL, name="", through=False,
-                 jaw=None, start_jaw=None, end_jaw=None, jaw_path=None):
+                 jaw=None, start_jaw=None, end_jaw=None, jaw_path=None, back_jaw=None):
         self.name = name
+        self.back_jaw = None if back_jaw is None else float(back_jaw)   # see way_back
         self.speed, self.accel, self.through = speed, accel, through
         self.jaw = None if jaw is None else (float(jaw[0]), float(jaw[1]))
         self.start_jaw = self.jaw if start_jaw is None else (float(start_jaw[0]), float(start_jaw[1]))
@@ -147,6 +148,21 @@ class Motion:
     def samples(self, dt=LOOP_S):
         n = int(math.ceil(self.duration / dt))
         return np.array([self.at(i * dt) for i in range(n + 1)])
+
+    def way_back(self):
+        """This motion run backwards as its way back was checked, or None if it has none.
+
+        A motion that carries the jaw's own path ends with the jaw closed on something (the
+        pickup). Its way back keeps the jaw where it ended, `back_jaw`, which the search checked
+        over the whole path; run plainly backwards the jaw would open again at the bottom and put
+        the cube back. Without `back_jaw` no way back was checked. Any other motion is reversed.
+        """
+        if self.jaw_path is None:
+            return self.reversed()
+        if self.back_jaw is None:
+            return None
+        return Motion(self.postures[::-1], self.speed, self.accel, name=self.name + " back", through=self.through,
+                      jaw_path=np.full(len(self.postures), self.back_jaw))
 
     def reversed(self):
         if self.jaw_path is not None:

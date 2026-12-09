@@ -10,7 +10,10 @@ BUILD_PLAN section 4, "Stored motions": search the stored postures and their che
   - *study*: the study's stance on the floor template, feet 184 mm apart and turned out 10° each;
   - *walking*: where the walking policy stands. Until the walking simulation of 7.7 measures where the feet stand after a stop, this is upstream's standing posture (`init_pos` at `c1876c5`) moved to the nearest posture with both soles flat on one floor and the trunk level. That is within 3.7° of `init_pos` at every joint, with the feet parallel and 181 mm apart.
 - **The hub of each stance:** its legs, with the arm in the carry posture `fold_waypoint`, which `spikes/handoff` (#24) proposes. Every motion starts there.
-- **The targets.** The study's 96 targets. A target is covered when it passes the study's checks within the shoulder load limit and the build limits, with 5 mm between the arm's own bodies. At the study's stance only targets that lack the 5 mm are searched again; at the walking stance, every target is.
+- **The targets.** The study's 96 targets. A target is covered when it passes the study's checks within the shoulder load limit and the build limits, with 5 mm between the arm's own bodies, on the hub's side of the wrist-roll stop (below).
+  - *The study's own count comes first.* At the study's stance the postures as stored must give the study's 85 (reached within the shoulder load limit). That is the test that the model is the study's; the search stops by itself if it fails. The count of covered targets is lower than 85, because this search asks more of a target than the study did.
+  - *Searched again* at the study's stance: the targets among the 85 that fail one of this search's further rules. At the walking stance, every target.
+  - *The wrist-roll stop.* The wrist link and the gripper meet when wrist roll is between −117.5° and −115°, whatever the rest of the arm does. The model's range goes on to −141°, and twelve of the study's stored postures lie beyond the stop. No path from the hub, where wrist roll is +31°, reaches them, so those targets are searched again for a posture on the hub's side.
 - **A path from the hub** to each covered target, to the overhead reach and to the park. It is sampled at most 0.5° a joint, and every sample passes the checks of a stored posture with the jaw closed:
   - joint limits inside the 2° reserve, and the build limits of `hollow/BUILD.md`;
   - support margin, both soles on their anchors (the legs are bent at each sample to keep them there), the floor, the leg links' gap to the trunk;
@@ -18,15 +21,27 @@ BUILD_PLAN section 4, "Stored motions": search the stored postures and their che
   - every mesh pair of the study;
   - **5 mm between arm bodies that are not neighbours.** The study checks these for intersection only. `spikes/ik_guard` (#21) found 27 stored postures with the gripper within 5 mm of the forearm, and asked for this.
 
-  Direct in joint angles where that passes, otherwise through one waypoint. Targets with no clear path are listed with the reason.
+  Direct in joint angles where that passes, otherwise through one waypoint, otherwise through several: waypoints drawn over the arm's range, a shortest route over them by the cheap checks (joint limits, shoulder load), then every stretch of it checked in full. Targets with no clear path are listed with the reason.
+
+  Bending the legs moves them between samples too. The samples are counted again until every joint, legs included, moves at most 0.5° from one to the next, and a path with a wider step fails. At the walking stance the feet are parallel, and the legs, which have no ankle roll joint, cannot move one sole sideways against the other there. An exact solve answered a sideways error of a hundredth of a millimetre with a degree at the hips; that direction is now left alone, and the check that each sole sits within 0.2 mm and 0.15° of its anchor still applies.
 - **The pickup:** the 21 mm far-face clip of `spikes/accuracy` (#20), copied to [`inputs/pickup_flip21.csv`](inputs/pickup_flip21.csv). It is stored at the study's stance only, since the cube's place is on the floor template. The jaw opens above the cube or at the hub, whichever has a clear path.
+  - The clip's 91 frames are up to 3.1° apart, so they are joined at 0.5° like any other path, the jaw too, and every sample is checked.
+  - The direct way down from the hub overloads the shoulder (1.2 times the limit halfway), and no single waypoint tried gives a path. The path through several waypoints does.
+  - **The way back.** The motion ends with the jaw closed on the cube. Run plainly backwards, the jaw would open again at the bottom. So the whole path is checked once more with the jaw held where it ended, and the program's way back holds it there (`back_jaw`; `Motion.way_back`). Without that check the program has no way back from the pickup and says so. The cube in the jaw is not in the model, and the way back is checked at the clip's last opening, 3.3°, only. If a real cube holds the jaw more than 3° wider than that, the program waits and says so instead of starting back.
 - **The jaw's range** at the hub and at the end of every motion: the openings from closed, every 5°, at which the end posture passes. At park the jaw stays closed (#24).
-- **The feet tolerance:** how far the right sole may sit from its place, seen from the left sole, before the hub, the park and its path, or a stored target stop passing. Six levels from 1 mm and 0.5° to 10 mm and 5°, eight directions and both turns at each.
+- **The feet tolerance:** how far from the hub's the feet may read before something fails. Six levels from 1 mm and 0.5° to 10 mm and 5°, eight directions and both turns at each.
+  - *What is tried at a level.* The program reads the feet from the leg angles (`arm.feet_offset`) and takes the stance when they read inside the tolerance. So each level is tried with legs that read it: the legs nearest to the hub's whose right sole sits that far off. For such a robot, with the arm in the carry posture, three things must pass, as `robot/soduck/modes.py` does them: standing there; the legs' move to the hub's angles ("settle at the hub"); and the park from there with the legs where they stopped. Each posture is placed on the feet its own legs give it.
+  - *Stored targets are not tried with the feet off.* A stored motion starts only from the hub, after the legs have settled.
+  - *Not tried:* feet planted apart with the legs solved again flat on the floor. That is a robot set down in a different stance. At the walking stance a twentieth of a millimetre sideways already takes 2° to 5° at a leg joint, and at the study's stance each millimetre sideways costs 5 mm of support margin.
+  - *Where the policy stands.* Upstream's standing posture itself is read against the walking hub, and tried the same way.
+  - *No level passes:* the export refuses the stance, and `soduck run` refuses a file that states no tolerance. Nothing is assumed in its place.
 - **The move between the two hubs**, with the robot lifted: legs only, the arm in the carry posture.
 
 It writes `stored.json`. [`robot/tools/export_motions.py`](../../robot/tools/export_motions.py) turns that into the program's file, `robot/soduck/data/motions.json`. [`robot/tests/test_motions_file.py`](../../robot/tests/test_motions_file.py) then checks the file and pins the counts.
 
 ## What has been tried
+
+### First try
 
 On 2026-12-09, on a machine with 3.9 GB of memory for Linux, before memory ran out:
 
@@ -38,7 +53,38 @@ On 2026-12-09, on a machine with 3.9 GB of memory for Linux, before memory ran o
 - **Walking stance:** the hub passes with a margin of 24.9 mm.
 - **The pickup clip** passes every check on its own frames, with 8.9 mm between the arm's own bodies. The direct path from the hub to its first frame did not pass; the waypoint search for it was added after that run.
 
-Not yet run: the full target search with the 5 mm clearance, the pickup's waypoint search, the feet tolerance, the move between the hubs, and the export. The first full run is their first test.
+Not run then: the full target search with the 5 mm clearance, the pickup's waypoint search, the feet tolerance, the move between the hubs, and the export.
+
+### Review of 2026-12-09: six faults, corrected
+
+The quick run was taken to its end for the first time (43 minutes), the full run was started, and the export and the file's tests were tried on the result. Six things were wrong. Each is corrected in `search.py`, the export or the program, as "What the search does" now describes.
+
+1. **The pickup had no path from the hub.** Direct, and through each of 98 single waypoints, the way down overloads the shoulder. Now it goes through two waypoints, 916 samples.
+2. **The way back from the pickup opened the jaw.** The program ran the stored motion backwards, jaw path and all: 3.3° to 60° at the bottom. Now the way back holds the jaw where it ended, and the search checks the path with it there.
+3. **No feet tolerance came out, and the program assumed one.** Every level failed at both stances, the export wrote none, and `soduck run` then used an assumed 5 mm and 3°.
+   - At the walking stance the search solved the legs again flat for each offset, which the legs cannot do sideways: the answers were postures 10° to 120° away.
+   - At the study's stance it asked every stored target, which sit at the support margin's limit by design, to keep the whole margin with the feet off.
+   - Now a level is tried as the program meets it (above), the export refuses a stance without a tolerance, and `soduck run` refuses a file that states none.
+4. **The stop rule asked the wrong count for 85.** With the 5 mm between the arm's bodies, 80 targets were covered, not 85, so the first full run would have stopped with "the model differs". Now the study's own count of the postures as stored is checked (85), and the covered count is reported apart.
+5. **Twelve stored postures lie beyond the wrist-roll stop.** No path reaches them; each took ten minutes of waypoints to say so. Now they are named at once and searched again on the hub's side.
+6. **Three of the file's tests failed on a real result.**
+   - The pickup's frames were stored as they were, up to 3.1° apart, so the descent was not checked at 0.5°.
+   - Three of four walking paths ended with a jump of 1.0° to 1.2° at the hips.
+   - A forearm pitch on its limit of −93° rounded to outside it in the exported file.
+
+After the corrections the quick run takes 21 minutes and passes every stage, and every test of the exported file passes except the two that need a full run (the pinned counts, and every target stored or listed).
+
+- **Study stance:**
+  - as stored, 91 targets are reached and 85 are within the shoulder load limit, the study's count;
+  - of the 85, twelve lie beyond the wrist-roll stop and 26 more lack the 5 mm; these 38 are searched again;
+  - 78 are covered (front 55 of 64, broad 23 of 32). Seven of the 85 are not: 3, 12, 63, 81, 83, 91 and 95 have no posture that passes every rule;
+  - the feet tolerance is 2 mm and 1°: at 3 mm and 2° the park's support margin falls to 4.8 mm, under the 5 mm it must keep.
+- **Walking stance:**
+  - the feet tolerance is 10 mm and 5°, the last level tried; the smallest support margin there is 12.2 mm;
+  - **upstream's standing posture reads 21.0 mm and 6.8° from this hub's feet**, outside the tolerance. Standing there, the legs' move to the hub and the park all pass, with 17.9 mm of margin. See "Inputs still open".
+- **The move between the hubs**, robot lifted: 26 samples, clear.
+
+Not yet run to its end: the full search. Paths for the 78 covered targets at the study's stance, and the walking stance's own count, are its to give.
 
 ## The order
 
@@ -47,7 +93,8 @@ Not yet run: the full target search with the 5 mm clearance, the pickup's waypoi
 - Linux, or WSL2 on Windows.
 - About 3 GB of free memory for one run: the model and its collision meshes take 2.6 GB. Run nothing else heavy beside it.
 - No GPU. The work is single-threaded collision checking.
-- Time: not measured. The study stance took 144 s for four targets, including set-up. Expect an hour or more for both stances.
+- Memory at the peak of a quick run: 2.8 GB.
+- Time: a quick run takes 21 minutes. The full run has not been timed to its end; expect a few hours. A target that needs waypoints costs minutes, one with a direct path about ten seconds.
 
 ### Steps
 
@@ -62,10 +109,10 @@ From the repository root, on this pull request's branch:
    python hollow/cad/build_parts.py --stock
    ```
 
-2. Try it: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/search.py --quick`. Four targets a stance; it writes `stored_quick.json`, which is not committed. Each stance should print the hub, the covered targets, paths, overhead, park, the pickup (study), the feet tolerance and, at the end, the move between hubs. Fix what fails, in `search.py` only.
+2. Try it: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/search.py --quick`. Four targets a stance; it writes `stored_quick.json`, which is not committed. Each stance should print the hub, the study's own count as stored (study: 85), the covered targets, paths, overhead, park, the pickup with its way back (study), the feet tolerance, where the policy stands (walking) and, at the end, the move between hubs. Fix what fails, in `search.py` only.
 3. Run it: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/search.py > spikes/stored_motions/search.txt 2>&1`.
 4. Export: `python robot/tools/export_motions.py`.
-5. In `robot/tests/test_motions_file.py`, set `WALKING_TARGETS` and `STUDY_TARGETS` to the counts the export prints. Then `python -m pytest robot/tests` must pass.
+5. In `robot/tests/test_motions_file.py`, set `WALKING_TARGETS` and `STUDY_TARGETS` to the counts of targets the export prints. Then `python -m pytest robot/tests` must pass.
 6. Write `REPORT.md` here:
    - the counts for each stance, and the targets without a path and why;
    - the feet tolerance table, and the level chosen;
@@ -78,13 +125,15 @@ From the repository root, on this pull request's branch:
 
 ### Stop rules
 
-- **Study stance doesn't reproduce 85:** if it does not print 85 covered targets, stop and report it. The model or its inputs differ from the study's.
+- **Study stance doesn't reproduce 85:** the search stops by itself if the postures as stored do not give 85 within the shoulder load limit. Report it: the model or its inputs differ from the study's. The count of covered targets is lower than 85 and is not this rule's business.
+- **No feet tolerance:** if the export refuses a stance for want of one, do not put a number in by hand. Report the table.
 - **Run killed for memory:** do not start it again beside other work. Report how far it got.
 - **Study files stay as they are:** do not change `hollow/targets.csv` or any other file of the study. The search writes only into this folder.
 - **No private details:** nothing about the machine it ran on, and nothing from other repositories, goes into this public repository.
 
 ## Inputs still open
 
+- **The walking hub is not where upstream's posture stands.** Flattening `init_pos` moves the right sole 21.0 mm and 6.8° against the left, as the program reads the feet. That is twice the largest tolerance level tried, so with this hub the program would refuse to leave Walk whenever the policy stands as `init_pos` does. The standing posture itself passes every check here. Either the hub is solved where the policy really stands (the next point), or the soles of the study's leg model do not sit as upstream's do; the walking simulation of 7.7 decides.
 - **Where the feet stand after a stop.** DESIGN 7.6 wants the walking set solved at the foot positions the policy holds when it stands still in the walking simulation of 7.7, and the park checked over their spread. When those are measured, run the search again with `--walking-legs` (ten angles in radians, left five then right five, the study's order) and widen the feet tolerance check to the measured spread.
 - **Cable weight.** If one of the kit's cables weighs more than 6.5 g a metre (#22), the cables join the model and targets 65 and 90 are searched again.
 - **The carry posture.** `fold_waypoint` is #24's proposal. It stays until the walking simulation names the posture the policy file in use has passed.
