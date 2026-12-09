@@ -57,13 +57,13 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 37414,
-      "sha256": "b75c37230e864a4b8740bf88708eae5b8713dc6b131288e8b1a62c7be8a8ba93"
+      "bytes": 37607,
+      "sha256": "49184dce72c74c563871656ba29b5f567c30b200939bcad423448bd71b3b9784"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 75302,
-      "sha256": "ec67af05b28cad2de4d2aa9a15eb04df22e0ce0b61049c74c4fcf0769841afb9"
+      "bytes": 75489,
+      "sha256": "309b12dea7e50a24a9e5e16b7f9f4344134881d61bbc4969bddcc04066e085d6"
     },
     {
       "path": "HANDOFF.md",
@@ -1207,8 +1207,8 @@
     },
     {
       "path": "spikes/accuracy/REPORT.md",
-      "bytes": 11097,
-      "sha256": "7112c4c97c3b80db8da5c8bb6603f30dbcd74e6d6e5ee67a426db750f2ab1e90"
+      "bytes": 11613,
+      "sha256": "1ab564d68c05d9a746753078091564146f5b249a5b4b4b75d2a6cfc7667c695a"
     },
     {
       "path": "spikes/accuracy/budget.json",
@@ -1262,8 +1262,8 @@
     },
     {
       "path": "spikes/accuracy/pickup_flip.txt",
-      "bytes": 1816,
-      "sha256": "da16319f4f4c89336e13c0727ae13816d0247d99fc91322d9d40e4234e3629ad"
+      "bytes": 4869,
+      "sha256": "bc5092bc041652d1545366a75fe3808d5fc2fd395afa1d595c1aa46c3d08e825"
     },
     {
       "path": "spikes/accuracy/pickup_flip10.json",
@@ -1276,9 +1276,14 @@
       "sha256": "74f03f75427813c25f34a4e6c9aa2969d17a8007bc4b12b1b82dce78ae9638ee"
     },
     {
+      "path": "spikes/accuracy/pickup_flip21.json",
+      "bytes": 4812,
+      "sha256": "5f4528508fcd205fabf104474efbc6785f39cdc1b62d7b31eb673345830b1211"
+    },
+    {
       "path": "spikes/accuracy/pickup_near.txt",
-      "bytes": 2021,
-      "sha256": "6c6be8c9c17da83cd93ab362e14aa815eaa296ec94389d4f1f689f2d2a4cf40a"
+      "bytes": 3109,
+      "sha256": "0a63f38bd090d45d86a866092466883c32a2bb0f2e37aad2fb46ff2e9d406118"
     },
     {
       "path": "spikes/accuracy/pickup_near10.txt",
@@ -1289,6 +1294,11 @@
       "path": "spikes/accuracy/pickup_proposed_flip10.csv",
       "bytes": 21028,
       "sha256": "3ba9cad5ef86ede7e6022a0c07e15e22372577701fbbbc7ee7e13f9f40268504"
+    },
+    {
+      "path": "spikes/accuracy/pickup_proposed_flip21.csv",
+      "bytes": 21028,
+      "sha256": "4604e6d1e1f3cf10c55a03cf82e7340e7aa789d9f2a14b4fff042ea56f784349"
     },
     {
       "path": "spikes/accuracy/sweep.json",
@@ -1402,8 +1412,8 @@
     },
     {
       "path": "spikes/ik_guard/REPORT.md",
-      "bytes": 9010,
-      "sha256": "8259b29679a773ba5b437a6c35fbca2720babc66acc6e84d7d45ef32377fbe59"
+      "bytes": 10251,
+      "sha256": "38f12bde74cee843ea5117157fe5d4e0ae45d856c9b331e7d86c57e9a1d1dc7f"
     },
     {
       "path": "spikes/ik_guard/armguard.py",
@@ -1417,8 +1427,8 @@
     },
     {
       "path": "spikes/ik_guard/check_guard.py",
-      "bytes": 15043,
-      "sha256": "eea0635cf3057106c114223c364e76fe800bf2af17e8bf3a30cb2958d8a2f60d"
+      "bytes": 18444,
+      "sha256": "bdf2c5aae71337df44493ee6bc9d8cc6c2d92f95b838e19c2850c7110652d166"
     },
     {
       "path": "spikes/ik_guard/check_kinematics.py",
@@ -1444,6 +1454,11 @@
       "path": "spikes/ik_guard/fit_guard.py",
       "bytes": 22949,
       "sha256": "c9a880eea7cb8341ab86e5dbc1f8d55165596059fbf0e52ef4db67df45d3e641"
+    },
+    {
+      "path": "spikes/ik_guard/guard_check.txt",
+      "bytes": 3040,
+      "sha256": "7591334508ad33955e7532915c1d70580c1701a50b143de96783cf0a844860ec"
     },
     {
       "path": "spikes/ik_guard/guard_data.json",
@@ -1966,5 +1981,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85590066
+  "total_bytes": 85628625
 }

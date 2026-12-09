@@ -8,3 +8,41 @@ Grasp at the stored height: floor margin 2.33 mm, upward pad margin 10.92 mm; a 
 Settings Settings(arm_p=16, leg_p=30, servo='bam-m6', payload_g=50.0, offset_steps=2.0, backlash_deg=0.5, deadband_steps=1, friction=True, legs_in_joint_terms=True, foot_mm=5.0, foot_deg=3.0, flex_residual=0.5)
 Needed (pickup, corrected budget, worst case per axis, empty): x 20.09, y 22.26, z 8.53 mm; turns 2.08, 3.68, 6.64 deg; sum 30.6 mm worst, 14.7 mm root-sum-square
 Proposed clip: back off 21.0 mm, jaw open 60.0 deg on the descent, grasp raised 4.5 mm
+  hip yaw (-28, 28), roll limit None: 44 crouches reach frame 30, 17 pass there, 0 pass along the path
+  hip yaw (-12, 18), roll limit None: 37 crouches reach frame 30, 27 pass there, 0 pass along the path
+  hip yaw (-6, 14), roll limit None: 43 crouches reach frame 30, 25 pass there, 0 pass along the path
+  hip yaw (2, 12), roll limit None: 37 crouches reach frame 30, 22 pass there, 0 pass along the path
+  hip yaw (-12, 18), roll limit None: 37 crouches reach frame 30, 24 pass there, 0 pass along the path
+  hip yaw (-20, 22), roll limit None: 37 crouches reach frame 30, 23 pass there, 1 pass along the path
+Crouch search: 501 s; support margin along the path 26.91 mm
+Proposed pickup: 91 frames, support margin at least 27.06 mm, lowest geometry other than the feet 6.83 mm, hip link gap 0.95 mm, thigh gap 1.88 mm
+  tool_path_mm: 2.640848089540606e-12
+  tool_path_deg: 9.7789177900195e-13
+  joint_limits_ok: True
+  jaw_range_deg: [3.3300000004921033, 59.99999999999999]
+  jaw_within_range: True
+  descent_fixed_jaw_min_clearance_mm: 20.9917412691629
+  descent_moving_jaw_min_clearance_mm: inf
+  lowest_jaw_point_mm: 6.833243347308407
+  forgiveness_at_bottom: {'+x': 60.0, '-x': 21.041741131471554, '+y': 60.0, '-y': 60.0, 'yaw+ deg': 30.0, 'yaw- deg': 30.0, 'down': np.float64(8.576980291140512), 'fixed jaw clearance': np.float64(20.99174126916306), 'moving jaw clearance': inf}
+  covers_budget: {'+x': True, '-x': True, 'down (floor)': False, 'y (half pad on the face)': False, 'up (half pad on the face)': False}
+  lowest_jaw_point_descent_to_close_mm: 6.833243347308407
+  grasp_y_mm: 9.78720414514192
+  grasp_z_up_mm: 6.422827702959771
+  corners_at_bottom: (False, -3.656974807565742, -0.14093679870375542)
+  corners_whole_descent: False
+  fixed_legs_with_fcl: passed
+  mesh_seconds: 9.223419904708862
+  crouch: searched
+  flip: True
+  budget_at_new_grasp: {'sum': {'worst_mm': 86.77450161329112, 'rss_mm': 32.613793238390905, 'worst_axis_mm': [60.14179354246651, 38.28957012087134, 36.373879757561504], 'rss_axis_mm': [25.833864603535197, 15.27491296984327, 14.815622672304306]}, 'corrected': {'worst_mm': 32.53044838254591, 'rss_mm': 15.555366285869411, 'worst_axis_mm': [18.571651077800496, 24.61095863433517, 9.491790848691581], 'rss_axis_mm': [8.675396800362254, 13.51704409218494, 4.953985011425623]}}
+  clearance_mm: 21.0
+  opening_deg: 60.0
+  raise_mm: 4.5
+  budget: corrected
+  needed_axes_mm: [20.092214478740225, 22.26063207431021, 8.532331900966655]
+  needed_axes_deg: [2.082770726698424, 3.6796809529740733, 6.636205942585835]
+  settings: Settings(arm_p=16, leg_p=30, servo='bam-m6', payload_g=50.0, offset_steps=2.0, backlash_deg=0.5, deadband_steps=1, friction=True, legs_in_joint_terms=True, foot_mm=5.0, foot_deg=3.0, flex_residual=0.5)
+  sum_worst_mm: 30.647487467564353
+  sum_rss_mm: 14.653801215695124
+  pads_at_new_grasp: {'gripper': [-5.684150106284646, 6.109741816000804, -1.4229367116293385, 8.577281305709796], 'moving_jaw_so101_v1': [-5.749224568801363, 5.940626147473028, -2.761505899395597, 7.0674115671972295]}

@@ -1,15 +1,15 @@
 # Spike: an accuracy budget for the tool point
 
-DESIGN 7.6 asks for an accuracy budget: how far from its stored target the tool point lands on a real robot, for the pickup and the worst covered target, and what the gripper's opening forgives. It also asks for the pickup clip to approach the cube with clearance instead of lowering the fixed jaw past it with under 0.05 mm. Simulation only, 2026-12-07 and 08. No SO-Duck has been built.
+DESIGN 7.6 asks for an accuracy budget: how far from its stored target the tool point lands on a real robot, for the pickup and the worst covered target, and what the gripper's opening forgives. It also asks for the pickup clip to approach the cube with clearance instead of lowering the fixed jaw past it with under 0.05 mm. Simulation only, 2026-12-07 to 09. No SO-Duck has been built.
 
 ## Answer
 
 1. **Holding the stored joint targets, the tool misses by too much to pick up the cube.** At the pickup the worst case is 85.3 mm and the root-sum-square 33.4 mm (empty). At the worst covered target, 66, the figures are 120.7 mm and 49.8 mm. The gripper's pads forgive about 10 mm sideways.
 2. **Reading the joints back fixes most of it.** In the corrected budget the program reads every joint once the posture has settled and re-solves the arm for what it reads, which removes sag, the friction band and the dead band. Flex is fed forward from the FEM, leaving half. What remains at the pickup is 30.6 mm worst case and 14.7 mm root-sum-square. Per axis, worst case, that is x 20.1, y 22.3, z 8.5 mm. At target 66 it is 43.2 and 21.3 mm.
 3. **The rest is the feet, backlash and offsets.** No reading corrects these three. With the feet placed to 1 mm and 0.5°, and no backlash between the encoder and the tool, the corrected pickup comes to 9.6 mm worst case and 4.2 mm root-sum-square.
-4. **A pickup with clearance exists, at 10 mm.** The fixed jaw takes the far face and backs off 10 mm away from the robot. The tool descends with the jaw open 60°, steps onto the grasp at the bottom 4.5 mm higher than stored, closes and lifts. One crouch of the legs passes every check on all 91 frames. The support margin is at least 30.4 mm, the lowest jaw point is 6.8 mm, and the leg gaps are 1.05 and 1.55 mm.
-5. **Backing off by the budget's own x term, 21 mm, found no clear path where it was searched.** With the fixed jaw on the near face, none passed in 9 of the 12 ranges. With it on the far face, the run was stopped by the machine's memory before it finished a range. At 10 mm on the near face the whole search found none.
-6. **The 10 mm pickup does not cover the corrected budget.** At the bottom it forgives +x 60, −x 10.0, ±y 9.8, down 8.6 and up 6.4 mm. That covers the worst case only in +x. Against the root-sum-square it covers x and z but not y (12.4 mm needed, 9.8 forgiven).
+4. **A pickup with clearance exists, backed off by the budget's own x term, 21 mm.** The fixed jaw takes the far face and backs off 21 mm away from the robot. The tool descends with the jaw open 60°, steps onto the grasp at the bottom 4.5 mm higher than stored, closes and lifts. One crouch of the legs passes every check on all 91 frames. The support margin is at least 26.9 mm, the lowest jaw point is 6.8 mm, and the leg gaps are 0.95 and 1.88 mm. A 10 mm back-off has one passing crouch too (support margin 30.4 mm, leg gaps 1.05 and 1.55 mm).
+5. **With the fixed jaw on the near face, no back-off has a path.** At 21 mm and at 10 mm, none of the 12 ranges has a crouch that passes along the whole path.
+6. **The 21 mm pickup covers the corrected budget in x, not in y or z.** At the bottom it forgives +x 60, −x 21.0, ±y 9.8, down 8.6 and up 6.4 mm. At its crouch the corrected worst case is x 18.6, y 24.6 and z 9.5 mm, so x is covered both ways; the 10 mm pickup covered only +x. Against the root-sum-square (x 8.7, y 13.5, z 5.0 mm) it covers x and z but not y.
 
 So the pickup is not reliable as a stored motion with the robot set down by hand to 5 mm and 3° on the template. The ways to close the gap are below, for the owner to choose.
 
@@ -69,31 +69,31 @@ The cube is the 20 mm cube of the viewer's pickup clip, on the floor, turned −
 
 | Back-off | Fixed jaw on | Crouches that pass at the bottom | Along the whole path |
 | --- | --- | --- | --- |
-| 21 mm (the budget's x) | near face | 3 to 16 per range | none in the 9 ranges searched of 12 |
-| 21 mm | far face | – | not searched: stopped before the first range finished |
+| 21 mm (the budget's x) | near face | 3 to 20 per range | none in all 12 ranges |
+| **21 mm** | **far face** | 17 to 27 | **one**, in the sixth range (hip yaw −20 to 22°) |
 | 10 mm | near face | 4 to 20 | none in all 12 ranges |
-| **10 mm** | **far face** | 16 to 27 | **one**, in the sixth range (hip yaw −20 to 22°) |
+| 10 mm | far face | 16 to 27 | one, in the sixth range (hip yaw −20 to 22°) |
 
-The two 21 mm runs were stopped by the machine's memory, not by the search; their logs are kept as they ended (`pickup.txt`, `pickup_near.txt`, `pickup_flip.txt`). Finishing them would say whether a back-off of 21 mm, which covers the worst-case x, has a path too. The passing pickup is in `pickup_proposed_flip10.csv` (91 frames, 16 joints and the jaw) and `pickup_flip10.json`. Along it:
+The first 21 mm run was stopped by the machine's memory, not by the search; its log is kept as it ended (`pickup.txt`). Both 21 mm searches were run again to the end on 2026-12-09, one at a time (`pickup_near.txt`, `pickup_flip.txt`). The passing pickups are in `pickup_proposed_flip21.csv` and `pickup_proposed_flip10.csv` (91 frames each, 16 joints and the jaw), with `pickup_flip21.json` and `pickup_flip10.json`. Along the 21 mm one:
 
-- the tool point follows the planned path within 7e-13 mm;
+- the tool point follows the planned path within 3e-12 mm;
 - the jaw stays within its range (3.3° to 60°);
-- the fixed jaw clears the cube by at least 10.0 mm on the way down;
+- the fixed jaw clears the cube by at least 21.0 mm on the way down;
 - the lowest jaw point is 6.8 mm above the floor;
-- the support margin is at least 30.4 mm.
+- the support margin is at least 26.9 mm.
 
-At the bottom it forgives +x 60, −x 10.0, ±y 60 for the descent but ±9.8 mm for the grip (half pad), 30° of yaw, down 8.6 and up 6.4 mm.
+At the bottom it forgives +x 60, −x 21.0, ±y 60 for the descent but ±9.8 mm for the grip (half pad), 30° of yaw, down 8.6 and up 6.4 mm. The 10 mm one differs in −x (10.0 mm), its clearance on the way down (10.0 mm) and its support margin (30.4 mm).
 
 ## What it means for the design
 
 The accuracy budget of DESIGN 7.6 now exists, and the clip is changed to approach with clearance, so both points are met. The pickup still needs one more step before it can be expected to work. Each of these closes part of the gap, cheapest first:
 
 1. **A floor template with locating stops for both soles in one plate**, and the cube's place marked on it. Within 1 mm and 0.5° the corrected budget drops from 30.6 to 21.8 mm.
-2. **Find out at stage 2 whether the encoder sees backlash.** If the servo's magnetic encoder reads the output shaft, a read-back already includes the backlash. No source used here states where it sits. If it does, the correction removes backlash and, with item 1, the corrected pickup is 9.6 mm worst case and 4.2 mm root-sum-square. Per axis the worst case is x 6.8, y 6.1 and z 3.3 mm. That is inside what the grip forgives on every axis: 10.0 mm in −x, 9.8 sideways and 6.4 up. The step test of stage 2 measures this.
+2. **Find out at stage 2 whether the encoder sees backlash.** If the servo's magnetic encoder reads the output shaft, a read-back already includes the backlash. No source used here states where it sits. If it does, the correction removes backlash and, with item 1, the corrected pickup is 9.6 mm worst case and 4.2 mm root-sum-square. Per axis the worst case is x 6.8, y 6.1 and z 3.3 mm. That is inside what the grip forgives on every axis: 21.0 mm in −x (10.0 with the 10 mm clip), 9.8 sideways and 6.4 up. The step test of stage 2 measures this.
 3. **A funnel for the cube**: two printed guides on the template that centre it sideways. They would cover the y axis, the largest remaining term.
 4. Sensing, such as a camera, is outside this design.
 
-**Recommendation:** items 1 and 2 first, because they cost nothing in the program and settle the largest terms. Item 3 if stage 6 shows sideways misses. The stored pickup clip in the viewer and the study is replaced by the 10 mm far-face clip; that change is the owner's to accept, since it moves the stored motion.
+**Recommendation:** items 1 and 2 first, because they cost nothing in the program and settle the largest terms. Item 3 if stage 6 shows sideways misses. The stored pickup clip in the viewer and the study is replaced by the 21 mm far-face clip, which covers the worst case in x where the 10 mm clip does not; that change is the owner's to accept, since it moves the stored motion.
 
 ## Limits
 
@@ -101,7 +101,7 @@ The accuracy budget of DESIGN 7.6 now exists, and the clip is changed to approac
 - Flex is the FEM of `hollow/stiffness.py` (compliance.json; the zero-pose check matches `stiffness.csv`). Feed-forward is assumed to leave half of it.
 - Backlash 0.5° is Waveshare's upper figure. Offsets of 2 steps assume the stage-2 procedure.
 - The closed leg chain is linearised for the bounded terms, and the worst foot case is re-solved exactly.
-- One passing crouch is a narrow result. A small change in the model, such as cable weight or a different template position, may remove it. The path is checked again when the model changes.
+- One passing crouch at each back-off is a narrow result. A small change in the model, such as cable weight or a different template position, may remove it. The path is checked again when the model changes.
 
 ## Files
 
@@ -110,9 +110,9 @@ The accuracy budget of DESIGN 7.6 now exists, and the clip is changed to approac
 | `common.py` | Paths, a copy of the model with the stock meshes (written into `model/`, not committed), the collision library or its python-fcl stand-in |
 | `compliance.py` → `compliance.json`, `compliance.txt` | Seat compliance of the three custom parts from the FEM |
 | `budget.py` → `budget.json`, `budget.txt`, `targets_budget.csv`, `sweep.json` | The budget, per target and with the sensitivity sweep |
-| `pickup.py` → `pickup.json`, `pickup.txt`, `pickup_*.txt`, `pickup_flip10.json`, `pickup_proposed_flip10.csv` | Forgiveness of the stored clip, and the proposed clip with its crouch search |
+| `pickup.py` → `pickup.json`, `pickup.txt`, `pickup_*.txt`, `pickup_flip21.json`, `pickup_proposed_flip21.csv`, `pickup_flip10.json`, `pickup_proposed_flip10.csv` | Forgiveness of the stored clip, and the proposed clip with its crouch search |
 
-Run from the repository root on Linux (or with python-fcl elsewhere): `python spikes/accuracy/compliance.py`, then `budget.py --sweep`, then `pickup.py --propose --flip --clearance 10 --tag _flip10`.
+Run from the repository root on Linux (or with python-fcl elsewhere): `python spikes/accuracy/compliance.py`, then `budget.py --sweep`, then `pickup.py --propose --flip --tag _flip21` (with no `--clearance` it backs off by the budget's x, 21 mm; about 2.6 GB and 9 minutes) and `pickup.py --propose --flip --clearance 10 --tag _flip10`.
 
 ## Sources
 
