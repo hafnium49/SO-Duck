@@ -87,6 +87,6 @@ Two details matter for parity:
 
 ## Not yet
 
-- The stored motions of both stances (`data/motions.json`), with each stance's feet tolerance: the search in `spikes/stored_motions` has its work order and is not yet run in full. `soduck run` refuses a file in which a stance states no tolerance: none is assumed in its place.
+- A walking hub that the policy's stance settles to. `data/motions.json` now holds both stances' stored motions from the search of 2026-12-09 ([report](../spikes/stored_motions/REPORT.md)): 78 targets at the study's stance and 75 at the walking stance, each stance with its feet tolerance. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that stance's 10 mm and 5°, so the program would refuse to leave Walk there. `soduck run` refuses a file in which a stance states no tolerance: none is assumed in its place.
 - The fork itself, made from INSTALL.md's list, and the comparison on recordings from the robot.
 - Values that only hardware gives: the joints' directions and offsets, the gains from step tests, the protection limits, the battery thresholds. Each is a parameter with its source named, and BRINGUP.md says where it is measured.

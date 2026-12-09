@@ -1,0 +1,87 @@
+== study: legs [0.1745, 0.0, -0.4, 1.25, -0.85, -0.1745, 0.0, 0.4, 1.25, -0.85]; right sole from the left [-32.4, -181.1, -0.0] mm, turned -20.0 deg
+  hub passes; margin 16.9 mm; jaw 0 to 98 deg
+hollow/postures.py:410: UserWarning: The balance properties of Sobol' points require n to be a power of 2.
+  return low[10:] + (high[10:] - low[10:]) * resolve.qmc.Sobol(6, scramble=True, seed=seed).random(count)
+  as stored: 91 reached, 85 within the shoulder load limit (the study's count); of those 0 beyond the build limits, 12 beyond a stop, 26 without the 5 mm
+  searching 38 targets again, 128 starts each: [3, 4, 9, 12, 14, 16, 22, 23, 25, 28, 30, 32, 33, 34, 35, 36, 40, 42, 43, 44, 48, 49, 51, 52, 56, 57, 58, 59, 63, 68, 71, 81, 83, 85, 91, 92, 94, 95]
+Arm joint ranges with neighbouring links apart (deg): [[-117, 114], [-105, 101], [-101, 180], [-180, 180], [-99, 101], [-114, 170]]
+  candidates with load, build limits and clearance: 11794
+  candidates 1 to 8: 35 targets tried, 21 of 38 settled
+  candidates 9 to 16: 14 targets tried, 23 of 38 settled
+  candidates 17 to 24: 12 targets tried, 24 of 38 settled
+  candidates 25 to 32: 11 targets tried, 24 of 38 settled
+  candidates 33 to 40: 11 targets tried, 25 of 38 settled
+  candidates 41 to 48: 10 targets tried, 25 of 38 settled
+  candidates 49 to 56: 10 targets tried, 25 of 38 settled
+  candidates 57 to 64: 9 targets tried, 27 of 38 settled
+  candidates 65 to 72: 6 targets tried, 28 of 38 settled
+  candidates 73 to 80: 5 targets tried, 28 of 38 settled
+  candidates 81 to 88: 5 targets tried, 28 of 38 settled
+  candidates 89 to 96: 5 targets tried, 28 of 38 settled
+  candidates 97 to 104: 5 targets tried, 28 of 38 settled
+  candidates 105 to 112: 5 targets tried, 28 of 38 settled
+  candidates 113 to 120: 5 targets tried, 29 of 38 settled
+  candidates 121 to 128: 4 targets tried, 30 of 38 settled
+  candidates 129 to 136: 2 targets tried, 31 of 38 settled
+  target 3: 304 converged, 125 with margin and floor, 0 with the leg gap, 0 pass
+  target 12: 53 converged, 53 with margin and floor, 0 with the leg gap, 0 pass
+  target 63: 134 converged, 134 with margin and floor, 0 with the leg gap, 0 pass
+  target 83: 233 converged, 64 with margin and floor, 0 with the leg gap, 0 pass
+  target 81: 20 converged, none with margin and floor
+  target 91: 0 converged, none with margin and floor
+  target 95: 569 converged, none with margin and floor
+  covered targets: 78 (front 55/64, broad 23/32)
+  paths: 78 of 78 covered targets (73 direct); 1730 s
+  overhead: direct, 141 samples
+  park: direct, 89 samples; jaw at park 0 to 0 deg
+  pickup: 2 waypoints, the jaw opened above the cube, 916 samples; the way back with the jaw held at 3.3 deg passes
+  feet 1 mm, 0.5 deg off: passes; smallest margin 5.5 mm
+  feet 2 mm, 1.0 deg off: passes; smallest margin 5.3 mm
+  feet 3 mm, 2.0 deg off: fails: park; smallest margin 4.8 mm
+  feet 5 mm, 3.0 deg off: fails: park; smallest margin 4.4 mm
+  feet 8 mm, 4.0 deg off: fails: park; smallest margin 4.1 mm
+  feet 10 mm, 5.0 deg off: fails: park; smallest margin 3.6 mm
+  feet tolerance: 2 mm, 1.0 deg
+  study done in 2464 s
+== walking: legs [0.002, 0.0, -0.6171, 1.39, -0.7729, -0.003, -0.0, 0.6153, 1.3897, -0.7744]; right sole from the left [-0.2, -181.2, 0.0] mm, turned -0.3 deg
+  hub passes; margin 24.9 mm; jaw 0 to 98 deg
+  searching 96 targets again, 128 starts each: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95]
+Arm joint ranges with neighbouring links apart (deg): [[-117, 114], [-105, 101], [-101, 180], [-180, 180], [-99, 101], [-114, 170]]
+  candidates with load, build limits and clearance: 21831
+  candidates 1 to 8: 75 targets tried, 75 of 96 settled
+  target 5: 0 converged, none with margin and floor
+  target 8: 0 converged, none with margin and floor
+  target 18: 0 converged, none with margin and floor
+  target 21: 0 converged, none with margin and floor
+  target 35: 53 converged, none with margin and floor
+  target 53: 0 converged, none with margin and floor
+  target 54: 0 converged, none with margin and floor
+  target 56: 0 converged, none with margin and floor
+  target 60: 0 converged, none with margin and floor
+  target 63: 0 converged, none with margin and floor
+  target 64: 261 converged, none with margin and floor
+  target 65: 0 converged, none with margin and floor
+  target 66: 138 converged, none with margin and floor
+  target 68: 357 converged, none with margin and floor
+  target 70: 320 converged, none with margin and floor
+  target 74: 0 converged, none with margin and floor
+  target 89: 233 converged, none with margin and floor
+  target 90: 427 converged, none with margin and floor
+  target 91: 0 converged, none with margin and floor
+  target 93: 675 converged, none with margin and floor
+  target 95: 505 converged, none with margin and floor
+  covered targets: 75 (front 54/64, broad 21/32)
+  paths: 75 of 75 covered targets (70 direct); 1963 s
+  overhead: direct, 141 samples
+  park: direct, 89 samples; jaw at park 0 to 0 deg
+  feet 1 mm, 0.5 deg off: passes; smallest margin 13.5 mm
+  feet 2 mm, 1.0 deg off: passes; smallest margin 13.4 mm
+  feet 3 mm, 2.0 deg off: passes; smallest margin 13.1 mm
+  feet 5 mm, 3.0 deg off: passes; smallest margin 12.8 mm
+  feet 8 mm, 4.0 deg off: passes; smallest margin 12.5 mm
+  feet 10 mm, 5.0 deg off: passes; smallest margin 12.2 mm
+  feet tolerance: 10 mm, 5.0 deg
+  where the policy stands: its feet read 21.0 mm, 6.8 deg from this hub's, OUTSIDE the tolerance: the program would not leave Walk there; there everything passes, smallest margin 17.9 mm
+  walking done in 2327 s
+== restance: 26 samples, robot lifted: clear
+Wrote spikes/stored_motions/stored.json: 117791 postures checked in 4797 s

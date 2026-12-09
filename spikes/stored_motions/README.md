@@ -1,6 +1,6 @@
 # Stored motions for both stances (DESIGN 7.6): work order
 
-BUILD_PLAN section 4, "Stored motions": search the stored postures and their checked paths again for both stances. This folder holds the search and the order to run it. **It has not been run in full.** Simulation only. No SO-Duck has been built.
+BUILD_PLAN section 4, "Stored motions": search the stored postures and their checked paths again for both stances. This folder holds the search and the order to run it. **It was run in full on 2026-12-09: [REPORT.md](REPORT.md) has the results.** Simulation only. No SO-Duck has been built.
 
 ## What the search does
 
@@ -84,7 +84,7 @@ After the corrections the quick run takes 21 minutes and passes every stage, and
   - **upstream's standing posture reads 21.0 mm and 6.8° from this hub's feet**, outside the tolerance. Standing there, the legs' move to the hub and the park all pass, with 17.9 mm of margin. See "Inputs still open".
 - **The move between the hubs**, robot lifted: 26 samples, clear.
 
-Not yet run to its end: the full search. Paths for the 78 covered targets at the study's stance, and the walking stance's own count, are its to give.
+The full search then ran to its end. Its results are in [REPORT.md](REPORT.md).
 
 ## The order
 
@@ -93,8 +93,8 @@ Not yet run to its end: the full search. Paths for the 78 covered targets at the
 - Linux, or WSL2 on Windows.
 - About 3 GB of free memory for one run: the model and its collision meshes take 2.6 GB. Run nothing else heavy beside it.
 - No GPU. The work is single-threaded collision checking.
-- Memory at the peak of a quick run: 2.8 GB.
-- Time: a quick run takes 21 minutes. The full run has not been timed to its end; expect a few hours. A target that needs waypoints costs minutes, one with a direct path about ten seconds.
+- Memory at the peak, of a quick run and of the full run: 2.8 GB.
+- Time: a quick run takes 21 minutes. The full run takes 1 hour 20 minutes on one thread. A target that needs waypoints costs minutes, one with a direct path about ten seconds.
 
 ### Steps
 

@@ -12,8 +12,8 @@ import pytest
 from soduck import config, library
 from soduck.motions import MAX_ACCEL, MAX_SPEED
 
-WALKING_TARGETS = None     # filled in from the search: the number of targets with a path at the walking stance
-STUDY_TARGETS = None       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
+WALKING_TARGETS = 75     # filled in from the search: the number of targets with a path at the walking stance
+STUDY_TARGETS = 78       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
 #                            stored target must also keep 5 mm between the arm's bodies, lie on the hub's side of
 #                            the wrist-roll stop and have a path, so fewer than 85 are stored
 
