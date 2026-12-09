@@ -1,0 +1,116 @@
+"""Watches that run every cycle on what the hardware layer read (DESIGN 7.4, 7.5; BRINGUP.md stop rules).
+
+Each watch returns findings; the program decides what to do with them. Thresholds are
+parameters, set from DESIGN 7.3's budget (battery), the protection limits read from each
+servo (temperature), and stage 2's measurements (saturation). Values given here are the
+defaults until those exist, and say so.
+"""
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass
+class BatteryThresholds:
+    """Per cell of the 2S pack, volts. ASSUMED until DESIGN 7.3's budget sets them from the cells as built."""
+    low: float = 3.5          # no new reach
+    critical: float = 3.3     # in Arm: back to the hub and park; in Walk: warn
+    cells: int = 2
+
+
+class BatteryWatch:
+    """The bus voltage once a second, the median of the servos' readings, so one bad reading does not trip it."""
+
+    def __init__(self, thresholds=BatteryThresholds(), period_s=1.0):
+        self.th = thresholds
+        self.period_s = period_s
+        self.last_t = -math.inf
+        self.level = "ok"
+        self.volts = None
+
+    def update(self, t, voltages):
+        if t - self.last_t < self.period_s or not voltages:
+            return self.level
+        self.last_t = t
+        self.volts = float(np.median(voltages))
+        per_cell = self.volts / self.th.cells
+        self.level = "critical" if per_cell < self.th.critical else "low" if per_cell < self.th.low else "ok"
+        return self.level
+
+
+class TemperatureWatch:
+    """Stops new motion when a servo comes within `margin` of its own protection limit, read from it at start."""
+
+    def __init__(self, limits, margin=10):
+        self.limits = dict(limits)       # id -> Max_Temperature_Limit read from the servo
+        self.margin = margin
+
+    def hot(self, temperatures):
+        return [i for i, t in temperatures.items() if i in self.limits and t >= self.limits[i] - self.margin]
+
+
+class SaturationWatch:
+    """A move stops when an arm servo stays at its torque limit too long, or lags its target too far.
+
+    limit_share: the load reading, in 0.1 % of the largest torque, at which the servo counts as at its
+    limit (its own Torque_Limit). max_time_s and max_error_rad come from stage 2 (BRINGUP.md); until
+    then STAGE_2 below applies: any sustained time at the limit stops the move."""
+
+    STAGE_2 = dict(max_time_s=0.2, max_error_rad=math.radians(5.0))
+
+    def __init__(self, torque_limits, max_time_s=STAGE_2["max_time_s"], max_error_rad=STAGE_2["max_error_rad"], share=0.95):
+        self.torque_limits = dict(torque_limits)
+        self.max_time_s, self.max_error_rad, self.share = max_time_s, max_error_rad, share
+        self.saturated_s = {i: 0.0 for i in self.torque_limits}
+
+    def update(self, dt, loads, errors):
+        """loads: id -> load reading; errors: id -> |target - present| rad. Returns the ids that trip, with why."""
+        trips = {}
+        for i, limit in self.torque_limits.items():
+            if i in loads and abs(loads[i]) >= self.share * limit:
+                self.saturated_s[i] += dt
+            else:
+                self.saturated_s[i] = 0.0
+            if self.saturated_s[i] > self.max_time_s:
+                trips[i] = f"at its torque limit for {self.saturated_s[i]:.2f} s"
+            elif i in errors and errors[i] > self.max_error_rad:
+                trips[i] = f"{math.degrees(errors[i]):.1f} deg behind its target"
+        return trips
+
+
+class LetGoWatch:
+    """A servo that released its torque by itself (overload protection) while the program wants it on."""
+
+    @staticmethod
+    def check(torque_enabled, wanted_on, status_bytes):
+        out = {}
+        for i in wanted_on:
+            if torque_enabled.get(i) == 0:
+                bits = status_bytes.get(i, 0)
+                causes = [name for bit, name in enumerate(("voltage", "sensor", "temperature", "current", "angle", "overload"))
+                          if bits >> bit & 1]
+                out[i] = "torque off by itself" + (f" ({', '.join(causes)})" if causes else "")
+        return out
+
+
+class ImuWatch:
+    """Dead or frozen IMU: all-zero readings, or readings that do not change for `frozen_s`.
+    Upstream's reader keeps returning its last reading after an error, so a frozen value is the symptom."""
+
+    def __init__(self, frozen_s=0.5, eps=1e-6):
+        self.frozen_s, self.eps = frozen_s, eps
+        self.last = None
+        self.same_s = 0.0
+
+    def update(self, dt, reading):
+        r = np.asarray(reading, float)
+        if not np.any(np.abs(r) > self.eps):
+            return "all zero"
+        if self.last is not None and np.all(np.abs(r - self.last) <= self.eps):
+            self.same_s += dt
+        else:
+            self.same_s = 0.0
+        self.last = r
+        return "frozen" if self.same_s >= self.frozen_s else None
