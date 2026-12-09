@@ -1,6 +1,6 @@
 # Operator's card
 
-The SO-Duck's controls by mode, the commands, and what each message means (DESIGN 7.9). The program on this branch says exactly these messages; [`tests/test_operator.py`](tests/test_operator.py) fails if one is added or changed without this card.
+The SO-Duck's controls by mode, the commands, and what each message means (DESIGN 7.9). Every message the program on this branch says is here: [`tests/test_operator.py`](tests/test_operator.py) fails if one is added or changed without this card. A message the program stops saying is not caught; remove its row by hand.
 
 **Every powered stage:**
 - The independent stop is within reach. It cuts every servo, and the arm drops.
@@ -70,7 +70,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | start refused: a start check failed | A start line above it says which: files, servos, old head IDs, servo limits, saturation figures | Fix that, then restart the program |
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
 | start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again |
-| IMU not working: not walking | The IMU reads all zero or has frozen | Stop. Check its wires and its status |
+| IMU not working: not walking | The IMU reads all zero or has frozen | Park (hold Y), shut down (hold B), switch off. With the battery disconnected, check that the expansion board is held down and the IMU's wires are seated. Then repeat stage 1's IMU rows (BRINGUP.md) before walking |
 | battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
 | not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
 | Walk only from the walking stance: lift the robot off the template | Y to Walk in the study stance | Lift it off the template, then use `stance walking` |
@@ -79,7 +79,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | no checked path back to the hub from here: jog back, or stop | The way back is not checked from here | Jog back the way you came, or B |
 | no checked path to the pad | The set in use has no stored park motion | Report it. Before any stop, support the arm by hand: the stop drops it |
 | no checked path from the pad | The same, leaving Park | It stays parked. Report it |
-| no checked path from the … hub to the … hub | No checked stance change between those hubs | — |
+| no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
 | go back to the hub first | A stance change away from the hub | Go back to the hub |
 | lift the robot first: the legs move with the feet off the ground | A stance change on the floor | Lift it as BRINGUP.md says, then repeat |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts | Park, and charge |
