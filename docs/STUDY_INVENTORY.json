@@ -52,18 +52,18 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 22287,
-      "sha256": "ed3d7f96c1b44a8a386f445fb8efc2135cc21a9a426a604c4b96e4f8af1e80a2"
+      "bytes": 22418,
+      "sha256": "db2f7154a6218b8bfef1c99228cc524ca643fbd487ee0e66601165d0bdb57e6c"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 38652,
-      "sha256": "4ea598f9b1ae5d1687e42eab444f194e351e9259b85949ed635e57b7ab9ceca4"
+      "bytes": 39653,
+      "sha256": "e1ad9651e26e70f6caa91d331f38eef6b572c3002b795b67436dd41289a9233f"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 75489,
-      "sha256": "309b12dea7e50a24a9e5e16b7f9f4344134881d61bbc4969bddcc04066e085d6"
+      "bytes": 75611,
+      "sha256": "5503a44f6a07c749d062f0a43fd84db5cc2c9b85aa9c422eefe10437ba764040"
     },
     {
       "path": "HANDOFF.md",
@@ -687,8 +687,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 20893,
-      "sha256": "4ce4720aca10cf98ffb3bc24f948aa9dd9832dd5b1cea13055fe8f73488bb19f"
+      "bytes": 21619,
+      "sha256": "183d22e3f973e8841f878e9307a6bd6974d32368adbe8a8280fb834f828d4054"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -941,6 +941,21 @@
       "sha256": "30348ca0a95151a1921651c55e618cad05ef809cbd9107acaa3007e6a3849dd1"
     },
     {
+      "path": "hollow/template/floor_template.py",
+      "bytes": 13544,
+      "sha256": "2835ecede04896612cfeaeb36ba2d56b05ca4b7f9870478821829386c3586e50"
+    },
+    {
+      "path": "hollow/template/floor_template.svg",
+      "bytes": 9843,
+      "sha256": "1105cbd2077535cb42e28a8086625b790e56a4c868a9b58fc1fe8a2ccfb22e04"
+    },
+    {
+      "path": "hollow/template/floor_template.txt",
+      "bytes": 1290,
+      "sha256": "bb8d52d7d1f359e16e4825b1597f858435fca0cd97de99f2a4468d09f797ae8e"
+    },
+    {
       "path": "hollow/tests/conftest.py",
       "bytes": 1039,
       "sha256": "a6e496ca6b67be4ade8e4b09281e1282ff0459ad9ea335e258fb28e188d3d6d5"
@@ -1004,6 +1019,11 @@
       "path": "hollow/tests/test_targets.py",
       "bytes": 2549,
       "sha256": "110f8b47c3d5cf5a5a2d773890dba3b1e2d190493a3822cab5fd71d390d756fb"
+    },
+    {
+      "path": "hollow/tests/test_template.py",
+      "bytes": 2549,
+      "sha256": "ac6b2e4c1ee1828bbf464cea229e879af2ef1fed8b1dc3b8ff19c500e41e509c"
     },
     {
       "path": "hollow/tests/test_viewer.py",
@@ -2016,5 +2036,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85726646
+  "total_bytes": 85755852
 }
