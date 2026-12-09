@@ -203,6 +203,8 @@ To buy:
 
 ## 7. Converting the body (owner, battery disconnected)
 
+[CONVERSION.md](CONVERSION.md) is the guide for these steps: what comes off, what moves into the body, what stays, and how to go back.
+
 1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes out with its hip yaw servo first, the reverse of upstream's "Assemble the hips"; note how each went in. Weigh the head and the neck.
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.
 3. Shorten or reroute the cables that ran up the neck: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
