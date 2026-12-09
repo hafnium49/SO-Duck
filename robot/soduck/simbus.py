@@ -9,6 +9,10 @@ identification of the STS3215 at 7.4 V).
 Writes below EEPROM_END take effect at once but are saved through a power cycle only
 with Lock = 0 (power_cycle() shows the difference).
 
+Present_Load is modelled as the share of the datasheet's stall torque the load takes. On a real
+servo it is the duty cycle driving the motor, which also carries the back-EMF and friction; robot/tools/
+saturation.py converts between the two.
+
 Faults a test can inject: a servo that does not answer, a servo that lets go (torque off by
 itself, as the firmware's overload protection may do), a voltage, a temperature.
 

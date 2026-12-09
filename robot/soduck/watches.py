@@ -54,9 +54,12 @@ class TemperatureWatch:
 class SaturationWatch:
     """A move stops when an arm servo stays at its torque limit too long, or lags its target too far.
 
-    limit_share: the load reading, in 0.1 % of the largest torque, at which the servo counts as at its
-    limit (its own Torque_Limit). max_time_s and max_error_rad come from stage 2 (BRINGUP.md); until
-    then STAGE_2 below applies: any sustained time at the limit stops the move."""
+    The load reading (Present_Load) is the duty cycle driving the motor, in 0.1 %, and the servo's own
+    Torque_Limit caps that duty in the same unit, so the two compare directly: a servo is at its limit
+    when its reading reaches `share` of its Torque_Limit, read from it at start. max_error_rad is one
+    figure or one per servo ID: the predicted ones of data/saturation.json until stage 2 (BRINGUP.md)
+    measures them. STAGE_2 is stage 2's own rule, before any figure exists: any sustained time at the
+    limit, and 5 degrees."""
 
     STAGE_2 = dict(max_time_s=0.2, max_error_rad=math.radians(5.0))
 
@@ -64,6 +67,20 @@ class SaturationWatch:
         self.torque_limits = dict(torque_limits)
         self.max_time_s, self.max_error_rad, self.share = max_time_s, max_error_rad, share
         self.saturated_s = {i: 0.0 for i in self.torque_limits}
+
+    def set_limits(self, torque_limits=None, max_error_rad=None, max_time_s=None):
+        if torque_limits is not None:
+            self.torque_limits = dict(torque_limits)
+            self.saturated_s = {i: 0.0 for i in self.torque_limits}
+        if max_error_rad is not None:
+            self.max_error_rad = max_error_rad
+        if max_time_s is not None:
+            self.max_time_s = max_time_s
+
+    def error_limit(self, servo_id):
+        if isinstance(self.max_error_rad, dict):
+            return self.max_error_rad.get(servo_id, self.STAGE_2["max_error_rad"])
+        return self.max_error_rad
 
     def update(self, dt, loads, errors):
         """loads: id -> load reading; errors: id -> |target - present| rad. Returns the ids that trip, with why."""
@@ -75,7 +92,7 @@ class SaturationWatch:
                 self.saturated_s[i] = 0.0
             if self.saturated_s[i] > self.max_time_s:
                 trips[i] = f"at its torque limit for {self.saturated_s[i]:.2f} s"
-            elif i in errors and errors[i] > self.max_error_rad:
+            elif i in errors and errors[i] > self.error_limit(i):
                 trips[i] = f"{math.degrees(errors[i]):.1f} deg behind its target"
         return trips
 

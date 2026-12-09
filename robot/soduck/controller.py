@@ -16,9 +16,11 @@ What the walking script does with a Step:
 - step.halt: stop the loop and halt the Pi; torque is already off.
 """
 
+import json
 import math
 import time
 from collections import deque
+from pathlib import Path
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -29,6 +31,8 @@ from . import config
 from . import gamepad as gp
 from .modes import ModeMachine, Status
 from .watches import BatteryWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
+
+SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # predicted figures (tools/saturation.py)
 
 FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED until the walking set's search states it (DESIGN 7.6)
 STILL_SPEED = 0.1                    # rad/s: every leg slower than this ...
@@ -128,6 +132,7 @@ class Controller:
         self.imu_watch = ImuWatch()
         self.temperature = TemperatureWatch(temperature_limits or {})
         self.saturation = SaturationWatch(torque_limits or {})
+        self.saturation_source = "stage 2's rule"
         self.start_checks_ok = True
         self.lines = deque()             # typed lines not yet taken
         self.repeat = []                 # (intent, cycles left) from the terminal
@@ -146,8 +151,42 @@ class Controller:
     # ---------------------------------------------------------------- start
     def start_checks(self, files=(), devices=()):
         results = start_checks(self.hwi.bus, files, devices)
+        results.append(self.read_limits())
+        results.append(self.load_saturation())
         self.start_checks_ok = all(ok for _, ok, _ in results)
         return results
+
+    def read_limits(self):
+        """The watches' limits, read from the servos themselves (BRINGUP.md's stop rules): each servo's
+        Max_Temperature_Limit, and each arm servo's Torque_Limit, which its load reading is compared with."""
+        temperature, torque, failed = {}, {}, []
+        for name, i in config.ALL_IDS.items():
+            try:
+                temperature[i] = self.hwi.bus.read_register(i, "Max_Temperature_Limit")
+                if name in config.ARM:
+                    torque[i] = self.hwi.bus.read_register(i, "Torque_Limit")
+            except Exception:
+                failed.append(i)
+        self.temperature.limits = temperature
+        self.saturation.set_limits(torque_limits=torque)
+        if failed:
+            return ("servo limits", False, f"servo limits: not read from {failed}; their watches are off")
+        return ("servo limits", True, "servo limits: temperature and torque limits read from the servos")
+
+    def load_saturation(self, path=SATURATION):
+        """The saturation stop's figures: stage 2's, kept in ~/duck_config.json as "saturation"
+        ({"max_time_s": s, "max_error_deg": {joint: deg}}), or else the predicted ones."""
+        measured = getattr(self.hwi, "saturation", None)
+        try:
+            data = measured or json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return ("saturation figures", False, f"saturation figures: not read ({exc}); stage 2's rule applies")
+        per_joint = data.get("max_error_deg") or {j: v["max_error_deg"] for j, v in data.get("joints", {}).items()}
+        self.saturation.set_limits(max_error_rad={config.ARM_IDS[j]: math.radians(v) for j, v in per_joint.items()
+                                                  if j in config.ARM_IDS},
+                                   max_time_s=data.get("max_time_s"))
+        self.saturation_source = "stage 2's measurements" if measured else "predicted (robot/tools/saturation.py)"
+        return ("saturation figures", True, f"saturation figures: {self.saturation_source}")
 
     # ---------------------------------------------------------------- one cycle
     def _gamepad(self, t):
