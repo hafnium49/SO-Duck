@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/hollow.yml",
-      "bytes": 774,
-      "sha256": "0078466e0ee3e6d9ec3bec3760cf7eab0eb6e751f06370e721a82f6d3eabeea0"
+      "bytes": 1177,
+      "sha256": "665c39192402fcf7bb37386d20d8808d411ea40af2830208eff991176259392a"
     },
     {
       "path": ".github/workflows/smoke.yml",
@@ -57,8 +57,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 39653,
-      "sha256": "e1ad9651e26e70f6caa91d331f38eef6b572c3002b795b67436dd41289a9233f"
+      "bytes": 40034,
+      "sha256": "4163303989d5712b79571a94fc37a848cf692cd5cbd205c8c0b264db41eccf39"
     },
     {
       "path": "DESIGN.md",
@@ -1467,8 +1467,8 @@
     },
     {
       "path": "spikes/ik_guard/REPORT.md",
-      "bytes": 10251,
-      "sha256": "38f12bde74cee843ea5117157fe5d4e0ae45d856c9b331e7d86c57e9a1d1dc7f"
+      "bytes": 10475,
+      "sha256": "5c653343ccff0489ec2ccb5ecd32a7569cc1b8e812f1bcaed5db0dfd0bfd1c8f"
     },
     {
       "path": "spikes/ik_guard/armguard.py",
@@ -1482,8 +1482,8 @@
     },
     {
       "path": "spikes/ik_guard/check_guard.py",
-      "bytes": 18444,
-      "sha256": "bdf2c5aae71337df44493ee6bc9d8cc6c2d92f95b838e19c2850c7110652d166"
+      "bytes": 20836,
+      "sha256": "e6a3e94cbb1defca5914e9208deafd622f2b3a378368f3333cb10cd1d11dae66"
     },
     {
       "path": "spikes/ik_guard/check_kinematics.py",
@@ -2036,5 +2036,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85755852
+  "total_bytes": 85759252
 }
