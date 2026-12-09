@@ -10,13 +10,15 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **The builder's share is drafted** for every item that needs neither hardware, nor the owner's answers, nor the walking repository's. It sits in open pull requests, none merged (below). What is left waits on someone else, apart from three small documents (next actions, item 3).
+- **The builder's share is drafted** for every item that needs neither hardware, nor the owner's answers, nor the walking repository's. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What is left waits on someone else, apart from three small documents (next actions, item 3).
 
-## The open pull requests
+## The pull requests merged on 2026-12-09
 
-Each one is based on the one before it, so they merge from the bottom up. Merging is the owner's.
+- Both lines went into `main` oldest first, each with a merge commit, as #15 did.
+- First, `main` was merged into the robot line. Only the generated inventory conflicted, and CI passed again on each of its PRs.
+- The tables say which PR covers what.
 
-**The spike line** (plan, spikes, documents). It ends at this handoff:
+**The spike line** (plan, spikes, documents):
 
 | PR | What | Build list |
 | --- | --- | --- |
@@ -35,9 +37,9 @@ Each one is based on the one before it, so they merge from the bottom up. Mergin
 | #36 | `hollow/BUILD.md`: IDs 40 to 46, cables, print and fit checklist | DESIGN 7.9 |
 | #37 | The conversion guide, [CONVERSION.md](CONVERSION.md) | §7, DESIGN 7.9 |
 | #40 | The maintenance page, [MAINTENANCE.md](MAINTENANCE.md) | §6, DESIGN 7.9 |
-| this one | This handoff, the working rules for assistants, the inventory scripts on Windows | |
+| #41 | This handoff, the working rules for assistants, the inventory scripts on Windows. Still open. | |
 
-**The robot line** (the robot's program, `robot/`). It branches from #18:
+**The robot line** (the robot's program, `robot/`). It branched from #18:
 
 | PR | What | Build list |
 | --- | --- | --- |
@@ -49,10 +51,8 @@ Each one is based on the one before it, so they merge from the bottom up. Mergin
 | #31 | The fall watch | §5 safety |
 | #39 | The operator's card, `robot/OPERATOR.md`, held to the program's messages by a test | DESIGN 7.9 |
 
-The spike line has no `robot/` folder, and the robot line lacks the later spikes. Until both are merged, a relative link from one line to a file of the other is broken. Refer to the other line by PR number.
-
 **Not part of either line:**
-- #26 (draft): the stored motions for both stances, whose full search has not been run.
+- #26 (draft): the stored motions for both stances, whose full search has not been run. Its base, #25's branch, now contains `main`, so expect the inventory to conflict when it merges.
 - #38 (draft): fixes to #26, from another session.
 - #17: aligns the first tethered walk with the carry posture, from another session.
 
@@ -85,7 +85,6 @@ Leave all three to their sessions and the owner.
   - the parts' ratings from the sheet;
   - whether a spare Pi is at hand for bench work;
   - whether the horns, servo cases and output shafts are metal (MAINTENANCE.md's thread-locker table asks).
-- **Merging** the two lines.
 
 **The owner's walking repository** (BUILD_PLAN §10):
 - which policy file is the candidate;
@@ -106,7 +105,7 @@ Leave all three to their sessions and the owner.
 
 ## What comes next, in order
 
-1. **The owner reviews the two lines** and merges them from the bottom up, or says what to change.
+1. **Done on 2026-12-09: both lines are merged.** Still open: #41 (this handoff) and the drafts #17, #26 and #38.
 2. **The owner records the Duck** (§2) and **prints the test part** (§3). These can run in parallel. Nothing on the Duck changes before §2 is done.
 3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
    - the limits section of `hollow/README.md` (what is now checked and what is not);
@@ -162,7 +161,7 @@ These came up over many sessions and are easy to break without knowing them.
   - Run `gh pr list` first: other sessions work on this repository.
   - Base each PR on the one it builds on.
   - Add files by name.
-  - **Never merge.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis.
+  - **Never merge without the owner's word.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis.
 - **Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.**
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Both now run the same on Windows as on Linux.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository.
@@ -200,25 +199,27 @@ These came up over many sessions and are easy to break without knowing them.
 - **Do not guess facts the repository does not hold** (a material, a rating, a weight). Say what to look at and where to record it.
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
-- **On branches below this one, `scripts/study_inventory.py` is the old version.** It lists a `.venv` inside the clone. Run this branch's copy against the clone instead: `git show docs/handoff-2026-12-09:scripts/study_inventory.py > <temp>/inv.py`, then `python <temp>/inv.py .`.
+- **Until #41 merges, `main` and its branches have the old `scripts/study_inventory.py`.** It lists a `.venv` inside the clone. Run this branch's copy against the clone instead: `git show docs/handoff-2026-12-09:scripts/study_inventory.py > <temp>/inv.py`, then `python <temp>/inv.py .`.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
+- **Merge commits are built locally.** GitHub's merge button would author them with the account's primary email, so the merges of 2026-12-09, like #15's, were made with the noreply identity and pushed to `main`. GitHub marks a PR merged once its head is in its base.
+- **`gh` has its own `--jq`; Git Bash has no `jq`.** A CI watch that piped to `jq` reported nothing for 30 minutes.
 - **Long CI runs:** ask GitHub once with `gh run view <run id>` rather than keeping a watch open. A background watch on the assistant's side can be stopped when the PC runs short of memory.
 
 ## Setting up on another PC
 
 ```bash
 git clone https://github.com/hafnium49/SO-Duck && cd SO-Duck
-git checkout docs/handoff-2026-12-09       # top of the spike line; robot/operator-card for the robot line
+git checkout main                          # both lines are merged; this handoff is on docs/handoff-2026-12-09 until #41 merges
 python -m venv .venv && . .venv/bin/activate
 pip install -r crosswise/requirements.txt
 python scripts/restore_assets.py
 python collision/build_bvh.py
 export OPENBLAS_NUM_THREADS=1
-python -m pytest hollow/tests -q           # 147 tests on the spike line
+python -m pytest hollow/tests -q           # 147 tests
 python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check   # about 4 min, 3.1 GB
 ```
 
-On the robot line, `python -m pytest robot/tests -q` needs only numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run.
+`python -m pytest robot/tests -q` needs only numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run.
 
 The checks CI runs on a pull request are in `.github/workflows/`.
 
