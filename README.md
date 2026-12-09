@@ -6,7 +6,7 @@ The neck mount, elbow-to-forearm-roll link and forearm-roll-to-wrist link are dr
 
 [The three parts, loads and checks](hollow/README.md) · [parts list, printing and assembly](hollow/BUILD.md) · [download the assembly viewer](hollow/viewer.html).
 
-**A study so far, not a robot.** The study covers the parts and the postures. Wiring, the robot's program, motion between postures and walking are designed in [DESIGN.md](DESIGN.md) and not yet done; [HANDOFF.md](HANDOFF.md) says where that work stands. [BUILD_PLAN.md](BUILD_PLAN.md) lists the steps from the owner's Duck and an SO-101 follower to a working robot, in order, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays.
+**A study so far, not a robot.** The study covers the parts and the postures. Wiring, the robot's program, motion between postures and walking are designed in [DESIGN.md](DESIGN.md) and not yet done; [HANDOFF.md](HANDOFF.md) says where that work stands. [BUILD_PLAN.md](BUILD_PLAN.md) lists the steps from the owner's Duck and an SO-101 follower to a working robot, in order, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
 
 ## Earlier six-part grasp-coverage design
 

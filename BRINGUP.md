@@ -98,6 +98,7 @@ The mount is clamped to the bench. Power comes from the follower arm's supply, a
 | Step | Reading | Pass |
 | --- | --- | --- |
 | Indexing check with all servos at 2048 | The checks of `hollow/BUILD.md` | Every check within one tooth's table entry |
+| Each joint's play, by hand, its servo's torque off: rock the link gently and watch its far end | Movement at the far end, per joint | Recorded: the first reading that [MAINTENANCE.md](MAINTENANCE.md)'s inspections and the check after any fall compare with |
 | Offsets, one joint at a time, the arm supported by hand. Not upstream's `find_soft_offsets.py`, which moves every joint at once | Offset per joint | Stored in `~/duck_config.json` |
 | Angle limits written into each servo, worked out from its offset, at the ends of the study's ranges | Read-back | Every stored posture stays 2° inside |
 | Direction of each joint against the model's signs, before any limit that is not symmetric | Sign per joint | Matches, or the table is corrected |

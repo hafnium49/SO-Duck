@@ -196,7 +196,7 @@ To buy:
   - 4 × M2 × 10 thread-forming
   - 10 × M2 × 6
   - 12 × M3 × 6 with heads no wider than 5.4 mm, like those of the SO-101 kit
-- Thread-locker, for screws that go metal into metal only.
+- Thread-locker, for screws that go metal into metal only ([MAINTENANCE.md](MAINTENANCE.md)), and the spares it lists.
 - Stand-offs or adhesive pads to hold the Pi and its expansion board, and a heatsink for the Pi.
 - For decision 9: the hand switch on its lead, or the relay, at the rating section 4 gives; a stand or frame to hang the robot from; and a tether for the floor stages. For stage 2, a switch on the follower's supply, unless it already has one within reach.
 - Only if the bus timing fails (7.3): a second bus board and a micro-USB OTG hub.

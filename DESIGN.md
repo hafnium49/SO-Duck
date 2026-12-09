@@ -363,7 +363,7 @@ Done when the checklist is written and every earlier package's "confirmed on har
 - Steps to put the fork onto the Pi beside the Duck's own program, and to go back to that program.
 - An operator's card: the gamepad's bindings by mode, the commands, what each refusal means.
 - The parity table of 7.11, kept current.
-- A maintenance page: thread-locker on every screw that goes metal into metal, as upstream asks because walking shakes screws loose, and none on screws into plastic; what to inspect after the first hour of walking and then at a stated interval (screws, play at each horn, cables where they bend); which printed parts are worth keeping as spares.
+- A maintenance page: thread-locker on every screw that goes metal into metal, as upstream asks because walking shakes screws loose, and none on screws into plastic; what to inspect after the first hour of walking and then at a stated interval (screws, play at each horn, cables where they bend); which printed parts are worth keeping as spares: [MAINTENANCE.md](MAINTENANCE.md).
 - The floor template for the study stance, to print or draw at full size: [`hollow/template/floor_template.svg`](hollow/template/floor_template.svg), with its coordinates in `floor_template.txt`.
 - The limits section of `hollow/README.md` brought up to date: what is now checked and what is still not.
 - CI: the software tests and the motion-path checks, with their running time stated.
