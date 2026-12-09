@@ -40,6 +40,7 @@ Wiring and assembly on the Duck are done with its battery disconnected. The Duck
 | owner | Fill in the sheet: cells, protection board, regulator, servo board, which port carries which chain. Add photographs of the inside of the body. | 7.12 |
 | owner | Hold the Pi's expansion board down so it cannot work loose again. Check that the BNO055 reports no system error. | 7.3, 7.5 |
 | owner | Record the Duck walking as it is: loop overruns, battery voltage, drift over a measured distance, servo and Pi temperatures (the Pi has reached 82 °C). | 7.8 |
+| owner | With the walking program stopped as for the `--bus` capture, run [`bus_probe.py`](spikes/bus_timing/bus_probe.py) twice as one ssh command each, as its [report](spikes/bus_timing/REPORT.md) gives them: the bus timing of the fourteen servos, then each servo's return delay. It only reads. | 7.3 |
 | builder, owner | Read the legs' calibration (the offset and limit registers) before writing anything. Calibrate only if nothing is there, and if so record the walk again. Stage 5 is compared with the last record. | 7.4, 7.8 |
 | owner | Weigh the whole Duck. | 7.12 |
 
@@ -57,10 +58,16 @@ If the seat needs more than light filing, the builder changes its clearance in C
 ## 4. CAD, simulation and the checklist (builder, at once)
 
 - **Cable route (7.2).**
-  - Find a way for the arm's bus cable from the yaw servo into the trunk. If there is none, cut a channel in the mount and rerun its checks. This can change the mount, which is why the mount is printed after this.
+  - Find a way for the arm's bus cable from the yaw servo into the trunk. If there is none, cut a channel in the mount and rerun its checks. This can change the mount, which is why the mount is printed after this. *Found on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)): in front of the mount's upright and down through the shell's opening, with no cut in the mount. The owner confirms that the front of the body is free (section 2's photographs).*
   - Give the length, route, fixing and slack of each of the six hops between servos.
   - Add the cables' weight to the model.
-- **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it, since section 8 builds the arm on the bench first. If they cannot, the mount goes on the trunk first and the arm is built on it there, as `hollow/BUILD.md` orders it. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.
+- **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it, since section 8 builds the arm on the bench first. If they cannot, the mount goes on the trunk first and the arm is built on it there, as `hollow/BUILD.md` orders it.
+  - *Checked in CAD on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)).* The arm blocks none of the four screws.
+    - The front pair needs the shell off or lifted by 11.5 mm.
+    - The rear pair needs the hip yaw servos out of the trunk; so does taking the neck servo out (section 7).
+    - The shell cannot pass over the built arm. As drawn, it cannot pass over the bare mount either: one wall of the mount is 0.30 mm too wide.
+  - So the arm can be built on the bench only if the shell lifts 12 mm in place with the mount through it; the owner looks at that on the Duck.
+  - Otherwise the mount's holder wall is trimmed by 1.3 mm and the mount's checks are run again. The mount then goes on the trunk first, the shell over it, and the arm is built there. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.
 - **The Pi's place (7.3).** Settle a place for the Pi, its expansion board, the regulator and the eyes, projector and speaker. Give the cable lengths and the weights at those places.
 - **Power (7.3).**
   - Draw up the power budget for 17 servos from the 2S battery and its protection board, and the 5 V budget.
@@ -164,7 +171,7 @@ To buy:
 
 ## 7. Converting the body (owner, battery disconnected)
 
-1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Weigh the head and the neck.
+1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes out with its hip yaw servo first, the reverse of upstream's "Assemble the hips"; note how each went in. Weigh the head and the neck.
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.
 3. Shorten or reroute the cables that ran up the neck: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
 4. Fit the independent stop of decision 9 in the servos' supply.

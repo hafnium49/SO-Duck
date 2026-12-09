@@ -1,0 +1,28 @@
+corners (mm):
+    ( -13.0,  -4.4,  128.9)
+    ( -13.0,  -4.4,  122.9)
+    (  20.5,  -4.4,  108.3)
+    (  20.5,  -4.4,   38.0)
+bends 66, 66 deg, all at radius 5.0 mm; length from the plug's end to z = 38: 111 mm
+fixed parts, nearest first:
+    trunk_top                                  2.34 mm
+    trunk_bottom                               2.34 mm
+    shoulder_mount                             3.19 mm
+    body_middle_top                            3.70 mm
+    shoulder_yaw_case                          9.11 mm
+    body_front                                13.70 mm
+at the roof (z 104.9-107.9) the cable's centre is at x 19.7..20.5: its surface is 3.7 mm from the opening's front edge
+turning stage over yaw -108..108: nearest 2.32 mm (shoulder_yaw_linkage:shoulder_pitch_link at -108 deg)
+    assembly  arm   nearest    3.32 mm (shoulder_yaw_linkage:shoulder_pitch_link, frame 0, 1 frames)
+    assembly  legs  nearest   25.74 mm (hip_roll_assembly_2:roll_motor_top, frame 0, 1 frames)
+    fold      arm   nearest    3.32 mm (shoulder_yaw_linkage:shoulder_pitch_link, frame 12, 229 frames)
+    fold      legs  nearest   25.74 mm (hip_roll_assembly_2:roll_motor_top, frame 0, 229 frames)
+    overhead  arm   nearest    3.32 mm (shoulder_yaw_linkage:shoulder_pitch_link, frame 0, 1 frames)
+    overhead  legs  nearest   25.74 mm (hip_roll_assembly_2:roll_motor_top, frame 0, 1 frames)
+    park      arm   nearest    3.45 mm (shoulder_yaw_linkage:shoulder_pitch_link, frame 0, 1 frames)
+    park      legs  nearest   25.74 mm (hip_roll_assembly_2:roll_motor_top, frame 0, 1 frames)
+    pickup    arm   nearest    3.35 mm (shoulder_yaw_linkage:shoulder_pitch_link, frame 30, 81 frames)
+    pickup    legs  nearest   26.48 mm (hip_roll_assembly_2:roll_motor_top, frame 0, 81 frames)
+    targets   arm   nearest    2.55 mm (shoulder_yaw_linkage:shoulder_pitch_link, frame 6, 96 frames)
+    targets   legs  nearest   25.08 mm (hip_roll_assembly_2:roll_motor_top, frame 64, 96 frames)
+    hip joints over yaw +-30, roll +-25, pitch -70..30 deg (100 combinations): nearest leg part 25.10 mm (hip_roll_assembly_2:roll_motor_top)

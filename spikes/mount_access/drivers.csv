@@ -1,0 +1,29 @@
+screw,x,y,z,obstacles,first_contact_mm_from_wall_face,tool_part,blocking_meshes
+rear right,-9.25,-13.45,57.27,trunk frame and hip yaw servos,0.35,head,hip yaw servo case (middle); hip yaw servo case (top)
+rear right,-9.25,-13.45,57.27,body_middle_top,29.33,shaft,body_middle_top
+rear right,-9.25,-13.45,57.27,rest of the shell,,,
+rear right,-9.25,-13.45,57.27,"legs, standing",,,
+rear right,-9.25,-13.45,57.27,mount and yaw servo,,,
+rear right,-9.25,-13.45,57.27,"arm, zero pose",,,
+front right,11.25,-13.45,57.27,trunk frame and hip yaw servos,,,
+front right,11.25,-13.45,57.27,body_middle_top,29.33,shaft,body_middle_top
+front right,11.25,-13.45,57.27,rest of the shell,,,
+front right,11.25,-13.45,57.27,"legs, standing",,,
+front right,11.25,-13.45,57.27,mount and yaw servo,,,
+front right,11.25,-13.45,57.27,"arm, zero pose",,,
+rear left,-9.25,13.45,61.02,trunk frame and hip yaw servos,0.35,head,hip yaw servo case (middle)
+rear left,-9.25,13.45,61.02,body_middle_top,29.33,shaft,body_middle_top
+rear left,-9.25,13.45,61.02,rest of the shell,,,
+rear left,-9.25,13.45,61.02,"legs, standing",,,
+rear left,-9.25,13.45,61.02,mount and yaw servo,,,
+rear left,-9.25,13.45,61.02,"arm, zero pose",,,
+front left,11.25,13.45,61.02,trunk frame and hip yaw servos,,,
+front left,11.25,13.45,61.02,body_middle_top,29.33,shaft,body_middle_top
+front left,11.25,13.45,61.02,rest of the shell,,,
+front left,11.25,13.45,61.02,"legs, standing",,,
+front left,11.25,13.45,61.02,mount and yaw servo,,,
+front left,11.25,13.45,61.02,"arm, zero pose",,,
+rear right,-9.25,-13.45,57.27,"arm, assembly pose",,,
+front right,11.25,-13.45,57.27,"arm, assembly pose",,,
+rear left,-9.25,13.45,61.02,"arm, assembly pose",,,
+front left,11.25,13.45,61.02,"arm, assembly pose",,,

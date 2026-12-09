@@ -23,3 +23,5 @@ results/private/
 .superpowers/
 # Stock links and servos as the hollow model places them; written by hollow/cad/build_parts.py --stock
 /hollow/parts/stock/
+# Written by spikes/mount_access/common.py: stock meshes and a model copy that uses them
+/spikes/mount_access/build/

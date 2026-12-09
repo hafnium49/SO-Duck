@@ -1,0 +1,18 @@
+plug 0 (right): x -15.5 to -10.5, y -8.9 to 0.1, z 128.9 to 140.9; 11.5 to 18.8 mm from the yaw axis, behind it
+plug 1 (left): x -15.5 to -10.5, y 0.1 to 9.1, z 128.9 to 140.9; 11.5 to 18.8 mm from the yaw axis, behind it
+yaw servo: underside z 138.9; stage's lowest point z 130.80; plugs' lower ends z 128.90
+Rotation_Pitch's idler round end reaches into the plug boxes at every angle: depth 0.44 to 2.43 mm, median 0.64
+deeper than the round end alone (> 0.94 mm) beyond yaw -101 and 101 deg
+   yaw  -108.0: plug 0  108.9 mm3, 2.36 mm deep; plug 1    6.8 mm3, 0.44 mm deep
+   yaw  -105.0: plug 0   79.2 mm3, 1.76 mm deep; plug 1    7.0 mm3, 0.40 mm deep
+   yaw  -104.5: plug 0   70.3 mm3, 1.56 mm deep; plug 1    7.1 mm3, 0.41 mm deep
+   yaw  -100.0: plug 0   39.3 mm3, 0.84 mm deep; plug 1    7.5 mm3, 0.42 mm deep
+   yaw   -90.0: plug 0    7.1 mm3, 0.46 mm deep; plug 1    8.4 mm3, 0.46 mm deep
+   yaw     0.0: plug 0   13.0 mm3, 0.70 mm deep; plug 1   13.2 mm3, 0.70 mm deep
+   yaw    90.0: plug 0   10.6 mm3, 0.54 mm deep; plug 1    8.9 mm3, 0.54 mm deep
+   yaw   100.0: plug 0    9.6 mm3, 0.49 mm deep; plug 1   44.7 mm3, 0.91 mm deep
+   yaw   104.5: plug 0    9.2 mm3, 0.48 mm deep; plug 1   76.0 mm3, 1.63 mm deep
+   yaw   105.0: plug 0    9.1 mm3, 0.47 mm deep; plug 1   85.0 mm3, 1.83 mm deep
+   yaw   108.0: plug 0    8.8 mm3, 0.52 mm deep; plug 1  115.0 mm3, 2.43 mm deep
+the stage's other parts keep at least 46.2 mm from the plug boxes
+servo-to-Rotation_Pitch placement, hollow model against stock so101.xml: 0.01 mm and 0.01 deg apart
