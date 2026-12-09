@@ -169,6 +169,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 - **Tools.**
   - Servo setup, one servo at a time on a bus of its own, since new servos share a default ID.
   - Checks of all seventeen servos, offsets, voltage, turn on and turn off.
+    - *Written on 2026-12-09:* `python -m soduck status`, `on`, `off` and `step` ([robot/README.md](robot/README.md)). `on` moves nothing; `off` needs `--supported`; `step` is stage 2's step test for the arm's IDs.
   - Recording and replay of observations with the arm included, and upstream's low-pass option.
   - Timestamped telemetry of every joint (command against actual), the foot contacts, and the loop and bus timing, from which latency is measured.
     - *Written on 2026-12-09:* `--record` keeps each cycle's goals and readings of all seventeen, loads, temperatures, voltage, foot switches and IMU, and `robot/tools/latency.py` gives each joint's delay and the loop's timing from it.

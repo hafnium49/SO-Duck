@@ -62,8 +62,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 41525,
-      "sha256": "a1040822e4731121547e17a3400a64ceb7ec44c112671848e59ec2c920a75a92"
+      "bytes": 41740,
+      "sha256": "bab1a871f0a941aefb613f4ad5f69ea8c3657cbe1df53b8643047012ebf20db7"
     },
     {
       "path": "CONVERSION.md",
@@ -1127,13 +1127,13 @@
     },
     {
       "path": "robot/INSTALL.md",
-      "bytes": 10598,
-      "sha256": "17b114f31ff361ac9ab6b8fc81352f1a09de47461b0a1b3f082e974fbd497210"
+      "bytes": 11173,
+      "sha256": "608315a3e1463b72d990b814f43790a6318c99dfe21bec61ba52e6f68c968120"
     },
     {
       "path": "robot/README.md",
-      "bytes": 14117,
-      "sha256": "c17189d7419d03520e624149d6e8092df483773d7c4c30c8fca453eb907b635f"
+      "bytes": 15590,
+      "sha256": "d1b060191f727bd5c5fe445b45ff6a055faf1bdc187b9901a051297d6529f3fa"
     },
     {
       "path": "robot/fork/soduck_walk.py",
@@ -1177,8 +1177,8 @@
     },
     {
       "path": "robot/soduck/cli.py",
-      "bytes": 11929,
-      "sha256": "25cc4006e0263c04863c98be29ab693260e32616580a7ded60ddff7a0a1c5758"
+      "bytes": 15333,
+      "sha256": "a826b947f126544a7a056ff6ddc195b144322756d24b320ef7ec4cf3a032aa50"
     },
     {
       "path": "robot/soduck/com.py",
@@ -1246,6 +1246,11 @@
       "sha256": "ddb159e580b7ee3e54940adbb80681d5c8d094b697d15c5bd47f0f7b0694ea57"
     },
     {
+      "path": "robot/soduck/servotools.py",
+      "bytes": 11115,
+      "sha256": "c03b62c46f59881d9b5a204ed6e90ccb712dd485932c3ec905bab08bd581f879"
+    },
+    {
       "path": "robot/soduck/simbus.py",
       "bytes": 8547,
       "sha256": "5e222f58fb3bbb3ab3b3060b7f401c6dcdefba666b7664578b609f1109eae0ae"
@@ -1284,6 +1289,11 @@
       "path": "robot/tests/test_program.py",
       "bytes": 14266,
       "sha256": "f6f55748787d5dba46a6e0bc584c7308df83a59b688961e88bc894ebbc6f0258"
+    },
+    {
+      "path": "robot/tests/test_servotools.py",
+      "bytes": 4800,
+      "sha256": "f8c314440f5ce9ebde975a81a5d6835d3236767767b43948bdf00274f19a0dc0"
     },
     {
       "path": "robot/tests/test_tools.py",
@@ -2246,5 +2256,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86222927
+  "total_bytes": 86244509
 }
