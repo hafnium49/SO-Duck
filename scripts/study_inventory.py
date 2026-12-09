@@ -4,12 +4,15 @@ The generated inventory excludes its own two output files, transient caches and 
 local virtual environment (.venv). Run from any current working directory, on any
 system: the order and the line endings of the output are the same on Windows as on
 Linux, where CI checks it. Requires only Python standard library.
+
+    python scripts/study_inventory.py            # the clone this script is in
+    python /some/copy/study_inventory.py CLONE   # another clone or branch, e.g. one whose own copy is older
 """
 from pathlib import Path, PurePosixPath
 from hashlib import sha256
-import json
+import json, sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(sys.argv[1]).resolve() if __name__ == '__main__' and len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 EXCLUDE = {'docs/SHA256SUMS.txt', 'docs/STUDY_INVENTORY.json', 'collision/bvh.so'}
 
 def tracked_files():

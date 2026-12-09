@@ -58,6 +58,12 @@ The spike line has no `robot/` folder, and the robot line lacks the later spikes
 
 Leave all three to their sessions and the owner.
 
+**Review.**
+- On 2026-12-09, the session that wrote #35, #36, #37, #39 and #40 reviewed them against the code, the CAD and the spikes.
+- What it found is fixed in new commits on each, named "Review: …". The PR descriptions were not rewritten.
+- Each fixed branch of the spike line is merged into the one above it, so the line stays stacked.
+- No independent review has been done.
+
 **CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40.
 
 ## What waits, and on whom
@@ -172,7 +178,7 @@ These came up over many sessions and are easy to break without knowing them.
 **The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.
 - **Three custom printed parts, no fourth** without asking. Their servo seats are the stock SO-101 seats with all four screws.
-- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic on the two links does not pass the count; the margin is about 2 g on the links and about 16 g overall.
+- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 7 g more together, or the mount about 44 g more (`hollow/BUILD.md`, worked out per part on 2026-12-07).
 - **Learn from the stock parts first:** measure how the stock SO-101 parts carry a load before proposing a shape of one's own.
 
 **How to work and report**
@@ -190,9 +196,12 @@ These came up over many sessions and are easy to break without knowing them.
 - **Check what a document tells someone to do against the code that does it.**
   - The operator's card first said "go back to the hub" for a missing park path. The code shows the cause is a set with no stored park motion, which the gamepad cannot fix.
   - The conversion guide first fitted the mount after the legs went back, but its rear screws need the hip yaw servos out.
+- **Read what a check covered before relying on its conclusion.** The mount spike computed a raised shell for the front screws only, yet three documents relied on it for the rear pair. Computed on 2026-12-09, it holds for them too (8.0 and 11.5 mm), and the documents now say so.
 - **Do not guess facts the repository does not hold** (a material, a rating, a weight). Say what to look at and where to record it.
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
+- **On branches below this one, `scripts/study_inventory.py` is the old version.** It lists a `.venv` inside the clone. Run this branch's copy against the clone instead: `git show docs/handoff-2026-12-09:scripts/study_inventory.py > <temp>/inv.py`, then `python <temp>/inv.py .`.
+- **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
 - **Long CI runs:** ask GitHub once with `gh run view <run id>` rather than keeping a watch open. A background watch on the assistant's side can be stopped when the PC runs short of memory.
 
 ## Setting up on another PC

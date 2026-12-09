@@ -77,13 +77,13 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 75812,
-      "sha256": "aa4b4cf89556ba4a66fffcac8e330170a8dfeff65d94c4dd54b117f95bbac537"
+      "bytes": 76013,
+      "sha256": "179cbd2485328c94ce7d9e842c6e41421ee578adf571712b5efbb5dfc553d3df"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 16107,
-      "sha256": "847f6687e1014be2feb88581410851dd99a99136b500c5b019d5188746fac9a0"
+      "bytes": 17317,
+      "sha256": "922ca51e946e5b2be9b30d8915823c5d94488f67ec429846cd65ea2ba6be7298"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1142,8 +1142,8 @@
     },
     {
       "path": "scripts/study_inventory.py",
-      "bytes": 1844,
-      "sha256": "8b9de7a188b284dc87fb7afb1b69008ce7241c790e14d233f8080f6bbeb8a3ce"
+      "bytes": 2119,
+      "sha256": "d0937d3ad8abb8051bc79d4abfe9293a405819e719d7e515ab8e848ade3f3d6b"
     },
     {
       "path": "scripts/verify_repository.py",
@@ -2056,5 +2056,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85787702
+  "total_bytes": 85789388
 }
