@@ -12,7 +12,9 @@ Some limits cannot be known yet: they come from the power budget, from the servo
   - From stage 3 on, the stop is the independent switch or relay of decision 9, in the servos' supply. It does not depend on the Pi.
   - Cutting the power drops the arm from wherever it is. Whenever the stop may be used, hands stay clear of the arm and the robot is held by its stand or tether.
 - **Hands.** No wiring is changed and no connector is pulled on the robot while it is powered. The one powered unplugging test is in stage 2, on the bench supply, with the arm off the robot.
-- **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. Where exactly the hands go is fixed in stage 1, from the body as converted, and written here.
+- **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. Where exactly the hands go is fixed in stage 1, from the body as converted, and written here. Until then, the model's places are the working assumption ([spike](spikes/handling/REPORT.md)):
+  - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 54 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
+  - **To change stance**, when the legs move with the robot lifted: hold it at the tail, on the upper half of the sides over the rearmost 40 mm. That is at least 33 mm from the legs in every stored stance and 38 mm from the arm.
 - **Power-off.** In normal use, the arm is parked before the main power switch is touched. Shutdown from the gamepad or the command line parks first.
 - **What the arm does when the robot falls.** It must be decided before stage 4. Two options:
   1. The arm holds its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears.
@@ -68,7 +70,7 @@ Nothing is powered but the Pi. The robot is on its stand.
 | The IMU: status at start, its frame (upstream's `imu_server.py` and `imu_client.py`), and the watch for all-zero or frozen readings, tested by injecting such readings in software (not by unplugging anything) | Frame signs; watch output | Frame correct; the watch fires; with a dead IMU the program refuses to walk |
 | Calibrate the IMU if it needs it, now, with the head off and the arm not yet on | Calibration status | Calibrated, or kept as it was |
 | The foot switches (`fc_test.py`) | Each switch | Both read correctly |
-| Where the hands go to lift the converted robot | Photographs | Written into the rules above |
+| Where the hands go to lift the converted robot, and where the sling and the tether hold it: the rules' places from the model, checked on the body (a grip, an edge for each line) | Photographs | Confirmed or corrected in the rules above and in stages 3 to 5 |
 
 ## The arm, prepared off the robot
 
@@ -108,6 +110,12 @@ The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order sect
 
 ## Stage 3: the robot hanging, feet off the floor
 
+The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), placed as stage 1 confirmed:
+- each line runs from the top edge of a side over the centre of mass (40 mm behind the arm's mount), out at 60° from vertical to a frame's two posts or a spreader bar;
+- the lines clear the arm by 37 mm and the legs by 26 mm in every stored posture;
+- lines straight up, or nearer vertical than 60°, are crossed by the arm's stored postures;
+- a post under the belly is crossed by the legs.
+
 | Step | Reading | Pass |
 | --- | --- | --- |
 | **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
@@ -122,6 +130,8 @@ The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order sect
 
 ## Stage 4: standing on the floor, on a tether
 
+The tether is one line from the top of the tail, leading up and back at 45° to 60° from vertical, slack while the robot stands. It clears the arm by 30 to 43 mm in every stored posture and the legs by 121 mm ([spike](spikes/handling/REPORT.md)).
+
 | Step | Reading | Pass |
 | --- | --- | --- |
 | Set down on the floor template in the study's stance; reaching, starting with the postures with the largest support margin | Position error, foot switches, load | Both feet stay planted; no contact; errors within the limits |
@@ -132,6 +142,8 @@ The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order sect
 The rule for what the arm does when the robot falls is decided before this stage starts. Until the owner decides, it is option 1 (the rules above).
 
 ## Stage 5: walking on a tether
+
+The tether is stage 4's, held behind the robot as it walks.
 
 Entered only when every entry condition of BUILD_PLAN stage 5 holds: section 10's items settled; the as-built masses checked in the walking repository; recorded inputs replayed offline with stale-data handling and the stop path verified; the arm's centre of mass on the robot agreeing with the simulation's; and the walking repository's transfer tests repeated with the measured values, latency among them.
 

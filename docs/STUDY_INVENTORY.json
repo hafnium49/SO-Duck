@@ -52,13 +52,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 17246,
-      "sha256": "51e25c8ef58de140201cda13157df80e792fba5d32aeea33d828e125d4a42562"
+      "bytes": 18949,
+      "sha256": "4b1d5b4505bf8073d992f72f2fd7fd900a6f4aee94a676a12f1e3ba456849ec6"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 37921,
-      "sha256": "946bb07a9581a84374ba5c8d86b7df37c9ae7dfc731856e77a3b2ddb3079fb55"
+      "bytes": 38269,
+      "sha256": "421ed72a1ab1efe09dba1f9acd38626dde12bbdea59c8c9a10a1ef0bdfa6cf44"
     },
     {
       "path": "DESIGN.md",
@@ -1401,6 +1401,21 @@
       "sha256": "1080707ca2fc620c8458394f2123fa787bcf16f3edf1b12ffa5600f30bf75c48"
     },
     {
+      "path": "spikes/handling/REPORT.md",
+      "bytes": 5402,
+      "sha256": "c229d2bad04dfc6178d0f3864fbe87a60dd9b0a2206875b6eba9617ee007e062"
+    },
+    {
+      "path": "spikes/handling/handling.py",
+      "bytes": 8374,
+      "sha256": "ce98c4af72c759e5a384a0a724069c99fe647bb8cf09697dc37c8e5531a29a9e"
+    },
+    {
+      "path": "spikes/handling/handling.txt",
+      "bytes": 2628,
+      "sha256": "3f84a11211bb12c148d38fb0368c01ae0a3e804ba5c9c562747b3f9df55a5603"
+    },
+    {
       "path": "spikes/handoff/REPORT.md",
       "bytes": 6800,
       "sha256": "b27a514e764d713d1d4bb96e2a7bbd9d209ab14597104abaf97f797ca16b67c3"
@@ -2001,5 +2016,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85704470
+  "total_bytes": 85722925
 }

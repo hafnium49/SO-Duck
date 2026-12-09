@@ -116,6 +116,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - what the arm does when the robot falls;
     - *Simulated on 2026-12-09* ([spikes/falls](spikes/falls/REPORT.md)): a limp arm puts the most torque through its gears; lowering the torque limit barely changes the impact, which is mostly the rotor being stopped. Working assumption: option 1, with a check of the arm after any fall, until the owner decides.
   - where the robot is held when it is lifted.
+    - *Worked out on 2026-12-09 from the model* ([spikes/handling](spikes/handling/REPORT.md)): hands on the sides' upper half over the centre of mass to carry it, at the tail when the legs move; a two-line sling at 60° from the sides for stage 3; a tether from the tail at 45° to 60° back for stages 4 and 5. Stage 1 confirms them on the body.
 
 ## 5. The robot's program (builder, at once)
 
