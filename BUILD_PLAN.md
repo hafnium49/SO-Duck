@@ -68,7 +68,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 - **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it, since section 8 builds the arm on the bench first. If they cannot, the mount goes on the trunk first and the arm is built on it there, as `hollow/BUILD.md` orders it.
   - *Checked in CAD on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)).* The arm blocks none of the four screws.
     - The front pair needs the shell off or lifted by 11.5 mm.
-    - The rear pair needs the hip yaw servos out of the trunk; so does taking the neck servo out (section 7).
+    - The rear pair needs the hip yaw servos out of the trunk; so does taking the neck servo out (section 7). It also needs the shell off or lifted by 11.5 mm, as the front pair does (checked on 2026-12-09).
     - The shell cannot pass over the built arm. As drawn, it cannot pass over the bare mount either: one wall of the mount is 0.30 mm too wide.
   - So the arm can be built on the bench only if the shell lifts 12 mm in place with the mount through it; the owner looks at that on the Duck.
   - Otherwise the mount's holder wall is trimmed by 1.3 mm and the mount's checks are run again. The mount then goes on the trunk first, the shell over it, and the arm is built there. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.

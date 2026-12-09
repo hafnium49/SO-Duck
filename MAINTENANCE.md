@@ -38,7 +38,7 @@ None of these materials is recorded in the repository, so each row says what to 
    - Every paint mark is unbroken.
    - Check first the mount's four M2 × 10 in the neck socket, which hold the whole arm, and the screws of the six arm joints.
    - Tighten any screw that turned, and find out why before walking again.
-2. **Play at each horn.** With each servo off, move its link gently by hand. Write down each joint's play the first time, in stage 2 ([BRINGUP.md](BRINGUP.md)), and compare with that each time. More play than at first is a loose horn screw, a worn spline, or a cracked horn.
+2. **Play at each horn.** With each servo off, move its link gently by hand. Stage 2 records each joint's play the first time ([BRINGUP.md](BRINGUP.md)); compare with that each time. More play than at first is a loose horn screw, a worn spline, or a cracked horn.
 3. **Cables where they bend.**
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.

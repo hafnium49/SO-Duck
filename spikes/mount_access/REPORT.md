@@ -90,7 +90,7 @@ Distances are measured along the screw axis, outward from the wall's outer face.
 | front left | (11.25, 13.45, 61.02) | no | **yes** | `body_middle_top` blocks the shaft at 29.33 mm. The line is clear with the shell lifted by 11.5 mm or more. |
 
 - The rest of the shell, the mount and its servo, the standing legs, and the arm in its zero pose and in `ASSEMBLY_DEG` are clear of all four driver lines.
-- Without the hip yaw servos (only `trunk_top`, `trunk_bottom` and the roll bearing in place), both rear lines are clear. The shell must still be off.
+- Without the hip yaw servos (only `trunk_top`, `trunk_bottom` and the roll bearing in place), both rear lines are clear. The shell must still be off, or raised as for the front pair (checked on 2026-12-09, below).
 - The rear result does not depend on the assumed head. With no head at all, the servo still sits 2.37 mm from the wall face, on the axis.
 - The front result does not depend on the head either, because the shaft is what meets the shell.
 - The front screws can be driven with the arm built. So screw access alone does not force the mount to go on before the arm. The shell does force it (see "What the design should do next").
@@ -242,4 +242,5 @@ $PY -W ignore spikes/mount_access/sections.py                                   
   - the front axes first meet `body_middle_top` at 29.27 mm.
 
   Those case geoms sit on the trunk at y = ±35.0 mm and z 63.5 mm. The hip yaw joints are at y = ±35.0 mm and z 45.9 mm, so the cases are the hip yaw servos, not a leftover of the removed neck servo.
+- *Checked on 2026-12-09:* **the rear screws with the shell raised.** `drivers.py --raised` now takes the rear pair too, with the hip yaw servos out. Their driver lines clear `body_middle_top` raised by 8.0 mm (right) and 11.5 mm (left), the same as the front pair ([`drivers_raised.txt`](drivers_raised.txt)). So the 12 mm lift that lets the arm be built on the bench serves all four screws, with the legs out.
 - **Upstream's order agrees.** Its assembly guide at `b23317a` (`docs/assembly_guide.md`, "Assemble the trunk") fits the middle motor while the trunk is assembled. It says "Don't mount the servo to the trunk yet" of the hip yaw servo until the hips are assembled. So on a built Duck the neck servo's rear screws are reached only with the hip yaw servos out. That applies to taking the neck servo out (`hollow/BUILD.md` step 1) as much as to fitting the mount.
