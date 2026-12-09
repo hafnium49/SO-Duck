@@ -221,7 +221,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - The foot switches, and the temperature in the closed body.
 2. **The arm, prepared off the robot** (owner, with the builder's tools).
    - Work on the follower's own bus board and supply, never on the Duck's bus, and one servo at a time.
-   - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. They replace the 31 to 37 of `hollow/BUILD.md`, whose warning against wiring or powering stands until then.
+   - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. `hollow/BUILD.md` numbers them so since 2026-12-09. Its warning stands: the arm is wired and powered only in the order of BRINGUP.md.
    - Clear old offsets and limits and centre the servo at 2048. Write the settings table and read it back: P 16, I 0, D 32, LeRobot's three gripper limits, and the protection registers set explicitly (7.4).
    - Build the arm on the mount with the mount clamped to the bench: `hollow/BUILD.md` steps 2 and 4 to 9, indexing each horn by its table. If section 4 found that the mount must go on the trunk first, follow its fallback instead.
 3. **Stage 2: the arm on the bench**, powered from the follower's supply, with a switch within reach on that supply as the stop.

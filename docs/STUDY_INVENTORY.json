@@ -57,13 +57,13 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 40034,
-      "sha256": "4163303989d5712b79571a94fc37a848cf692cd5cbd205c8c0b264db41eccf39"
+      "bytes": 40060,
+      "sha256": "f544e0de3998ca691d59d9fc96ee05c1972f7a716a3417b9c060606bd13b118a"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 75611,
-      "sha256": "5503a44f6a07c749d062f0a43fd84db5cc2c9b85aa9c422eefe10437ba764040"
+      "bytes": 75746,
+      "sha256": "4bc9c0775ca2be8215f1643ed3b86adefa00228224f1dd3e495015ef676fb3ae"
     },
     {
       "path": "HANDOFF.md",
@@ -682,8 +682,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 14274,
-      "sha256": "7174bfc80443ad4265f98e661cd06c069b2b37e4f8fc8c6423c65bbf40509ae4"
+      "bytes": 18151,
+      "sha256": "662b8db53bf7727bd67d79d596770b020826d761adacf607e29395c41baf30f9"
     },
     {
       "path": "hollow/README.md",
@@ -2036,5 +2036,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85759252
+  "total_bytes": 85763290
 }
