@@ -358,7 +358,7 @@ Done when the checklist is written and every earlier package's "confirmed on har
 - A bring-up document with the six stages: [BRINGUP.md](BRINGUP.md), a draft written before the hardware.
 - A conversion guide for an existing Duck: what comes off (head, neck, neck servo, the cables up the neck), what moves into the body (the Pi, the regulator, any kept expression part), what stays.
 - Steps to put the fork onto the Pi beside the Duck's own program, and to go back to that program.
-- An operator's card: the gamepad's bindings by mode, the commands, what each refusal means.
+- An operator's card: the gamepad's bindings by mode, the commands, what each refusal means: [robot/OPERATOR.md](robot/OPERATOR.md).
 - The parity table of 7.11, kept current.
 - A maintenance page: thread-locker on every screw that goes metal into metal, as upstream asks because walking shakes screws loose, and none on screws into plastic; what to inspect after the first hour of walking and then at a stated interval (screws, play at each horn, cables where they bend); which printed parts are worth keeping as spares.
 - The floor template for the study stance, to print or draw at full size.

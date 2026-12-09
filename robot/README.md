@@ -33,6 +33,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `fork/soduck_walk.py` | The one file the fork adds to upstream's `scripts/`: it runs `soduck/walk.py` on that folder's script. |
 | `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time), `status`, `on`, `off`, `step` and `run` (the arm without the policy, or `--sim`). |
 | `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
+| [`OPERATOR.md`](OPERATOR.md) | The operator's card: the controls by mode, the commands, and every message with what to do. `tests/test_operator.py` fails if the program says a message the card lacks. |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
 | `tools/torque_limits.py` | Each arm servo's torque limit from the static torques of the stored postures (`data/torque_limits.json`). |
 | `tools/saturation.py` | The saturation stop's figures, predicted from a model of the servo over the stored postures (`data/saturation.json`). |

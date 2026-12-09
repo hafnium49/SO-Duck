@@ -137,6 +137,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - The four layers of DESIGN 7.10: device, conditioning, intents and link watch.
   - The bindings of section 9.
   - An `identify` command that prints each control's index.
+  - *Written on 2026-12-09:* the operator's card, [robot/OPERATOR.md](robot/OPERATOR.md): the controls by mode, the commands, and every message the program says, with what it means and what to do. A test reads the messages from the source and fails if the card lacks one.
 - **Tools.**
   - Servo setup, one servo at a time on a bus of its own, since new servos share a default ID.
   - Checks of all seventeen servos, offsets, voltage, turn on and turn off.
