@@ -96,6 +96,14 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
   - At P 16, the shoulder pitch sags a predicted 10.6° holding the overhead posture with the payload, and errs by 14.5° while moving. That is beyond stage 2's own 5°, which would stop the arm in stored motions.
   - The per-joint error stops are therefore the predicted moving error times 1.5, at least 3°: 6° (wrist roll) to 22° (shoulder pitch). The time at the limit stays 0.2 s, because no planned motion reaches it.
 - **Readings against the simulation.** At rest a real servo reads about 0.56 of what the simulated bus and `torque_limits.json` call the same torque, before friction. Those count in shares of the datasheet's 1.91 N·m stall, which is lower than the motor model's full duty. Moving at 30°/s adds about 9 % of duty for the back-EMF, so a low `Torque_Limit` saturates sooner moving than holding.
+- **The fall watch** (BRINGUP.md's falls rule, working assumption option 1; [spikes/falls](../spikes/falls/REPORT.md) on the spike branch). It takes gravity's direction from the IMU's accelerometer, low-passed over 50 ms.
+  - **Reference.** The reference is the direction while the robot stands still on both feet. It follows slow changes at 2°/s at most, so a robot tipping over with its feet still down can't carry it along. After a second off its feet the watch disarms until the robot stands again.
+  - **Trip.** When the trunk has turned 35° from the reference:
+    - the mode becomes *fallen* and the policy stops;
+    - the legs, the arm and the jaw hold where they are;
+    - every arm servo's `Torque_Limit` drops to 15 %, written to its RAM, so a power-up restores its own;
+    - every command is refused, even after the robot is set upright, until the stop and a restart.
+  - **Assumed figures.** The 35° and the 15 % are assumptions from the spike.
 
 ## What upstream's program gets
 

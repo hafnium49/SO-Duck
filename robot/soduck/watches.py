@@ -131,3 +131,62 @@ class ImuWatch:
             self.same_s = 0.0
         self.last = r
         return "frozen" if self.same_s >= self.frozen_s else None
+
+
+class FallWatch:
+    """A fall: the trunk turned more than tilt_deg from how it stood (BRINGUP.md's falls rule; spikes/falls).
+
+    The IMU's accelerometer, low-passed over time_const_s, gives gravity's direction in the trunk. The
+    first time the robot stands still on both feet, that direction becomes the reference. While it
+    stands, the reference follows slow changes only, at most drift_deg_s, so a robot that tips over
+    with its feet still down cannot carry the reference with it. After the robot has been off its feet
+    for lifted_s (carried, or set into the other stance), the watch disarms until it stands again. A
+    reading far from one g (a throw, a drop) neither arms it nor moves the reference. Once the watch
+    trips it stays tripped: the stop and a restart clear it."""
+
+    G = 9.81
+
+    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0):
+        self.cos_limit = math.cos(math.radians(tilt_deg))
+        self.time_const_s = time_const_s
+        self.drift_rad_s = math.radians(drift_deg_s)
+        self.lifted_limit_s = lifted_s
+        self.lifted_s = 0.0
+        self.filtered = None
+        self.reference = None
+        self.fallen = False
+
+    def update(self, dt, accel, standing, lifted=False):
+        a = np.asarray(accel, float)
+        if self.filtered is None:
+            self.filtered = a.copy()
+        else:
+            self.filtered += dt / (self.time_const_s + dt) * (a - self.filtered)
+        norm = float(np.linalg.norm(self.filtered))
+        if self.fallen or norm < 0.3 * self.G:
+            return self.fallen
+        self.lifted_s = self.lifted_s + dt if lifted else 0.0
+        if self.lifted_s >= self.lifted_limit_s:
+            self.reference = None
+        if standing and 0.8 * self.G <= norm <= 1.2 * self.G:
+            here = self.filtered / norm
+            if self.reference is None:
+                self.reference = here
+            else:
+                angle = math.acos(max(-1.0, min(1.0, float(here @ self.reference))))
+                step = self.drift_rad_s * dt
+                if angle <= step:
+                    self.reference = here
+                else:
+                    axis = here - (here @ self.reference) * self.reference
+                    axis /= np.linalg.norm(axis)
+                    self.reference = math.cos(step) * self.reference + math.sin(step) * axis
+        if self.reference is not None and self.filtered @ self.reference / norm < self.cos_limit:
+            self.fallen = True
+        return self.fallen
+
+    def tilt_deg(self):
+        if self.reference is None or self.filtered is None or not np.linalg.norm(self.filtered):
+            return None
+        cos = self.filtered @ self.reference / np.linalg.norm(self.filtered)
+        return math.degrees(math.acos(max(-1.0, min(1.0, float(cos)))))
