@@ -1,0 +1,11 @@
+Kinematics, 1000 random postures over the model's full joint ranges, random leg angles and trunk pose, against MuJoCo 3.17.0:
+  tool point: largest position difference 1.11e-12 mm, largest angle difference 6.58e-14 deg
+  every arm body frame (7 bodies, jaw included): 1.06e-12 mm, 6.70e-14 deg
+  Jacobian (m/rad and rad/rad): largest entry difference 2.11e-15 against mj_jacSite, 2.31e-07 against finite differences (step 1e-6 rad)
+Balance at the study's reference stance, 300 random postures inside the guard's limits, jaw closed, against hollow/postures.py:
+  support margin: largest difference 6.38e-08 mm (margins from -18 to 44 mm)
+  shoulder torque empty: 2.20e-14 N m; with 100 g: 2.94e-14 N m
+  load-limit verdict agrees on 300 of 300; limit 0.8642 N m empty, 1.2666 N m with 100 g
+Balance at 200 other stances (each leg angle within 0.15 rad of the reference), random arm and jaw:
+  centre of mass against MuJoCo subtree_com: 2.60e-07 mm; shoulder torque against MuJoCo qfrc_bias: 3.03e-14 N m
+  support margin against legs.Stance.margin with the same up direction: 4.84e-10 mm
