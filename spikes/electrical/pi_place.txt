@@ -1,0 +1,25 @@
+172 stored postures (172 with a support margin of at least 5 mm without the added mass). Added mass at each place: smallest change of margin (mm), and postures that drop below the margin.
+  pocket that fits a 65 x 30 mm board (x -90 to -66)    30 g: change -1.07 to +1.62 mm; lost 0
+  pocket that fits a 65 x 30 mm board (x -90 to -66)    60 g: change -2.10 to +3.19 mm; lost 0
+  pocket that fits a 65 x 30 mm board (x -90 to -66)    90 g: change -3.12 to +4.72 mm; lost 0
+  slab x -150 to -120                                   30 g: change -1.85 to +2.34 mm; lost 0
+  slab x -150 to -120                                   60 g: change -3.65 to +4.62 mm; lost 1 (target 75)
+  slab x -150 to -120                                   90 g: change -5.40 to +6.84 mm; lost 2 (target 60, target 75)
+  slab x -120 to -90                                    30 g: change -1.46 to +1.94 mm; lost 0
+  slab x -120 to -90                                    60 g: change -2.88 to +3.83 mm; lost 1 (target 75)
+  slab x -120 to -90                                    90 g: change -4.26 to +5.67 mm; lost 1 (target 75)
+  slab x -90 to -60                                     30 g: change -1.07 to +1.54 mm; lost 0
+  slab x -90 to -60                                     60 g: change -2.11 to +3.04 mm; lost 0
+  slab x -90 to -60                                     90 g: change -3.12 to +4.50 mm; lost 1 (target 75)
+  slab x -60 to -30                                     30 g: change -0.68 to +1.14 mm; lost 0
+  slab x -60 to -30                                     60 g: change -1.34 to +2.25 mm; lost 0
+  slab x -60 to -30                                     90 g: change -1.98 to +3.33 mm; lost 0
+  slab x -30 to 0                                       30 g: change -0.29 to +0.74 mm; lost 0
+  slab x -30 to 0                                       60 g: change -0.57 to +1.46 mm; lost 0
+  slab x -30 to 0                                       90 g: change -0.84 to +2.16 mm; lost 0
+  slab x 0 to 30                                        30 g: change -0.18 to +0.53 mm; lost 0
+  slab x 0 to 30                                        60 g: change -0.36 to +1.05 mm; lost 0
+  slab x 0 to 30                                        90 g: change -0.54 to +1.55 mm; lost 0
+  slab x 30 to 60                                       30 g: change -0.59 to +0.88 mm; lost 0
+  slab x 30 to 60                                       60 g: change -1.16 to +1.74 mm; lost 0
+  slab x 30 to 60                                       90 g: change -1.71 to +2.57 mm; lost 0

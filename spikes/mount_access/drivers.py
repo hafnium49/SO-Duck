@@ -161,7 +161,10 @@ if __name__ == '__main__' and not {'--raised', '--no-hip-servos'} & set(sys.argv
 
 
 def raised_shell():
-    """With body_middle_top threaded onto the mount and held raised by d, which d leaves the front driver lines clear?
+    """With body_middle_top threaded onto the mount and held raised by d, which d leaves each driver line clear?
+
+    The rear pair is taken with the hip yaw servos out, as it must be (before_hip_servos: the frame then
+    leaves both rear lines clear), so only the shell is in the way. Rear pair added on 2026-12-09.
 
     python spikes/mount_access/drivers.py --raised
     """
@@ -170,8 +173,6 @@ def raised_shell():
     shell = M[common.group(M, 'shell_top')[0]]
     clear_from = {}
     for x, y, z in params.NECK_SCREWS_MM:
-        if x < 0:
-            continue
         direction = np.array([0.0, np.sign(y), 0.0])
         face = np.array([x, np.sign(y) * WALL_FACE, z])
         for d in np.arange(0.0, 60.01, 0.5):
@@ -181,7 +182,8 @@ def raised_shell():
                 clear_from[(x, y, z)] = d
                 break
     for k, d in clear_from.items():
-        print(f"front screw {k}: the driver line is clear once body_middle_top is raised by {d:.1f} mm")
+        which = "front screw" if k[0] > 0 else "rear screw, hip yaw servos out,"
+        print(f"{which} {k}: the driver line is clear once body_middle_top is raised by {d:.1f} mm")
     return max(clear_from.values())
 
 
