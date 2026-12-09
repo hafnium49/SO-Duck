@@ -108,6 +108,21 @@ def test_the_motions_file_loads_with_its_jaw_ranges(tmp_path):
         library.load(motions_file(tmp_path, joints=list(config.JOINTS_16[::-1])))
 
 
+def test_a_jaw_path_and_each_sets_feet_tolerance_come_from_the_file(tmp_path):
+    path = motions_file(tmp_path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    walking = data["sets"]["walking"]
+    walking["motions"]["hub_to_pickup"] = {"postures": [list(HUB), list(T1), list(T1)], "jaw_path": [0.0, 1.0, 0.06]}
+    walking["feet_tolerance"] = {"mm": 3.0, "deg": 2.0}
+    data["sets"]["study"] = dict(walking, feet_tolerance=None)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    sets, _, data = library.load(path)
+    pickup = sets["walking"].library["hub_to_pickup"]
+    assert pickup.start_jaw == (0.0, 0.0) and pickup.end_jaw == (0.06, 0.06) and pickup.jaw == (0.0, 1.0)
+    assert np.allclose(pickup.reversed().jaw_path, [0.06, 1.0, 0.0])
+    assert library.feet_tolerance(data, (5.0, 3.0)) == {"walking": (3.0, 2.0), "study": (5.0, 3.0)}
+
+
 # ------------------------------------------------------------------ the mode machine
 def test_a_start_waits_for_the_jaw_to_come_into_range_and_b_cancels_it():
     reach = Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1))

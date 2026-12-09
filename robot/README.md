@@ -7,7 +7,7 @@ This is the program of [BUILD_PLAN.md](../BUILD_PLAN.md) section 5 and [DESIGN.m
 - **Part 1:** the servo protocol and bus, the hardware layer with upstream's interface, a simulated bus, stored-motion playback, the gamepad driver, the modes and their switches, and the watches.
 - **Part 2:** the arm's guard and free control (from `spikes/ik_guard`), two stances with their own stored sets, the jaw's ranges, the arm's centre of mass for the policy's inputs, the main loop, the command line and the tools, and the install steps for the Pi ([INSTALL.md](INSTALL.md)).
 
-Each is tested without hardware. The stored motions themselves (`soduck/data/motions.json`) come from the stored-motion search of DESIGN 7.6, which is a separate step.
+Each is tested without hardware. The stored motions themselves (`soduck/data/motions.json`) come from the stored-motion search of DESIGN 7.6, [`spikes/stored_motions`](../spikes/stored_motions/README.md), which is written but not yet run in full. Until it is, `run` stops at start and says so.
 
 ## Layout
 
@@ -25,12 +25,13 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/guard.py`, `data/guard_data.json` | The guard and jog solver of `spikes/ik_guard`, with one addition: the acceleration limit while jogging. |
 | `soduck/arm.py` | Free control around the jog solver, its way back, and where the feet are (which stance, and how far from a hub). |
 | `soduck/com.py` | The arm's centre of mass, and the four head-command inputs from a contract file (zeros without one). |
-| `soduck/library.py` | Loads `data/motions.json`: each stance's hub, park, motions and jaw ranges, and the motions between the hubs. |
+| `soduck/library.py` | Loads `data/motions.json`: each stance's hub, park, motions with their jaw ranges or the pickup's jaw path, its feet tolerance, and the motions between the hubs. |
 | `soduck/commands.py` | Every action as a typed command, through the same mode machine. |
 | `soduck/controller.py` | One cycle: read, gamepad and terminal, status, modes, watches, writes, and the Step for the walking script. The start checks. |
 | `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time) and `run` (the arm without the policy, or `--sim`). |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
 | `tools/torque_limits.py` | Each arm servo's torque limit from the static torques of the stored postures (`data/torque_limits.json`). |
+| `tools/export_motions.py` | Turns the search's `stored.json` into `data/motions.json`, and refuses a quick run's file. |
 | `tools/compare_legs.py` | The ten leg goals of the seller's, upstream's and the fork's walking programs on the same recorded observations (DESIGN 7.5). |
 | `tests/` | `python -m pytest robot/tests` needs numpy and pytest. |
 
@@ -86,6 +87,6 @@ Two details matter for parity:
 
 ## Not yet
 
-- The stored motions of both stances (`data/motions.json`) and the feet tolerance (`controller.FEET_TOLERANCE`, 5 mm and 3° until then): the stored-motion search of DESIGN 7.6 and `tools/export_motions.py`.
+- The stored motions of both stances (`data/motions.json`), with each stance's feet tolerance: the search in `spikes/stored_motions` has its work order and is not yet run in full. A file that states no tolerance gets `controller.FEET_TOLERANCE`, 5 mm and 3°.
 - The fork itself, made from INSTALL.md's list, and the comparison on recordings from the robot.
 - Values that only hardware gives: the joints' directions and offsets, the gains from step tests, the protection limits, the battery thresholds. Each is a parameter with its source named, and BRINGUP.md says where it is measured.

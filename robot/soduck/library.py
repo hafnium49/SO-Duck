@@ -3,15 +3,18 @@
 The file holds, for each stance ("study", "walking"), the hub, the park posture, the jaw's range
 at the hub, and every checked motion from the hub: its postures (sixteen joints, finely
 sampled, so each is played through rather than stopped at) and the jaw's range the study
-checked it over (for the path, and at its two ends). Motions between the two hubs, with the
-robot lifted, are kept apart ("restance"). Targets with no checked path are listed with the
-reason, not dropped (DESIGN 7.6).
+checked it over (for the path, and at its two ends), or the jaw's angle at every posture
+("jaw_path", the pickup). Each set also states its feet tolerance: how far the right sole may sit
+from the hub's, seen from the left sole, with every stored posture of the set still passing.
+Motions between the two hubs, with the robot lifted, are kept apart ("restance"). Targets with
+no checked path are listed with the reason, not dropped (DESIGN 7.6).
 
     {"format": 1, "joints": [...16 names...], "jaw": {"closed": 0.0, "open": 0.9},
      "sets": {"study": {"hub": [...], "park": [...], "hub_jaw": [lo, hi],
                         "motions": {"hub_to_park": {"postures": [[...]], "jaw": [lo, hi],
                                                     "start_jaw": [lo, hi], "end_jaw": [lo, hi]}, ...},
-                        "without_path": {"64": "no posture passes"}}, ...},
+                        "without_path": {"64": "no posture passes"},
+                        "feet_tolerance": {"mm": 3.0, "deg": 2.0}}, ...},
      "restance": {"study>walking": {...motion...}}, "source": {...}}
 """
 
@@ -32,7 +35,17 @@ def _pair(value):
 
 def motion(name, entry):
     return Motion(entry["postures"], name=name, through=True, jaw=_pair(entry.get("jaw")),
-                  start_jaw=_pair(entry.get("start_jaw")), end_jaw=_pair(entry.get("end_jaw")))
+                  start_jaw=_pair(entry.get("start_jaw")), end_jaw=_pair(entry.get("end_jaw")),
+                  jaw_path=entry.get("jaw_path"))
+
+
+def feet_tolerance(data, default):
+    """Each stance's feet tolerance (mm, deg) from the file's contents; `default` where it states none."""
+    out = {}
+    for stance, entry in data["sets"].items():
+        value = entry.get("feet_tolerance")
+        out[stance] = default if value is None else (float(value["mm"]), float(value["deg"]))
+    return out
 
 
 def load(path=MOTIONS):

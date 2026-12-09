@@ -1,0 +1,106 @@
+"""The stored motions the program ships (soduck/data/motions.json), as the search wrote them (DESIGN 7.6).
+
+The walking set's count is pinned here: it is stated, not required to be 85. A new search that
+changes it changes this test with it.
+"""
+
+import json
+
+import numpy as np
+import pytest
+
+from soduck import config, library
+from soduck.motions import MAX_ACCEL, MAX_SPEED
+
+WALKING_TARGETS = None     # filled in from the search: the number of targets with a path at the walking stance
+STUDY_TARGETS = None       # the same at the study's stance (85 are covered; each needs a path too)
+
+pytestmark = pytest.mark.skipif(not library.MOTIONS.exists(), reason="no stored motions file yet")
+
+
+@pytest.fixture(scope="module")
+def loaded():
+    return library.load()
+
+
+def numbered(names):
+    return [n for n in names if n.isdigit()]
+
+
+def test_both_stances_load_with_their_hubs_parks_and_the_move_between(loaded):
+    sets, restance, data = loaded
+    assert set(sets) == {"study", "walking"}
+    assert data["joints"] == list(config.JOINTS_16)
+    assert ("study", "walking") in restance and ("walking", "study") in restance
+    move = restance[("study", "walking")]
+    assert np.allclose(move.postures[0], sets["study"].hub, atol=1e-4)
+    assert np.allclose(move.postures[-1], sets["walking"].hub, atol=1e-4)
+    for s in sets.values():
+        assert "hub_to_park" in s.library
+        assert np.allclose(s.library["hub_to_park"].postures[-1], s.park, atol=1e-4)
+
+
+def test_the_counts_are_the_ones_the_search_reached(loaded):
+    sets, _, data = loaded
+    assert len(numbered(sets["walking"].targets)) == WALKING_TARGETS
+    assert len(numbered(sets["study"].targets)) == STUDY_TARGETS
+    assert len(data["sets"]["study"]["covered"]) == 85      # the study's gate, hollow/tests
+
+
+def test_every_target_is_stored_or_listed_with_why(loaded):
+    sets, _, data = loaded
+    for stance, s in sets.items():
+        stored = set(numbered(s.targets))
+        listed = {k for k in data["sets"][stance]["without_path"] if k.isdigit()}
+        assert stored.isdisjoint(listed)
+        assert stored | listed == {f"{t:02d}" for t in range(96)}
+        assert all(data["sets"][stance]["without_path"].values())
+
+
+def test_every_motion_starts_at_its_hub_inside_the_joint_limits(loaded):
+    sets, _, _ = loaded
+    limits = config.arm_limits_rad()
+    low = np.array([limits[n][0] for n in config.ARM])
+    high = np.array([limits[n][1] for n in config.ARM])
+    for s in sets.values():
+        for name, m in s.library.items():
+            assert np.allclose(m.postures[0], s.hub, atol=1e-4), name
+            assert (m.postures[:, 10:] >= low - 1e-6).all() and (m.postures[:, 10:] <= high + 1e-6).all(), name
+
+
+def test_paths_are_finely_sampled_and_played_within_the_speed_limits(loaded):
+    sets, _, _ = loaded
+    for s in sets.values():
+        for name, m in s.library.items():
+            assert np.abs(np.diff(m.postures, axis=0)).max() <= np.deg2rad(0.6), name
+        some = list(s.library.values())[:3]
+        for m in some:
+            q = m.samples()
+            assert np.abs(np.diff(q, axis=0)).max() / config.LOOP_S <= MAX_SPEED * 1.001
+            assert np.abs(np.diff(q, n=2, axis=0)).max() / config.LOOP_S ** 2 <= MAX_ACCEL * 1.001
+
+
+def test_the_jaw_is_closed_on_every_path_and_at_park_and_the_pickup_carries_its_own(loaded):
+    sets, _, _ = loaded
+    for stance, s in sets.items():
+        for name, m in s.library.items():
+            if name == "hub_to_pickup":
+                assert m.jaw_path is not None and m.jaw_path[0] == 0.0 and m.jaw_path.max() > np.deg2rad(50)
+                continue
+            assert m.jaw == (0.0, 0.0) and m.start_jaw == (0.0, 0.0), name
+            assert m.end_jaw[0] == 0.0, name
+        assert s.library["hub_to_park"].end_jaw == (0.0, 0.0)
+    assert "hub_to_pickup" in sets["study"].library and "hub_to_pickup" not in sets["walking"].library
+
+
+def test_each_set_states_its_feet_tolerance(loaded):
+    _, _, data = loaded
+    tolerance = library.feet_tolerance(data, None)
+    assert set(tolerance) == {"study", "walking"}
+    assert all(t is not None and t[0] > 0 and t[1] > 0 for t in tolerance.values())
+
+
+def test_the_file_is_simulation_only_and_names_its_inputs():
+    data = json.loads(library.MOTIONS.read_text(encoding="utf-8"))
+    assert data["source"]["simulation_only"] is True
+    assert "hollow/targets.csv" in data["source"]["inputs"]

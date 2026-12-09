@@ -133,3 +133,52 @@ def test_static_torque_of_the_shoulder_pitch_is_the_guards():
         _, empty, loaded = arm.balance(*arm.fk(q[10:], 0.0))
         assert abs(torque_limits.static_torques(arm, q, 0.0)[1]) == pytest.approx(empty, abs=1e-9)
         assert abs(torque_limits.static_torques(arm, q, arm.payload)[1]) == pytest.approx(loaded, abs=1e-9)
+
+
+def stored_result(quick=False):
+    """A small search result in the form spikes/stored_motions/search.py writes."""
+    from soduck import config
+    line = lambda a, b, n=5: np.linspace(a, b, n).tolist()  # noqa: E731
+    sets, hubs = {}, {}
+    for k, stance in enumerate(("study", "walking")):
+        hub = np.r_[np.full(10, 0.1 * k), 0.1, 0.2, -0.3, 0.0, 0.1, 0.2]
+        park, target = hub.copy(), hub.copy()
+        park[10], target[11] = -0.5, 0.6
+        hubs[stance] = hub
+        sets[stance] = {
+            "legs": hub[:10].tolist(), "hub": hub.tolist(), "hub_jaw": [0.0, 1.71], "park": park.tolist(),
+            "park_motion": {"postures": line(hub, park), "via": "direct", "end_jaw": [0.0, 0.0], "margin_mm": 5.0},
+            "motions": {"03": {"postures": line(hub, target), "via": "direct", "end_jaw": [0.0, 0.35], "margin_mm": 9.0}},
+            "without_path": {"64": "no posture passes"}, "covered": [3],
+            "tolerance": [{"mm": 1.0, "deg": 0.5, "failing": []}, {"mm": 2.0, "deg": 1.0, "failing": []},
+                          {"mm": 3.0, "deg": 2.0, "failing": ["03"]}, {"mm": 5.0, "deg": 3.0, "failing": []}],
+        }
+    sets["study"]["motions"]["pickup"] = {"postures": line(hubs["study"], hubs["study"] + 0.2, 4),
+                                          "jaw_path": [0.0, 1.0, 1.0, 0.06], "via": "direct", "margin_mm": 20.0}
+    return {"columns": [n + "_rad" for n in config.JOINTS_16], "sets": sets, "quick": quick,
+            "restance": {"study>walking": line(hubs["study"], hubs["walking"])},
+            "sources": {"hollow/targets.csv": "0" * 64}, "carry": "fold_waypoint", "walking_legs_from": "init_pos"}
+
+
+def test_the_export_writes_what_the_program_loads(tmp_path):
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import json
+    import export_motions
+    from soduck import library
+    path = tmp_path / "motions.json"
+    path.write_text(json.dumps(export_motions.export(stored_result())), encoding="utf-8")
+    sets, restance, data = library.load(path)
+    assert sets["walking"].targets == ["03"] and sets["study"].targets == ["03", "pickup"]
+    reach = sets["walking"].library["hub_to_03"]
+    assert reach.jaw == (0.0, 0.0) and reach.start_jaw == (0.0, 0.0) and reach.end_jaw == (0.0, 0.35)
+    assert sets["study"].library["hub_to_park"].end_jaw == (0.0, 0.0)      # closed on the pad
+    pickup = sets["study"].library["hub_to_pickup"]
+    assert pickup.start_jaw == (0.0, 0.0) and pickup.end_jaw == (0.06, 0.06)
+    assert library.feet_tolerance(data, None) == {"study": (2.0, 1.0), "walking": (2.0, 1.0)}   # the last level before a failure
+    assert ("walking", "study") in restance and data["sets"]["study"]["without_path"] == {"64": "no posture passes"}
+    with pytest.raises(SystemExit):
+        export_motions.export(stored_result(quick=True))
+    wrong = stored_result()
+    wrong["columns"] = wrong["columns"][::-1]
+    with pytest.raises(SystemExit):
+        export_motions.export(wrong)

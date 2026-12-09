@@ -30,7 +30,7 @@ from . import gamepad as gp
 from .modes import ModeMachine, Status
 from .watches import BatteryWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
 
-FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED until the walking set's search states it (DESIGN 7.6)
+FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED, for a motions file that states none; each set's own comes from the search (DESIGN 7.6)
 STILL_SPEED = 0.1                    # rad/s: every leg slower than this ...
 STILL_S = 0.5                        # ... for this long, with the walking command zero: standing still (ASSUMED)
 JAW_OPEN_TOLERANCE = math.radians(3.0)

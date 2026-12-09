@@ -164,6 +164,10 @@ def test_feet_offset_and_stance(arm, stored):
     assert armlib.stance_of(arm, legs, hubs, (5.0, 3.0)) == "study"
     assert armlib.stance_of(arm, moved, hubs, (5.0, 3.0)) == "walking"
     assert armlib.stance_of(arm, legs, {"walking": moved}, (5.0, 3.0)) is None
+    near = moved.copy()
+    near[0] += math.radians(0.5)                                       # half a degree off the walking hub
+    assert armlib.stance_of(arm, near, hubs, (5.0, 3.0)) == "walking"
+    assert armlib.stance_of(arm, near, hubs, {"study": (5.0, 3.0), "walking": (5.0, 0.1)}) is None   # each stance its own
 
 
 def test_head_inputs_are_zero_without_a_contract_and_follow_one(arm, stored):
