@@ -81,7 +81,7 @@ Leave all three to their sessions and the owner.
 - **Which arm** goes onto the Duck (decision 8).
 - **Questions raised along the way:**
   - the cables' weight;
-  - how the shell should look if the 1.3 mm trim is taken;
+  - whether the shell lifts 12 mm in place with the mount through it (if not, the mount's holder wall is trimmed by 1.3 mm and the mount goes on first);
   - the parts' ratings from the sheet;
   - whether a spare Pi is at hand for bench work;
   - whether the horns, servo cases and output shafts are metal (MAINTENANCE.md's thread-locker table asks).
