@@ -1,6 +1,8 @@
 """Compare the guard's verdict with an exact mesh check on random postures.
 
     python spikes/ik_guard/check_guard.py [--count 5000] [--boundary 1000]
+    python spikes/ik_guard/check_guard.py --parts 8 --part K     (K = 0..7, one at a time)
+    python spikes/ik_guard/check_guard.py --parts 8 --report
 
 Postures: the six arm joints uniform inside the guard's limits, the jaw uniform over
 -8 to 98 degrees, the legs at the study's reference stance. The exact check uses
@@ -23,8 +25,9 @@ shapes contain the meshes), so its exact distance is only needed below PRUNE. PR
 just above the largest clearance reported, so every verdict below is exact; a distance
 reported for such a pair is the guard's lower bound, not the exact distance.
 
-The postures are shared among worker processes (--workers); this changes nothing in the
-results.
+The postures can be shared among worker processes (--workers); this changes nothing in the
+results. Each worker loads the model, about 3 GB, so on a small machine run one worker in
+parts (--parts, --part), each saved to its own file, and then --report to combine them.
 
 A second set probes the guard's boundary: postures found by bisection between an accepted
 and a refused posture, just on the accepting side. That is where a false accept would be.
@@ -176,13 +179,28 @@ def _evaluate_chunk(chunk):
     return np.array(out), hits
 
 
-def evaluate(q, jaw, legs, workers):
-    import multiprocessing
-
+def evaluate(q, jaw, legs, workers, loaded=None):
+    """loaded: (arm, robot, exact) already built in this process; with one worker they are used here,
+    so the model (about 3 GB) is not loaded a second time in a worker process."""
     chunks = [(q[i:i + 25], jaw[i:i + 25]) for i in range(0, len(q), 25)]
-    with multiprocessing.Pool(workers, initializer=_start_worker, initargs=(legs,)) as pool:
-        parts = pool.map(_evaluate_chunk, chunks)
+    if workers <= 1:
+        if loaded is None:
+            _start_worker(legs)
+        else:
+            _WORKER.update(arm=loaded[0], robot=loaded[1], exact=loaded[2], legs=legs)
+        parts = [_evaluate_chunk(chunk) for chunk in chunks]
+    else:
+        import multiprocessing
+
+        with multiprocessing.Pool(workers, initializer=_start_worker, initargs=(legs,)) as pool:
+            parts = pool.map(_evaluate_chunk, chunks)
+    if not parts:
+        return np.zeros((0, 9)), []
     return np.concatenate([p[0] for p in parts]), [h for p in parts for h in p[1]]
+
+
+def part_path(name, part, parts):
+    return common.SPIKE / f"guard_check_{name}_{part}of{parts}.npz"
 
 
 def boundary_postures(arm, rng, count, clearance, low, high):
@@ -236,31 +254,26 @@ def summarise(name, results, say):
     return exact, guard
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--count", type=int, default=5000)
-    parser.add_argument("--boundary", type=int, default=1000)
-    parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--workers", type=int, default=8)
-    args = parser.parse_args()
-    import pose_test
-
-    lines = []
-    say = lambda text: (print(text, flush=True), lines.append(text))
-    arm = armguard.load(common.SPIKE / "guard_data.json")
-    legs = pose_test.REF.ravel()
-    arm.set_stance(legs)
-    robot = common.robot()
-    exact = Exact(robot, arm)
-    say(f"Exact check: python-fcl {__import__('fcl').__version__ if hasattr(__import__('fcl'), '__version__') else ''} on the model's triangles; "
-        f"{len(exact.static_pairs)} arm-to-body/leg pairs, {len(exact.arm_pairs)} arm-to-arm pairs, floor; {len(exact.neighbour_pairs)} neighbour pairs reported apart")
+def postures(arm, args):
+    """The random postures and the boundary postures; the same for every part, given the seed."""
     low, high = np.radians(common.limits_deg())
     rng = np.random.default_rng(args.seed)
     q = rng.uniform(low, high, size=(args.count, 6))
     jaw = rng.uniform(*np.radians([-8, 98]), size=args.count)
-    start = time.time()
-    results, neighbour_hits = evaluate(q, jaw, legs, args.workers)
-    say(f"Random postures inside the guard's joint limits (wrist roll band included), legs at the reference stance; {time.time() - start:.0f} s")
+    bq, bjaw = boundary_postures(arm, rng, args.boundary, 0.005, low, high) if args.boundary else (np.zeros((0, 6)), np.zeros(0))
+    return q, jaw, bq, bjaw
+
+
+def share(n, part, parts):
+    edges = np.linspace(0, n, parts + 1).astype(int)
+    return slice(edges[part], edges[part + 1])
+
+
+def report(arm, args, q, jaw, results, neighbour_hits, seconds, bresults, bseconds, header):
+    lines = []
+    say = lambda text: (print(text, flush=True), lines.append(text))
+    say(header)
+    say(f"Random postures inside the guard's joint limits (wrist roll band included), legs at the reference stance; {seconds:.0f} s")
     exact_d, guard_d = summarise("Random", results, say)
     band = (q[:, 5] > arm.band[0]) & (q[:, 5] < arm.band[1])
     say(f"  {int(band.sum())} of them lie in the wrist-roll band the guard refuses ({np.degrees(arm.band[0]):.1f} to {np.degrees(arm.band[1]):.1f} deg)")
@@ -286,16 +299,60 @@ def main():
     refuse = (guard_d < 0.005) & (exact_d >= 0.005)
     say(f"  of the {int(refuse.sum())} refused with exact distance at least 5 mm, the guard's smallest bound was against body or legs in {int((refuse & (gs < 0.005)).sum())}, "
         f"between arm links in {int((refuse & (gb < 0.005)).sum())}, to the floor in {int((refuse & (gf < 0.005)).sum())}")
-    np.savez_compressed(common.SPIKE / "guard_check.npz", q=q, jaw=jaw, results=results)
-
-    if args.boundary:
-        start = time.time()
-        bq, bjaw = boundary_postures(arm, rng, args.boundary, 0.005, low, high)
-        bresults, _ = evaluate(bq, bjaw, legs, args.workers)
-        say(f"Boundary postures: {len(bq)} found by bisection just inside the guard's 5 mm boundary; {time.time() - start:.0f} s")
+    np.savez_compressed(common.SPIKE / "guard_check.npz", q=q, jaw=jaw, results=results, boundary=bresults)
+    if len(bresults):
+        say(f"Boundary postures: {len(bresults)} found by bisection just inside the guard's 5 mm boundary; {bseconds:.0f} s")
         summarise("Boundary", bresults, say)
-    (OUT).write_text("\n".join(lines) + "\n")
+    OUT.write_text("\n".join(lines) + "\n")
     print("Wrote", OUT)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--count", type=int, default=5000)
+    parser.add_argument("--boundary", type=int, default=1000)
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--parts", type=int, default=1, help="split the postures into this many parts")
+    parser.add_argument("--part", type=int, help="evaluate only this part (0-based) and save it")
+    parser.add_argument("--report", action="store_true", help="combine the saved parts and write the report")
+    args = parser.parse_args()
+    import pose_test
+
+    arm = armguard.load(common.SPIKE / "guard_data.json")
+    legs = pose_test.REF.ravel()
+    arm.set_stance(legs)
+    q, jaw, bq, bjaw = postures(arm, args)
+    if args.report:
+        saved = [np.load(part_path("all", k, args.parts), allow_pickle=False) for k in range(args.parts)]
+        results = np.concatenate([s["results"] for s in saved])
+        bresults = np.concatenate([s["bresults"] for s in saved])
+        hits = [h for s in saved for h in json.loads(str(s["hits"]))]
+        assert len(results) == len(q) and len(bresults) == len(bq), "a part is missing or was made with other settings"
+        report(arm, args, q, jaw, results, hits, sum(float(s["seconds"]) for s in saved), bresults,
+               sum(float(s["bseconds"]) for s in saved), str(saved[0]["header"]))
+        return
+    robot = common.robot()
+    exact = Exact(robot, arm)
+    header = (f"Exact check: python-fcl on the model's triangles; "
+              f"{len(exact.static_pairs)} arm-to-body/leg pairs, {len(exact.arm_pairs)} arm-to-arm pairs, floor; {len(exact.neighbour_pairs)} neighbour pairs reported apart")
+    parts = range(args.parts) if args.part is None else [args.part]
+    for k in parts:
+        r, b = share(len(q), k, args.parts), share(len(bq), k, args.parts)
+        start = time.time()
+        results, hits = evaluate(q[r], jaw[r], legs, args.workers, (arm, robot, exact))
+        seconds = time.time() - start
+        start = time.time()
+        bresults, _ = evaluate(bq[b], bjaw[b], legs, args.workers, (arm, robot, exact))
+        bseconds = time.time() - start
+        np.savez_compressed(part_path("all", k, args.parts), results=results, bresults=bresults, hits=json.dumps(hits),
+                            seconds=seconds, bseconds=bseconds, header=header)
+        print(f"part {k} of {args.parts}: {len(results)} random and {len(bresults)} boundary postures in {seconds + bseconds:.0f} s", flush=True)
+    if args.part is None:
+        main_report = [np.load(part_path("all", k, args.parts)) for k in range(args.parts)]
+        report(arm, args, q, jaw, np.concatenate([s["results"] for s in main_report]),
+               [h for s in main_report for h in json.loads(str(s["hits"]))], sum(float(s["seconds"]) for s in main_report),
+               np.concatenate([s["bresults"] for s in main_report]), sum(float(s["bseconds"]) for s in main_report), header)
 
 
 if __name__ == "__main__":

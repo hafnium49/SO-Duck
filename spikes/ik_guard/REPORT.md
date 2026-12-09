@@ -1,6 +1,6 @@
 # Spike: the guard for free arm control
 
-BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper in space, and a guard on the Pi refuses any step that would hit the body, the legs, the floor or the arm itself, tip the robot, or overload the shoulder. Section 4 asks for that guard, checked against the study's model and timed. This spike builds it and the jog solver with NumPy alone, so they can run on the Pi. Simulation only, 2026-12-07 and 08.
+BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper in space, and a guard on the Pi refuses any step that would hit the body, the legs, the floor or the arm itself, tip the robot, or overload the shoulder. Section 4 asks for that guard, checked against the study's model and timed. This spike builds it and the jog solver with NumPy alone, so they can run on the Pi. Simulation only, 2026-12-07 to 09.
 
 ## Answer
 
@@ -32,7 +32,15 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
    - A guard that accepts the stored postures with clearance would need an exact table over the three wrist joints for forearm against gripper. At 2° that is about 2.2 million entries (4.5 MB) and an hour of distance queries. It is not done here.
 7. **Timing.** On this PC (Intel i7-1265U, under WSL, NumPy 2.5.5, one thread) one full cycle of solver step and guard takes 0.59 ms at the median and 2.4 ms at the 99th percentile, 3 % and 12 % of the 20 ms budget at 50 Hz.
    - **The Pi Zero 2 W has not been timed.** `bench_pi.py` is one file, with NumPy only, for the owner to run on the Pi. It also checks itself: 40 postures computed on the PC must give the same tool pose and the same verdicts there.
-8. **Not run to the end: random postures against exact meshes** (`check_guard.py`). With four workers, each holding the model (about 3 GB), the machine ran out of memory. It is written for 5000 random postures and 1000 on the guard's boundary, reporting false accepts and false refusals at several clearances. **It must run before the guard is trusted on hardware**, with one worker, on a machine with 4 GB free.
+8. **Random postures against exact meshes: no false accept** (`check_guard.py`, `guard_check.txt`). The six arm joints were drawn uniformly inside the guard's limits and the jaw over −8° to 98°, with the legs at the reference stance, and the guard's verdict compared with python-fcl on the model's triangles.
+   - **5000 random postures.** In 788 the meshes touch: 743 arm against itself, 57 against body or legs, none against the floor.
+     - At the guard's 5 mm clearance it accepts 3840 on geometry, none of them closer than 5 mm in the exact meshes. The nearest accepted posture is 6.68 mm clear.
+     - At 0 mm clearance it accepts 3965, again with no posture touching; the nearest is 3.48 mm clear.
+     - It refuses 232 of the 4072 postures that are at least 5 mm clear (5.7 %): 209 on the arm against itself, where the capsules are loose, and 28 on the body or legs.
+     - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2497 (49.9 %).
+     - Neighbours across one joint, which the guard leaves to the joint limits, touch in 56 postures, all of them wrist roll link against gripper inside the wrist-roll band the guard refuses.
+   - **1000 boundary postures**, found by bisection just on the accepting side of the guard's 5 mm boundary, where a false accept would be: none touches, and the nearest is 5.30 mm clear.
+   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 58 s for the random postures and 8 s for the boundary ones.
 
 ## How the guard works
 
@@ -72,6 +80,6 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
 | `stored_exact.py` → `stored_exact.txt` | Exact distances between arm bodies at the stored postures, against the guard's bounds |
 | `solver_demo.py` → `solver.txt` | The solver at the zero pose, from a stored posture, at a limit, at the band, near the body |
 | `make_bench.py` → `bench_pi.py` | The standalone timing script for the Pi |
-| `check_guard.py` | Random and boundary postures against exact meshes (not run to the end) |
+| `check_guard.py` → `guard_check.txt` | Random and boundary postures against exact meshes, in parts (`--parts 8 --part K`, then `--report`) |
 
 Order on a PC, from the repository root: `make_assets.py`, `fit_guard.py`, `near_pairs.py`, then the checks. `refit_caps.py --cache` writes the triangle cache `stored_exact.py` needs (into `assets/`). On the Pi: `python3 bench_pi.py`.
