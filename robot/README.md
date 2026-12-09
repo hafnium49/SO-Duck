@@ -31,7 +31,8 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/controller.py` | One cycle: read, gamepad and terminal, status, modes, watches, writes, and the Step for the walking script. The start checks. |
 | `soduck/walk.py` | The walking script: upstream's `v2_rl_walk_mujoco.py` at `c1876c5`, checked and unchanged, with this hardware layer and the controller around it, and `--contract training` for section 10's two changes. |
 | `fork/soduck_walk.py` | The one file the fork adds to upstream's `scripts/`: it runs `soduck/walk.py` on that folder's script. |
-| `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time) and `run` (the arm without the policy, or `--sim`). |
+| `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time), `status`, `on`, `off`, `step` and `run` (the arm without the policy, or `--sim`). |
+| `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
 | `tools/torque_limits.py` | Each arm servo's torque limit from the static torques of the stored postures (`data/torque_limits.json`). |
 | `tools/compare_legs.py` | The ten leg goals of the seller's, upstream's and the fork's walking programs on the same recorded observations (DESIGN 7.5). |
@@ -75,6 +76,13 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 **The terminal.** Every action is also a typed command (`help` lists them), through the same mode machine and refusals. The controller takes one line a cycle, in the order typed, so a pasted list of commands acts as if typed one by one.
 
 **Setting up an arm servo** (`python -m soduck setup`, BRINGUP.md, the arm's preparation). It refuses unless the servo is alone on the bus. It files every register before writing anything and shows the plan. With `--write` it writes the new ID, clears offsets and limits, writes the settings table unlocked (so it survives a power cycle), centres the servo at 2048 and reads every register back. The Waveshare ST memory table says a write with the lock on takes effect but is not saved, and the simulated servo now does the same. Upstream's start-up relies on this when it lowers P.
+
+**Upstream's servo scripts, for seventeen servos** (`soduck/servotools.py`). Upstream's `check_voltage.py`, `turn_on.py`, `turn_off.py` and `record_data.py` address the Duck's fourteen servos, head included, so they cannot run on the converted robot. Their counterparts differ on purpose:
+
+- `on` moves nothing. Upstream's `turn_on` drives the legs to their initial posture at low stiffness. Here each goal is set to where the servo is, torque goes on at low stiffness, and each servo's own P comes back after a second. Going to a posture is the program's work.
+- `off` refuses without `--supported`: the arm falls and a standing robot folds.
+- `step` steps one arm servo by up to 15° and back, on the follower arm's board. It refuses a step that would leave the joint's range in either direction, since the servo's direction is found only in stage 2. It records position, speed, load and current as fast as the bus allows, and files the record with its rise time, overshoot and final error. Upstream's script steps servo 1 at fixed gains through another library.
+- Gains written by `on` and `step` go in with the lock on, so they are not saved through a power cycle.
 
 **Torque limits** (`tools/torque_limits.py`). The largest static torque the stored postures ask of each arm joint, with 100 g at the tool, times 2, with a floor of 30 % of stall; the margin and the floor are assumptions that stage 2 checks. For the shoulder pitch, twice its 1.173 N·m exceeds the stall torque, so its limit is the full 1.912 N·m, a margin of 1.6.
 
