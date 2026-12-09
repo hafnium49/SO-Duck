@@ -1,0 +1,305 @@
+"""Commands, motion timing and jaw ranges, the motions file, two stances, free control in the mode
+machine, and the controller's cycle on the simulated bus."""
+
+import io
+import json
+import math
+
+import numpy as np
+import pytest
+
+from soduck import commands as cmd
+from soduck import config
+from soduck import gamepad as gp
+from soduck import library
+from soduck.bus import Bus
+from soduck.controller import Controller
+from soduck.hwi import HWI
+from soduck.modes import ModeMachine, Status, StoredSet
+from soduck.motions import MAX_ACCEL, MAX_SPEED, Motion, clamp_jaw, jaw_inside
+from soduck.simbus import duck
+
+from test_control import run
+
+HUB = np.zeros(16)
+PARK = np.r_[np.zeros(10), np.full(6, 0.5)]
+T1 = np.r_[np.full(10, 0.05), np.full(6, -0.4)]
+
+
+# ------------------------------------------------------------------ commands
+def test_commands_give_the_gamepads_intents():
+    p = lambda line: cmd.parse(line, 0.9, 0.0)
+    assert [i.kind for i in p("start").intents] == ["start"]
+    assert p("walk").intents[0].value == "walk" and p("ARM").intents[0].value == "arm"
+    assert p("stored").arm_mode == "stored" and not p("stored").intents
+    go = p("go 12")
+    assert go.select == "12" and go.arm_mode == "stored" and go.intents[0].kind == "go"
+    assert p("jaw open").intents[0].value == 0.9 and p("jaw close").intents[0].value == 0.0
+    assert p("jaw 30").intents[0].value == pytest.approx(math.radians(30))
+    assert p("stance study").intents[0].value == "study"
+    move = p("move 0 25 -10 20")
+    assert move.repeat == 20 and move.intents[0].value["move"] == pytest.approx((0.0, 0.5, -0.2))
+    assert p("status").query == "status" and p("help").query == "help"
+    for bad in ("", "go", "jaw", "stance sideways", "move 0 0 60", "fly"):
+        with pytest.raises(ValueError):
+            p(bad)
+
+
+def test_terminal_hands_over_typed_lines():
+    t = cmd.Terminal(io.StringIO("start\nstatus\n")).start()
+    t.thread.join(1.0)
+    assert [line.strip() for line in t.pending()] == ["start", "status"] and t.pending() == []
+
+
+# ------------------------------------------------------------------ timing and the jaw
+@pytest.mark.parametrize("phase", [0.0, 0.5])
+def test_a_through_motion_keeps_the_limits_at_the_loops_rate(phase):
+    rng = np.random.default_rng(4)
+    corners = np.cumsum(rng.uniform(-0.3, 0.3, (5, 16)), axis=0)
+    path = np.concatenate([np.linspace(a, b, 40, endpoint=False) for a, b in zip(corners[:-1], corners[1:])] + [corners[-1:]])
+    m = Motion(path, through=True)
+    t = (np.arange(int(m.duration / config.LOOP_S) + 3) + phase) * config.LOOP_S
+    s = np.array([m.at(x) for x in t])
+    assert np.abs(np.diff(s, axis=0)).max() / config.LOOP_S <= MAX_SPEED * 1.001
+    assert np.abs(np.diff(s, n=2, axis=0)).max() / config.LOOP_S ** 2 <= MAX_ACCEL * 1.001
+    assert len(m._stops) >= 3                          # it rests at the sharp corners
+    assert np.allclose(s[-1], path[-1])
+
+
+def test_jaw_ranges_and_the_jaw_path():
+    m = Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1), end_jaw=(0.3, 0.5))
+    back = m.reversed()
+    assert back.start_jaw == (0.3, 0.5) and back.end_jaw == (0.0, 0.1) and back.jaw == (0.0, 0.5)
+    assert jaw_inside(0.2, (0.0, 0.5)) and not jaw_inside(None, (0.0, 0.5)) and jaw_inside(None, None)
+    assert clamp_jaw(0.9, (0.0, 0.5)) == 0.5 and clamp_jaw(0.9, None) == 0.9
+    j = Motion([HUB, T1, PARK], through=True, jaw_path=[0.0, 0.4, 0.2])
+    assert j.start_jaw == (0.0, 0.0) and j.end_jaw == (0.2, 0.2) and j.jaw == (0.0, 0.4)
+    assert j.jaw_at(0.0) == 0.0 and j.jaw_at(j.duration) == pytest.approx(0.2)
+    assert j.reversed().jaw_at(0.0) == pytest.approx(0.2)
+    with pytest.raises(ValueError):
+        Motion([HUB, T1], jaw_path=[0.0])
+
+
+# ------------------------------------------------------------------ the motions file
+def motions_file(tmp_path, **change):
+    entry = lambda a, b, **jaw: {"postures": [list(a), list((a + b) / 2), list(b)], **jaw}
+    data = {"format": 1, "joints": list(config.JOINTS_16), "jaw": {"closed": 0.0, "open": 0.9},
+            "sets": {"walking": {"hub": list(HUB), "park": list(PARK), "hub_jaw": [0.0, 0.9],
+                                 "motions": {"hub_to_park": entry(HUB, PARK),
+                                             "hub_to_7": entry(HUB, T1, jaw=[0.0, 0.5], start_jaw=[0.0, 0.5], end_jaw=[0.2, 0.4])},
+                                 "without_path": {"64": "no posture passes"}}},
+            "restance": {"study>walking": entry(T1, HUB)}}
+    data.update(change)
+    path = tmp_path / "motions.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def test_the_motions_file_loads_with_its_jaw_ranges(tmp_path):
+    sets, restance, data = library.load(motions_file(tmp_path))
+    s = sets["walking"]
+    assert s.targets == ["7"] and s.hub_jaw == (0.0, 0.9)
+    assert s.library["hub_to_park"].jaw == (0.0, 0.0)              # checked with the jaw closed
+    assert s.library["hub_to_7"].end_jaw == (0.2, 0.4) and s.library["hub_to_7"].through
+    assert np.allclose(restance[("walking", "study")].postures[-1], T1)
+    with pytest.raises(ValueError):
+        library.load(motions_file(tmp_path, format=2))
+    with pytest.raises(ValueError):
+        library.load(motions_file(tmp_path, joints=list(config.JOINTS_16[::-1])))
+
+
+# ------------------------------------------------------------------ the mode machine
+def test_a_start_waits_for_the_jaw_to_come_into_range_and_b_cancels_it():
+    reach = Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1))
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_1": reach}, HUB, PARK)
+    m.mode, m.arm_mode, m.jaw = "arm", "stored", 0.8
+    st = Status(present=HUB.copy(), jaw=0.8)
+    out = run(m, st, [gp.Intent("go")], jaw_follows=False)
+    assert m.mode == "arm" and out.jaw == pytest.approx(0.1) and "waiting for the jaw" in out.messages[0]
+    run(m, st, [gp.Intent("stop")], jaw_follows=False)
+    assert m.pending is None
+    run(m, st, [gp.Intent("go")])                     # this time the jaw follows its command ...
+    run(m, st)
+    assert m.mode == "moving"                          # ... and the reach starts once it reads inside
+    out = run(m, st, cycles=300)
+    assert np.allclose(st.present, T1) and 0.0 <= out.jaw <= 0.5
+
+
+def two_stances():
+    study_hub = np.r_[np.full(10, 0.2), np.zeros(6)]
+    sets = {"study": StoredSet({"hub_to_park": Motion([study_hub, np.r_[study_hub[:10], PARK[10:]]])}, study_hub,
+                               np.r_[study_hub[:10], PARK[10:]]),
+            "walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
+    across = Motion([study_hub, HUB])
+    return sets, {("study", "walking"): across, ("walking", "study"): across.reversed()}, study_hub
+
+
+def test_moving_between_stances_needs_the_robot_lifted_and_the_set_follows():
+    sets, restance, study_hub = two_stances()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study")
+    run(m, st, [gp.Intent("start")])
+    assert m.mode == "arm" and m.stance == "study"
+    out = run(m, st, [gp.Intent("stance", "walking")])
+    assert m.mode == "arm" and "lift" in out.messages[0]
+    st.feet_off_ground = True
+    run(m, st, [gp.Intent("stance", "walking")], cycles=300)
+    assert np.allclose(st.present, HUB)
+    st.stance = "walking"
+    run(m, st)
+    assert m.stance == "walking" and np.allclose(m.hub, HUB)
+
+
+class FakeFree:
+    """Moves the arm 0.01 rad a cycle while the stick is held and brakes for two cycles after."""
+
+    def __init__(self):
+        self.jaw, self.coast, self.values = None, 0, []
+
+    @property
+    def moving(self):
+        return self.coast > 0
+
+    def take_over(self, present, jaw):
+        self.q, self.start, self.jaw = np.array(present, float), np.array(present, float), jaw
+
+    def step(self, value, jaw):
+        self.values.append(value)
+        if any(value["move"]):
+            self.coast = 2
+        elif self.coast:
+            self.coast -= 1
+        else:
+            return self.q.copy(), jaw, None
+        self.q[10:] += 0.01
+        self.jaw = jaw
+        return self.q.copy(), jaw, None
+
+    def way_back(self):
+        return None if np.allclose(self.q, self.start) else Motion([self.q, self.start], name="back", through=True)
+
+
+def test_free_control_keeps_stepping_while_the_jog_brakes_and_goes_back_along_it():
+    free = FakeFree()
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK, free=free)
+    m.mode = "arm"
+    st = Status(present=HUB.copy(), jaw=0.9)
+    jog = gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})
+    for _ in range(5):
+        run(m, st, [jog])
+    run(m, st, cycles=4)
+    assert len(free.values) == 7 and not any(free.values[-1]["move"])   # two braking steps, then none
+    assert np.allclose(st.present[10:], 0.07)
+    run(m, st, [gp.Intent("mode", "walk")], cycles=300)
+    assert m.mode == "walk" and m.paused and np.allclose(st.present, HUB)
+
+
+# ------------------------------------------------------------------ the controller on the simulated bus
+class Lines:
+    def __init__(self):
+        self.queue = []
+
+    def pending(self):
+        out, self.queue = self.queue, []
+        return out
+
+
+def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
+    from soduck import arm as armlib
+    port = duck(config.ALL_IDS.values())
+    hwi = HWI(bus=Bus(port))
+    sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
+    lines, said = Lines(), []
+    c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append)
+    assert all(ok for _, ok, _ in c.start_checks())
+    t = 0.0
+
+    def cycle(*typed, n=1):
+        nonlocal t
+        lines.queue += list(typed)
+        for _ in range(n):
+            step = c.cycle(now=t)
+            port.step(config.LOOP_S)
+            t += config.LOOP_S
+        return step
+
+    step = cycle()
+    assert c.machine.mode == "idle" and not step.policy and not port.servos[20].get("Torque_Enable")
+    cycle("start")
+    assert c.machine.mode == "arm" and "started in Arm at the hub" in said
+    assert port.servos[20].get("Torque_Enable") and port.servos[20].get("P_Coefficient") == 2
+    cycle(n=60)
+    assert port.servos[20].get("P_Coefficient") == 32                # raised after a second
+    cycle("walk")
+    assert c.machine.mode == "arm" and "open the jaw before walking" in said
+    cycle("jaw open", n=30)
+    assert hwi.jaw() == pytest.approx(0.9, abs=0.01)
+    step = cycle("walk")
+    assert c.machine.mode == "walk" and step.paused and not step.policy
+    step = cycle("pause")
+    assert step.policy and step.commands == [0.0] * 7
+
+
+def test_controller_start_checks_name_the_missing_servo_and_old_head_ids():
+    port = duck([*config.ALL_IDS.values(), 31])
+    port.servos[43].mute = True
+    hwi = HWI(bus=Bus(port))
+    c = Controller(hwi, {"walking": StoredSet({}, HUB, PARK)}, say=lambda text: None)
+    results = {what: (ok, text) for what, ok, text in c.start_checks(files=[("policy", "no/such/file.onnx")])}
+    assert not results["policy"][0] and "missing" in results["policy"][1]
+    assert not results["servos"][0] and "43" in results["servos"][1]
+    assert not results["old head IDs"][0] and "31" in results["old head IDs"][1]
+    assert not c.start_checks_ok
+
+
+def test_a_silent_arm_servo_stops_the_arm():
+    port = duck(config.ALL_IDS.values())
+    hwi = HWI(bus=Bus(port))
+    lines, said = Lines(), []
+    c = Controller(hwi, {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}, terminal=lines,
+                   say=said.append)
+    lines.queue.append("start")
+    c.cycle(now=0.0)
+    port.servos[43].mute = True
+    c.cycle(now=0.02)
+    c.cycle(now=0.04)
+    assert "servo 43: did not answer" in said and "stopped: holding" in said
+
+
+# ------------------------------------------------------------------ the command line
+def test_setup_prepares_one_servo_alone_and_reads_it_back(tmp_path):
+    from soduck import cli
+    from soduck.simbus import SimPort, SimServo
+    said = []
+    args = cli.parser().parse_args(["setup", "--port", "x", "--id", "1", "--joint", "wrist_flex", "--dir", str(tmp_path)])
+    two = Bus(SimPort([SimServo(1), SimServo(2)]))
+    assert cli.cmd_setup(args, two, said.append) == 1 and "one servo at a time" in said[-1]
+    port = SimPort([SimServo(1, Homing_Offset=-37, Min_Position_Limit=600)])
+    assert cli.cmd_setup(args, Bus(port), said.append) == 0 and said[-1] == "nothing written (add --write)"
+    assert 1 in port.servos and port.servos[1].get("Homing_Offset") == -37       # the dry run writes nothing
+    args.write = True
+    assert cli.cmd_setup(args, Bus(port), said.append, settle_s=0.0) == 0 and said[-1] == "read-back equals the table"
+    s = port.servos[44]
+    s.power_cycle()                                                        # saved, not only in effect
+    assert (s.get("Homing_Offset"), s.get("Min_Position_Limit"), s.get("P_Coefficient"), s.get("Return_Delay_Time")) == (0, 0, 16, 0)
+    assert len(list(tmp_path.glob("servo_1_dump_*.json"))) == 2           # the dry run files one too, none overwritten
+    assert len(list(tmp_path.glob("servo_44_after_*.json"))) == 1
+
+
+def test_check_reports_each_start_check(tmp_path):
+    from soduck import cli
+    args = cli.parser().parse_args(["check", "--port", str(tmp_path), "--policy", str(tmp_path / "none.onnx")])
+    said = []
+    code = cli.cmd_check(args, Bus(duck(config.ALL_IDS.values())), said.append)
+    assert code == 1 and any("policy file: missing" in s for s in said) and "all seventeen servos answer" in said
+
+
+def test_run_in_simulation_starts_on_the_pad_and_unparks(tmp_path):
+    from soduck import cli
+    sets_file = motions_file(tmp_path)
+    args = cli.parser().parse_args(["run", "--sim", "--no-pad", "--motions", str(sets_file), "--record", str(tmp_path / "rec.jsonl")])
+    said = []
+    assert cli.cmd_run(args, said.append, io.StringIO("start\nunpark\nstatus\n"), max_cycles=400) == 0
+    assert "started in Park" in said and any(s.startswith("mode moving") for s in said)   # one line a cycle
+    rows = (tmp_path / "rec.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(rows) == 400 and json.loads(rows[-1])["mode"] == "arm"

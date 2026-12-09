@@ -32,6 +32,13 @@ BUILD_LIMITS_DEG = {"shoulder_yaw": (-105.0, 104.5), "shoulder_pitch": (None, 98
 WRIST_ROLL_GAP_DEG = (-117.5, -115.0)                   # refused: the meshes cross there (model.STOCK_WRIST_JOINT)
 JAW_RANGE_DEG = (-8.0, 98.0)
 
+STUDY_LEGS = LEGS_LEFT + LEGS_RIGHT                     # the study's order: left five, then right five
+JOINTS_16 = STUDY_LEGS + ARM                            # a stored posture: ten legs, then six arm joints
+
+# Each arm servo's direction against the model's joint (+1 or -1) and its offset (rad), found in
+# stage 2 of bring-up and kept in ~/duck_config.json as "arm_signs" and "arm_offsets". Until then:
+ARM_SIGNS = {name: 1 for name in ARM + (JAW,)}
+
 LOOP_HZ = 50
 LOOP_S = 1 / LOOP_HZ
 

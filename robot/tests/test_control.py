@@ -7,6 +7,7 @@ import pytest
 
 from soduck import gamepad as gp
 from soduck.modes import ModeMachine, Status
+from soduck.config import LOOP_S
 from soduck.motions import MAX_ACCEL, MAX_SPEED, Motion, Player
 from soduck.watches import BatteryWatch, ImuWatch, LetGoWatch, SaturationWatch
 
@@ -270,14 +271,51 @@ def test_link_lost_while_walking_pauses_and_a_resumes():
     assert out.walk == walk.value
 
 
-def test_b_stops_and_holds_a_moving_arm():
+def test_b_slows_a_moving_arm_to_a_stop_on_its_path_then_holds():
+    m = machine()
+    m.mode, m.arm_mode = "arm", "stored"
+    st = Status(present=HUB.copy())
+    poses = [HUB.copy(), run(m, st, [gp.Intent("go")]).pose.copy()]
+    for _ in range(25):
+        poses.append(run(m, st).pose.copy())
+    out = run(m, st, [gp.Intent("stop")])
+    poses.append(out.pose.copy())
+    assert m.mode == "moving" and "stopping" in out.messages
+    for _ in range(200):
+        poses.append(run(m, st).pose.copy())
+        if m.mode == "arm":
+            break
+    assert m.mode == "arm"
+    held = st.present.copy()
+    run(m, st, [gp.Intent("go")], cycles=10)            # go is not taken until the arm is back at the hub
+    assert np.allclose(st.present, held)
+    q = np.array(poses)
+    assert np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2 <= 1.5 * MAX_ACCEL
+    share = (held - HUB) / (TARGET - HUB)
+    assert np.allclose(share, share[0]) and 0 < share[0] < 1  # on the checked path, short of its end
+
+
+def test_a_watch_trip_holds_the_arm_where_it_is_at_once():
     m = machine()
     m.mode, m.arm_mode = "arm", "stored"
     st = Status(present=HUB.copy())
     run(m, st, [gp.Intent("go")], cycles=20)
     held = st.present.copy()
-    run(m, st, [gp.Intent("stop")], cycles=10)
+    run(m, st, [gp.Intent("stop", why="watch")], cycles=10)
     assert np.allclose(st.present, held) and m.mode == "arm"
+
+
+def test_a_lost_link_slows_a_moving_arm_and_a_resumes_it():
+    m = machine()
+    m.mode, m.arm_mode = "arm", "stored"
+    st = Status(present=HUB.copy())
+    run(m, st, [gp.Intent("go")], cycles=20)
+    lost = Status(present=st.present, link_lost=True)
+    poses = [run(m, lost).pose.copy() for _ in range(100)]
+    assert np.allclose(poses[-1], poses[-2]) and not np.allclose(poses[0], poses[-1])
+    st.present = poses[-1].copy()
+    run(m, st, [gp.Intent("pause")], cycles=400)          # A after the link returns: resume
+    assert m.mode == "arm" and np.allclose(st.present, TARGET)
 
 
 def test_link_lost_holds_and_battery_low_refuses_a_new_reach():

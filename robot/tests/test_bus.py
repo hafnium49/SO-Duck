@@ -38,13 +38,17 @@ def test_read_timeout_is_milliseconds_not_a_second():
     assert bus.read_timeout(17, 8) < 0.025
 
 
-def test_eeprom_needs_unlock_and_write_persists():
+def test_eeprom_writes_take_effect_but_persist_only_unlocked():
     port = duck([5])
     bus = Bus(port)
-    assert bus.write_register(5, "Return_Delay_Time", 0) != 0          # locked: refused
+    assert bus.write_register(5, "P_Coefficient", 2) == 0             # locked: takes effect ...
+    assert bus.read_register(5, "P_Coefficient") == 2
+    port.servos[5].power_cycle()
+    assert bus.read_register(5, "P_Coefficient") == 32                # ... but is not saved
     bus.unlock(5)
     assert bus.write_register(5, "Return_Delay_Time", 0) == 0
     bus.lock(5)
+    port.servos[5].power_cycle()
     assert bus.read_register(5, "Return_Delay_Time") == 0
 
 
@@ -108,3 +112,23 @@ def test_overloaded_servo_lets_go():
     for _ in range(20):
         port.step(0.02)
     assert s.get("Torque_Enable") == 0 and s.get("Status") >> 5 & 1
+
+
+def test_hwi_reads_offsets_as_upstreams_duck_config_holds_them():
+    class DuckConfig:                         # upstream's attribute names (mini_bdx_runtime/duck_config.py)
+        joints_offset = {"left_knee": 0.1}
+        json_config = {"joints_offsets": {"left_knee": 0.1}, "arm_offsets": {"wrist_flex": 0.2}, "arm_signs": {"wrist_flex": -1}}
+    hwi = HWI(DuckConfig(), bus=Bus(duck(config.ALL_IDS.values())))
+    assert hwi.joints_offsets["left_knee"] == 0.1
+    assert hwi.arm_offsets["wrist_flex"] == 0.2 and hwi.arm_signs["wrist_flex"] == -1
+
+
+def test_one_read_a_cycle_serves_the_controller_and_the_observation():
+    port = duck(config.ALL_IDS.values())
+    hwi = HWI(bus=Bus(port))
+    hwi.read()
+    reads = hwi.bus.stats["reads"]
+    assert hwi.get_present_positions() is not None and hwi.get_present_velocities() is not None
+    assert hwi.bus.stats["reads"] == reads                       # the read was used, not repeated
+    hwi.get_present_positions()
+    assert hwi.bus.stats["reads"] == reads + 1                   # without a fresh read(), it reads as upstream

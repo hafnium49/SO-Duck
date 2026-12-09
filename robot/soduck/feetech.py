@@ -68,7 +68,7 @@ REGISTERS = {
     "Present_Current": (69, 2),
     "Maximum_Acceleration": (85, 1),
 }
-EEPROM_END = 40          # writes below this address persist, and need Lock = 0 first
+EEPROM_END = 40          # writes below this address persist through a power cycle only with Lock = 0
 SIGN_BIT = {"Homing_Offset": 11, "Goal_Velocity": 15, "Present_Velocity": 15, "Present_Load": 10}
 STEPS_PER_TURN = 4096    # 360 / 4096 degrees per step
 CENTRE = 2048

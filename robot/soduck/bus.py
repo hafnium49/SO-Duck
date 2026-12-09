@@ -95,7 +95,7 @@ class Bus:
         self.stats["writes"] += 1
 
     def write_register(self, servo_id, name, value):
-        """One write with its status answer. EEPROM registers need unlock() first."""
+        """One write with its status answer. An EEPROM register is saved through a power cycle only after unlock()."""
         address, size = ft.REGISTERS[name]
         request = ft.packet(servo_id, ft.WRITE, bytes([address]) + ft.encode(name, value))
         data = self._exchange(request, ft.status_length(0), self.read_timeout(1, 0))
