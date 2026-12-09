@@ -365,6 +365,9 @@ def test_saturation_and_lag_trip():
     assert not w.update(0.1, {40: 590}, {})
     assert 40 in w.update(0.2, {40: 590}, {})
     assert 40 in SaturationWatch({40: 600}).update(0.02, {40: 0}, {40: math.radians(6)})
+    w = SaturationWatch({40: 600, 41: 300}, max_error_rad={40: math.radians(20)})
+    assert w.update(0.02, {}, {40: math.radians(15), 41: math.radians(4)}) == {}
+    assert set(w.update(0.02, {}, {40: math.radians(21), 41: math.radians(6)})) == {40, 41}   # 41: stage 2's 5 deg
 
 
 def test_let_go_and_imu_watches():

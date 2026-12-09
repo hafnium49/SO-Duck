@@ -67,6 +67,7 @@ class HWI:
         self.arm_offsets.update(_from_config(duck_config, "arm_offsets") or arm_offsets or {})
         self.arm_signs = dict(config.ARM_SIGNS)
         self.arm_signs.update(_from_config(duck_config, "arm_signs") or arm_signs or {})
+        self.saturation = _from_config(duck_config, "saturation")    # stage 2's stop figures, once measured
         self.state = {}          # id -> decoded 8-byte state of the last good read
         self.missing = []        # ids that did not answer the last read
         self.errors = {}         # id -> status error byte of the last read

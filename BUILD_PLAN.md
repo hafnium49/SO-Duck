@@ -128,6 +128,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
     - With a dead IMU the robot does not walk.
     - What it does when the IMU dies while walking is set after the walking repository has tried a dead and a frozen IMU with its policy. With the arm parked, the official policy falls backward with a dead IMU (DESIGN §5), so the robot may fall; until then the tether is the protection.
   - **Watches.** Battery voltage, the temperatures of the servos and the Pi, and the arm servos' load and position error during moves.
+    - *Written on 2026-12-09:* the temperature and torque limits are read from the servos at start; the saturation stop's per-joint figures are predicted by `robot/tools/saturation.py` until stage 2 measures them ([robot/README.md](robot/README.md), Watches).
   - **A servo that lets go by itself** is detected, and the others hold.
   - **Park and shutdown.** A park is always available, and shutdown parks first.
   - **Boot.** Nothing moves at boot: the program starts idle. (7.5, 7.10)

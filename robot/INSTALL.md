@@ -35,6 +35,7 @@ The program's own files are in `robot/soduck/data`:
 
 - `guard_data.json`: the guard's model, from `spikes/ik_guard`.
 - `torque_limits.json`: the torque limit for each arm servo, from `robot/tools/torque_limits.py`.
+- `saturation.json`: the saturation stop's predicted figures, from `robot/tools/saturation.py`, used until stage 2's own go into `~/duck_config.json` as `"saturation"`.
 - `motions.json`: the stored motions of both stances, from `robot/tools/export_motions.py` (DESIGN 7.6). It is written by the stored-motion search and is not in this version.
 
 ## 3. The start checks

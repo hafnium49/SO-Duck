@@ -35,6 +35,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
 | `tools/torque_limits.py` | Each arm servo's torque limit from the static torques of the stored postures (`data/torque_limits.json`). |
+| `tools/saturation.py` | The saturation stop's figures, predicted from a model of the servo over the stored postures (`data/saturation.json`). |
 | `tools/compare_legs.py` | The ten leg goals of the seller's, upstream's and the fork's walking programs on the same recorded observations (DESIGN 7.5). |
 | `tools/make_fork.py` | The fork, on a branch of a local clone of upstream's runtime: `c1876c5` plus `scripts/soduck_walk.py`. It never pushes. |
 | `tools/latency.py` | From a recording: each joint's delay, goal against reading, and the loop's and bus's timing (section 10's action delay). |
@@ -86,7 +87,15 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 
 **Torque limits** (`tools/torque_limits.py`). The largest static torque the stored postures ask of each arm joint, with 100 g at the tool, times 2, with a floor of 30 % of stall; the margin and the floor are assumptions that stage 2 checks. For the shoulder pitch, twice its 1.173 N·m exceeds the stall torque, so its limit is the full 1.912 N·m, a margin of 1.6.
 
-**Watches.** The battery thresholds (3.5 V and 3.3 V a cell), the saturation time (0.2 s) and the lag (5°) are marked as assumptions until DESIGN 7.3's power budget and bring-up stage 2 set them. Temperature limits are read from each servo.
+**Watches.** The battery thresholds (3.5 V and 3.3 V a cell) are marked as assumptions until DESIGN 7.3's power budget sets them.
+
+- **Limits read at start.** At start the controller reads each servo's temperature limit and each arm servo's `Torque_Limit` from the servos themselves. A servo whose limits can't be read fails the start checks. Until 2026-12-09 nothing passed these limits to the controller, so the temperature and saturation watches watched nothing.
+- **The load reading.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %, and `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So the watch compares the two directly.
+- **Predicted figures** (`tools/saturation.py`). The program uses these until stage 2 measures its own, which go into `~/duck_config.json` as `"saturation"` and take precedence. The tool turns each stored posture's gravity and acceleration torques into readings through Rhoban's BAM m6 model of the servo (the accuracy spike's figures): `duty = (torque + friction) R / (kt V) + kt speed / V`. It does this at 7.4 V and at the 6.6 V stop, moving at the program's 30°/s. What it found:
+  - No stored motion reaches 95 % of its servo's `Torque_Limit`. The smallest headroom is the wrist flex's: 4.2 % of duty at 6.6 V.
+  - At P 16, the shoulder pitch sags a predicted 10.6° holding the overhead posture with the payload, and errs by 14.5° while moving. That is beyond stage 2's own 5°, which would stop the arm in stored motions.
+  - The per-joint error stops are therefore the predicted moving error times 1.5, at least 3°: 6° (wrist roll) to 22° (shoulder pitch). The time at the limit stays 0.2 s, because no planned motion reaches it.
+- **Readings against the simulation.** At rest a real servo reads about 0.56 of what the simulated bus and `torque_limits.json` call the same torque, before friction. Those count in shares of the datasheet's 1.91 N·m stall, which is lower than the motor model's full duty. Moving at 30°/s adds about 9 % of duty for the back-EMF, so a low `Torque_Limit` saturates sooner moving than holding.
 
 ## What upstream's program gets
 
