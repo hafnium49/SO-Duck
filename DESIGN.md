@@ -61,7 +61,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 - Three printable parts, a fastener list, ten assembly steps, a horn-indexing check and print orientations are in `hollow/BUILD.md`. Nothing has been printed.
 - The servo seats are expected to be tight: in the model the servo sits up to 0.40 mm inside the seat band.
 - The model weighs 2.153 kg. The stock Duck model weighs 2.107 kg. Arm and mount weigh 0.683 kg; the head they replace weighs 0.582 kg.
-- `hollow/BUILD.md` numbers the arm's servos 31 to 37 and says the bus runs from the trunk to the gripper. Cable lengths and routes are not worked out.
+- `hollow/BUILD.md` numbered the arm's servos 31 to 37 and said the bus runs from the trunk to the gripper. Cable lengths and routes were not worked out. Since 2026-12-09 it has the IDs 40 to 46, the cable lengths and routes of BUILD_PLAN section 4, and a print and fit checklist (7.9).
 - The study checks end postures only. Motion between them is unchecked.
 
 ### From five spikes run on 2026-12-04 (throwaway scripts, kept in `spikes/ready-to-build/`)

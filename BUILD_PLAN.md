@@ -68,7 +68,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 - **Order of shell, mount and arm (7.1).** Find out whether the mount's four screws can be reached with the arm already built on it, since section 8 builds the arm on the bench first. If they cannot, the mount goes on the trunk first and the arm is built on it there, as `hollow/BUILD.md` orders it.
   - *Checked in CAD on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)).* The arm blocks none of the four screws.
     - The front pair needs the shell off or lifted by 11.5 mm.
-    - The rear pair needs the hip yaw servos out of the trunk; so does taking the neck servo out (section 7).
+    - The rear pair needs the hip yaw servos out of the trunk; so does taking the neck servo out (section 7). It also needs the shell off or lifted by 11.5 mm, as the front pair does (checked on 2026-12-09).
     - The shell cannot pass over the built arm. As drawn, it cannot pass over the bare mount either: one wall of the mount is 0.30 mm too wide.
   - So the arm can be built on the bench only if the shell lifts 12 mm in place with the mount through it; the owner looks at that on the Duck.
   - Otherwise the mount's holder wall is trimmed by 1.3 mm and the mount's checks are run again. The mount then goes on the trunk first, the shell over it, and the arm is built there. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.
@@ -221,7 +221,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - The foot switches, and the temperature in the closed body.
 2. **The arm, prepared off the robot** (owner, with the builder's tools).
    - Work on the follower's own bus board and supply, never on the Duck's bus, and one servo at a time.
-   - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. They replace the 31 to 37 of `hollow/BUILD.md`, whose warning against wiring or powering stands until then.
+   - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. `hollow/BUILD.md` numbers them so since 2026-12-09. Its warning stands: the arm is wired and powered only in the order of BRINGUP.md.
    - Clear old offsets and limits and centre the servo at 2048. Write the settings table and read it back: P 16, I 0, D 32, LeRobot's three gripper limits, and the protection registers set explicitly (7.4).
    - Build the arm on the mount with the mount clamped to the bench: `hollow/BUILD.md` steps 2 and 4 to 9, indexing each horn by its table. If section 4 found that the mount must go on the trunk first, follow its fallback instead.
 3. **Stage 2: the arm on the bench**, powered from the follower's supply, with a switch within reach on that supply as the stop.
