@@ -140,7 +140,7 @@ The tether is one line from the top of the tail, leading up and back at 45° to 
 
 | Step | Reading | Pass |
 | --- | --- | --- |
-| Set down on the floor template in the study's stance; reaching, starting with the postures with the largest support margin | Position error, foot switches, load | Both feet stay planted; no contact; errors within the limits |
+| Set down on the floor template ([`hollow/template`](hollow/template/floor_template.svg), its scale bars measured) in the study's stance, each sole inside its outline to 1 mm and 0.5°; reaching, starting with the postures with the largest support margin | Position error, foot switches, load | Both feet stay planted; no contact; errors within the limits |
 | The walking set from its hub, the robot placed by hand at the walking stance | The same | The same |
 | The feet's tolerance for reaching after walking (7.6) | How far the feet sit from the walking set's anchors | The program refuses to reach outside the tolerance |
 | Recording, as in stage 3 | Files | Filed |

@@ -179,7 +179,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 | `forearm_roll_to_wrist` again | Only if section 3 changed the seat |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
 | A holder for the Pi | Only if section 4 finds no way to hold the board without one; it is put to the owner first. |
-| The floor template, on paper | For the study's stance (7.9) |
+| The floor template, on paper | For the study's stance (7.9): [`hollow/template/floor_template.svg`](hollow/template/floor_template.svg) printed on A3 at 100 %, both scale bars measured, or drawn by hand from [`floor_template.txt`](hollow/template/floor_template.txt). One piece: the budget counts on soles placed to 1 mm and 0.5°. |
 
 The follower arm supplies six stock parts: `Rotation_Pitch_SO101`, `Motor_holder_SO101_Base`, `Upper_arm_SO101`, `Wrist_Roll_Pitch_SO101`, `Wrist_Roll_Follower_SO101` and `Moving_Jaw_SO101`. Five of its parts are not used: the base, the base motor holder, the under arm, the wrist motor holder and the mounting plate. Keep them, so the follower can be rebuilt.
 

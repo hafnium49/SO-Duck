@@ -87,6 +87,12 @@ The first hollow design reached 93 targets without a load limit. This one gives 
 
 The overhead, parked and waypoint postures are in [`overhead.csv`](overhead.csv), [`park.csv`](park.csv) and [`fold_waypoint.csv`](fold_waypoint.csv), the pickup in [`pickup.csv`](pickup.csv).
 
+**The floor template.** The stored postures assume the soles exactly where the study put them, so the operator sets the robot down on a full-size template: [`template/floor_template.svg`](template/floor_template.svg), for A3 paper.
+- It shows both soles' outlines with their anchors, and the cube's square for the pickup.
+- Print it at 100 % and check that both 100 mm bars measure 100.0 mm.
+- To draw it by hand instead, use the coordinates in [`template/floor_template.txt`](template/floor_template.txt).
+- [`template/floor_template.py`](template/floor_template.py) writes both from the study's own leg kinematics and sole mesh, and [`tests/`](tests/) checks that they are current: feet 184 mm apart, turned out 10° each.
+
 ## The model
 
 [`cad/build_parts.py`](cad/build_parts.py) writes the print files and `robot.xml`.
