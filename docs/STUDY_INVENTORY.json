@@ -52,13 +52,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 15612,
-      "sha256": "aeba4ae149a2d68929b8f5d23bc815e2aea0da0f5e2a8f23c00fb78e03c24f1d"
+      "bytes": 16071,
+      "sha256": "a96231e3a60b83f1d3dfe871d3c818c7861916a12ad1402dd607ed1a01e8ef26"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 35745,
-      "sha256": "f75c13e5b13930d38c72723ad23a57e3cce6a862e13557b0090a007901b3a012"
+      "bytes": 36498,
+      "sha256": "90861258f6994963012845a9f5fea1e0bf5aac902a3452a5ff515ae5a73f7826"
     },
     {
       "path": "DESIGN.md",
@@ -89,6 +89,11 @@
       "path": "SO_Duck_pose_explorer.html",
       "bytes": 900877,
       "sha256": "62a2fd5c0af52e487028febda41153663cb748d342af52b92945d549d3228d60"
+    },
+    {
+      "path": "WIRING.md",
+      "bytes": 13309,
+      "sha256": "198d959dab2b0c0f171cee788c30012dd8c0087110179d3b87e1ce52657ab9c8"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1346,6 +1351,36 @@
       "sha256": "902cfced46869184e619cd9996d85069707ef5b57eb7524613f2b583e042c73f"
     },
     {
+      "path": "spikes/electrical/arm_current.py",
+      "bytes": 2962,
+      "sha256": "4e3d0addc7117bb2a0295fe8c7b231db4d4cec3fbe8d5886982fc8961bb1efb3"
+    },
+    {
+      "path": "spikes/electrical/arm_current.txt",
+      "bytes": 2602,
+      "sha256": "413669eb71149f442ede9cc76e3d45ebafa4e3afca75e282fb76988322717619"
+    },
+    {
+      "path": "spikes/electrical/pi_place.py",
+      "bytes": 3713,
+      "sha256": "3e37babfddeb131c43493061e95a00c25e216170e4333e971e11c27cbfba1752"
+    },
+    {
+      "path": "spikes/electrical/pi_place.txt",
+      "bytes": 2539,
+      "sha256": "0c7c27931dd18f289057c357910c63ed9f98ea8d86fd813218eabbda5f39ac46"
+    },
+    {
+      "path": "spikes/electrical/voltage_drop.py",
+      "bytes": 3502,
+      "sha256": "ef4087dedcda81ad36b5db432a2a5833c840070dcab50bc857e1faf5894b8d31"
+    },
+    {
+      "path": "spikes/electrical/voltage_drop.txt",
+      "bytes": 1236,
+      "sha256": "1fd722fab6c1827b140c402b4f77ab417a8dd4bb98a2993d9438a89551f070f6"
+    },
+    {
       "path": "spikes/ik_guard/REPORT.md",
       "bytes": 10251,
       "sha256": "38f12bde74cee843ea5117157fe5d4e0ae45d856c9b331e7d86c57e9a1d1dc7f"
@@ -1916,5 +1951,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85563621
+  "total_bytes": 85594696
 }

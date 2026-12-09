@@ -73,11 +73,17 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - So the arm can be built on the bench only if the shell lifts 12 mm in place with the mount through it; the owner looks at that on the Duck.
   - Otherwise the mount's holder wall is trimmed by 1.3 mm and the mount's checks are run again. The mount then goes on the trunk first, the shell over it, and the arm is built there. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.
 - **The Pi's place (7.3).** Settle a place for the Pi, its expansion board, the regulator and the eyes, projector and speaker. Give the cable lengths and the weights at those places.
+  - *Provisional on 2026-12-08 ([WIRING.md](WIRING.md)):* the pocket behind the hips, where up to 90 g loses no stored posture. Behind x −90 mm, 60 g costs target 75. The owner's photographs of the inside of the body settle the place and the cable lengths there.
 - **Power (7.3).**
   - Draw up the power budget for 17 servos from the 2S battery and its protection board, and the 5 V budget.
   - Set the voltage watch's thresholds, and the independent stop's current rating.
   - Draw the wiring diagram, with the independent stop of decision 9.
   - Write the purchase list, with cable lengths.
+  - *Drawn up on 2026-12-08 ([WIRING.md](WIRING.md)):*
+    - Budget I_walk × 1.05 + 5.9 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that, and I_walk is read while the Duck walks before the conversion.
+    - Thresholds 7.0 and 6.6 V at the bus.
+    - The arm gets its own lead from the servo board: through a leg's chain the drop at the gripper servo is two to three times larger.
+    - The ratings wait on the owner's sheet.
 - **The walking model.** Hand the weights (the model's first, then the printed ones), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
 - **Carry postures** (decision 3).
