@@ -27,11 +27,16 @@ Some limits cannot be known yet: they come from the power budget, from the servo
   - **The lowered limit barely changes the impact.** Most of the impact is the rotor being stopped, which no motor setting changes. The lowered limit stops the arm pushing at full torque while the robot lies on it.
   - **The program's side.** When the trunk has tilted 35°, the walking policy stops, the legs and the arm hold where they are, and every arm servo's `Torque_Limit` drops to 15 %. The 35° and 15 % are assumed figures.
 - **After any fall.** Every option puts several times the stall torque through the arm's gears, and no figure for their strength is known. So a fall stops the stage. The robot is lifted, and each arm servo then gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. Only then does the stage go on.
+- **The saturation stop's figures, and how a load reading compares with a torque limit.**
+  - **Comparing a reading with a limit.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %. Its `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So a reading is compared with the servo's own limit directly, as the program's saturation watch does.
+  - **Comparing a reading with a simulation's torque.** A torque *T* (N·m) at speed *ω* (rad/s) on a bus at *V* volts reads `1000 × ((|T| + friction) R / (kt V) + kt |ω| / V)`, with Rhoban's BAM m6 figures for the STS3215 (kt 1.275, R 2.753 Ω; friction as `robot/tools/saturation.py` on the robot program's branch, PR #29). At rest, before friction, that is about 0.56 of the share of the datasheet's stall torque, which the simulated bus and `torque_limits.json` use. Moving at the program's 30°/s adds about 90 to the reading at 7.4 V, and 100 at 6.6 V.
+  - **The predicted figures.** `saturation.py` predicts both figures from every stored posture at the 6.6 V stop, moving at 30°/s with the payload. No stored motion reaches 95 % of its servo's limit. The wrist flex comes closest: 25.8 % duty moving out of the fold at 6.6 V, against its limit of 30 %. The largest position errors are those of P 16 under gravity: the shoulder pitch sags 10.6° holding a stored posture and errs 14.5° moving into the overhead reach. The error figures are the predicted moving error times 1.5, at least 3°. Stage 2's own figures replace them, kept in `~/duck_config.json` as `"saturation"`, and the start check says which set is in use.
+  - **Walk mode (stage 5).** The arm holds a carry posture while the policy walks, and the walking repository's simulation scores those moves. There the arm sits at its simulated torque limit for much of each move (BUILD_PLAN section 4), so a fixed time at the limit cannot be the rule. For each move the policy file has passed, the simulation gives the time at its limit and the largest position error. Its torque limit converts to a reading by the formula above. A move on the robot that stays above that reading longer than the simulation's time, or lags further, by a margin stated with the figures, stops progression. These figures are written in before stage 5.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
   - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo in the arm's preparation (the program's temperature watch, [WIRING.md](WIRING.md));
   - battery voltage below **6.6 V at the bus**, 3.3 V a cell, as the median of the servos' readings ([WIRING.md](WIRING.md)'s second threshold);
-  - a joint's position error above **[set by stage 2's measurements]**;
-  - an arm servo at its torque limit for longer than **[set by stage 2's measurements; in stage 2 itself, any sustained time at the limit]**;
+  - an arm joint's position error above **its figure**. Stage 2's measurements set it. Until then the program uses the predicted figures (above, "The saturation stop's figures"): 12°, 22°, 15.5°, 11°, 9° and 6°, from the shoulder yaw to the wrist roll;
+  - an arm servo at its torque limit for longer than **0.2 s**: any sustained time at the limit, since no stored motion is predicted to reach it. Stage 2 may change this. "At its limit" is a load reading of 95 % of the servo's own `Torque_Limit`, as the program reads it from the servo at start;
   - any contact that was not planned;
   - a servo that does not answer, or one that lets go by itself;
   - an IMU fault, or the gamepad link lost while anything moves;
@@ -96,10 +101,11 @@ The mount is clamped to the bench. Power comes from the follower arm's supply, a
 | Offsets, one joint at a time, the arm supported by hand. Not upstream's `find_soft_offsets.py`, which moves every joint at once | Offset per joint | Stored in `~/duck_config.json` |
 | Angle limits written into each servo, worked out from its offset, at the ends of the study's ranges | Read-back | Every stored posture stays 2° inside |
 | Direction of each joint against the model's signs, before any limit that is not symmetric | Sign per joint | Matches, or the table is corrected |
-| Step test per joint (`record_data.py`), to settle the gains | Response per joint | Gains chosen and the reason written |
+| Step test per joint: `python -m soduck step --id N` (the robot program, PR #28), in place of upstream's one-servo recorder `record_data.py` | Rise time, overshoot, final error, load, per joint | Gains chosen and the reason written |
+| **The load reading against the motor model.** Hold the arm in three stored postures whose gravity torque on the shoulder pitch the model gives: the smallest, a middle one and the largest. Approach each from above and from below, and read every servo's load | Readings against `saturation.py`'s prediction | Each reading inside the band the model's friction gives. Otherwise the model's kt/R is refitted to the readings, and `saturation.py` and the figures are run again |
 | Slow sweep of each joint through its range; watch wrist roll between −117.5° and −115°, where the meshes cross | Load and position error along the sweep | No contact. Any sustained time at the torque limit stops the move. |
 | The arm's part of the stored postures, and holding the worst one | Load, position error, temperature after holding | Within the limits written in the arm's preparation |
-| **The figures for the saturation stop.** From the sweeps and the stored postures: each servo's load and position error, against the torque limit written into it | Per joint | Written into the stop rules above, with how a real servo's load reading compares with the simulation's torque limit |
+| **The figures for the saturation stop.** From the sweeps and the stored postures: each servo's load and position error, against the torque limit written into it | Per joint, against the predicted figures | Written into `~/duck_config.json` as `"saturation"` and into the stop rules above, replacing the predicted figures |
 | Unplug one servo under power, on the bench supply. This is the one powered test that pulls a connector. | Program log | The program names the servo; the others hold; nothing releases by itself |
 | The bus timing of the seven, on the Pi through the follower's board: `bus_probe.py --preset arm7 --sweep`, then `--backend raw --registers` | Cost of one more servo; each return delay | Recorded; `model.py --from-probe` with the record before the conversion predicts the seventeen |
 | The guard at its limits: free jogging into each joint limit and into the arm's own links | Refusals | The guard refuses before any contact |
@@ -156,7 +162,7 @@ Then, in order:
 5. Moving between carry postures while walking, only as decision 3 allows.
 6. The switch from Walk to Arm and back, on the floor.
 
-**Progression stops** on a slip, an unexpected contact, a servo at its limit as defined above, a dropout of telemetry, or a loss of balance. Each step is compared with the record of the Duck as it was.
+**Progression stops** on a slip, an unexpected contact, a servo at its limit as defined above (in Walk, against the walking simulation's figures for the same move), a dropout of telemetry, or a loss of balance. Each step is compared with the record of the Duck as it was.
 
 ## Stage 6: the floor pickup
 
