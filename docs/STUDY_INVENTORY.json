@@ -62,8 +62,8 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 75302,
-      "sha256": "ec67af05b28cad2de4d2aa9a15eb04df22e0ce0b61049c74c4fcf0769841afb9"
+      "bytes": 75489,
+      "sha256": "309b12dea7e50a24a9e5e16b7f9f4344134881d61bbc4969bddcc04066e085d6"
     },
     {
       "path": "HANDOFF.md",
@@ -1202,8 +1202,8 @@
     },
     {
       "path": "spikes/accuracy/REPORT.md",
-      "bytes": 11097,
-      "sha256": "7112c4c97c3b80db8da5c8bb6603f30dbcd74e6d6e5ee67a426db750f2ab1e90"
+      "bytes": 11613,
+      "sha256": "1ab564d68c05d9a746753078091564146f5b249a5b4b4b75d2a6cfc7667c695a"
     },
     {
       "path": "spikes/accuracy/budget.json",
@@ -1257,8 +1257,8 @@
     },
     {
       "path": "spikes/accuracy/pickup_flip.txt",
-      "bytes": 1816,
-      "sha256": "da16319f4f4c89336e13c0727ae13816d0247d99fc91322d9d40e4234e3629ad"
+      "bytes": 4869,
+      "sha256": "bc5092bc041652d1545366a75fe3808d5fc2fd395afa1d595c1aa46c3d08e825"
     },
     {
       "path": "spikes/accuracy/pickup_flip10.json",
@@ -1271,9 +1271,14 @@
       "sha256": "74f03f75427813c25f34a4e6c9aa2969d17a8007bc4b12b1b82dce78ae9638ee"
     },
     {
+      "path": "spikes/accuracy/pickup_flip21.json",
+      "bytes": 4812,
+      "sha256": "5f4528508fcd205fabf104474efbc6785f39cdc1b62d7b31eb673345830b1211"
+    },
+    {
       "path": "spikes/accuracy/pickup_near.txt",
-      "bytes": 2021,
-      "sha256": "6c6be8c9c17da83cd93ab362e14aa815eaa296ec94389d4f1f689f2d2a4cf40a"
+      "bytes": 3109,
+      "sha256": "0a63f38bd090d45d86a866092466883c32a2bb0f2e37aad2fb46ff2e9d406118"
     },
     {
       "path": "spikes/accuracy/pickup_near10.txt",
@@ -1284,6 +1289,11 @@
       "path": "spikes/accuracy/pickup_proposed_flip10.csv",
       "bytes": 21028,
       "sha256": "3ba9cad5ef86ede7e6022a0c07e15e22372577701fbbbc7ee7e13f9f40268504"
+    },
+    {
+      "path": "spikes/accuracy/pickup_proposed_flip21.csv",
+      "bytes": 21028,
+      "sha256": "4604e6d1e1f3cf10c55a03cf82e7340e7aa789d9f2a14b4fff042ea56f784349"
     },
     {
       "path": "spikes/accuracy/sweep.json",
@@ -1886,5 +1896,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85511093
+  "total_bytes": 85541777
 }

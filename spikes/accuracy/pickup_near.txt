@@ -10,3 +10,15 @@ Needed (pickup, corrected budget, worst case per axis, empty): x 20.09, y 22.26,
 Proposed clip: back off 21.0 mm, jaw open 60.0 deg on the descent, grasp raised 4.5 mm
   hip yaw (-28, 28), roll limit None: 30 crouches reach frame 30, 6 pass there, 0 pass along the path
   hip yaw (-12, 18), roll limit None: 23 crouches reach frame 30, 11 pass there, 0 pass along the path
+  hip yaw (-6, 14), roll limit None: 22 crouches reach frame 30, 10 pass there, 0 pass along the path
+  hip yaw (2, 12), roll limit None: 22 crouches reach frame 30, 11 pass there, 0 pass along the path
+  hip yaw (-12, 18), roll limit None: 31 crouches reach frame 30, 16 pass there, 0 pass along the path
+  hip yaw (-20, 22), roll limit None: 24 crouches reach frame 30, 8 pass there, 0 pass along the path
+  hip yaw (-28, 28), roll limit None: 26 crouches reach frame 30, 3 pass there, 0 pass along the path
+  hip yaw (-8, 16), roll limit None: 23 crouches reach frame 30, 7 pass there, 0 pass along the path
+  hip yaw (-28, 28), roll limit 14: 22 crouches reach frame 30, 3 pass there, 0 pass along the path
+  hip yaw (-12, 18), roll limit 14: 27 crouches reach frame 30, 20 pass there, 0 pass along the path
+  hip yaw (-20, 22), roll limit 12: 23 crouches reach frame 30, 15 pass there, 0 pass along the path
+  hip yaw (-6, 14), roll limit 10: 16 crouches reach frame 30, 16 pass there, 0 pass along the path
+Crouch search: 548 s; none passes
+no crouch passes along the proposed path
