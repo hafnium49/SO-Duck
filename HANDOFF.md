@@ -1,84 +1,217 @@
 # Handoff: getting the SO-Duck ready to build
 
-Written on 2026-12-04, when the work moved to another PC. It is for whoever continues: a person, or an assistant session that remembers nothing of the one before.
+First written on 2026-12-04, when the work moved to another PC. Brought up to date on 2026-12-09. It is for whoever continues: a person, or an assistant session that remembers nothing of the one before.
 
 ## Where things stand
 
 - **Goal, set by the owner on 2026-12-04:** prepare the SO-Duck so that it is ready to build in the real world, as an update of the owner's existing Open Duck Mini v2, covering all bases.
-- **Nothing has been built, printed, wired or run on a robot.** The repository's `main` holds the CAD and posture study of the hollow three-part design. This branch adds a design of the preparation, this handoff and the spikes behind the design.
-- **[DESIGN.md](DESIGN.md) is written and waits for the owner's approval.** It is about 11,000 words, with twelve work packages. Choices its author made without the owner are marked **(call)**; the owner has not confirmed them one by one.
-- **No plan exists yet.** The step after approval is to write the step-by-step plan from the design, and only then to start work.
-- **Do not build from [hollow/BUILD.md](hollow/BUILD.md) as it is.** Its servo IDs clash with the Duck's head IDs, and it does not say where the Raspberry Pi goes once the head is off.
+- **Nothing has been built, printed, wired or run on a robot. The SO-Duck does not exist.** Every figure about it comes from simulation, CAD or reading code, and every result says so.
+- **On `main`:**
+  - the hollow arm's CAD and posture study;
+  - the design, [DESIGN.md](DESIGN.md);
+  - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
+- **The builder's share is drafted** for every item that needs neither hardware, nor the owner's answers, nor the walking repository's. It sits in open pull requests, none merged (below). What is left waits on someone else, apart from three small documents (next actions, item 3).
+
+## The open pull requests
+
+Each one is based on the one before it, so they merge from the bottom up. Merging is the owner's.
+
+**The spike line** (plan, spikes, documents). It ends at this handoff:
+
+| PR | What | Build list |
+| --- | --- | --- |
+| #16 | The draft bring-up checklist, [BRINGUP.md](BRINGUP.md) | §4 checklist, §8 |
+| #18 | Bus timing and mount access, folded into the design | §2, §4 order of parts |
+| #20 | Accuracy budget for the tool point, and a pickup that keeps clearance | §4 |
+| #21 | Guard and jog solver for free arm control, checked and timed | §4, decision 2 |
+| #22 | Cable hops for the arm: lengths, routes, weight | §4 cable route |
+| #23 | Wiring and power, the Pi's place, the independent stop ([WIRING.md](WIRING.md)) | §4, decision 9 |
+| #24 | The walking model's hand-off, carry candidates, the jaw at park | §4 walking model |
+| #30 | What the arm does when the robot falls (simulated) | §4, §5 safety |
+| #32 | Where the robot is held when lifted, hung and tethered | §8 |
+| #33 | The saturation stop's figures in the checklist | §4 checklist |
+| #34 | The floor template for the study's stance | §4, DESIGN 7.9 |
+| #35 | CI: the arm guard against the exact meshes | §5 tests in CI |
+| #36 | `hollow/BUILD.md`: IDs 40 to 46, cables, print and fit checklist | DESIGN 7.9 |
+| #37 | The conversion guide, [CONVERSION.md](CONVERSION.md) | §7, DESIGN 7.9 |
+| #40 | The maintenance page, [MAINTENANCE.md](MAINTENANCE.md) | §6, DESIGN 7.9 |
+| this one | This handoff, the working rules for assistants, the inventory scripts on Windows | |
+
+**The robot line** (the robot's program, `robot/`). It branches from #18:
+
+| PR | What | Build list |
+| --- | --- | --- |
+| #19 | Program part 1: bus, hardware layer, gamepad, modes, watches | §5 |
+| #25 | Program part 2: free control, two stances, the main loop, tools, install steps | §5 |
+| #27 | Program part 3: the walking script, a fork that changes no upstream file, telemetry and latency | §5, decision 7 |
+| #28 | Status, on, off and the step test for seventeen servos | §5 tools |
+| #29 | The watches' limits read from the servos; the saturation stop's predicted figures | §5 safety |
+| #31 | The fall watch | §5 safety |
+| #39 | The operator's card, `robot/OPERATOR.md`, held to the program's messages by a test | DESIGN 7.9 |
+
+The spike line has no `robot/` folder, and the robot line lacks the later spikes. Until both are merged, a relative link from one line to a file of the other is broken. Refer to the other line by PR number.
+
+**Not part of either line:**
+- #26 (draft): the stored motions for both stances, whose full search has not been run.
+- #38 (draft): fixes to #26, from another session.
+- #17: aligns the first tethered walk with the carry posture, from another session.
+
+Leave all three to their sessions and the owner.
+
+**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check, which took about 4 minutes and 3.1 GB of memory in a trial run. The job's limit is 40 minutes. On 2026-12-09 the guard step passed on #35's run; the run had not finished when this was written.
+
+## What waits, and on whom
+
+**The owner:**
+- **§0, decisions 1 to 9.** The build list's recommendations are the working assumptions; none is confirmed.
+  - Decision 7, publishing the program as a fork of upstream's runtime and asking upstream for a licence, is the owner's alone.
+  - The builder never pushes a fork of upstream and never contacts upstream.
+- **§2, the record of the Duck as it is:**
+  - the SD card copy;
+  - the capture and the bus probe, each as one ssh command;
+  - the sheet of what only eyes can see (cells, protection board, regulator, servo board, ports), with photographs of the inside;
+  - the walk record and the weight.
+- **§3, the test print** of `forearm_roll_to_wrist`, and its report.
+- **Which arm** goes onto the Duck (decision 8).
+- **Questions raised along the way:**
+  - the cables' weight;
+  - how the shell should look if the 1.3 mm trim is taken;
+  - the parts' ratings from the sheet;
+  - whether a spare Pi is at hand for bench work;
+  - whether the horns, servo cases and output shafts are metal (MAINTENANCE.md's thread-locker table asks).
+- **Merging** the two lines.
+
+**The owner's walking repository** (BUILD_PLAN §10):
+- which policy file is the candidate;
+- the carry postures it has passed;
+- what it does with a dead IMU;
+- the figures for bring-up stage 5;
+- where the program must change to match training;
+- the as-built masses, once printed.
+
+**The built robot:**
+- the comparison of the fork with the seller's program, both on the official policy;
+- the timing of a lost gamepad link;
+- the legs' calibration registers;
+- the action delay;
+- every reading the checklist predicts.
+
+**The stored motions** (#26): the stored postures and paths for both stances wait on #26's full search.
+
+## What comes next, in order
+
+1. **The owner reviews the two lines** and merges them from the bottom up, or says what to change.
+2. **The owner records the Duck** (§2) and **prints the test part** (§3). These can run in parallel. Nothing on the Duck changes before §2 is done.
+3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
+   - the limits section of `hollow/README.md` (what is now checked and what is not);
+   - CI's running times, stated where the workflows are described;
+   - the parity table of BUILD_PLAN §11, checked against the program as it now is.
+4. **After the walking repository answers:**
+   - the carry postures and the stored motions (#26);
+   - the program's changes to match training;
+   - the walking model with the as-built masses.
+5. **Then the hardware:**
+   - §6, printing the rest and buying, once §4 is settled and the test print has passed;
+   - §7, converting the body, once the program passes its tests against the simulated bus;
+   - §8, bring-up, stage by stage.
 
 ## What the owner has decided
 
 In the owner's words or by an explicit choice:
 
 1. The goal above.
-2. The design is written in `DESIGN.md`.
+2. The design is written in `DESIGN.md`. The build list in `BUILD_PLAN.md` was merged on 2026-12-07.
 3. The robot keeps two sets of stored postures: the 85 targets at the study's stance, used on a floor template, and a second set at the walking stance.
 4. The design covers the Raspberry Pi's specification, a gamepad driver, and parity of function with the original Duck.
 5. The build is an update of the owner's existing Duck.
-
-Asked by the owner and answered with a recommendation that is now in the design, but not confirmed: forking the program that runs on the owner's robot (section 7.5).
-
-## What comes next, in order
-
-1. **The owner runs the capture** on the Duck's Raspberry Pi and fills in the sheet of things only eyes can see. See [spikes/ready-to-build/README.md](spikes/ready-to-build/README.md) and section 7.12 of the design. Run it as one ssh command, never in an interactive login: the owner's Duck starts its walking program at every interactive login. The script has never run on a robot.
-2. **The owner says which arm** goes onto the Duck: one of the SO-101 arms already in use, or a new kit.
-3. **The owner approves the design**, or says what to change.
-4. **Read the related walking work** before touching section 7.7. See below.
-5. Write the plan. Then start with the packages that need no hardware.
-
-## Related work that this design did not know about
-
-The owner's walking-policy repository, which is private, holds a closed work order for a walking policy on the SO-Duck body, a simulation of the SO-Duck with the arm's joints, a benchmark with a gate, results, a proposal for sim-to-real work that is not approved, and training work as recent as 2026-12-04. This was found only at the end of the session, and none of it has been read in detail. The design's section 5 says so and section 7.7 now starts with reading it. Expect that some of 7.7 and of appendix A is already answered there, and that the two may disagree. Ask the owner for access and for which branch is current.
-
-The copy of that repository on the old PC was an old one, on a branch whose task is closed with the rule "do not train". That rule shaped this design's non-goal on training. Check with the owner whether it still describes what they want.
+6. **Work orders go into this repository.** Heavy computing that the builder hands off (searches, simulation sweeps) is written up here, not in the walking repository.
+7. **Where heavy computing runs** is the owner's choice. An assistant does not weigh in on it.
 
 ## Findings behind the design
 
 All from simulation, CAD or reading; none from hardware.
 
-1. **Servo IDs clash.** The Duck's program addresses head servos 30 to 33; the build guide numbers the arm 31 to 37. The design renumbers the arm 40 to 46.
-2. **Walking depends on how the arm is held.** Parked, the robot does not walk ahead and falls backward with a dead IMU. With the arm's weight over the old head position and as low as possible it walks 1.74 m in 20 s against 1.91 m for the stock Duck, with more drift; of four other postures with the weight over the old head position, three fall in every run with a dead IMU (`spikes/ready-to-build/walk_arm.txt`, rerun on 2026-12-07).
-3. **No cable passage** from the arm into the trunk: the mount's plug fills the neck socket.
+1. **Servo IDs clash.** The Duck's program addresses head servos 30 to 33; the old build guide numbered the arm 31 to 37. The arm is now 40 to 46 (#36).
+2. **Walking depends on how the arm is held.**
+   - Parked, the robot does not walk ahead, and with a dead IMU it falls backward.
+   - With the arm's weight over the old head position and as low as possible, it walks 1.74 m in 20 s, against 1.91 m for the stock Duck, with more drift.
+   - Of four other postures with the weight over the old head position, three fall in every run with a dead IMU (`spikes/ready-to-build/walk_arm.txt`, rerun on 2026-12-07).
+3. **The cable passage into the trunk** is settled in CAD. The mount's plug fills the neck socket, so the arm's lead goes in front of the mount's upright and down through the roof opening, with no cut in the mount (#18). #22 gives each hop's length, and #36 the route.
 4. **The reaching stance is not the walking stance**, and no motion with planted feet joins them.
-5. **The Duck's computer is in the head**, with its 5 V regulator and every optional light, speaker, antenna and camera. The body shell in the model has one pocket that takes the board.
-6. **The owner's Duck** was bought assembled and runs upstream's program of April 2025 (commit `c1876c5`) with a few changes by the seller, not as a git checkout, and starts it at every interactive login. Its IMU failed twice: once from the seller's expansion board working loose on the Pi's pin header, once in an error state reading zero on every axis, cause unknown. All 14 joint offsets in its configuration are zero; whether the servos hold a calibration has not been read. Section 5 of the design has the rest; the servo settings and the wiring are still unknown.
-7. A second reader found, among other things: the mount's flex moves the tool 4.86 mm against a solving tolerance of 1.5 mm; the pickup passes the cube with under 0.05 mm of clearance; an STS3215 can release itself on overload; upstream's pitch-bias option is accepted but never applied.
+5. **The Duck's computer is in the head**, with its 5 V regulator and every optional light, speaker, antenna and camera. The Pi's provisional place is the pocket behind the hips (#23).
+6. **The owner's Duck.**
+   - It was bought assembled. It runs upstream's program of April 2025 (commit `c1876c5`), with a few changes by the seller, not as a git checkout, and starts it at every interactive login.
+   - Its IMU failed twice:
+     - once from the seller's expansion board working loose on the Pi's pin header;
+     - once in an error state reading zero on every axis, cause unknown.
+   - All 14 joint offsets in its configuration are zero. Whether the servos hold a calibration has not been read.
+7. **Falls load the arm's gears beyond stall** in every option simulated (#30). A fall stops the bring-up stage, and the arm's servos are checked before going on.
 
 ## Rules the owner has set for this work
 
 These came up over many sessions and are easy to break without knowing them.
 
-- **Commits, pushes, merges and pull requests only at the owner's word.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis, and act when told to.
+**Git and GitHub**
+- **Every finished item goes up as its own pull request, without asking.**
+  - Run `gh pr list` first: other sessions work on this repository.
+  - Base each PR on the one it builds on.
+  - Add files by name.
+  - **Never merge.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis.
+- **Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.**
+- **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Both now run the same on Windows as on Linux.
+- **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository.
+  - On the PC this work was done on, a pre-push hook in `.git/hooks` blocks a push that carries such a detail.
+  - Its term list is itself private, so it is not in the repository. On a new clone, ask the owner for it before pushing.
+  - Never push past it with `--no-verify` without the owner's word.
+- **Never type or store passwords, tokens or keys**, and do not change any login.
+
+**The robot**
+- **Nothing an assistant produces goes onto the robot except by the owner's hand.** Commands for the robot are written as one ssh command each, never for an interactive login: the Duck starts its walking program at every interactive login.
+- **The robot is never opened or wired while powered.** All wiring and assembly happen with the battery disconnected.
+
+**The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.
 - **Three custom printed parts, no fourth** without asking. Their servo seats are the stock SO-101 seats with all four screws.
 - **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic on the two links does not pass the count; the margin is about 2 g on the links and about 16 g overall.
 - **Learn from the stock parts first:** measure how the stock SO-101 parts carry a load before proposing a shape of one's own.
+
+**How to work and report**
 - **Build the full request and report what it costs.** Do not shrink a request to fit a check, and do not offer reduced versions as choices.
+- **Before calling a list complete, check it item by item against the list it came from,** and name what is not done. The owner has caught a "complete" that was not.
 - **Decisions with nameable options are put as a question form**, not buried in prose.
-- **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Add files by name. Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.
-- **Other sessions work on this repository.** Run `gh pr list` before pushing.
-- **Never type or store passwords, tokens or keys**, and do not change any login. Nothing an assistant produces goes onto the robot except by the owner's hand.
 - **Posture searches:** at most three at a time; each holds about 2.5 GB.
 - **Writing:** plain prose, the answer first, no jargon of the process.
+
+## Lessons from the work so far
+
+- **Make every new check fail once on purpose before trusting it.** Examples:
+  - The CI guard check, given a guard loosened by 20 mm, must fail. Its first version missed meshes that touch (a distance of exactly 0).
+  - The operator's card test, given a card with one row cut, must fail. Its first version missed a message fragment that starts with a space.
+- **Check what a document tells someone to do against the code that does it.**
+  - The operator's card first said "go back to the hub" for a missing park path. The code shows the cause is a set with no stored park motion, which the gamepad cannot fix.
+  - The conversion guide first fitted the mount after the legs went back, but its rear screws need the hip yaw servos out.
+- **Do not guess facts the repository does not hold** (a material, a rating, a weight). Say what to look at and where to record it.
+- **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
+- **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
+- **Long CI runs:** ask GitHub once with `gh run view <run id>` rather than keeping a watch open. A background watch on the assistant's side can be stopped when the PC runs short of memory.
 
 ## Setting up on another PC
 
 ```bash
 git clone https://github.com/hafnium49/SO-Duck && cd SO-Duck
-git checkout design/ready-to-build        # or main, once this is merged
+git checkout docs/handoff-2026-12-09       # top of the spike line; robot/operator-card for the robot line
 python -m venv .venv && . .venv/bin/activate
 pip install -r crosswise/requirements.txt
 python scripts/restore_assets.py
 python collision/build_bvh.py
 export OPENBLAS_NUM_THREADS=1
-python -m pytest hollow/tests -q          # 142 tests
+python -m pytest hollow/tests -q           # 147 tests on the spike line
+python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check   # about 4 min, 3.1 GB
 ```
 
-The checks CI runs on a pull request are in `.github/workflows/`; the `hollow` one takes about 25 minutes.
+On the robot line, `python -m pytest robot/tests -q` needs only numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run.
+
+The checks CI runs on a pull request are in `.github/workflows/`.
 
 ## What stayed on the old PC
 
@@ -87,11 +220,12 @@ Nothing below is needed to continue, but it is gone unless copied.
 - **The assistant's notes** about the owner's preferences and this project. The rules above carry what matters from them.
 - **A work area outside the repository** with the slicer, the sliced files of the three parts, earlier shape experiments and a bulkier variant of the links kept as a patch. The merged parts and their checks do not depend on any of it.
 - **Copies of the upstream sources** read for the design. The spikes' README lists them with their versions.
-- **The session's own ledger** of decisions. Its content is in the design and in this file.
 
 ## Open offers the owner has not answered
 
-- Wording fixes for two findings of the review of the merged `stow/` and `stock/` work: `stow/README.md` puts a drop in coverage down to a heavier arm although most of the lost combinations fail only the leg gap; and the 29 of 96 in `stock/` is a lower bound, because 30 failed candidates were not searched again.
+- Wording fixes for two findings of the review of the merged `stow/` and `stock/` work:
+  - `stow/README.md` puts a drop in coverage down to a heavier arm, although most of the lost combinations fail only the leg gap;
+  - the 29 of 96 in `stock/` is a lower bound, because 30 failed candidates were not searched again.
 - `stock.yml` runs on every push; the other heavy checks run on pull requests only.
 - A stale comment at line 74 of `hollow/cad/params.py`.
 - Deleting the merged branches; removing `hollow/review-meshes/` and `hollow/meshes/`.

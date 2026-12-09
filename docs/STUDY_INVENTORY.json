@@ -51,6 +51,11 @@
       "sha256": "c11ac585253c95b13ee87cdc34f2f455e371b718b65a262756ac08cb84d7f4db"
     },
     {
+      "path": "AGENTS.md",
+      "bytes": 1910,
+      "sha256": "8765b30d3e43f63c1798f25288ff42b5ff7e91171218e745d1acd8fc86a626c9"
+    },
+    {
       "path": "BRINGUP.md",
       "bytes": 22418,
       "sha256": "db2f7154a6218b8bfef1c99228cc524ca643fbd487ee0e66601165d0bdb57e6c"
@@ -59,6 +64,11 @@
       "path": "BUILD_PLAN.md",
       "bytes": 40256,
       "sha256": "16d0a683d535d3b44efc9d2f8ecb4322df3de7d679596dab58361c30b158d406"
+    },
+    {
+      "path": "CLAUDE.md",
+      "bytes": 11,
+      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
     },
     {
       "path": "CONVERSION.md",
@@ -72,8 +82,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 9017,
-      "sha256": "c61985391460ce23685eceb572598fefca2371263ec96064c7c911ce43593dc9"
+      "bytes": 16164,
+      "sha256": "97163e35c868657a0f36b06a674f3c6ea8da095792e7f4edfb2cec7995edefed"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1132,13 +1142,13 @@
     },
     {
       "path": "scripts/study_inventory.py",
-      "bytes": 1461,
-      "sha256": "d1f6b23613c12a5f6dbda3c383315b39a7edd6707258a11c6175c395b93011c1"
+      "bytes": 1844,
+      "sha256": "8b9de7a188b284dc87fb7afb1b69008ce7241c790e14d233f8080f6bbeb8a3ce"
     },
     {
       "path": "scripts/verify_repository.py",
-      "bytes": 881,
-      "sha256": "0d468f3fb280184d473e0899de746060c1bc9d8655826f5ac3e1b9f86ce8a2b5"
+      "bytes": 1013,
+      "sha256": "fed69a0e7371749c60e0f8b41e4a647992f06667dc0eabaca0fef140b5da80e5"
     },
     {
       "path": "scripts/verify_structure.py",
@@ -1147,8 +1157,8 @@
     },
     {
       "path": "scripts/verify_study.py",
-      "bytes": 2910,
-      "sha256": "64e9a9d93a3fea68cb1f88e44a265f2a92d92873bed010aa9754021a841a31b5"
+      "bytes": 2980,
+      "sha256": "439835567661e5e4a5b57cfd47744839941c3fc17dc6836a85a12e08d9cc7df9"
     },
     {
       "path": "search/README.md",
@@ -2046,5 +2056,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85776174
+  "total_bytes": 85785827
 }
