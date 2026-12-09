@@ -84,6 +84,13 @@ If the seat needs more than light filing, the builder changes its clearance in C
   - The study's limits: joint ranges with their 2° reserve, the support margin computed from where the leg angles put the feet, and the shoulder load limit.
   - Random postures checked against the study's full-resolution collision checks confirm the model.
   - Time it, with the inverse kinematics, on a Pi Zero 2 W or on a PC scaled to one.
+  - *Built on 2026-12-08 ([spike](spikes/ik_guard/REPORT.md)):*
+    - The kinematics and balance match the study's to 1e-7 mm.
+    - The guard's bound stays below the exact distance at every stored posture.
+    - The jog solver holds limits and the wrist band.
+    - On a PC a cycle takes 0.6 ms at the median; the Pi is not yet timed (`bench_pi.py`).
+    - The guard accepts 36 of the 91 stored postures. Most of the others put the gripper within 5 mm of the forearm, two of them touching, so the next search of the stored postures asks for clearance between the arm's own links.
+    - *Checked on 2026-12-09:* against exact meshes, over 5000 random postures and 1000 just inside its boundary, the guard accepted no posture closer than its 5 mm clearance (nearest 5.30 mm). It refuses 5.7 % of the random postures that are clear by 5 mm, mostly for the arm against itself.
 - **Accuracy budget (7.6).** Add up the mount's flex, joint sag, backlash, offset error and foot placement, for the pickup and for the worst target.
 - **The bring-up checklist (7.8)**, drafted in [BRINGUP.md](BRINGUP.md). For each stage of section 8:
   - its pass criteria, the readings to record, and its stop rules;
