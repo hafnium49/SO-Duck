@@ -72,8 +72,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 9017,
-      "sha256": "c61985391460ce23685eceb572598fefca2371263ec96064c7c911ce43593dc9"
+      "bytes": 11125,
+      "sha256": "82ab5b5797b7e9acadcc3f5c25bf4bbc42ee7d9ff1a956fdd880751ff31a365f"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1282,8 +1282,8 @@
     },
     {
       "path": "scripts/study_inventory.py",
-      "bytes": 1461,
-      "sha256": "d1f6b23613c12a5f6dbda3c383315b39a7edd6707258a11c6175c395b93011c1"
+      "bytes": 1567,
+      "sha256": "d56107ca1118ec19004f91a9b1dc9169ac433dfe973f4dc9832f1223679b521c"
     },
     {
       "path": "scripts/verify_repository.py",
@@ -1577,8 +1577,8 @@
     },
     {
       "path": "spikes/stored_motions/README.md",
-      "bytes": 15680,
-      "sha256": "a06e117e3f2423ca94d925ec21bc993303c03d63fe27ef681f3c867da54d2feb"
+      "bytes": 17281,
+      "sha256": "d29986f04973a9eef99fd43628e0aadeebc03bbe4c3b607477246e4b5c068ee4"
     },
     {
       "path": "spikes/stored_motions/inputs/pickup_flip21.csv",
@@ -1866,5 +1866,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 85103509
+  "total_bytes": 85107324
 }
