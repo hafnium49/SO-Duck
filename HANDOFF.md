@@ -58,7 +58,7 @@ The spike line has no `robot/` folder, and the robot line lacks the later spikes
 
 Leave all three to their sessions and the owner.
 
-**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check, which took about 4 minutes and 3.1 GB of memory in a trial run. The job's limit is 40 minutes. On 2026-12-09 the guard step passed on #35's run; the run had not finished when this was written.
+**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40.
 
 ## What waits, and on whom
 
