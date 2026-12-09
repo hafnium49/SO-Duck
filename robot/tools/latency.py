@@ -1,0 +1,139 @@
+"""Command against actual, from a recording: each joint's delay, and the loop's timing (BUILD_PLAN sections 5 and 10).
+
+    python robot/tools/latency.py run.jsonl [--max-lag-ms 300] [--json out.json]
+
+The recording is the controller's telemetry (`--record` of `python -m soduck run` or of the walking
+script). Each joint's goal is what was last sent to it: the leg goals of the policy or of a stored
+motion, the arm's targets. Its actual angle is what the next reads give. For each joint whose goal
+moved, the delay is the shift of the goal that best matches the angles read (least squares over every
+cycle, refined between cycles by a parabola). It is the joint's whole lag: the write, the servo's own
+response under its gains and load, and the read. One cycle of it is the program's order, since each
+cycle reads before it writes. The walking repository asks for the action delay of a built robot
+(BUILD_PLAN section 10): this is the measured figure to give it, joint by joint, with the conditions of
+the recording stated beside it.
+
+The loop's timing comes from the same rows: the bus read and the whole cycle, against the 20 ms period.
+Delays are given in cycles too: a recording whose cycles were not 20 ms apart (a simulated run that does
+not sleep) is read in cycles.
+"""
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+JOINTS = ("left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle",
+          "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle",
+          "shoulder_yaw", "shoulder_pitch", "forearm_pitch", "forearm_roll", "wrist_flex", "wrist_roll")
+PERIOD_S = 0.02
+MIN_RANGE_DEG = 1.0               # a joint whose goal moved less than this has no delay to find
+
+
+def load(path):
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def series(rows):
+    """(t, goal, present): times (n,), the goal in force at each cycle's read (n, 16) and the angles read (n, 16), rad.
+    A goal is in force from the cycle after it was sent; NaN before the first."""
+    n = len(rows)
+    t = np.array([float(r["t"]) for r in rows])
+    goal = np.full((n, 16), np.nan)
+    present = np.full((n, 16), np.nan)
+    current = np.full(16, np.nan)
+    for k, row in enumerate(rows):
+        goal[k] = current                              # what was sent before this cycle's read
+        if row.get("present") is not None:
+            present[k] = np.asarray(row["present"], float)
+        if row.get("legs") is not None:
+            current[:10] = np.asarray(row["legs"], float)
+        if row.get("arm") is not None:
+            current[10:] = np.asarray(row["arm"], float)
+    return t, goal, present
+
+
+def delay(goal, present, max_lag):
+    """(lag in cycles, rms error rad, samples) of the shift of goal that best matches present; None if too few samples."""
+    errors = []
+    for lag in range(max_lag + 1):
+        g = goal[: len(goal) - lag] if lag else goal
+        p = present[lag:]
+        ok = np.isfinite(g) & np.isfinite(p)
+        if ok.sum() < 10:
+            errors.append(np.inf)
+            continue
+        errors.append(float(np.sqrt(np.mean((p[ok] - g[ok]) ** 2))))
+    errors = np.array(errors)
+    if not np.isfinite(errors).any():
+        return None
+    best = int(np.argmin(errors))
+    lag = float(best)
+    if 0 < best < max_lag and np.isfinite(errors[best - 1]) and np.isfinite(errors[best + 1]):
+        a, b, c = errors[best - 1], errors[best], errors[best + 1]
+        bend = a - 2 * b + c
+        if bend > 0:
+            lag = best + 0.5 * (a - c) / bend
+    samples = int((np.isfinite(goal[: len(goal) - best]) & np.isfinite(present[best:])).sum())
+    return lag, float(errors[best]), samples
+
+
+def timing(rows):
+    out = {}
+    for key in ("bus_s", "cycle_s"):
+        values = np.array([r[key] for r in rows if r.get(key) is not None], float) * 1000
+        if len(values):
+            out[key.replace("_s", "_ms")] = {"median": float(np.median(values)), "p99": float(np.percentile(values, 99)),
+                                             "max": float(values.max()), "over_period": int((values > PERIOD_S * 1000).sum())}
+    t = np.array([r["t"] for r in rows], float)
+    if len(t) > 1:
+        gaps = np.diff(t) * 1000
+        out["period_ms"] = {"median": float(np.median(gaps)), "p99": float(np.percentile(gaps, 99)), "max": float(gaps.max())}
+    return out
+
+
+def analyse(rows, max_lag_ms=300.0):
+    t, goal, present = series(rows)
+    step = float(np.median(np.diff(t))) if len(t) > 1 else PERIOD_S
+    max_lag = max(1, min(int(round(max_lag_ms / 1000 / step)), len(rows) // 2))
+    joints = {}
+    for k, name in enumerate(JOINTS):
+        g = goal[:, k]
+        finite = g[np.isfinite(g)]
+        if len(finite) == 0 or math.degrees(finite.max() - finite.min()) < MIN_RANGE_DEG:
+            continue
+        found = delay(g, present[:, k], max_lag)
+        if found is None:
+            continue
+        lag, rms, samples = found
+        joints[name] = {"delay_ms": lag * step * 1000, "delay_cycles": lag, "rms_deg": math.degrees(rms), "samples": samples,
+                        "goal_range_deg": math.degrees(finite.max() - finite.min()),
+                        "at_max_lag": lag >= max_lag}
+    return {"cycles": len(rows), "cycle_s": step, "joints": joints, "timing": timing(rows),
+            "policy_cycles": sum(1 for r in rows if r.get("policy"))}
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("recording")
+    p.add_argument("--max-lag-ms", type=float, default=300.0)
+    p.add_argument("--json")
+    args = p.parse_args(argv)
+    result = analyse(load(args.recording), args.max_lag_ms)
+    print(f"{result['cycles']} cycles of {result['cycle_s'] * 1000:.1f} ms, {result['policy_cycles']} with the policy")
+    for name, j in result["joints"].items():
+        flag = "  (at the longest lag searched: look again)" if j["at_max_lag"] else ""
+        print(f"  {name:16s} delay {j['delay_ms']:6.1f} ms ({j['delay_cycles']:.2f} cycles), rms {j['rms_deg']:5.2f} deg over {j['samples']} cycles, "
+              f"goal moved {j['goal_range_deg']:.1f} deg{flag}")
+    for key, v in result["timing"].items():
+        extra = f", {v['over_period']} over 20 ms" if "over_period" in v else ""
+        print(f"  {key}: median {v['median']:.2f}, 99th percentile {v['p99']:.2f}, largest {v['max']:.2f}{extra}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -13,11 +13,17 @@ recorded: every goal of the ten leg servos, in radians. The IMU, the foot switch
 expression features are stubbed; in replay the policy sees the recorded observations only.
 
     python robot/tools/compare_legs.py --obs robot_saved_obs.pkl --policy policy.onnx \\
-        --duck-config ~/duck_config.json --program seller=PATH --program upstream=PATH --program fork=PATH
+        --duck-config ~/duck_config.json --program seller=PATH --program upstream=PATH --program fork=PATH \\
+        --script-for fork=soduck_walk.py
 
 The first program is the reference. Each other one passes when every goal of every write is
 within --tolerance of the reference's (default: one servo step, 2 pi / 4096 rad).
+--script-for NAME=FILE runs another script of that program's scripts folder: the fork's is
+soduck_walk.py (robot/fork). --contract-for NAME=training passes contract="training" to that
+program's RLWalk (soduck.walk), to see what BUILD_PLAN section 10's two changes do to the legs.
 Needs numpy and onnxruntime, and the runtime's own requirements other than hardware libraries.
+A policy ending in .npy is a test policy instead: tanh of that matrix times the observation, and
+onnxruntime is not needed.
 """
 
 import argparse
@@ -111,7 +117,9 @@ class _Hardware:
 
 
 class _Time:
-    """The script's clock: one control period per loop (two reads of time.time() a loop), no sleeping."""
+    """The script's clock: half a control period at each read of time.time() (upstream's loop reads it twice,
+    three times with the low-pass filter), no sleeping. perf_counter(), which a hardware layer may call to time
+    its own reads, does not move the clock, so it cannot shift when upstream's filter takes over."""
 
     def __init__(self, control_freq):
         self.now, self.half = 0.0, 0.5 / control_freq
@@ -124,7 +132,20 @@ class _Time:
         pass
 
     def perf_counter(self):
-        return self.time()
+        return self.now
+
+    def monotonic(self):
+        return self.now
+
+
+class _LinearPolicy:
+    """A test policy (--policy x.npy): tanh(W obs), in place of upstream's OnnxInfer."""
+
+    def __init__(self, path, input_name="obs", awd=False):
+        self.w = np.load(path)
+
+    def infer(self, obs):
+        return np.tanh(self.w @ np.asarray(obs, float))
 
 
 def _stub(name, **attributes):
@@ -133,7 +154,7 @@ def _stub(name, **attributes):
     sys.modules[name] = module
 
 
-def worker(program, script, obs, policy, duck_config, cutoff, action_scale, control_freq):
+def worker(program, script, obs, policy, duck_config, cutoff, action_scale, control_freq, contract=None):
     program = Path(program).resolve()
     scripts = program / "scripts"
     sys.path[:0] = [str(scripts), str(program / "mini_bdx_runtime"), str(ROBOT)]
@@ -143,30 +164,35 @@ def worker(program, script, obs, policy, duck_config, cutoff, action_scale, cont
                       ("xbox_controller", "XBoxController"), ("eyes", "Eyes"), ("sounds", "Sounds"),
                       ("antennas", "Antennas"), ("projector", "Projector")):
         _stub(f"mini_bdx_runtime.{name}", **{cls: _Hardware})
+    if str(policy).endswith(".npy"):
+        _stub("mini_bdx_runtime.onnx_infer", OnnxInfer=_LinearPolicy)
     os.chdir(scripts)                             # the gait file is read from the script's folder
     spec = importlib.util.spec_from_file_location("walk", scripts / script)
     walk = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(walk)
     clock = _Time(control_freq)
-    for name, module in list(sys.modules.items()):   # the script's and its HWI's sleeps and clock
-        if module is walk or name.startswith(("mini_bdx_runtime", "soduck")):
-            if getattr(module, "time", None) is __import__("time"):
-                module.time = clock
+    # The script's and its HWI's sleeps and clock. The script itself is not in sys.modules, so it is named here.
+    for module in [walk] + [m for name, m in list(sys.modules.items()) if name.startswith(("mini_bdx_runtime", "soduck"))]:
+        if getattr(module, "time", None) is __import__("time"):
+            module.time = clock
+    options = {} if contract is None else {"contract": contract}
     walker = walk.RLWalk(policy, duck_config_path=duck_config, replay_obs=obs, cutoff_frequency=cutoff,
-                         action_scale=action_scale, control_freq=control_freq, commands=False)
+                         action_scale=action_scale, control_freq=control_freq, commands=False, **options)
     walker.run()
     legs = [[w[i] for i in LEG_IDS] for w in _Recorder.writes if all(i in w for i in LEG_IDS)]
     return legs
 
 
 # ------------------------------------------------------------------ the comparison
-def capture(program, args, config_path):
-    cmd = [sys.executable, str(Path(__file__).resolve()), "--worker", str(program), "--script", args.script,
+def capture(program, args, config_path, script=None, contract=None):
+    cmd = [sys.executable, str(Path(__file__).resolve()), "--worker", str(program), "--script", script or args.script,
            "--obs", str(Path(args.obs).resolve()), "--policy", str(Path(args.policy).resolve()),
            "--duck-config", str(config_path), "--action-scale", str(args.action_scale),
            "--control-freq", str(args.control_freq)]
     if args.cutoff_frequency is not None:
         cmd += ["--cutoff-frequency", str(args.cutoff_frequency)]
+    if contract is not None:
+        cmd += ["--contract", contract]
     done = subprocess.run(cmd, capture_output=True, text=True)
     if done.returncode != 0:
         raise RuntimeError(f"{program}: the walking script failed:\n{done.stderr[-2000:]}")
@@ -201,6 +227,9 @@ def main(argv=None):
     p.add_argument("--duck-config", help="the robot's duck_config.json (joint offsets)")
     p.add_argument("--program", action="append", help="name=path of a runtime checkout; the first is the reference")
     p.add_argument("--script", default="v2_rl_walk_mujoco.py")
+    p.add_argument("--script-for", action="append", default=[], help="NAME=FILE: that program's walking script")
+    p.add_argument("--contract-for", action="append", default=[], help="NAME=CONTRACT for soduck.walk's RLWalk")
+    p.add_argument("--contract", help=argparse.SUPPRESS)
     p.add_argument("--cutoff-frequency", type=float)
     p.add_argument("--action-scale", type=float, default=0.25)
     p.add_argument("--control-freq", type=int, default=50)
@@ -209,7 +238,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.worker:
         legs = worker(args.worker, args.script, args.obs, args.policy, args.duck_config, args.cutoff_frequency,
-                      args.action_scale, args.control_freq)
+                      args.action_scale, args.control_freq, args.contract)
         print(json.dumps(legs))
         return 0
     if not args.program or len(args.program) < 2:
@@ -217,7 +246,12 @@ def main(argv=None):
     config_path = config_for_replay(args.duck_config)
     try:
         programs = [entry.split("=", 1) for entry in args.program]
-        results = {name: capture(path, args, config_path) for name, path in programs}
+        scripts = dict(entry.split("=", 1) for entry in args.script_for)
+        contracts = dict(entry.split("=", 1) for entry in args.contract_for)
+        unknown = (set(scripts) | set(contracts)) - {name for name, _ in programs}
+        if unknown:
+            p.error(f"--script-for or --contract-for names no --program: {sorted(unknown)}")
+        results = {name: capture(path, args, config_path, scripts.get(name), contracts.get(name)) for name, path in programs}
     finally:
         os.unlink(config_path)
     (ref_name, _), *others = programs

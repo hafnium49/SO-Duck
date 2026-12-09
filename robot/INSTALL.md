@@ -8,7 +8,7 @@ No SO-Duck has been built, and none of this has been done on a Pi. It is the pro
 - **Copied first:** the SD card, whole, before the first change (DESIGN 7.12).
 - **Installed beside it:**
   - this repository's `robot/` folder, as the Python package `soduck`;
-  - the fork of upstream's runtime: a copy of the runtime with the walking script changed as [below](#the-forks-walking-script). It lives in a folder of its own, not in the seller's copy.
+  - the fork of upstream's runtime: upstream's at `c1876c5` with one file added, `scripts/soduck_walk.py` ([below](#4-the-fork-and-its-walking-script)). It lives in a folder of its own, not in the seller's copy.
 
 The system on the Pi (Debian 12 on a Raspberry Pi Zero 2 W, DESIGN section 5) is not reinstalled, and its Python is used as it is.
 
@@ -47,43 +47,60 @@ Each check prints one line: the policy file, the gait file (`polynomial_coeffici
 
 The defaults for the gait and calibration files are upstream's: the runtime's `scripts/` folder. Upstream's IMU class loads `imu_calib_data.pkl` from the folder the walking script is started in, so the fork is started from its own `scripts/` folder, with a copy of the seller's calibration file there. In stage 1 missing servos are expected and are reported, not fatal.
 
-## 4. The fork's walking script
+## 4. The fork and its walking script
 
-The fork is upstream's runtime with one script changed, `scripts/v2_rl_walk_mujoco.py`, in these ways and no others. The policy, its observation, the action scale and the low-pass filter stay upstream's code (DESIGN 7.5).
+The fork is upstream's runtime at `c1876c5` with **one file added and none changed**: `scripts/soduck_walk.py`, from [`fork/soduck_walk.py`](fork/soduck_walk.py). It runs upstream's own `scripts/v2_rl_walk_mujoco.py` through [`soduck/walk.py`](soduck/walk.py), which checks that the script is upstream's at `c1876c5`, puts the SO-Duck's hardware layer where the script's is, and subclasses its `RLWalk`. The policy, its observation, the action scale and the low-pass filter stay upstream's code (DESIGN 7.5).
 
-1. **The hardware layer.** `from mini_bdx_runtime.rustypot_position_hwi import HWI` becomes `from soduck.hwi import HWI`. Its interface is upstream's. It reads all seventeen servos in one transaction, reports the head's four joints at their targets, and reads `joints_offsets` (and the arm's `arm_offsets` and `arm_signs`) from the same `duck_config.json`.
-2. **The controller instead of upstream's gamepad class.** `XBoxController` is not created. Instead the script creates one `soduck.controller.Controller`:
+Making it, in a clone of upstream's runtime (the tool never pushes):
+
+```
+git clone https://github.com/apirrone/Open_Duck_Mini_Runtime
+python robot/tools/make_fork.py --clone Open_Duck_Mini_Runtime     # branch soduck: c1876c5 plus scripts/soduck_walk.py
+```
+
+Whether the branch is published as a GitHub fork, and whether upstream is first asked for a licence, is decision 7. A copy of the branch on the Pi works the same either way. The copy goes in a folder of its own, beside the seller's. It is not installed with pip: `soduck/walk.py` puts the copy's own `mini_bdx_runtime` first on the path, ahead of the seller's installed one, and the start checks name the one in use. Upstream's libraries (rustypot, the IMU's and the GPIO's, onnxruntime, pygame) are those already installed for the seller's copy.
+
+What the walking script does, against upstream's:
+
+1. **The hardware layer.** Upstream's script creates its HWI by name; `soduck/walk.py` gives it `soduck.hwi.HWI` under that name. Its interface is upstream's. It reads all seventeen servos in one transaction, reports the head's four joints at their targets, and reads `joints_offsets` (and the arm's `arm_offsets` and `arm_signs`) from the same `duck_config.json`.
+2. **Start.** Upstream's `start()` sets the gains and moves the legs to their initial pose. Here it sets the gains only: the legs stay off until the controller leaves Idle (DESIGN 7.5).
+3. **The controller instead of upstream's gamepad class.** `XBoxController` is not created. One `soduck.controller.Controller` is:
    - with the HWI;
    - with the stored sets from `soduck.library.load()`;
    - with `soduck.arm.FreeControl`, the gamepad (`soduck.gamepad.Device`) and the terminal (`soduck.commands.Terminal(sys.stdin)`);
    - with the head inputs of `soduck.com.HeadInputs` (zeros unless a contract file is given, decision 1);
-   - with two callables, one returning the IMU's reading and one the two foot switches.
+   - with upstream's IMU reader and foot switches.
 
-   It calls `start_checks()` once, with the files and devices of step 3.
-3. **Every cycle, at 50 Hz, paused or not.**
+   Its start checks run once: those of step 3, the BNO055's system status and error registers (fusion running and no error, or the robot does not start), and which `mini_bdx_runtime` is in use.
+4. **Every cycle, at 50 Hz, paused or not.**
    - `self.hwi.read()`, once: all seventeen servos in one transaction.
-   - Then `step = controller.cycle(read=False)`, on that read. Upstream's script sleeps 0.1 s while paused; the fork does not, because the arm and the watches run every cycle.
+   - Then `step = controller.cycle(read=False)`, on that read. Upstream's script sleeps 0.1 s while paused; this one does not, because the arm and the watches run every cycle.
    - `step.policy` False: no inference and no leg targets this cycle. The controller holds the legs, or they are off in Idle.
-   - `step.policy` True: `self.last_commands = step.commands` (walking x, y, yaw, then the four head inputs), then `get_obs()`, which uses the same read, as upstream sets the commands before the observation. Then inference and the leg targets exactly as upstream, written with `set_position_all`. The head's targets go nowhere.
+   - `step.policy` True: `self.last_commands = step.commands` (walking x, y, yaw, then the four head inputs), then `get_obs()`, which uses the same read, as upstream sets the commands before the observation. Then inference and the leg targets exactly as upstream, written with `set_position_all`. The head's targets go nowhere. The leg goals go into the telemetry.
    - `step.fast` sets the phase frequency factor to 1.3, as LB does in upstream's script.
    - `step.events`:
      - `("gait_trim", +1 or -1)` changes `phase_frequency_factor_offset` by ±0.05, as upstream's d-pad up and down;
      - `("projector",)` and `("sound",)` act as upstream's X and B.
    - `step.halt`: torque is already off. Leave the loop and halt the Pi (`sudo shutdown -h now`).
-4. **Unchanged:** `--save_obs`, `--replay_obs` and `--cutoff_frequency`. With `--replay_obs` the script runs the policy on the recorded observations and creates no controller, so replay compares the legs' path alone.
+   - A read that misses a leg servo: upstream's loop tries again at once; this one waits for the next cycle. No leg goal changes by it.
+5. **Unchanged:** `--save_obs`, `--replay_obs` and `--cutoff_frequency`. With `--replay_obs` the script runs the policy on the recorded observations and creates no controller, so replay compares the legs' path alone.
+6. **`--contract training`**, off by default: BUILD_PLAN section 10's two changes for a policy trained in the walking repository, the phase advanced before the observation is read and each motor target kept within 5.24 rad/s of the one before. The official policy runs without it. The order of the past actions stays upstream's.
 
 **Check, on a PC before the Pi** ([DESIGN 7.5](../DESIGN.md), "same output as the program on the robot"):
 
 ```
 python robot/tools/compare_legs.py --obs robot_saved_obs.pkl --policy <policy file> --duck-config duck_config.json \
-    --program seller=<copy of the seller's runtime> --program upstream=<upstream at c1876c5> --program fork=<the fork>
+    --program seller=<copy of the seller's runtime> --program upstream=<upstream at c1876c5> --program fork=<the fork> \
+    --script-for fork=soduck_walk.py
 ```
 
-The observations are recorded on the robot with the seller's program and `--save_obs`, before the conversion. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs.
+The observations are recorded on the robot with the seller's program and `--save_obs`, before the conversion. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=training` shows what section 10's changes do to the legs.
+
+On synthetic observations with the official policy (`BEST_WALK_ONNX_2.onnx`, SHA-256 `3c606f93…3a1067`), the fork gives upstream's goals within half a servo step, with and without the low-pass filter; `robot/tests/test_walk.py` checks the same with a small policy in CI.
 
 ## 5. Running
 
-- **On the robot:** from the fork's `scripts/` folder, the walking script as upstream starts it, e.g. `python3 v2_rl_walk_mujoco.py --onnx_model_path <policy>`. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub.
+- **On the robot:** from the fork's `scripts/` folder, `python3 soduck_walk.py --onnx_model_path <policy> [--record run.jsonl]`, with upstream's other options. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub. `--record` keeps the last two minutes of telemetry: every joint's goal against its reading, each servo's load and temperature, the voltage, the foot switches, the IMU, and the bus and cycle times. `python robot/tools/latency.py run.jsonl` gives each joint's delay and the loop's timing from it (BUILD_PLAN section 10, the action delay).
 - **The arm without the policy** (stages 2 and 3): `python3 -m soduck run --port /dev/ttyACM0 [--record run.jsonl]`. The legs are held; Walk mode does nothing.
 - **Trying the commands without hardware:** `python3 -m soduck run --sim --no-pad`, then type `help`.
 - **The arm's servos, one at a time, off the robot:** `python3 -m soduck dump` and `python3 -m soduck setup` (BRINGUP.md, the arm's preparation). `setup` refuses unless the servo is alone on the bus, files every register before writing, and shows what it would write unless given `--write`.

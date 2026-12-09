@@ -2,10 +2,11 @@
 
 No SO-Duck has been built. Everything here is tested against a simulated servo bus and simulated controls, never against hardware. Bring-up ([BRINGUP.md](../BRINGUP.md)) is where it first meets servos.
 
-This is the program of [BUILD_PLAN.md](../BUILD_PLAN.md) section 5 and [DESIGN.md](../DESIGN.md) 7.5, 7.6 and 7.10. It came in two parts:
+This is the program of [BUILD_PLAN.md](../BUILD_PLAN.md) section 5 and [DESIGN.md](../DESIGN.md) 7.5, 7.6 and 7.10. It came in three parts:
 
 - **Part 1:** the servo protocol and bus, the hardware layer with upstream's interface, a simulated bus, stored-motion playback, the gamepad driver, the modes and their switches, and the watches.
 - **Part 2:** the arm's guard and free control (from `spikes/ik_guard`), two stances with their own stored sets, the jaw's ranges, the arm's centre of mass for the policy's inputs, the main loop, the command line and the tools, and the install steps for the Pi ([INSTALL.md](INSTALL.md)).
+- **Part 3:** the walking script and the fork it runs in, telemetry of command against actual, and the latency it gives.
 
 Each is tested without hardware. The stored motions themselves (`soduck/data/motions.json`) come from the stored-motion search of DESIGN 7.6, which is a separate step.
 
@@ -28,11 +29,15 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/library.py` | Loads `data/motions.json`: each stance's hub, park, motions and jaw ranges, and the motions between the hubs. |
 | `soduck/commands.py` | Every action as a typed command, through the same mode machine. |
 | `soduck/controller.py` | One cycle: read, gamepad and terminal, status, modes, watches, writes, and the Step for the walking script. The start checks. |
+| `soduck/walk.py` | The walking script: upstream's `v2_rl_walk_mujoco.py` at `c1876c5`, checked and unchanged, with this hardware layer and the controller around it, and `--contract training` for section 10's two changes. |
+| `fork/soduck_walk.py` | The one file the fork adds to upstream's `scripts/`: it runs `soduck/walk.py` on that folder's script. |
 | `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time) and `run` (the arm without the policy, or `--sim`). |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
 | `tools/torque_limits.py` | Each arm servo's torque limit from the static torques of the stored postures (`data/torque_limits.json`). |
 | `tools/compare_legs.py` | The ten leg goals of the seller's, upstream's and the fork's walking programs on the same recorded observations (DESIGN 7.5). |
-| `tests/` | `python -m pytest robot/tests` needs numpy and pytest. |
+| `tools/make_fork.py` | The fork, on a branch of a local clone of upstream's runtime: `c1876c5` plus `scripts/soduck_walk.py`. It never pushes. |
+| `tools/latency.py` | From a recording: each joint's delay, goal against reading, and the loop's and bus's timing (section 10's action delay). |
+| `tests/` | `python -m pytest robot/tests` needs numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run upstream's own walking script (CI clones it). |
 
 ## Decisions and their sources
 
@@ -77,15 +82,18 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 
 ## What upstream's program gets
 
-`hwi.HWI` keeps the interface of upstream's `rustypot_position_hwi.HWI` at `c1876c5`. The fork changes the walking script as [INSTALL.md](INSTALL.md) lists: the import, the controller in place of upstream's gamepad class, one read a cycle, and the Step's commands and events. The policy, its observation and the leg targets stay upstream's code. The head's four joints still appear in the policy's inputs: they report their last targets with zero speed.
+`hwi.HWI` keeps the interface of upstream's `rustypot_position_hwi.HWI` at `c1876c5`. The fork changes no file of upstream's: it adds `scripts/soduck_walk.py`, which runs upstream's walking script through `soduck/walk.py` ([INSTALL.md](INSTALL.md) section 4). That gives the script this HWI under the name it creates its own from, the controller in place of upstream's gamepad class, one read a cycle, and the Step's commands and events. The policy, its observation and the leg targets stay upstream's code, run from upstream's file. The head's four joints still appear in the policy's inputs: they report their last targets with zero speed.
+
+So decision 7's question changes. A GitHub fork of upstream's runtime would hold upstream's files unmodified and one new file of this repository's, instead of modified copies of upstream's files. The same files on the Pi, without a GitHub fork, work the same way. Publishing is still the owner's decision.
 
 Two details matter for parity:
 
 - Upstream's `DuckConfig` holds the leg offsets as `joints_offset` and keeps only the keys it knows. The HWI reads the offsets by that name and the arm's offsets and signs from the JSON it read. Part 1 read the wrong name, which would have dropped the robot's leg offsets.
-- `tools/compare_legs.py` checks the result. It runs each program's own walking script in replay, with only the layer below its HWI replaced, and compares the leg goals each would send. On small runtimes in upstream's layout it finds equal goals equal (within one servo step), and a changed initial posture different.
+- `tools/compare_legs.py` checks the result. It runs each program's own walking script in replay, with only the layer below its HWI replaced, and compares the leg goals each would send. On small runtimes in upstream's layout it finds equal goals equal (within one servo step), and a changed initial posture different. On upstream's own runtime the fork gives upstream's goals within half a servo step, with the official policy and with a small test policy, with and without upstream's low-pass filter. With `--contract training` the goals differ, as they should.
+- Running it on upstream's runtime found a fault of its own, now fixed: its stand-in clock never reached the walking script itself, so with the low-pass filter upstream's script switched to filtered goals after one real second, not one simulated one.
 
 ## Not yet
 
 - The stored motions of both stances (`data/motions.json`) and the feet tolerance (`controller.FEET_TOLERANCE`, 5 mm and 3° until then): the stored-motion search of DESIGN 7.6 and `tools/export_motions.py`.
-- The fork itself, made from INSTALL.md's list, and the comparison on recordings from the robot.
+- Publishing the fork (decision 7), and the comparison on observations recorded on the robot before the conversion.
 - Values that only hardware gives: the joints' directions and offsets, the gains from step tests, the protection limits, the battery thresholds. Each is a parameter with its source named, and BRINGUP.md says where it is measured.

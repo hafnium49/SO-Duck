@@ -65,13 +65,24 @@ class StillWatch:
 
 
 class Recorder:
-    """Telemetry of every cycle, in memory (DESIGN 7.5: nothing is written unless a recording is asked for)."""
+    """Telemetry of every cycle, in memory (DESIGN 7.5: nothing is written unless a recording is asked for).
+
+    One row a cycle: the time, the mode, the goals sent (legs in the study's order and the arm, rad), the
+    positions read at the cycle's start (posture16 order), the jaw, each servo's load (0.1 % of its largest
+    torque, signed) and temperature, the bus voltage, the foot switches, the IMU (gyro, then accelerometer),
+    and the bus and cycle times. The walking script adds the leg goals it wrote (note). robot/tools/latency.py
+    reads it: command against actual, and the loop's timing (BUILD_PLAN sections 5 and 10)."""
 
     def __init__(self, seconds=120):
         self.rows = deque(maxlen=int(seconds * config.LOOP_HZ))
 
     def add(self, **row):
         self.rows.append(row)
+
+    def note(self, **fields):
+        """Add to this cycle's row what was done after the controller's cycle (the policy's leg goals)."""
+        if self.rows:
+            self.rows[-1].update(fields)
 
     def save(self, path):
         import json
@@ -129,6 +140,8 @@ class Controller:
         self.next_let_go = 0.0
         self.recorder = recorder or Recorder()
         self.messages = deque(maxlen=20)
+        self.last_feet = None
+        self.last_imu = None
 
     # ---------------------------------------------------------------- start
     def start_checks(self, files=(), devices=()):
@@ -213,11 +226,13 @@ class Controller:
         status.feet_in_tolerance = in_tolerance and (stance == "walking" or self.machine.mode != "walk")
         if self.feet is not None:
             left, right = self.feet()
+            self.last_feet = [bool(left), bool(right)]
             status.feet_off_ground = not left and not right
         volts = [s["voltage"] for i, s in state.items() if i not in self.hwi.missing]
         status.battery = self.battery.update(t, volts)
         if self.imu is not None:
             reading = self.imu()
+            self.last_imu = None if reading is None else [float(v) for v in reading]
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading) is None
         status.jaw_open = jaw is not None and jaw >= self.machine.jaw_open - JAW_OPEN_TOLERANCE
         return status
@@ -305,8 +320,15 @@ class Controller:
             step.fast = bool(out.walk[3])
         if self.powered:
             self._watches(t, out)
+        answered = {i: s for i, s in self.hwi.state.items() if i not in self.hwi.missing}
+        volts = [s["voltage"] for s in answered.values()]
         self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, pose=out.pose,
+                          legs=None if out.pose is None else [float(v) for v in out.pose[:10]], policy=False,
                           arm=self.arm_targets, jaw=out.jaw, present=present, jaw_read=jaw,
+                          load={i: s["load"] for i, s in answered.items()},
+                          temperature={i: s["temperature"] for i, s in answered.items()},
+                          voltage=float(np.median(volts)) if volts else None,
+                          missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
         self.last_t = t
         return step
