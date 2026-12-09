@@ -47,8 +47,8 @@
     },
     {
       "path": ".gitignore",
-      "bytes": 582,
-      "sha256": "3ba4efba9994c2098d766ebfb5773722cadd9c35d7134eaa4d52f92a9cb3a353"
+      "bytes": 715,
+      "sha256": "c11ac585253c95b13ee87cdc34f2f455e371b718b65a262756ac08cb84d7f4db"
     },
     {
       "path": "BRINGUP.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 74359,
-      "sha256": "dbfb6a5d4bdbd76b023b031002e31a30d571598d9e13f0a4f7895aed67228a48"
+      "bytes": 75489,
+      "sha256": "309b12dea7e50a24a9e5e16b7f9f4344134881d61bbc4969bddcc04066e085d6"
     },
     {
       "path": "HANDOFF.md",
@@ -1201,6 +1201,111 @@
       "sha256": "dc7dc5c4707bbd78b9caf21b9bfc3b1b312ef044481c9f61b0738072d0c23275"
     },
     {
+      "path": "spikes/accuracy/REPORT.md",
+      "bytes": 11613,
+      "sha256": "1ab564d68c05d9a746753078091564146f5b249a5b4b4b75d2a6cfc7667c695a"
+    },
+    {
+      "path": "spikes/accuracy/budget.json",
+      "bytes": 29146,
+      "sha256": "11c514c07b6a48602f58d5c61786cce9807019598b02d6165bdd8f6f4119e319"
+    },
+    {
+      "path": "spikes/accuracy/budget.py",
+      "bytes": 28903,
+      "sha256": "ca6372a95ea143eff68524a709fd97873615c0fe098fce4d32e2cbaee89ae5e7"
+    },
+    {
+      "path": "spikes/accuracy/budget.txt",
+      "bytes": 9509,
+      "sha256": "4af70ff544a155bff312a63f9315c995d3adc2f1cbcfde68e2759c9b0132f16d"
+    },
+    {
+      "path": "spikes/accuracy/common.py",
+      "bytes": 3784,
+      "sha256": "5e9e839498a655fc8fb771783825f0278f011d0037b1d2e227cd3caf85675601"
+    },
+    {
+      "path": "spikes/accuracy/compliance.json",
+      "bytes": 4476,
+      "sha256": "ea367950c31e3b598648e16d8ea78c5ab6c427eed9427809feb0e466154f9353"
+    },
+    {
+      "path": "spikes/accuracy/compliance.py",
+      "bytes": 5005,
+      "sha256": "eccc8b7afe5ceef249cdc06afaa75994e120f17e411b3a42cdfb54acfbc3eeab"
+    },
+    {
+      "path": "spikes/accuracy/compliance.txt",
+      "bytes": 443,
+      "sha256": "8225aad0d3c1302ebdc8bc796c21191509ef2a16376d8a8f38f9c75adc1b38af"
+    },
+    {
+      "path": "spikes/accuracy/pickup.json",
+      "bytes": 2112,
+      "sha256": "4adf380370f8c18dd84ed5e3a60b1ed6f136744c8e24830e9f2651e5dcd815b0"
+    },
+    {
+      "path": "spikes/accuracy/pickup.py",
+      "bytes": 25421,
+      "sha256": "e9dc0456fa7fe5fe09580d38937c5cdbf2e6dddc80023bd7053aee1ed876064c"
+    },
+    {
+      "path": "spikes/accuracy/pickup.txt",
+      "bytes": 2732,
+      "sha256": "9fd80c30ec91da73dfa5ee3a6e0aec5a7870fb37b1458169788eaacdae3f6568"
+    },
+    {
+      "path": "spikes/accuracy/pickup_flip.txt",
+      "bytes": 4869,
+      "sha256": "bc5092bc041652d1545366a75fe3808d5fc2fd395afa1d595c1aa46c3d08e825"
+    },
+    {
+      "path": "spikes/accuracy/pickup_flip10.json",
+      "bytes": 4819,
+      "sha256": "d750c20b3f559f5feff132733418b3c8b4d312abfcc7018c22a6200f761714c6"
+    },
+    {
+      "path": "spikes/accuracy/pickup_flip10.txt",
+      "bytes": 4876,
+      "sha256": "74f03f75427813c25f34a4e6c9aa2969d17a8007bc4b12b1b82dce78ae9638ee"
+    },
+    {
+      "path": "spikes/accuracy/pickup_flip21.json",
+      "bytes": 4812,
+      "sha256": "5f4528508fcd205fabf104474efbc6785f39cdc1b62d7b31eb673345830b1211"
+    },
+    {
+      "path": "spikes/accuracy/pickup_near.txt",
+      "bytes": 3109,
+      "sha256": "0a63f38bd090d45d86a866092466883c32a2bb0f2e37aad2fb46ff2e9d406118"
+    },
+    {
+      "path": "spikes/accuracy/pickup_near10.txt",
+      "bytes": 3111,
+      "sha256": "3dd41052a8b33bef5cbb9d299aa3b5bc4e721bf4113711d370b0f955a0fb6c5c"
+    },
+    {
+      "path": "spikes/accuracy/pickup_proposed_flip10.csv",
+      "bytes": 21028,
+      "sha256": "3ba9cad5ef86ede7e6022a0c07e15e22372577701fbbbc7ee7e13f9f40268504"
+    },
+    {
+      "path": "spikes/accuracy/pickup_proposed_flip21.csv",
+      "bytes": 21028,
+      "sha256": "4604e6d1e1f3cf10c55a03cf82e7340e7aa789d9f2a14b4fff042ea56f784349"
+    },
+    {
+      "path": "spikes/accuracy/sweep.json",
+      "bytes": 110168,
+      "sha256": "eb9a5d0607c34380337bd9ab8dde9bccf2fead9404229b6e40156fb07a1a6623"
+    },
+    {
+      "path": "spikes/accuracy/targets_budget.csv",
+      "bytes": 11524,
+      "sha256": "ceea4e0c97c430b24777dd604d998e4bfb7170619027bb0d3fd6bc0c62c08c19"
+    },
+    {
       "path": "spikes/bus_timing/REPORT.md",
       "bytes": 26991,
       "sha256": "1ce06742d54f42dabadf3666c30dc9376ac833a65980c56088132013c9aa9e34"
@@ -1666,5 +1771,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 84605238
+  "total_bytes": 84918989
 }
