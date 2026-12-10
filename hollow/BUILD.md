@@ -4,7 +4,7 @@
 
 **Do not wire or power an arm from this guide alone.** [BRINGUP.md](../BRINGUP.md) gives the order and the stop rules: the arm is first powered on the bench, off the robot (stage 2). Three things this guide once left open now have answers in [BUILD_PLAN.md](../BUILD_PLAN.md):
 - **The servo IDs are 40 to 46** (below). They are clear of the legs' 10 to 24 and of the head's 30 to 33, which the Duck's program still names.
-- **The Raspberry Pi** leaves the head for the pocket behind the hips. That place is provisional ([WIRING.md](../WIRING.md)) until photographs of the inside of the body settle it.
+- **The Raspberry Pi** leaves the head for the pocket behind the hips. That place is provisional ([WIRING.md](../WIRING.md)) until the Pi is tried there at the conversion's step 5.
 - **The arm's cable** enters the trunk in front of the mount's upright, down through the roof opening, with no cut in the mount ([mount spike](../spikes/mount_access/REPORT.md)). It runs on its own lead from the servo board ([WIRING.md](../WIRING.md)).
 
 ## Parts and fasteners
@@ -73,7 +73,7 @@ Each of the two seats is the stock SO-101 seat: the end of the under arm and the
 
 Material: PLA. Print the three parts as the stock parts are printed: 0.4 mm nozzle, 0.2 mm layers, two walls and 15 % infill. The SO-101 guide gives the nozzle, the layers and the infill; it gives no wall count, and two is the usual slicer default. The model weighs each part as 0.9 mm of solid wall on every surface plus 15 % infill inside. That rule gives the stock SO-101 parts the masses their own model gives them, within 4 g.
 
-Weigh each part after printing and compare it with the table above; the model gives them 136 g together. The count of 85 targets holds until the two links together weigh about 7 g more than the table, however the extra is split between them, and the mount about 44 g more. The links count most because they hang from the shoulder servo: extra plastic in them loads it and shifts the balance, and 7 g more in the wrist link alone already costs target 90 its support margin. The mount sits below the servo and only shifts the balance. Each figure assumes the other parts weigh what the table gives; both are estimates from two weighings. Walls of 1.05 mm instead of 0.9 mm add 14 g and keep the count; walls of 1.1 mm add 18 g and lose two targets. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin.
+The model gives the parts 136 g together. They are not weighed ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)): printed with these settings they stay within the margin below, and a link heavier than it shows at stage 2 as a reach that stops on its position error. The count of 85 targets holds until the two links together weigh about 7 g more than the table, however the extra is split between them, and the mount about 44 g more. The links count most because they hang from the shoulder servo: extra plastic in them loads it and shifts the balance, and 7 g more in the wrist link alone already costs target 90 its support margin. The mount sits below the servo and only shifts the balance. Each figure assumes the other parts weigh what the table gives; both are estimates from two weighings. Walls of 1.05 mm instead of 0.9 mm add 14 g and keep the count; walls of 1.1 mm add 18 g and lose two targets. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin.
 
 The upright of the mount, the plates of the forearm link and the bridge of the wrist link are thick sections: they print as two walls round infill, like the stock parts. Do not thin them in the slicer and do not print them solid. The stock ends keep their own walls of 1.6 mm or more. The thinnest places are at the two rear neck screws, 1.05 mm from the pilot hole to the end of the plug, and the edges where the two driver bores leave the back of the mount's upright.
 
@@ -118,7 +118,7 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 - **Route.** Each cable leaves its plug downward, out of the idler-side cover, and runs along its link to the joint. It crosses beside the horn, on the side away from the next link's swing, so the joint pinches it at neither end of its range. The fold at the shortest distance is taken up as a loop beside the joint.
 - **Fixing.** A cable tie or printed clip holds each cable to its link 20 mm from the plug, so it bends in the free length over the joint and never at a plug.
 - **Into the trunk.** The lead from the yaw servo's free plug goes in front of the mount's upright and down through the roof opening, 111 mm from the plug to the opening. From there it goes to the servo board on its own, about 300 mm in all, not through a leg chain ([WIRING.md](../WIRING.md)).
-- **Weight.** The six weigh 9.6 g at an assumed 6 g a metre and 0.4 g a plug. Over 6.5 g a metre, targets 65 and 90 are at risk. Weigh one kit cable before ordering.
+- **Weight.** The six weigh 9.6 g at an assumed 6 g a metre and 0.4 g a plug. Over 6.5 g a metre, targets 65 and 90 are at risk, so all six are bought at 26 AWG, about 5 g a metre ([WIRING.md](../WIRING.md)).
 
 1. **Trunk.** Take out the Duck's neck servo with its two horns. Keep its four screws only if they are thread-forming M2 × 10. Its two rear screws are reached only with the hip yaw servos out of the trunk: in the model, each hip yaw servo's case stands 0.7 to 2.3 mm from the socket wall on those screws' axes. Take each leg out with its hip yaw servo first, and put it back after step 3.
 2. **Mount and shoulder yaw servo.** With the mount on the bench, lower the servo into the holder from above, horn up and tail toward the upright. Fasten it from below with two M2 × 6, through the two bores in the back of the upright. The driver reaches them only while the mount is off the robot.
@@ -135,15 +135,15 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 
 Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md) sections 3 and 6 and the stage 2 rows of [BRINGUP.md](../BRINGUP.md).
 
-1. **Test print.** Print `forearm_roll_to_wrist` first, in the orientation above, and try it on a servo. Record its weight, how the seat fits, whether the four M3 × 6 go down their bores on the driver, and how the supports came off. If the seat needs more than light filing, stop: its clearance is changed in CAD for both links, and the part is printed again before anything else.
-2. **The other two parts.** Print them as above and weigh all three. The count of 85 targets holds until the two links together weigh about 7 g more than the table, or the mount about 44 g more. Heavier than that, stop and pass the weights on.
+1. **The first part.** Print `forearm_roll_to_wrist` first, in the orientation above, and try it on a servo, with the four M3 × 6 down their bores on the driver. If the seat needs more than light filing, stop and tell the builder: its clearance is changed in CAD for both links, and the part is printed again before anything else ([OWNER_TASKS.md](../OWNER_TASKS.md#3-print-and-buy)).
+2. **The other two parts.** Print them as above, with the same settings. They are not weighed (above).
 3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill.
 4. **Seats.** Each servo slides into its seat tail first without force (steps 5 and 8).
 5. **Servos.** Each servo is at its ID from the table and at 2048 before it goes into a part.
 6. **The mount on the trunk.** The plug enters the neck socket, and the four M2 × 10 find their holes. How the shell goes back over the mount follows step 3.
 7. **Cables.** They are of the lengths above, fixed 20 mm from each plug, and looped beside each joint.
 8. **Indexing.** Each horn passes the indexing checks below, from the trunk outward.
-9. **Joint limits and the first sweep.** Set the joint limits as the end of this guide says. Then move each joint slowly through its range by hand, with the cables fitted. Stop at any pull on a plug, any pinch, or any contact between parts. The powered sweep is stage 2's.
+9. **Joint limits and the first sweep.** Set the joint limits as the end of this guide says. Then move each joint slowly through its range by hand, with the cables fitted. Stop at any pull on a plug, any pinch, or any contact between parts. At shoulder yaw's two ends, watch the yaw servo's two plugs against `Rotation_Pitch_SO101`: if they touch, tell the builder, who limits shoulder yaw to ±100° ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)). The powered sweep is stage 2's.
 
 ### Indexing the horns
 

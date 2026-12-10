@@ -4,20 +4,20 @@ The wiring document of [DESIGN.md](DESIGN.md) 7.3 and BUILD_PLAN section 4 ("Pow
 
 Each figure is marked as one of:
 - **computed**, from the model, with its script in [spikes/electrical](spikes/electrical);
-- **assumed**, from a datasheet or upstream's parts list, until the owner's sheet (DESIGN 7.12) or a measurement confirms it;
+- **assumed**, from a datasheet or upstream's parts list, until a measurement in the sitting or in bring-up confirms it. Nothing is read off a label ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10));
 - **measured**, in bring-up, with the stage named.
 
 Where BUILD_PLAN section 0 leaves a decision open, its recommended option is used and marked *(decision n)*.
 
 ## Parts
 
-As upstream's parts list gives them (DESIGN section 5). The owner's sheet confirms each on the owner's Duck.
+As upstream's parts list gives them (DESIGN section 5). Their ratings are not read: the sitting and bring-up measure whether each carries its load (below).
 
 | Part | Count | Role |
 | --- | --- | --- |
-| 18650 Li-ion cell | 2, in series (2S, 7.4 V nominal, 8.4 V full) | Battery. Continuous rating from the sheet. |
-| 2S protection board, USB-C charger, power switch | 1 each | Cuts the battery off on over-current and under-voltage. Ratings from the sheet. |
-| 5 V regulator | 1 | Feeds the Pi and the kept expression parts. Rating from the sheet. |
+| 18650 Li-ion cell | 2, in series (2S, 7.4 V nominal, 8.4 V full) | Battery. Its continuous rating is not read: stage 3's recording shows whether it holds the load. |
+| 2S protection board, USB-C charger, power switch | 1 each | Cuts the battery off on over-current and under-voltage. Its ratings are not read: a trip at stage 3 or 4 would show it short. |
+| 5 V regulator | 1 | Feeds the Pi and the kept expression parts. Its rating is not read: the sitting's log of the Pi's under-voltage flag, and stage 1, show whether it holds the Pi. |
 | Waveshare bus servo adapter (A) | 1 | USB to the servo bus; passes the battery to the servos. |
 | STS3215, 7.4 V, 1/345 | 10 legs + 7 arm | The four head servos come off (DESIGN 7.3). |
 | Raspberry Pi Zero 2 W with the seller's expansion board | 1 | Moves from the head into the body (below). |
@@ -49,8 +49,8 @@ flowchart LR
   - The head's IDs, 30 to 33, must no longer answer.
 - **The arm on its own lead from the servo board.**
   - BRINGUP has the arm's chain plug in where the head's chain did. If that is the end of a leg's chain, the arm's current also crosses that leg's five hops, and the drop at the gripper servo is two to three times larger (voltage drop, below).
-  - The recommended connection is a lead of its own from the servo board: a free port if the board has one, or a three-way lead at a port.
-  - Electrically it is still one bus. The owner's sheet says which chain is on which port.
+  - The connection is a lead of its own from the servo board, on a three-way lead at any port. That works whether or not the board has a free port.
+  - Electrically it is still one bus, so nobody needs to find out which chain is on which port.
 
 ## Current at the battery
 
@@ -64,8 +64,8 @@ The servos run straight from the battery through the servo board, so their curre
 | The pickup, every frame | at most 1.07 A empty, 1.28 A with 100 g | Computed |
 | Gripper squeezing at its torque limit (Torque_Limit 500 of 1000) | up to 1.25 A | Half the 2.5 A stall current (specification) |
 | Arm moving at the program's 30°/s | up to 0.9 A more | No-load 150 mA a servo at 52 rpm (specification), six servos. At these speeds the dynamic torque is 2.4 % of the shoulder's limit (robot/README.md). |
-| Legs walking | **I_walk, measured** | Present_Current (address 69, 6.5 mA a count) of the fourteen servos, read while the owner's Duck walks, before the conversion (BUILD_PLAN section 2). The SO-Duck model is 2.2 % heavier (2.153 kg against 2.107 kg): allow 5 % until the walking model gives the torques. |
-| Legs standing | **I_stand, measured** | Same read, standing |
+| Legs walking | **I_walk, estimated** | From the walking simulation's joint torques through the motor model (to do, BUILD_PLAN section 4), until stages 3 to 5 measure it with Present_Current (address 69, 6.5 mA a count) of the fourteen servos. Before the conversion the walking program holds the bus, so it cannot be read then. The SO-Duck model is 2.2 % heavier (2.153 kg against 2.107 kg): allow 5 % until the walking model gives the torques. |
+| Legs standing | **I_stand, estimated** | The same way, standing; measured from stage 3 on |
 | 5 V regulator input | up to 0.6 A | About 3 W at 5 V for the Pi and the expression parts, through a regulator of at least 70 % from 7.4 V. *Assumed* until stage 1 measures it. |
 
 **These servo figures are motor currents.** At standstill they are an upper bound on what the battery gives. The servo's H-bridge drives the motor at a duty d, and the supply carries d times the motor current. Holding still needs d = I·R/V, so the supply gives I²·R/V:
@@ -81,9 +81,9 @@ The budget keeps the bound.
 This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
 
 - **The protection board's and the cells' continuous rating: at least 1.25 × (I_walk × 1.05 + 5.9 A).**
-- **The independent stop's rating:** at least 1.25 × (I_walk × 1.05 + 5.3 A) continuous at 8.4 V DC, the servos' share without the 5 V. It must also be able to break the protection board's trip current, which is on the sheet.
+- **The independent stop's rating:** at least 40 A continuous at 12 V DC, bought for the worst case so that nothing is read first. It must carry 1.25 × (I_walk × 1.05 + 5.3 A), the servos' share without the 5 V, which 40 A covers for any I_walk below 25 A. It must also break the protection board's trip current. A board for two 18650 cells is sized for those cells, whose continuous ratings stay below 40 A (*assumed*: the highest-rated 18650 cells are rated about 35 A), so this is not read either.
 
-Both ratings are on the owner's sheet, and I_walk comes from the walk recorded before the conversion. If the board's rating is short, the fix is a 2S board of the next rating with the same connections. A trip only cuts power, but it drops the arm wherever it is (DESIGN section 8).
+The board's and the cells' ratings are not read, and I_walk is the estimate above until stage 3 measures it. Stage 3 records the current and the bus voltage with the arm moving and the robot hanging: a trip, or a sag past the thresholds below on a full pack, shows one of them short ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). The fix is a 2S board, or cells, of the next rating with the same connections. A trip only cuts power: it drops the arm wherever it is, as the independent stop does (DESIGN section 8), and at stage 3 the robot hangs.
 
 ## Voltage drop to the arm
 
@@ -109,7 +109,7 @@ The ranges span 24 and 26 AWG wire and 5 to 20 mΩ a contact. Torque falls in pr
 | Eye LEDs, projector LED, speaker amplifier *(decision 5)* | measured at stage 1 |
 | BNO055, foot switches | under 0.02 A |
 
-The regulator's rating, from the owner's sheet, must cover the Pi's recommended 2.5 A if the regulator is the Pi's only supply, as on upstream's Duck. Retiring the antennas *(decision 5)* takes their two 9 g servos off the 5 V supply. Stage 1 passes if the Pi's 5 V stays at or above 4.75 V under load and its under-voltage flag is never set.
+The regulator's rating is not read. It feeds the same Pi as now, less the antennas' load, so the sitting's log of the Pi's under-voltage flag while the Duck walks shows whether it holds it, and stage 1 checks again. Retiring the antennas *(decision 5)* takes their two 9 g servos off the 5 V supply. Stage 1 passes if the Pi's 5 V stays at or above 4.75 V under load and its under-voltage flag is never set.
 
 ## Battery thresholds
 
@@ -122,8 +122,8 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 
 **Reason.**
 - Li-ion cells give most of their charge above 3.5 V and fall quickly below 3.3 V under load.
-- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed* until the sheet gives the board), and a cut drops the arm. The second threshold leaves time to park: about 10 s, the longest park path at the motion limits.
-- The walk recorded before the conversion shows how far the bus sags while walking. If it sags below 7.0 V on a full pack, the first threshold moves down by that sag.
+- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed*; the second threshold is above the highest of these, so the board's figure is not needed), and a cut drops the arm. The second threshold leaves time to park: about 10 s, the longest park path at the motion limits.
+- The recordings of stages 3 and 4 show how far the bus sags under load. If it sags below 7.0 V on a full pack, the first threshold moves down by that sag.
 
 ## The Pi's place
 
@@ -131,13 +131,13 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 - **Provisional place.** The pocket that [`pi_space.py`](spikes/ready-to-build/pi_space.py) found in the modelled shell. It is 32 × 67 × 12 mm, centred at x −78 mm, in the trunk frame, behind the hips. A 65 × 30 mm board fits flat.
   - The Duck's own boards and cells are not in that model, and the pocket is 12 mm tall.
-  - Whether the Pi with the expansion board on its header fits there, and where the servo board and the IMU actually sit, is settled from the owner's photographs of the inside of the body (BUILD_PLAN section 2).
+  - Whether the Pi with the expansion board on its header fits there, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) puts 30, 60 and 90 g at the pocket and at slabs along the body. It rechecks every stored posture's support margin, 91 targets and 81 pickup frames, each at its own legs.
   - At the pocket, up to 90 g loses no posture. Spread over the whole slab from x −90 to −60 mm, 90 g already costs target 75, so it is the pocket's place that was checked, not just its x range.
   - Further back, behind x −90 mm, 60 g costs target 75.
   - **So nothing heavier than 30 g goes behind x −90 mm.**
   - With the cables and an assumed 61 g of Pi and parts at the pocket, every stored posture still passes, and target 75 is left with 0.6 mm of margin ([hand-off](spikes/handoff/REPORT.md)).
-- **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Each is measured along its new route, with 20 mm of slack at each end, once the place is fixed from the photographs.
+- **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. The originals reach, since the Pi's new place is nearer than the head was: they are rerouted uncut at the conversion's step 6 and their slack tied. None is measured or bought.
 - **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone.
 
 ## Purchase list
@@ -145,23 +145,18 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 | Item | Count | Note |
 | --- | --- | --- |
 | STS3215, 7.4 V, 1/345 *(decision 6)* | 1 | The arm's seventh servo, forearm roll. One of the four freed head servos is the same kind and is the fallback; using it makes the conversion harder to undo. |
-| Servo cables, 3-pin, as the SO-101's | 6, and 2 spares | Lengths from the [cable spike](spikes/cables/REPORT.md): 140, 160, 150, 150, 80 and 120 mm. Hops 3 and 4 cross the new forearm roll stage; the others may use the kit's cables where they are at least as long. |
-| A lead for the arm from the servo board | 1 | 300 mm to the yaw servo, *assumed* until the photographs give the route; or a three-way lead at a board port. |
+| Servo cables, 3-pin, as the SO-101's, 26 AWG | 6, and 2 spares | Lengths from the [cable spike](spikes/cables/REPORT.md): 140, 160, 150, 150, 80 and 120 mm. Hops 3 and 4 cross the new forearm roll stage. All six are bought at 26 AWG, so their weight is known, about 5 g a metre, and no kit cable is weighed. |
+| A lead for the arm from the servo board, and a three-way lead | 1 each | 300 mm to the yaw servo, *assumed*. The three-way lead puts it on any port of the board. |
 | Independent stop: a DC-rated latching switch on a lead *(decision 9)* | 1 | Rated as above. |
 | Stand-offs and screws for the Pi's expansion board | as the place needs | |
-| Thread-locker, medium strength | 1 | Metal into metal only (DESIGN 7.9). |
+| Thread-locker, removable, that its maker states is safe on plastics | 1 | Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)). |
 
-Nothing else is new, unless the owner's sheet shows a rating that the budget above does not meet.
+Nothing else is new, unless the sitting or stage 3 or 4 shows a part of the supply short ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 
-## What the owner's sheet and the first records settle
+## What the first records settle
 
-- **The sheet:**
-  - the cells and their continuous rating;
-  - the protection board's current and cut-off ratings;
-  - the regulator's rating;
-  - which chain is on which port, and whether the board has a free port;
-  - the gauge of the servo cables, and the weight of one.
-- **The records before the conversion:** I_walk and I_stand, and the bus voltage's sag while walking.
-- **The photographs:** the Pi's place and the cables in the body.
+- **The sitting's log:** whether the regulator holds the Pi while the Duck walks (its under-voltage flag).
+- **The records of stages 3 to 5:** I_walk and I_stand, the bus voltage's sag under load, and so whether the protection board and the cells hold it.
+- **The conversion's step 5:** the Pi's place.
 
 Each changes a figure above, and nothing else.

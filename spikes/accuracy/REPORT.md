@@ -11,7 +11,7 @@ DESIGN 7.6 asks for an accuracy budget: how far from its stored target the tool 
 5. **With the fixed jaw on the near face, no back-off has a path.** At 21 mm and at 10 mm, none of the 12 ranges has a crouch that passes along the whole path.
 6. **The 21 mm pickup covers the corrected budget in x, not in y or z.** At the bottom it forgives +x 60, −x 21.0, ±y 9.8, down 8.6 and up 6.4 mm. At its crouch the corrected worst case is x 18.6, y 24.6 and z 9.5 mm, so x is covered both ways; the 10 mm pickup covered only +x. Against the root-sum-square (x 8.7, y 13.5, z 5.0 mm) it covers x and z but not y.
 
-So the pickup is not reliable as a stored motion with the robot set down by hand to 5 mm and 3° on the template. The ways to close the gap are below, for the owner to choose.
+So the pickup is not reliable as a stored motion with the robot set down by hand to 5 mm and 3° on the template. The ways to close the gap are below. The design takes items 1 and 2, and the 21 mm clip as the stored pickup ([OWNER_TASKS.md](../../OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
 ## The budget
 
@@ -93,7 +93,7 @@ The accuracy budget of DESIGN 7.6 now exists, and the clip is changed to approac
 3. **A funnel for the cube**: two printed guides on the template that centre it sideways. They would cover the y axis, the largest remaining term.
 4. Sensing, such as a camera, is outside this design.
 
-**Recommendation:** items 1 and 2 first, because they cost nothing in the program and settle the largest terms. Item 3 if stage 6 shows sideways misses. The stored pickup clip in the viewer and the study is replaced by the 21 mm far-face clip, which covers the worst case in x where the 10 mm clip does not; that change is the owner's to accept, since it moves the stored motion.
+**Recommendation:** items 1 and 2 first, because they cost nothing in the program and settle the largest terms. Item 3 if stage 6 shows sideways misses. The stored pickup clip in the viewer and the study is replaced by the 21 mm far-face clip, which covers the worst case in x where the 10 mm clip does not; it is the default since 2026-12-10, and the owner may change it, since it moves the stored motion ([OWNER_TASKS.md](../../OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
 ## Limits
 

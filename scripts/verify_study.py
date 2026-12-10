@@ -45,7 +45,7 @@ def main():
   with f.open(newline='',encoding='utf-8') as inp: hdr=set(next(csv.reader(inp),[]))
   if not keys.issubset(hdr): errors.append('missing CSV columns in '+rel+': '+','.join(sorted(keys-hdr)))
  for p in ROOT.rglob('*.py'):
-  if '__pycache__' not in p.parts:
+  if not {'__pycache__', '.venv'} & set(p.relative_to(ROOT).parts):   # a local .venv is not the study's
    try: ast.parse(p.read_text(encoding='utf-8'),filename=str(p))
    except SyntaxError as e: errors.append(str(e))
  for path,magic in [('cad/Case_mounted_forearm.step',b'ISO-10303-21;'),('cad/Forward_neck_and_wrist.glb',b'glTF')]:

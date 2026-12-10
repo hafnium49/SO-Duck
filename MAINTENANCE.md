@@ -4,23 +4,21 @@ The maintenance page of DESIGN 7.9: thread-locker, what to inspect and when, and
 
 ## Thread-locker
 
-Upstream's Duck asks for thread-locker on screws that go metal into metal, because walking shakes screws loose. The SO-Duck keeps that rule and adds its other half:
-- **No thread-locker on any screw into plastic.** Some thread-lockers crack plastics, and a thread-forming screw holds in plastic by its own thread.
-- **The grade.** Use a medium-strength, removable grade, a small drop on the screw's thread. Every joint here must come apart again.
+Upstream's Duck asks for thread-locker on screws that go metal into metal, because walking shakes screws loose. Whether the servo cases' threads, the horns and the output shafts are metal is recorded nowhere, and the rule below does not need to know:
+- **Every metal screw into a servo or a horn gets one thread-locker:** a removable grade whose maker states it is safe on plastics. It holds on metal and does not crack plastic, so nobody has to look at what each thread is in. A small drop on the screw's thread; every joint here must come apart again.
+- **No thread-locker on a screw into the printed parts.** A thread-forming screw holds in plastic by its own thread.
 
 What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), screws):
 
 | Screws | Threads in | Thread-locker |
 | --- | --- | --- |
 | 4 × M2 × 10, thread-forming: the mount in the neck socket | The printed tabs of the mount's plug | **None** |
-| 2 × M2 × 6: the mount's shelf into the shoulder yaw servo | The servo case's threaded holes | Only if those threads are metal. Look before fitting. |
-| 8 × M2 × 6: the two seats into the forearm roll and wrist flex servos | The servo cases' threaded holes | The same |
-| 12 × M3 × 6: the two printed links onto horns and idlers | The horn and the idler | Only if the horn is metal. On a plastic horn, none. |
-| Each horn's centre screw | The servo's output shaft | Only if the shaft's thread is metal |
-| The stock SO-101 joints | As the SO-101 guide gives them | By the same rule |
+| 2 × M2 × 6: the mount's shelf into the shoulder yaw servo | The servo case's threaded holes | The plastic-safe one |
+| 8 × M2 × 6: the two seats into the forearm roll and wrist flex servos | The servo cases' threaded holes | The plastic-safe one |
+| 12 × M3 × 6: the two printed links onto horns and idlers | The horn and the idler | The plastic-safe one |
+| Each horn's centre screw | The servo's output shaft | The plastic-safe one |
+| The stock SO-101 joints | As the SO-101 guide gives them | The plastic-safe one, where a screw goes into a servo or a horn |
 | The legs | As upstream's guide gives them | As upstream asks |
-
-None of these materials is recorded in the repository, so each row says what to look at. Write down what was found in the owner's sheet, so the next person does not have to look.
 
 **Paint marks.** After tightening, draw a paint line across each screw head and the part beside it. A broken line shows a screw that has turned, without a tool.
 
@@ -30,7 +28,7 @@ None of these materials is recorded in the repository, so each row says what to 
 - **After the first hour of walking.**
 - **Then every 5 hours of walking,** and before any session that follows a fall or a transport.
 - **Adjusting the interval.** If the first two inspections find nothing loose and no new play, the interval may double. If either finds something, halve it.
-- **Counting the hours.** The program's recordings (`--record`) give the time walked.
+- **Counting the hours.** The program counts the time walked from its recordings (`--record`) and says at start-up when an inspection is due. *To do (builder):* that count and message.
 
 **What,** with the robot off, the battery disconnected, and the arm supported by hand where a servo is off:
 
@@ -48,10 +46,9 @@ None of these materials is recorded in the repository, so each row says what to 
    - the round ends of `elbow_to_forearm_roll`;
    - the bridge and round end of `forearm_roll_to_wrist`.
 5. **The parking pad.** It is still glued, and still where the fixed finger meets it.
-6. **The battery.** No cell is swollen. The last recordings show no voltage stop that went unexplained.
-7. **The recordings.**
-   - Look at the servos' temperatures and any watch trips since the last inspection.
-   - A servo that runs hotter, or trips more often, than before is looked at before the next session.
+6. **The battery.** No cell is swollen.
+
+**The builder reads the recordings** since the last inspection: the servos' temperatures, any watch trips and any voltage stop. A servo that runs hotter, or trips more often, than before is looked at before the next session; a voltage stop is explained first.
 
 **After any fall:** BRINGUP.md's rule applies. The stage stops, each arm servo gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off.
 
@@ -59,7 +56,7 @@ None of these materials is recorded in the repository, so each row says what to 
 
 | Spare | Why |
 | --- | --- |
-| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 136 g of PLA in all. Printed with the same settings and weighed, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
+| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 136 g of PLA in all. Printed with the same settings, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
 | The parking pad | Glued, so it is replaced rather than moved |
 | One STS3215 of the 7.4 V kind (1/345), with its horn | Any of the arm's seven joints, or a leg's, takes it: the Duck's fourteen are all of that kind (DESIGN, "The original Duck"). The servos freed from the head are spares already, unless one became the arm's seventh (decision 6). Set its ID and centre it before fitting ([hollow/BUILD.md](hollow/BUILD.md)). |
 | One cable of each length in `hollow/BUILD.md` | The two hops over the forearm roll stage need cables of their own |
