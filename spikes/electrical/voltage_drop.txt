@@ -1,0 +1,9 @@
+Arm hops (m): 0.14, 0.16, 0.15, 0.15, 0.08, 0.12; yaw servo to the chain or board 0.3 m; left leg hops 0.15 m each (assumed).
+Drop at the gripper servo (V), with the arm at target 66 holding 100 g and the gripper squeezing:
+feed                                   currents                        26 AWG 5 mOhm   26 AWG 10 mOhm   26 AWG 20 mOhm    24 AWG 5 mOhm   24 AWG 10 mOhm   24 AWG 20 mOhm
+through the left leg's chain           motor current (upper bound)              2.47             3.24             4.79             1.84             2.61             4.15
+through the left leg's chain           supply current, holding still             0.91             1.19             1.76             0.67             0.96             1.53
+                                       (arm total: motor 4.44 A, supply 1.62 A)
+from the board, on its own lead        motor current (upper bound)              1.13             1.46             2.12             0.83             1.16             1.82
+from the board, on its own lead        supply current, holding still             0.42             0.54             0.79             0.31             0.43             0.68
+                                       (arm total: motor 4.44 A, supply 1.62 A)

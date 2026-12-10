@@ -430,6 +430,82 @@ def test_controller_start_checks_name_the_missing_servo_and_old_head_ids():
     assert not c.start_checks_ok
 
 
+def test_the_watches_take_their_limits_from_the_servos_and_the_saturation_figures():
+    import json
+    import math
+    from soduck import controller as ctl
+    port = duck(config.ALL_IDS.values())
+    port.servos[41].set("Torque_Limit", 474)
+    port.servos[12].set("Max_Temperature_Limit", 65)
+    hwi = HWI(bus=Bus(port))
+    c = Controller(hwi, {"walking": StoredSet({}, HUB, PARK)}, say=lambda text: None)
+    results = {what: (ok, text) for what, ok, text in c.start_checks()}
+    assert results["servo limits"][0] and results["saturation figures"] == (True, "saturation figures: predicted (robot/tools/saturation.py)")
+    assert c.saturation.torque_limits[41] == 474 and set(c.saturation.torque_limits) == set(config.ARM_IDS.values()) - {46}
+    assert c.temperature.limits[12] == 65 and len(c.temperature.limits) == 17
+    predicted = json.loads(ctl.SATURATION.read_text(encoding="utf-8"))["joints"]
+    assert c.saturation.error_limit(41) == pytest.approx(math.radians(predicted["shoulder_pitch"]["max_error_deg"]))
+    # stage 2's figures, kept in ~/duck_config.json, take precedence
+    hwi.saturation = {"max_time_s": 0.5, "max_error_deg": {"shoulder_pitch": 12.0}}
+    assert c.load_saturation()[2] == "saturation figures: stage 2's measurements"
+    assert c.saturation.error_limit(41) == pytest.approx(math.radians(12)) and c.saturation.max_time_s == 0.5
+    # a servo whose limits cannot be read fails the start checks
+    port.servos[44].mute = True
+    results = {what: (ok, text) for what, ok, text in c.start_checks()}
+    assert not results["servo limits"][0] and "44" in results["servo limits"][1] and not c.start_checks_ok
+
+
+def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits():
+    from soduck import arm as armlib
+    from soduck import controller as ctl
+    port = duck(config.ALL_IDS.values())
+    hwi = HWI(bus=Bus(port))
+    sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
+    lines, said = Lines(), []
+    accel = [np.array([0.0, 0.0, 9.81])]
+    c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append,
+                   imu=lambda: np.r_[0.01 * np.random.default_rng().standard_normal(3), accel[0]], feet=lambda: (True, True))
+    assert all(ok for _, ok, _ in c.start_checks())
+    t = 0.0
+
+    def cycle(*typed, n=1):
+        nonlocal t
+        lines.queue += list(typed)
+        for _ in range(n):
+            step = c.cycle(now=t)
+            port.step(config.LOOP_S)
+            t += config.LOOP_S
+        return step
+
+    cycle("start")
+    cycle(n=60)
+    cycle("jaw open", n=30)
+    cycle("walk")
+    step = cycle("pause")
+    assert c.machine.mode == "walk" and step.policy and c.fall.reference is not None
+    tilt = math.radians(30)
+    accel[0] = 9.81 * np.array([math.sin(tilt), 0.0, math.cos(tilt)])
+    step = cycle(n=20)
+    assert c.machine.mode == "walk" and step.policy                    # 30 degrees: still walking
+    tilt = math.radians(50)
+    accel[0] = 9.81 * np.array([math.sin(tilt), 0.0, math.cos(tilt)])
+    step = cycle(n=20)
+    assert c.machine.mode == "fallen" and not step.policy
+    assert any(text.startswith("fallen: holding where it is") for text in said)
+    assert all(port.servos[config.ARM_IDS[n]].get("Torque_Limit") == ctl.FALL_TORQUE_LIMIT for n in config.ARM)
+    assert port.servos[20].get("Torque_Enable") == 1 and port.servos[42].get("Torque_Enable") == 1
+    goals = {i: s.get("Goal_Position") for i, s in port.servos.items()}
+    step = cycle("walk", "park", n=10)
+    assert c.machine.mode == "fallen" and not step.policy and "fallen: nothing moves until the stop and a restart" in said
+    assert {i: s.get("Goal_Position") for i, s in port.servos.items()} == goals    # nothing moved
+    accel[0] = np.array([0.0, 0.0, 9.81])                                           # set upright again: still fallen
+    cycle("start", n=5)
+    assert c.machine.mode == "fallen"
+    for s in port.servos.values():                                                  # the stop, then a power-up:
+        s.power_cycle()                                                             # each servo's own limit is back
+    assert port.servos[41].get("Torque_Limit") == port.servos[41].get("Max_Torque_Limit")
+
+
 def test_a_silent_arm_servo_stops_the_arm():
     port = duck(config.ALL_IDS.values())
     hwi = HWI(bus=Bus(port))

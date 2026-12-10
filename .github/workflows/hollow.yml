@@ -19,6 +19,11 @@ jobs:
       - run: python hollow/cad/build_parts.py --stock
       - run: python hollow/cad/build_parts.py --check
       - run: python -m pytest hollow/tests -q
+      # The arm guard against the exact meshes (BUILD_PLAN section 5, Tests in CI; spikes/ik_guard/REPORT.md):
+      # 5000 random and 1000 boundary postures. About 4 minutes, a minute of it checking, and 3.1 GB
+      # on a PC under WSL; make_assets.py writes the model copy the check loads.
+      - run: python spikes/ik_guard/make_assets.py
+      - run: python spikes/ik_guard/check_guard.py --check
       - run: python hollow/inspect_viewer.py --screen --legs --replay
       - run: python hollow/postures.py
       - run: python hollow/stiffness.py --check

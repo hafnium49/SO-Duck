@@ -9,6 +9,10 @@ identification of the STS3215 at 7.4 V).
 Writes below EEPROM_END take effect at once but are saved through a power cycle only
 with Lock = 0 (power_cycle() shows the difference).
 
+Present_Load is modelled as the share of the datasheet's stall torque the load takes. On a real
+servo it is the duty cycle driving the motor, which also carries the back-EMF and friction; robot/tools/
+saturation.py converts between the two.
+
 Faults a test can inject: a servo that does not answer, a servo that lets go (torque off by
 itself, as the firmware's overload protection may do), a voltage, a temperature.
 
@@ -73,10 +77,12 @@ class SimServo:
         return 0
 
     def power_cycle(self):
-        """Off and on: the EEPROM area comes back as last saved, torque is off, the lock on."""
+        """Off and on: the EEPROM area comes back as last saved, torque is off, the lock on, and Torque_Limit
+        starts at Max_Torque_Limit (address 16), as the ST memory table gives its power-on value."""
         self.mem[:ft.EEPROM_END] = self.saved[:ft.EEPROM_END]
         self.set("Torque_Enable", 0)
         self.set("Lock", 1)
+        self.set("Torque_Limit", self.get("Max_Torque_Limit"))
 
     # motion
     def step(self, dt):

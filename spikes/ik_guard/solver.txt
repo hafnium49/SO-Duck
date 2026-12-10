@@ -1,0 +1,29 @@
+1. Zero pose (all joints 0: upper arm and forearm upright, forearm roll axis vertical).
+   Singular values of the weighted Jacobian: [4.734 2.957 1.366 1.    0.18  0.11 ]; condition number 43.
+   Direction the arm cannot move in (last left singular vector, position part in units of 0.1 m, then rotation): [-6.42e-05  4.77e-01  1.94e-04  3.81e-02 -2.88e-04  8.78e-01]
+   The guard accepts the zero pose.
+   An undamped pseudo-inverse would answer one step along that direction with a joint step of 7 deg.
+   The damped solver takes 1.20 deg (accepted: True).
+   50 steps +x forward     : along it  +100.0 of   +100 mm; off it   0.0 mm and  0.0 deg; largest joint step 0.70 deg; smallest singular value 0.110; refused 0
+   50 steps -x forward     : along it   -51.3 of   -100 mm; off it   0.0 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.001; refused 23 (support margin)
+   50 steps +y left        : along it   +55.1 of   +100 mm; off it   0.4 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.110; refused 0
+   50 steps -y left        : along it   -55.3 of   -100 mm; off it   0.4 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.110; refused 0
+   50 steps +z up          : along it   +22.8 of   +100 mm; off it   0.9 mm and  2.9 deg; largest joint step 1.20 deg; smallest singular value 0.003; refused 0
+   50 steps -z up          : along it   -78.8 of   -100 mm; off it   0.0 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.110; refused 0
+   50 steps +roll about x  : along it   +50.0 of    +50 deg; off it   0.0 mm and  0.0 deg; largest joint step 1.02 deg; smallest singular value 0.110; refused 0
+   50 steps -roll about x  : along it   -50.0 of    -50 deg; off it   0.0 mm and  0.0 deg; largest joint step 1.02 deg; smallest singular value 0.110; refused 0
+   50 steps +pitch about y : along it   +27.0 of    +50 deg; off it   0.1 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.077; refused 0
+   50 steps -pitch about y : along it    -5.5 of    -50 deg; off it   0.6 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.003; refused 19 (arm against itself)
+   50 steps +yaw about z   : along it   +13.4 of    +50 deg; off it   0.2 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.110; refused 0
+   50 steps -yaw about z   : along it   -13.5 of    -50 deg; off it   0.2 mm and  0.0 deg; largest joint step 1.20 deg; smallest singular value 0.110; refused 0
+2. From target 2, the first passing stored posture the guard accepts at the reference stance (arm [ 96.3 -17.3 -93.  111.2 -11.  -70.1] deg), jog straight up for 400 steps (800 mm commanded).
+   The tool rose 295 mm in all; it rose less than 0.05 mm per step from step 400. Smallest singular value: 0.402 at the start, 0.1665 at the least.
+   Largest joint step of all 400: 1.20 deg; over the last 100 steps 0.060 deg. Refused steps: 0 [].
+   Final arm [ 104.4  -18.6    1.2  125.8   64.6 -113. ] deg.
+3. From target 2 with the elbow at 92.50 deg, 0.5 deg inside its limit of 93.0 (start accepted: True); one step along the motion the elbow alone would make (2.0 mm, 0.89 deg).
+   Joint step (deg): [-0.059  0.228  0.5    0.075 -0.106  0.157]; elbow now 93.000 deg; accepted: True.
+   The tool moved 1.89 mm and turned 0.92 deg; position error against the command 0.13 mm.
+   50 more such steps: the elbow sits exactly at its limit after 50 of them, never beyond (93.000 deg). The tool moved 101.2 mm of 102 mm commanded; the other joints did what they could.
+4. From target 2 with the wrist roll at -110 deg (start accepted: True), 20 steps of 1 deg turning it toward the band the guard refuses (-119.5 to -113.0 deg): it stops at -113.00 deg; 0 steps refused.
+5. Jog down onto the roof behind the mount: start accepted True; first refusal at step 350 (arm against itself). Where it stopped: guard bound 11.4 mm; exact mesh distance to body and legs 22.9 mm, between the arm links the guard checks 19.1 mm, floor 294.0 mm.
+5. Jog down in front of the body: start accepted True; first refusal at step 50 (body or legs). Where it stopped: guard bound 8.2 mm; exact mesh distance to body and legs 22.9 mm, between the arm links the guard checks 31.6 mm, floor 294.0 mm.

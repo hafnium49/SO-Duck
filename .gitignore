@@ -27,3 +27,6 @@ results/private/
 /spikes/mount_access/build/
 # Written by spikes/stored_motions/search.py --quick
 /spikes/stored_motions/stored_quick.json
+# Written by spikes/accuracy/common.py and spikes/ik_guard/make_assets.py, as above
+/spikes/accuracy/model/
+/spikes/ik_guard/assets/

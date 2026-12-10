@@ -11,4 +11,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r robot/requirements-test.txt
+      # Upstream's runtime at the commit the owner's Duck runs, for the tests of the walking script
+      # (robot/tests/test_walk.py). It is cloned for the test only; none of it is kept here.
+      - run: |
+          git clone --quiet https://github.com/apirrone/Open_Duck_Mini_Runtime "$RUNNER_TEMP/upstream"
+          git -C "$RUNNER_TEMP/upstream" checkout --quiet c1876c5
       - run: python -m pytest -q robot/tests
+        env:
+          SODUCK_UPSTREAM_RUNTIME: ${{ runner.temp }}/upstream

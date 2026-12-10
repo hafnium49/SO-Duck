@@ -1,0 +1,26 @@
+The floor template for the study's stance, as coordinates (hollow/template/floor_template.py).
+Millimetres in the study's floor frame: x forward, y left, the origin on the centreline.
+To draw it by hand at full size: draw the centreline and mark the origin, then each point by its x and y.
+
+left foot: turned +10.00 deg from forward (toe out); a rectangle 101.9 x 40.7 mm, its corners rounded off by up to 0.8 mm
+  anchor (the cross)   x   -15.74, y    90.81
+  toe, outer corner    x    43.51, y   122.41
+  toe, inner corner    x    50.58, y    82.29
+  heel, inner corner   x   -49.80, y    64.59
+  heel, outer corner   x   -56.87, y   104.71
+
+right foot: turned -10.00 deg from forward (toe out); a rectangle 101.9 x 40.7 mm, its corners rounded off by up to 0.8 mm
+  anchor (the cross)   x   -16.16, y   -93.18
+  toe, outer corner    x    43.25, y  -123.87
+  toe, inner corner    x    50.33, y   -83.76
+  heel, inner corner   x   -50.06, y   -66.06
+  heel, outer corner   x   -57.13, y  -106.17
+
+anchors 184.0 mm apart
+
+cube: a 20 mm square turned -2.79 deg
+  centre               x   182.10, y    -0.10
+  corner               x   192.57, y     9.40
+  corner               x   191.60, y   -10.58
+  corner               x   171.62, y    -9.60
+  corner               x   172.60, y    10.37

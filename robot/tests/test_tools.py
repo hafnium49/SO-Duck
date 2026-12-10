@@ -212,3 +212,25 @@ def test_the_export_refuses_a_stance_without_a_feet_tolerance_and_keeps_the_arm_
     edge["sets"]["study"]["motions"]["03"]["postures"][0][12] = low - 0.001     # further out than rounding explains
     with pytest.raises(SystemExit, match="outside the program's limits"):
         export_motions.export(edge)
+
+
+def test_the_saturation_figures_follow_the_servo_model_and_the_stored_postures():
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import json
+    import math
+    import saturation
+    # The motor model: holding 1 N m needs (1 + friction) * R / (kt V) of duty, and moving adds the back-EMF.
+    assert saturation.duty(1.0, 0.0, 7.4) == pytest.approx((1 + saturation.friction(1.0)) * 2.7534 / (1.2753 * 7.4), rel=1e-3)
+    assert saturation.duty(0.0, 1.0, 7.4) - saturation.duty(0.0, 0.0, 7.4) > 1.2753 / 7.4
+    assert saturation.sim_share(saturation.STALL_NM) == pytest.approx(1.0)
+    # The file is what the tool writes now, and no stored motion reaches the watch's share at the 6.6 V stop.
+    data = json.loads(saturation.OUT.read_text(encoding="utf-8"))
+    from soduck import arm as armlib
+    arm = armlib.load_arm()
+    rows = saturation.postures(arm)
+    assert data["postures"] == len(rows)
+    assert saturation.predict(arm, rows) == data["joints"]
+    for joint, j in data["joints"].items():
+        assert not j["postures_at_watch_share"] and j["headroom_moving_6v6"] > 0
+        assert j["max_error_deg"] >= max(saturation.FLOOR_DEG, j["error_moving_deg"])
+    assert data["joints"]["shoulder_pitch"]["error_held_deg"] > 5          # above stage 2's own 5 degrees: why the figures exist
