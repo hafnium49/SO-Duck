@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# The owner's sitting with the Duck as it is (OWNER_TASKS.md, task 1): its three commands.
+#
+#   bash spikes/ready-to-build/sitting.sh 1   # on the box, switched on
+#   bash spikes/ready-to-build/sitting.sh 2   # standing on the floor, before the walk
+#   bash spikes/ready-to-build/sitting.sh 3   # back on the box, after the walk
+#
+# Run in Git Bash or any shell with ssh and scp, from any folder. The Duck's address and key are
+# read from ~/.so-duck/sitting.env, outside the repository, which the builder writes:
+#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"    SODUCK_KEY=<path of the ssh key>
+# The first target that answers is used, so the Duck's name on the network still finds it if its
+# address has changed. In PowerShell `bash` is WSL's, which has neither the key nor this file: use Git Bash.
+# Results go to ~/so-duck-record/<date> (SODUCK_RECORD changes it). They hold details of the
+# Duck's system and stay out of the repository. SODUCK_DRY=1 prints what would run, and runs nothing.
+#
+# Every ssh command is non-interactive: an interactive login on the owner's Duck starts the
+# walking program. The commands only read, except these: step 1 stops the walking program
+# (Ctrl+C's signal, which leaves the torque on, so the legs hold their pose), step 2 starts it
+# again with --save_obs, and step 3 stops it and shuts the Pi down. Nothing is written to a
+# servo. The scripts copied to ~/so_duck_sitting on the Pi are removed in step 3.
+#
+# The paths below are those of the owner's Duck as read on 2026-11-17: the runtime in
+# ~/Open_Duck_Mini_Runtime, its virtualenv in ~/.virtualenvs/open-duck-mini-runtime, the IMU's
+# calibration file at the runtime's top. Not yet run on the Duck; the remote parts were run
+# against a stand-in home folder (spikes/ready-to-build/test_sitting.sh).
+set -euo pipefail
+
+step=${1:-}
+if [[ ! $step =~ ^[123]$ ]]; then
+    sed -n '2,6p' "$0"
+    exit 2
+fi
+env_file=${SODUCK_SETTINGS:-$HOME/.so-duck/sitting.env}
+# shellcheck disable=SC1090
+[[ -f $env_file ]] && source "$env_file"
+if [[ -z ${SODUCK_TARGET:-} ]]; then
+    echo "No Duck address: $env_file should set SODUCK_TARGET. Ask the builder." >&2
+    exit 2
+fi
+opts=(-o BatchMode=yes -o ConnectTimeout=10)
+[[ -n ${SODUCK_KEY:-} ]] && opts+=(-i "$SODUCK_KEY" -o IdentitiesOnly=yes)
+target=
+for t in $SODUCK_TARGET; do
+    if [[ -n ${SODUCK_DRY:-} ]] || ssh "${opts[@]}" "$t" true 2>/dev/null; then target=$t; break; fi
+done
+if [[ -z $target ]]; then
+    echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? Tell the builder." >&2
+    exit 1
+fi
+rec=${SODUCK_RECORD:-$HOME/so-duck-record/$(date +%Y%m%d)}
+mkdir -p "$rec"
+rec=$(cd "$rec" && pwd)
+cd "$(dirname "$0")/../.."
+
+remote() {  # one non-interactive ssh command, the script on its stdin
+    if [[ -n ${SODUCK_DRY:-} ]]; then echo "### remote"; cat; echo "### end"; return; fi
+    ssh "${opts[@]}" "$target" 'bash -s'
+}
+copy() {  # scp, either way
+    if [[ -n ${SODUCK_DRY:-} ]]; then echo "### copy $*"; return; fi
+    scp -q "${opts[@]}" "$@"
+}
+echo "Results: $rec"
+
+# What every remote script starts with. Single-quoted: it is expanded on the Pi.
+COMMON='set -u
+RUNTIME=~/Open_Duck_Mini_Runtime
+PY=~/.virtualenvs/open-duck-mini-runtime/bin/python
+WORK=~/so_duck_sitting
+walking() { pgrep -f v2_rl_walk_mujoco.py >/dev/null; }
+stop_walk() {
+    walking || { echo "the walking program is not running"; return 0; }
+    pkill -INT -f v2_rl_walk_mujoco.py
+    for i in $(seq 1 30); do walking || { echo "the walking program stopped"; return 0; }; sleep 1; done
+    echo "STOP: the walking program did not stop within 30 s; nothing else is done"; exit 1
+}'
+
+case $step in
+1)
+    remote <<<"mkdir -p ~/so_duck_sitting"
+    copy spikes/ready-to-build/duck_capture.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
+    remote <<EOF 2>&1 | tee "$rec/step1.log"
+$COMMON
+cd "\$WORK"
+echo "== 1. stop the walking program"; stop_walk
+echo "== 2. copies"; cp ~/duck_config.json "\$RUNTIME/imu_calib_data.pkl" .
+echo "== 3. the capture, without and with the servos"
+python3 duck_capture.py && mv ~/so_duck_capture.json capture_system.json
+"\$PY" duck_capture.py --bus && mv ~/so_duck_capture.json capture_bus.json
+echo "== 4. the bus probe, twice"
+"\$PY" bus_probe.py --preset duck14 --sweep --seconds 60 --onnx "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --out probe_rustypot.json
+"\$PY" bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0 --out probe_registers.json
+echo "== 5. the guard's timing"; "\$PY" bench_pi.py > bench_pi.txt 2>&1; tail -5 bench_pi.txt
+echo "== done: set the Duck on the floor, then run step 2"
+EOF
+    copy "$target:so_duck_sitting/*.json" "$target:so_duck_sitting/*.txt" "$target:so_duck_sitting/*.pkl" "$rec/"
+    ;;
+2)
+    remote <<EOF 2>&1 | tee "$rec/step2.log"
+$COMMON
+walking && { echo "STOP: the walking program is already running"; exit 1; }
+mkdir -p "\$WORK"
+cat > "\$WORK/monitor.sh" <<'MON'
+while true; do echo "\$(date +%s) \$(vcgencmd measure_temp) \$(vcgencmd get_throttled) \$(cut -d' ' -f1-3 /proc/loadavg)"; sleep 1; done
+MON
+# Job control on: without it a background job ignores SIGINT, and step 3 could not stop the walk.
+set -m
+setsid nohup bash "\$WORK/monitor.sh" > "\$WORK/pi.log" 2>&1 < /dev/null &
+cd "\$RUNTIME/scripts"
+# No terminal here, so the gamepad's library is given SDL's display-less driver.
+SDL_VIDEODRIVER=dummy PYTHONUNBUFFERED=1 setsid nohup "\$PY" v2_rl_walk_mujoco.py --onnx_model_path "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --duck_config_path ~/duck_config.json --save_obs 1 > "\$WORK/walk.log" 2>&1 < /dev/null &
+sleep 8
+if walking && ! grep -q Traceback "\$WORK/walk.log"; then
+    echo "== the walking program runs, recording: walk the Duck for two minutes, put it back on the box, then run step 3"
+else
+    echo "STOP: the walking program did not start cleanly. Tell the builder; leave the Duck as it is."; tail -20 "\$WORK/walk.log"; exit 1
+fi
+EOF
+    ;;
+3)
+    remote <<EOF 2>&1 | tee "$rec/step3.log"
+$COMMON
+cd "\$WORK"
+echo "== 1. stop the walk; it writes the observations as it stops"; stop_walk
+pkill -f so_duck_sitting/monitor.sh || true
+mv "\$RUNTIME/scripts/robot_saved_obs.pkl" . 2>/dev/null || echo "no robot_saved_obs.pkl was written"
+echo "== 2. the servos' temperatures just after the walk"
+"\$PY" duck_capture.py --bus && mv ~/so_duck_capture.json capture_after_walk.json
+echo "loop overruns: \$(grep -c 'budget exceeded' walk.log)"
+EOF
+    copy "$target:so_duck_sitting/*" "$rec/"
+    echo "== 3. the SD card, to $rec (up to an hour)"
+    if [[ -n ${SODUCK_DRY:-} ]] || remote <<<"sudo -n true" 2>/dev/null; then
+        remote <<<"sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1" > "$rec/sd_card.img.gz"
+        echo "copied as an image"
+    else
+        remote <<<"tar -czf - -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." > "$rec/home.tar.gz"
+        remote <<<"cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$rec/system.txt"
+        echo "sudo needs a password, so the card is copied as the files that rebuild it: the home folder, the boot configuration and the package lists"
+    fi
+    echo "== 4. shut the Pi down"
+    remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null || echo 'could not shut the Pi down from here'" || true
+    echo "== done: switch the Duck off once its green light has stopped flashing"
+    ;;
+esac

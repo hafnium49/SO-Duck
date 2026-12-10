@@ -34,6 +34,19 @@ The third argument adds the postures of `carry.json`, which put the weight over 
 
 It treats the arm as rigid and makes the Duck's head weightless. That repository has since gained a simulation of the SO-Duck with the arm's joints; use that one for anything beyond repeating this spike.
 
+## `sitting.sh`: the owner's sitting
+
+The three commands of the owner's one sitting with the Duck as it is ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), run in Git Bash on this PC: `bash spikes/ready-to-build/sitting.sh 1`, then `2`, then `3`.
+- **1**, on the box: stops the walking program, copies `duck_config.json` and the IMU's calibration file, runs the capture below without and with the servos, the bus probe twice ([bus_timing](../bus_timing/REPORT.md)) and the guard's timing ([ik_guard](../ik_guard/REPORT.md)).
+- **2**, on the floor: starts the seller's walking program again with `--save_obs`, and logs the Pi's temperature, throttling and load each second.
+- **3**, back on the box: stops the walk, which writes its observations, reads the servos again, copies everything and the SD card back, and shuts the Pi down.
+
+The Duck's addresses and key are read from `~/.so-duck/sitting.env`, outside the repository; the first address that answers is used. Results go to `~/so-duck-record/<date>`.
+
+**Two things that would have gone wrong on the Duck**, found by `test_sitting.sh`, which runs the remote parts against a stand-in home folder with a fake walking program, in CI:
+- A background job started from a non-interactive shell ignores SIGINT. Python then installs no KeyboardInterrupt handler, so step 3 could not have stopped the walk, and the observations, written only as the walk stops, would have been lost. Step 2 turns job control on (`set -m`) before starting it. With `set -m` removed, the test fails at "the walk step 2 started ignores SIGINT".
+- The seller's program reads the gamepad through pygame, whose event loop needs a display driver. Started without a terminal, it is given SDL's display-less one (`SDL_VIDEODRIVER=dummy`), and step 2 stops if the walk's log shows a traceback in its first 8 s. Whether the gamepad answers this way is seen on the Duck, in the walk; if it does not, [OWNER_TASKS.md](../../OWNER_TASKS.md#only-if-something-is-found) says what follows.
+
 ## `duck_capture.py`
 
 A read-only record of an Open Duck Mini v2 as it stands, for package 7.12 of the design. It runs on the Duck's Raspberry Pi with the walking program stopped, in the first command of the owner's sitting ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), each run as one ssh command:

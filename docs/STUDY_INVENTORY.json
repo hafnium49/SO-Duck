@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/checks.yml",
-      "bytes": 436,
-      "sha256": "85798edc25c8517e4c541947e7cecdb263886f8bd4e5b3e5a6763f91c0a853c3"
+      "bytes": 492,
+      "sha256": "860a754ba5cb1f0e9ef19083820b60fe705dc35f6da76cfb60650023c842664c"
     },
     {
       "path": ".github/workflows/coverage.yml",
@@ -67,8 +67,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 45564,
-      "sha256": "cdb827adf027013f9870dc75f552c2b24560877e79d63a91131f3f33e5e22901"
+      "bytes": 45728,
+      "sha256": "4d9c608dfec8bfa91a4eb770986ca97d06edaf28c6ccccc090a2b0b28339c55c"
     },
     {
       "path": "CLAUDE.md",
@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 18493,
-      "sha256": "dc78d74002635315cc82b622ab9bc1b735c35bb331922a4a7f6c18a0029f395d"
+      "bytes": 18638,
+      "sha256": "a801c72c807f540719a1cda5b2e670e459dfb2e75bff28baeb1e6c098f5870e9"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 10634,
-      "sha256": "ccba7b27e641b00397f05e7ab2102e6a50e5174780e1782e1b24107d10b7d514"
+      "bytes": 11307,
+      "sha256": "2cbb0944514c5e07e11bd19b69c7fdf092ba76ff1790851d991964ea674b489e"
     },
     {
       "path": "README.md",
@@ -1962,8 +1962,8 @@
     },
     {
       "path": "spikes/ready-to-build/README.md",
-      "bytes": 6012,
-      "sha256": "72f766b41e65a48ce568d1bef791e500fda13a1e9e9ff88659fd8b8d0edef8fe"
+      "bytes": 8045,
+      "sha256": "b98ffdfc4f1d4a9c82baaf3bf56da0f147527eaa7fae81a3a65830ca9f1fbd78"
     },
     {
       "path": "spikes/ready-to-build/carry.json",
@@ -2001,6 +2001,11 @@
       "sha256": "301713b768e97dbc518f0968a4129c8e1c876e79d95bf84321e47c13b37fef99"
     },
     {
+      "path": "spikes/ready-to-build/sitting.sh",
+      "bytes": 7568,
+      "sha256": "948595dfb033639bb0370c91ef7b1ece564680d607a4b591705b1514c1af587c"
+    },
+    {
       "path": "spikes/ready-to-build/stance.txt",
       "bytes": 2084,
       "sha256": "33b852b262e9ba426a57c21e9ed9ebe7f5b8fcdecd26a21e80de1bb794a00420"
@@ -2009,6 +2014,11 @@
       "path": "spikes/ready-to-build/state.py",
       "bytes": 1262,
       "sha256": "abb33f33d19821bb49ef410997c89471e8c6eb8bcb2e91f2fb9caafa27ce88fb"
+    },
+    {
+      "path": "spikes/ready-to-build/test_sitting.sh",
+      "bytes": 4452,
+      "sha256": "3d87cb1cb5781b4cae1b05059ac89747757dd2be660106b99e58ca5f3630e83d"
     },
     {
       "path": "spikes/ready-to-build/walk_arm.py",
@@ -2296,5 +2306,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86326163
+  "total_bytes": 86341254
 }

@@ -35,7 +35,7 @@ The work goes on with the recommendations below. None waits on the owner's confi
 
 ## 2. Record the Duck as it is
 
-The owner's part is one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)). Every other row is done by one of three commands that the builder writes and the owner pastes, each one non-interactive ssh command that brings its results back to this PC. *To do (builder):* write the three, checked against the copy of the Duck's files taken on 2026-11-17, before the sitting.
+The owner's part is one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)). Every other row is done by one of three commands that the builder writes and the owner pastes, each one non-interactive ssh command that brings its results back to this PC. They are [`spikes/ready-to-build/sitting.sh`](spikes/ready-to-build/sitting.sh) 1, 2 and 3, written on 2026-12-10 against the copy of the Duck's files taken on 2026-11-17. CI runs their remote parts against a stand-in home folder (`test_sitting.sh`); they have not yet run on the Duck.
 
 | Who | Step | Package |
 | --- | --- | --- |
