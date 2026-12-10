@@ -16,7 +16,7 @@ This spike does the part that belongs to this repository. Simulation only, 2026-
 | Cable from the yaw servo into the trunk | the mount, at the yaw servo's plug | 1.5 | assumed |
 | Pi Zero 2 W, expansion board, regulator, speaker and amplifier, LEDs, their wires | the trunk, at the provisional place (x −78, y 1, z −11 mm) | 61 | assumed; place provisional ([WIRING.md](../../WIRING.md)) |
 
-Nothing is weighed ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). The walking training varies every link's mass by ±10 %, the trunk's by −0.1 to +0.2 kg and the head's by 0 to +0.3 kg, which covers prints made with the guide's settings. When a figure above changes, the walking repository runs its checks again (section 11).
+Nothing is weighed ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). The SO-Duck walking training scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, which covers prints made with the guide's settings many times over. When a figure above changes, the walking repository runs its checks again (section 11).
 
 ## The stored postures with all of it
 

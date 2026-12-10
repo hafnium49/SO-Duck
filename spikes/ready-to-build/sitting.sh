@@ -97,7 +97,8 @@ step1() {
 $COMMON
 cd "\$WORK"
 echo "== 1. stop the walking program"; stop_walk
-echo "== 2. copies"; cp ~/duck_config.json "\$RUNTIME/imu_calib_data.pkl" .
+echo "== 2. copies"; cp ~/duck_config.json .
+cp "\$RUNTIME/imu_calib_data.pkl" . 2>/dev/null || echo "no IMU calibration file on the Duck: recorded; nothing to do"
 echo "== 3. the capture, without and with the servos"
 python3 duck_capture.py && mv ~/so_duck_capture.json capture_system.json
 "\$PY" duck_capture.py --bus && mv ~/so_duck_capture.json capture_bus.json
@@ -107,7 +108,8 @@ echo "== 4. the bus probe, twice"
 echo "== 5. the guard's timing"; "\$PY" bench_pi.py > bench_pi.txt 2>&1; tail -5 bench_pi.txt
 echo "== step 1 done"
 EOF
-    copy "$target:so_duck_sitting/*.json" "$target:so_duck_sitting/*.txt" "$target:so_duck_sitting/*.pkl" "$rec/"
+    # Everything in the folder: a pattern that matches nothing would make scp, and so the sitting, stop.
+    copy "$target:so_duck_sitting/*" "$rec/"
 }
 
 step2() {

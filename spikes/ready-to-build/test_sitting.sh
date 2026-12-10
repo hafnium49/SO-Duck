@@ -6,7 +6,8 @@
 #   bash spikes/ready-to-build/test_sitting.sh
 # What it checks: step 1 stops a walk started as the Duck starts it at boot and copies the two
 # files; step 2 starts a walk that SIGINT can stop, and the Pi's log; step 3 stops it, so the
-# observations are written, stops the log and reads the servos again.
+# observations are written, stops the log and reads the servos again; step 1 goes on without an IMU
+# calibration file.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 t=$(mktemp -d)
@@ -63,6 +64,16 @@ for f in duck_config.json imu_calib_data.pkl capture_system.json capture_bus.jso
     [[ -s $work/$f ]] || { cat "$t/step1.out"; fail "step 1 did not write $f"; }
 done
 grep -q '"bus": true' "$work/capture_bus.json" || fail "the second capture was not run with --bus"
+# A Duck without an IMU calibration file: step 1 says so and goes on. Its copy back is the whole
+# folder, which always holds the scripts, so scp has no pattern that can match nothing.
+mv "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl" "$t/imu_calib_data.pkl"
+rm -f "$work"/*.json "$work"/*.txt "$work"/*.pkl
+block 1 2 | on_pi > "$t/step1b.out" 2>&1 || { cat "$t/step1b.out"; fail "step 1 without an IMU calibration file exited with an error"; }
+grep -q "no IMU calibration file" "$t/step1b.out" || { cat "$t/step1b.out"; fail "step 1 did not say the IMU calibration file is missing"; }
+[[ -s $work/probe_registers.json && -s $work/bench_pi.txt ]] || { cat "$t/step1b.out"; fail "step 1 without an IMU calibration file stopped early"; }
+mv "$t/imu_calib_data.pkl" "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl"
+copies=$(SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh" 1 | grep '^### copy test@stand-in:')
+[[ $copies == "### copy test@stand-in:so_duck_sitting/* $t/record/" ]] || fail "step 1 copies back by a pattern the Duck may not match: $copies"
 
 block 2 1 | on_pi > "$t/step2.out" 2>&1 || { cat "$t/step2.out"; fail "step 2 exited with an error"; }
 grep -q "the walking program runs" "$t/step2.out" || { cat "$t/step2.out"; fail "step 2 did not report the walk running"; }
