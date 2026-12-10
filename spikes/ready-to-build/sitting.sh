@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# The owner's sitting with the Duck as it is (OWNER_TASKS.md, task 1): its three commands.
+# The owner's sitting with the Duck as it is (OWNER_TASKS.md, task 1), as one command:
 #
-#   bash spikes/ready-to-build/sitting.sh 1   # on the box, switched on
-#   bash spikes/ready-to-build/sitting.sh 2   # standing on the floor, before the walk
-#   bash spikes/ready-to-build/sitting.sh 3   # back on the box, after the walk
+#   bash spikes/ready-to-build/sitting.sh       # the whole sitting; it says when to press Enter
+#
+# with the Duck charged, on its box with its feet off the floor, and switched on. It waits up to
+# two minutes for the Duck to answer, then runs the three steps, stopping before steps 2 and 3
+# until Enter is pressed. A single step can be run again on its own:
+#   bash spikes/ready-to-build/sitting.sh 1     # on the box: the reads
+#   bash spikes/ready-to-build/sitting.sh 2     # standing on the floor: the walk starts, recording
+#   bash spikes/ready-to-build/sitting.sh 3     # back on the box: the walk stops; copies; shut-down
 #
 # Run in Git Bash or any shell with ssh and scp, from any folder. The Duck's address and key are
 # read from ~/.so-duck/sitting.env, outside the repository, which the builder writes:
@@ -25,9 +30,9 @@
 # against a stand-in home folder (spikes/ready-to-build/test_sitting.sh).
 set -euo pipefail
 
-step=${1:-}
-if [[ ! $step =~ ^[123]$ ]]; then
-    sed -n '2,6p' "$0"
+step=${1:-all}
+if [[ ! $step =~ ^(1|2|3|all)$ ]]; then
+    sed -n '2,11p' "$0"
     exit 2
 fi
 env_file=${SODUCK_SETTINGS:-$HOME/.so-duck/sitting.env}
@@ -40,13 +45,19 @@ fi
 opts=(-o BatchMode=yes -o ConnectTimeout=10)
 [[ -n ${SODUCK_KEY:-} ]] && opts+=(-i "$SODUCK_KEY" -o IdentitiesOnly=yes)
 target=
-for t in $SODUCK_TARGET; do
-    if [[ -n ${SODUCK_DRY:-} ]] || ssh "${opts[@]}" "$t" true 2>/dev/null; then target=$t; break; fi
+deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
+while [[ -z $target ]]; do
+    for t in $SODUCK_TARGET; do
+        if [[ -n ${SODUCK_DRY:-} ]] || ssh -n "${opts[@]}" "$t" true 2>/dev/null; then target=$t; break; fi
+    done
+    [[ -n $target ]] && break
+    if ((SECONDS >= deadline)); then
+        echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? Tell the builder." >&2
+        exit 1
+    fi
+    echo "waiting for the Duck to start..."
+    sleep 10
 done
-if [[ -z $target ]]; then
-    echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? Tell the builder." >&2
-    exit 1
-fi
 rec=${SODUCK_RECORD:-$HOME/so-duck-record/$(date +%Y%m%d)}
 mkdir -p "$rec"
 rec=$(cd "$rec" && pwd)
@@ -59,6 +70,10 @@ remote() {  # one non-interactive ssh command, the script on its stdin
 copy() {  # scp, either way
     if [[ -n ${SODUCK_DRY:-} ]]; then echo "### copy $*"; return; fi
     scp -q "${opts[@]}" "$@"
+}
+pause() {  # what to do, then Enter
+    printf '\n>>> %s\n    Then press Enter.\n' "$1"
+    read -r _
 }
 echo "Results: $rec"
 
@@ -75,8 +90,7 @@ stop_walk() {
     echo "STOP: the walking program did not stop within 30 s; nothing else is done"; exit 1
 }'
 
-case $step in
-1)
+step1() {
     remote <<<"mkdir -p ~/so_duck_sitting"
     copy spikes/ready-to-build/duck_capture.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
     remote <<EOF 2>&1 | tee "$rec/step1.log"
@@ -91,11 +105,12 @@ echo "== 4. the bus probe, twice"
 "\$PY" bus_probe.py --preset duck14 --sweep --seconds 60 --onnx "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --out probe_rustypot.json
 "\$PY" bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0 --out probe_registers.json
 echo "== 5. the guard's timing"; "\$PY" bench_pi.py > bench_pi.txt 2>&1; tail -5 bench_pi.txt
-echo "== done: set the Duck on the floor, then run step 2"
+echo "== step 1 done"
 EOF
     copy "$target:so_duck_sitting/*.json" "$target:so_duck_sitting/*.txt" "$target:so_duck_sitting/*.pkl" "$rec/"
-    ;;
-2)
+}
+
+step2() {
     remote <<EOF 2>&1 | tee "$rec/step2.log"
 $COMMON
 walking && { echo "STOP: the walking program is already running"; exit 1; }
@@ -111,13 +126,14 @@ cd "\$RUNTIME/scripts"
 SDL_VIDEODRIVER=dummy PYTHONUNBUFFERED=1 setsid nohup "\$PY" v2_rl_walk_mujoco.py --onnx_model_path "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --duck_config_path ~/duck_config.json --save_obs 1 > "\$WORK/walk.log" 2>&1 < /dev/null &
 sleep 8
 if walking && ! grep -q Traceback "\$WORK/walk.log"; then
-    echo "== the walking program runs, recording: walk the Duck for two minutes, put it back on the box, then run step 3"
+    echo "== the walking program runs, recording"
 else
     echo "STOP: the walking program did not start cleanly. Tell the builder; leave the Duck as it is."; tail -20 "\$WORK/walk.log"; exit 1
 fi
 EOF
-    ;;
-3)
+}
+
+step3() {
     remote <<EOF 2>&1 | tee "$rec/step3.log"
 $COMMON
 cd "\$WORK"
@@ -129,7 +145,7 @@ echo "== 2. the servos' temperatures just after the walk"
 echo "loop overruns: \$(grep -c 'budget exceeded' walk.log)"
 EOF
     copy "$target:so_duck_sitting/*" "$rec/"
-    echo "== 3. the SD card, to $rec (up to an hour)"
+    echo "== 3. the SD card, to $rec (up to an hour; nothing to do meanwhile)"
     if [[ -n ${SODUCK_DRY:-} ]] || remote <<<"sudo -n true" 2>/dev/null; then
         remote <<<"sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1" > "$rec/sd_card.img.gz"
         echo "copied as an image"
@@ -141,5 +157,17 @@ EOF
     echo "== 4. shut the Pi down"
     remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null || echo 'could not shut the Pi down from here'" || true
     echo "== done: switch the Duck off once its green light has stopped flashing"
+}
+
+case $step in
+1) step1; echo "Next: set the Duck standing on the floor, then run step 2." ;;
+2) step2; echo "Next: walk the Duck with the gamepad for about two minutes, lift it back onto its box, then run step 3." ;;
+3) step3 ;;
+all)
+    step1
+    pause "Set the Duck standing on the floor."
+    step2
+    pause "Walk the Duck with the gamepad for about two minutes, as usual, then lift it back onto its box."
+    step3
     ;;
 esac

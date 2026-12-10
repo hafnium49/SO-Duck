@@ -41,7 +41,7 @@ BUILD_PLAN section 4 asks for each of the six hops between the arm's servos: its
 ## Not done
 
 - **Collisions of the cable itself.** No check that a cable clears every part over the whole range, or that a tie sits where the next link cannot reach it. Stage 2 sweeps every joint through its range with the cables fitted, and stops at any pull on a plug or any pinch (BRINGUP).
-- **The model itself.** `hollow/robot.xml` is not changed. The cables' weight goes into the walking model's hand-off and into this recheck. The model takes it once a kit cable has been weighed, because the stored postures are searched again then (BUILD_PLAN section 4).
+- **The model itself.** `hollow/robot.xml` is not changed. The cables' weight goes into the walking model's hand-off and into this recheck. The model takes it when the stored postures are searched again (BUILD_PLAN section 4). No cable is weighed: all six are bought at 26 AWG.
 
 ## Files
 

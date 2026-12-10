@@ -44,17 +44,16 @@ Some limits cannot be known yet: they come from the power budget, from the servo
 
 ## Before the conversion: the Duck as it is
 
-BUILD_PLAN section 2. Nothing is changed before this record exists. The owner's part is one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), in which the owner pastes three commands that the builder prepares. Commands on the Duck are single ssh commands, never an interactive login, which starts the walking program.
+BUILD_PLAN section 2. Nothing is changed before this record exists. The owner's part is one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), in which the owner pastes one command that the builder has prepared. Commands on the Duck are single ssh commands, never an interactive login, which starts the walking program.
 
 | Record | Pass |
 | --- | --- |
-| Copies of the SD card, `~/duck_config.json` and the IMU's calibration file, taken over ssh by the commands of the owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) | All three copied and readable on another machine |
+| Copies of the SD card, `~/duck_config.json` and the IMU's calibration file, taken over ssh by the command of the owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) | All three copied and readable on another machine |
 | The capture of [`duck_capture.py`](spikes/ready-to-build/duck_capture.py), with and without `--bus` | Written and read before it is passed on |
 | The IMU: the BNO055 reports no system error (the capture with `--bus`) | True. If not, the expansion board is pushed back onto its header before the walk |
 | Walking as it is, two minutes on the gamepad: loop overruns, the observations (`--save_obs`), Pi temperature and throttling; the servos' temperatures read just after | Recorded. This is what stage 5 is compared with. The current and the bus voltage while walking are measured from stage 3 on |
 | The bus as it is: [`bus_probe.py`](spikes/bus_timing/bus_probe.py) with `--preset duck14 --sweep`, then with `--backend raw --registers`, the walking program stopped | Both files written; each leg servo's return delay read |
 | The legs' calibration: the offset and limit registers of all fourteen leg servos, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) |
-| The whole Duck's weight | Weighed |
 
 ## Stage 1: the Pi in the body
 
@@ -186,4 +185,4 @@ Walking with a load is a separate gate. It waits until the walking repository ha
 | 7.7 Walking | Whether simulation carries over | Stage 5 |
 | 7.10 Gamepad | `identify`; rumble; the lost link; centred sticks | Stage 1 |
 | 7.11 Parity | The IMU's frame and the foot switches by upstream's scripts | Stage 1 |
-| 7.12 The Duck as it is | The capture; the labels and photographs taken at the conversion's step 1 | The record of the Duck |
+| 7.12 The Duck as it is | The capture and the sitting's records | The record of the Duck |

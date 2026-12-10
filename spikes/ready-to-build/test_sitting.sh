@@ -77,4 +77,13 @@ pgrep -f so_duck_sitting/monitor.sh >/dev/null && fail "step 3 left the Pi's log
 [[ -s $work/robot_saved_obs.pkl ]] || { cat "$t/step3.out"; fail "the walk's observations were not saved"; }
 [[ -s $work/capture_after_walk.json ]] || fail "step 3 did not read the servos again"
 grep -q "loop overruns: 1" "$t/step3.out" || { cat "$t/step3.out"; fail "step 3 did not count the loop overruns"; }
-echo "PASS: the sitting's three steps against a stand-in Duck"
+# The whole sitting as one command: the three steps in order, with a pause before steps 2 and 3,
+# and no step 2 without an Enter.
+whole() { SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh"; }
+printf '\n\n' | whole > "$t/all.out" 2>&1 || { cat "$t/all.out"; fail "the whole sitting exited with an error"; }
+[[ $(grep -c '^>>> ' "$t/all.out") -eq 2 ]] || fail "the whole sitting did not pause twice"
+order=$(grep -n -e '== 1. stop the walking program' -e '== the walking program runs, recording' -e '== 1. stop the walk; it writes' "$t/all.out" | cut -d: -f1 | tr '\n' ' ')
+awk -v o="$order" 'BEGIN { n = split(o, a, " "); ok = (n == 3); for (i = 2; i <= n; i++) if (a[i] + 0 <= a[i-1] + 0) ok = 0; exit !ok }' || fail "the whole sitting's steps are not in order: $order"
+whole < /dev/null > "$t/none.out" 2>&1 && fail "the whole sitting went on without an Enter"
+grep -q 'the walking program runs, recording' "$t/none.out" && fail "step 2 ran without an Enter"
+echo "PASS: the sitting's three steps against a stand-in Duck, and as one command"

@@ -16,12 +16,7 @@ This spike does the part that belongs to this repository. Simulation only, 2026-
 | Cable from the yaw servo into the trunk | the mount, at the yaw servo's plug | 1.5 | assumed |
 | Pi Zero 2 W, expansion board, regulator, speaker and amplifier, LEDs, their wires | the trunk, at the provisional place (x −78, y 1, z −11 mm) | 61 | assumed; place provisional ([WIRING.md](../../WIRING.md)) |
 
-Next come the printed weights:
-- `forearm_roll_to_wrist` from the test print (section 3);
-- the rest after section 6;
-- the head and neck, weighed when they come off (DESIGN 7.12).
-
-Each replaces the model's figure or the assumption above, and the walking repository runs its checks again (section 11).
+Nothing is weighed ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). The walking training varies every link's mass by ±10 %, the trunk's by −0.1 to +0.2 kg and the head's by 0 to +0.3 kg, which covers prints made with the guide's settings. When a figure above changes, the walking repository runs its checks again (section 11).
 
 ## The stored postures with all of it
 

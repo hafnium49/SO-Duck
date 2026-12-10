@@ -28,6 +28,7 @@ TASK = re.compile("|".join([
     r"^\|\s*(?:builder, )?owner\s*\|",
     r"\(owner\b[^)]*\)",
     r"\byou (?:need to|must|should|have to)\b",
+    r"(?-i:(?:^|[.:;]\s+|^\s*(?:\d+\.|[-*])\s+(?:\*\*)?)(?:Weigh|Measure|Photograph|Label)\b)",  # a hand measurement as an order
     r"\bthe owner's (?:to|[\w-]+,? [^.]*?\b(?:settles|would settle|shows?)\b)",
     r"\bcheck\b[^.]*\bon the owner's\b|\bon the owner's \w+, check\b",
 ]), re.IGNORECASE)
@@ -45,6 +46,7 @@ def anchors(text):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # a Windows console's code page cannot print every line
     listed = anchors((ROOT / LIST).read_text(encoding="utf-8"))
     files = subprocess.run(["git", "ls-files", "*.md"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     problems = []

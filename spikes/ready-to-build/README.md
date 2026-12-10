@@ -36,9 +36,9 @@ It treats the arm as rigid and makes the Duck's head weightless. That repository
 
 ## `sitting.sh`: the owner's sitting
 
-The three commands of the owner's one sitting with the Duck as it is ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), run in Git Bash on this PC: `bash spikes/ready-to-build/sitting.sh 1`, then `2`, then `3`.
+The owner's one sitting with the Duck as it is ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), as one command run in Git Bash on this PC: `bash spikes/ready-to-build/sitting.sh`. It waits up to two minutes for the Duck to start, then runs three steps, stopping for Enter before steps 2 and 3. Each step can also be run alone, as `sitting.sh 1`, `2` or `3`.
 - **1**, on the box: stops the walking program, copies `duck_config.json` and the IMU's calibration file, runs the capture below without and with the servos, the bus probe twice ([bus_timing](../bus_timing/REPORT.md)) and the guard's timing ([ik_guard](../ik_guard/REPORT.md)).
-- **2**, on the floor: starts the seller's walking program again with `--save_obs`, and logs the Pi's temperature, throttling and load each second.
+- **2**, on the floor: starts the seller's walking program again with `--save_obs`, and logs the Pi's temperature, throttling, under-voltage flag and load each second.
 - **3**, back on the box: stops the walk, which writes its observations, reads the servos again, copies everything and the SD card back, and shuts the Pi down.
 
 The Duck's addresses and key are read from `~/.so-duck/sitting.env`, outside the repository; the first address that answers is used. Results go to `~/so-duck-record/<date>`.
@@ -49,7 +49,7 @@ The Duck's addresses and key are read from `~/.so-duck/sitting.env`, outside the
 
 ## `duck_capture.py`
 
-A read-only record of an Open Duck Mini v2 as it stands, for package 7.12 of the design. It runs on the Duck's Raspberry Pi with the walking program stopped, in the first command of the owner's sitting ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), each run as one ssh command:
+A read-only record of an Open Duck Mini v2 as it stands, for package 7.12 of the design. It runs on the Duck's Raspberry Pi with the walking program stopped, in step 1 of the owner's sitting ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), each run as one ssh command:
 
 ```bash
 scp spikes/ready-to-build/duck_capture.py <duck>:
