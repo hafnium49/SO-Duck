@@ -1,6 +1,6 @@
 # For assistants working on this repository
 
-Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requests and what each covers, who each open item waits on, the owner's rules and the lessons so far. The short version:
+Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requests and what each covers, who each open item waits on (for the owner, [OWNER_TASKS.md](OWNER_TASKS.md)), the owner's rules and the lessons so far. The short version:
 
 - **The SO-Duck does not exist yet.** Every figure about it is from simulation, CAD or reading code; say which.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts, personal data, or anything private from the owner's walking repository.
@@ -11,11 +11,12 @@ Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requ
 - **Never add** the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`.
 - **Nothing goes onto the robot except by the owner's hand.** Robot commands are written as one ssh command each, never for an interactive login. The robot is never opened or wired while powered.
-- **The owner decides:**
+- **No silent human tasks, and as few as possible.** A person's task goes only into [OWNER_TASKS.md](OWNER_TASKS.md), after trying to design it away, and is told to the owner. `python scripts/check_owner_tasks.py` fails on any other line that gives the owner a task without linking the list.
+- **The owner decides,** and meanwhile the work goes on with the defaults in [OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one):
   - the build list's decisions 1 to 9;
   - publishing a fork of upstream's runtime, or contacting upstream;
   - where heavy computing runs.
 - **Make a new check fail once on purpose** before trusting it. **Check a document's instructions against the code** that carries them out.
 - **Before calling a list complete,** go through it item by item and name what is not done.
 
-Checks: `python -m pytest hollow/tests -q`; `python -m pytest robot/tests -q`; `python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check`. CI runs these and more on each pull request (`.github/workflows/`). On Windows, MuJoCo cannot load a model under a path with non-ASCII characters; use WSL or CI for those tests.
+Checks: `python scripts/check_owner_tasks.py`; `python -m pytest hollow/tests -q`; `python -m pytest robot/tests -q`; `python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check`. CI runs these and more on each pull request (`.github/workflows/`). On Windows, MuJoCo cannot load a model under a path with non-ASCII characters; use WSL or CI for those tests.

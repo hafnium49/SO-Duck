@@ -135,7 +135,7 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 
 Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md) sections 3 and 6 and the stage 2 rows of [BRINGUP.md](../BRINGUP.md).
 
-1. **Test print.** Print `forearm_roll_to_wrist` first, in the orientation above, and try it on a servo. Record its weight, how the seat fits, whether the four M3 × 6 go down their bores on the driver, and how the supports came off. If the seat needs more than light filing, stop: its clearance is changed in CAD for both links, and the part is printed again before anything else.
+1. **The first part.** Print `forearm_roll_to_wrist` first, in the orientation above, and try it on a servo, with the four M3 × 6 down their bores on the driver. If the seat needs more than light filing, stop and tell the builder: its clearance is changed in CAD for both links, and the part is printed again before anything else ([OWNER_TASKS.md](../OWNER_TASKS.md#3-print-and-buy)).
 2. **The other two parts.** Print them as above and weigh all three. The count of 85 targets holds until the two links together weigh about 7 g more than the table, or the mount about 44 g more. Heavier than that, stop and pass the weights on.
 3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill.
 4. **Seats.** Each servo slides into its seat tail first without force (steps 5 and 8).
@@ -143,7 +143,7 @@ Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md
 6. **The mount on the trunk.** The plug enters the neck socket, and the four M2 × 10 find their holes. How the shell goes back over the mount follows step 3.
 7. **Cables.** They are of the lengths above, fixed 20 mm from each plug, and looped beside each joint.
 8. **Indexing.** Each horn passes the indexing checks below, from the trunk outward.
-9. **Joint limits and the first sweep.** Set the joint limits as the end of this guide says. Then move each joint slowly through its range by hand, with the cables fitted. Stop at any pull on a plug, any pinch, or any contact between parts. The powered sweep is stage 2's.
+9. **Joint limits and the first sweep.** Set the joint limits as the end of this guide says. Then move each joint slowly through its range by hand, with the cables fitted. Stop at any pull on a plug, any pinch, or any contact between parts. At shoulder yaw's two ends, watch the yaw servo's two plugs against `Rotation_Pitch_SO101`: if they touch, tell the builder, who limits shoulder yaw to ±100° ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)). The powered sweep is stage 2's.
 
 ### Indexing the horns
 

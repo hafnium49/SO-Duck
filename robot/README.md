@@ -110,7 +110,7 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 
 `hwi.HWI` keeps the interface of upstream's `rustypot_position_hwi.HWI` at `c1876c5`. The fork changes no file of upstream's: it adds `scripts/soduck_walk.py`, which runs upstream's walking script through `soduck/walk.py` ([INSTALL.md](INSTALL.md) section 4). That gives the script this HWI under the name it creates its own from, the controller in place of upstream's gamepad class, one read a cycle, and the Step's commands and events. The policy, its observation and the leg targets stay upstream's code, run from upstream's file. The head's four joints still appear in the policy's inputs: they report their last targets with zero speed.
 
-So decision 7's question changes. A GitHub fork of upstream's runtime would hold upstream's files unmodified and one new file of this repository's, instead of modified copies of upstream's files. The same files on the Pi, without a GitHub fork, work the same way. Publishing is still the owner's decision.
+So decision 7's question changes. A GitHub fork of upstream's runtime would hold upstream's files unmodified and one new file of this repository's, instead of modified copies of upstream's files. The same files on the Pi, without a GitHub fork, work the same way. Publishing is still the owner's decision, and nothing waits on it ([OWNER_TASKS.md](../OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
 Two details matter for parity:
 

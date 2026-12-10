@@ -4,23 +4,21 @@ The maintenance page of DESIGN 7.9: thread-locker, what to inspect and when, and
 
 ## Thread-locker
 
-Upstream's Duck asks for thread-locker on screws that go metal into metal, because walking shakes screws loose. The SO-Duck keeps that rule and adds its other half:
-- **No thread-locker on any screw into plastic.** Some thread-lockers crack plastics, and a thread-forming screw holds in plastic by its own thread.
-- **The grade.** Use a medium-strength, removable grade, a small drop on the screw's thread. Every joint here must come apart again.
+Upstream's Duck asks for thread-locker on screws that go metal into metal, because walking shakes screws loose. Whether the servo cases' threads, the horns and the output shafts are metal is recorded nowhere, and the rule below does not need to know:
+- **Every metal screw into a servo or a horn gets one thread-locker:** a removable grade whose maker states it is safe on plastics. It holds on metal and does not crack plastic, so nobody has to look at what each thread is in. A small drop on the screw's thread; every joint here must come apart again.
+- **No thread-locker on a screw into the printed parts.** A thread-forming screw holds in plastic by its own thread.
 
 What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), screws):
 
 | Screws | Threads in | Thread-locker |
 | --- | --- | --- |
 | 4 × M2 × 10, thread-forming: the mount in the neck socket | The printed tabs of the mount's plug | **None** |
-| 2 × M2 × 6: the mount's shelf into the shoulder yaw servo | The servo case's threaded holes | Only if those threads are metal. Look before fitting. |
-| 8 × M2 × 6: the two seats into the forearm roll and wrist flex servos | The servo cases' threaded holes | The same |
-| 12 × M3 × 6: the two printed links onto horns and idlers | The horn and the idler | Only if the horn is metal. On a plastic horn, none. |
-| Each horn's centre screw | The servo's output shaft | Only if the shaft's thread is metal |
-| The stock SO-101 joints | As the SO-101 guide gives them | By the same rule |
+| 2 × M2 × 6: the mount's shelf into the shoulder yaw servo | The servo case's threaded holes | The plastic-safe one |
+| 8 × M2 × 6: the two seats into the forearm roll and wrist flex servos | The servo cases' threaded holes | The plastic-safe one |
+| 12 × M3 × 6: the two printed links onto horns and idlers | The horn and the idler | The plastic-safe one |
+| Each horn's centre screw | The servo's output shaft | The plastic-safe one |
+| The stock SO-101 joints | As the SO-101 guide gives them | The plastic-safe one, where a screw goes into a servo or a horn |
 | The legs | As upstream's guide gives them | As upstream asks |
-
-None of these materials is recorded in the repository, so each row says what to look at. Write down what was found in the owner's sheet, so the next person does not have to look.
 
 **Paint marks.** After tightening, draw a paint line across each screw head and the part beside it. A broken line shows a screw that has turned, without a tool.
 

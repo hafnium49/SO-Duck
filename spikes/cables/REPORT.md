@@ -20,7 +20,7 @@ BUILD_PLAN section 4 asks for each of the six hops between the arm's servos: its
   - from 7.5 g a metre (12.0 g), target 65 also exceeds the shoulder limit;
   - at 12 g a metre (19.2 g), target 66 does too.
 
-  Three 26 AWG wires weigh about 5 g a metre and three 24 AWG about 7, so the gauge decides it. **The owner weighs one of the kit's cables** (section 2's sheet). If it is over 6.5 g a metre, the next search of the stored postures (BUILD_PLAN section 4) includes the cables and searches targets 65 and 90 again, or they are counted as not covered.
+  Three 26 AWG wires weigh about 5 g a metre and three 24 AWG about 7, so the gauge decides it. So the six are bought at 26 AWG, about 5 g a metre, and no kit cable needs weighing ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). Over 6.5 g a metre, the next search of the stored postures (BUILD_PLAN section 4) would include the cables and search targets 65 and 90 again, or count them as not covered.
 
 ## Method
 
@@ -36,7 +36,7 @@ BUILD_PLAN section 4 asks for each of the six hops between the arm's servos: its
 - It crosses the joint beside the horn, on the side away from the next link's swing, so the joint does not pinch it at either end of its range.
 - A cable tie or printed clip holds it to each link 20 mm from the plug. The bend then happens in the free length over the joint and never at a plug.
 - The fold at the shortest distance is taken up as a loop beside the joint.
-- The cable into the trunk, from the yaw servo's free plug, is the [mount spike](../mount_access/REPORT.md)'s route: 111 mm from the plug, in front of the mount's upright and down through the roof opening, with no cut in the mount. Its length to the leg chain depends on where that chain ends in the body, which the owner's photographs show.
+- The cable into the trunk, from the yaw servo's free plug, is the [mount spike](../mount_access/REPORT.md)'s route: 111 mm from the plug, in front of the mount's upright and down through the roof opening, with no cut in the mount. In the trunk it goes on a three-way lead at any port of the servo board ([WIRING.md](../../WIRING.md)), so where the leg chains end does not matter. Its 300 mm is assumed, and the slack is tied in the body when the arm goes on ([OWNER_TASKS.md](../../OWNER_TASKS.md#5-bring-up)).
 
 ## Not done
 

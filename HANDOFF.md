@@ -10,7 +10,7 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **The builder's share is drafted** for every item that needs neither hardware, nor the owner's answers, nor the walking repository's. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What is left waits on someone else, apart from three small documents (next actions, item 3).
+- **The builder's share is drafted** for every item that needs neither hardware, nor the owner ([OWNER_TASKS.md](OWNER_TASKS.md)), nor the walking repository. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What is left waits on someone else, apart from three small documents (next actions, item 3).
 
 ## The pull requests merged on 2026-12-09
 
@@ -68,23 +68,9 @@ Leave all three to their sessions and the owner.
 
 ## What waits, and on whom
 
-**The owner:**
-- **§0, decisions 1 to 9.** The build list's recommendations are the working assumptions; none is confirmed.
-  - Decision 7, publishing the program as a fork of upstream's runtime and asking upstream for a licence, is the owner's alone.
+**The owner:** [OWNER_TASKS.md](OWNER_TASKS.md), the one list of what a person must do. Since 2026-12-10 it holds six tasks (one sitting with the Duck, where heavy computing runs, printing and buying, the conversion, bring-up, maintenance), a few that happen only if something is found, and decisions that wait on no one. No other document gives the owner a task; `scripts/check_owner_tasks.py` holds them to it in CI.
+  - Decision 7, publishing the program as a fork of upstream's runtime and asking upstream for a licence, is the owner's alone. Nothing waits on it.
   - The builder never pushes a fork of upstream and never contacts upstream.
-- **§2, the record of the Duck as it is:**
-  - the SD card copy;
-  - the capture and the bus probe, each as one ssh command;
-  - the sheet of what only eyes can see (cells, protection board, regulator, servo board, ports), with photographs of the inside;
-  - the walk record and the weight.
-- **§3, the test print** of `forearm_roll_to_wrist`, and its report.
-- **Which arm** goes onto the Duck (decision 8).
-- **Questions raised along the way:**
-  - the cables' weight;
-  - whether the shell lifts 12 mm in place with the mount through it (if not, the mount's holder wall is trimmed by 1.3 mm and the mount goes on first);
-  - the parts' ratings from the sheet;
-  - whether a spare Pi is at hand for bench work;
-  - whether the horns, servo cases and output shafts are metal (MAINTENANCE.md's thread-locker table asks).
 
 **The owner's walking repository** (BUILD_PLAN §10):
 - which policy file is the candidate;
@@ -106,7 +92,8 @@ Leave all three to their sessions and the owner.
 ## What comes next, in order
 
 1. **Done on 2026-12-09: both lines are merged.** Still open: #41 (this handoff) and the drafts #17, #26 and #38.
-2. **The owner records the Duck** (§2) and **prints the test part** (§3). These can run in parallel. Nothing on the Duck changes before §2 is done.
+2. **The builder writes the three commands of the owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), checked against the copy of the Duck's files of 2026-11-17, and tells the owner they are ready. Nothing on the Duck changes before the sitting.
+   - Also the builder's, needing no one: trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4); estimate I_walk from the walking simulation (§4); the wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
 3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
    - the limits section of `hollow/README.md` (what is now checked and what is not);
    - CI's running times, stated where the workflows are described;
@@ -116,7 +103,7 @@ Leave all three to their sessions and the owner.
    - the program's changes to match training;
    - the walking model with the as-built masses.
 5. **Then the hardware:**
-   - §6, printing the rest and buying, once §4 is settled and the test print has passed;
+   - §6, printing and buying ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)), once §4 is settled; the first part printed is the old test print;
    - §7, converting the body, once the program passes its tests against the simulated bus;
    - §8, bring-up, stage by stage.
 
@@ -130,7 +117,7 @@ In the owner's words or by an explicit choice:
 4. The design covers the Raspberry Pi's specification, a gamepad driver, and parity of function with the original Duck.
 5. The build is an update of the owner's existing Duck.
 6. **Work orders go into this repository.** Heavy computing that the builder hands off (searches, simulation sweeps) is written up here, not in the walking repository.
-7. **Where heavy computing runs** is the owner's choice. An assistant does not weigh in on it.
+7. **Where heavy computing runs** is the owner's choice. An assistant does not weigh in on it ([OWNER_TASKS.md](OWNER_TASKS.md#2-where-heavy-computing-runs)).
 
 ## Findings behind the design
 
@@ -166,7 +153,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Both now run the same on Windows as on Linux.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository.
   - On the PC this work was done on, a pre-push hook in `.git/hooks` blocks a push that carries such a detail.
-  - Its term list is itself private, so it is not in the repository. On a new clone, ask the owner for it before pushing.
+  - Its term list is itself private, so it is not in the repository. On a new clone, ask the owner for it before pushing ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
   - Never push past it with `--no-verify` without the owner's word.
 - **Never type or store passwords, tokens or keys**, and do not change any login.
 
@@ -183,12 +170,14 @@ These came up over many sessions and are easy to break without knowing them.
 **How to work and report**
 - **Build the full request and report what it costs.** Do not shrink a request to fit a check, and do not offer reduced versions as choices.
 - **Before calling a list complete, check it item by item against the list it came from,** and name what is not done. The owner has caught a "complete" that was not.
+- **No silent human tasks, and as few as possible** (2026-12-09). Before giving a person a task, design it away: compute it, take the worst case, pick the option that works either way, or fold it into a step the person takes anyway. What is left goes into [OWNER_TASKS.md](OWNER_TASKS.md) only, with why it cannot be removed, and is told to the owner in the reply. `python scripts/check_owner_tasks.py` fails on a line elsewhere that gives the owner a task without linking the list.
 - **Decisions with nameable options are put as a question form**, not buried in prose.
 - **Posture searches:** at most three at a time; each holds about 2.5 GB.
 - **Writing:** plain prose, the answer first, no jargon of the process.
 
 ## Lessons from the work so far
 
+- **Tasks for the owner piled up silently.** Reports and table cells had given the owner a cable to weigh, a script to run on the Pi, a material to look at, an unplug test and a shell to try. The owner learned of them only by asking what waited on them, and said: never create silent human tasks; minimize them. Since 2026-12-10 `OWNER_TASKS.md` is the one list, most of those tasks are designed away, and CI checks the other documents against it. Its patterns cannot catch every phrasing: a new task written another way is still the writer's to list.
 - **Make every new check fail once on purpose before trusting it.** Examples:
   - The CI guard check, given a guard loosened by 20 mm, must fail. Its first version missed meshes that touch (a distance of exactly 0).
   - The operator's card test, given a card with one row cut, must fail. Its first version missed a message fragment that starts with a space.
@@ -231,11 +220,3 @@ Nothing below is needed to continue, but it is gone unless copied.
 - **A work area outside the repository** with the slicer, the sliced files of the three parts, earlier shape experiments and a bulkier variant of the links kept as a patch. The merged parts and their checks do not depend on any of it.
 - **Copies of the upstream sources** read for the design. The spikes' README lists them with their versions.
 
-## Open offers the owner has not answered
-
-- Wording fixes for two findings of the review of the merged `stow/` and `stock/` work:
-  - `stow/README.md` puts a drop in coverage down to a heavier arm, although most of the lost combinations fail only the leg gap;
-  - the 29 of 96 in `stock/` is a lower bound, because 30 failed candidates were not searched again.
-- `stock.yml` runs on every push; the other heavy checks run on pull requests only.
-- A stale comment at line 74 of `hollow/cad/params.py`.
-- Deleting the merged branches; removing `hollow/review-meshes/` and `hollow/meshes/`.
