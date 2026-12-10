@@ -538,6 +538,10 @@ def test_walk_is_refused_half_way_and_never_starts_at_the_study_stance():
     st.present = HUB.copy()
     run(m, st)                                          # at a hub nothing is left part way
     assert not m.half_way and m.stopped is None
+    m._free_goal = True                                 # free control handed over at the hub, then Walk:
+    st.stance, st.jaw_open = "walking", True            # the hold is Walk's own
+    run(m, st, [gp.Intent("mode", "walk")])
+    assert m.mode == "walk" and not m._free_goal
     legs_off = HUB.copy()
     legs_off[:10] = (HUB[:10] + study_hub[:10]) / 2     # walking stopped with the legs off the hub
     fresh = ModeMachine(sets=sets, restance=restance)
@@ -603,6 +607,19 @@ def test_a_set_down_while_the_legs_slow_stops_them_at_once_and_a_wait_for_the_ja
     for _ in range(10):
         said += run(m, st, [gp.Intent("park")] if not said else [], jaw_follows=False).messages
     assert sum("waiting for the jaw" in s for s in said) == 1 and np.allclose(st.present, before)
+
+
+def test_a_stored_path_leaves_the_kept_ways_back_along_jogs_behind():
+    import test_control
+    m = test_control.machine()
+    m.mode, m.arm_mode = "arm", "stored"
+    st = Status(present=test_control.HUB.copy(), jaw=0.0)
+    jog_back = Motion([test_control.HUB + 0.1, test_control.HUB])
+    jog_back.free = True
+    m._free_backs = [jog_back]                          # as a typed go leaves it, in the cycle the reach starts
+    assert m._start(m.library["hub_to_t1"], st, Output()) and m._free_backs == []
+    m._free_backs = [jog_back]
+    assert m._start(jog_back, Status(present=jog_back.postures[0].copy(), jaw=0.0), Output()) and m._free_backs == [jog_back]
 
 
 def test_a_dropped_target_waits_for_the_hub_before_it_is_named():

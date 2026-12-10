@@ -254,6 +254,8 @@ class ModeMachine:
         self.free_ready = False
         self._tripped = False                    # the arm moves again: a new trip holds where it then reads
         self._free_goal = False
+        if not getattr(motion, "free", False):
+            self._free_backs = []                # a stored path leaves the jogs behind: their ways back are stale
         self.jaw = clamp_jaw(self.jaw, motion.jaw)
         out.jaw = self.jaw
         return True
@@ -401,6 +403,7 @@ class ModeMachine:
         if self.mode != before and self.mode != "moving":
             self.need_centre = True
             self.free_ready = False
+            self._free_goal = False              # the hold is this mode's own now
         return out
 
     def _cycle(self, intents, status):
