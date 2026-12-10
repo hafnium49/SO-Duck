@@ -183,6 +183,7 @@ class ModeMachine:
         self.stopped = None              # any other stored motion stopped before its end: on or back along it
         self._along_last = None          # the last path built along it, kept while it waits for the jaw
         self._tripped = False            # a trip has held the arm since it last moved (see _arm)
+        self._goal = None                # the pose last sent: where the arm is when no reading comes
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
 
     # ---------------------------------------------------------------- sets
@@ -389,6 +390,8 @@ class ModeMachine:
     def cycle(self, intents, status):
         before = self.mode
         out = self._cycle(intents, status)
+        if out.pose is not None:
+            self._goal = np.asarray(out.pose, float).copy()
         if self.mode != before and self.mode != "moving":
             self.need_centre = True
             self.free_ready = False
@@ -407,8 +410,7 @@ class ModeMachine:
             self.parking, self.pending, self.paused = False, None, True
             self._note_stop()
             self.player.motion = None
-            if status.present is not None:
-                self.hold = np.asarray(status.present, float).copy()
+            self.hold = self._here(status)
             if status.jaw is not None:
                 self.jaw = status.jaw
             out.fallen = True
@@ -596,14 +598,16 @@ class ModeMachine:
                 self._tripped = self._tripped or fault
                 if self.player.motion is not None:   # the jaw kept to the range of the path the arm stopped on
                     self.rest_jaw = self._stopped_jaw(self.player.motion)
+                if self.mode == "arm" and self.free is not None and self.free_ready:
+                    self.jaw = self.free.jaw         # where the guard let the jaw go, not where it was asked to go
                 self._note_stop()
                 self.player.stop()
                 self.stopping = False
                 self.mode = "arm"
                 self.free_ready = False
-                if first and status.present is not None:     # once, from the reading: the trip is sent every cycle while
-                    self.hold = status.present.copy()       # it lasts, and a hold that followed the readings would sag
-                out.pose = self.hold
+                if first:
+                    self.hold = self._here(status)
+                out.pose, out.jaw = self.hold, self.jaw
                 self._say(out, "stopped: holding")
                 return out
             kinds = {k: v for k, v in kinds.items() if k not in ("jog", "go", "pause")}
@@ -707,14 +711,14 @@ class ModeMachine:
         if moving and status.battery != "ok":
             self._say(out, "battery low: no new reach", True)
             moving = False
-        if moving:
-            self._tripped = False                # jogged again: a new trip holds where the arm then reads
         if not self.free_ready:
             self.free.take_over(self.hold, self.free_jaw_start(status))
             self.free_ready = True
         if moving or getattr(self.free, "moving", False) or abs(self.jaw - self.free.jaw) > 1e-9:
             value = jog.value if moving else {"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}
             target, jaw, refused = self.free.step(value, self.jaw)
+            if not np.allclose(target, self.hold):
+                self._tripped = False            # the arm moves again: a new trip holds where it then reads
             self.hold = np.asarray(target, float)
             if refused and refused != self._last_refusal:
                 self._say(out, refused, True)
@@ -767,6 +771,13 @@ class ModeMachine:
         else:
             self.stopped = getattr(motion, "resumes", motion)
 
+    def _here(self, status):
+        """Where the arm is: its reading or, while a servo is silent, the pose last sent. Never an older hold,
+        which a motion may have left far behind: holding that would jump the arm back to it."""
+        if status.present is not None:
+            return np.asarray(status.present, float).copy()
+        return (self._goal if self._goal is not None else self.hold).copy()
+
     def _stopped_jaw(self, motion):
         """The jaw's range where a motion stopped: its own range, or where its jaw path had brought the jaw."""
         if motion.jaw_path is not None:
@@ -813,8 +824,7 @@ class ModeMachine:
         self.player.stop()
         self.stopping = False
         self.mode, self.after, self.parking = "arm", None, False
-        if status.present is not None:
-            self.hold = np.asarray(status.present, float).copy()
+        self.hold = self._here(status)
         out.pose = self.hold
         self._say(out, "set down while the legs move between the stances: holding; lift the robot to go on", True)
         return True

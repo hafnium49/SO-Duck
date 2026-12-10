@@ -354,10 +354,12 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
         def take_over(self, pose, jaw):
             self.goal = np.asarray(pose, float)
 
+        refuse = False
+
         def step(self, value, jaw):
-            if any(value["move"]):
+            if any(value["move"]) and not self.refuse:
                 self.goal = self.goal + 0.01
-            return self.goal, jaw, False
+            return self.goal, jaw, "refused" if self.refuse and any(value["move"]) else None
 
         def way_back(self):
             return None
@@ -372,9 +374,23 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     held = m.cycle([], st).pose.copy()
     st.present = held - 0.003                           # settled a little short; a later trip keeps the hold
     assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, held)
+    m.free.refuse = True                                # the stick held into a refusal: the arm does not move,
+    m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)    # nor does the hold
+    st.present = held - 0.006
+    assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, held)
+    m.free.refuse = False
     m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)    # jogged again:
     st.present = m.hold - 0.05                          # the next trip holds where the arm then reads
     assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, st.present)
+    m.cycle([], st)
+    m.jaw, m.free.jaw = 0.9, 0.02                       # a jaw move the guard holds back: a trip sends the guard's
+    assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(0.02)
+    m, st = parking()
+    run(m, st, cycles=30)
+    sent = run(m, st).pose.copy()
+    st.present = None                                   # a servo silent as the trip comes: held where it was sent,
+    out = m.cycle([gp.Intent("stop", why="watch")], st)     # not back where the park began
+    assert np.allclose(out.pose, sent) and not np.allclose(out.pose, HUB)
 
 
 def test_park_pressed_while_b_slows_the_arm_parks_once_it_holds_and_a_trip_keeps_the_jaw_closed():
