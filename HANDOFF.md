@@ -52,9 +52,12 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
 | #39 | The operator's card, `robot/OPERATOR.md`, held to the program's messages by a test | DESIGN 7.9 |
 
 **Not part of either line:**
-- #26 (draft): the stored motions for both stances, whose full search has not been run. Its base, #25's branch, now contains `main`, so expect the inventory to conflict when it merges.
-- #38 (draft): fixes to #26, from another session.
-- #17: aligns the first tethered walk with the carry posture, from another session.
+- **#26** (draft): the stored-motion search for both stances. Its base, #25's branch, is in `main`. #38 holds #26's one commit, so #26 lands with #38.
+- **#38** (draft): fixes to #26 and the results of the full search, from another session that was still at work on 2026-12-10.
+  - The search ran in full on its branch: 1 hour 20 minutes on one thread, 2.8 GB at its peak. It stored 78 targets at the study's stance and 75 at the walking stance.
+  - Its branch holds `main`.
+  - Its HANDOFF section, `robot/README.md` and its REPORT give the owner seven decisions that are not in [OWNER_TASKS.md](OWNER_TASKS.md). Merged after #42, `scripts/check_owner_tasks.py` fails on six of those lines (tried on 2026-12-10). Before it merges, they are designed away or moved to the list.
+- **#17:** aligns the first tethered walk with the carry posture, from another session. It is still needed: `main` still has the first walk with the arm parked, which DESIGN 7.8 and decision 1 rule out, and none of the SO-Duck training's ten arm poses is parked. Its base, #16's branch, is in `main`, so it is retargeted to `main` before it merges.
 
 Leave all three to their sessions and the owner.
 
@@ -87,11 +90,14 @@ Leave all three to their sessions and the owner.
 - the action delay;
 - every reading the checklist predicts.
 
-**The stored motions** (#26): the stored postures and paths for both stances wait on #26's full search.
+**The stored motions** (#26, #38): the full search has run on #38's branch. They wait on #38's review and merge.
 
 ## What comes next, in order
 
-1. **Done on 2026-12-09: both lines are merged.** Still open: #41 (this handoff) and the drafts #17, #26 and #38.
+1. **Done on 2026-12-09: both lines are merged.** Still open on 2026-12-10:
+   - the stack #41 → #42 → #43 → #44 → #45, each based on the one before, merged in that order: this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9;
+   - #17;
+   - the drafts #26 and #38.
 2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
    - Also the builder's, needing no one: trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4); estimate I_walk from the walking simulation (§4); the program's count of hours walked and its message that an inspection is due (MAINTENANCE.md); the wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
 3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
@@ -99,7 +105,7 @@ Leave all three to their sessions and the owner.
    - CI's running times, stated where the workflows are described;
    - the parity table of BUILD_PLAN §11, checked against the program as it now is.
 4. **After the walking repository answers:**
-   - the carry postures and the stored motions (#26);
+   - the carry postures and the stored motions (#26, #38);
    - the program's changes to match training;
    - the walking model with the as-built masses.
 5. **Then the hardware:**

@@ -82,13 +82,13 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 82924,
-      "sha256": "5ae12b452f17db9fdf302d7948f38d7d7788e4a5cae7d346488b5a567c256ec5"
+      "bytes": 83056,
+      "sha256": "6f3fa7ddea423fbbc324fbb12fde4131c750e692e05bfd65df2c7134d2000880"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 19194,
-      "sha256": "3d632538fa0a618df5a8acad92d8420926ef04e75cbe6e8927728f75528c88ec"
+      "bytes": 20228,
+      "sha256": "aa3d20e4d3e51effa2cbfeb0a902a924ad97a888cde9bae9797aa65aa926591b"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 12369,
-      "sha256": "7b9bdc63d52c9d4ebb1734d8f4d3842697a461c019bb8d156d3aefebd0f643a5"
+      "bytes": 12550,
+      "sha256": "f5085095c0447f6241cf94cd1d178ac171a61b66a9349576d5ed53856b467848"
     },
     {
       "path": "README.md",
@@ -2306,5 +2306,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86353039
+  "total_bytes": 86354386
 }

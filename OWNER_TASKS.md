@@ -30,7 +30,7 @@ If it prints **STOP**, leave the Duck as it is and tell the builder. Results go 
 ## 2. Where heavy computing runs
 
 The owner's choice alone (HANDOFF.md, "What the owner has decided", item 7). The builder does not suggest a place.
-- **#26's search of the stored motions** for both stances. Its work order is `spikes/stored_motions/README.md` on #26's branch: Linux or WSL2, about 3 GB of free memory, no GPU.
+- **#26's search of the stored motions** for both stances. It ran in full on #38's branch on 2026-12-10, in 1 hour 20 minutes on one thread and 2.8 GB at its peak, so nothing waits on this choice for it now. A rerun after #38's review would need it again. Its work order is `spikes/stored_motions/README.md`: Linux or WSL2, about 3 GB of free memory, no GPU.
 - **The walking repository's runs** ([BUILD_PLAN.md](BUILD_PLAN.md) section 10).
 
 **Why it cannot be removed.** It is the owner's rule that only the owner chooses this.
