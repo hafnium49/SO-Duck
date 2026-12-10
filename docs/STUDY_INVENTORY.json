@@ -82,8 +82,8 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 78286,
-      "sha256": "b243f662427feb7f4c7483e5cc854454b6f27828f96531da523683ec81afaadf"
+      "bytes": 82522,
+      "sha256": "3f33df3d1ea85e34b0e29d85798c9e97d0c7ac287687918d41a8490975473ecf"
     },
     {
       "path": "HANDOFF.md",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 11710,
-      "sha256": "1a6782935fbd5133dae1ed972452c34bcd8af67200ab4f803eabb951ad04ff8a"
+      "bytes": 12221,
+      "sha256": "d427b646ba5ab7b9b0ee284245d47d09b73d0d55a4d74446c7c4594472f247fc"
     },
     {
       "path": "README.md",
@@ -1367,8 +1367,8 @@
     },
     {
       "path": "scripts/check_owner_tasks.py",
-      "bytes": 3320,
-      "sha256": "287a12025cc59335cf36c7709341329f9da4fe13567d1fe305c279931aeb0eac"
+      "bytes": 3408,
+      "sha256": "8fbf31d5b8eeb75605a882961841234549fe317e682651fb4ea37d8b0e11ef5f"
     },
     {
       "path": "scripts/export_step.py",
@@ -2306,5 +2306,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86345720
+  "total_bytes": 86350555
 }

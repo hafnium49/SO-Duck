@@ -84,6 +84,8 @@ The work goes on with these as they stand. Say if you want one changed.
 - **Decision 8, which arm:** any follower of the 7.4 V kind. Its settings, and any LeRobot calibration, are read and recorded before anything is written.
 - **What the arm does when the robot falls:** option 1 of [BRINGUP.md](BRINGUP.md), holding where it is at a lowered torque limit, with a check of the arm after any fall.
 - **The pickup:** the clip with the fixed jaw on the cube's far face, backed off 21 mm. #26's search uses it.
+- **The baseline walk in the sitting:** kept. Dropping it leaves switch on, paste, switch off, but stage 5 then compares the program with simulation only, and a worn or miscalibrated Duck can no longer be told from a worse program.
+- **Who prints the three parts:** you. Ordering them from a printing service with the purchase list takes the printing off. The service must print PLA at the guide's settings (two walls, 15 % infill) or the weight margin no longer holds, and a tight seat shows only at assembly.
 - **Who runs the sitting's command:** you, by your rule that nothing an assistant produces goes onto the robot except by your hand. If you let the builder run it over ssh while you are there, the paste and the Enter presses go away: the builder starts each step when you say the Duck is in place.
 - **The order of the past actions in the policy's input:** open with you in the walking repository. The program keeps upstream's order until it is settled.
 
