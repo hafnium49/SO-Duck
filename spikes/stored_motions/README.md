@@ -84,7 +84,26 @@ After the corrections the quick run takes 21 minutes and passes every stage, and
   - **upstream's standing posture reads 21.0 mm and 6.8° from this hub's feet**, outside the tolerance. Standing there, the legs' move to the hub and the park all pass, with 17.9 mm of margin. See "Inputs still open".
 - **The move between the hubs**, robot lifted: 26 samples, clear.
 
-The full search then ran to its end. Its results are in [REPORT.md](REPORT.md).
+The full search then ran to its end, and a second review followed before the merge.
+
+### Second review, before the merge (2026-12-09 and 10)
+
+Three readers went over the search, the export and the program's use of the file. `replay.py` gave every posture of the exported file the full check again: 61,395 postures, none failing. What they found:
+
+1. **The feet tolerance was tried short of its levels.** Distance and turn were scaled together, so the states of the "10 mm and 5°" level read 5.3 to 9.9 mm. Now each is scaled to the level on its own, and the table records what each level was tried at.
+2. **The reasons given for seven of the study's targets named the stored posture's fault**, not what the search found when it looked again. Targets 3, 63 and 83, for instance, were listed for the 5 mm; searched again, they fail the leg gap. Now the reason says both.
+3. **The settle at the hub went to the hub of the set in use** whenever the feet read inside either stance's tolerance. Now it goes to the hub of the stance the feet read, and that stance's set is used.
+4. **The selected target was kept as a number across a change of set.** The two sets differ in length and order. Now it is kept by name, and a target the new set lacks is named at the next A, before anything moves.
+5. **While a lost link slowed the pickup, the jaw left its path.** Now it keeps to it.
+6. Smaller: "1 waypoints" in the printout; a motion's way back built anew every cycle of a wait; tests for the gaps the readers found, among them every motion and its way back timed against the speed and acceleration limits, the jaw included.
+
+Then the rest of the program's stack reached `main`, with the walking script and the foot switches, and the branch was brought up to it. Two more things followed from that:
+
+7. **The walking script built its controller without the file's feet tolerance**, so on the robot it would have used the assumed 5 mm and 3°. Now it uses each stance's own and refuses a file that states none, as `soduck run` does.
+8. **A move between the stances stopped half way had no way on.** With the foot switches wired in, the walking script can start that move. Now it goes on or back along its own checked path, with the robot lifted, and the legs stop where they are if the robot is set down during it.
+9. **Parks.** A park held by a lost link could not go on, and B and the servo watches were ignored while a park moved. A battery-critical park that could not start said so a hundred times a second. Both are corrected in the program, with tests.
+
+The search was run again in full on the corrected code. [REPORT.md](REPORT.md) holds the results of that run.
 
 ## The order
 
@@ -151,6 +170,7 @@ What the first runs taught, for whoever changes `search.py` next:
   - The standing posture itself passes every check here, with 17.9 mm of margin.
   - Either the hub is solved where the policy really stands (the next point), or the soles of the study's leg model do not sit as upstream's do. The walking simulation of 7.7 decides. Until then the walking set cannot be used on a robot that stands as `init_pos` does.
 - **What the feet reading does not see.** The program reads only where the right sole is against the left (`arm.feet_offset`). Both legs bent alike, as with the trunk lower, read as no offset at all. Each tolerance level was tried with the legs nearest to the hub's that give that reading, at most 2.5° from the hub's at any joint. A stance that reads inside the tolerance with its legs further from the hub's was not tried. The spread measured in 7.7 (the next point) says whether the program needs a second limit, on the leg angles themselves.
+  - The reading is also sharp at the study's stance. With every leg joint read within ±0.25° of the hub's, the feet read inside 2 mm and 1° 99 % of the time; within ±0.5°, 51 %; within ±1°, 9 %. One hip joint off by 1° is outside already. The walking stance's 10 mm and 5° hold at ±1°. Start finds a hub by the legs themselves and a stance change takes the new set on arrival, so a missed reading at the study's hub mostly costs the settle there. Bring-up should measure the reading at the study's hub, after calibration, before relying on it.
 - **Where the feet stand after a stop.** DESIGN 7.6 wants the walking set solved at the foot positions the policy holds when it stands still in the walking simulation of 7.7, and the park checked over their spread. When those are measured, run the search again with `--walking-legs` (ten angles in radians, left five then right five, the study's order) and widen the feet tolerance check to the measured spread.
 - **Cable weight.** If one of the kit's cables weighs more than 6.5 g a metre (#22), the cables join the model and targets 65 and 90 are searched again.
 - **The carry posture.** `fold_waypoint` is #24's proposal. It stays until the walking simulation names the posture the policy file in use has passed.

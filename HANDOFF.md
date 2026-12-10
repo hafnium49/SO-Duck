@@ -96,17 +96,19 @@ Nothing below is needed to continue, but it is gone unless copied.
 - A stale comment at line 74 of `hollow/cad/params.py`.
 - Deleting the merged branches; removing `hollow/review-meshes/` and `hollow/meshes/`.
 
-## Stored motions: where the search stands (added 2026-12-09)
+## Stored motions: where the search stands (added 2026-12-09, updated 2026-12-10)
 
 This section is about one work package, DESIGN 7.6. The sections above are as written on 2026-12-04; the plan they call missing is now [BUILD_PLAN.md](BUILD_PLAN.md).
 
 - **The search** of the stored postures and their checked paths for both stances is `spikes/stored_motions/search.py`. Its [README](spikes/stored_motions/README.md) is the work order: what the search does, what has been tried, the steps, and the stop rules.
-- **Its first runs showed six faults**, listed in that README under "Review of 2026-12-09". They are corrected on the branch `spikes/stored-motions-fixes`, a pull request onto the branch that added the search.
-- **The full run's results** are `REPORT.md`, `stored.json` and `search.txt` in that folder and `robot/soduck/data/motions.json`. If the folder has no `REPORT.md`, they are not committed yet: steps 3 to 8 of the work order are what is left.
+- **Its results** are [REPORT.md](spikes/stored_motions/REPORT.md), `stored.json` and `search.txt` in that folder, and `robot/soduck/data/motions.json`, which the program loads: 78 targets at the study's stance with overhead, park and the pickup, 75 at the walking stance with overhead and park, and a feet tolerance for each stance.
+- **Two reviews** went before the merge, both in that README: six faults of the first runs, then a second reading of the search, the export and the program. `spikes/stored_motions/replay.py` gives the exported file the search's full check again.
 - **For the owner to decide:**
-  1. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, against a feet tolerance of 10 mm and 5°. With this hub the program would refuse to leave Walk where the policy stands. Two ways out, neither tried: move the hub to where the policy stands, where standing passes every check with 17.9 mm of margin, or settle in two stages.
-  2. Seven of the study's 85 targets have no posture that passes this search's further rules: 3, 12, 63, 81, 83, 91 and 95.
+  1. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that stance's feet tolerance. The program refuses to leave Walk where the policy stands, so the walking set cannot be used on a robot that stands as `init_pos` does. The README's "Inputs still open" says what follows and what the walking simulation of 7.7 decides.
+  2. Seven of the study's 85 targets have no posture at the study's stance that passes this search's further rules: 3, 12, 63, 81, 83, 91 and 95. Four of them, 3, 12, 81 and 83, are stored at the walking stance.
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
-  4. The jog's own way back retraces the jaw too. It is not changed.
-- **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, and start the full run last.
+  4. The servos' torque limits and the saturation stop's figures are computed over the study's postures, not over the stored motions. By the same rules the stored motions ask more at four joints, the shoulder pitch already at the register's limit; `robot/README.md` gives the figures under "Not yet". Raising a limit is the owner's call.
+  5. The jog's own way back retraces the jaw too, where the pickup's now holds it closed. It is not changed.
+  6. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it (the README's "Inputs still open").
+- **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
 - **The inventory** leaves out `spikes/stored_motions/stored_quick.json`, which git ignores. Before 2026-12-09 it counted the file, and a commit made with it present would have failed `verify_study.py` in CI.

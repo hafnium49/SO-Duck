@@ -112,7 +112,11 @@ def build_controller(walker, motions=DATA / "motions.json", no_pad=False, com_co
     from .com import HeadInputs
     from .commands import Terminal
     from .controller import Controller
-    sets, restance, _ = library.load(Path(motions))
+    sets, restance, data = library.load(Path(motions))
+    tolerance = library.feet_tolerance(data)         # each stance's own, from the search: none is assumed
+    refusal = library.missing_feet_tolerance(motions, tolerance)
+    if refusal:
+        raise SystemExit(refusal)
     if pad is None and not no_pad:
         from .gamepad import Device
         mapping = Path.home() / "soduck_gamepad.json"
@@ -123,7 +127,7 @@ def build_controller(walker, motions=DATA / "motions.json", no_pad=False, com_co
     arm = load_arm()
     return Controller(walker.hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
                       head_inputs=HeadInputs.load(com_contract), say=say, recorder=recorder,
-                      clock=clock or time.monotonic,
+                      clock=clock or time.monotonic, feet_tolerance=tolerance,
                       imu=lambda: imu_vector(walker.imu.get_data()),
                       feet=lambda: tuple(bool(v) for v in walker.feet_contacts.get()))
 

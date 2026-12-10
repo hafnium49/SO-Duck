@@ -56,7 +56,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | `free`, `stored` | Free control or stored motions, as RB |
 | `go <target>` | Stored motions: go to the target, from the hub |
 | `jaw open`, `jaw close`, `jaw <degrees>` | The jaw |
-| `stance walking`, `stance study` | Move the legs between the two hubs, with the robot lifted |
+| `stance walking`, `stance study` | Move the legs between the two hubs, with the robot lifted. Stopped half way: the other stance's name goes on, this one's goes back (so do Park and, in stored motions, A) |
 | `move <x> <y> <z> [cycles]` | Free control: jog the gripper, mm per second in the trunk's frame |
 | `status` | The mode, the set in use, the battery and the last messages |
 | `help` | The list |
@@ -83,7 +83,10 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | no checked path from the pad | The same, leaving Park | It stays parked. Report it |
 | no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
 | go back to the hub first | A stance change away from the hub | Go back to the hub |
-| lift the robot first: the legs move with the feet off the ground | A stance change on the floor | Lift it as BRINGUP.md says, then repeat |
+| lift the robot first: the legs move with the feet off the ground | A stance change on the floor, or on or back from one stopped half way | Lift it as BRINGUP.md says, then repeat |
+| set down while the legs move between the stances: holding; lift the robot to go on | The foot switches closed during a stance change: the legs stop where they are | Lift it, then `stance` with either name: on, or back |
+| half way between the stances: finish the move first (stance … or stance …) | Y to Walk after a stance change stopped half way | Lifted: `stance` with the other name goes on, with this one's goes back |
+| the legs stand at neither stance: shut down (hold B), set them at a hub by hand, start again | Leaving Park after a start on the pad with the legs at neither hub's place | Hold B to shut down; with torque off, set the legs at a hub by hand; start again |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts | Park, and charge |
 | free control is not available | The guard did not load | Use stored motions. Report it |
 | refused: … ahead | The guard refuses the next step: joint limit, wrist roll band, body or legs, arm against itself, floor, support margin, shoulder load | Jog the other way |

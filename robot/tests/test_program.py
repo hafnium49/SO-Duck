@@ -202,6 +202,166 @@ def test_moving_between_stances_needs_the_robot_lifted_and_the_set_follows():
     assert m.stance == "walking" and np.allclose(m.hub, HUB)
 
 
+def half_way_setup(through=True):
+    """Two stances whose move between the hubs is a straight line of nine samples, a target in each set."""
+    sets, _, study_hub = two_stances()
+    for stored in sets.values():                       # a target in each set, so that A has something to do
+        stored.library["hub_to_1"] = Motion([stored.hub, np.r_[stored.hub[:10], T1[10:]]])
+        stored.targets = ["1"]
+    across = Motion(np.linspace(study_hub, HUB, 9), through=through, jaw=(0.0, 0.0))
+    return sets, {("study", "walking"): across, ("walking", "study"): across.reversed()}, study_hub
+
+
+def on_the_move(p, study_hub):
+    """Whether a posture lies on the straight move between the study's hub and HUB."""
+    s = (p[0] - study_hub[0]) / (HUB[0] - study_hub[0])
+    return -1e-9 <= s <= 1 + 1e-9 and np.allclose(p, study_hub + s * (HUB - study_hub), atol=1e-9)
+
+
+def stop_half_way(m, st, to, study_hub):
+    run(m, st, [gp.Intent("stance", to)], cycles=15)
+    run(m, st, [gp.Intent("stop")])
+    run(m, st, cycles=200)
+    assert m.mode == "arm" and not m.stopping and m.half_way and on_the_move(st.present, study_hub)
+    assert not np.allclose(st.present, study_hub) and not np.allclose(st.present, HUB)
+    st.stance, st.feet_in_tolerance = "none", False      # half way the feet read neither stance
+    return st.present.copy()
+
+
+def test_a_stance_change_stopped_half_way_goes_on_or_back_along_its_own_path_only_lifted():
+    sets, restance, study_hub = half_way_setup()
+
+    def follow(m, st, intent):
+        out = run(m, st, [intent])
+        started, poses, said = m.player.motion, [st.present.copy()], list(out.messages)
+        for _ in range(400):
+            out = run(m, st)
+            poses.append(st.present.copy())
+            said += out.messages
+        return started, poses, said
+
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(m, st, [gp.Intent("start")])
+    m.arm_mode = "stored"
+    stopped = stop_half_way(m, st, "walking", study_hub)
+    st.feet_off_ground = False                         # set down half way: nothing moves the legs
+    for intent in (gp.Intent("go"), gp.Intent("park"), gp.Intent("stance", "walking"), gp.Intent("stance", "study")):
+        out = run(m, st, [intent])
+        assert "lift the robot first" in out.messages[-1] and np.allclose(st.present, stopped)
+    assert not m.parking and m.half_way
+    st.feet_off_ground = True
+    out = run(m, st, [gp.Intent("mode", "walk")])      # Walk: not from half way, and says why
+    assert "half way between the stances: finish the move first (stance walking or stance study)" in out.messages[-1]
+    started, poses, said = follow(m, st, gp.Intent("go"))       # A: back along the move to the hub it left
+    assert started.through and all(on_the_move(p, study_hub) for p in poses)      # flowing through, as the move does
+    assert np.allclose(st.present, study_hub) and m.stance == "study" and not m.half_way
+    assert "back to the hub first: press A again there" in said
+    st.stance, st.feet_in_tolerance = "study", True
+    stop_half_way(m, st, "walking", study_hub)
+    started, poses, said = follow(m, st, gp.Intent("stance", "walking"))     # or on to the other hub
+    assert all(on_the_move(p, study_hub) for p in poses) and np.allclose(st.present, HUB) and "at the other stance's hub" in said
+    assert m.stance == "walking" and not m.half_way    # its set at once, whatever the feet read
+    st.stance, st.feet_in_tolerance = "walking", True
+    stop_half_way(m, st, "study", study_hub)
+    started, poses, said = follow(m, st, gp.Intent("park"))     # Park: back to the hub along the move, then the checked park
+    assert np.allclose(st.present, PARK) and m.mode == "park"
+    arm_moved = [p for p in poses if not np.allclose(p[10:], HUB[10:])]
+    assert arm_moved and all(np.allclose(p[:10], HUB[:10]) for p in arm_moved)    # never parked with the legs half way
+    assert all(on_the_move(p, study_hub) for p in poses if not any(p is q for q in arm_moved))
+    fresh = ModeMachine(sets=sets, restance=restance)  # the legs on the move's line with no move stopped, as after
+    fresh.stance, fresh.mode, fresh.hold = "walking", "arm", stopped.copy()      # walking: Park parks them where they are
+    fresh._use_set(sets["walking"])
+    st = Status(present=stopped.copy(), jaw=0.0, stance="none", feet_in_tolerance=False)
+    assert fresh._between_hubs(st) is None
+    out = run(fresh, st, [gp.Intent("park")])
+    assert fresh.mode == "moving" and fresh.player.motion.name == "park, legs where they stopped"
+
+
+def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_between_the_stances():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(m, st, [gp.Intent("start")])
+    run(m, st, [gp.Intent("stance", "walking")], cycles=10)
+    st.feet_off_ground = False
+    before = st.present.copy()
+    out = run(m, st)
+    assert m.mode == "arm" and m.half_way and "set down while the legs move between the stances" in out.messages[-1]
+    run(m, st, cycles=20)
+    assert np.allclose(st.present, before) and on_the_move(before, study_hub) and not np.allclose(before, study_hub)
+    st.feet_off_ground, st.stance, st.feet_in_tolerance = True, "none", False
+    run(m, st, [gp.Intent("stance", "walking")], cycles=300)
+    assert np.allclose(st.present, HUB) and m.stance == "walking" and not m.half_way
+    waiting = ModeMachine(sets=sets, restance=restance)       # a start waiting for the jaw asks for the lift again
+    waiting.mode, waiting.stance, waiting.hold = "arm", "study", study_hub.copy()
+    waiting.pending = (restance[("study", "walking")], "restance")
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=False)
+    out = run(waiting, st)
+    assert waiting.pending is None and waiting.mode == "arm" and "lift the robot first" in out.messages[-1]
+
+
+def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
+    def parking():
+        m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True)}, HUB, PARK)
+        st = Status(present=HUB.copy(), jaw=0.0)
+        run(m, st, [gp.Intent("start")])
+        run(m, st, [gp.Intent("park")], cycles=10)
+        assert m.mode == "moving" and m.parking
+        return m, st
+
+    m, st = parking()
+    st.link_lost = True
+    run(m, st, cycles=60)
+    held = st.present.copy()
+    st.link_lost = False
+    run(m, st, cycles=5)
+    assert np.allclose(st.present, held) and not np.allclose(held, PARK)     # held until A
+    run(m, st, [gp.Intent("go")], cycles=300)
+    assert m.mode == "park" and np.allclose(st.present, PARK)
+    m, st = parking()
+    out = run(m, st, [gp.Intent("stop")])               # B: the park is cancelled and slows to a stop on its path
+    assert not m.parking and "parking cancelled" in out.messages and m.stopping
+    run(m, st, cycles=100)
+    assert m.mode == "arm" and not np.allclose(st.present, PARK)
+    m, st = parking()
+    out = run(m, st, [gp.Intent("stop", why="watch")])  # a servo watch: held at once
+    at = st.present.copy()
+    run(m, st, cycles=20)
+    assert m.mode == "arm" and not m.parking and np.allclose(st.present, at) and "stopped: holding" in out.messages
+
+
+def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lifted():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(m, st, [gp.Intent("start")])
+    stop_half_way(m, st, "walking", study_hub)
+    st.feet_off_ground, st.battery = False, "critical"
+    said = []
+    for _ in range(20):
+        said += run(m, st).messages
+    assert said.count("battery critical: parking") == 1 and sum("lift the robot first" in s for s in said) == 1
+    st.feet_off_ground = True                          # lifted: the park goes back along the move, then parks
+    for _ in range(600):
+        run(m, st)
+    assert m.mode == "park" and np.allclose(st.present, np.r_[study_hub[:10], PARK[10:]])
+
+
+def test_leaving_park_after_a_restart_with_the_legs_at_neither_stance_is_refused():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    on_pad = np.r_[((study_hub + HUB) / 2)[:10], PARK[10:]]
+    st = Status(present=on_pad.copy(), jaw=0.0, stance="none", feet_in_tolerance=False)
+    run(m, st, [gp.Intent("start")])
+    assert m.mode == "park"
+    out = run(m, st, [gp.Intent("unpark")])
+    assert "the legs stand at neither stance" in out.messages[-1] and m.mode == "park" and np.allclose(st.present, on_pad)
+    st.stance, st.feet_in_tolerance = m.stance, True    # the feet read the set's stance, as after a park from Walk
+    run(m, st, [gp.Intent("unpark")])
+    assert m.mode == "moving"
+
+
 def test_a_settle_goes_only_to_the_hub_of_the_stance_the_feet_read():
     sets, restance, study_hub = two_stances()
     m = ModeMachine(sets=sets, restance=restance)

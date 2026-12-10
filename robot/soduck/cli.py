@@ -192,10 +192,9 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
         return 1
     sets, restance, data = library.load(motions)
     tolerance = library.feet_tolerance(data)
-    without = sorted(stance for stance, value in tolerance.items() if value is None)
-    if without:
-        say(f"{motions} states no feet tolerance for {', '.join(without)}: the search found none, and none is assumed. "
-            "Run spikes/stored_motions/search.py and robot/tools/export_motions.py again")
+    refusal = library.missing_feet_tolerance(motions, tolerance)
+    if refusal:
+        say(refusal)
         return 1
     port = None
     if args.sim:

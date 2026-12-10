@@ -54,6 +54,16 @@ def feet_tolerance(data):
     return out
 
 
+def missing_feet_tolerance(path, tolerance):
+    """The refusal for a file in which a stance states no feet tolerance (feet_tolerance's None), or None.
+    Both ways of running the program, cli run and the walking script, refuse such a file."""
+    without = sorted(stance for stance, value in tolerance.items() if value is None)
+    if not without:
+        return None
+    return (f"{path} states no feet tolerance for {', '.join(without)}: the search found none, and none is assumed. "
+            "Run spikes/stored_motions/search.py and robot/tools/export_motions.py again")
+
+
 def load(path=MOTIONS):
     """(sets: stance -> StoredSet, restance: (from, to) -> Motion, the file's contents)."""
     with open(path, encoding="utf-8") as stream:
