@@ -440,7 +440,7 @@ class Checker:
                 k += 1
             parts = [full(i, j) for i, j in zip(way[:-1], way[1:])]
             rows = np.vstack([part[:-1] for part in parts[:-1]] + [parts[-1]])
-            return rows, f"{len(way) - 2} waypoints"
+            return rows, "one waypoint" if len(way) == 3 else f"{len(way) - 2} waypoints"
         return None
 
     def jaw_range(self, row, pad=False):
@@ -494,6 +494,7 @@ def covered_targets(c, stance, starts, limit):
         missing = np.flatnonzero(~(study & load & built & near & clear))
     if limit is not None:
         missing = missing[:limit]
+    again = set(missing.tolist()) if stance == "study" else set()     # had a stored posture, and were searched again
     if len(missing):
         say(f"  searching {len(missing)} targets again, {starts} starts each: {missing.tolist()}")
         found = resolve.candidates(c.robot, c.frames, c.pairs, missing, positions, rotations, starts)
@@ -507,7 +508,9 @@ def covered_targets(c, stance, starts, limit):
         for t, row in resolve.choose(c.robot, c.pairs, found, positions, rotations, rank=rank).items():
             q[t] = row
         study, load, built, near, clear = parts(q, everything)
-    reasons = {}
+    # A target searched again without success still holds its posture as stored: the reason says what
+    # that posture fails, and that the search found no other. It does not say which rule the others failed.
+    reasons, none_other = {}, "; searched again, and no other posture passes every rule"
     for t in everything:
         if not study[t]:
             reasons[t] = "no posture passes at this stance"
@@ -515,11 +518,18 @@ def covered_targets(c, stance, starts, limit):
             reasons[t] = "over the shoulder load limit"
         elif not built[t]:
             reasons[t] = "beyond the build limits of shoulder yaw or pitch (hollow/BUILD.md)"
+            if t in again:
+                reasons[t] = "as stored it is " + reasons[t] + none_other
         elif not near[t]:
             reasons[t] = (f"its only posture lies beyond the angle at which the links at {c.beyond_stop(q[t])} meet: "
                           "no path from the hub reaches it")
+            if t in again:
+                reasons[t] = (f"as stored it lies beyond the angle at which the links at {c.beyond_stop(q[t])} meet, "
+                              "where no path from the hub reaches it" + none_other)
         elif not clear[t]:
             reasons[t] = "no posture keeps 5 mm between the arm's own bodies"
+            if t in again:
+                reasons[t] = "as stored it keeps less than 5 mm between the arm's own bodies" + none_other
     return q, study & load & built & near & clear, reasons, as_stored
 
 
@@ -624,19 +634,33 @@ def offset_legs(legs, nominal, dx, dy, turn):
 
 
 def offset_state(legs, nominal, mm, deg, angle, sign):
-    """Legs the program would read as (mm, deg) from the hub's, or as less in one of the two: the
-    right sole moved in the direction `angle` (deg) and turned to the side `sign`, scaled until
-    what robot/soduck/arm.py feet_offset measures (distance in space, whole turn) is at the level."""
-    scale = 1.0
-    for _ in range(5):
-        reach = 0.001 * mm * scale
+    """Legs the program would read as (mm, deg) from the hub's: the right sole moved in the direction
+    `angle` (deg) and turned to the side `sign`, the distance and the turn each scaled until what
+    robot/soduck/arm.py feet_offset measures (distance in space, whole turn) is at the level in
+    both. The height and tilt that follow count in the reading, so in some directions the legs
+    cannot give both at once: there the two are scaled down together until neither reads over the
+    level. Returns the legs and what they read."""
+    def at(far, turn):
+        reach = 0.001 * mm * far
         off = offset_legs(legs, nominal, reach * math.cos(math.radians(angle)), reach * math.sin(math.radians(angle)),
-                          sign * math.radians(deg) * scale)
-        reads = sole_offset(right_from_left(off)[0], nominal)
+                          sign * math.radians(deg) * turn)
+        return off, sole_offset(right_from_left(off)[0], nominal)
+
+    far = turn = 1.0
+    for _ in range(60):
+        off, reads = at(far, turn)
+        ratio = reads[0] / mm, reads[1] / deg
+        if max(abs(ratio[0] - 1), abs(ratio[1] - 1)) < 0.005:
+            return off, reads
+        far, turn = min(4.0, far / max(ratio[0], 0.05)), min(4.0, turn / max(ratio[1], 0.05))
+        if min(far, turn) < 0.02:       # one of the two is over its level whatever the other does
+            break
+    for _ in range(20):
+        off, reads = at(far, turn)
         over = max(reads[0] / mm, reads[1] / deg)
         if abs(over - 1) < 0.005:
             break
-        scale /= over
+        far, turn = far / over, turn / over
     return off, reads
 
 
@@ -688,17 +712,24 @@ def tolerance(c, legs, hub, park_rows):
     nominal, _ = right_from_left(legs)
     table = []
     for mm, deg in TOLERANCE_LEVELS:
-        failing, margin = set(), np.inf
+        failing, margin, tried, bent = set(), np.inf, [], 0.0
         for angle in np.arange(0, 360, 45):
             for sign in (-1, 1):
-                off, _ = offset_state(legs, nominal, mm, deg, angle, sign)
+                off, reads = offset_state(legs, nominal, mm, deg, angle, sign)
+                tried.append(reads)
+                bent = max(bent, float(np.abs(off - np.asarray(legs, float)).max()))
                 bad, least = standing(c, off, hub, park_rows)
                 failing.update(bad)
                 margin = min(margin, least)
         use_stance(legs)
-        table.append({"mm": mm, "deg": deg, "failing": sorted(failing), "margin_mm": round(margin, 2)})
+        tried = np.array(tried, float)
+        table.append({"mm": mm, "deg": deg, "failing": sorted(failing), "margin_mm": round(margin, 2),
+                      "tried_mm": [round(float(tried[:, 0].min()), 2), round(float(tried[:, 0].max()), 2)],
+                      "tried_deg": [round(float(tried[:, 1].min()), 2), round(float(tried[:, 1].max()), 2)],
+                      "legs_deg": round(math.degrees(bent), 2)})
         say(f"  feet {mm:.0f} mm, {deg:.1f} deg off: {'passes' if not failing else 'fails: ' + ', '.join(sorted(failing))}; "
-            f"smallest margin {margin:.1f} mm")
+            f"smallest margin {margin:.1f} mm; tried reading {tried[:, 0].min():.2f} to {tried[:, 0].max():.2f} mm and "
+            f"{tried[:, 1].min():.2f} to {tried[:, 1].max():.2f} deg, the legs up to {math.degrees(bent):.1f} deg from the hub's")
     return table
 
 

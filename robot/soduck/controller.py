@@ -174,7 +174,7 @@ class Controller:
                 if command.select not in self.machine.targets:
                     self._tell(f"no stored target {command.select} in the {self.machine.stance} set")
                     continue
-                self.machine.selected = self.machine.targets.index(command.select)
+                self.machine.selected, self.machine.dropped = self.machine.targets.index(command.select), None
             for intent in command.intents:
                 if command.repeat > 1:
                     self.repeat.append([intent, command.repeat])

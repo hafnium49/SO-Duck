@@ -202,6 +202,93 @@ def test_moving_between_stances_needs_the_robot_lifted_and_the_set_follows():
     assert m.stance == "walking" and np.allclose(m.hub, HUB)
 
 
+def test_a_settle_goes_only_to_the_hub_of_the_stance_the_feet_read():
+    sets, restance, study_hub = two_stances()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study")
+    run(m, st, [gp.Intent("start")])
+    assert m.stance == "study"
+    off = study_hub.copy()
+    off[:10] -= 0.1                                    # the arm at the carry posture, the legs elsewhere
+    m.arm_mode, m.hold = "stored", off.copy()
+    st = Status(present=off.copy(), jaw=0.0, stance="none", feet_in_tolerance=True)
+    out = m.cycle([], st)
+    assert m._back_to_hub(st, out) is False and m.player.motion is None      # no stance read: no settle anywhere
+    st.stance = "walking"                              # the feet are in the other stance: its hub, never the study's
+    out = m.cycle([], st)
+    assert m._back_to_hub(st, out) is True and "walking stance" in out.messages[-1]
+    assert m.stance == "walking" and m.player.motion.name == "settle at the hub"
+    assert np.allclose(m.player.motion.postures[-1], HUB) and np.allclose(m.hub, HUB)
+    alone = ModeMachine(sets={"study": sets["study"]})  # one set: it is the stance, whatever the status names
+    alone.mode, alone.arm_mode, alone.hold = "arm", "stored", off.copy()
+    st = Status(present=off.copy(), jaw=0.0, feet_in_tolerance=True)
+    assert st.stance == "walking" and alone._back_to_hub(st, alone.cycle([], st)) is True
+    assert np.allclose(alone.player.motion.postures[-1], study_hub)
+
+
+def test_the_selected_target_is_kept_by_name_when_the_set_changes():
+    hub2 = np.r_[np.full(10, 0.2), np.zeros(6)]
+    park2, t2 = np.r_[hub2[:10], PARK[10:]], np.r_[hub2[:10], T1[10:]]
+    long = StoredSet({"hub_to_park": Motion([HUB, PARK]), "hub_to_1": Motion([HUB, T1]), "hub_to_2": Motion([HUB, T1]),
+                      "hub_to_3": Motion([HUB, T1]), "hub_to_5": Motion([HUB, T1])}, HUB, PARK)
+    short = StoredSet({"hub_to_park": Motion([hub2, park2]), "hub_to_3": Motion([hub2, t2]), "hub_to_5": Motion([hub2, t2])},
+                      hub2, park2)
+    m = ModeMachine(sets={"walking": long, "study": short})
+    m.selected = long.targets.index("3")                # third of four
+    m._use_set(short)
+    assert m.selected == 0 and m.targets[m.selected] == "3" and m.dropped is None   # the same target, first of two here
+    m.selected = short.targets.index("5")               # second of two
+    m._use_set(long)
+    assert m.selected == 3 and m.targets[m.selected] == "5"      # and fourth of four there
+    m.selected = long.targets.index("2")
+    m._use_set(short)
+    assert m.selected == 0 and m.dropped == "2"         # not in this set: the first, never past the end
+    m._use_set(long)
+    assert m.targets[m.selected] == "2" and m.dropped is None    # back where it is stored: chosen again, nothing to say
+    m._use_set(short)
+    m.stance, m.mode, m.arm_mode, m.hold = "study", "arm", "stored", hub2.copy()
+    st = Status(present=hub2.copy(), jaw=0.0, stance="study")
+    out = run(m, st, [gp.Intent("go")])
+    assert m.mode == "arm" and "2 is not stored at the study stance" in out.messages[-1]    # said before anything moves
+    run(m, st, [gp.Intent("go")])
+    assert m.mode == "moving" and m.player.motion is short.library["hub_to_3"]
+    m._use_set(long)
+    m.selected = long.targets.index("1")
+    m._use_set(short)
+    assert m.dropped == "1"
+    m.mode, m.hold = "arm", hub2.copy()
+    m.player.stop()
+    run(m, st := Status(present=hub2.copy(), jaw=0.0, stance="study"), [gp.Intent("select", 1)])
+    assert m.dropped is None and m.targets[m.selected] == "5"    # a new choice: nothing is held back at the next A
+    run(m, st, [gp.Intent("go")])
+    assert m.mode == "moving" and m.player.motion is short.library["hub_to_5"]
+
+
+def test_the_jaw_keeps_to_its_path_while_a_lost_link_slows_the_pickup():
+    down = [HUB, (HUB + T1) / 2, T1, T1]
+    pickup = Motion(down, through=True, jaw_path=[0.0, 1.0, 1.0, 0.06], back_jaw=0.06)
+    assert pickup.way_back() is pickup.way_back()        # built once, not every cycle of a wait
+    park = Motion([HUB, PARK])
+    assert park.way_back().jaw is None
+    park.jaw = park.start_jaw = park.end_jaw = (0.0, 0.0)        # as StoredSet closes the park's jaw
+    assert park.way_back().jaw == (0.0, 0.0)             # a way back built before that is not kept
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_pickup": pickup}, HUB, PARK)
+    m.mode, m.arm_mode, m.jaw = "arm", "stored", 0.0
+    m.selected = m.targets.index("pickup")
+    st = Status(present=HUB.copy(), jaw=0.0)
+    run(m, st, [gp.Intent("go")])
+    run(m, st, cycles=15)
+    assert m.mode == "moving" and st.jaw > 0.0
+    st.link_lost = True
+    moved = 0.0
+    for _ in range(40):
+        before = st.jaw
+        out = run(m, st)
+        assert out.jaw == pytest.approx(pickup.jaw_at(m.player.t)) and m.jaw == out.jaw
+        moved += abs(out.jaw - before)
+    assert moved > 0.0                                   # it did move while slowing, and stayed on its path
+
+
 class FakeFree:
     """Moves the arm 0.01 rad a cycle while the stick is held and brakes for two cycles after."""
 
@@ -290,6 +377,45 @@ def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
     assert c.machine.mode == "walk" and step.paused and not step.policy
     step = cycle("pause")
     assert step.policy and step.commands == [0.0] * 7
+
+
+def test_the_controller_reads_the_stance_with_the_tolerance_it_was_given(monkeypatch):
+    from soduck import arm as armlib
+    seen = []
+    monkeypatch.setattr(armlib, "stance_of", lambda arm, legs, hubs, tolerance: seen.append(tolerance) or "walking")
+    port = duck(config.ALL_IDS.values())
+    sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
+    c = Controller(HWI(bus=Bus(port)), sets, arm=armlib.load_arm(), terminal=Lines(), say=lambda text: None,
+                   feet_tolerance={"walking": (1.0, 0.5)})
+    c.cycle(now=0.0)
+    assert seen and seen[-1] == {"walking": (1.0, 0.5)}          # not the 5 mm and 3 deg of a Controller built bare
+
+
+def test_a_typed_target_is_a_new_choice_and_is_not_held_back():
+    from soduck import arm as armlib
+    port = duck(config.ALL_IDS.values())
+    sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK]), "hub_to_7": Motion([HUB, T1])}, HUB, PARK)}
+    lines = Lines()
+    c = Controller(HWI(bus=Bus(port)), sets, arm=armlib.load_arm(), terminal=lines, say=lambda text: None)
+    c.machine.dropped = "08"                             # a target the set in use does not have, chosen at the other stance
+    lines.queue.append("go 7")
+    c.cycle(now=0.0)
+    assert c.machine.dropped is None and c.machine.targets[c.machine.selected] == "7"
+
+
+def test_run_hands_the_files_feet_tolerance_to_the_controller(tmp_path, monkeypatch):
+    from soduck import cli
+    from soduck import controller as controller_module
+    seen, real = {}, controller_module.Controller
+
+    def spy(*args, **kwargs):
+        seen.update(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(controller_module, "Controller", spy)
+    args = cli.parser().parse_args(["run", "--sim", "--no-pad", "--motions", str(motions_file(tmp_path))])
+    assert cli.cmd_run(args, lambda text: None, io.StringIO(""), max_cycles=1) == 0
+    assert seen["feet_tolerance"] == {"walking": (3.0, 2.0)}
 
 
 def test_controller_start_checks_name_the_missing_servo_and_old_head_ids():

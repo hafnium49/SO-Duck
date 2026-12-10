@@ -77,11 +77,13 @@ def test_paths_are_finely_sampled_and_played_within_the_speed_limits(loaded):
     for s in sets.values():
         for name, m in s.library.items():
             assert np.abs(np.diff(m.postures, axis=0)).max() <= np.deg2rad(0.6), name
-        some = list(s.library.values())[:3]
-        for m in some:
-            q = m.samples()
-            assert np.abs(np.diff(q, axis=0)).max() / config.LOOP_S <= MAX_SPEED * 1.001
-            assert np.abs(np.diff(q, n=2, axis=0)).max() / config.LOOP_S ** 2 <= MAX_ACCEL * 1.001
+            for played in (m, m.way_back()):             # every motion and its way back, the jaw's path too
+                q = played.samples()
+                assert np.abs(np.diff(q, axis=0)).max() / config.LOOP_S <= MAX_SPEED * 1.001, name
+                assert np.abs(np.diff(q, n=2, axis=0)).max() / config.LOOP_S ** 2 <= MAX_ACCEL * 1.001, name
+                if played.jaw_path is not None:
+                    jaw = np.array([played.jaw_at(i * config.LOOP_S) for i in range(len(q))])
+                    assert np.abs(np.diff(jaw)).max() / config.LOOP_S <= MAX_SPEED * 1.001, name
 
 
 def test_the_jaw_is_closed_on_every_path_and_at_park_and_the_pickup_carries_its_own(loaded):

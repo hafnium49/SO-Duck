@@ -143,6 +143,7 @@ class ModeMachine:
         self.player = Player()
         self.after = None
         self.selected = 0
+        self.dropped = None              # a selected target that the set now in use does not have
         self.paused = False
         self.parking = False
         self.park_path = None
@@ -158,8 +159,16 @@ class ModeMachine:
 
     # ---------------------------------------------------------------- sets
     def _use_set(self, stored):
+        chosen = getattr(self, "dropped", None)         # the target the operator chose, if the last set lacked it
+        if chosen is None and getattr(self, "targets", None) and hasattr(self, "selected"):
+            chosen = self.targets[self.selected]
         self.current = stored
         self.library, self.hub, self.park, self.targets = stored.library, stored.hub, stored.park, stored.targets
+        if chosen is not None:      # the selection is a target, not a place in a list: the sets differ in length and order
+            if chosen in self.targets:
+                self.selected, self.dropped = self.targets.index(chosen), None
+            else:
+                self.selected, self.dropped = 0, chosen     # said at the next A, before anything moves
 
     def _set_for(self, stance):
         if stance in self.sets:
@@ -255,8 +264,16 @@ class ModeMachine:
                     self._say(out, f"no checked way back from {motion.name or 'here'} with the jaw held: jog back, or stop", True)
                     return False
                 return self._start(back, status, out, after)
-        if _arm_near(status.present, self.hub) and status.feet_in_tolerance:
-            return self._start(Motion([status.present, self.hub], name="settle at the hub"), status, out, after)
+        if status.feet_in_tolerance:
+            # The settle goes to the hub of the stance the feet read, the one the search checked it for:
+            # never to the hub of the set in use when the feet are in the other stance.
+            name, stored = self._set_for(status.stance)
+            if stored is not None and _arm_near(status.present, stored.hub):
+                if stored is not self.current:
+                    self._say(out, f"the feet read as the {name} stance: its set is in use now")
+                    self.stance = name
+                    self._use_set(stored)
+                return self._start(Motion([status.present, self.hub], name="settle at the hub"), status, out, after)
         self._say(out, "no checked path back to the hub from here: jog back, or stop", True)
         return False
 
@@ -329,6 +346,8 @@ class ModeMachine:
             elif self.player.motion is not None:
                 self.player.hold()               # slows along the path to a stop (motions.Player)
                 out.pose = self.player.step()
+                if self.player.motion.jaw_path is not None:      # the jaw keeps to its own path while the arm slows
+                    out.jaw = self.jaw = self.player.motion.jaw_at(self.player.t)
             elif self.mode == "arm" and self.free is not None and self.free_ready and getattr(self.free, "moving", False):
                 self.hold, out.jaw, _ = self.free.step({"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}, self.free.jaw)
                 self.hold = np.asarray(self.hold, float)
@@ -530,10 +549,15 @@ class ModeMachine:
             return out
         if self.arm_mode == "stored":
             if "select" in kinds and self.targets:
+                self.dropped = None
                 self.selected = (self.selected + kinds["select"].value) % len(self.targets)
                 self._say(out, f"selected {self.targets[self.selected]}")
             if "go" in kinds and self.targets:
-                if _near(status.present, self.hub):
+                if self.dropped is not None:
+                    self._say(out, f"{self.dropped} is not stored at the {self.stance} stance: {self.targets[self.selected]} "
+                                   "is selected now; press A again to go there", True)
+                    self.dropped = None
+                elif _near(status.present, self.hub):
                     self._run("hub_to_" + self.targets[self.selected], status, out)
                 elif self._back_to_hub(status, out):
                     self._say(out, "back to the hub first: press A again there")

@@ -157,12 +157,17 @@ class Motion:
         over the whole path; run plainly backwards the jaw would open again at the bottom and put
         the cube back. Without `back_jaw` no way back was checked. Any other motion is reversed.
         """
-        if self.jaw_path is None:
-            return self.reversed()
-        if self.back_jaw is None:
-            return None
-        return Motion(self.postures[::-1], self.speed, self.accel, name=self.name + " back", through=self.through,
-                      jaw_path=np.full(len(self.postures), self.back_jaw))
+        made_for = (self.jaw, self.start_jaw, self.end_jaw)
+        if getattr(self, "_way_back_for", None) != made_for:    # built once: the mode machine asks every cycle while it waits
+            self._way_back_for = made_for
+            if self.jaw_path is None:
+                self._way_back = self.reversed()
+            elif self.back_jaw is None:
+                self._way_back = None
+            else:
+                self._way_back = Motion(self.postures[::-1], self.speed, self.accel, name=self.name + " back",
+                                        through=self.through, jaw_path=np.full(len(self.postures), self.back_jaw))
+        return self._way_back
 
     def reversed(self):
         if self.jaw_path is not None:

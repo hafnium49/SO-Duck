@@ -147,7 +147,8 @@ def stored_result(quick=False):
         hubs[stance] = hub
         sets[stance] = {
             "legs": hub[:10].tolist(), "hub": hub.tolist(), "hub_jaw": [0.0, 1.71], "park": park.tolist(),
-            "park_motion": {"postures": line(hub, park), "via": "direct", "end_jaw": [0.0, 0.0], "margin_mm": 5.0},
+            "park_motion": {"postures": line(hub, park), "via": "direct", "end_jaw": [0.0, 0.2], "margin_mm": 5.0},
+            "as_stored": 85 if stance == "study" else 0,
             "motions": {"03": {"postures": line(hub, target), "via": "direct", "end_jaw": [0.0, 0.35], "margin_mm": 9.0}},
             "without_path": {"64": "no posture passes"}, "covered": [3],
             "tolerance": [{"mm": 1.0, "deg": 0.5, "failing": []}, {"mm": 2.0, "deg": 1.0, "failing": []},
@@ -178,6 +179,8 @@ def test_the_export_writes_what_the_program_loads(tmp_path):
     assert np.allclose(pickup.way_back().jaw_path, 0.06)        # the way back holds the jaw as the search checked it
     assert library.feet_tolerance(data) == {"study": (2.0, 1.0), "walking": (2.0, 1.0)}   # the last level before a failure
     assert ("walking", "study") in restance and data["sets"]["study"]["without_path"] == {"64": "no posture passes"}
+    assert data["restance"]["study>walking"]["jaw"] == [0.0, 0.0]          # the hubs are joined with the jaw closed
+    assert data["sets"]["study"]["as_stored"] == 85 and data["sets"]["walking"]["as_stored"] is None   # the study's count is its stance's
     with pytest.raises(SystemExit):
         export_motions.export(stored_result(quick=True))
     wrong = stored_result()

@@ -30,7 +30,7 @@ BUILD_PLAN section 4, "Stored motions": search the stored postures and their che
   - **The way back.** The motion ends with the jaw closed on the cube. Run plainly backwards, the jaw would open again at the bottom. So the whole path is checked once more with the jaw held where it ended, and the program's way back holds it there (`back_jaw`; `Motion.way_back`). Without that check the program has no way back from the pickup and says so. The cube in the jaw is not in the model, and the way back is checked at the clip's last opening, 3.3°, only. If a real cube holds the jaw more than 3° wider than that, the program waits and says so instead of starting back.
 - **The jaw's range** at the hub and at the end of every motion: the openings from closed, every 5°, at which the end posture passes. At park the jaw stays closed (#24).
 - **The feet tolerance:** how far from the hub's the feet may read before something fails. Six levels from 1 mm and 0.5° to 10 mm and 5°, eight directions and both turns at each.
-  - *What is tried at a level.* The program reads the feet from the leg angles (`arm.feet_offset`) and takes the stance when they read inside the tolerance. So each level is tried with legs that read it: the legs nearest to the hub's whose right sole sits that far off. For such a robot, with the arm in the carry posture, three things must pass, as `robot/soduck/modes.py` does them: standing there; the legs' move to the hub's angles ("settle at the hub"); and the park from there with the legs where they stopped. Each posture is placed on the feet its own legs give it.
+  - *What is tried at a level.* The program reads the feet from the leg angles (`arm.feet_offset`) and takes the stance when they read inside the tolerance. So each level is tried with legs that read it: the legs nearest to the hub's whose right sole sits that far off. The distance and the turn are each scaled until the reading is at the level in both, and the search prints what it tried at each level. For such a robot, with the arm in the carry posture, three things must pass, as `robot/soduck/modes.py` does them: standing there; the legs' move to the hub's angles ("settle at the hub"); and the park from there with the legs where they stopped. Each posture is placed on the feet its own legs give it.
   - *Stored targets are not tried with the feet off.* A stored motion starts only from the hub, after the legs have settled.
   - *Not tried:* feet planted apart with the legs solved again flat on the floor. That is a robot set down in a different stance. At the walking stance a twentieth of a millimetre sideways already takes 2° to 5° at a leg joint, and at the study's stance each millimetre sideways costs 5 mm of support margin.
   - *Where the policy stands.* Upstream's standing posture itself is read against the walking hub, and tried the same way.
@@ -43,7 +43,7 @@ It writes `stored.json`. [`robot/tools/export_motions.py`](../../robot/tools/exp
 
 ### First try
 
-On 2026-12-09, on a machine with 3.9 GB of memory for Linux, before memory ran out:
+On 2026-12-09, before the machine ran out of memory:
 
 - **Study stance:**
   - the 85 covered targets of the study are reproduced;
@@ -98,7 +98,7 @@ The full search then ran to its end. Its results are in [REPORT.md](REPORT.md).
 
 ### Steps
 
-From the repository root, on this pull request's branch:
+From the repository root. They were carried out on 2026-12-09 and stay as the order for running the search again:
 
 1. Set up the model, as `hollow/README.md` "Checks" does:
 
@@ -112,7 +112,7 @@ From the repository root, on this pull request's branch:
 2. Try it, and take it to its end: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/search.py --quick`. Four targets a stance; it writes `stored_quick.json`, which is not committed. Each stance should print the hub, the study's own count as stored (study: 85), the covered targets, paths, overhead, park, the pickup with its way back (study), the feet tolerance, where the policy stands (walking) and, at the end, the move between hubs. Fix what fails, in `search.py` only.
 3. Run it: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/search.py > spikes/stored_motions/search.txt 2>&1`. Leave `search.py` and its inputs as they are until it ends: the digests it records are read at the end, so a change during the run makes the result name code it did not run.
 4. Export: `python robot/tools/export_motions.py`.
-5. In `robot/tests/test_motions_file.py`, set `WALKING_TARGETS` and `STUDY_TARGETS` to the counts of targets the export prints. Then `python -m pytest robot/tests` must pass.
+5. In `robot/tests/test_motions_file.py`, set `WALKING_TARGETS` and `STUDY_TARGETS` to the counts of targets the export prints. Then `python -m pytest robot/tests` must pass. Then replay the file through the checks: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/replay.py`, 35 minutes. It gives every posture of the exported file, as rounded, the full check again, and must end with none failing.
 6. Write `REPORT.md` here:
    - the counts for each stance, and the targets without a path and why;
    - the feet tolerance table, and the level chosen;
@@ -121,7 +121,7 @@ From the repository root, on this pull request's branch:
 
    Update DESIGN 7.6's "The first search covered 79" with the walking count, and add a dated line under BUILD_PLAN's "Stored motions (7.6)".
 7. `python scripts/study_inventory.py`, then `python scripts/verify_study.py` must pass.
-8. Commit by name: `search.txt`, `stored.json`, `REPORT.md`, `robot/soduck/data/motions.json`, the test's counts, the DESIGN and BUILD_PLAN lines and the inventory. Push to this branch. Do not merge.
+8. Commit by name: `search.txt`, `stored.json`, `REPORT.md`, `robot/soduck/data/motions.json`, the test's counts, the DESIGN and BUILD_PLAN lines and the inventory. Push to the pull request's branch. Merging is the owner's word.
 
 ### Before changing the search
 
@@ -134,7 +134,7 @@ What the first runs taught, for whoever changes `search.py` next:
   3. `python -m pytest robot/tests/test_motions_file.py`: the test of the counts and the test that every target is stored or listed fail on a quick result, and the others must pass;
   4. delete `robot/soduck/data/motions.json` again. It is committed only from a full run.
 - **A second reader before the long run.** Finish the changes, run the tests and the quick run, have the change read by someone who did not write it, and start the full run last. The full run takes over an hour, and a change to `search.py` means running it again.
-- **Nothing in `robot/tests` runs the search itself**, since it needs the full model. The route through several waypoints, the stop at the wrist and the feet tolerance are checked by the runs only.
+- **Nothing in `robot/tests` runs the search itself**, since it needs the full model. The route through several waypoints, the stop at the wrist and the feet tolerance are checked by the runs only. [`replay.py`](replay.py) checks their product: every posture of the exported file, through the same checks, without the search's own bookkeeping.
 
 ### Stop rules
 
@@ -146,7 +146,11 @@ What the first runs taught, for whoever changes `search.py` next:
 
 ## Inputs still open
 
-- **The walking hub is not where upstream's posture stands.** Flattening `init_pos` moves the right sole 21.0 mm and 6.8° against the left, as the program reads the feet. That is twice the largest tolerance level tried, so with this hub the program would refuse to leave Walk whenever the policy stands as `init_pos` does. The standing posture itself passes every check here. Either the hub is solved where the policy really stands (the next point), or the soles of the study's leg model do not sit as upstream's do; the walking simulation of 7.7 decides.
+- **The walking hub is not where upstream's posture stands.** Flattening `init_pos` moves the right sole 21.0 mm and 6.8° against the left, as the program reads the feet. The largest tolerance level tried is 10 mm and 5°, so the program does not take the policy's standing posture for the walking stance.
+  - What follows, tried on the program's mode machine: from Walk it refuses to go to the arm. Started on the pad there, it comes up with the study's set and refuses Walk, the stored targets and the move between the stances.
+  - The standing posture itself passes every check here, with 17.9 mm of margin.
+  - Either the hub is solved where the policy really stands (the next point), or the soles of the study's leg model do not sit as upstream's do. The walking simulation of 7.7 decides. Until then the walking set cannot be used on a robot that stands as `init_pos` does.
+- **What the feet reading does not see.** The program reads only where the right sole is against the left (`arm.feet_offset`). Both legs bent alike, as with the trunk lower, read as no offset at all. Each tolerance level was tried with the legs nearest to the hub's that give that reading, at most 2.5° from the hub's at any joint. A stance that reads inside the tolerance with its legs further from the hub's was not tried. The spread measured in 7.7 (the next point) says whether the program needs a second limit, on the leg angles themselves.
 - **Where the feet stand after a stop.** DESIGN 7.6 wants the walking set solved at the foot positions the policy holds when it stands still in the walking simulation of 7.7, and the park checked over their spread. When those are measured, run the search again with `--walking-legs` (ten angles in radians, left five then right five, the study's order) and widen the feet tolerance check to the measured spread.
 - **Cable weight.** If one of the kit's cables weighs more than 6.5 g a metre (#22), the cables join the model and targets 65 and 90 are searched again.
 - **The carry posture.** `fold_waypoint` is #24's proposal. It stays until the walking simulation names the posture the policy file in use has passed.

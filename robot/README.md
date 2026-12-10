@@ -7,7 +7,7 @@ This is the program of [BUILD_PLAN.md](../BUILD_PLAN.md) section 5 and [DESIGN.m
 - **Part 1:** the servo protocol and bus, the hardware layer with upstream's interface, a simulated bus, stored-motion playback, the gamepad driver, the modes and their switches, and the watches.
 - **Part 2:** the arm's guard and free control (from `spikes/ik_guard`), two stances with their own stored sets, the jaw's ranges, the arm's centre of mass for the policy's inputs, the main loop, the command line and the tools, and the install steps for the Pi ([INSTALL.md](INSTALL.md)).
 
-Each is tested without hardware. The stored motions themselves (`soduck/data/motions.json`) come from the stored-motion search of DESIGN 7.6, [`spikes/stored_motions`](../spikes/stored_motions/README.md), which is written but not yet run in full. Until it is, `run` stops at start and says so.
+Each is tested without hardware. The stored motions themselves (`soduck/data/motions.json`) come from the stored-motion search of DESIGN 7.6, [`spikes/stored_motions`](../spikes/stored_motions/README.md), run in full on 2026-12-09 ([report](../spikes/stored_motions/REPORT.md)). Without the file, or with a file in which a stance states no feet tolerance, `run` stops at start and says so.
 
 ## Layout
 
@@ -58,7 +58,7 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 **Modes.** As the module's docstring lists them. Four points are worth knowing before reading the code:
 
 - Every stored posture moves the legs too, because the study solves legs and arm together with the feet planted. Stored motions are therefore paths of 16 joints.
-- From Walk to Arm the robot settles from where the policy stopped to the hub. The feet tolerance of DESIGN 7.6 is what covers that settle; bring-up confirms it.
+- From Walk to Arm the robot settles from where the policy stopped to the hub. The feet tolerance of DESIGN 7.6 is what covers that settle; bring-up confirms it. A settle goes to the hub of the stance the feet read, the one the search checked it for. If the set in use is the other stance's, the program changes to the read stance's set and says so; a selected target that the set does not have is named at the next A, before anything moves.
 - Parking from Walk keeps the legs where they stopped and runs the park motion's arm path. DESIGN 7.6 asks for one park motion checked over the whole spread of stopping positions, and this is the motion it means.
 - The jaw is closed from the start of a park until the arm is back at the hub.
   - The study checked the park path with the jaw closed, and at the pad a jaw opened by 5° to 75° runs into the shoulder mount ([hand-off spike](../spikes/handoff/REPORT.md)).
@@ -88,5 +88,6 @@ Two details matter for parity:
 ## Not yet
 
 - A walking hub that the policy's stance settles to. `data/motions.json` now holds both stances' stored motions from the search of 2026-12-09 ([report](../spikes/stored_motions/REPORT.md)): 78 targets at the study's stance and 75 at the walking stance, each stance with its feet tolerance. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that stance's 10 mm and 5°, so the program would refuse to leave Walk there. `soduck run` refuses a file in which a stance states no tolerance: none is assumed in its place.
+- A way on from a move between the stances that was stopped half way. Stopped there, the feet read neither stance for most of the way, and the program then has no checked path to either hub: A, Walk and `stance` are all refused, and Park leaves the legs where they are. Today `run` cannot start that move at all, since it gives the controller no foot switches and the move needs the robot lifted. It has to be closed before foot switches are wired in: the move should go on, or back, along its own path.
 - The fork itself, made from INSTALL.md's list, and the comparison on recordings from the robot.
 - Values that only hardware gives: the joints' directions and offsets, the gains from step tests, the protection limits, the battery thresholds. Each is a parameter with its source named, and BRINGUP.md says where it is measured.
