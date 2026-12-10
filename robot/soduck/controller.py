@@ -36,7 +36,7 @@ SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # pr
 FALL_TILT_DEG = 35.0                 # ASSUMED (spikes/falls): the trunk's turn at which the fall watch acts
 FALL_TORQUE_LIMIT = 150              # ASSUMED (spikes/falls): each arm servo's Torque_Limit once fallen, 0.1 %
 
-FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED until the walking set's search states it (DESIGN 7.6)
+FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED, for a Controller built without a file's (the tests). cli run gives each set's own from the search and refuses a file that states none (DESIGN 7.6)
 STILL_SPEED = 0.1                    # rad/s: every leg slower than this ...
 STILL_S = 0.5                        # ... for this long, with the walking command zero: standing still (ASSUMED)
 JAW_OPEN_TOLERANCE = math.radians(3.0)
@@ -229,7 +229,7 @@ class Controller:
                 if command.select not in self.machine.targets:
                     self._tell(f"no stored target {command.select} in the {self.machine.stance} set")
                     continue
-                self.machine.selected = self.machine.targets.index(command.select)
+                self.machine.selected, self.machine.dropped = self.machine.targets.index(command.select), None
             for intent in command.intents:
                 if command.repeat > 1:
                     self.repeat.append([intent, command.repeat])

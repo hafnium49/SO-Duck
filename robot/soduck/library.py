@@ -3,15 +3,21 @@
 The file holds, for each stance ("study", "walking"), the hub, the park posture, the jaw's range
 at the hub, and every checked motion from the hub: its postures (sixteen joints, finely
 sampled, so each is played through rather than stopped at) and the jaw's range the study
-checked it over (for the path, and at its two ends). Motions between the two hubs, with the
-robot lifted, are kept apart ("restance"). Targets with no checked path are listed with the
-reason, not dropped (DESIGN 7.6).
+checked it over (for the path, and at its two ends), or the jaw's angle at every posture
+("jaw_path", the pickup) with the angle it is held at on the way back ("back_jaw": checked over
+the whole path; without it the motion has no way back). Each set also states its feet tolerance:
+how far from the hub's the feet may read, as the program reads them from the leg angles, with
+standing there, the legs' move to the hub and the park from there still passing. A set that
+states none is not run: nothing is assumed in its place.
+Motions between the two hubs, with the robot lifted, are kept apart ("restance"). Targets with
+no checked path are listed with the reason, not dropped (DESIGN 7.6).
 
     {"format": 1, "joints": [...16 names...], "jaw": {"closed": 0.0, "open": 0.9},
      "sets": {"study": {"hub": [...], "park": [...], "hub_jaw": [lo, hi],
                         "motions": {"hub_to_park": {"postures": [[...]], "jaw": [lo, hi],
                                                     "start_jaw": [lo, hi], "end_jaw": [lo, hi]}, ...},
-                        "without_path": {"64": "no posture passes"}}, ...},
+                        "without_path": {"64": "no posture passes"},
+                        "feet_tolerance": {"mm": 3.0, "deg": 2.0}}, ...},
      "restance": {"study>walking": {...motion...}}, "source": {...}}
 """
 
@@ -32,7 +38,30 @@ def _pair(value):
 
 def motion(name, entry):
     return Motion(entry["postures"], name=name, through=True, jaw=_pair(entry.get("jaw")),
-                  start_jaw=_pair(entry.get("start_jaw")), end_jaw=_pair(entry.get("end_jaw")))
+                  start_jaw=_pair(entry.get("start_jaw")), end_jaw=_pair(entry.get("end_jaw")),
+                  jaw_path=entry.get("jaw_path"), back_jaw=entry.get("back_jaw"))
+
+
+def feet_tolerance(data):
+    """Each stance's feet tolerance (mm, deg) from the file's contents; None where it states none.
+
+    None means the search found no level at which the stance's checks pass, or was not asked.
+    The caller must not put a number in its place: cli run refuses such a file."""
+    out = {}
+    for stance, entry in data["sets"].items():
+        value = entry.get("feet_tolerance")
+        out[stance] = None if value is None else (float(value["mm"]), float(value["deg"]))
+    return out
+
+
+def missing_feet_tolerance(path, tolerance):
+    """The refusal for a file in which a stance states no feet tolerance (feet_tolerance's None), or None.
+    Both ways of running the program, cli run and the walking script, refuse such a file."""
+    without = sorted(stance for stance, value in tolerance.items() if value is None)
+    if not without:
+        return None
+    return (f"{path} states no feet tolerance for {', '.join(without)}: the search found none, and none is assumed. "
+            "Run spikes/stored_motions/search.py and robot/tools/export_motions.py again")
 
 
 def load(path=MOTIONS):

@@ -30,7 +30,7 @@ If it prints **STOP**, leave the Duck as it is and tell the builder. Results go 
 ## 2. Where heavy computing runs
 
 The owner's choice alone (HANDOFF.md, "What the owner has decided", item 7). The builder does not suggest a place.
-- **#26's search of the stored motions** for both stances. It ran in full on #38's branch on 2026-12-10, in 1 hour 20 minutes on one thread and 2.8 GB at its peak, so nothing waits on this choice for it now. A rerun after #38's review would need it again. Its work order is `spikes/stored_motions/README.md`: Linux or WSL2, about 3 GB of free memory, no GPU.
+- **#26's search of the stored motions** for both stances. It ran in full on 2026-12-10, on the code as reviewed in #38, in 1 hour 21 minutes on one thread and 2.8 GB at its peak, so nothing waits on this choice for it now. A change to the search, or another walking hub, would need it again. Its work order is `spikes/stored_motions/README.md`: Linux or WSL2, about 3 GB of free memory, no GPU.
 - **The walking repository's runs** ([BUILD_PLAN.md](BUILD_PLAN.md) section 10).
 
 **Why it cannot be removed.** It is the owner's rule that only the owner chooses this.
@@ -84,6 +84,9 @@ The work goes on with these as they stand. Say if you want one changed.
 - **Decision 8, which arm:** any follower of the 7.4 V kind. Its settings, and any LeRobot calibration, are read and recorded before anything is written.
 - **What the arm does when the robot falls:** option 1 of [BRINGUP.md](BRINGUP.md), holding where it is at a lowered torque limit, with a check of the arm after any fall.
 - **The pickup:** the clip with the fixed jaw on the cube's far face, backed off 21 mm. #26's search uses it.
+- **The arm's torque limits:** as set, from the study's postures. The stored motions ask for more at four joints by the same rules, but none reaches 95 % of its servo's limit, and stage 2 checks each ([robot/README.md](robot/README.md), "Not yet"). Raising them lets the arm push harder, also against something in its way.
+- **A park while a servo watch's trip lasts:** refused. With a servo that stays too hot, the program can then neither park nor shut down; the independent stop ends it, and the arm drops. The other way lets the park go on, moving a servo that the watch has just stopped.
+- **RB in the middle of a jog:** the arm stops dead, harder than the limit that keeps the balance, and the operator's card says to let go of the stick first. The other way makes RB wait until the arm has braked.
 - **The baseline walk in the sitting:** kept. Dropping it leaves switch on, paste, switch off, but stage 5 then compares the program with simulation only, and a worn or miscalibrated Duck can no longer be told from a worse program.
 - **Who prints the three parts and the parking pad:** you. Ordering them from a printing service with the purchase list takes the printing off. The service must print PLA at the guide's settings (two walls, 15 % infill) or the weight margin no longer holds, and a tight seat shows only at assembly.
 - **Who runs the sitting's command:** you, by your rule that nothing an assistant produces goes onto the robot except by your hand. If you let the builder run it over ssh while you are there, the paste and the Enter presses go away: the builder starts each step when you say the Duck is in place.
