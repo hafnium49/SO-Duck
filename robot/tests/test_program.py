@@ -382,9 +382,28 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)    # jogged again:
     st.present = m.hold - 0.05                          # the next trip holds where the arm then reads
     assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, st.present)
-    m.cycle([], st)
-    m.jaw, m.free.jaw = 0.9, 0.02                       # a jaw move the guard holds back: a trip sends the guard's
+    m.free.jaw = 0.02
+    m.cycle([], st)                                     # free control sends the guard's jaw
+    m.jaw = 0.9                                         # a jaw move the guard holds back: a trip sends the guard's
     assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(0.02)
+    m.cycle([], st)
+    m.free.jaw = 0.6
+    m.cycle([], st)
+    m.cycle([gp.Intent("arm_mode", "stored")], st)      # RB to stored away from the hub: the jaw stays where the
+    out = m.cycle([gp.Intent("jaw")], st)               # guard left it, X included, and a trip holds it there
+    assert out.jaw == pytest.approx(0.6) and not m.free_ready
+    assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(0.6)
+    m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True, jaw=(0.0, 0.1)),
+                     "hub_to_1": Motion([HUB, T1])}, HUB, PARK)
+    st = Status(present=HUB.copy(), jaw=0.6)
+    run(m, st, [gp.Intent("start")])
+    m.free, m.free_ready, m.arm_mode = Jog(), True, "free"
+    m.free.jaw, m.free.moving = 0.6, False
+    m.cycle([], st)
+    out = m.cycle([gp.Intent("park")], st)              # Park waits for the jaw to close
+    assert "parking: waiting for the jaw to close (empty the gripper)" in out.messages and out.jaw < 0.1
+    st.jaw = 0.3                                        # closing, when a trip comes: it keeps closing, never reopens
+    assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(out.jaw)
     m, st = parking()
     run(m, st, cycles=30)
     sent = run(m, st).pose.copy()

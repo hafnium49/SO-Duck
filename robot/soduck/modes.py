@@ -184,6 +184,7 @@ class ModeMachine:
         self._along_last = None          # the last path built along it, kept while it waits for the jaw
         self._tripped = False            # a trip has held the arm since it last moved (see _arm)
         self._goal = None                # the pose last sent: where the arm is when no reading comes
+        self._jaw_sent = None            # the jaw last sent: where a trip holds it
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
 
     # ---------------------------------------------------------------- sets
@@ -392,6 +393,8 @@ class ModeMachine:
         out = self._cycle(intents, status)
         if out.pose is not None:
             self._goal = np.asarray(out.pose, float).copy()
+        if out.jaw is not None:
+            self._jaw_sent = float(out.jaw)
         if self.mode != before and self.mode != "moving":
             self.need_centre = True
             self.free_ready = False
@@ -593,13 +596,14 @@ class ModeMachine:
                 # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
                 # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,
                 # and the let-go check trips once a second; a hold taken each time would sag with the readings.
-                moving = self.mode == "moving" or self.stopping or (self.mode == "arm" and self.free is not None and self.free_ready)
+                moving = self.mode == "moving" or self.stopping or \
+                    (self.mode == "arm" and self.arm_mode == "free" and self.free is not None and self.free_ready)
                 first = (moving and not self._tripped) if fault else (self.mode == "moving" or self.stopping)
                 self._tripped = self._tripped or fault
+                if self._jaw_sent is not None:   # the jaw held where it was last sent: in free control where the
+                    self.jaw = self._jaw_sent     # guard let it go, not where it was asked to; waiting, closing
                 if self.player.motion is not None:   # the jaw kept to the range of the path the arm stopped on
                     self.rest_jaw = self._stopped_jaw(self.player.motion)
-                if self.mode == "arm" and self.free is not None and self.free_ready:
-                    self.jaw = self.free.jaw         # where the guard let the jaw go, not where it was asked to go
                 self._note_stop()
                 self.player.stop()
                 self.stopping = False
@@ -662,6 +666,12 @@ class ModeMachine:
             return out
         if "arm_mode" in kinds:
             self.arm_mode = kinds["arm_mode"].value
+            if self.arm_mode == "stored" and self.rest_jaw is None:     # out of free control: its guard no longer
+                if self._jaw_sent is not None:                         # checks the jaw, so it stays where the guard
+                    self.jaw = self._jaw_sent                          # left it, or in the hub's range at the hub
+                self.rest_jaw = self.current.hub_jaw if _near(status.present, self.hub) else (self.jaw, self.jaw)
+                out.jaw = self.jaw = clamp_jaw(self.jaw, self.rest_jaw)
+                self.free_ready = False
             self._say(out, f"arm: {self.arm_mode}")
         if "stance" in kinds:
             return self._restance(kinds["stance"].value, status, out)
@@ -772,8 +782,9 @@ class ModeMachine:
             self.stopped = getattr(motion, "resumes", motion)
 
     def _here(self, status):
-        """Where the arm is: its reading or, while a servo is silent, the pose last sent. Never an older hold,
-        which a motion may have left far behind: holding that would jump the arm back to it."""
+        """Where the arm is: its reading or, while a servo is silent, the pose last sent (in Walk, the one sent
+        before it). Never an older hold, which a motion may have left far behind: holding that would jump the
+        arm back to it."""
         if status.present is not None:
             return np.asarray(status.present, float).copy()
         return (self._goal if self._goal is not None else self.hold).copy()
