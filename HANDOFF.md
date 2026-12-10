@@ -92,7 +92,7 @@ Leave all three to their sessions and the owner.
 ## What comes next, in order
 
 1. **Done on 2026-12-09: both lines are merged.** Still open: #41 (this handoff) and the drafts #17, #26 and #38.
-2. **The builder writes the three commands of the owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), checked against the copy of the Duck's files of 2026-11-17, and tells the owner they are ready. Nothing on the Duck changes before the sitting.
+2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. Its three commands are written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
    - Also the builder's, needing no one: trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4); estimate I_walk from the walking simulation (§4); the wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
 3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
    - the limits section of `hollow/README.md` (what is now checked and what is not);

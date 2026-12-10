@@ -13,7 +13,15 @@ Each item says why it cannot be removed. The ones taken off on 2026-12-10, and h
 
 Before anything on the Duck changes. About 20 minutes of yours. Then it waits on the box for up to an hour with nothing for you to do.
 
-Nothing an assistant produces goes onto the robot except by your hand (your rule, HANDOFF.md). So the builder prepares three commands, and you paste each into a terminal on this PC when its step comes. Each is one non-interactive ssh command that brings its results back to this PC. The builder reads them while you go on.
+Nothing an assistant produces goes onto the robot except by your hand (your rule, HANDOFF.md). So the builder has prepared three commands, and you paste each into Git Bash on this PC, in the SO-Duck folder, when its step comes. (In PowerShell, `bash` is WSL's, which cannot reach the Duck's key.)
+
+```bash
+bash spikes/ready-to-build/sitting.sh 1
+bash spikes/ready-to-build/sitting.sh 2
+bash spikes/ready-to-build/sitting.sh 3
+```
+
+Each runs non-interactive ssh commands and brings its results back to this PC, to `so-duck-record` in your home folder. The Duck's address is in a file the builder wrote on this PC, outside the repository. If a command prints **STOP**, leave the Duck as it is and tell the builder. The builder reads the results while you go on.
 
 1. **Weigh it** on a kitchen scale, and tell the builder the figure.
 2. **Charge the battery, put the Duck on a box with its feet off the floor, and switch it on.** Paste the first command. It stops the walking program (the servos keep their torque and hold the pose), copies the configuration and the IMU's calibration file, runs the capture with and without the servos, the bus probe twice and the guard's timing on the Pi. About 5 minutes.
@@ -21,7 +29,7 @@ Nothing an assistant produces goes onto the robot except by your hand (your rule
 4. **Walk it with the gamepad for two minutes,** as usual: forward, turning, stopping. Lift it back onto the box.
 5. **Paste the third command.** It stops the walk, reads the servos' temperatures, copies the logs and the SD card, and shuts the Pi down. Up to an hour; switch the Duck off when it says so.
 
-**What the commands run** ([BUILD_PLAN.md](BUILD_PLAN.md) section 2): [`duck_capture.py`](spikes/ready-to-build/duck_capture.py), which also reads the legs' calibration registers and the IMU's status; [`bus_probe.py`](spikes/bus_timing/bus_probe.py), as its [report](spikes/bus_timing/REPORT.md) gives; `bench_pi.py` ([report](spikes/ik_guard/REPORT.md)); the seller's `--save_obs` ([robot/INSTALL.md](robot/INSTALL.md)). The SD card is copied as an image if `sudo` needs no password, and otherwise as the files that rebuild it. Every command only reads, except stopping and starting the seller's walking program and shutting the Pi down.
+**What the commands run** ([`sitting.sh`](spikes/ready-to-build/sitting.sh); [BUILD_PLAN.md](BUILD_PLAN.md) section 2): [`duck_capture.py`](spikes/ready-to-build/duck_capture.py), which also reads the legs' calibration registers and the IMU's status; [`bus_probe.py`](spikes/bus_timing/bus_probe.py), as its [report](spikes/bus_timing/REPORT.md) gives; `bench_pi.py` ([report](spikes/ik_guard/REPORT.md)); the seller's `--save_obs` ([robot/INSTALL.md](robot/INSTALL.md)). The SD card is copied as an image if `sudo` needs no password, and otherwise as the files that rebuild it. Every command only reads, except stopping and starting the seller's walking program and shutting the Pi down.
 
 **Why it cannot be removed.** Someone has to weigh the Duck, switch it on and walk it. Your rule puts the commands in your hands; see [decisions](#decisions-that-wait-on-no-one) for the one change that would take the pasting off this list.
 
@@ -65,6 +73,7 @@ After the builder's CAD work ([BUILD_PLAN.md](BUILD_PLAN.md) section 4). The gui
 Each happens only if the builder finds the condition, and the builder says so at once.
 
 - **The IMU reports an error** in sitting 1: push the Pi's expansion board back onto its header, with the battery disconnected, before the walk.
+- **The Duck does not answer the gamepad** in sitting 1's walk: lift it back onto the box and paste the third command as usual. The builder starts the walk another way for a second try.
 - **The legs hold no calibration** in sitting 1: calibrate them with the builder, then walk the Duck again.
 - **A rating read at the conversion is short** of WIRING.md's budget: the builder names the part to fit before the conversion's step 7.
 - **The Pi with its board does not fit the pocket** at the conversion's step 5: send a photograph. The builder gives another place from the step 1 photographs.
