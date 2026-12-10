@@ -185,6 +185,8 @@ class ModeMachine:
         self._tripped = False            # a trip has held the arm since it last moved (see _arm)
         self._goal = None                # the pose last sent: where the arm is when no reading comes
         self._jaw_sent = None            # the jaw last sent: where a trip holds it
+        self._free_backs = []            # ways back along jogs that free control handed over, the latest last
+        self._free_goal = False          # the hold is free control's goal, which may run ahead of a blocked arm
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
 
     # ---------------------------------------------------------------- sets
@@ -251,6 +253,7 @@ class ModeMachine:
         self.mode, self.after = "moving", after
         self.free_ready = False
         self._tripped = False                    # the arm moves again: a new trip holds where it then reads
+        self._free_goal = False
         self.jaw = clamp_jaw(self.jaw, motion.jaw)
         out.jaw = self.jaw
         return True
@@ -284,11 +287,9 @@ class ModeMachine:
         of the legs to the hub's."""
         if _near(status.present, self.hub):
             return None
-        if self.free is not None and self.free_ready:
-            back = self.free.way_back()
-            if back is not None and _near(status.present, back.postures[0]):
-                back.free = True
-                return self._start(back, status, out, after=("then", after))
+        back = self._free_way_back(status)
+        if back is not None:
+            return self._start(back, status, out, after=("then", after))
         for motion in self.library.values():
             if _near(status.present, motion.postures[-1]):
                 back = motion.way_back()        # the pickup's keeps the jaw closed on the cube
@@ -377,6 +378,8 @@ class ModeMachine:
                 self.half_way = False            # at a hub again
             if not getattr(motion, "free", False):
                 self.stopped = None              # at the end of a stored path (a jog's way back leaves it standing)
+            elif self._free_backs and motion is self._free_backs[-1]:
+                self._free_backs.pop()           # that jog retraced: the one before it starts here
             self.hold = motion.postures[-1].copy()
             self.rest_jaw = motion.end_jaw
             self.player.stop()
@@ -447,6 +450,8 @@ class ModeMachine:
                 out.pose = self.hold
             else:
                 out.pose = self.hold
+                if self._jaw_sent is not None:   # holding: the jaw too, where it was last sent
+                    out.jaw = self.jaw = self._jaw_sent
             self._say(out, "link lost: holding; centre both sticks and press A")
             return out
 
@@ -456,7 +461,7 @@ class ModeMachine:
         if self.mode == "arm" and self.pending is None:
             self._follow_stance(status)
             if _near(status.present, self.hub):  # at a hub: nothing is left part way
-                self.stopped, self.half_way = None, False
+                self.stopped, self.half_way, self._free_backs = None, False, []
 
         if "park" in kinds and self.mode != "park" and not self.parking:
             self.parking = True
@@ -596,7 +601,8 @@ class ModeMachine:
                 # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
                 # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,
                 # and the let-go check trips once a second; a hold taken each time would sag with the readings.
-                moving = self.mode == "moving" or self.stopping or (self.mode == "arm" and self.free is not None and self.free_ready)
+                moving = self.mode == "moving" or self.stopping or \
+                    (self.mode == "arm" and (self.free is not None and self.free_ready or self._free_goal))
                 first = (moving and not self._tripped) if fault else (self.mode == "moving" or self.stopping)
                 self._tripped = self._tripped or fault
                 if self._jaw_sent is not None:   # the jaw held where it was last sent: in free control where the
@@ -607,9 +613,10 @@ class ModeMachine:
                 self.player.stop()
                 self.stopping = False
                 self.mode = "arm"
-                self.free_ready = False
+                self._leave_free()
                 if first:
                     self.hold = self._here(status)
+                    self._free_goal = False
                 out.pose, out.jaw = self.hold, self.jaw
                 self._say(out, "stopped: holding")
                 return out
@@ -787,13 +794,39 @@ class ModeMachine:
             return np.asarray(status.present, float).copy()
         return (self._goal if self._goal is not None else self.hold).copy()
 
+    def _leave_free(self):
+        """Free control hands over (RB, a typed command, a trip). Its way back along the jog is kept as a path of
+        its own, and free control starts afresh when it comes back: at rest, from where the arm and the jaw
+        then are, never from its old speed or jaw. Until then the hold is its goal (see the trip's hold)."""
+        if self.free is not None and self.free_ready:
+            back = self.free.way_back()
+            if back is not None:
+                back.free = True
+                self._free_backs.append(back)
+            self._free_goal = True
+        self.free_ready = False
+
+    def _free_way_back(self, status):
+        """The way back along the jog from where the arm is: free control's own, or the latest one it handed
+        over; None if the arm is not at the start of one."""
+        if self.free is not None and self.free_ready:
+            back = self.free.way_back()
+            if back is not None and _near(status.present, back.postures[0]):
+                back.free = True
+                return back
+        if self._free_backs and _near(status.present, self._free_backs[-1].postures[0]):
+            return self._free_backs[-1]
+        return None
+
     def _jaw_out_of_free(self, status):
         """Out of free control (RB, or a typed command) its guard no longer checks the jaw: the jaw stays where
         the guard left it, or in the hub's range at the hub, until a stored motion gives it a range. Free
-        control's own state is kept, and with it the way back along the jog."""
+        control hands over, keeping its way back along the jog (_leave_free)."""
+        self._leave_free()
         if self._jaw_sent is not None:
             self.jaw = self._jaw_sent
-        self.rest_jaw = self.current.hub_jaw if _near(status.present, self.hub) else (self.jaw, self.jaw)
+        at_hub = self.current.hub_jaw if _near(status.present, self.hub) else None
+        self.rest_jaw = at_hub if at_hub is not None else (self.jaw, self.jaw)
         self.jaw = clamp_jaw(self.jaw, self.rest_jaw)
 
     def _stopped_jaw(self, motion):
@@ -839,6 +872,8 @@ class ModeMachine:
         if not getattr(self.player.motion, "between", False) or status.feet_off_ground:
             return False
         self._note_stop()
+        if self.player.motion is not None:       # the jaw kept to the range the move was checked with
+            self.rest_jaw = self._stopped_jaw(self.player.motion)
         self.player.stop()
         self.stopping = False
         self.mode, self.after, self.parking = "arm", None, False
@@ -858,9 +893,8 @@ class ModeMachine:
             out.pose = self.hold
             return out
         if self.half_way and on is None and not _near(status.present, self.hub):
-            back = self.free.way_back() if self.free is not None and self.free_ready else None
-            if back is not None and _near(status.present, back.postures[0]):     # jogged off the move: the jog back first
-                back.free = True
+            back = self._free_way_back(status)
+            if back is not None:                 # jogged off the move: the jog back first
                 if self._start(back, status, out, after=("stance", to)):
                     out.pose = self.player.step()
                     return out

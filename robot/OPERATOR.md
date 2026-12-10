@@ -74,7 +74,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
 | not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
 | Walk only from the walking stance: lift the robot off the template | Y to Walk in the study stance | Lift it off the template, then use `stance walking` |
-| open the jaw before walking | Y to Walk with the jaw closed | X, then Y |
+| open the jaw before walking | Y to Walk with the jaw closed | X, then Y. Away from the hub in stored motions X does nothing: RB to free control, or A to the hub, first |
 | no checked path for … | That target has no checked path in this set | Pick another |
 | no checked path back to the hub from here: jog back, or stop | The way back is not checked from here | Jog back the way you came, or B |
 | the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
@@ -115,7 +115,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | Walk mode, paused; Walk mode, paused: press A to walk | In Walk, legs holding; A walks |
 | Arm mode: legs held | In Arm |
 | no move between carry postures is cleared for walking (decision 3) | The d-pad's carry change in Walk does nothing yet |
-| arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range |
+| arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range. A and Park retrace each jog. Let go of the stick before RB: RB stops a jog at once |
 | selected … | The picked target |
 | back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |

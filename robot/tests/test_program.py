@@ -391,7 +391,7 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)
     m.cycle([gp.Intent("arm_mode", "stored")], st)      # RB to stored away from the hub: the jaw stays where the
     out = m.cycle([gp.Intent("jaw")], st)               # guard left it, X included; free control is kept
-    assert out.jaw == pytest.approx(0.6) and m.free_ready
+    assert out.jaw == pytest.approx(0.6) and not m.free_ready and m._free_goal     # handed over, its goal held
     m.hold = st.present + 0.1                           # its goal ran ahead of a blocked arm: a trip relieves it
     out = m.cycle([gp.Intent("stop", why="watch")], st)
     assert out.jaw == pytest.approx(0.6) and np.allclose(out.pose, st.present)
@@ -589,6 +589,7 @@ def test_a_set_down_while_the_legs_slow_stops_them_at_once_and_a_wait_for_the_ja
     assert not m.stopping and m.half_way and "set down while the legs move" in out.messages[-1]
     run(m, st, cycles=10)
     assert np.allclose(st.present, before)
+    assert run(m, st, [gp.Intent("jaw")]).jaw == pytest.approx(0.0)     # the jaw keeps to the move's range
     lost = ModeMachine(sets=sets, restance=restance)    # the same while a lost link slows them
     st2 = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
     run(lost, st2, [gp.Intent("start")])

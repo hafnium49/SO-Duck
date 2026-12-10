@@ -111,5 +111,6 @@ This section is about one work package, DESIGN 7.6. The sections above are as wr
   5. The jog's own way back retraces the jaw too, where the pickup's now holds it closed. It is not changed.
   6. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it (the README's "Inputs still open").
   7. A servo watch's trip that lasts cancels every park, so the program can neither park nor shut down until it clears (`robot/README.md`, "Not yet"). Whether a park goes on through it is the owner's call.
+  8. RB in the middle of a jog stops the arm dead, past the acceleration limit (`robot/README.md`, "Not yet"). The card says to let go of the stick first; whether RB should wait for the brake is the owner's call.
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
 - **The inventory** leaves out `spikes/stored_motions/stored_quick.json`, which git ignores. Before 2026-12-09 it counted the file, and a commit made with it present would have failed `verify_study.py` in CI.
