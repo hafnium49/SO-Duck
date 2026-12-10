@@ -82,13 +82,13 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 78505,
-      "sha256": "4f3342c5db8273c5dfd827d15b7736cb9e70f00f5376389549e094c673a2c255"
+      "bytes": 83056,
+      "sha256": "6f3fa7ddea423fbbc324fbb12fde4131c750e692e05bfd65df2c7134d2000880"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 19194,
-      "sha256": "3d632538fa0a618df5a8acad92d8420926ef04e75cbe6e8927728f75528c88ec"
+      "bytes": 20228,
+      "sha256": "aa3d20e4d3e51effa2cbfeb0a902a924ad97a888cde9bae9797aa65aa926591b"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 11838,
-      "sha256": "447fff36895a5455cca478fe3a65b25b874f6e53ec004954bef7480e47d9cd1b"
+      "bytes": 12550,
+      "sha256": "f5085095c0447f6241cf94cd1d178ac171a61b66a9349576d5ed53856b467848"
     },
     {
       "path": "README.md",
@@ -1367,8 +1367,8 @@
     },
     {
       "path": "scripts/check_owner_tasks.py",
-      "bytes": 3320,
-      "sha256": "287a12025cc59335cf36c7709341329f9da4fe13567d1fe305c279931aeb0eac"
+      "bytes": 3408,
+      "sha256": "8fbf31d5b8eeb75605a882961841234549fe317e682651fb4ea37d8b0e11ef5f"
     },
     {
       "path": "scripts/export_step.py",
@@ -2306,5 +2306,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86348001
+  "total_bytes": 86354386
 }

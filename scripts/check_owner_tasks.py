@@ -24,6 +24,7 @@ TASK = re.compile("|".join([
     r"puts|gives|says|accepts|calibrates|tells|picks|settles)\b",
     r"\bfor the owner to\b",
     r"\bthe owner's (?:look|sheet|photographs?|answers?|choice|measurements?|call|decision|report)\b",
+    r"\brequests? (?:to|for) the owner\b|\b(?:an |the )?owner's (?:step|task|job)s?\b",
     r"\bask(?:s|ed)? the owner\b|\bput to the owner\b|\bwaits? on the owner\b|\buntil the owner\b",
     r"^\|\s*(?:builder, )?owner\s*\|",
     r"\(owner\b[^)]*\)",
