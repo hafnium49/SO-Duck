@@ -16,9 +16,11 @@ What the walking script does with a Step:
 - step.halt: stop the loop and halt the Pi; torque is already off.
 """
 
+import json
 import math
 import time
 from collections import deque
+from pathlib import Path
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -28,9 +30,13 @@ from . import commands as cmdline
 from . import config
 from . import gamepad as gp
 from .modes import ModeMachine, Status
-from .watches import BatteryWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
+from .watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
 
-FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED, for a motions file that states none; each set's own comes from the search (DESIGN 7.6)
+SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # predicted figures (tools/saturation.py)
+FALL_TILT_DEG = 35.0                 # ASSUMED (spikes/falls): the trunk's turn at which the fall watch acts
+FALL_TORQUE_LIMIT = 150              # ASSUMED (spikes/falls): each arm servo's Torque_Limit once fallen, 0.1 %
+
+FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED, for a Controller built without a file's (the tests). cli run gives each set's own from the search and refuses a file that states none (DESIGN 7.6)
 STILL_SPEED = 0.1                    # rad/s: every leg slower than this ...
 STILL_S = 0.5                        # ... for this long, with the walking command zero: standing still (ASSUMED)
 JAW_OPEN_TOLERANCE = math.radians(3.0)
@@ -65,13 +71,24 @@ class StillWatch:
 
 
 class Recorder:
-    """Telemetry of every cycle, in memory (DESIGN 7.5: nothing is written unless a recording is asked for)."""
+    """Telemetry of every cycle, in memory (DESIGN 7.5: nothing is written unless a recording is asked for).
+
+    One row a cycle: the time, the mode, the goals sent (legs in the study's order and the arm, rad), the
+    positions read at the cycle's start (posture16 order), the jaw, each servo's load (0.1 % of its largest
+    torque, signed) and temperature, the bus voltage, the foot switches, the IMU (gyro, then accelerometer),
+    and the bus and cycle times. The walking script adds the leg goals it wrote (note). robot/tools/latency.py
+    reads it: command against actual, and the loop's timing (BUILD_PLAN sections 5 and 10)."""
 
     def __init__(self, seconds=120):
         self.rows = deque(maxlen=int(seconds * config.LOOP_HZ))
 
     def add(self, **row):
         self.rows.append(row)
+
+    def note(self, **fields):
+        """Add to this cycle's row what was done after the controller's cycle (the policy's leg goals)."""
+        if self.rows:
+            self.rows[-1].update(fields)
 
     def save(self, path):
         import json
@@ -115,8 +132,10 @@ class Controller:
         self.still = StillWatch()
         self.battery = BatteryWatch()
         self.imu_watch = ImuWatch()
+        self.fall = FallWatch(FALL_TILT_DEG)
         self.temperature = TemperatureWatch(temperature_limits or {})
         self.saturation = SaturationWatch(torque_limits or {})
+        self.saturation_source = "stage 2's rule"
         self.start_checks_ok = True
         self.lines = deque()             # typed lines not yet taken
         self.repeat = []                 # (intent, cycles left) from the terminal
@@ -129,12 +148,48 @@ class Controller:
         self.next_let_go = 0.0
         self.recorder = recorder or Recorder()
         self.messages = deque(maxlen=20)
+        self.last_feet = None
+        self.last_imu = None
 
     # ---------------------------------------------------------------- start
     def start_checks(self, files=(), devices=()):
         results = start_checks(self.hwi.bus, files, devices)
+        results.append(self.read_limits())
+        results.append(self.load_saturation())
         self.start_checks_ok = all(ok for _, ok, _ in results)
         return results
+
+    def read_limits(self):
+        """The watches' limits, read from the servos themselves (BRINGUP.md's stop rules): each servo's
+        Max_Temperature_Limit, and each arm servo's Torque_Limit, which its load reading is compared with."""
+        temperature, torque, failed = {}, {}, []
+        for name, i in config.ALL_IDS.items():
+            try:
+                temperature[i] = self.hwi.bus.read_register(i, "Max_Temperature_Limit")
+                if name in config.ARM:
+                    torque[i] = self.hwi.bus.read_register(i, "Torque_Limit")
+            except Exception:
+                failed.append(i)
+        self.temperature.limits = temperature
+        self.saturation.set_limits(torque_limits=torque)
+        if failed:
+            return ("servo limits", False, f"servo limits: not read from {failed}; their watches are off")
+        return ("servo limits", True, "servo limits: temperature and torque limits read from the servos")
+
+    def load_saturation(self, path=SATURATION):
+        """The saturation stop's figures: stage 2's, kept in ~/duck_config.json as "saturation"
+        ({"max_time_s": s, "max_error_deg": {joint: deg}}), or else the predicted ones."""
+        measured = getattr(self.hwi, "saturation", None)
+        try:
+            data = measured or json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return ("saturation figures", False, f"saturation figures: not read ({exc}); stage 2's rule applies")
+        per_joint = data.get("max_error_deg") or {j: v["max_error_deg"] for j, v in data.get("joints", {}).items()}
+        self.saturation.set_limits(max_error_rad={config.ARM_IDS[j]: math.radians(v) for j, v in per_joint.items()
+                                                  if j in config.ARM_IDS},
+                                   max_time_s=data.get("max_time_s"))
+        self.saturation_source = "stage 2's measurements" if measured else "predicted (robot/tools/saturation.py)"
+        return ("saturation figures", True, f"saturation figures: {self.saturation_source}")
 
     # ---------------------------------------------------------------- one cycle
     def _gamepad(self, t):
@@ -174,7 +229,7 @@ class Controller:
                 if command.select not in self.machine.targets:
                     self._tell(f"no stored target {command.select} in the {self.machine.stance} set")
                     continue
-                self.machine.selected = self.machine.targets.index(command.select)
+                self.machine.selected, self.machine.dropped = self.machine.targets.index(command.select), None
             for intent in command.intents:
                 if command.repeat > 1:
                     self.repeat.append([intent, command.repeat])
@@ -213,12 +268,20 @@ class Controller:
         status.feet_in_tolerance = in_tolerance and (stance == "walking" or self.machine.mode != "walk")
         if self.feet is not None:
             left, right = self.feet()
+            self.last_feet = [bool(left), bool(right)]
             status.feet_off_ground = not left and not right
         volts = [s["voltage"] for i, s in state.items() if i not in self.hwi.missing]
         status.battery = self.battery.update(t, volts)
         if self.imu is not None:
             reading = self.imu()
+            self.last_imu = None if reading is None else [float(v) for v in reading]
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading) is None
+            if reading is not None and status.imu_ok:
+                on_feet = self.last_feet is None or all(self.last_feet)
+                status.fallen = self.fall.update(config.LOOP_S, reading[3:6], status.standing_still and on_feet,
+                                                 lifted=status.feet_off_ground)
+            else:
+                status.fallen = self.fall.fallen
         status.jaw_open = jaw is not None and jaw >= self.machine.jaw_open - JAW_OPEN_TOLERANCE
         return status
 
@@ -282,6 +345,8 @@ class Controller:
             self._tell(text)
         if out.rumble and self.pad is not None and hasattr(self.pad, "rumble"):
             self.pad.rumble()
+        if out.fallen and self.powered:
+            self.hwi.bus.sync_write("Torque_Limit", {config.ARM_IDS[n]: FALL_TORQUE_LIMIT for n in config.ARM})
         if out.torque_off:
             self.hwi.torque(False)
             self.powered = False
@@ -305,8 +370,15 @@ class Controller:
             step.fast = bool(out.walk[3])
         if self.powered:
             self._watches(t, out)
+        answered = {i: s for i, s in self.hwi.state.items() if i not in self.hwi.missing}
+        volts = [s["voltage"] for s in answered.values()]
         self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, pose=out.pose,
+                          legs=None if out.pose is None else [float(v) for v in out.pose[:10]], policy=False,
                           arm=self.arm_targets, jaw=out.jaw, present=present, jaw_read=jaw,
+                          load={i: s["load"] for i, s in answered.items()},
+                          temperature={i: s["temperature"] for i, s in answered.items()},
+                          voltage=float(np.median(volts)) if volts else None,
+                          missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
         self.last_t = t
         return step

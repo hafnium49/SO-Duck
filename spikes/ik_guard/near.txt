@@ -1,0 +1,10 @@
+Exact distance tables, python-fcl on the model's triangles, grid step 1 deg over the guard's limits; stored in 0.01 mm, rounded down, capped at 100 mm.
+  shoulder_yaw_linkage / forearm_pitch_linkage over shoulder_pitch x forearm_pitch: 33286 nodes; meshes touch at 0 (0.0 %); smallest distance 5.54 mm, median 89.9 mm; levers 247 and 131 mm, so half a step moves the body by at most 3.30 mm: nowhere within the limits closer than 2.24 mm; 208 s
+  shoulder_pitch_linkage / forearm_roll_linkage over forearm_pitch x forearm_roll: 57409 nodes; meshes touch at 0 (0.0 %); smallest distance 56.36 mm, median 80.9 mm; levers 184 and 80 mm, so half a step moves the body by at most 2.30 mm: nowhere within the limits closer than 54.05 mm; 324 s
+  forearm_pitch_linkage / wrist_flex_linkage over forearm_roll x wrist_flex: 57409 nodes; meshes touch at 5160 (9.0 %); smallest distance 0.00 mm, median 30.4 mm; levers 150 and 83 mm, so half a step moves the body by at most 2.03 mm: nowhere within the limits closer than -2.03 mm; 399 s
+  forearm_roll_linkage / gripper over wrist_flex x wrist_roll: 56474 nodes; meshes touch at 0 (0.0 %); smallest distance 9.92 mm, median 46.2 mm; levers 169 and 105 mm, so half a step moves the body by at most 2.39 mm: nowhere within the limits closer than 7.53 mm; 496 s
+  wrist_flex_linkage / moving_jaw_so101_v1 over wrist_roll x gripper (jaw): 32314 nodes; meshes touch at 0 (0.0 %); smallest distance 8.89 mm, median 12.1 mm; levers 121 and 85 mm, so half a step moves the body by at most 1.80 mm: nowhere within the limits closer than 7.09 mm; 529 s
+  shoulder_pitch_linkage / forearm_roll_linkage: never closer than 54.05 mm within the limits, so not checked at run time
+  forearm_roll_linkage / gripper: never closer than 7.53 mm within the limits, so not checked at run time
+  wrist_flex_linkage / moving_jaw_so101_v1: never closer than 7.09 mm within the limits, so not checked at run time
+Capsule pairs left in the guard: 160 of 240 (pairs of bodies two joints apart now use the tables).

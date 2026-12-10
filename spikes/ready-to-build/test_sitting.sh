@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Runs the remote parts of sitting.sh's three steps on this Linux machine, against a stand-in
+# home folder: a fake walking program that saves its observations on SIGINT as the seller's
+# does, stand-ins for the capture, the probe and the timing, and a fake vcgencmd. Nothing
+# touches a servo, a port or the network. About 15 s.
+#   bash spikes/ready-to-build/test_sitting.sh
+# What it checks: step 1 stops a walk started as the Duck starts it at boot and copies the two
+# files; step 2 starts a walk that SIGINT can stop, and the Pi's log; step 3 stops it, so the
+# observations are written, stops the log and reads the servos again; step 1 goes on without an IMU
+# calibration file.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+t=$(mktemp -d)
+trap 'pkill -f "$t/" 2>/dev/null || true; rm -rf "$t"' EXIT
+fake=$t/home
+mkdir -p "$fake/Open_Duck_Mini_Runtime/scripts" "$fake/.virtualenvs/open-duck-mini-runtime/bin" "$t/bin" "$t/stubs"
+echo '{}' > "$fake/duck_config.json"
+echo calibration > "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl"
+ln -s "$(command -v python3)" "$fake/.virtualenvs/open-duck-mini-runtime/bin/python"
+cat > "$fake/Open_Duck_Mini_Runtime/scripts/v2_rl_walk_mujoco.py" <<'PY'
+import pickle, signal, sys, time
+print("SIGINT handler:", signal.getsignal(signal.SIGINT), flush=True)
+print("Policy control budget exceeded by", 0.001, flush=True)
+try:
+    while True:
+        time.sleep(0.1)
+except KeyboardInterrupt:
+    pass
+if "--save_obs" in sys.argv:
+    pickle.dump([[0.0]], open("robot_saved_obs.pkl", "wb"))
+print("TURNING OFF")
+PY
+cat > "$t/stubs/duck_capture.py" <<'PY'
+import json, os, sys
+json.dump({"bus": "--bus" in sys.argv}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
+PY
+cat > "$t/stubs/bus_probe.py" <<'PY'
+import json, sys
+open(sys.argv[sys.argv.index("--out") + 1], "w").write("{}")
+PY
+echo 'print("timing stand-in")' > "$t/stubs/bench_pi.py"
+printf '#!/bin/sh\necho "$1=ok"\n' > "$t/bin/vcgencmd"
+chmod +x "$t/bin/vcgencmd"
+
+# The remote script of a step: the n-th block that a dry run prints.
+block() {
+    SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" \
+        bash "$here/sitting.sh" "$1" | awk -v n="$2" '/^### remote$/{k++; on=(k==n); next} /^### end$/{on=0} on'
+}
+on_pi() { HOME=$fake PATH="$t/bin:$PATH" bash -s; }
+fail() { echo "FAIL: $*"; exit 1; }
+work=$fake/so_duck_sitting
+
+# The Duck as it boots: the walk started from an interactive login, where SIGINT is not ignored.
+(cd "$fake/Open_Duck_Mini_Runtime/scripts" && HOME=$fake bash -c 'set -m; python3 v2_rl_walk_mujoco.py --onnx_model_path x --duck_config_path y > /dev/null 2>&1 &')
+sleep 1
+pgrep -f v2_rl_walk_mujoco.py >/dev/null || fail "the stand-in boot walk did not start"
+
+block 1 1 | on_pi
+cp "$t"/stubs/*.py "$work/"
+block 1 2 | on_pi > "$t/step1.out" 2>&1 || { cat "$t/step1.out"; fail "step 1 exited with an error"; }
+pgrep -f v2_rl_walk_mujoco.py >/dev/null && fail "step 1 left the walk running"
+for f in duck_config.json imu_calib_data.pkl capture_system.json capture_bus.json probe_rustypot.json probe_registers.json bench_pi.txt; do
+    [[ -s $work/$f ]] || { cat "$t/step1.out"; fail "step 1 did not write $f"; }
+done
+grep -q '"bus": true' "$work/capture_bus.json" || fail "the second capture was not run with --bus"
+# A Duck without an IMU calibration file: step 1 says so and goes on. Its copy back is the whole
+# folder, which always holds the scripts, so scp has no pattern that can match nothing.
+mv "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl" "$t/imu_calib_data.pkl"
+rm -f "$work"/*.json "$work"/*.txt "$work"/*.pkl
+block 1 2 | on_pi > "$t/step1b.out" 2>&1 || { cat "$t/step1b.out"; fail "step 1 without an IMU calibration file exited with an error"; }
+grep -q "no IMU calibration file" "$t/step1b.out" || { cat "$t/step1b.out"; fail "step 1 did not say the IMU calibration file is missing"; }
+[[ -s $work/probe_registers.json && -s $work/bench_pi.txt ]] || { cat "$t/step1b.out"; fail "step 1 without an IMU calibration file stopped early"; }
+mv "$t/imu_calib_data.pkl" "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl"
+copies=$(SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh" 1 | grep '^### copy test@stand-in:')
+[[ $copies == "### copy test@stand-in:so_duck_sitting/* $t/record/" ]] || fail "step 1 copies back by a pattern the Duck may not match: $copies"
+
+block 2 1 | on_pi > "$t/step2.out" 2>&1 || { cat "$t/step2.out"; fail "step 2 exited with an error"; }
+grep -q "the walking program runs" "$t/step2.out" || { cat "$t/step2.out"; fail "step 2 did not report the walk running"; }
+grep -q "default_int_handler" "$work/walk.log" || { cat "$work/walk.log"; fail "the walk step 2 started ignores SIGINT"; }
+sleep 2
+[[ $(wc -l < "$work/pi.log") -ge 2 ]] || fail "the Pi's log is not being written"
+block 2 1 | on_pi > "$t/step2b.out" 2>&1 && fail "step 2 run twice did not refuse"
+
+block 3 1 | on_pi > "$t/step3.out" 2>&1 || { cat "$t/step3.out"; fail "step 3 exited with an error"; }
+pgrep -f v2_rl_walk_mujoco.py >/dev/null && fail "step 3 left the walk running"
+pgrep -f so_duck_sitting/monitor.sh >/dev/null && fail "step 3 left the Pi's log running"
+[[ -s $work/robot_saved_obs.pkl ]] || { cat "$t/step3.out"; fail "the walk's observations were not saved"; }
+[[ -s $work/capture_after_walk.json ]] || fail "step 3 did not read the servos again"
+grep -q "loop overruns: 1" "$t/step3.out" || { cat "$t/step3.out"; fail "step 3 did not count the loop overruns"; }
+# The whole sitting as one command: the three steps in order, with a pause before steps 2 and 3,
+# and no step 2 without an Enter.
+whole() { SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh"; }
+printf '\n\n' | whole > "$t/all.out" 2>&1 || { cat "$t/all.out"; fail "the whole sitting exited with an error"; }
+[[ $(grep -c '^>>> ' "$t/all.out") -eq 2 ]] || fail "the whole sitting did not pause twice"
+order=$(grep -n -e '== 1. stop the walking program' -e '== the walking program runs, recording' -e '== 1. stop the walk; it writes' "$t/all.out" | cut -d: -f1 | tr '\n' ' ')
+awk -v o="$order" 'BEGIN { n = split(o, a, " "); ok = (n == 3); for (i = 2; i <= n; i++) if (a[i] + 0 <= a[i-1] + 0) ok = 0; exit !ok }' || fail "the whole sitting's steps are not in order: $order"
+whole < /dev/null > "$t/none.out" 2>&1 && fail "the whole sitting went on without an Enter"
+grep -q 'the walking program runs, recording' "$t/none.out" && fail "step 2 ran without an Enter"
+echo "PASS: the sitting's three steps against a stand-in Duck, and as one command"

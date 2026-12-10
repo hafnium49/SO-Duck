@@ -12,8 +12,10 @@ import pytest
 from soduck import config, library
 from soduck.motions import MAX_ACCEL, MAX_SPEED
 
-WALKING_TARGETS = None     # filled in from the search: the number of targets with a path at the walking stance
-STUDY_TARGETS = None       # the same at the study's stance (85 are covered; each needs a path too)
+WALKING_TARGETS = 75     # filled in from the search: the number of targets with a path at the walking stance
+STUDY_TARGETS = 78       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
+#                            stored target must also keep 5 mm between the arm's bodies, lie on the hub's side of
+#                            the wrist-roll stop and have a path, so fewer than 85 are stored
 
 pytestmark = pytest.mark.skipif(not library.MOTIONS.exists(), reason="no stored motions file yet")
 
@@ -44,7 +46,9 @@ def test_the_counts_are_the_ones_the_search_reached(loaded):
     sets, _, data = loaded
     assert len(numbered(sets["walking"].targets)) == WALKING_TARGETS
     assert len(numbered(sets["study"].targets)) == STUDY_TARGETS
-    assert len(data["sets"]["study"]["covered"]) == 85      # the study's gate, hollow/tests
+    assert data["sets"]["study"]["as_stored"] == 85         # the study's gate, hollow/tests: the model is the study's
+    for stance, s in sets.items():
+        assert {int(t) for t in numbered(s.targets)} <= set(data["sets"][stance]["covered"])
 
 
 def test_every_target_is_stored_or_listed_with_why(loaded):
@@ -73,11 +77,13 @@ def test_paths_are_finely_sampled_and_played_within_the_speed_limits(loaded):
     for s in sets.values():
         for name, m in s.library.items():
             assert np.abs(np.diff(m.postures, axis=0)).max() <= np.deg2rad(0.6), name
-        some = list(s.library.values())[:3]
-        for m in some:
-            q = m.samples()
-            assert np.abs(np.diff(q, axis=0)).max() / config.LOOP_S <= MAX_SPEED * 1.001
-            assert np.abs(np.diff(q, n=2, axis=0)).max() / config.LOOP_S ** 2 <= MAX_ACCEL * 1.001
+            for played in (m, m.way_back()):             # every motion and its way back, the jaw's path too
+                q = played.samples()
+                assert np.abs(np.diff(q, axis=0)).max() / config.LOOP_S <= MAX_SPEED * 1.001, name
+                assert np.abs(np.diff(q, n=2, axis=0)).max() / config.LOOP_S ** 2 <= MAX_ACCEL * 1.001, name
+                if played.jaw_path is not None:
+                    jaw = np.array([played.jaw_at(i * config.LOOP_S) for i in range(len(q))])
+                    assert np.abs(np.diff(jaw)).max() / config.LOOP_S <= MAX_SPEED * 1.001, name
 
 
 def test_the_jaw_is_closed_on_every_path_and_at_park_and_the_pickup_carries_its_own(loaded):
@@ -86,6 +92,9 @@ def test_the_jaw_is_closed_on_every_path_and_at_park_and_the_pickup_carries_its_
         for name, m in s.library.items():
             if name == "hub_to_pickup":
                 assert m.jaw_path is not None and m.jaw_path[0] == 0.0 and m.jaw_path.max() > np.deg2rad(50)
+                assert np.abs(np.diff(m.jaw_path)).max() <= np.deg2rad(0.6)
+                back = m.way_back()                    # with the jaw held closed on the cube, as the search checked
+                assert back is not None and np.allclose(back.jaw_path, m.jaw_path[-1])
                 continue
             assert m.jaw == (0.0, 0.0) and m.start_jaw == (0.0, 0.0), name
             assert m.end_jaw[0] == 0.0, name
@@ -95,7 +104,7 @@ def test_the_jaw_is_closed_on_every_path_and_at_park_and_the_pickup_carries_its_
 
 def test_each_set_states_its_feet_tolerance(loaded):
     _, _, data = loaded
-    tolerance = library.feet_tolerance(data, None)
+    tolerance = library.feet_tolerance(data)
     assert set(tolerance) == {"study", "walking"}
     assert all(t is not None and t[0] > 0 and t[1] > 0 for t in tolerance.values())
 

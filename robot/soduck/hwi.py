@@ -1,7 +1,7 @@
 """The hardware layer for seventeen servos, with the interface of upstream's HWI.
 
-The fork of upstream's runtime (DESIGN 7.5) changes one import in its walking script, from
-mini_bdx_runtime.rustypot_position_hwi to this module; nothing else in the legs' path moves.
+Upstream's walking script, unchanged, gets this class under the name it creates its HWI from
+(soduck/walk.py, DESIGN 7.5); nothing else in the legs' path moves.
 The method names and return values follow upstream's HWI at c1876c5: positions and speeds
 of the 14 policy joints in radians, in the policy's order, or None when a read fails.
 
@@ -67,6 +67,7 @@ class HWI:
         self.arm_offsets.update(_from_config(duck_config, "arm_offsets") or arm_offsets or {})
         self.arm_signs = dict(config.ARM_SIGNS)
         self.arm_signs.update(_from_config(duck_config, "arm_signs") or arm_signs or {})
+        self.saturation = _from_config(duck_config, "saturation")    # stage 2's stop figures, once measured
         self.state = {}          # id -> decoded 8-byte state of the last good read
         self.missing = []        # ids that did not answer the last read
         self.errors = {}         # id -> status error byte of the last read

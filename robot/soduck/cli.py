@@ -11,6 +11,15 @@
         alone on it. Dumps the servo first, then shows what it would write. With --write: the
         new ID, offsets and limits cleared, the settings table (config.arm_settings, the torque
         limit from data/torque_limits.json), centred at 2048, every register read back.
+    status --port P [--servos legs|arm|all]
+        All seventeen (or a group): position, voltage, temperature, load, torque, offset, limits, gains,
+        torque and temperature limits, return delay; the bus voltage; any old head ID. Writes nothing.
+    on --port P [--servos legs|arm|all]
+        Torque on where each servo is, at low stiffness for a second, then its own P. Nothing moves.
+    off --port P [--servos legs|arm|all] --supported
+        Torque off. Refused without --supported: the arm falls and a standing robot folds.
+    step --port P --id N [--deg 10] [--hold 1.0] [--dir D]
+        Stage 2's step test of one arm servo on the follower arm's board: a step and back, recorded and filed.
     run (--port P | --sim) [--motions F] [--no-pad] [--record F] [--com-contract F]
         The arm program without the walking policy: modes, stored motions and free control, from
         the terminal and the gamepad. The robot's walking runs through the fork's walking script
@@ -175,13 +184,18 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     from . import library
     from .com import HeadInputs
     from .commands import Terminal
-    from .controller import FEET_TOLERANCE, Controller
+    from .controller import Controller
     from .hwi import HWI
     motions = Path(args.motions)
     if not motions.exists():
         say(f"no stored motions at {motions}: robot/tools/export_motions.py writes them")
         return 1
     sets, restance, data = library.load(motions)
+    tolerance = library.feet_tolerance(data)
+    refusal = library.missing_feet_tolerance(motions, tolerance)
+    if refusal:
+        say(refusal)
+        return 1
     port = None
     if args.sim:
         port, bus = sim_bus(sets)
@@ -199,7 +213,7 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     terminal = Terminal(stdin or sys.stdin).start()
     controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
                             head_inputs=HeadInputs.load(args.com_contract), say=say,
-                            feet_tolerance=library.feet_tolerance(data, FEET_TOLERANCE))
+                            feet_tolerance=tolerance)
     checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])
     for _, _, text in checks:
         say(text)
@@ -229,6 +243,57 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     return 0
 
 
+# ------------------------------------------------------------------ status, on, off, step (soduck/servotools.py)
+def cmd_status(args, bus=None, say=print):
+    from . import servotools
+    bus = bus or _bus(args.port)
+    rows, summary = servotools.status(bus, servotools.GROUPS[args.servos])
+    for line in servotools.status_lines(rows, summary):
+        say(line)
+    return 0 if not summary["missing"] and not summary["old_head_ids"] else 1
+
+
+def cmd_on(args, bus=None, say=print, wait=time.sleep):
+    from . import servotools
+    bus = bus or _bus(args.port)
+    try:
+        servotools.turn_on(bus, servotools.GROUPS[args.servos], wait=wait)
+    except RuntimeError as exc:
+        say(str(exc))
+        return 1
+    say(f"torque on, {args.servos}: held where they were, own P restored after {servotools.LOW_P_S:.0f} s")
+    return 0
+
+
+def cmd_off(args, bus=None, say=print):
+    from . import servotools
+    bus = bus or _bus(args.port)
+    try:
+        servotools.turn_off(bus, servotools.GROUPS[args.servos], supported=args.supported)
+    except RuntimeError as exc:
+        say(str(exc))
+        return 1
+    say(f"torque off, {args.servos}")
+    return 0
+
+
+def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
+    from . import servotools
+    bus = bus or _bus(args.port)
+    try:
+        result = servotools.step_test(bus, args.id, args.deg, args.hold, now=now, wait=wait)
+    except (ValueError, RuntimeError) as exc:
+        say(str(exc))
+        return 1
+    for leg in ("out", "back"):
+        r = result[leg]
+        rise = "not reached" if r.get("rise_s") is None else f"{r['rise_s'] * 1000:.0f} ms"
+        say(f"{leg}: rise (10 to 90 %) {rise}, overshoot {r.get('overshoot_pct', 0):.1f} %, "
+            f"final error {r.get('final_error_deg', 0):.2f} deg, largest load {r.get('largest_load')}, {r.get('samples')} samples")
+    say(f"filed: {servotools.file_record(args.dir, args.id, result)}")
+    return 0
+
+
 # ------------------------------------------------------------------ the parser
 def parser():
     p = argparse.ArgumentParser(prog="python -m soduck", description=__doc__.split("\n\n")[0],
@@ -252,6 +317,18 @@ def parser():
     s.add_argument("--joint", required=True, choices=list(config.ARM_IDS))
     s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s.add_argument("--write", action="store_true")
+    for name in ("status", "on", "off"):
+        s = sub.add_parser(name)
+        s.add_argument("--port", required=True)
+        s.add_argument("--servos", choices=("legs", "arm", "all"), default="all")
+        if name == "off":
+            s.add_argument("--supported", action="store_true", help="the robot is on its stand and the arm on its pad or held")
+    s = sub.add_parser("step")
+    s.add_argument("--port", required=True)
+    s.add_argument("--id", type=int, required=True)
+    s.add_argument("--deg", type=float, default=10.0)
+    s.add_argument("--hold", type=float, default=1.0)
+    s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s = sub.add_parser("run")
     where = s.add_mutually_exclusive_group(required=True)
     where.add_argument("--port")
@@ -269,4 +346,5 @@ def main(argv=None):
         from .gamepad import identify
         identify(args.seconds)
         return 0
-    return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "run": cmd_run}[args.command](args)
+    return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "run": cmd_run, "status": cmd_status, "on": cmd_on,
+            "off": cmd_off, "step": cmd_step}[args.command](args)

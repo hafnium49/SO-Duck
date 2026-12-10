@@ -169,7 +169,7 @@ With `--sweep` it times reads of 1, 2, … N servos and fits t(k) = a + b·k. He
 - The probe refuses to start, on Linux, while the walking program runs or another process holds the port.
 - It records no host name. It masks `/dev/serial/by-id` paths, which carry serial numbers.
 
-**How the owner runs it.** Always as one ssh command with the runtime's virtualenv python, never from an interactive login. On the owner's Duck an interactive login starts the walking program (DESIGN §5). Copy the JSON files back and run `python spikes/bus_timing/model.py --from-probe <file>`.
+**How it is run.** In step 1 of the owner's sitting ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)): one ssh command with the runtime's virtualenv python, never from an interactive login. On the owner's Duck an interactive login starts the walking program (DESIGN §5). The JSON files come back to this PC, and the builder runs `python spikes/bus_timing/model.py --from-probe <file>`.
 
 1. **Before the conversion, during the record of BUILD_PLAN §2.** This is the only time the real bus can be measured with 14 servos, the robot's own board, cable and Pi. Put the robot on its stand and stop the walking program with one ssh command; the servos keep holding the pose. Then:
    ```bash

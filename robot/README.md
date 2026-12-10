@@ -2,12 +2,13 @@
 
 No SO-Duck has been built. Everything here is tested against a simulated servo bus and simulated controls, never against hardware. Bring-up ([BRINGUP.md](../BRINGUP.md)) is where it first meets servos.
 
-This is the program of [BUILD_PLAN.md](../BUILD_PLAN.md) section 5 and [DESIGN.md](../DESIGN.md) 7.5, 7.6 and 7.10. It came in two parts:
+This is the program of [BUILD_PLAN.md](../BUILD_PLAN.md) section 5 and [DESIGN.md](../DESIGN.md) 7.5, 7.6 and 7.10. It came in three parts:
 
 - **Part 1:** the servo protocol and bus, the hardware layer with upstream's interface, a simulated bus, stored-motion playback, the gamepad driver, the modes and their switches, and the watches.
 - **Part 2:** the arm's guard and free control (from `spikes/ik_guard`), two stances with their own stored sets, the jaw's ranges, the arm's centre of mass for the policy's inputs, the main loop, the command line and the tools, and the install steps for the Pi ([INSTALL.md](INSTALL.md)).
+- **Part 3:** the walking script and the fork it runs in, telemetry of command against actual, and the latency it gives.
 
-Each is tested without hardware. The stored motions themselves (`soduck/data/motions.json`) come from the stored-motion search of DESIGN 7.6, [`spikes/stored_motions`](../spikes/stored_motions/README.md), which is written but not yet run in full. Until it is, `run` stops at start and says so.
+Each is tested without hardware. The stored motions themselves (`soduck/data/motions.json`) come from the stored-motion search of DESIGN 7.6, [`spikes/stored_motions`](../spikes/stored_motions/README.md), run in full on 2026-12-10 ([report](../spikes/stored_motions/REPORT.md)). Without the file, or with a file in which a stance states no feet tolerance, `run` stops at start and says so.
 
 ## Layout
 
@@ -28,12 +29,19 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/library.py` | Loads `data/motions.json`: each stance's hub, park, motions with their jaw ranges or the pickup's jaw path, its feet tolerance, and the motions between the hubs. |
 | `soduck/commands.py` | Every action as a typed command, through the same mode machine. |
 | `soduck/controller.py` | One cycle: read, gamepad and terminal, status, modes, watches, writes, and the Step for the walking script. The start checks. |
-| `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time) and `run` (the arm without the policy, or `--sim`). |
+| `soduck/walk.py` | The walking script: upstream's `v2_rl_walk_mujoco.py` at `c1876c5`, checked and unchanged, with this hardware layer and the controller around it, and `--contract training` for section 10's two changes. |
+| `fork/soduck_walk.py` | The one file the fork adds to upstream's `scripts/`: it runs `soduck/walk.py` on that folder's script. |
+| `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time), `status`, `on`, `off`, `step` and `run` (the arm without the policy, or `--sim`). |
+| `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
+| [`OPERATOR.md`](OPERATOR.md) | The operator's card: the controls by mode, the commands, and every message with what to do. `tests/test_operator.py` fails if the program says a message the card lacks. |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
 | `tools/torque_limits.py` | Each arm servo's torque limit from the static torques of the stored postures (`data/torque_limits.json`). |
 | `tools/export_motions.py` | Turns the search's `stored.json` into `data/motions.json`, and refuses a quick run's file. |
+| `tools/saturation.py` | The saturation stop's figures, predicted from a model of the servo over the stored postures (`data/saturation.json`). |
 | `tools/compare_legs.py` | The ten leg goals of the seller's, upstream's and the fork's walking programs on the same recorded observations (DESIGN 7.5). |
-| `tests/` | `python -m pytest robot/tests` needs numpy and pytest. |
+| `tools/make_fork.py` | The fork, on a branch of a local clone of upstream's runtime: `c1876c5` plus `scripts/soduck_walk.py`. It never pushes. |
+| `tools/latency.py` | From a recording: each joint's delay, goal against reading, and the loop's and bus's timing (section 10's action delay). |
+| `tests/` | `python -m pytest robot/tests` needs numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run upstream's own walking script (CI clones it). |
 
 ## Decisions and their sources
 
@@ -49,8 +57,8 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 
 **No dead stops.** A stop within one 20 ms cycle from 30°/s would be 25 times the acceleration limit, and the limit is there for balance. So:
 
-- B, and a lost link, slow a stored motion to a stop along its own path. The rate falls to zero over 2v / 60°/s² for the speed v it has, which adds at most half the limit. A resumes the same way.
-- A watch's trip (a servo too hot, at its torque limit, lagging, silent or letting go) holds the arm where it is at once, since the arm may no longer follow its path.
+- B, and a lost link, slow a stored motion to a stop along its own path. The rate falls to zero over 2v / 60°/s² for the speed v it has, which adds at most half the limit. After a lost link, A resumes it. After B or a watch's trip the program remembers the motion: A in stored motions, Walk and Park go back to the hub along it, and a park stopped so goes on to the pad at the next Park (an unpark, back to the pad). Back from after the pickup's grasp is the pickup's own way back, the jaw held on the cube as the search checked it. A way back that ends at the carry posture with the legs off the hub goes no further than the settle allows, and never into Walk. Park pressed while B still slows the arm waits until it holds.
+- A watch's trip (a servo too hot, at its torque limit, lagging, silent or letting go) holds the arm where it is at once, since the arm may no longer follow its path. The hold is taken from the reading once, when a trip first stops a moving arm, or the arm in free control, where a jog's goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts, and the let-go check trips once a second, so later trips, and B at rest, keep that hold until the arm moves again: a hold that followed the readings would sag with a weak joint. A stick held into a refusal does not count as moving. If a servo is silent as the trip comes, the hold is the pose last sent, never an older hold the arm has left. A trip holds the jaw where it was last sent: in free control the guard's angle, not the one asked for, and while a park waits for the jaw, the closing one. RB from free control into stored motions, or a typed `stored`, keeps the jaw where the guard left it, or in the hub's range at the hub, since only free control's guard checks the jaw away from a stored path. Free control hands over at rest: its way back along the jog is kept as a path, A and Park retrace each jog, the latest first, and when free control comes back it starts from where the arm and the jaw then are, never from its old speed or jaw. A trip hands over the same way. A lost link holds the jaw where it was last sent, and a set-down between the stances keeps the move's jaw range. The jaw keeps to the range of the path the arm stopped on, as after B.
 - Free control brakes too. A joint slows before a limit (the wrist-roll band is one). A step is taken only if the arm could still brake to a stop on postures the guard accepts. A refused step brakes along the last one when that is clear. Letting go of the stick brakes where the arm is. Over 1500 cycles of random sticks no joint exceeded 30°/s or 60°/s².
 
 **Gamepad.** Upstream's indices, signs, trigger threshold, walking ranges and 20 Hz thread, with four additions: a dead zone of 0.08, press-on-release for A and Y (each also has a meaning when held for a second), triggers that count only after being seen at rest (some drivers report a trigger as half pulled until it is first moved), and the link watch. A lost link is no fresh sample for 0.3 s; it zeroes the walking command, pauses, and holds a moving arm. Centred sticks and A restore it, and that A acts as A does in the mode.
@@ -58,35 +66,65 @@ The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are poin
 **Modes.** As the module's docstring lists them. Four points are worth knowing before reading the code:
 
 - Every stored posture moves the legs too, because the study solves legs and arm together with the feet planted. Stored motions are therefore paths of 16 joints.
-- From Walk to Arm the robot settles from where the policy stopped to the hub. The feet tolerance of DESIGN 7.6 is what covers that settle; bring-up confirms it.
+- From Walk to Arm the robot settles from where the policy stopped to the hub. The feet tolerance of DESIGN 7.6 is what covers that settle; bring-up confirms it. A settle goes to the hub of the stance the feet read, the one the search checked it for. If the set in use is the other stance's, the program changes to the read stance's set and says so; a selected target that the set does not have is named at the next A, before anything moves.
 - Parking from Walk keeps the legs where they stopped and runs the park motion's arm path. DESIGN 7.6 asks for one park motion checked over the whole spread of stopping positions, and this is the motion it means.
 - The jaw is closed from the start of a park until the arm is back at the hub.
   - The study checked the park path with the jaw closed, and at the pad a jaw opened by 5° to 75° runs into the shoulder mount ([hand-off spike](../spikes/handoff/REPORT.md)).
   - So parking closes the jaw (from Walk, once standing still) and starts the path only when the jaw's servo reads it closed, within 3°. With something in the gripper the park waits, and B cancels it.
   - A start in Park needs the jaw read closed. `Status.jaw` carries that reading.
   - Every stored motion carries the jaw's range it was checked over, for the path and for its two ends (`library.py`). The jaw command is held inside it. A motion starts only when the jaw reads inside its start range, within 3°: otherwise the start waits and B cancels it. A park motion with no range of its own gets the closed jaw.
-- Two stances, each with its own set and hub (DESIGN 7.6). The set in use follows the stance the legs are in whenever the arm rests at a hub. The legs move from one hub to the other only with the robot lifted (both foot switches open).
+- Two stances, each with its own set and hub (DESIGN 7.6). The set in use follows the stance the legs are in whenever the arm rests at a hub. The legs move from one hub to the other only with the robot lifted (both foot switches open). The legs stop where they are if the robot is set down during the move. A move stopped before its end, by B, a watch or a set-down, goes on or back along its own checked path, again only lifted: `stance` with the other stance's name goes on to that hub; Park, `stance` with this one's name and, in stored motions, A go back to the hub it left. Walk is refused there. On arrival the set is the new hub's, whatever the feet read. After a restart with the legs at neither stance, Start takes the arm on its pad only, and leaving Park is refused until the legs are set at a hub by hand.
 - Free control (decision 2): the sticks jog the gripper through the guard, and the jaw moves through the same check. The way back is the jog's own path in reverse, the jaw included, then the stored motion's path back.
 
 **The terminal.** Every action is also a typed command (`help` lists them), through the same mode machine and refusals. The controller takes one line a cycle, in the order typed, so a pasted list of commands acts as if typed one by one.
 
 **Setting up an arm servo** (`python -m soduck setup`, BRINGUP.md, the arm's preparation). It refuses unless the servo is alone on the bus. It files every register before writing anything and shows the plan. With `--write` it writes the new ID, clears offsets and limits, writes the settings table unlocked (so it survives a power cycle), centres the servo at 2048 and reads every register back. The Waveshare ST memory table says a write with the lock on takes effect but is not saved, and the simulated servo now does the same. Upstream's start-up relies on this when it lowers P.
 
+**Upstream's servo scripts, for seventeen servos** (`soduck/servotools.py`). Upstream's `check_voltage.py`, `turn_on.py`, `turn_off.py` and `record_data.py` address the Duck's fourteen servos, head included, so they cannot run on the converted robot. Their counterparts differ on purpose:
+
+- `on` moves nothing. Upstream's `turn_on` drives the legs to their initial posture at low stiffness. Here each goal is set to where the servo is, torque goes on at low stiffness, and each servo's own P comes back after a second. Going to a posture is the program's work.
+- `off` refuses without `--supported`: the arm falls and a standing robot folds.
+- `step` steps one arm servo by up to 15° and back, on the follower arm's board. It refuses a step that would leave the joint's range in either direction, since the servo's direction is found only in stage 2. It records position, speed, load and current as fast as the bus allows, and files the record with its rise time, overshoot and final error. Upstream's script steps servo 1 at fixed gains through another library.
+- Gains written by `on` and `step` go in with the lock on, so they are not saved through a power cycle.
+
 **Torque limits** (`tools/torque_limits.py`). The largest static torque the stored postures ask of each arm joint, with 100 g at the tool, times 2, with a floor of 30 % of stall; the margin and the floor are assumptions that stage 2 checks. For the shoulder pitch, twice its 1.173 N·m exceeds the stall torque, so its limit is the full 1.912 N·m, a margin of 1.6.
 
-**Watches.** The battery thresholds (3.5 V and 3.3 V a cell), the saturation time (0.2 s) and the lag (5°) are marked as assumptions until DESIGN 7.3's power budget and bring-up stage 2 set them. Temperature limits are read from each servo.
+**Watches.** The battery thresholds (3.5 V and 3.3 V a cell) are marked as assumptions until DESIGN 7.3's power budget sets them.
+
+- **Limits read at start.** At start the controller reads each servo's temperature limit and each arm servo's `Torque_Limit` from the servos themselves. A servo whose limits can't be read fails the start checks. Until 2026-12-09 nothing passed these limits to the controller, so the temperature and saturation watches watched nothing.
+- **The load reading.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %, and `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So the watch compares the two directly.
+- **Predicted figures** (`tools/saturation.py`). The program uses these until stage 2 measures its own, which go into `~/duck_config.json` as `"saturation"` and take precedence. The tool turns each stored posture's gravity and acceleration torques into readings through Rhoban's BAM m6 model of the servo (the accuracy spike's figures): `duty = (torque + friction) R / (kt V) + kt speed / V`. It does this at 7.4 V and at the 6.6 V stop, moving at the program's 30°/s. What it found:
+  - No stored motion reaches 95 % of its servo's `Torque_Limit`. The smallest headroom is the wrist flex's: 4.2 % of duty at 6.6 V.
+  - At P 16, the shoulder pitch sags a predicted 10.6° holding the overhead posture with the payload, and errs by 14.5° while moving. That is beyond stage 2's own 5°, which would stop the arm in stored motions.
+  - The per-joint error stops are therefore the predicted moving error times 1.5, at least 3°: 6° (wrist roll) to 22° (shoulder pitch). The time at the limit stays 0.2 s, because no planned motion reaches it.
+- **Readings against the simulation.** At rest a real servo reads about 0.56 of what the simulated bus and `torque_limits.json` call the same torque, before friction. Those count in shares of the datasheet's 1.91 N·m stall, which is lower than the motor model's full duty. Moving at 30°/s adds about 9 % of duty for the back-EMF, so a low `Torque_Limit` saturates sooner moving than holding.
+- **The fall watch** (BRINGUP.md's falls rule, working assumption option 1; [spikes/falls](../spikes/falls/REPORT.md) on the spike branch). It takes gravity's direction from the IMU's accelerometer, low-passed over 50 ms.
+  - **Reference.** The reference is the direction while the robot stands still on both feet. It follows slow changes at 2°/s at most, so a robot tipping over with its feet still down can't carry it along. After a second off its feet the watch disarms until the robot stands again.
+  - **Trip.** When the trunk has turned 35° from the reference:
+    - the mode becomes *fallen* and the policy stops;
+    - the legs, the arm and the jaw hold where they are;
+    - every arm servo's `Torque_Limit` drops to 15 %, written to its RAM, so a power-up restores its own;
+    - every command is refused, even after the robot is set upright, until the stop and a restart.
+  - **Assumed figures.** The 35° and the 15 % are assumptions from the spike.
 
 ## What upstream's program gets
 
-`hwi.HWI` keeps the interface of upstream's `rustypot_position_hwi.HWI` at `c1876c5`. The fork changes the walking script as [INSTALL.md](INSTALL.md) lists: the import, the controller in place of upstream's gamepad class, one read a cycle, and the Step's commands and events. The policy, its observation and the leg targets stay upstream's code. The head's four joints still appear in the policy's inputs: they report their last targets with zero speed.
+`hwi.HWI` keeps the interface of upstream's `rustypot_position_hwi.HWI` at `c1876c5`. The fork changes no file of upstream's: it adds `scripts/soduck_walk.py`, which runs upstream's walking script through `soduck/walk.py` ([INSTALL.md](INSTALL.md) section 4). That gives the script this HWI under the name it creates its own from, the controller in place of upstream's gamepad class, one read a cycle, and the Step's commands and events. The policy, its observation and the leg targets stay upstream's code, run from upstream's file. The head's four joints still appear in the policy's inputs: they report their last targets with zero speed.
+
+So decision 7's question changes. A GitHub fork of upstream's runtime would hold upstream's files unmodified and one new file of this repository's, instead of modified copies of upstream's files. The same files on the Pi, without a GitHub fork, work the same way. Publishing is still the owner's decision, and nothing waits on it ([OWNER_TASKS.md](../OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
 Two details matter for parity:
 
 - Upstream's `DuckConfig` holds the leg offsets as `joints_offset` and keeps only the keys it knows. The HWI reads the offsets by that name and the arm's offsets and signs from the JSON it read. Part 1 read the wrong name, which would have dropped the robot's leg offsets.
-- `tools/compare_legs.py` checks the result. It runs each program's own walking script in replay, with only the layer below its HWI replaced, and compares the leg goals each would send. On small runtimes in upstream's layout it finds equal goals equal (within one servo step), and a changed initial posture different.
+- `tools/compare_legs.py` checks the result. It runs each program's own walking script in replay, with only the layer below its HWI replaced, and compares the leg goals each would send. On small runtimes in upstream's layout it finds equal goals equal (within one servo step), and a changed initial posture different. On upstream's own runtime the fork gives upstream's goals within half a servo step, with the official policy and with a small test policy, with and without upstream's low-pass filter. With `--contract training` the goals differ, as they should.
+- Running it on upstream's runtime found a fault of its own, now fixed: its stand-in clock never reached the walking script itself, so with the low-pass filter upstream's script switched to filtered goals after one real second, not one simulated one.
 
 ## Not yet
 
-- The stored motions of both stances (`data/motions.json`), with each stance's feet tolerance: the search in `spikes/stored_motions` has its work order and is not yet run in full. A file that states no tolerance gets `controller.FEET_TOLERANCE`, 5 mm and 3°.
-- The fork itself, made from INSTALL.md's list, and the comparison on recordings from the robot.
+- A walking hub that the policy's stance settles to. `data/motions.json` now holds both stances' stored motions from the search of 2026-12-10 ([report](../spikes/stored_motions/REPORT.md)): 78 targets at the study's stance and 75 at the walking stance, each stance with its feet tolerance. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that stance's 10 mm and 5°, so the program would refuse to leave Walk there. `soduck run` refuses a file in which a stance states no tolerance: none is assumed in its place.
+- Torque limits and saturation figures over the stored motions themselves. `tools/torque_limits.py` and `tools/saturation.py` compute them over the study's postures (`hollow/targets.csv` and its clips), not over `data/motions.json`. Over the file's postures, by the same rules, four joints ask more: `Torque_Limit` 854 for the forearm pitch against the 749 set, 527 for the shoulder yaw against 474, 412 for the forearm roll against 399, and the shoulder pitch 1250 where the register stops at the 1000 set (the study's postures already ask 1227 there, so it keeps about 1.6 times its largest static torque rather than 2); and error stops 0.5° to 1.5° wider at the shoulder yaw, forearm pitch and wrist flex. No posture of the file reaches 95 % of its servo's limit. The limits stay as set ([OWNER_TASKS.md](../OWNER_TASKS.md#decisions-that-wait-on-no-one)); stage 2 checks each against the servo's own reading.
+- RB in the middle of a jog. Stored motions send the hold at once, so the arm stops dead, past the acceleration limit that is there for balance. The card says to let go of the stick first; RB could wait for free control to brake instead ([OWNER_TASKS.md](../OWNER_TASKS.md#decisions-that-wait-on-no-one)). After such a stop only the temperature watch looks at an arm blocked short of that hold, since the lag and saturation watches run in free control and during motions.
+- Older ways of free control, found by the readings and not changed: a jog's way back that B or a trip stops part way is lost from there (jog back by hand), and RB is ignored while a start waits for the jaw.
+- Parking while a servo watch's trip lasts. The trip is sent every cycle while it lasts, and each one stops the arm and cancels a park, so with a servo that stays too hot the program can neither park nor shut down; only the independent stop ends it, and that drops the arm. A park could go on through a lasting trip instead ([OWNER_TASKS.md](../OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- Publishing the fork (decision 7), and the comparison on observations recorded on the robot before the conversion.
 - Values that only hardware gives: the joints' directions and offsets, the gains from step tests, the protection limits, the battery thresholds. Each is a parameter with its source named, and BRINGUP.md says where it is measured.

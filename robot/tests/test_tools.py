@@ -147,14 +147,16 @@ def stored_result(quick=False):
         hubs[stance] = hub
         sets[stance] = {
             "legs": hub[:10].tolist(), "hub": hub.tolist(), "hub_jaw": [0.0, 1.71], "park": park.tolist(),
-            "park_motion": {"postures": line(hub, park), "via": "direct", "end_jaw": [0.0, 0.0], "margin_mm": 5.0},
+            "park_motion": {"postures": line(hub, park), "via": "direct", "end_jaw": [0.0, 0.2], "margin_mm": 5.0},
+            "as_stored": 85 if stance == "study" else 0,
             "motions": {"03": {"postures": line(hub, target), "via": "direct", "end_jaw": [0.0, 0.35], "margin_mm": 9.0}},
             "without_path": {"64": "no posture passes"}, "covered": [3],
             "tolerance": [{"mm": 1.0, "deg": 0.5, "failing": []}, {"mm": 2.0, "deg": 1.0, "failing": []},
                           {"mm": 3.0, "deg": 2.0, "failing": ["03"]}, {"mm": 5.0, "deg": 3.0, "failing": []}],
         }
     sets["study"]["motions"]["pickup"] = {"postures": line(hubs["study"], hubs["study"] + 0.2, 4),
-                                          "jaw_path": [0.0, 1.0, 1.0, 0.06], "via": "direct", "margin_mm": 20.0}
+                                          "jaw_path": [0.0, 1.0, 1.0, 0.06], "back_jaw": 0.06, "via": "direct",
+                                          "margin_mm": 20.0}
     return {"columns": [n + "_rad" for n in config.JOINTS_16], "sets": sets, "quick": quick,
             "restance": {"study>walking": line(hubs["study"], hubs["walking"])},
             "sources": {"hollow/targets.csv": "0" * 64}, "carry": "fold_waypoint", "walking_legs_from": "init_pos"}
@@ -174,11 +176,61 @@ def test_the_export_writes_what_the_program_loads(tmp_path):
     assert sets["study"].library["hub_to_park"].end_jaw == (0.0, 0.0)      # closed on the pad
     pickup = sets["study"].library["hub_to_pickup"]
     assert pickup.start_jaw == (0.0, 0.0) and pickup.end_jaw == (0.06, 0.06)
-    assert library.feet_tolerance(data, None) == {"study": (2.0, 1.0), "walking": (2.0, 1.0)}   # the last level before a failure
+    assert np.allclose(pickup.way_back().jaw_path, 0.06)        # the way back holds the jaw as the search checked it
+    assert library.feet_tolerance(data) == {"study": (2.0, 1.0), "walking": (2.0, 1.0)}   # the last level before a failure
     assert ("walking", "study") in restance and data["sets"]["study"]["without_path"] == {"64": "no posture passes"}
+    assert data["restance"]["study>walking"]["jaw"] == [0.0, 0.0]          # the hubs are joined with the jaw closed
+    assert data["sets"]["study"]["as_stored"] == 85 and data["sets"]["walking"]["as_stored"] is None   # the study's count is its stance's
     with pytest.raises(SystemExit):
         export_motions.export(stored_result(quick=True))
     wrong = stored_result()
     wrong["columns"] = wrong["columns"][::-1]
     with pytest.raises(SystemExit):
         export_motions.export(wrong)
+
+
+def test_the_export_refuses_a_stance_without_a_feet_tolerance_and_keeps_the_arm_inside_its_limits():
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import export_motions
+    from soduck import config
+    none = stored_result()
+    none["sets"]["walking"]["tolerance"][0]["failing"] = ["park"]         # the first level fails already
+    with pytest.raises(SystemExit, match="walking: no feet tolerance"):
+        export_motions.export(none)
+    skipped = stored_result()
+    skipped["sets"]["study"]["tolerance"] = []                             # search.py --no-tolerance
+    with pytest.raises(SystemExit, match="study: no feet tolerance"):
+        export_motions.export(skipped)
+    low, high = config.arm_limits_rad()["forearm_pitch"]
+    edge = stored_result()
+    for row in edge["sets"]["study"]["motions"]["03"]["postures"]:
+        row[12] = low                              # on the limit: five decimals would round it to outside
+    edge["sets"]["study"]["motions"]["03"]["postures"][-1][12] = high
+    rows = np.array(export_motions.export(edge)["sets"]["study"]["motions"]["hub_to_03"]["postures"])
+    assert (rows[:, 12] >= low).all() and (rows[:, 12] <= high).all()
+    assert abs(rows[0, 12] - low) <= 1e-5 and abs(rows[-1, 12] - high) <= 1e-5
+    edge["sets"]["study"]["motions"]["03"]["postures"][0][12] = low - 0.001     # further out than rounding explains
+    with pytest.raises(SystemExit, match="outside the program's limits"):
+        export_motions.export(edge)
+
+
+def test_the_saturation_figures_follow_the_servo_model_and_the_stored_postures():
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import json
+    import math
+    import saturation
+    # The motor model: holding 1 N m needs (1 + friction) * R / (kt V) of duty, and moving adds the back-EMF.
+    assert saturation.duty(1.0, 0.0, 7.4) == pytest.approx((1 + saturation.friction(1.0)) * 2.7534 / (1.2753 * 7.4), rel=1e-3)
+    assert saturation.duty(0.0, 1.0, 7.4) - saturation.duty(0.0, 0.0, 7.4) > 1.2753 / 7.4
+    assert saturation.sim_share(saturation.STALL_NM) == pytest.approx(1.0)
+    # The file is what the tool writes now, and no stored motion reaches the watch's share at the 6.6 V stop.
+    data = json.loads(saturation.OUT.read_text(encoding="utf-8"))
+    from soduck import arm as armlib
+    arm = armlib.load_arm()
+    rows = saturation.postures(arm)
+    assert data["postures"] == len(rows)
+    assert saturation.predict(arm, rows) == data["joints"]
+    for joint, j in data["joints"].items():
+        assert not j["postures_at_watch_share"] and j["headroom_moving_6v6"] > 0
+        assert j["max_error_deg"] >= max(saturation.FLOOR_DEG, j["error_moving_deg"])
+    assert data["joints"]["shoulder_pitch"]["error_held_deg"] > 5          # above stage 2's own 5 degrees: why the figures exist

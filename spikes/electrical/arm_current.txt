@@ -1,0 +1,26 @@
+85 covered targets and the 81 frames of the pickup; Kt 0.785 N m/A, R 2.5 ohm, 7.4 V, idle 6 mA a servo
+covered targets, empty:
+  worst torque per joint (N m): shoulder yaw 0.358, shoulder pitch 0.849, elbow 0.473, forearm roll 0.194, wrist flex 0.111, wrist roll 0.002
+  worst motor current per joint (A): shoulder yaw 0.46, shoulder pitch 1.09, elbow 0.61, forearm roll 0.25, wrist flex 0.15, wrist roll 0.01
+  six servos together, motor current: worst 2.21 A at target 66, median 0.95 A
+  six servos together, from the supply at standstill: worst 0.58 A, median 0.13 A
+  at target 66: shoulder yaw 0.349 N m, shoulder pitch 0.840 N m, elbow 0.380 N m, forearm roll 0.033 N m, wrist flex 0.100 N m, wrist roll 0.001 N m
+covered targets, with 100 g:
+  worst torque per joint (N m): shoulder yaw 0.453, shoulder pitch 1.147, elbow 0.670, forearm roll 0.381, wrist flex 0.259, wrist roll 0.005
+  worst motor current per joint (A): shoulder yaw 0.58, shoulder pitch 1.47, elbow 0.86, forearm roll 0.49, wrist flex 0.34, wrist roll 0.01
+  six servos together, motor current: worst 3.19 A at target 66, median 1.21 A
+  six servos together, from the supply at standstill: worst 1.09 A, median 0.16 A
+  at target 66: shoulder yaw 0.453 N m, shoulder pitch 1.147 N m, elbow 0.583 N m, forearm roll 0.059 N m, wrist flex 0.229 N m, wrist roll 0.002 N m
+pickup frames, empty:
+  worst torque per joint (N m): shoulder yaw 0.127, shoulder pitch 0.586, elbow 0.099, forearm roll 0.001, wrist flex 0.002, wrist roll 0.000
+  worst motor current per joint (A): shoulder yaw 0.17, shoulder pitch 0.75, elbow 0.13, forearm roll 0.01, wrist flex 0.01, wrist roll 0.01
+  six servos together, motor current: worst 1.07 A at frame 0, median 1.05 A
+  six servos together, from the supply at standstill: worst 0.24 A, median 0.23 A
+  at frame 0: shoulder yaw 0.127 N m, shoulder pitch 0.586 N m, elbow 0.095 N m, forearm roll 0.001 N m, wrist flex 0.000 N m, wrist roll 0.000 N m
+pickup frames, with 100 g:
+  worst torque per joint (N m): shoulder yaw 0.153, shoulder pitch 0.711, elbow 0.121, forearm roll 0.002, wrist flex 0.004, wrist roll 0.000
+  worst motor current per joint (A): shoulder yaw 0.20, shoulder pitch 0.91, elbow 0.16, forearm roll 0.01, wrist flex 0.01, wrist roll 0.01
+  six servos together, motor current: worst 1.28 A at frame 0, median 1.27 A
+  six servos together, from the supply at standstill: worst 0.33 A, median 0.32 A
+  at frame 0: shoulder yaw 0.153 N m, shoulder pitch 0.711 N m, elbow 0.110 N m, forearm roll 0.002 N m, wrist flex 0.000 N m, wrist roll 0.000 N m
+max RSS 1818456 kB, 12.73 s

@@ -184,3 +184,99 @@ def test_head_inputs_are_zero_without_a_contract_and_follow_one(arm, stored):
         HeadInputs({"inputs": [["speed", 1, 0]] * 4})
     with pytest.raises(ValueError):
         HeadInputs({"inputs": [["x", 1, 0]] * 4, "units": "mm"})
+
+
+
+def free_machine(arm, stored):
+    """A mode machine at a stored posture the guard accepts, with the real free control, in free control."""
+    from soduck import gamepad as gp
+    from soduck.modes import ModeMachine, Status
+    from soduck.motions import Motion
+    fc, q = free_from(arm, stored)
+    park = q.copy()
+    park[10:] += 0.2
+    m = ModeMachine({"hub_to_park": Motion([q, park])}, q, park, free=fc, hub_jaw=(0.0, 1.71))
+    st = Status(present=q.copy(), jaw=0.0)
+
+    def cycle(intents=(), **status):
+        for k, v in status.items():
+            setattr(st, k, v)
+        out = m.cycle(list(intents), st)
+        if out.pose is not None:
+            st.present = out.pose.copy()
+        if out.jaw is not None:
+            st.jaw = out.jaw
+        return out
+
+    cycle([gp.Intent("start")])
+    m.arm_mode = "free"
+    return m, st, cycle, q, park, gp
+
+
+def jog(cycle, gp, n, move=(0.0, 0.0, 0.5)):
+    for _ in range(n):
+        cycle([gp.Intent("jog", {"move": move, "turn": (0.0, 0.0, 0.0)})])
+    for _ in range(40):
+        cycle([gp.Intent("jog", ZERO)])
+
+
+def park_from_here(m, cycle, gp):
+    said = []
+    for intents in [[gp.Intent("park")]] + [[]] * 3000:
+        said += cycle(intents).messages
+        if m.mode == "park":
+            break
+    return said
+
+
+def test_rb_into_stored_motions_keeps_the_way_back_along_the_jog_and_the_jaw_where_it_was(arm, stored):
+    m, st, cycle, q, park, gp = free_machine(arm, stored)
+    jog(cycle, gp, 40)
+    assert np.abs(st.present - q).max() > 0.05
+    cycle([gp.Intent("arm_mode", "stored")])            # RB away from the hub
+    jaw = cycle([gp.Intent("jaw")]).jaw                 # X: the jaw stays where free control left it
+    assert jaw == pytest.approx(st.jaw)
+    cycle([gp.Intent("arm_mode", "free")])              # RB back, a further jog, RB again: Park retraces both jogs
+    jog(cycle, gp, 30, move=(0.5, 0.0, 0.0))
+    cycle([gp.Intent("arm_mode", "stored")])
+    said = park_from_here(m, cycle, gp)
+    assert m.mode == "park" and np.allclose(st.present, park), said
+
+
+def test_a_trip_in_free_control_keeps_the_way_back_along_the_jog(arm, stored):
+    m, st, cycle, q, park, gp = free_machine(arm, stored)
+    jog(cycle, gp, 40)
+    cycle([gp.Intent("stop", why="watch")])
+    cycle()
+    said = park_from_here(m, cycle, gp)
+    assert m.mode == "park" and np.allclose(st.present, park), said
+
+
+def test_free_control_comes_back_at_rest_with_the_jaw_where_it_is(arm, stored):
+    m, st, cycle, q, park, gp = free_machine(arm, stored)
+    cycle([gp.Intent("jaw")])                           # X: free control opens the jaw at its own rate
+    for _ in range(100):
+        cycle()
+    assert st.jaw > 0.5
+    cycle([gp.Intent("arm_mode", "stored")])            # at the hub: the hub's range; X closes it
+    cycle([gp.Intent("jaw")])
+    assert st.jaw == pytest.approx(0.0)
+    cycle([gp.Intent("arm_mode", "free")])              # back in free control: it starts from the jaw's reading
+    sent = [cycle().jaw for _ in range(5)]
+    assert max(sent) < 0.05
+    m, st, cycle, q, park, gp = free_machine(arm, stored)
+    for _ in range(20):                                 # RB in the middle of a jog, then a lost link with the
+        cycle([gp.Intent("jog", {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)})])     # sticks centred
+    cycle([gp.Intent("arm_mode", "stored")])
+    at = st.present.copy()
+    for _ in range(50):
+        cycle(link_lost=True)
+    assert np.allclose(st.present, at)                  # nothing moves on its own
+    m, st, cycle, q, park, gp = free_machine(arm, stored)
+    cycle([gp.Intent("jaw")])
+    for _ in range(3):
+        cycle()
+    guarded = st.jaw
+    assert 0.0 < guarded < 0.5
+    out = cycle(link_lost=True)                         # a lost link holds the jaw where free control had it
+    assert out.jaw == pytest.approx(guarded)

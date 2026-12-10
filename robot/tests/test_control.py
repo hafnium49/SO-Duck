@@ -9,7 +9,7 @@ from soduck import gamepad as gp
 from soduck.modes import ModeMachine, Status
 from soduck.config import LOOP_S
 from soduck.motions import MAX_ACCEL, MAX_SPEED, Motion, Player
-from soduck.watches import BatteryWatch, ImuWatch, LetGoWatch, SaturationWatch
+from soduck.watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch
 
 
 # ------------------------------------------------------------------ motions
@@ -287,8 +287,11 @@ def test_b_slows_a_moving_arm_to_a_stop_on_its_path_then_holds():
             break
     assert m.mode == "arm"
     held = st.present.copy()
-    run(m, st, [gp.Intent("go")], cycles=10)            # go is not taken until the arm is back at the hub
-    assert np.allclose(st.present, held)
+    out = run(m, st, [gp.Intent("go")])                 # A: not on to the target, but back to the hub along the path
+    assert "back to the hub first: press A again there" in out.messages
+    back = [run(m, st).pose.copy() for _ in range(300)]
+    assert np.allclose(st.present, HUB) and m.mode == "arm"
+    assert all(np.allclose((p - HUB) / (TARGET - HUB), ((p - HUB) / (TARGET - HUB))[0]) for p in back)   # on the path
     q = np.array(poses)
     assert np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2 <= 1.5 * MAX_ACCEL
     share = (held - HUB) / (TARGET - HUB)
@@ -365,6 +368,44 @@ def test_saturation_and_lag_trip():
     assert not w.update(0.1, {40: 590}, {})
     assert 40 in w.update(0.2, {40: 590}, {})
     assert 40 in SaturationWatch({40: 600}).update(0.02, {40: 0}, {40: math.radians(6)})
+    w = SaturationWatch({40: 600, 41: 300}, max_error_rad={40: math.radians(20)})
+    assert w.update(0.02, {}, {40: math.radians(15), 41: math.radians(4)}) == {}
+    assert set(w.update(0.02, {}, {40: math.radians(21), 41: math.radians(6)})) == {40, 41}   # 41: stage 2's 5 deg
+
+
+def test_the_fall_watch_arms_on_standing_and_trips_past_its_tilt():
+    def g(deg, axis=0):
+        a = np.zeros(3)
+        a[axis], a[2] = 9.81 * math.sin(math.radians(deg)), 9.81 * math.cos(math.radians(deg))
+        return a
+    w = FallWatch(35.0)
+    for _ in range(50):
+        assert not w.update(0.02, g(60), standing=False)        # not armed: never stood
+    assert w.reference is None
+    for _ in range(10):
+        w.update(0.02, g(10), standing=False)                   # settles at 10 degrees
+    for _ in range(50):
+        w.update(0.02, g(10), standing=True)                    # stands there: that is its reference
+    for _ in range(50):
+        assert not w.update(0.02, g(40), standing=True)         # 30 degrees, still "standing": the reference
+    assert 27 < w.tilt_deg() < 30                               # creeps by 2 deg/s only, so it does not follow
+    assert not w.update(0.02, np.zeros(3), standing=False)      # free fall: no direction, no trip
+    for _ in range(50):
+        w.update(0.02, g(50), standing=False)
+    assert w.fallen and w.update(0.02, g(10), standing=True)    # tripped, and it stays tripped
+    carried = FallWatch(35.0)
+    for _ in range(50):
+        carried.update(0.02, g(0), standing=True)
+    for _ in range(60):
+        assert not carried.update(0.02, g(0), standing=False, lifted=True)
+    for _ in range(50):
+        assert not carried.update(0.02, g(60), standing=False, lifted=True)    # off its feet over a second: disarmed
+    side = FallWatch(35.0)
+    for _ in range(50):
+        side.update(0.02, g(0), standing=True)
+    for _ in range(50):
+        side.update(0.02, g(36, axis=1), standing=False)
+    assert side.fallen
 
 
 def test_let_go_and_imu_watches():

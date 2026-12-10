@@ -90,7 +90,7 @@ Distances are measured along the screw axis, outward from the wall's outer face.
 | front left | (11.25, 13.45, 61.02) | no | **yes** | `body_middle_top` blocks the shaft at 29.33 mm. The line is clear with the shell lifted by 11.5 mm or more. |
 
 - The rest of the shell, the mount and its servo, the standing legs, and the arm in its zero pose and in `ASSEMBLY_DEG` are clear of all four driver lines.
-- Without the hip yaw servos (only `trunk_top`, `trunk_bottom` and the roll bearing in place), both rear lines are clear. The shell must still be off.
+- Without the hip yaw servos (only `trunk_top`, `trunk_bottom` and the roll bearing in place), both rear lines are clear. The shell must still be off, or raised as for the front pair (checked on 2026-12-09, below).
 - The rear result does not depend on the assumed head. With no head at all, the servo still sits 2.37 mm from the wall face, on the axis.
 - The front result does not depend on the head either, because the shaft is what meets the shell.
 - The front screws can be driven with the arm built. So screw access alone does not force the mount to go on before the arm. The shell does force it (see "What the design should do next").
@@ -204,7 +204,7 @@ $PY -W ignore spikes/mount_access/sections.py                                   
 - **Shell moves.** Only straight vertical moves were checked. A tilted shell might pass the 0.30 mm interference, or might not.
 - **Lifting the shell.** The 8.0 / 11.5 mm lift for the front screws was checked only against the driver lines, the mount and the arm. It was not checked against the shell's own fixings, `body_front`, the battery pack, or anything else in the body.
 - **The body's contents.** The model holds no battery, boards, Raspberry Pi or cables. The upstream guide mounts the battery pack with `body_middle_top` and `body_front`. Whether the space in front of `trunk_top` and `trunk_bottom` (x ≈ 18 to 23, z 38 to 105) is empty on a real Duck is not known.
-- **The real plug against `Rotation_Pitch`.** It cannot be settled from the CAD. Turning the owner's SO-101 follower base to its yaw ends with both cables plugged in would settle it.
+- **The real plug against `Rotation_Pitch`.** It cannot be settled from the CAD. The build's first hand sweep settles it, with both cables plugged in (`hollow/BUILD.md`, the checklist's item 9).
 - **Fitting the mount before the hip yaw servos.** For the rear screws this order would be needed. Whether the hip yaw servos can still go in with the mount fitted was not checked.
 - **The rest of the cable.** The route stops at z 38. Its run to the servo board, its fixing points and its length budget are not designed. The cable will stay on the drawn path only if it is fixed along the upright. Lying on the slope moves it away from the stage, not toward it.
 - **The bus-out hop.** The yaw servo's second plug carries the bus to the shoulder pitch servo on the turning stage. That cable must cross the yaw joint, and it is not designed (package 7.2).
@@ -226,13 +226,13 @@ $PY -W ignore spikes/mount_access/sections.py                                   
    - mount lowered through the opening, with or without the arm;
    - shell lifted by 12 mm, front screws driven, shell lowered.
 
-   Removal is the reverse. Before choosing it, check that the shell can lift 12 mm in place.
+   Removal is the reverse. Choosing it would need a look at whether the shell can lift 12 mm in place; the build list takes the trim instead, which needs no look ([BUILD_PLAN.md](../../BUILD_PLAN.md) section 4).
 2. **Deal with the rear screws.** They can be driven only before the hip yaw servos are fitted. On an existing Duck that means taking the hip yaw servos out. Options:
    - fit the mount first;
    - move the rear pair forward to about x ≥ -6.9 mm, which clears the hip yaw servo's front end at x -8.9 by the head's radius (not checked), then rerun `drivers.py`;
    - run `stiffness.py` and `test_neck_mount.py` with two screws to see whether the front pair is enough.
-3. **Cable: use the front route.** No cut in the mount is needed. Add fixing points on the upright's sloped top and front face. On the owner's Duck, check that the battery pack or boards leave the front of the body free. The rear gap (36 mm, ball radius up to 10.75 mm into the body) is the fallback.
-4. **Plugs.** Either limit shoulder yaw to ±100°, which keeps the plug-box overlap to the 0.4 to 0.9 mm it has everywhere else, or check the real plug at the yaw ends on the owner's SO-101.
+3. **Cable: use the front route.** No cut in the mount is needed. Add fixing points on the upright's sloped top and front face. If the conversion finds the front of the body blocked once the shell is off, the cable takes the rear gap ([CONVERSION.md](../../CONVERSION.md) step 1). The rear gap (36 mm, ball radius up to 10.75 mm into the body) is the fallback.
+4. **Plugs.** Either limit shoulder yaw to ±100°, which keeps the plug-box overlap to the 0.4 to 0.9 mm it has everywhere else, or let the build's first hand sweep show whether the real plugs touch at the yaw ends, and limit it only then ([OWNER_TASKS.md](../../OWNER_TASKS.md#only-if-something-is-found)).
 5. **Design the bus-out hop** across the yaw joint, with enough slack for the yaw range that is kept.
 
 ## Checked by the main session (2026-12-07)
@@ -242,4 +242,5 @@ $PY -W ignore spikes/mount_access/sections.py                                   
   - the front axes first meet `body_middle_top` at 29.27 mm.
 
   Those case geoms sit on the trunk at y = ±35.0 mm and z 63.5 mm. The hip yaw joints are at y = ±35.0 mm and z 45.9 mm, so the cases are the hip yaw servos, not a leftover of the removed neck servo.
+- *Checked on 2026-12-09:* **the rear screws with the shell raised.** `drivers.py --raised` now takes the rear pair too, with the hip yaw servos out. Their driver lines clear `body_middle_top` raised by 8.0 mm (right) and 11.5 mm (left), the same as the front pair ([`drivers_raised.txt`](drivers_raised.txt)). So the 12 mm lift that lets the arm be built on the bench serves all four screws, with the legs out.
 - **Upstream's order agrees.** Its assembly guide at `b23317a` (`docs/assembly_guide.md`, "Assemble the trunk") fits the middle motor while the trunk is assembled. It says "Don't mount the servo to the trunk yet" of the hip yaw servo until the hips are assembled. So on a built Duck the neck servo's rear screws are reached only with the hip yaw servos out. That applies to taking the neck servo out (`hollow/BUILD.md` step 1) as much as to fitting the mount.
