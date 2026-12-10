@@ -1,0 +1,32 @@
+rear right  trunk frame and hip yaw servos   head meets it at 0.35 mm: hip yaw servo case (middle); hip yaw servo case (top)
+rear right  body_middle_top                  shaft meets it at 29.33 mm: body_middle_top
+rear right  rest of the shell                clear
+rear right  legs, standing                   clear
+rear right  mount and yaw servo              clear
+rear right  arm, zero pose                   clear
+front right trunk frame and hip yaw servos   clear
+front right body_middle_top                  shaft meets it at 29.33 mm: body_middle_top
+front right rest of the shell                clear
+front right legs, standing                   clear
+front right mount and yaw servo              clear
+front right arm, zero pose                   clear
+rear left   trunk frame and hip yaw servos   head meets it at 0.35 mm: hip yaw servo case (middle)
+rear left   body_middle_top                  shaft meets it at 29.33 mm: body_middle_top
+rear left   rest of the shell                clear
+rear left   legs, standing                   clear
+rear left   mount and yaw servo              clear
+rear left   arm, zero pose                   clear
+front left  trunk frame and hip yaw servos   clear
+front left  body_middle_top                  shaft meets it at 29.33 mm: body_middle_top
+front left  rest of the shell                clear
+front left  legs, standing                   clear
+front left  mount and yaw servo              clear
+front left  arm, zero pose                   clear
+rear right  arm, assembly pose               clear
+front right arm, assembly pose               clear
+rear left   arm, assembly pose               clear
+front left  arm, assembly pose               clear
+screw (-9.25, -13.45, 57.27): along the axis itself, the hip yaw servo is 2.37 mm from the wall face
+screw (11.25, -13.45, 57.27): the axis itself meets no hip yaw servo
+screw (-9.25, 13.45, 61.02): along the axis itself, the hip yaw servo is 2.37 mm from the wall face
+screw (11.25, 13.45, 61.02): the axis itself meets no hip yaw servo

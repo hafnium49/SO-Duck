@@ -1,0 +1,111 @@
+"""One servo bus over a serial port: reads that name the servo that did not answer, and a short timeout.
+
+The port is anything with pyserial's write(), read(n), reset_input_buffer() and a settable
+timeout: a serial.Serial on the robot, or simbus.SimPort in tests. Every byte goes through
+feetech.py, so the simulator and the robot share one code path.
+
+Why not rustypot 0.1.0, which the Duck's program uses: it waits 1 s for a missing answer and
+does not say which servo failed, and upstream's loop then skips its write (spikes/bus_timing).
+Here a read waits only a few milliseconds longer than the answers should take.
+"""
+
+import time
+
+from . import feetech as ft
+
+BAUD = 1_000_000
+BYTE_S = 10 / BAUD                  # 8N1: ten bits a byte
+ANSWER_ALLOWANCE_S = 0.0006         # per answer: the return delay at its minimum plus the servo's reaction (spikes/bus_timing)
+FIXED_ALLOWANCE_S = 0.003           # USB turnaround and scheduling, once per read
+
+
+class BusError(Exception):
+    def __init__(self, message, missing=()):
+        super().__init__(message)
+        self.missing = list(missing)
+
+
+def open_serial(device, baud=BAUD):
+    import serial  # pyserial: on the robot only
+    return serial.Serial(device, baud, timeout=0.01)
+
+
+class Bus:
+    def __init__(self, port, baud=BAUD):
+        self.port = port
+        self.byte_s = 10 / baud
+        self.stats = {"reads": 0, "writes": 0, "missed": 0, "bus_s": 0.0}
+
+    # ---------------------------------------------------------------- timing
+    def read_timeout(self, n_answers, size):
+        out = 0  # the request is already sent when the timeout starts
+        answers = n_answers * ft.status_length(size) * self.byte_s
+        return out + answers + n_answers * ANSWER_ALLOWANCE_S + FIXED_ALLOWANCE_S
+
+    def _exchange(self, request, expect_bytes, timeout):
+        start = time.perf_counter()
+        self.port.reset_input_buffer()
+        self.port.write(request)
+        self.port.timeout = timeout
+        data = self.port.read(expect_bytes) if expect_bytes else b""
+        self.stats["bus_s"] += time.perf_counter() - start
+        return data
+
+    # ---------------------------------------------------------------- reads
+    def sync_read(self, ids, address, size):
+        """{id: payload bytes} for the servos that answered, and the list of those that did not.
+
+        Never raises for a missing servo: the caller decides what a gap means."""
+        ids = list(ids)
+        request = ft.sync_read_packet(ids, address, size)
+        data = self._exchange(request, len(ids) * ft.status_length(size), self.read_timeout(len(ids), size))
+        found = ft.parse_status(data, ids, size)
+        missing = [i for i in ids if i not in found]
+        self.stats["reads"] += 1
+        self.stats["missed"] += len(missing)
+        return {i: payload for i, (_, payload) in found.items()}, missing, {i: err for i, (err, _) in found.items() if err}
+
+    def read_state(self, ids):
+        """Position, speed, load, voltage and temperature of each servo, in one sync read of 8 bytes from 56."""
+        found, missing, errors = self.sync_read(ids, ft.STATE_ADDRESS, ft.STATE_SIZE)
+        return {i: ft.decode_state(raw) for i, raw in found.items()}, missing, errors
+
+    def read_register(self, servo_id, name):
+        address, size = ft.REGISTERS[name]
+        request = ft.packet(servo_id, ft.READ, bytes([address, size]))
+        data = self._exchange(request, ft.status_length(size), self.read_timeout(1, size))
+        found = ft.parse_status(data, [servo_id], size)
+        if servo_id not in found:
+            raise BusError(f"servo {servo_id} did not answer a read of {name}", [servo_id])
+        return ft.decode(name, found[servo_id][1])
+
+    def read_registers(self, servo_id, names):
+        return {name: self.read_register(servo_id, name) for name in names}
+
+    def ping(self, servo_id):
+        data = self._exchange(ft.packet(servo_id, ft.PING), ft.status_length(0), self.read_timeout(1, 0))
+        return servo_id in ft.parse_status(data, [servo_id], 0)
+
+    # ---------------------------------------------------------------- writes
+    def sync_write(self, name, values):
+        """values: {id: register value}. No answer is awaited, as on the Duck."""
+        address, size = ft.REGISTERS[name]
+        request = ft.sync_write_packet(address, size, {i: ft.encode(name, v) for i, v in values.items()})
+        self._exchange(request, 0, 0)
+        self.stats["writes"] += 1
+
+    def write_register(self, servo_id, name, value):
+        """One write with its status answer. An EEPROM register is saved through a power cycle only after unlock()."""
+        address, size = ft.REGISTERS[name]
+        request = ft.packet(servo_id, ft.WRITE, bytes([address]) + ft.encode(name, value))
+        data = self._exchange(request, ft.status_length(0), self.read_timeout(1, 0))
+        found = ft.parse_status(data, [servo_id], 0)
+        if servo_id not in found:
+            raise BusError(f"servo {servo_id} did not acknowledge {name} = {value}", [servo_id])
+        return found[servo_id][0]
+
+    def unlock(self, servo_id):
+        self.write_register(servo_id, "Lock", 0)
+
+    def lock(self, servo_id):
+        self.write_register(servo_id, "Lock", 1)

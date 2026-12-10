@@ -1,0 +1,134 @@
+"""Protocol, bus and hardware layer against the simulated bus."""
+
+import math
+
+import numpy as np
+import pytest
+
+from soduck import config
+from soduck import feetech as ft
+from soduck.bus import Bus
+from soduck.hwi import HWI
+from soduck.simbus import SimPort, SimServo, duck
+
+
+def test_packets_match_the_protocol_examples():
+    # rustypot's test (feetech.rs): read 2 bytes from address 56 of servo 1
+    assert ft.packet(1, ft.READ, bytes([56, 2])).hex() == "ffff0104023802be"
+    sync = ft.sync_read_packet([1, 2], 56, 2)
+    assert sync[:5] == bytes([0xFF, 0xFF, 0xFE, 6, ft.SYNC_READ]) and sync[-1] == ft.checksum(sync[2:-1])
+
+
+@pytest.mark.parametrize("name,value", [("Present_Velocity", -300), ("Present_Velocity", 300), ("Homing_Offset", -2047),
+                                        ("Present_Load", -1000), ("Goal_Position", 4095)])
+def test_signed_registers_round_trip(name, value):
+    assert ft.decode(name, ft.encode(name, value)) == value
+
+
+def test_sync_read_names_the_missing_servo():
+    port = duck(config.ALL_IDS.values())
+    port.servos[43].mute = True
+    bus = Bus(port)
+    state, missing, errors = bus.read_state(config.ALL_IDS.values())
+    assert missing == [43] and len(state) == 16 and not errors
+
+
+def test_read_timeout_is_milliseconds_not_a_second():
+    bus = Bus(duck([1]))
+    assert bus.read_timeout(17, 8) < 0.025
+
+
+def test_eeprom_writes_take_effect_but_persist_only_unlocked():
+    port = duck([5])
+    bus = Bus(port)
+    assert bus.write_register(5, "P_Coefficient", 2) == 0             # locked: takes effect ...
+    assert bus.read_register(5, "P_Coefficient") == 2
+    port.servos[5].power_cycle()
+    assert bus.read_register(5, "P_Coefficient") == 32                # ... but is not saved
+    bus.unlock(5)
+    assert bus.write_register(5, "Return_Delay_Time", 0) == 0
+    bus.lock(5)
+    port.servos[5].power_cycle()
+    assert bus.read_register(5, "Return_Delay_Time") == 0
+
+
+def test_return_delay_dominates_the_wire_time():
+    ids = list(config.ALL_IDS.values())
+    slow, fast = duck(ids), duck(ids, Return_Delay_Time=0)
+    for port in (slow, fast):
+        Bus(port).read_state(ids)
+    assert slow.wire_s - fast.wire_s == pytest.approx(17 * 500e-6)   # the factory delay, once per answer
+    assert fast.wire_s < 0.003                                       # the bytes alone, at 1 Mbaud
+
+
+def test_hwi_reports_head_joints_at_their_targets_and_writes_no_head_servo():
+    # the old head IDs are on the simulated bus so that a write to them would show
+    port = duck([*config.ALL_IDS.values(), *config.OLD_HEAD_IDS])
+    hwi = HWI(bus=Bus(port))
+    hwi.set_position_all({"left_knee": 0.5, "head_pitch": 0.3})
+    port.step(1.0)
+    hwi.bus.sync_write("Torque_Enable", {i: 1 for i in config.ALL_IDS.values()})
+    port.step(1.0)
+    pos = hwi.get_present_positions()
+    names = list(config.POLICY_JOINTS)
+    assert pos[names.index("head_pitch")] == pytest.approx(0.3)
+    assert pos[names.index("left_knee")] == pytest.approx(0.5, abs=0.003)
+    vel = hwi.get_present_velocities()
+    assert vel[names.index("head_pitch")] == 0.0
+    for i in config.OLD_HEAD_IDS:
+        assert port.servos[i].get("Goal_Position") == ft.CENTRE and not port.servos[i].get("Torque_Enable")
+
+
+def test_hwi_returns_none_when_a_leg_servo_is_missing_and_names_it():
+    port = duck(config.ALL_IDS.values())
+    port.servos[22].mute = True
+    hwi = HWI(bus=Bus(port))
+    assert hwi.get_present_positions() is None
+    assert hwi.missing == [22]
+
+
+def test_a_missing_arm_servo_does_not_stop_the_legs():
+    port = duck(config.ALL_IDS.values())
+    port.servos[45].mute = True
+    hwi = HWI(bus=Bus(port))
+    assert hwi.get_present_positions() is not None
+    assert hwi.missing == [45]
+
+
+def test_servo_sags_by_its_stiffness():
+    s = SimServo(1, P_Coefficient=16, Torque_Enable=1)
+    s.external_nm = lambda servo: 0.5
+    port = SimPort([s])
+    for _ in range(100):
+        port.step(0.02)
+    sag_rad = (s.true_position - ft.CENTRE) * 2 * math.pi / 4096
+    assert sag_rad == pytest.approx(0.5 / (0.661 * 16), rel=0.02)
+
+
+def test_overloaded_servo_lets_go():
+    s = SimServo(1, Torque_Enable=1, Overload_Torque=20, Protection_Time=10)
+    s.external_nm = lambda servo: 1.5
+    port = SimPort([s])
+    for _ in range(20):
+        port.step(0.02)
+    assert s.get("Torque_Enable") == 0 and s.get("Status") >> 5 & 1
+
+
+def test_hwi_reads_offsets_as_upstreams_duck_config_holds_them():
+    class DuckConfig:                         # upstream's attribute names (mini_bdx_runtime/duck_config.py)
+        joints_offset = {"left_knee": 0.1}
+        json_config = {"joints_offsets": {"left_knee": 0.1}, "arm_offsets": {"wrist_flex": 0.2}, "arm_signs": {"wrist_flex": -1}}
+    hwi = HWI(DuckConfig(), bus=Bus(duck(config.ALL_IDS.values())))
+    assert hwi.joints_offsets["left_knee"] == 0.1
+    assert hwi.arm_offsets["wrist_flex"] == 0.2 and hwi.arm_signs["wrist_flex"] == -1
+
+
+def test_one_read_a_cycle_serves_the_controller_and_the_observation():
+    port = duck(config.ALL_IDS.values())
+    hwi = HWI(bus=Bus(port))
+    hwi.read()
+    reads = hwi.bus.stats["reads"]
+    assert hwi.get_present_positions() is not None and hwi.get_present_velocities() is not None
+    assert hwi.bus.stats["reads"] == reads                       # the read was used, not repeated
+    hwi.get_present_positions()
+    assert hwi.bus.stats["reads"] == reads + 1                   # without a fresh read(), it reads as upstream

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soduck"
+version = "0.2.0"
+description = "The SO-Duck's program: the arm, its modes and stored motions, beside Open Duck Mini's walking runtime"
+requires-python = ">=3.9"
+dependencies = ["numpy", "pyserial"]
+
+[project.optional-dependencies]
+gamepad = ["pygame>=2.0.2"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["soduck"]
+
+[tool.setuptools.package-data]
+soduck = ["data/*.json"]

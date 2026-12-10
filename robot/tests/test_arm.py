@@ -1,0 +1,182 @@
+"""The guard, free control, where the feet are, and the arm's centre of mass, against the guard's data."""
+
+import csv
+import hashlib
+import importlib.util
+import json
+import math
+
+import numpy as np
+import pytest
+
+from soduck import arm as armlib
+from soduck import guard
+from soduck.com import HeadInputs, arm_centre
+from soduck.config import LOOP_S
+from soduck.motions import MAX_ACCEL, MAX_SPEED
+
+from conftest import ROBOT
+
+REPO = ROBOT.parent
+SPIKE = REPO / "spikes" / "ik_guard"
+ZERO = {"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}
+
+
+@pytest.fixture(scope="module")
+def arm():
+    return armlib.load_arm()
+
+
+@pytest.fixture(scope="module")
+def stored():
+    """Stored postures of the study (sixteen joints) that the guard accepts, as free control starts from."""
+    with open(REPO / "hollow" / "targets.csv", encoding="utf-8") as stream:
+        rows = [r for r in csv.DictReader(stream) if r["pass"] == "1"]
+    cols = [c for c in rows[0] if c.endswith("_rad")]
+    return [np.array([float(r[c]) for c in cols]) for r in rows]
+
+
+def free_from(arm, stored):
+    fc = armlib.FreeControl(arm)
+    for q in stored:
+        fc.take_over(q, 0.0)
+        if fc.check_here()[0]:
+            return fc, q
+    pytest.skip("no stored posture the guard accepts")
+
+
+# ------------------------------------------------------------------ the guard's copy
+def test_guard_data_is_the_spikes_when_the_spike_is_here():
+    spike = SPIKE / "guard_data.json"
+    if not spike.exists():
+        pytest.skip("spikes/ik_guard is not in this checkout")
+    ours = (ROBOT / "soduck" / "data" / "guard_data.json").read_bytes()
+    assert hashlib.sha256(ours).digest() == hashlib.sha256(spike.read_bytes()).digest()
+
+
+def test_without_max_change_the_jogger_is_the_spikes(arm, stored):
+    path = SPIKE / "armguard.py"
+    if not path.exists():
+        pytest.skip("spikes/ik_guard is not in this checkout")
+    spec = importlib.util.spec_from_file_location("armguard", path)
+    spike = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(spike)
+    with open(SPIKE / "guard_data.json", encoding="utf-8") as stream:
+        theirs = spike.Arm(json.load(stream))
+    q = stored[0]
+    arm.set_stance(q[:10])
+    theirs.set_stance(q[:10])
+    a, b = guard.Jogger(arm, q[10:]), spike.Jogger(theirs, q[10:])
+    rng = np.random.default_rng(1)
+    for _ in range(60):
+        move, turn = rng.uniform(-1, 1, 3) * 0.002, rng.uniform(-1, 1, 3) * 0.02
+        ra, rb = a.step(move, turn), b.step(move, turn)
+        assert ra[0] == rb[0] and np.allclose(a.q, b.q, atol=1e-12)
+
+
+def test_brake_cap_is_exact():
+    m = 0.3
+    for room in np.r_[0.0, np.random.default_rng(2).uniform(0, 40, 200)]:
+        d = float(guard.brake_cap(room, m))
+        covered, step = 0.0, d
+        while step > 0:
+            covered, step = covered + step, step - m
+        assert covered <= room + 1e-9
+        bigger, step = 0.0, d + 1e-6                                   # and no larger step fits
+        while step > 0:
+            bigger, step = bigger + step, step - m
+        assert bigger > room - 1e-9
+
+
+# ------------------------------------------------------------------ free control
+def test_free_control_keeps_the_limits_and_every_posture_is_accepted(arm, stored):
+    fc, _ = free_from(arm, stored)
+    rng = np.random.default_rng(3)
+    poses, stick = [fc.posture()], np.zeros(6)
+    for i in range(600):
+        if i % 60 == 0:
+            stick = rng.uniform(-1, 1, 6) * (rng.uniform() > 0.25)
+        pose, jaw, refused = fc.step({"move": stick[:3], "turn": stick[3:]}, 0.3 if i < 300 else 0.0)
+        poses.append(pose)
+        Rs, ps = arm.fk(pose[10:], jaw)
+        assert arm.check(pose[10:], jaw, Rs, ps, armlib.CLEARANCE)[0]
+        assert np.allclose(pose[:10], poses[0][:10])                  # the legs are held
+    q = np.array(poses)[:, 10:]
+    assert np.abs(np.diff(q, axis=0)).max() / LOOP_S <= MAX_SPEED * (1 + 1e-9)
+    assert np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2 <= MAX_ACCEL * (1 + 1e-6)
+
+
+def test_letting_go_of_the_stick_brakes_to_a_stop(arm, stored):
+    fc, _ = free_from(arm, stored)
+    for _ in range(40):
+        fc.step({"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)}, 0.0)
+    assert fc.moving
+    poses = [fc.posture()]
+    for _ in range(100):
+        poses.append(fc.step(ZERO, 0.0)[0])
+        if not fc.moving:
+            break
+    assert not fc.moving
+    q = np.array(poses)[:, 10:]
+    assert np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2 <= MAX_ACCEL * (1 + 1e-6)
+    still = fc.posture()
+    fc.step(ZERO, 0.0)
+    assert np.allclose(fc.posture(), still)
+
+
+def test_the_way_back_retraces_the_jog_and_keeps_the_limits(arm, stored):
+    fc, start = free_from(arm, stored)
+    assert fc.way_back() is None
+    for i in range(150):
+        fc.step({"move": (0.0, 0.6, 0.6) if i < 100 else (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}, 0.4)
+    back = fc.way_back()
+    s = back.samples(LOOP_S)
+    assert np.allclose(s[0], fc.posture()) and np.allclose(s[-1], start)
+    assert back.jaw_at(0.0) == pytest.approx(fc.jaw) and back.jaw_at(back.duration) == pytest.approx(0.0)
+    assert np.abs(np.diff(s, axis=0)).max() / LOOP_S <= MAX_SPEED * 1.001
+    assert np.abs(np.diff(s, n=2, axis=0)).max() / LOOP_S ** 2 <= MAX_ACCEL * 1.001
+    for pose, jaw in fc.trail:                                         # each point was accepted
+        Rs, ps = arm.fk(pose[10:], jaw)
+        assert arm.check(pose[10:], jaw, Rs, ps, armlib.CLEARANCE)[0]
+
+
+def test_the_trail_restarts_back_where_the_jog_began(arm, stored):
+    fc, start = free_from(arm, stored)
+    for _ in range(30):
+        fc.step({"move": (0.0, 0.0, 0.5), "turn": (0.0, 0.0, 0.0)}, 0.0)
+    assert len(fc.trail) > 1
+    fc.jogger.q = start[10:].copy()             # as if jogged back by hand
+    fc.jogger.last_dq[:] = 0.0
+    fc._keep(fc.posture(), fc.jaw)
+    assert len(fc.trail) == 1
+
+
+# ------------------------------------------------------------------ feet and centre of mass
+def test_feet_offset_and_stance(arm, stored):
+    legs = stored[0][:10]
+    feet = armlib.feet_offset(arm, legs, legs)
+    assert feet[0] == pytest.approx(0.0, abs=1e-9) and feet[1] == pytest.approx(0.0, abs=1e-6)
+    moved = legs.copy()
+    moved[0] += math.radians(4.0)                                      # left hip yaw
+    mm, deg = armlib.feet_offset(arm, moved, legs)
+    assert deg == pytest.approx(4.0, abs=0.5) and mm > 0
+    hubs = {"study": legs, "walking": moved}
+    assert armlib.stance_of(arm, legs, hubs, (5.0, 3.0)) == "study"
+    assert armlib.stance_of(arm, moved, hubs, (5.0, 3.0)) == "walking"
+    assert armlib.stance_of(arm, legs, {"walking": moved}, (5.0, 3.0)) is None
+
+
+def test_head_inputs_are_zero_without_a_contract_and_follow_one(arm, stored):
+    q = stored[0][10:]
+    assert np.array_equal(HeadInputs.load(None).values(arm, q), np.zeros(4))
+    centre, mass = arm_centre(arm, q)
+    assert mass == pytest.approx(float(arm.m.sum()))
+    contract = {"inputs": [["x", 1.0, 0.0], ["y", 2.0, 0.0], ["z", 1.0, 0.1], ["zero", 0.0, 0.0]]}
+    values = HeadInputs(contract).values(arm, q)
+    assert np.allclose(values, [centre[0], 2 * centre[1], centre[2] + 0.1, 0.0])
+    with pytest.raises(ValueError):
+        HeadInputs({"inputs": [["x", 1, 0]] * 3})
+    with pytest.raises(ValueError):
+        HeadInputs({"inputs": [["speed", 1, 0]] * 4})
+    with pytest.raises(ValueError):
+        HeadInputs({"inputs": [["x", 1, 0]] * 4, "units": "mm"})

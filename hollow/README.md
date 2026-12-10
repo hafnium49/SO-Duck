@@ -87,6 +87,12 @@ The first hollow design reached 93 targets without a load limit. This one gives 
 
 The overhead, parked and waypoint postures are in [`overhead.csv`](overhead.csv), [`park.csv`](park.csv) and [`fold_waypoint.csv`](fold_waypoint.csv), the pickup in [`pickup.csv`](pickup.csv).
 
+**The floor template.** The stored postures assume the soles exactly where the study put them, so the operator sets the robot down on a full-size template: [`template/floor_template.svg`](template/floor_template.svg), for A3 paper.
+- It shows both soles' outlines with their anchors, and the cube's square for the pickup.
+- Print it at 100 % and check that both 100 mm bars measure 100.0 mm.
+- To draw it by hand instead, use the coordinates in [`template/floor_template.txt`](template/floor_template.txt).
+- [`template/floor_template.py`](template/floor_template.py) writes both from the study's own leg kinematics and sole mesh, and [`tests/`](tests/) checks that they are current: feet 184 mm apart, turned out 10° each.
+
 ## The model
 
 [`cad/build_parts.py`](cad/build_parts.py) writes the print files and `robot.xml`.
@@ -143,7 +149,7 @@ python hollow/stiffness.py --check
 ## Limits
 
 - **Not printed.** No part has been printed, fitted on a servo or loaded. Hole sizes, the spring of the round ends over the elbow servo and the screw lengths in BUILD.md come from the CAD alone.
-- **Weight of the printed parts.** The masses, and with them the load and the count, assume the three parts come out at 136 g together. That rests on a weighing rule fitted to the masses in the SO-101 model, which other rules fit as well, and on printing with two walls and 15 % infill. The SO-101 guide gives the infill and no wall count. Printed heavier, the parts load the shoulder more and shift the balance: the count holds until the two links together weigh about 7 g more, or the mount about 44 g more, and no further. The parts are larger than the thin ones they replace, so the same wall weighs more: walls of 1.1 mm, which those tolerated, now cost two targets. With three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin. [`tests/`](tests/) replays all of this. Weigh the parts after printing.
+- **Weight of the printed parts.** The masses, and with them the load and the count, assume the three parts come out at 136 g together. That rests on a weighing rule fitted to the masses in the SO-101 model, which other rules fit as well, and on printing with two walls and 15 % infill. The SO-101 guide gives the infill and no wall count. Printed heavier, the parts load the shoulder more and shift the balance: the count holds until the two links together weigh about 7 g more, or the mount about 44 g more, and no further. The parts are larger than the thin ones they replace, so the same wall weighs more: walls of 1.1 mm, which those tolerated, now cost two targets. With three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin. [`tests/`](tests/) replays all of this. The parts are not weighed: a link heavier than the margin shows at stage 2 as a reach that stops on its position error ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)).
 - **Stiffness is computed.** The figures under Stiffness come from a coarse finite-element model of the plastic alone. It leaves out the servos, horns, screws and the play of the gears. It makes thin walls up to 30 % too stiff, so the thin-walled stock links look stiffer in it than they are. Nothing has been bent or measured.
 - **Tight servo seats.** Each seat is the stock under-arm end and the stock wrist motor holder fused into one closed band. In the model the servo sits up to 0.40 mm inside the holder half over the first 16 mm of the way in, as it does under the stock holder. The stock holder is a separate clip and can flex; the band cannot. Expect a press fit, and ease the band with a file if the servo does not slide in.
 - **Static loads only.** The limit compares gravity torque in held postures. Motion, friction, grip force and heat are left out, and so are the other five arm servos. The largest gravity torque elsewhere is 0.669 N m at the elbow with 100 g.

@@ -1,0 +1,52 @@
+The study checks every stored posture and path with the jaw closed; only the pickup carries its own
+jaw angle. Decision 3 keeps the jaw open in Walk, where the arm holds the hub's carry posture, and
+the first walk is made with the arm parked. So this measures, at the reference stance, each
+posture with the jaw from closed to fully open:
+- the wrist flex link, the gripper and the jaw against every part of the body and legs. At park the
+  gripper rests on the pad, so the pad is reported apart;
+- the gripper and the jaw against the arm links that are not their neighbours.
+0.00 means touching or overlapping. The guard's bounds alone cannot settle these: its body shapes
+overshoot the meshes by up to 29 mm.
+Distances in mm, at the reference stance.
+park:
+  jaw   0 deg: body and legs, not the pad   3.92 (gripper to trunk_assembly); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw   5 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  10 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  15 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  20 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  30 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  45 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  52 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  60 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself  11.73 (wrist flex link to jaw)
+  jaw  75 deg: body and legs, not the pad   0.00 (jaw to shoulder_mount); pad   0.00 (gripper); arm against itself   0.00 (yaw link to jaw)
+  jaw  90 deg: body and legs, not the pad   3.92 (gripper to trunk_assembly); pad   0.00 (gripper); arm against itself   4.29 (yaw link to jaw)
+  jaw  98 deg: body and legs, not the pad   3.92 (gripper to trunk_assembly); pad   0.00 (gripper); arm against itself  11.79 (wrist flex link to jaw)
+  touching at jaw openings (deg): [5, 10, 15, 20, 30, 45, 52, 60, 75]
+fold_waypoint:
+  jaw   0 deg: body and legs, not the pad 214.73 (jaw to shoulder_mount); pad 284.15 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw   5 deg: body and legs, not the pad 214.58 (jaw to shoulder_mount); pad 283.20 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  10 deg: body and legs, not the pad 213.99 (jaw to shoulder_mount); pad 281.73 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  15 deg: body and legs, not the pad 212.94 (jaw to shoulder_mount); pad 278.56 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  20 deg: body and legs, not the pad 211.96 (jaw to shoulder_mount); pad 275.45 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  30 deg: body and legs, not the pad 206.35 (jaw to shoulder_mount); pad 268.60 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  45 deg: body and legs, not the pad 196.25 (jaw to shoulder_mount); pad 259.57 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  52 deg: body and legs, not the pad 191.50 (jaw to shoulder_mount); pad 256.48 (jaw); arm against itself  11.46 (wrist flex link to jaw)
+  jaw  60 deg: body and legs, not the pad 186.53 (jaw to shoulder_mount); pad 254.06 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  75 deg: body and legs, not the pad 179.79 (jaw to shoulder_mount); pad 252.74 (jaw); arm against itself  11.45 (wrist flex link to jaw)
+  jaw  90 deg: body and legs, not the pad 177.97 (jaw to shoulder_mount); pad 255.93 (jaw); arm against itself  11.79 (wrist flex link to jaw)
+  jaw  98 deg: body and legs, not the pad 179.16 (jaw to shoulder_mount); pad 259.47 (jaw); arm against itself  11.81 (wrist flex link to jaw)
+  touching at jaw openings (deg): none
+overhead:
+  jaw   0 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw   5 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  10 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  15 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  20 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  30 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  45 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  52 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.59 (wrist flex link to jaw)
+  jaw  60 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  75 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  90 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.58 (wrist flex link to jaw)
+  jaw  98 deg: body and legs, not the pad 325.77 (wrist flex link to shoulder_yaw_case); pad 434.30 (wrist flex link); arm against itself   9.60 (wrist flex link to jaw)
+  touching at jaw openings (deg): none

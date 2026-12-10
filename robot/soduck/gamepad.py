@@ -1,0 +1,299 @@
+"""The gamepad driver: device, conditioning, intents and link watch (DESIGN 7.10, BUILD_PLAN section 9).
+
+Each layer is testable without a controller: Device is the only part that touches pygame,
+and it produces Samples; everything after it is pure.
+
+Upstream facts used (Open_Duck_Mini_Runtime at c1876c5, xbox_controller.py): the axis,
+button and hat indices of the default table below; sticks read with their sign flipped;
+triggers scaled from -1..1 to 0..1 with a threshold of 0.1; walking ranges X +/-0.15 m/s,
+Y +/-0.2 m/s, yaw +/-1.0 rad/s; the thread runs at 20 Hz.
+"""
+
+import json
+import threading
+import time
+from dataclasses import dataclass, field
+
+DEFAULT_MAP = {
+    "axes": {"left_x": 0, "left_y": 1, "right_x": 2, "right_y": 3, "right_trigger": 4, "left_trigger": 5},
+    "buttons": {"A": 0, "B": 1, "X": 3, "Y": 4, "LB": 6, "RB": 7},
+    "hat": 0,
+}
+X_RANGE, Y_RANGE, YAW_RANGE = (-0.15, 0.15), (-0.2, 0.2), (-1.0, 1.0)     # upstream's; narrowed by 7.7's runs
+DEAD_ZONE = 0.08
+TRIGGER_THRESHOLD = 0.1
+LOCKOUT_S = 0.2
+HOLD_S = 1.0
+STALE_S = 0.3
+CENTRED = 0.08
+DEVICE_HZ = 20
+
+
+@dataclass
+class Sample:
+    t: float
+    axes: dict
+    buttons: dict
+    hat: tuple
+    connected: bool = True
+
+
+# ------------------------------------------------------------------ layer 1: device
+class Device:
+    """Reads the controller through pygame on its own thread and keeps the latest Sample."""
+
+    def __init__(self, mapping=None, index=0):
+        self.mapping = mapping or DEFAULT_MAP
+        self.index = index
+        self.latest = None
+        self._stop = threading.Event()
+        self._thread = None
+        self._rumble_s = 0.0
+        self.can_rumble = None        # unknown until tried: pygame 2.0.2+ and a pad and driver that rumble
+
+    def rumble(self, seconds=0.25):
+        """A short buzz for a refusal (DESIGN 7.10). The device's thread does it, as SDL wants the
+        pad used from the thread that opened it. Without rumble nothing happens; stage 1 records which."""
+        self._rumble_s = seconds
+
+    @staticmethod
+    def load_map(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def start(self):
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def _run(self):
+        import pygame
+        pygame.init()
+        pygame.joystick.init()
+        pad = None
+        while not self._stop.is_set():
+            pygame.event.pump()
+            if pad is None or not pad.get_init():
+                pad = pygame.joystick.Joystick(self.index) if pygame.joystick.get_count() > self.index else None
+                if pad is not None:
+                    pad.init()
+            if pad is None:
+                self.latest = Sample(time.monotonic(), {}, {}, (0, 0), connected=False)
+            else:
+                if self._rumble_s:
+                    try:
+                        self.can_rumble = bool(pad.rumble(0.6, 0.6, int(1000 * self._rumble_s)))
+                    except (AttributeError, pygame.error):
+                        self.can_rumble = False
+                    self._rumble_s = 0.0
+                m = self.mapping
+                self.latest = Sample(time.monotonic(),
+                                     {k: pad.get_axis(i) for k, i in m["axes"].items()},
+                                     {k: bool(pad.get_button(i)) for k, i in m["buttons"].items()},
+                                     tuple(pad.get_hat(m["hat"])))
+            time.sleep(1 / DEVICE_HZ)
+
+
+def identify(seconds=30):
+    """Print the index of every control as it is used, so the mapping file can be corrected (stage 1)."""
+    import pygame
+    pygame.init()
+    pygame.joystick.init()
+    if not pygame.joystick.get_count():
+        print("no controller found")
+        return
+    pad = pygame.joystick.Joystick(0)
+    pad.init()
+    print(f"{pad.get_name()}: {pad.get_numaxes()} axes, {pad.get_numbuttons()} buttons, {pad.get_numhats()} hats")
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        for event in pygame.event.get():
+            if event.type == pygame.JOYAXISMOTION and abs(event.value) > 0.5:
+                print(f"axis {event.axis}: {event.value:+.2f}")
+            elif event.type == pygame.JOYBUTTONDOWN:
+                print(f"button {event.button}")
+            elif event.type == pygame.JOYHATMOTION:
+                print(f"hat {event.hat}: {event.value}")
+        time.sleep(0.02)
+
+
+# ------------------------------------------------------------------ layer 2: conditioning
+def dead_zone(value, zone=DEAD_ZONE):
+    if abs(value) < zone:
+        return 0.0
+    return (abs(value) - zone) / (1 - zone) * (1 if value > 0 else -1)
+
+
+@dataclass
+class Controls:
+    """Conditioned controls of one cycle. Sticks -1..1 with up and left positive, as upstream reads them."""
+    t: float
+    left_x: float = 0.0
+    left_y: float = 0.0
+    right_x: float = 0.0
+    right_y: float = 0.0
+    left_trigger: float = 0.0
+    right_trigger: float = 0.0
+    hat: tuple = (0, 0)
+    held: set = field(default_factory=set)        # buttons down now (LB is used held)
+    presses: list = field(default_factory=list)   # "A", "B", ..., "A_hold", "Y_hold", "hat_up", ...
+    triggers_ready: bool = False
+    connected: bool = True
+
+    def sticks_centred(self):
+        return max(abs(self.left_x), abs(self.left_y), abs(self.right_x), abs(self.right_y)) < CENTRED
+
+
+class Conditioner:
+    """Samples -> Controls: dead zones, triggers 0..1, press and hold events with upstream's lock-out."""
+
+    def __init__(self):
+        self.down_since = {}
+        self.last_event = {}
+        self.hold_fired = set()
+        self.last_hat = (0, 0)
+        self.trigger_seen_at_rest = {"left_trigger": False, "right_trigger": False}
+
+    def __call__(self, s):
+        c = Controls(t=s.t, connected=s.connected)
+        if not s.connected:
+            return c
+        a = s.axes
+        c.left_x, c.left_y = dead_zone(-a.get("left_x", 0.0)), dead_zone(-a.get("left_y", 0.0))
+        c.right_x, c.right_y = dead_zone(-a.get("right_x", 0.0)), dead_zone(-a.get("right_y", 0.0))
+        for name in ("left_trigger", "right_trigger"):
+            v = round((a.get(name, -1.0) + 1) / 2, 3)
+            v = 0.0 if v < TRIGGER_THRESHOLD else v
+            if v == 0.0:
+                self.trigger_seen_at_rest[name] = True
+            setattr(c, name, v if self.trigger_seen_at_rest[name] else 0.0)
+        c.triggers_ready = all(self.trigger_seen_at_rest.values())
+        c.hat = s.hat
+        if s.hat != self.last_hat:
+            names = {(0, 1): "hat_up", (0, -1): "hat_down", (-1, 0): "hat_left", (1, 0): "hat_right"}
+            if s.hat in names:
+                c.presses.append(names[s.hat])
+            self.last_hat = s.hat
+        for name, down in s.buttons.items():
+            was = name in self.down_since
+            if down:
+                c.held.add(name)
+                if not was:
+                    self.down_since[name] = s.t
+                    if name in ("B", "X", "RB") and s.t - self.last_event.get(name, -9) >= LOCKOUT_S:
+                        c.presses.append(name)           # these act the moment they go down
+                        self.last_event[name] = s.t
+                elif name in ("A", "Y") and name not in self.hold_fired and s.t - self.down_since[name] >= HOLD_S:
+                    c.presses.append(name + "_hold")
+                    self.hold_fired.add(name)
+                elif name == "B" and name not in self.hold_fired and s.t - self.down_since[name] >= HOLD_S:
+                    c.presses.append("B_hold")
+                    self.hold_fired.add(name)
+            elif was:
+                started = self.down_since.pop(name)
+                fired = name in self.hold_fired
+                self.hold_fired.discard(name)
+                if name in ("A", "Y") and not fired and s.t - started < HOLD_S \
+                        and s.t - self.last_event.get(name, -9) >= LOCKOUT_S:
+                    c.presses.append(name)               # A and Y act on release, if released within the second
+                    self.last_event[name] = s.t
+        return c
+
+
+# ------------------------------------------------------------------ layer 4: link watch
+class LinkWatch:
+    """Lost when no fresh sample for STALE_S or the device is gone. Restored only by centred sticks and A."""
+
+    def __init__(self):
+        self.lost = False
+
+    def update(self, sample, now):
+        if sample is None or not sample.connected or (now - sample.t) > STALE_S:
+            self.lost = True
+        return self.lost
+
+    def try_restore(self, controls):
+        if self.lost and controls.connected and controls.sticks_centred() and "A" in controls.presses:
+            self.lost = False
+            return True
+        return False
+
+
+# ------------------------------------------------------------------ layer 3: intents
+@dataclass
+class Intent:
+    kind: str                  # walk, jog, jaw, jaw_rate, mode, select, go, pause, stop, park, unpark, start, shutdown, carry, none
+    value: object = None
+    why: str = ""
+
+
+def _scale(v, rng):
+    return v * (abs(rng[1]) if v >= 0 else abs(rng[0]))
+
+
+def intents(mode, c, arm_mode="free", idle=False):
+    """Pure: the mode ("walk", "arm", "park", "idle"), the conditioned controls -> a list of Intents.
+
+    arm_mode: "free" (the sticks jog the gripper) or "stored" (stored motions)."""
+    out = []
+    p = c.presses
+    if mode == "idle":
+        if "A_hold" in p:
+            out.append(Intent("start"))
+        return out
+    if mode == "park":
+        if "B_hold" in p:
+            out.append(Intent("shutdown"))
+        if "Y_hold" in p:
+            out.append(Intent("unpark"))
+        for k in ("A", "X", "RB", "Y"):
+            if k in p:
+                out.append(Intent("none", why=f"{k} does nothing in Park"))
+        return out
+    if mode == "arm" and "B" in p:
+        return [Intent("stop")]                  # the stop wins over everything else in the cycle
+    if "Y_hold" in p:
+        out.append(Intent("park"))
+    if mode == "walk":
+        out.append(Intent("walk", (_scale(c.left_y, X_RANGE), _scale(c.left_x, Y_RANGE), _scale(c.right_x, YAW_RANGE),
+                                   "LB" in c.held)))
+        if "A" in p:
+            out.append(Intent("pause"))
+        if "Y" in p:
+            out.append(Intent("mode", "arm"))
+        if "hat_left" in p or "hat_right" in p:
+            out.append(Intent("carry", -1 if "hat_left" in p else 1))
+        if "hat_up" in p or "hat_down" in p:
+            out.append(Intent("gait_trim", 1 if "hat_up" in p else -1))
+        if "X" in p:
+            out.append(Intent("none", why="the jaw stays open while walking (decision 3)"))
+        if "RB" in p:
+            out.append(Intent("projector"))
+        if "B" in p:
+            out.append(Intent("sound"))
+        return out
+    # arm
+    if "RB" in p:
+        out.append(Intent("arm_mode", "stored" if arm_mode == "free" else "free"))
+    if "Y" in p:
+        out.append(Intent("mode", "walk"))
+    if "X" in p:
+        out.append(Intent("jaw", "toggle"))
+    if c.triggers_ready and (c.left_trigger > 0) != (c.right_trigger > 0):
+        out.append(Intent("jaw_rate", c.right_trigger - c.left_trigger))
+    if arm_mode == "free":
+        fine = 0.3 if "LB" in c.held else 1.0
+        tilt = (1 if c.hat[1] > 0 else -1 if c.hat[1] < 0 else 0)
+        roll = (1 if c.hat[0] > 0 else -1 if c.hat[0] < 0 else 0)
+        out.append(Intent("jog", {"move": (c.left_y * fine, c.left_x * fine, c.right_y * fine),
+                                  "turn": (roll * fine, tilt * fine, c.right_x * fine)}))
+        if "A" in p:
+            out.append(Intent("pause"))
+    else:
+        if "hat_left" in p or "hat_right" in p:
+            out.append(Intent("select", -1 if "hat_left" in p else 1))
+        if "A" in p:
+            out.append(Intent("go"))
+    return out

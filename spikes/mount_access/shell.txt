@@ -1,0 +1,38 @@
+body_middle_top opening: x -74.0 to 26.0, y -25.0 to 25.0 mm (100.0 x 50.0 mm), square corners
+    roof beside the opening at (-24.0, 26.0): top z 107.9, underside z 104.9
+    roof beside the opening at (-24.0, -26.0): top z 107.9, underside z 104.9
+    roof beside the opening at (27.0, 0.0): top z 107.9, underside z 104.9
+    roof beside the opening at (-75.0, 0.0): top z 107.9, underside z 104.9
+mount's plan where it passes the roof (z 104.9-108): x -38.0 to 15.5, y -20.0 to 20.0
+    gaps to the opening: front 10.5, back 36.0, left 5.0, right 5.0 mm; open area round it 28.6 cm2 of 50.0 cm2
+mount above the roof's underside: reaches +0.30 mm beyond the opening (negative: gap left)
+yaw servo above the roof's underside: reaches -12.49 mm beyond the opening (negative: gap left)
+    the mount's widest point: y 25.30 (left) / -24.00 (right), the left one at x -30.9..-25.7, z 156.1..166.6
+A. shell on, mount with yaw servo lowered into the socket (d = height above its place):
+    trunk_top                                     smallest clearance   0.20 mm (at 0.5 mm)
+    hip yaw servo case (bottom)                   smallest clearance   2.79 mm (at 0.5 mm)
+    hip yaw servo case (bottom)                   smallest clearance   2.79 mm (at 0.5 mm)
+    body_middle_top                               smallest clearance   5.00 mm (at 27.0 mm)
+    hip yaw servo case (middle)                   smallest clearance   6.83 mm (at 0.5 mm)
+    hip yaw servo case (middle)                   smallest clearance   6.83 mm (at 0.5 mm)
+    arm in its zero pose: lowest point z 130.8, above the top of the shell (108): it never reaches the shell on the way down
+    arm in its assembly pose: lowest point z 130.8, above the top of the shell (108): it never reaches the shell on the way down
+B/C. body_middle_top lowered over (or lifted off) the fitted mount with its yaw servo (d = height of the shell above its place):
+    shoulder_mount                                smallest clearance   0.00 mm (at 48.5 mm)  BLOCKED
+    shoulder_yaw_case                             smallest clearance  12.49 mm (at 36.5 mm)
+    and the arm in its zero pose:
+    shoulder_yaw_linkage:shoulder_pitch_case      smallest clearance   0.00 mm (at 89.0 mm)  BLOCKED
+    shoulder_yaw_linkage:shoulder_collar          smallest clearance   0.00 mm (at 80.0 mm)  BLOCKED
+    shoulder_yaw_linkage:shoulder_pitch_link      smallest clearance   0.00 mm (at 23.0 mm)  BLOCKED
+    shoulder_pitch_linkage:forearm_pitch_case     smallest clearance   0.00 mm (at 224.0 mm)  BLOCKED
+    shoulder_pitch_linkage:forearm_pitch_link     smallest clearance   0.00 mm (at 112.0 mm)  BLOCKED
+    forearm_pitch_linkage:forearm_roll_case       smallest clearance   0.00 mm (at 299.0 mm)  BLOCKED
+    and the arm in its assembly pose:
+    shoulder_yaw_linkage:shoulder_pitch_case      smallest clearance   0.00 mm (at 89.0 mm)  BLOCKED
+    shoulder_yaw_linkage:shoulder_collar          smallest clearance   0.00 mm (at 80.0 mm)  BLOCKED
+    shoulder_yaw_linkage:shoulder_pitch_link      smallest clearance   0.00 mm (at 23.0 mm)  BLOCKED
+    shoulder_pitch_linkage:forearm_pitch_link     smallest clearance   0.00 mm (at 112.0 mm)  BLOCKED
+    forearm_roll_linkage:wrist_flex_case          smallest clearance   0.00 mm (at 299.0 mm)  BLOCKED
+    wrist_flex_linkage:wrist_roll_case            smallest clearance   0.00 mm (at 302.0 mm)  BLOCKED
+shoulder stage (Rotation_Pitch, base motor holder, pitch servo): at its best yaw (-90 deg) it still reaches 25.5 mm beyond the opening; at yaw 0 25.6 mm
+    its plan at yaw 0: x -11.2 to 51.6, y -26.3 to 28.8 (55.1 mm wide against the opening's 50.0)

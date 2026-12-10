@@ -1,0 +1,15 @@
+what,posture,clearance_mm,nearest
+fixed,,2.34,trunk_top
+arm,assembly,3.32,shoulder_yaw_linkage:shoulder_pitch_link
+legs,assembly,25.74,hip_roll_assembly_2:roll_motor_top
+arm,fold,3.32,shoulder_yaw_linkage:shoulder_pitch_link
+legs,fold,25.74,hip_roll_assembly_2:roll_motor_top
+arm,overhead,3.32,shoulder_yaw_linkage:shoulder_pitch_link
+legs,overhead,25.74,hip_roll_assembly_2:roll_motor_top
+arm,park,3.45,shoulder_yaw_linkage:shoulder_pitch_link
+legs,park,25.74,hip_roll_assembly_2:roll_motor_top
+arm,pickup,3.35,shoulder_yaw_linkage:shoulder_pitch_link
+legs,pickup,26.48,hip_roll_assembly_2:roll_motor_top
+arm,targets,2.55,shoulder_yaw_linkage:shoulder_pitch_link
+legs,targets,25.08,hip_roll_assembly_2:roll_motor_top
+legs,hip joint grid,25.10,hip_roll_assembly_2:roll_motor_top

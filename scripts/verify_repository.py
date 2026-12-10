@@ -10,6 +10,8 @@ required = ["README.md", "SO_Duck_pose_explorer.html",
 missing = [p for p in required if not (root / p).is_file()]
 assert not missing, f"Missing required files: {missing}"
 for p in root.rglob("*.py"):
+    if {".venv", "venv"} & set(p.relative_to(root).parts):   # a local virtual environment is not the repository's
+        continue
     ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
 step = (root / "cad/Case_mounted_forearm.step").read_text(encoding="utf-8")
 assert step.startswith("ISO-10303-21;") and "END-ISO-10303-21;" in step
