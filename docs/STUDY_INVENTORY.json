@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/checks.yml",
-      "bytes": 492,
-      "sha256": "860a754ba5cb1f0e9ef19083820b60fe705dc35f6da76cfb60650023c842664c"
+      "bytes": 538,
+      "sha256": "589d6c948c9b505f8de553aed4671678c8a8cb3d807c6a68dc97c755534281bc"
     },
     {
       "path": ".github/workflows/coverage.yml",
@@ -57,8 +57,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2405,
-      "sha256": "ca9587e8c25980a1271d3953d418b686fb003c7572568a0ce993542da7f7a991"
+      "bytes": 2758,
+      "sha256": "7544f49ad60bc3eaeacf5cbed1929be56132e402cd67dc4b3c60dfe0d592d2a1"
     },
     {
       "path": "BRINGUP.md",
@@ -67,8 +67,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 46478,
-      "sha256": "25072b10b751b3f4a37326cb7bf535e305e95cb370c70dbd07a90b8cffb6be22"
+      "bytes": 46568,
+      "sha256": "774bb6d3802b8d0dd9ec027b5215b3389077ff886ba322e024f264ea4f0a1779"
     },
     {
       "path": "CLAUDE.md",
@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 20228,
-      "sha256": "aa3d20e4d3e51effa2cbfeb0a902a924ad97a888cde9bae9797aa65aa926591b"
+      "bytes": 23482,
+      "sha256": "79e607d64f80cb32b8c4dfe42597f645d5f9ab943cffa5af770a7e56f767a7cb"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 12550,
-      "sha256": "f5085095c0447f6241cf94cd1d178ac171a61b66a9349576d5ed53856b467848"
+      "bytes": 12686,
+      "sha256": "2fdb67a98742cfbf7d14bbe3c9ad7b8a970f2768e4bb49d4988f5aacb7f1a4b1"
     },
     {
       "path": "README.md",
@@ -1366,6 +1366,11 @@
       "sha256": "2c599d212d2970aa1f60426975853d92aa5f9524280402a6710de452c23a5d6e"
     },
     {
+      "path": "scripts/check_merge.py",
+      "bytes": 4974,
+      "sha256": "0e3d29da22bb568cca59ed4a2b3258febded721f883be1922010944e7aace544"
+    },
+    {
       "path": "scripts/check_owner_tasks.py",
       "bytes": 3408,
       "sha256": "8fbf31d5b8eeb75605a882961841234549fe317e682651fb4ea37d8b0e11ef5f"
@@ -1376,6 +1381,11 @@
       "sha256": "6cd3fbd8070bd794d9c7d0f5bafec21000b50ef455524d9ea32a3ecb78545f4c"
     },
     {
+      "path": "scripts/push_branch.py",
+      "bytes": 2961,
+      "sha256": "21d8de74c510d7e6fc2381224ba97978c51f4df5f3c2cca1a4baad152010ee85"
+    },
+    {
       "path": "scripts/restore_assets.py",
       "bytes": 2084,
       "sha256": "3a910bbec1a18238425c3a67298bcbaccd77ed5461d45749be7e0bb135075913"
@@ -1384,6 +1394,11 @@
       "path": "scripts/study_inventory.py",
       "bytes": 2119,
       "sha256": "d0937d3ad8abb8051bc79d4abfe9293a405819e719d7e515ab8e848ade3f3d6b"
+    },
+    {
+      "path": "scripts/test_git_tools.py",
+      "bytes": 9076,
+      "sha256": "b341d97c2306a266a2207dff390544dcd7b7b754e66cb9975d7cc8f6ab879fc6"
     },
     {
       "path": "scripts/verify_repository.py",
@@ -2306,5 +2321,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86354386
+  "total_bytes": 86375276
 }

@@ -76,7 +76,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
   - Draw the wiring diagram, with the independent stop of decision 9.
   - Write the purchase list, with cable lengths.
   - *Drawn up on 2026-12-08 ([WIRING.md](WIRING.md)):*
-    - Budget I_walk × 1.05 + 5.9 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that, and I_walk is read while the Duck walks before the conversion.
+    - Budget I_walk × 1.05 + 5.9 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that. I_walk is estimated (to do, below) and then measured in stages 3 to 5; it cannot be read before the conversion, since the walking program holds the bus.
     - Thresholds 7.0 and 6.6 V at the bus.
     - The arm gets its own lead from the servo board: through a leg's chain the drop at the gripper servo is two to three times larger.
     - The independent stop is bought for the worst case: at least 40 A continuous at 12 V DC (WIRING.md).
