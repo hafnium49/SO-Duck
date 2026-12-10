@@ -82,8 +82,8 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 82741,
-      "sha256": "b19fcb1e1e1d6d67f3e2ed73f652582add100caa75c6bae55cff41915b8d481d"
+      "bytes": 82924,
+      "sha256": "5ae12b452f17db9fdf302d7948f38d7d7788e4a5cae7d346488b5a567c256ec5"
     },
     {
       "path": "HANDOFF.md",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 12349,
-      "sha256": "439e8ba748665ba444cf1205ae7b3da9c4e631a55d4647e661b214594a1f10af"
+      "bytes": 12369,
+      "sha256": "7b9bdc63d52c9d4ebb1734d8f4d3842697a461c019bb8d156d3aefebd0f643a5"
     },
     {
       "path": "README.md",
@@ -2306,5 +2306,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86352836
+  "total_bytes": 86353039
 }

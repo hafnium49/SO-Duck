@@ -1,6 +1,6 @@
 # SO-Duck: ready to build
 
-Design of the preparation, written on 2026-12-04 and kept current since. Status: on `main` since the owner's word of 2026-12-09; every change since comes in a pull request.
+Design of the preparation, written on 2026-12-04 and kept current since. Status: on `main` since 2026-12-04, kept current by pull requests.
 
 Lines marked **(call)** are choices made by the author of this document, not decisions the owner stated. The owner stated five things: the goal ("prepare SO-Duck ready to build"); that the preparation must cover all bases; that the design is written in this file; that the robot keeps two sets of stored postures, one for each stance (section 7.6); that the design covers the Raspberry Pi's specification, a gamepad driver, and parity of function with the original Open Duck Mini v2 (sections 5, 7.10 and 7.11); and that the build is an update of the owner's existing Open Duck Mini v2, not a new robot (sections 5 and 7.12).
 
@@ -494,7 +494,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 | [6. Maintenance](OWNER_TASKS.md#6-maintenance) | Screws loosen and printed parts crack as the robot walks | Eyes and a screwdriver |
 
 **Designed away.** Nothing is weighed, read off a label or measured by hand for the builder:
-- The walking training varies the masses, so neither the Duck nor a printed part is weighed.
+- The SO-Duck walking training scales every body's mass by 0.9 to 1.1, the arm's included, so no printed part is weighed. That the Duck's own body is inside its ranges is assumed, and stage 5 shows it if not (7.12).
 - The stop is bought for the worst case.
 - Stage 3's recording and the sitting's log of the Pi's under-voltage flag show whether the supply holds.
 - The cables in the body reach, so they are rerouted uncut.
@@ -504,7 +504,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 
 **Further cuts, each with a cost, at the owner's choice** ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)):
 - **Drop the baseline walk.** The sitting becomes: switch on, paste, switch off. Stage 5 then compares the program with simulation only, and a worn or miscalibrated Duck can no longer be told from a worse program.
-- **Order the three parts printed by a service,** with the purchase list, so no printing. The service must print PLA at the guide's settings (two walls, 15 % infill), or the weight margin of section 4 no longer holds. A tight seat would then show only at assembly, and the fix is a new order.
+- **Order the three parts and the parking pad printed by a service,** with the purchase list, so no printing. The service must print PLA at the guide's settings (two walls, 15 % infill), or the weight margin of section 4 no longer holds. A tight seat would then show only at assembly, and the fix is a new order.
 - **Let the builder run the sitting's command over ssh.** No paste and no Enter. It relaxes the owner's rule for that one command.
 
 **Facts once asked of the owner,** and where they come from instead:
@@ -536,7 +536,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 - **Simulation is not the robot.** The walking result may not carry over. Stage 5 of bring-up is where it is found out, on a tether.
 - **The seat fit** may force a change to both links. The test print is first for that reason.
 - **Seventeen servos on one bus** may not fit the 20 ms loop. The fallback is a second bus.
-- **Cable weight** may cost covered targets. 7.2 computes it: 9.6 g at an assumed 6 g a metre costs none, and the cables are bought at 26 AWG, about 5 g a metre, to keep it so.
+- **Cable weight** may cost covered targets. The cable spike for 7.2 computes it ([spikes/cables/REPORT.md](spikes/cables/REPORT.md)): 9.6 g at an assumed 6 g a metre costs none, and the cables are bought at 26 AWG, about 5 g a metre, to keep it so.
 - **Drift while walking** was three times the stock Duck's in the spike. The cause is not known; 7.7 looks for it.
 - **No room for the Pi in the body.** The model shows one pocket, and the Duck's own electronics may be in it. If so, another place is given from the conversion's photograph. Only a part that needs a printed holder goes to the owner ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **The radio link from inside the body** may be weaker than from the head. The link watch makes a lost gamepad safe, not rare.
