@@ -1,6 +1,6 @@
 # Stored motions for both stances (DESIGN 7.6): work order
 
-BUILD_PLAN section 4, "Stored motions": search the stored postures and their checked paths again for both stances. This folder holds the search and the order to run it. **It was run in full on 2026-12-09: [REPORT.md](REPORT.md) has the results.** Simulation only. No SO-Duck has been built.
+BUILD_PLAN section 4, "Stored motions": search the stored postures and their checked paths again for both stances. This folder holds the search and the order to run it. **It was run in full on 2026-12-10, after its second review: [REPORT.md](REPORT.md) has the results.** Simulation only. No SO-Duck has been built.
 
 ## What the search does
 
@@ -80,7 +80,7 @@ After the corrections the quick run takes 21 minutes and passes every stage, and
   - 78 are covered (front 55 of 64, broad 23 of 32). Seven of the 85 are not: 3, 12, 63, 81, 83, 91 and 95 have no posture that passes every rule;
   - the feet tolerance is 2 mm and 1°: at 3 mm and 2° the park's support margin falls to 4.8 mm, under the 5 mm it must keep.
 - **Walking stance:**
-  - the feet tolerance is 10 mm and 5°, the last level tried; the smallest support margin there is 12.2 mm;
+  - the feet tolerance is 10 mm and 5°, the last level tried; the smallest support margin there is 12.3 mm;
   - **upstream's standing posture reads 21.0 mm and 6.8° from this hub's feet**, outside the tolerance. Standing there, the legs' move to the hub and the park all pass, with 17.9 mm of margin. See "Inputs still open".
 - **The move between the hubs**, robot lifted: 26 samples, clear.
 
@@ -104,6 +104,7 @@ Then the rest of the program's stack reached `main`, with the walking script and
 9. **Parks.** A park held by a lost link could not go on, and B and the servo watches were ignored while a park moved. A battery-critical park that could not start said so a hundred times a second. Both are corrected in the program, with tests.
 10. **A stored motion stopped part way had no way on or back.** After B or a watch, A said "back to the hub first" and then could not go. Now the program remembers the motion it stopped, and A, Walk and Park go on or back along it. A watch's trip, sent every cycle while it lasts, no longer lets the held posture follow a sagging joint.
 11. **A third reading of item 10** found that going back after the pickup's grasp opened the jaw on the cube, that a way back could end off the hub and enter Walk there, and that a trip in free control held the jog's goal instead of the arm's reading. It also found a trip left the jaw free to open into the shoulder mount, and Park pressed while B slowed the arm hung. All five are corrected, with tests, and each fix was checked by breaking it on purpose.
+12. **A fourth reading** found two faults in those corrections. A second stop on the pickup's way back was counted against the pickup itself, so going back again could still open the jaw. And separate trips, such as the let-go check's once a second, each took the hold from the readings, so the robot sank by the servos' settling error every second. Now the way back is what a second stop resumes, and the hold is taken once until the arm moves again.
 
 The search was run again in full on the corrected code. [REPORT.md](REPORT.md) holds the results of that run.
 
@@ -119,7 +120,7 @@ The search was run again in full on the corrected code. [REPORT.md](REPORT.md) h
 
 ### Steps
 
-From the repository root. They were carried out on 2026-12-09 and stay as the order for running the search again:
+From the repository root. They were carried out on 2026-12-09, and again on 2026-12-10, and stay as the order for running the search again:
 
 1. Set up the model, as `hollow/README.md` "Checks" does:
 

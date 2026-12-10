@@ -31,18 +31,18 @@ Arm joint ranges with neighbouring links apart (deg): [[-117, 114], [-105, 101],
   target 91: 0 converged, none with margin and floor
   target 95: 569 converged, none with margin and floor
   covered targets: 78 (front 55/64, broad 23/32)
-  paths: 78 of 78 covered targets (73 direct); 1730 s
+  paths: 78 of 78 covered targets (73 direct); 1742 s
   overhead: direct, 141 samples
   park: direct, 89 samples; jaw at park 0 to 0 deg
   pickup: 2 waypoints, the jaw opened above the cube, 916 samples; the way back with the jaw held at 3.3 deg passes
-  feet 1 mm, 0.5 deg off: passes; smallest margin 5.5 mm
-  feet 2 mm, 1.0 deg off: passes; smallest margin 5.3 mm
-  feet 3 mm, 2.0 deg off: fails: park; smallest margin 4.8 mm
-  feet 5 mm, 3.0 deg off: fails: park; smallest margin 4.4 mm
-  feet 8 mm, 4.0 deg off: fails: park; smallest margin 4.1 mm
-  feet 10 mm, 5.0 deg off: fails: park; smallest margin 3.6 mm
+  feet 1 mm, 0.5 deg off: passes; smallest margin 5.5 mm; tried reading 1.00 to 1.00 mm and 0.50 to 0.50 deg, the legs up to 0.3 deg from the hub's
+  feet 2 mm, 1.0 deg off: passes; smallest margin 5.3 mm; tried reading 2.00 to 2.00 mm and 1.00 to 1.00 deg, the legs up to 0.5 deg from the hub's
+  feet 3 mm, 2.0 deg off: fails: park; smallest margin 4.8 mm; tried reading 3.00 to 3.01 mm and 2.00 to 2.01 deg, the legs up to 1.0 deg from the hub's
+  feet 5 mm, 3.0 deg off: fails: park; smallest margin 4.4 mm; tried reading 4.99 to 5.02 mm and 3.00 to 3.01 deg, the legs up to 1.5 deg from the hub's
+  feet 8 mm, 4.0 deg off: fails: park; smallest margin 4.1 mm; tried reading 8.00 to 8.01 mm and 4.01 to 4.02 deg, the legs up to 2.0 deg from the hub's
+  feet 10 mm, 5.0 deg off: fails: park; smallest margin 3.7 mm; tried reading 9.99 to 10.01 mm and 5.00 to 5.02 deg, the legs up to 2.5 deg from the hub's
   feet tolerance: 2 mm, 1.0 deg
-  study done in 2464 s
+  study done in 2495 s
 == walking: legs [0.002, 0.0, -0.6171, 1.39, -0.7729, -0.003, -0.0, 0.6153, 1.3897, -0.7744]; right sole from the left [-0.2, -181.2, 0.0] mm, turned -0.3 deg
   hub passes; margin 24.9 mm; jaw 0 to 98 deg
   searching 96 targets again, 128 starts each: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95]
@@ -71,17 +71,17 @@ Arm joint ranges with neighbouring links apart (deg): [[-117, 114], [-105, 101],
   target 93: 675 converged, none with margin and floor
   target 95: 505 converged, none with margin and floor
   covered targets: 75 (front 54/64, broad 21/32)
-  paths: 75 of 75 covered targets (70 direct); 1963 s
+  paths: 75 of 75 covered targets (70 direct); 1961 s
   overhead: direct, 141 samples
   park: direct, 89 samples; jaw at park 0 to 0 deg
-  feet 1 mm, 0.5 deg off: passes; smallest margin 13.5 mm
-  feet 2 mm, 1.0 deg off: passes; smallest margin 13.4 mm
-  feet 3 mm, 2.0 deg off: passes; smallest margin 13.1 mm
-  feet 5 mm, 3.0 deg off: passes; smallest margin 12.8 mm
-  feet 8 mm, 4.0 deg off: passes; smallest margin 12.5 mm
-  feet 10 mm, 5.0 deg off: passes; smallest margin 12.2 mm
+  feet 1 mm, 0.5 deg off: passes; smallest margin 13.5 mm; tried reading 1.00 to 1.00 mm and 0.50 to 0.50 deg, the legs up to 0.3 deg from the hub's
+  feet 2 mm, 1.0 deg off: passes; smallest margin 13.4 mm; tried reading 2.00 to 2.00 mm and 1.00 to 1.00 deg, the legs up to 0.5 deg from the hub's
+  feet 3 mm, 2.0 deg off: passes; smallest margin 13.1 mm; tried reading 2.99 to 3.01 mm and 2.00 to 2.01 deg, the legs up to 1.0 deg from the hub's
+  feet 5 mm, 3.0 deg off: passes; smallest margin 12.8 mm; tried reading 4.99 to 5.01 mm and 3.00 to 3.01 deg, the legs up to 1.5 deg from the hub's
+  feet 8 mm, 4.0 deg off: passes; smallest margin 12.6 mm; tried reading 7.99 to 8.00 mm and 4.00 to 4.02 deg, the legs up to 2.0 deg from the hub's
+  feet 10 mm, 5.0 deg off: passes; smallest margin 12.3 mm; tried reading 9.99 to 10.00 mm and 5.00 to 5.02 deg, the legs up to 2.5 deg from the hub's
   feet tolerance: 10 mm, 5.0 deg
   where the policy stands: its feet read 21.0 mm, 6.8 deg from this hub's, OUTSIDE the tolerance: the program would not leave Walk there; there everything passes, smallest margin 17.9 mm
-  walking done in 2327 s
+  walking done in 2335 s
 == restance: 26 samples, robot lifted: clear
-Wrote spikes/stored_motions/stored.json: 117791 postures checked in 4797 s
+Wrote spikes/stored_motions/stored.json: 117764 postures checked in 4836 s

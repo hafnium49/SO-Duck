@@ -182,7 +182,7 @@ class ModeMachine:
         self.half_way = False            # a move between the stances stopped before its end
         self.stopped = None              # any other stored motion stopped before its end: on or back along it
         self._along_last = None          # the last path built along it, kept while it waits for the jaw
-        self._tripped = False            # a watch's trip is under way (it is sent every cycle while it lasts)
+        self._tripped = False            # a trip has held the arm since it last moved (see _arm)
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
 
     # ---------------------------------------------------------------- sets
@@ -248,6 +248,7 @@ class ModeMachine:
         self.pending = None
         self.mode, self.after = "moving", after
         self.free_ready = False
+        self._tripped = False                    # the arm moves again: a new trip holds where it then reads
         self.jaw = clamp_jaw(self.jaw, motion.jaw)
         out.jaw = self.jaw
         return True
@@ -400,8 +401,6 @@ class ModeMachine:
         if self.need_centre:
             intents = [i for i in intents if i.kind not in ("walk", "jog")]
         kinds = {i.kind: i for i in intents}
-        if not any(i.kind == "stop" and getattr(i, "why", None) == "watch" for i in intents):
-            self._tripped = False
 
         if status.fallen and self.mode not in ("idle", "fallen"):
             self.mode = "fallen"
@@ -589,7 +588,12 @@ class ModeMachine:
                 self.need_centre = True          # B in free control: the jog brakes to a stop where it is
                 self._say(out, "stopped: holding")
             else:                                # a watch's trip: hold where the arm is now
-                first, self._tripped = not self._tripped, fault
+                # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
+                # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,
+                # and the let-go check trips once a second; a hold taken each time would sag with the readings.
+                moving = self.mode == "moving" or self.stopping or (self.mode == "arm" and self.free is not None and self.free_ready)
+                first = (moving and not self._tripped) if fault else (self.mode == "moving" or self.stopping)
+                self._tripped = self._tripped or fault
                 if self.player.motion is not None:   # the jaw kept to the range of the path the arm stopped on
                     self.rest_jaw = self._stopped_jaw(self.player.motion)
                 self._note_stop()
@@ -703,6 +707,8 @@ class ModeMachine:
         if moving and status.battery != "ok":
             self._say(out, "battery low: no new reach", True)
             moving = False
+        if moving:
+            self._tripped = False                # jogged again: a new trip holds where the arm then reads
         if not self.free_ready:
             self.free.take_over(self.hold, self.free_jaw_start(status))
             self.free_ready = True
@@ -778,19 +784,19 @@ class ModeMachine:
         """On along a stored motion that stopped part way, or back to where it began: its own checked samples
         from where the robot stands, the jaw kept to the range, or the path, it was checked with. Back from
         after the pickup's grasp is its way back: the jaw held on the cube, as the search checked it."""
+        if motion.jaw_path is not None and not onward and np.allclose(motion.jaw_path[i:], motion.jaw_path[-1]):
+            back = motion.way_back()             # the cube held and lifted: the rest of its checked way back, which
+            if back is None:                     # a second stop then resumes, the jaw still held
+                self._say(out, f"no checked way back from {motion.name or 'here'} with the jaw held: jog back, or stop", True)
+                return False
+            return self._along(back, len(motion.postures) - 2 - i, True, status, out, after)
         last = self._along_last                  # built once while it waits for the jaw, not every cycle
         if last is not None and last[0] is motion and last[1:3] == (i, onward) and _near(status.present, last[3].postures[0]):
             return self._start(last[3], status, out, after)
         rows = motion.postures[i + 1:] if onward else motion.postures[i::-1]
         name = f"{motion.name or 'the motion'}, {'on' if onward else 'back'} from where it stopped"
         if motion.jaw_path is not None:
-            if not onward and np.allclose(motion.jaw_path[i:], motion.jaw_path[-1]):    # the cube held and lifted
-                if motion.back_jaw is None:
-                    self._say(out, f"no checked way back from {motion.name or 'here'} with the jaw held: jog back, or stop", True)
-                    return False
-                jaw = np.full(i + 1, motion.back_jaw)
-            else:
-                jaw = motion.jaw_path[i + 1:] if onward else motion.jaw_path[i::-1]
+            jaw = motion.jaw_path[i + 1:] if onward else motion.jaw_path[i::-1]
             path = Motion(np.vstack([status.present, rows]), name=name, through=motion.through, jaw_path=np.r_[self.jaw, jaw])
         else:
             path = Motion(np.vstack([status.present, rows]), name=name, through=motion.through, jaw=motion.jaw,

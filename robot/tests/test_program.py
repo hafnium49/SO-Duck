@@ -342,14 +342,22 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     for k in range(50):                                 # the trip is sent every cycle while it lasts, and a weak
         st.present = at - 0.002 * (k + 1)               # joint reads ever further below its goal: the goal stays
         assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, at)
-    m.cycle([], st)                                     # the trip ends; the next one holds where the arm reads
-    assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, st.present)
+    m.cycle([], st)                                     # the trip ends; a later one (the let-go check trips once a
+    st.present = at - 0.05                              # second) keeps the hold, which would otherwise sink each time
+    assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, at)
+    m.arm_mode = "stored"
+    assert np.allclose(m.cycle([gp.Intent("stop")], st).pose, at)      # so does B at rest
 
     class Jog:                                          # free control: a jog's goal runs ahead of the arm
         jaw, moving = 0.0, True
 
         def take_over(self, pose, jaw):
-            pass
+            self.goal = np.asarray(pose, float)
+
+        def step(self, value, jaw):
+            if any(value["move"]):
+                self.goal = self.goal + 0.01
+            return self.goal, jaw, False
 
         def way_back(self):
             return None
@@ -360,6 +368,13 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     m.hold = st.present + 0.1                           # a jog pushing into something: the arm lags its goal
     out = m.cycle([gp.Intent("stop", why="watch")], st)
     assert np.allclose(out.pose, st.present)            # held where it is, not pushing on towards the goal
+    m.free.moving = False
+    held = m.cycle([], st).pose.copy()
+    st.present = held - 0.003                           # settled a little short; a later trip keeps the hold
+    assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, held)
+    m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)    # jogged again:
+    st.present = m.hold - 0.05                          # the next trip holds where the arm then reads
+    assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, st.present)
 
 
 def test_park_pressed_while_b_slows_the_arm_parks_once_it_holds_and_a_trip_keeps_the_jaw_closed():
@@ -396,6 +411,13 @@ def test_park_pressed_while_b_slows_the_arm_parks_once_it_holds_and_a_trip_keeps
     waiting = m.pending[0]
     run(m, st, cycles=5, jaw_follows=False)
     assert m.pending is not None and m.pending[0] is waiting and np.allclose(st.present, m.hold)
+    m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True), "hub_to_1": Motion([HUB, T1])}, HUB, PARK)
+    st = Status(present=HUB.copy(), jaw=0.0)
+    run(m, st, [gp.Intent("start")])
+    m.cycle([gp.Intent("stop", why="watch")], st)       # a trip at rest holds the hub
+    run(m, st, [gp.Intent("park")], cycles=60)          # then a park, tripped part way: held where it is, not sent
+    out = m.cycle([gp.Intent("stop", why="watch")], st)     # back to the hub the earlier trip held
+    assert np.allclose(out.pose, st.present) and not np.allclose(out.pose, HUB)
 
 
 def test_a_pickup_stopped_after_its_grasp_goes_back_with_the_jaw_held_on_the_cube():
@@ -415,6 +437,16 @@ def test_a_pickup_stopped_after_its_grasp_goes_back_with_the_jaw_held_on_the_cub
     run(m, st, [gp.Intent("stop")], cycles=100)
     assert m.mode == "arm" and m.stopped is pickup
     widest = 0.0
+    out = run(m, st, [gp.Intent("go")])
+    mid = (HUB + T1) / 2
+    for _ in range(600):                                # stopped again on the way down past the grasp
+        out = run(m, st)
+        widest = max(widest, out.jaw)
+        s = (st.present - T1) @ (mid - T1) / ((mid - T1) @ (mid - T1))
+        if 0.25 < s < 0.75 and np.allclose(st.present, T1 + s * (mid - T1)):
+            break
+    run(m, st, [gp.Intent("stop")], cycles=100)
+    assert m.mode == "arm" and m.stopped is pickup.way_back()
     run(m, st, [gp.Intent("go")])
     for _ in range(600):
         out = run(m, st)

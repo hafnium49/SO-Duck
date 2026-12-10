@@ -89,7 +89,7 @@ If the seat needs more than light filing, the builder changes its clearance in C
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
   - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
   - Check each path with the jaw at the angle the program holds on it, and each target over the jaw opening allowed there; the exported motions carry that jaw angle. The study checked them all with the jaw closed, and at park the open jaw runs into the mount ([hand-off spike](spikes/handoff/REPORT.md)).
-  - *Searched in simulation on 2026-12-09 ([report](spikes/stored_motions/REPORT.md)).* Stored with a checked path from the hub: 78 targets at the study's stance, with overhead, park and the pickup, and 75 at the walking stance, with overhead and park. Feet tolerance 2 mm and 1° at the study's stance, 10 mm and 5° at the walking stance. Open for the owner: upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that tolerance.
+  - *Searched in simulation on 2026-12-10 ([report](spikes/stored_motions/REPORT.md)).* Stored with a checked path from the hub: 78 targets at the study's stance, with overhead, park and the pickup, and 75 at the walking stance, with overhead and park. Feet tolerance 2 mm and 1° at the study's stance, 10 mm and 5° at the walking stance. Open for the owner: upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that tolerance.
 - **Carry postures** (decision 3).
   - Choose them only from the postures and moves that the policy file in use has passed in the walking simulation, at the speeds it passed.
   - Check them against the legs over a recorded walking motion; the study's checks hold the legs fixed.
