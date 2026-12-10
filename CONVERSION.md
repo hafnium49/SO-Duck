@@ -31,7 +31,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 | The Raspberry Pi with its expansion board, and the 5 V regulator | — | Into the body. |
 | The cables that ran up the neck | — | Rerouted to the Pi's new place, uncut, their slack tied: the USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed. They reach, since the new place is nearer than the head was. |
 
-The model counts 0.582 kg for the head that the arm and mount replace, and 0.683 kg for the arm and mount. Nothing is weighed: the walking training varies these masses (DESIGN 7.12).
+The model counts 0.582 kg for the head that the arm and mount replace, and 0.683 kg for the arm and mount. Nothing is weighed: the SO-Duck walking training scales the arm's mass, and every other body's, by 0.9 to 1.1 (DESIGN 7.12).
 
 ## Steps
 

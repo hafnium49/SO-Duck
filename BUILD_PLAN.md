@@ -82,7 +82,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
     - The independent stop is bought for the worst case: at least 40 A continuous at 12 V DC (WIRING.md).
     - The cells', protection board's and regulator's ratings are not read: stage 3's recording and the sitting's log of the Pi's under-voltage flag show whether they hold ([WIRING.md](WIRING.md)).
     - *To do (builder):* estimate I_walk from the walking simulation's joint torques through the motor model, for that check, until stages 3 to 5 measure it.
-- **The walking model.** Hand the weights (the model's: nothing is weighed, since the walking training varies the masses, section 10), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
+- **The walking model.** Hand the weights (the model's: nothing is weighed, since the SO-Duck training varies the masses, section 10), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
   - *Listed on 2026-12-08 ([spike](spikes/handoff/REPORT.md)):* `spikes/handoff/handoff.json` gives 72.1 g the model lacks, each in a named body with its source. With all of it every stored posture still passes, target 75 with 0.6 mm to spare.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
   - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
@@ -312,7 +312,7 @@ The owner's walking repository decides these questions. The robot's program foll
   - joint sag and flex of the printed parts;
   - sensor lag;
   - battery sag.
-- **As-built masses.** The model's masses of the printed parts, the cables and the Pi's place are fed back to it, and its checks are run again. Nothing is weighed: its randomization varies every link's mass by ±10 %, the trunk's by −0.1 to +0.2 kg and the head's by 0 to +0.3 kg.
+- **As-built masses.** The model's masses of the printed parts, the cables and the Pi's place are fed back to it, and its checks are run again. Nothing is weighed. Its SO-Duck training (`training/soduck_randomize.py`) scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, and moves the arm's centre of mass by up to 10 mm on each axis. That covers the printed parts many times over: ±10 % of the arm and mount is about ±68 g. That the Duck's own body falls inside its ranges is assumed, not checked. If it does not, stage 5's tethered walk shows it, and the ranges are widened and the policy trained again, with no weighing then either.
 
 ## 11. Parity and upgrades
 

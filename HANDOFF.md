@@ -78,7 +78,7 @@ Leave all three to their sessions and the owner.
 - what it does with a dead IMU;
 - the figures for bring-up stage 5;
 - where the program must change to match training;
-- the as-built masses: the model's, with the cables and the Pi's place. Nothing is weighed; its randomization covers the difference.
+- the as-built masses: the model's, with the cables and the Pi's place. Nothing is weighed: its SO-Duck training scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, assumed (not checked) to cover the Duck's body; stage 5 shows it if not.
 
 **The built robot:**
 - the comparison of the fork with the seller's program, both on the official policy;
