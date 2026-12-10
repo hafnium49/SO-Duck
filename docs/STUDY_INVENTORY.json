@@ -1137,8 +1137,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 21988,
-      "sha256": "a8fc662584fb1a20ee60da280ae3efc9a194aef753cfa87780cb108795e142c9"
+      "bytes": 22503,
+      "sha256": "a6a77aa0cc97aeb7d6612da190b60c0fd61b0bc32c56a9af56621a443516f4b9"
     },
     {
       "path": "robot/fork/soduck_walk.py",
@@ -1252,8 +1252,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 46956,
-      "sha256": "73b9dff2dd105c2967abb38728c44fd405c2a508f61074a48f82f84325f55199"
+      "bytes": 49535,
+      "sha256": "f89b10d341971991552cc7b16d8e526d0494ee75e309eaf762a2b975a714d75a"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -1312,8 +1312,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 43000,
-      "sha256": "508b72d3d202cff2fba8085604e0cbdf1586e9a113b3d734e26d6f92008ea2ee"
+      "bytes": 49384,
+      "sha256": "fe483c89c207c642715f928e3c646b5985c29098e7affec1f6b486cd476fdd2c"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "spikes/stored_motions/README.md",
-      "bytes": 22177,
-      "sha256": "c7c49def107c091af8af718299cf29c955abb0919f287b037343c166dba9c202"
+      "bytes": 22635,
+      "sha256": "2572e36734d9c49951ae8ef1d757c0bba8ea8b5ee7507c1b1fd49b842a17d3ef"
     },
     {
       "path": "spikes/stored_motions/REPORT.md",
@@ -2326,5 +2326,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98167594
+  "total_bytes": 98177530
 }

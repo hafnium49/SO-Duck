@@ -103,6 +103,7 @@ Then the rest of the program's stack reached `main`, with the walking script and
 8. **A move between the stances stopped half way had no way on.** With the foot switches wired in, the walking script can start that move. Now it goes on or back along its own checked path, with the robot lifted, and the legs stop where they are if the robot is set down during it.
 9. **Parks.** A park held by a lost link could not go on, and B and the servo watches were ignored while a park moved. A battery-critical park that could not start said so a hundred times a second. Both are corrected in the program, with tests.
 10. **A stored motion stopped part way had no way on or back.** After B or a watch, A said "back to the hub first" and then could not go. Now the program remembers the motion it stopped, and A, Walk and Park go on or back along it. A watch's trip, sent every cycle while it lasts, no longer lets the held posture follow a sagging joint.
+11. **A third reading of item 10** found that going back after the pickup's grasp opened the jaw on the cube, that a way back could end off the hub and enter Walk there, and that a trip in free control held the jog's goal instead of the arm's reading. It also found a trip left the jaw free to open into the shoulder mount, and Park pressed while B slowed the arm hung. All five are corrected, with tests, and each fix was checked by breaking it on purpose.
 
 The search was run again in full on the corrected code. [REPORT.md](REPORT.md) holds the results of that run.
 
