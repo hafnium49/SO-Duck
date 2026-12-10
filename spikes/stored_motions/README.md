@@ -88,7 +88,7 @@ The full search then ran to its end, and a second review followed before the mer
 
 ### Second review, before the merge (2026-12-09 and 10)
 
-Three readers went over the search, the export and the program's use of the file. `replay.py` gave every posture of the exported file the full check again: 61,395 postures, none failing. What they found:
+Three readers went over the search, the export and the program's use of the file. `replay.py` gave every posture of the exported file the full check again, after the full run of 2026-12-10: 41,319 postures, none failing. What they found:
 
 1. **The feet tolerance was tried short of its levels.** Distance and turn were scaled together, so the states of the "10 mm and 5°" level read 5.3 to 9.9 mm. Now each is scaled to the level on its own, and the table records what each level was tried at.
 2. **The reasons given for seven of the study's targets named the stored posture's fault**, not what the search found when it looked again. Targets 3, 63 and 83, for instance, were listed for the 5 mm; searched again, they fail the leg gap. Now the reason says both.

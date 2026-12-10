@@ -2017,13 +2017,13 @@
     },
     {
       "path": "spikes/stored_motions/README.md",
-      "bytes": 23562,
-      "sha256": "30c3ffa391c8676acedd41177d64d7a1f6d5f6482f6268aa2c94dadb86459ead"
+      "bytes": 23596,
+      "sha256": "15ab3404587e7d449f828286188f3ad3f0479f39cc553b1ed53e29c77fcc1e2f"
     },
     {
       "path": "spikes/stored_motions/REPORT.md",
-      "bytes": 6874,
-      "sha256": "9428906b031bb8d0c0080687927c582e643b74584fa031310c983b6618a22afd"
+      "bytes": 8767,
+      "sha256": "1616611a8ac01bdd77802c0b59efc6d466fcb4d131743bda4e0ba185ee048d6c"
     },
     {
       "path": "spikes/stored_motions/inputs/pickup_flip21.csv",
@@ -2326,5 +2326,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98186094
+  "total_bytes": 98188021
 }
