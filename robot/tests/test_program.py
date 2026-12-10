@@ -388,11 +388,20 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(0.02)
     m.cycle([], st)
     m.free.jaw = 0.6
-    m.cycle([], st)
+    m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)
     m.cycle([gp.Intent("arm_mode", "stored")], st)      # RB to stored away from the hub: the jaw stays where the
-    out = m.cycle([gp.Intent("jaw")], st)               # guard left it, X included, and a trip holds it there
-    assert out.jaw == pytest.approx(0.6) and not m.free_ready
-    assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(0.6)
+    out = m.cycle([gp.Intent("jaw")], st)               # guard left it, X included; free control is kept
+    assert out.jaw == pytest.approx(0.6) and m.free_ready
+    m.hold = st.present + 0.1                           # its goal ran ahead of a blocked arm: a trip relieves it
+    out = m.cycle([gp.Intent("stop", why="watch")], st)
+    assert out.jaw == pytest.approx(0.6) and np.allclose(out.pose, st.present)
+    m.cycle([gp.Intent("arm_mode", "free")], st)
+    m.cycle([], st)                                     # free control again
+    m.arm_mode = "stored"                               # typed: the controller sets the mode directly
+    assert m.cycle([gp.Intent("jaw")], st).jaw == pytest.approx(0.6)
+    m.cycle([gp.Intent("arm_mode", "free")], st)
+    m.cycle([], st)
+    assert m.cycle([gp.Intent("arm_mode", "stored"), gp.Intent("jaw")], st).jaw == pytest.approx(0.6)   # RB and X at once
     m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True, jaw=(0.0, 0.1)),
                      "hub_to_1": Motion([HUB, T1])}, HUB, PARK)
     st = Status(present=HUB.copy(), jaw=0.6)

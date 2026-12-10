@@ -184,3 +184,40 @@ def test_head_inputs_are_zero_without_a_contract_and_follow_one(arm, stored):
         HeadInputs({"inputs": [["speed", 1, 0]] * 4})
     with pytest.raises(ValueError):
         HeadInputs({"inputs": [["x", 1, 0]] * 4, "units": "mm"})
+
+
+def test_rb_into_stored_motions_keeps_the_way_back_along_the_jog_and_the_jaw_where_it_was(arm, stored):
+    from soduck import gamepad as gp
+    from soduck.modes import ModeMachine, Status
+    from soduck.motions import Motion
+    fc, q = free_from(arm, stored)
+    park = q.copy()
+    park[10:] += 0.2
+    m = ModeMachine({"hub_to_park": Motion([q, park])}, q, park, free=fc)
+    st = Status(present=q.copy(), jaw=0.0)
+
+    def cycle(intents=()):
+        out = m.cycle(list(intents), st)
+        if out.pose is not None:
+            st.present = out.pose.copy()
+        if out.jaw is not None:
+            st.jaw = out.jaw
+        return out
+
+    cycle([gp.Intent("start")])
+    m.arm_mode = "free"
+    for _ in range(40):
+        cycle([gp.Intent("jog", {"move": (0.0, 0.0, 0.5), "turn": (0.0, 0.0, 0.0)})])
+    for _ in range(40):
+        cycle([gp.Intent("jog", ZERO)])
+    away = st.present.copy()
+    assert np.abs(away - q).max() > 0.05
+    cycle([gp.Intent("arm_mode", "stored")])            # RB away from the hub
+    jaw = cycle([gp.Intent("jaw")]).jaw                 # X: the jaw stays where free control left it
+    assert jaw == pytest.approx(st.jaw)
+    said = []
+    for intents in [[gp.Intent("park")]] + [[]] * 1500:     # Park: back along the jog, then the park
+        said += cycle(intents).messages
+        if m.mode == "park":
+            break
+    assert m.mode == "park" and np.allclose(st.present, park), said

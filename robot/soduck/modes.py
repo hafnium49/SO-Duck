@@ -596,8 +596,7 @@ class ModeMachine:
                 # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
                 # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,
                 # and the let-go check trips once a second; a hold taken each time would sag with the readings.
-                moving = self.mode == "moving" or self.stopping or \
-                    (self.mode == "arm" and self.arm_mode == "free" and self.free is not None and self.free_ready)
+                moving = self.mode == "moving" or self.stopping or (self.mode == "arm" and self.free is not None and self.free_ready)
                 first = (moving and not self._tripped) if fault else (self.mode == "moving" or self.stopping)
                 self._tripped = self._tripped or fault
                 if self._jaw_sent is not None:   # the jaw held where it was last sent: in free control where the
@@ -631,6 +630,8 @@ class ModeMachine:
                 self.mode = "arm"
                 self._say(out, "stopped: holding")
             return out
+        if self.mode == "arm" and self.arm_mode == "stored" and self.rest_jaw is None and self.pending is None:
+            self._jaw_out_of_free(status)        # stored motions entered by a typed command
         free_jaw = self.mode == "arm" and self.arm_mode == "free" and self.free is not None and self.pending is None
         self._jaw_intents(kinds)
         if not free_jaw:
@@ -666,12 +667,9 @@ class ModeMachine:
             return out
         if "arm_mode" in kinds:
             self.arm_mode = kinds["arm_mode"].value
-            if self.arm_mode == "stored" and self.rest_jaw is None:     # out of free control: its guard no longer
-                if self._jaw_sent is not None:                         # checks the jaw, so it stays where the guard
-                    self.jaw = self._jaw_sent                          # left it, or in the hub's range at the hub
-                self.rest_jaw = self.current.hub_jaw if _near(status.present, self.hub) else (self.jaw, self.jaw)
-                out.jaw = self.jaw = clamp_jaw(self.jaw, self.rest_jaw)
-                self.free_ready = False
+            if self.arm_mode == "stored" and self.rest_jaw is None:
+                self._jaw_out_of_free(status)
+                out.jaw = self.jaw
             self._say(out, f"arm: {self.arm_mode}")
         if "stance" in kinds:
             return self._restance(kinds["stance"].value, status, out)
@@ -788,6 +786,15 @@ class ModeMachine:
         if status.present is not None:
             return np.asarray(status.present, float).copy()
         return (self._goal if self._goal is not None else self.hold).copy()
+
+    def _jaw_out_of_free(self, status):
+        """Out of free control (RB, or a typed command) its guard no longer checks the jaw: the jaw stays where
+        the guard left it, or in the hub's range at the hub, until a stored motion gives it a range. Free
+        control's own state is kept, and with it the way back along the jog."""
+        if self._jaw_sent is not None:
+            self.jaw = self._jaw_sent
+        self.rest_jaw = self.current.hub_jaw if _near(status.present, self.hub) else (self.jaw, self.jaw)
+        self.jaw = clamp_jaw(self.jaw, self.rest_jaw)
 
     def _stopped_jaw(self, motion):
         """The jaw's range where a motion stopped: its own range, or where its jaw path had brought the jaw."""
