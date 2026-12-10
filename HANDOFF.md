@@ -37,7 +37,7 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
 | #36 | `hollow/BUILD.md`: IDs 40 to 46, cables, print and fit checklist | DESIGN 7.9 |
 | #37 | The conversion guide, [CONVERSION.md](CONVERSION.md) | §7, DESIGN 7.9 |
 | #40 | The maintenance page, [MAINTENANCE.md](MAINTENANCE.md) | §6, DESIGN 7.9 |
-| #41 | This handoff, the working rules for assistants, the inventory scripts on Windows. Merged on 2026-12-10, with #42 to #45 on top of it. | |
+| #41 | This handoff, the working rules for assistants, the inventory scripts on Windows. Still open. | |
 
 **The robot line** (the robot's program, `robot/`). It branched from #18:
 
@@ -57,7 +57,7 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
   - The search ran in full on its branch: 1 hour 20 minutes on one thread, 2.8 GB at its peak. It stored 78 targets at the study's stance and 75 at the walking stance.
   - Its branch holds `main`.
   - Its HANDOFF section, `robot/README.md` and its REPORT give the owner seven decisions that are not in [OWNER_TASKS.md](OWNER_TASKS.md). Merged after #42, `scripts/check_owner_tasks.py` fails on six of those lines (tried on 2026-12-10). Before it merges, they are designed away or moved to the list.
-- **#17:** the first tethered walk has the arm in the carry posture, not parked. From another session; brought up to `main` and given its reason on 2026-12-10. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. This handoff said for a few hours that the walking repository never trains with the arm parked. That was read from an old copy and is wrong: it does, and its own hardware order walks with the arm parked first. BUILD_PLAN stage 5 now states the difference.
+- **#17:** the first tethered walk has the arm in the carry posture, not parked. From another session; brought up to `main` on 2026-12-10. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. The walking repository's own hardware order does walk with the arm parked first, and its training includes that pose; BUILD_PLAN stage 5 states the difference.
 
 Leave all three to their sessions and the owner.
 
@@ -94,7 +94,10 @@ Leave all three to their sessions and the owner.
 
 ## What comes next, in order
 
-1. **Done: both lines were merged on 2026-12-09, and #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9). `gh pr list` shows what is open; the section above says what each one is.
+1. **Done on 2026-12-09: both lines are merged.** Still open on 2026-12-10:
+   - the stack #41 → #42 → #43 → #44 → #45, each based on the one before, merged in that order: this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9;
+   - #17;
+   - the drafts #26 and #38.
 2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
    - Also the builder's, needing no one: trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4); estimate I_walk from the walking simulation (§4); the program's count of hours walked and its message that an inspection is due (MAINTENANCE.md); the wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
 3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
@@ -191,8 +194,8 @@ These came up over many sessions and are easy to break without knowing them.
 - **Do not guess facts the repository does not hold** (a material, a rating, a weight), and do not ask a person for them first either. Design the need away: a worst case, an option that works either way, a figure the training already varies, or a measurement the robot takes anyway. Only what is left goes into [OWNER_TASKS.md](OWNER_TASKS.md).
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
-- **Branches cut before 2026-12-10 have the old `scripts/study_inventory.py`.** It lists a `.venv` inside the clone. Merge `main` in, or run `main`'s copy against the clone: `git show main:scripts/study_inventory.py > <temp>/inv.py`, then `python <temp>/inv.py .`.
-- **Fetch the walking repository before quoting it.** On 2026-12-10 a local copy seven commits behind gave a wrong statement about its training poses, which reached `main`. Read its newest branch, and name the branch or commit read.
+- **Until #41 merges, `main` and its branches have the old `scripts/study_inventory.py`.** It lists a `.venv` inside the clone. Run this branch's copy against the clone instead: `git show docs/handoff-2026-12-09:scripts/study_inventory.py > <temp>/inv.py`, then `python <temp>/inv.py .`.
+- **Fetch the walking repository before quoting it.** On 2026-12-10 a local copy seven commits behind gave this file a wrong statement about its training poses. Read the newest branch, and name the commit read.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
 - **Merge commits are built locally.** GitHub's merge button would author them with the account's primary email, so the merges of 2026-12-09, like #15's, were made with the noreply identity and pushed to `main`. GitHub marks a PR merged once its head is in its base.
 - **`gh` has its own `--jq`; Git Bash has no `jq`.** A CI watch that piped to `jq` reported nothing for 30 minutes.
