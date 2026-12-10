@@ -56,6 +56,11 @@
       "sha256": "c11ac585253c95b13ee87cdc34f2f455e371b718b65a262756ac08cb84d7f4db"
     },
     {
+      "path": "AGENTS.md",
+      "bytes": 1908,
+      "sha256": "faa5eeeb496caa4dd1caace834a666b245d46126b27a34d2433b1bf413d9ec21"
+    },
+    {
       "path": "BRINGUP.md",
       "bytes": 22678,
       "sha256": "0f5d6aa8473edaaeb1c487627a6e336bb7bbb6d6ba4289935d4c00898b7bd66b"
@@ -66,19 +71,24 @@
       "sha256": "9800a694225a034e76fb2e82687c9c6c45ca143b4a4acb48cf3a5cbd06336361"
     },
     {
+      "path": "CLAUDE.md",
+      "bytes": 11,
+      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+    },
+    {
       "path": "CONVERSION.md",
       "bytes": 7218,
       "sha256": "04126ae9876b0ceb7a433818acaec64fc7963013cd540fd5d809d61f5e697244"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 75852,
-      "sha256": "2a93dd8304f0de03baafadb8e7eb8a08b687a28e23b5eb370a2198a0c8b8305a"
+      "bytes": 76053,
+      "sha256": "c410e1ce838d81a947295a925deb5fd51309a6f4790ae20b185e4c3aa2573c83"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 9017,
-      "sha256": "c61985391460ce23685eceb572598fefca2371263ec96064c7c911ce43593dc9"
+      "bytes": 17887,
+      "sha256": "9addf3e3fed490a27aeb6c3ae228987abd2c9e062394fa6c2d4cc41c402741dc"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1362,13 +1372,13 @@
     },
     {
       "path": "scripts/study_inventory.py",
-      "bytes": 1461,
-      "sha256": "d1f6b23613c12a5f6dbda3c383315b39a7edd6707258a11c6175c395b93011c1"
+      "bytes": 2119,
+      "sha256": "d0937d3ad8abb8051bc79d4abfe9293a405819e719d7e515ab8e848ade3f3d6b"
     },
     {
       "path": "scripts/verify_repository.py",
-      "bytes": 881,
-      "sha256": "0d468f3fb280184d473e0899de746060c1bc9d8655826f5ac3e1b9f86ce8a2b5"
+      "bytes": 1013,
+      "sha256": "fed69a0e7371749c60e0f8b41e4a647992f06667dc0eabaca0fef140b5da80e5"
     },
     {
       "path": "scripts/verify_structure.py",
@@ -1377,8 +1387,8 @@
     },
     {
       "path": "scripts/verify_study.py",
-      "bytes": 2910,
-      "sha256": "64e9a9d93a3fea68cb1f88e44a265f2a92d92873bed010aa9754021a841a31b5"
+      "bytes": 2980,
+      "sha256": "439835567661e5e4a5b57cfd47744839941c3fc17dc6836a85a12e08d9cc7df9"
     },
     {
       "path": "search/README.md",
@@ -2276,5 +2286,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86290575
+  "total_bytes": 86302425
 }
