@@ -1977,8 +1977,8 @@
     },
     {
       "path": "spikes/ready-to-build/README.md",
-      "bytes": 8203,
-      "sha256": "45fbfba47cba358c6eb94787ecaea54e6246d7ab3e967aaedb933f85b94e4a55"
+      "bytes": 8637,
+      "sha256": "4b05e8c0619a0136d585de1c9e71b3784045ce678fecf9c89a1c9b7ff5fa1c56"
     },
     {
       "path": "spikes/ready-to-build/carry.json",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "spikes/ready-to-build/sitting.sh",
-      "bytes": 8735,
-      "sha256": "53e8ad326262ba6a465b0008bf84add1d878cf318ae24492fbdcc3ca84d568ee"
+      "bytes": 9180,
+      "sha256": "9c8fbd6bd8a1b6fdac9bc79cc878574e4aeea796c89d2dcb4db80f4c3ace758f"
     },
     {
       "path": "spikes/ready-to-build/stance.txt",
@@ -2032,8 +2032,8 @@
     },
     {
       "path": "spikes/ready-to-build/test_sitting.sh",
-      "bytes": 6681,
-      "sha256": "08d837c29508e20897fe638f10ce9328c37896e6fd11f4066135d8abc114bf86"
+      "bytes": 7436,
+      "sha256": "926f44258ed1800d49c1694695899383b64ff7dab6cfaaaca8b676ec638e27cd"
     },
     {
       "path": "spikes/ready-to-build/walk_arm.py",
@@ -2356,5 +2356,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98266914
+  "total_bytes": 98268548
 }
