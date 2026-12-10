@@ -27,7 +27,7 @@ The work goes on with the recommendations below. None waits on the owner's confi
 
 ## 1. Order and gates
 
-1. **Record the Duck as it is** (section 2): the owner's one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), pasting three commands the builder prepares. Nothing is changed before this is done.
+1. **Record the Duck as it is** (section 2): the owner's one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), pasting one command the builder has prepared. Nothing is changed before this is done.
 2. **At once and in parallel:** CAD and simulation (section 4), and the robot's program (section 5).
 3. **Print and buy** (section 6). Wait until section 4 has settled the mount, the cable lengths and the Pi's place.
 4. **Convert the body** (section 7). Wait until the program passes its tests against the simulated bus: once the head is off, the Duck no longer walks on its old program.
@@ -35,17 +35,17 @@ The work goes on with the recommendations below. None waits on the owner's confi
 
 ## 2. Record the Duck as it is
 
-The owner's part is one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)). Every other row is done by one of three commands that the builder writes and the owner pastes, each one non-interactive ssh command that brings its results back to this PC. They are [`spikes/ready-to-build/sitting.sh`](spikes/ready-to-build/sitting.sh) 1, 2 and 3, written on 2026-12-10 against the copy of the Duck's files taken on 2026-11-17. CI runs their remote parts against a stand-in home folder (`test_sitting.sh`); they have not yet run on the Duck.
+The owner's part is one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)). Every other row is done by one command that the builder wrote and the owner pastes, [`spikes/ready-to-build/sitting.sh`](spikes/ready-to-build/sitting.sh), written on 2026-12-10 against the copy of the Duck's files taken on 2026-11-17. Its three steps are non-interactive ssh commands that bring their results back to this PC; it waits for the Duck to start, and for Enter before steps 2 and 3. CI runs their remote parts against a stand-in home folder (`test_sitting.sh`); they have not yet run on the Duck.
 
 | Who | Step | Package |
 | --- | --- | --- |
-| owner | The sitting of [OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is): weigh the Duck; switch it on, on a box with its feet off the floor; when told, set it on the floor and walk it with the gamepad for two minutes; back onto the box; switch it off when told. | 7.12, 7.8 |
-| first command | With the Duck on its box, stop the walking program; the servos keep their torque and hold the pose. Never log in interactively: that starts the walking program. | 7.12 |
-| first and third commands | Copy `~/duck_config.json` and the IMU's calibration file (first). Copy the SD card to this PC (third): as a compressed image if `sudo` needs no password; otherwise the home folder, the boot configuration and the package lists, which rebuild the card. | 7.8 |
-| first command | Run [`duck_capture.py`](spikes/ready-to-build/duck_capture.py) without and then with `--bus`, with the runtime's virtualenv python. It reads the legs' calibration (the offset and limit registers) and the IMU's status. Read the file before passing it on. Calibrate only if the legs hold nothing ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)), and then record the walk again. | 7.12, 7.4 |
-| first command | Run [`bus_probe.py`](spikes/bus_timing/bus_probe.py) twice, as its [report](spikes/bus_timing/REPORT.md) gives them: the bus timing of the fourteen servos, then each servo's return delay. It only reads. | 7.3 |
-| first command | Time the guard on the Pi: [`bench_pi.py`](spikes/ik_guard/REPORT.md), one file, NumPy only. | decision 2 |
-| second and third commands | Once the Duck stands on the floor, start the seller's walking program again with `--save_obs` ([robot/INSTALL.md](robot/INSTALL.md)), and log the Pi's temperature, clock throttling and load each second while it walks. Afterwards, on the box, read the servos' temperatures. Recorded: loop overruns, temperatures, the observations. Not recorded before the conversion: the current and the bus voltage while walking, since the walking program holds the bus; stages 3 to 5 measure them. | 7.8 |
+| owner | The sitting of [OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is): switch it on, on a box with its feet off the floor; paste the command; when it says, set it on the floor, walk it with the gamepad for two minutes, and lift it back onto the box; switch it off when told. Nothing is weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). | 7.12, 7.8 |
+| step 1 | With the Duck on its box, stop the walking program; the servos keep their torque and hold the pose. Never log in interactively: that starts the walking program. | 7.12 |
+| steps 1 and 3 | Copy `~/duck_config.json` and the IMU's calibration file (first). Copy the SD card to this PC (third): as a compressed image if `sudo` needs no password; otherwise the home folder, the boot configuration and the package lists, which rebuild the card. | 7.8 |
+| step 1 | Run [`duck_capture.py`](spikes/ready-to-build/duck_capture.py) without and then with `--bus`, with the runtime's virtualenv python. It reads the legs' calibration (the offset and limit registers) and the IMU's status. Read the file before passing it on. Calibrate only if the legs hold nothing ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)), and then record the walk again. | 7.12, 7.4 |
+| step 1 | Run [`bus_probe.py`](spikes/bus_timing/bus_probe.py) twice, as its [report](spikes/bus_timing/REPORT.md) gives them: the bus timing of the fourteen servos, then each servo's return delay. It only reads. | 7.3 |
+| step 1 | Time the guard on the Pi: [`bench_pi.py`](spikes/ik_guard/REPORT.md), one file, NumPy only. | decision 2 |
+| steps 2 and 3 | Once the Duck stands on the floor, start the seller's walking program again with `--save_obs` ([robot/INSTALL.md](robot/INSTALL.md)), and log the Pi's temperature, clock throttling, under-voltage flag and load each second while it walks. Afterwards, on the box, read the servos' temperatures. Recorded: loop overruns, temperatures, the observations. Not recorded before the conversion: the current and the bus voltage while walking, since the walking program holds the bus; stages 3 to 5 measure them. | 7.8 |
 
 ## 3. The test print
 
@@ -80,9 +80,9 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
     - Thresholds 7.0 and 6.6 V at the bus.
     - The arm gets its own lead from the servo board: through a leg's chain the drop at the gripper servo is two to three times larger.
     - The independent stop is bought for the worst case: at least 40 A continuous at 12 V DC (WIRING.md).
-    - The cells', protection board's and regulator's ratings are read from their labels at the conversion and checked against the budget then ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)).
+    - The cells', protection board's and regulator's ratings are not read: stage 3's recording and the sitting's log of the Pi's under-voltage flag show whether they hold ([WIRING.md](WIRING.md)).
     - *To do (builder):* estimate I_walk from the walking simulation's joint torques through the motor model, for that check, until stages 3 to 5 measure it.
-- **The walking model.** Hand the weights (the model's first, then the printed ones), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
+- **The walking model.** Hand the weights (the model's: nothing is weighed, since the SO-Duck training varies the masses, section 10), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
   - *Listed on 2026-12-08 ([spike](spikes/handoff/REPORT.md)):* `spikes/handoff/handoff.json` gives 72.1 g the model lacks, each in a named body with its source. With all of it every stored posture still passes, target 75 with 0.6 mm to spare.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
   - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
@@ -103,7 +103,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
     - The kinematics and balance match the study's to 1e-7 mm.
     - The guard's bound stays below the exact distance at every stored posture.
     - The jog solver holds limits and the wrist band.
-    - On a PC a cycle takes 0.6 ms at the median; the Pi is not yet timed. The first command of the owner's sitting times it (`bench_pi.py`, section 2).
+    - On a PC a cycle takes 0.6 ms at the median; the Pi is not yet timed. Step 1 of the owner's sitting times it (`bench_pi.py`, section 2).
     - The guard accepts 36 of the 91 stored postures. Most of the others put the gripper within 5 mm of the forearm, two of them touching, so the next search of the stored postures asks for clearance between the arm's own links.
     - *Checked on 2026-12-09:* against exact meshes, over 5000 random postures and 1000 just inside its boundary, the guard accepted no posture closer than its 5 mm clearance (nearest 5.30 mm). It refuses 5.7 % of the random postures that are clear by 5 mm, mostly for the arm against itself.
 - **Accuracy budget (7.6).** Add up the mount's flex, joint sag, backlash, offset error and foot placement, for the pickup and for the worst target.
@@ -185,7 +185,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
 
 | Part | Notes |
 | --- | --- |
-| `elbow_to_forearm_roll` (48.0 g) and `neck_socket_mount` (60.6 g), as section 4 leaves them | PLA, 0.4 mm nozzle, 0.2 mm layers, two walls, 15 % infill, in the orientations of `hollow/BUILD.md`. Weigh each part and pass the weights to the builder. The count of 85 covered targets holds until the two links together weigh about 7 g more than the table, or the mount about 44 g more. |
+| `elbow_to_forearm_roll` (48.0 g) and `neck_socket_mount` (60.6 g), as section 4 leaves them | PLA, 0.4 mm nozzle, 0.2 mm layers, two walls, 15 % infill, in the orientations of `hollow/BUILD.md`. They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 7 g more than the table, or the mount about 44 g more. |
 | `forearm_roll_to_wrist`, first | Tried on a servo before anything else is printed. If the seat needs more than light filing, stop and tell the builder, who changes its clearance in CAD for both links (7.1). |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
 | A holder for the Pi | Only if section 4 finds no way to hold the board without one, and the owner says yes: it is a fourth printed part ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). |
@@ -209,9 +209,9 @@ To buy:
 
 ## 7. Converting the body (owner: [OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)), battery disconnected)
 
-[CONVERSION.md](CONVERSION.md) is the guide for these steps: what comes off, what moves into the body, what stays, and how to go back. At its step 1, with the body open, the inside is photographed and the labels of the cells, the protection board and the regulator are read to the builder, who checks them against WIRING.md's budget.
+[CONVERSION.md](CONVERSION.md) is the guide for these steps: what comes off, what moves into the body, what stays, and how to go back. At its step 1 the inside is photographed with a phone before anything is unplugged, for the way back. Nothing is read, weighed or measured for the builder.
 
-1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes out with its hip yaw servo first, the reverse of upstream's "Assemble the hips"; note how each went in. Weigh the head and the neck.
+1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes out with its hip yaw servo first, the reverse of upstream's "Assemble the hips"; note how each went in. Nothing is weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)).
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.
 3. Shorten or reroute the cables that ran up the neck: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
 4. Fit the independent stop of decision 9 in the servos' supply.
@@ -312,7 +312,7 @@ The owner's walking repository decides these questions. The robot's program foll
   - joint sag and flex of the printed parts;
   - sensor lag;
   - battery sag.
-- **As-built masses.** The printed weights, the cables and the Pi's place are fed back to it, and its checks are run again.
+- **As-built masses.** The model's masses of the printed parts, the cables and the Pi's place are fed back to it, and its checks are run again. Nothing is weighed. Its SO-Duck training (`training/soduck_randomize.py`) scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, and moves the arm's centre of mass by up to 10 mm on each axis. That covers the printed parts many times over: ±10 % of the arm and mount is about ±68 g. That the Duck's own body falls inside its ranges is assumed, not checked. If it does not, stage 5's tethered walk shows it, and the ranges are widened and the policy trained again, with no weighing then either.
 
 ## 11. Parity and upgrades
 

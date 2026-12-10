@@ -62,13 +62,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 23154,
-      "sha256": "fe88b823f5c886a76ba5e1cd65ff094be1b73e9a667256e83ff032fe869d85ad"
+      "bytes": 23081,
+      "sha256": "25219790a9db9f6d8733fd34847284dc4f8bfde698718b328200e0126e02e813"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 45728,
-      "sha256": "4d9c608dfec8bfa91a4eb770986ca97d06edaf28c6ccccc090a2b0b28339c55c"
+      "bytes": 46478,
+      "sha256": "25072b10b751b3f4a37326cb7bf535e305e95cb370c70dbd07a90b8cffb6be22"
     },
     {
       "path": "CLAUDE.md",
@@ -77,18 +77,18 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 8129,
-      "sha256": "155c47467fe34d2e62d9b3f3f133488a266dc79fa93957981f1fb35b580227d1"
+      "bytes": 7966,
+      "sha256": "269f99640e7104abe7cde00a3161debac44f2dd4e4809af06859a3710abb4656"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 78118,
-      "sha256": "5c5e512d62529b252f17d07dd19fc3686b0bcd0a81e02c0dab585c7472673333"
+      "bytes": 78505,
+      "sha256": "4f3342c5db8273c5dfd827d15b7736cb9e70f00f5376389549e094c673a2c255"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 18638,
-      "sha256": "a801c72c807f540719a1cda5b2e670e459dfb2e75bff28baeb1e6c098f5870e9"
+      "bytes": 19194,
+      "sha256": "3d632538fa0a618df5a8acad92d8420926ef04e75cbe6e8927728f75528c88ec"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -102,13 +102,13 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 5806,
-      "sha256": "86189141838a7966e93f24c4effa7c6d1570e0a5b9a02328d64d867bc83c4ef3"
+      "bytes": 5880,
+      "sha256": "c870b858094e1df83b9e3abbd407f50bec8debed309f0a56db097c25f705448f"
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 11307,
-      "sha256": "2cbb0944514c5e07e11bd19b69c7fdf092ba76ff1790851d991964ea674b489e"
+      "bytes": 11838,
+      "sha256": "447fff36895a5455cca478fe3a65b25b874f6e53ec004954bef7480e47d9cd1b"
     },
     {
       "path": "README.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 14192,
-      "sha256": "2a778bc274699017094b34cbe689b0878eb0f83c9c1bf6bb03954f32c874f550"
+      "bytes": 14673,
+      "sha256": "af88f4676280060e0144c4dab8f3c321f6a2ece87733aa3ae5f66c019c19dce7"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -157,8 +157,8 @@
     },
     {
       "path": "cad/Mount_fit.md",
-      "bytes": 5832,
-      "sha256": "e9c4e5285b271bbd9c17f97eb404e44400d8f370af2151b6c87e4c5084876c8a"
+      "bytes": 5953,
+      "sha256": "09bf6621138b8d500d344225b18fb2aea26907c292856bf51673409c0e2848db"
     },
     {
       "path": "cad/README.md",
@@ -697,8 +697,8 @@
     },
     {
       "path": "docs/precision-manipulation-benchmark-landscape.md",
-      "bytes": 12112,
-      "sha256": "d3007e2d8621bf79dcc4ea278c9fd011a76941ed5d7664d7c6f152835886af00"
+      "bytes": 12110,
+      "sha256": "2ffab815f6c9408de3ca24570d8429ad9a6434db6b396a9253f5411fe986e62c"
     },
     {
       "path": "docs/superpowers/plans/2026-11-25-buildable-hollow-arm.md",
@@ -712,13 +712,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 18447,
-      "sha256": "306d515f757170efa805a088b4750411ef09172916bd139e4c30afe73175e5c4"
+      "bytes": 18523,
+      "sha256": "4964e4a19fe813f716ad05bfd964860f2cc1b074f9427c7eed2b643ed5d25814"
     },
     {
       "path": "hollow/README.md",
-      "bytes": 21619,
-      "sha256": "183d22e3f973e8841f878e9307a6bd6974d32368adbe8a8280fb834f828d4054"
+      "bytes": 21769,
+      "sha256": "51319efcdb61f75f445c81a764372140bcd2ed044a7bdde4779a6af7c91f592b"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1367,8 +1367,8 @@
     },
     {
       "path": "scripts/check_owner_tasks.py",
-      "bytes": 3070,
-      "sha256": "d1af1cb15475bc16d66ad617ff691aa29d6582414c69f9a0be4c4bc0d532f19c"
+      "bytes": 3320,
+      "sha256": "287a12025cc59335cf36c7709341329f9da4fe13567d1fe305c279931aeb0eac"
     },
     {
       "path": "scripts/export_step.py",
@@ -1592,8 +1592,8 @@
     },
     {
       "path": "spikes/bus_timing/REPORT.md",
-      "bytes": 27121,
-      "sha256": "b591308bc5255a3eb195013f049fcf6006364994045dd0b1c5c88532dfdcbe90"
+      "bytes": 27110,
+      "sha256": "daabe89708e0801b00fe41a412965073a10e03c100c6b6677b00541a9eedbef1"
     },
     {
       "path": "spikes/bus_timing/bus_probe.py",
@@ -1612,8 +1612,8 @@
     },
     {
       "path": "spikes/cables/REPORT.md",
-      "bytes": 5176,
-      "sha256": "eb49aa5e8388f2adf6afd75e78d16c3258febd9da1cb957699762ed831cf1378"
+      "bytes": 5184,
+      "sha256": "0e700ef8766833b6f9f940ce7b94da473ffa9a5626da20f88cf95ff1fa3f0cf7"
     },
     {
       "path": "spikes/cables/cable_hops.py",
@@ -1697,8 +1697,8 @@
     },
     {
       "path": "spikes/handoff/REPORT.md",
-      "bytes": 6800,
-      "sha256": "b27a514e764d713d1d4bb96e2a7bbd9d209ab14597104abaf97f797ca16b67c3"
+      "bytes": 6869,
+      "sha256": "110b120e9078ee68c6e8dcb192690716850e3b8f2dc2eedeb53259333128e312"
     },
     {
       "path": "spikes/handoff/as_built.py",
@@ -1727,8 +1727,8 @@
     },
     {
       "path": "spikes/ik_guard/REPORT.md",
-      "bytes": 10584,
-      "sha256": "938b9dab7b9373d5704cb84c4ff3dbd68baca3b467af261650aad073aedcecd9"
+      "bytes": 10573,
+      "sha256": "a0fb36eaf747bb09d68ffbcb4317e55a9da28e584b0fd3a7842b2440dcb95bec"
     },
     {
       "path": "spikes/ik_guard/armguard.py",
@@ -1962,8 +1962,8 @@
     },
     {
       "path": "spikes/ready-to-build/README.md",
-      "bytes": 8045,
-      "sha256": "b98ffdfc4f1d4a9c82baaf3bf56da0f147527eaa7fae81a3a65830ca9f1fbd78"
+      "bytes": 8203,
+      "sha256": "45fbfba47cba358c6eb94787ecaea54e6246d7ab3e967aaedb933f85b94e4a55"
     },
     {
       "path": "spikes/ready-to-build/carry.json",
@@ -2002,8 +2002,8 @@
     },
     {
       "path": "spikes/ready-to-build/sitting.sh",
-      "bytes": 7568,
-      "sha256": "948595dfb033639bb0370c91ef7b1ece564680d607a4b591705b1514c1af587c"
+      "bytes": 8735,
+      "sha256": "53e8ad326262ba6a465b0008bf84add1d878cf318ae24492fbdcc3ca84d568ee"
     },
     {
       "path": "spikes/ready-to-build/stance.txt",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "spikes/ready-to-build/test_sitting.sh",
-      "bytes": 4452,
-      "sha256": "3d87cb1cb5781b4cae1b05059ac89747757dd2be660106b99e58ca5f3630e83d"
+      "bytes": 6681,
+      "sha256": "08d837c29508e20897fe638f10ce9328c37896e6fd11f4066135d8abc114bf86"
     },
     {
       "path": "spikes/ready-to-build/walk_arm.py",
@@ -2306,5 +2306,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 86341254
+  "total_bytes": 86348001
 }

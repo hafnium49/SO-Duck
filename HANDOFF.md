@@ -78,7 +78,7 @@ Leave all three to their sessions and the owner.
 - what it does with a dead IMU;
 - the figures for bring-up stage 5;
 - where the program must change to match training;
-- the as-built masses, once printed.
+- the as-built masses: the model's, with the cables and the Pi's place. Nothing is weighed: its SO-Duck training scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, assumed (not checked) to cover the Duck's body; stage 5 shows it if not.
 
 **The built robot:**
 - the comparison of the fork with the seller's program, both on the official policy;
@@ -92,8 +92,8 @@ Leave all three to their sessions and the owner.
 ## What comes next, in order
 
 1. **Done on 2026-12-09: both lines are merged.** Still open: #41 (this handoff) and the drafts #17, #26 and #38.
-2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. Its three commands are written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
-   - Also the builder's, needing no one: trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4); estimate I_walk from the walking simulation (§4); the wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
+2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
+   - Also the builder's, needing no one: trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4); estimate I_walk from the walking simulation (§4); the program's count of hours walked and its message that an inspection is due (MAINTENANCE.md); the wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
 3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
    - the limits section of `hollow/README.md` (what is now checked and what is not);
    - CI's running times, stated where the workflows are described;
@@ -185,7 +185,7 @@ These came up over many sessions and are easy to break without knowing them.
   - The operator's card first said "go back to the hub" for a missing park path. The code shows the cause is a set with no stored park motion, which the gamepad cannot fix.
   - The conversion guide first fitted the mount after the legs went back, but its rear screws need the hip yaw servos out.
 - **Read what a check covered before relying on its conclusion.** The mount spike computed a raised shell for the front screws only, yet three documents relied on it for the rear pair. Computed on 2026-12-09, it holds for them too (8.0 and 11.5 mm), and the documents now say so.
-- **Do not guess facts the repository does not hold** (a material, a rating, a weight). Say what to look at and where to record it.
+- **Do not guess facts the repository does not hold** (a material, a rating, a weight), and do not ask a person for them first either. Design the need away: a worst case, an option that works either way, a figure the training already varies, or a measurement the robot takes anyway. Only what is left goes into [OWNER_TASKS.md](OWNER_TASKS.md).
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
 - **Until #41 merges, `main` and its branches have the old `scripts/study_inventory.py`.** It lists a `.venv` inside the clone. Run this branch's copy against the clone instead: `git show docs/handoff-2026-12-09:scripts/study_inventory.py > <temp>/inv.py`, then `python <temp>/inv.py .`.

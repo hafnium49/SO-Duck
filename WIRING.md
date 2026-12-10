@@ -4,20 +4,20 @@ The wiring document of [DESIGN.md](DESIGN.md) 7.3 and BUILD_PLAN section 4 ("Pow
 
 Each figure is marked as one of:
 - **computed**, from the model, with its script in [spikes/electrical](spikes/electrical);
-- **assumed**, from a datasheet or upstream's parts list, until a label read at the conversion ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)) or a measurement confirms it;
+- **assumed**, from a datasheet or upstream's parts list, until a measurement in the sitting or in bring-up confirms it. Nothing is read off a label ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10));
 - **measured**, in bring-up, with the stage named.
 
 Where BUILD_PLAN section 0 leaves a decision open, its recommended option is used and marked *(decision n)*.
 
 ## Parts
 
-As upstream's parts list gives them (DESIGN section 5). The labels read at the conversion's step 1 confirm each on the owner's Duck.
+As upstream's parts list gives them (DESIGN section 5). Their ratings are not read: the sitting and bring-up measure whether each carries its load (below).
 
 | Part | Count | Role |
 | --- | --- | --- |
-| 18650 Li-ion cell | 2, in series (2S, 7.4 V nominal, 8.4 V full) | Battery. Continuous rating from the label, read at the conversion. |
-| 2S protection board, USB-C charger, power switch | 1 each | Cuts the battery off on over-current and under-voltage. Ratings from its label, read at the conversion. |
-| 5 V regulator | 1 | Feeds the Pi and the kept expression parts. Rating from its label, read at the conversion. |
+| 18650 Li-ion cell | 2, in series (2S, 7.4 V nominal, 8.4 V full) | Battery. Its continuous rating is not read: stage 3's recording shows whether it holds the load. |
+| 2S protection board, USB-C charger, power switch | 1 each | Cuts the battery off on over-current and under-voltage. Its ratings are not read: a trip at stage 3 or 4 would show it short. |
+| 5 V regulator | 1 | Feeds the Pi and the kept expression parts. Its rating is not read: the sitting's log of the Pi's under-voltage flag, and stage 1, show whether it holds the Pi. |
 | Waveshare bus servo adapter (A) | 1 | USB to the servo bus; passes the battery to the servos. |
 | STS3215, 7.4 V, 1/345 | 10 legs + 7 arm | The four head servos come off (DESIGN 7.3). |
 | Raspberry Pi Zero 2 W with the seller's expansion board | 1 | Moves from the head into the body (below). |
@@ -81,9 +81,9 @@ The budget keeps the bound.
 This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
 
 - **The protection board's and the cells' continuous rating: at least 1.25 × (I_walk × 1.05 + 5.9 A).**
-- **The independent stop's rating:** at least 40 A continuous at 12 V DC, bought for the worst case so that nothing is read first. It must carry 1.25 × (I_walk × 1.05 + 5.3 A), the servos' share without the 5 V, which 40 A covers for any I_walk below 25 A. It must also break the protection board's trip current: the board's label, read at the conversion, shows whether that is below 40 A, and only if it is not does the builder name another stop.
+- **The independent stop's rating:** at least 40 A continuous at 12 V DC, bought for the worst case so that nothing is read first. It must carry 1.25 × (I_walk × 1.05 + 5.3 A), the servos' share without the 5 V, which 40 A covers for any I_walk below 25 A. It must also break the protection board's trip current. A board for two 18650 cells is sized for those cells, whose continuous ratings stay below 40 A (*assumed*: the highest-rated 18650 cells are rated about 35 A), so this is not read either.
 
-The board's and the cells' ratings are their labels, read at the conversion ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)), and I_walk is the estimate above until stage 3 measures it. If the board's rating is short, the fix is a 2S board of the next rating with the same connections. A trip only cuts power, but it drops the arm wherever it is (DESIGN section 8).
+The board's and the cells' ratings are not read, and I_walk is the estimate above until stage 3 measures it. Stage 3 records the current and the bus voltage with the arm moving and the robot hanging: a trip, or a sag past the thresholds below on a full pack, shows one of them short ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). The fix is a 2S board, or cells, of the next rating with the same connections. A trip only cuts power: it drops the arm wherever it is, as the independent stop does (DESIGN section 8), and at stage 3 the robot hangs.
 
 ## Voltage drop to the arm
 
@@ -109,7 +109,7 @@ The ranges span 24 and 26 AWG wire and 5 to 20 mΩ a contact. Torque falls in pr
 | Eye LEDs, projector LED, speaker amplifier *(decision 5)* | measured at stage 1 |
 | BNO055, foot switches | under 0.02 A |
 
-The regulator's rating, from its label read at the conversion, must cover the Pi's recommended 2.5 A if the regulator is the Pi's only supply, as on upstream's Duck. Retiring the antennas *(decision 5)* takes their two 9 g servos off the 5 V supply. Stage 1 passes if the Pi's 5 V stays at or above 4.75 V under load and its under-voltage flag is never set.
+The regulator's rating is not read. It feeds the same Pi as now, less the antennas' load, so the sitting's log of the Pi's under-voltage flag while the Duck walks shows whether it holds it, and stage 1 checks again. Retiring the antennas *(decision 5)* takes their two 9 g servos off the 5 V supply. Stage 1 passes if the Pi's 5 V stays at or above 4.75 V under load and its under-voltage flag is never set.
 
 ## Battery thresholds
 
@@ -122,7 +122,7 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 
 **Reason.**
 - Li-ion cells give most of their charge above 3.5 V and fall quickly below 3.3 V under load.
-- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed* until the board's label is read at the conversion), and a cut drops the arm. The second threshold leaves time to park: about 10 s, the longest park path at the motion limits.
+- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed*; the second threshold is above the highest of these, so the board's figure is not needed), and a cut drops the arm. The second threshold leaves time to park: about 10 s, the longest park path at the motion limits.
 - The recordings of stages 3 and 4 show how far the bus sags under load. If it sags below 7.0 V on a full pack, the first threshold moves down by that sag.
 
 ## The Pi's place
@@ -137,7 +137,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
   - Further back, behind x −90 mm, 60 g costs target 75.
   - **So nothing heavier than 30 g goes behind x −90 mm.**
   - With the cables and an assumed 61 g of Pi and parts at the pocket, every stored posture still passes, and target 75 is left with 0.6 mm of margin ([hand-off](spikes/handoff/REPORT.md)).
-- **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Each is measured along its new route, with 20 mm of slack at each end, at the conversion's step 6.
+- **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. The originals reach, since the Pi's new place is nearer than the head was: they are rerouted uncut at the conversion's step 6 and their slack tied. None is measured or bought.
 - **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone.
 
 ## Purchase list
@@ -151,15 +151,12 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 | Stand-offs and screws for the Pi's expansion board | as the place needs | |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)). |
 
-Nothing else is new, unless a label read at the conversion shows a rating that the budget above does not meet ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
+Nothing else is new, unless the sitting or stage 3 or 4 shows a part of the supply short ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 
-## What the conversion's labels and the first records settle
+## What the first records settle
 
-- **The labels, read at the conversion's step 1:**
-  - the cells and their continuous rating;
-  - the protection board's current, trip and cut-off ratings;
-  - the regulator's rating.
-- **The records of stages 3 to 5:** I_walk and I_stand, and the bus voltage's sag under load.
-- **The conversion's steps 5 and 6:** the Pi's place and the cables in the body.
+- **The sitting's log:** whether the regulator holds the Pi while the Duck walks (its under-voltage flag).
+- **The records of stages 3 to 5:** I_walk and I_stand, the bus voltage's sag under load, and so whether the protection board and the cells hold it.
+- **The conversion's step 5:** the Pi's place.
 
 Each changes a figure above, and nothing else.
