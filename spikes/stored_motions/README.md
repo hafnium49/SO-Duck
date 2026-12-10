@@ -102,6 +102,7 @@ Then the rest of the program's stack reached `main`, with the walking script and
 7. **The walking script built its controller without the file's feet tolerance**, so on the robot it would have used the assumed 5 mm and 3°. Now it uses each stance's own and refuses a file that states none, as `soduck run` does.
 8. **A move between the stances stopped half way had no way on.** With the foot switches wired in, the walking script can start that move. Now it goes on or back along its own checked path, with the robot lifted, and the legs stop where they are if the robot is set down during it.
 9. **Parks.** A park held by a lost link could not go on, and B and the servo watches were ignored while a park moved. A battery-critical park that could not start said so a hundred times a second. Both are corrected in the program, with tests.
+10. **A stored motion stopped part way had no way on or back.** After B or a watch, A said "back to the hub first" and then could not go. Now the program remembers the motion it stopped, and A, Walk and Park go on or back along it. A watch's trip, sent every cycle while it lasts, no longer lets the held posture follow a sagging joint.
 
 The search was run again in full on the corrected code. [REPORT.md](REPORT.md) holds the results of that run.
 

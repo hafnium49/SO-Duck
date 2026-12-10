@@ -15,7 +15,7 @@ from soduck import library
 from soduck.bus import Bus
 from soduck.controller import Controller
 from soduck.hwi import HWI
-from soduck.modes import ModeMachine, Status, StoredSet
+from soduck.modes import ModeMachine, Output, Status, StoredSet
 from soduck.motions import MAX_ACCEL, MAX_SPEED, Motion, clamp_jaw, jaw_inside
 from soduck.simbus import duck
 
@@ -303,7 +303,7 @@ def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_b
 
 def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     def parking():
-        m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True)}, HUB, PARK)
+        m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True), "hub_to_1": Motion([HUB, T1])}, HUB, PARK)
         st = Status(present=HUB.copy(), jaw=0.0)
         run(m, st, [gp.Intent("start")])
         run(m, st, [gp.Intent("park")], cycles=10)
@@ -323,12 +323,109 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     out = run(m, st, [gp.Intent("stop")])               # B: the park is cancelled and slows to a stop on its path
     assert not m.parking and "parking cancelled" in out.messages and m.stopping
     run(m, st, cycles=100)
-    assert m.mode == "arm" and not np.allclose(st.present, PARK)
+    assert m.mode == "arm" and not np.allclose(st.present, PARK) and m.stopped is m.park_path
+    shares = [(st.present[10] - HUB[10]) / (PARK[10] - HUB[10])]
+    run(m, st, [gp.Intent("park")])                     # Park again: on to the pad from where it stopped, never back first
+    for _ in range(300):
+        shares.append((run(m, st).pose[10] - HUB[10]) / (PARK[10] - HUB[10]))
+    assert m.mode == "park" and np.allclose(st.present, PARK) and m.stopped is None
+    assert all(b >= a - 1e-9 for a, b in zip(shares, shares[1:]))
+    m, st = parking()
+    run(m, st, [gp.Intent("stop")], cycles=100)
+    m.arm_mode = "stored"
+    out = run(m, st, [gp.Intent("go")], cycles=300)     # or A: back to the hub along it
+    assert m.mode == "arm" and np.allclose(st.present, HUB) and m.stopped is None
     m, st = parking()
     out = run(m, st, [gp.Intent("stop", why="watch")])  # a servo watch: held at once
     at = st.present.copy()
     run(m, st, cycles=20)
     assert m.mode == "arm" and not m.parking and np.allclose(st.present, at) and "stopped: holding" in out.messages
+    for k in range(50):                                 # the trip is sent every cycle while it lasts, and a weak
+        st.present = at - 0.002 * (k + 1)               # joint reads ever further below its goal: the goal stays
+        assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, at)
+
+
+def test_walk_is_refused_half_way_and_never_starts_at_the_study_stance():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(m, st, [gp.Intent("start")])
+    stop_half_way(m, st, "walking", study_hub)
+    jogged = st.present.copy()
+    jogged[10:] += 0.2                                  # the arm off the move, as a jog leaves it
+    st.present, m.hold, st.stance, st.jaw_open = jogged, jogged.copy(), "walking", True    # the feet read walking
+    out = run(m, st, [gp.Intent("mode", "walk")])
+    assert m.mode == "arm" and "half way between the stances" in out.messages[-1]
+    out = Output()
+    m._arrived("walk", st, out)                          # a way back that ends at the study's hub never walks
+    assert m.mode == "arm" and "Walk only from the walking stance" in out.messages[-1]
+    stopped = jogged.copy()
+    stopped[10:] -= 0.2
+
+    class Jog:                                          # free control's way back: the jog's own path, reversed
+        jaw, moving = 0.0, False
+
+        def take_over(self, pose, jaw):
+            pass
+
+        def way_back(self):
+            return Motion([jogged, stopped])
+
+    m.free, m.free_ready, m.hold = Jog(), True, jogged.copy()
+    st.present = jogged.copy()
+    run(m, st, [gp.Intent("stance", "walking")])        # back along the jog onto the move first, then on along it
+    for _ in range(400):
+        run(m, st)
+    assert np.allclose(st.present, HUB) and m.stance == "walking" and not m.half_way
+    m.half_way = True
+    st.present = HUB.copy()
+    run(m, st)                                          # at a hub nothing is left part way
+    assert not m.half_way and m.stopped is None
+
+
+def test_a_set_down_while_the_legs_slow_stops_them_at_once_and_a_wait_for_the_jaw_says_so_once():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(m, st, [gp.Intent("start")])
+    run(m, st, [gp.Intent("stance", "walking")], cycles=15)
+    run(m, st, [gp.Intent("stop")])
+    assert m.stopping
+    st.feet_off_ground = False                          # set down while B slows the legs
+    before = st.present.copy()
+    out = run(m, st)
+    assert not m.stopping and m.half_way and "set down while the legs move" in out.messages[-1]
+    run(m, st, cycles=10)
+    assert np.allclose(st.present, before)
+    lost = ModeMachine(sets=sets, restance=restance)    # the same while a lost link slows them
+    st2 = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(lost, st2, [gp.Intent("start")])
+    run(lost, st2, [gp.Intent("stance", "walking")], cycles=15)
+    st2.link_lost, st2.feet_off_ground = True, False
+    at = st2.present.copy()
+    run(lost, st2, cycles=10)
+    assert np.allclose(st2.present, at) and lost.half_way and lost.player.motion is None
+    st.feet_off_ground, st.stance, st.feet_in_tolerance, st.jaw = True, "none", False, 0.8   # lifted, the jaw held open
+    said = []
+    for _ in range(10):
+        said += run(m, st, [gp.Intent("park")] if not said else [], jaw_follows=False).messages
+    assert sum("waiting for the jaw" in s for s in said) == 1 and np.allclose(st.present, before)
+
+
+def test_a_dropped_target_waits_for_the_hub_before_it_is_named():
+    import test_control
+    m = test_control.machine()
+    m.mode, m.arm_mode = "arm", "stored"
+    st = Status(present=test_control.HUB.copy(), jaw=0.0)
+    run(m, st, [gp.Intent("go")], cycles=20)
+    run(m, st, [gp.Intent("stop")], cycles=100)
+    assert m.mode == "arm" and not np.allclose(st.present, test_control.HUB) and m.stopped is not None
+    m.dropped = "9"
+    out = run(m, st, [gp.Intent("go")])
+    assert "back to the hub first: press A again there" in out.messages and m.dropped == "9"
+    run(m, st, cycles=300)
+    out = run(m, st, [gp.Intent("go")])
+    assert np.allclose(st.present, test_control.HUB) and "9 is not stored" in out.messages[-1] and m.mode == "arm"
 
 
 def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lifted():
@@ -338,9 +435,10 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
     run(m, st, [gp.Intent("start")])
     stop_half_way(m, st, "walking", study_hub)
     st.feet_off_ground, st.battery = False, "critical"
-    said = []
-    for _ in range(20):
-        said += run(m, st).messages
+    said, at = [], st.present.copy()
+    for k in range(20):
+        st.present = at + (0.004 if k % 2 else -0.004)   # a reading that flickers by a count or two
+        said += m.cycle([], st).messages
     assert said.count("battery critical: parking") == 1 and sum("lift the robot first" in s for s in said) == 1
     st.feet_off_ground = True                          # lifted: the park goes back along the move, then parks
     for _ in range(600):

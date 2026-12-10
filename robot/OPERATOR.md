@@ -77,6 +77,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | open the jaw before walking | Y to Walk with the jaw closed | X, then Y |
 | no checked path for … | That target has no checked path in this set | Pick another |
 | no checked path back to the hub from here: jog back, or stop | The way back is not checked from here | Jog back the way you came, or B |
+| the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
 | no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
 | … is not stored at the … stance: … is selected now; press A again to go there | The stance changed, and the set now in use lacks the target you had picked. Nothing moved | A goes to the target it names; or pick another |
 | no checked path to the pad | The set in use has no stored park motion | Report it. Before any stop, support the arm by hand: the stop drops it |
@@ -125,7 +126,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | link lost: holding; centre both sticks and press A | The gamepad link is lost |
 | link restored | It is back; centre the sticks and press A |
 | battery critical: parking | Below 6.6 V in Arm: it parks by itself |
-| parking, parked, parking cancelled | Park under way, done, or cancelled |
+| parking, parked, parking cancelled | Park under way, done, or cancelled (B or a watch). After a cancel, Park again goes on to the pad; A in stored motions goes back to the hub |
 | standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
 | parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw |
 | torque off with the finger on the pad; halting | Shutdown |

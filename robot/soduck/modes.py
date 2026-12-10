@@ -180,6 +180,7 @@ class ModeMachine:
         self.free_ready = False
         self._last_refusal = None
         self.half_way = False            # a move between the stances stopped before its end
+        self.stopped = None              # any other stored motion stopped before its end: on or back along it
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
 
     # ---------------------------------------------------------------- sets
@@ -231,7 +232,7 @@ class ModeMachine:
         if not _read_inside(status.jaw, motion.start_jaw) or not _read_inside(status.jaw, motion.jaw):
             self.jaw = clamp_jaw(clamp_jaw(self.jaw, motion.start_jaw), motion.jaw)
             out.jaw = self.jaw
-            if self.pending is None or self.pending[0] is not motion:
+            if self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name):
                 self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} (empty the gripper, or B)")
             self.pending = (motion, after)
             out.pose = self.hold
@@ -281,6 +282,7 @@ class ModeMachine:
         if self.free is not None and self.free_ready:
             back = self.free.way_back()
             if back is not None and _near(status.present, back.postures[0]):
+                back.free = True
                 return self._start(back, status, out, after=("then", after))
         for motion in self.library.values():
             if _near(status.present, motion.postures[-1]):
@@ -289,6 +291,13 @@ class ModeMachine:
                     self._say(out, f"no checked way back from {motion.name or 'here'} with the jaw held: jog back, or stop", True)
                     return False
                 return self._start(back, status, out, after)
+        stopped = self._on_stopped(status)
+        if stopped is not None:                  # a stored motion stopped part way: along it, towards the hub
+            motion, i = stopped
+            if _near(motion.postures[-1], self.hub) and not _near(motion.postures[0], self.hub):
+                return self._along(motion, i, True, status, out, after)       # it was on its way to the hub
+            if _arm_near(motion.postures[0], self.hub):
+                return self._along(motion, i, False, status, out, after)      # it had left the carry posture
         on = self._between_hubs(status)
         if on is not None:                       # a move between the stances stopped half way: back along it
             return self._along_the_move(on, False, status, out, after)
@@ -307,6 +316,10 @@ class ModeMachine:
 
     def _arrived(self, after, status, out):
         """What a finished motion's `after` asks for, at the posture it ended in."""
+        if isinstance(after, tuple) and after[0] == "stance":    # back along the jog onto the move: now on or back
+            self.mode = "arm"
+            self._restance(after[1], status, out)
+            return
         if isinstance(after, tuple):            # back along the jog: now the rest of the way
             self.mode = "arm"
             started = self._back_to_hub(status, out, after=after[1])
@@ -314,8 +327,11 @@ class ModeMachine:
                 self._arrived(after[1], status, out)
             return
         if after == "walk":
-            self.mode, self.paused = "walk", True
-            self._say(out, "Walk mode, paused: press A to walk")
+            if "walking" in self.sets and self.stance != "walking":      # the way back ended at another hub
+                self._say(out, "Walk only from the walking stance: lift the robot off the template", True)
+            else:
+                self.mode, self.paused = "walk", True
+                self._say(out, "Walk mode, paused: press A to walk")
         elif after == "park":
             self.mode, self.parking = "park", False
             self._say(out, "parked")
@@ -341,14 +357,7 @@ class ModeMachine:
         return False
 
     def _moving(self, status, out):
-        if getattr(self.player.motion, "between", False) and not status.feet_off_ground:
-            self._note_stop()                    # set down while the legs move: they stop where they are
-            self.player.stop()
-            self.mode, self.after, self.parking = "arm", None, False
-            if status.present is not None:
-                self.hold = np.asarray(status.present, float).copy()
-            out.pose = self.hold
-            self._say(out, "set down while the legs move between the stances: holding; lift the robot to go on", True)
+        if self._set_down(status, out):
             return out
         out.pose = self.player.step()
         if self.player.motion.jaw_path is not None:   # the way back along a jog retraces the jaw too
@@ -357,6 +366,8 @@ class ModeMachine:
             motion = self.player.motion
             if getattr(motion, "between", False):
                 self.half_way = False            # at a hub again
+            if not getattr(motion, "free", False):
+                self.stopped = None              # at the end of a stored path (a jog's way back leaves it standing)
             self.hold = motion.postures[-1].copy()
             self.rest_jaw = motion.end_jaw
             self.player.stop()
@@ -411,6 +422,8 @@ class ModeMachine:
             if self.mode == "walk":
                 self.paused = True
                 out.walk, out.paused, out.arm = STILL, True, self.hub[ARM].copy()
+            elif self.player.motion is not None and self._set_down(status, out):
+                pass
             elif self.player.motion is not None:
                 self.player.hold()               # slows along the path to a stop (motions.Player)
                 out.pose = self.player.step()
@@ -430,6 +443,8 @@ class ModeMachine:
 
         if self.mode == "arm" and self.pending is None:
             self._follow_stance(status)
+            if _near(status.present, self.hub):  # at a hub: nothing is left part way
+                self.stopped, self.half_way = None, False
 
         if "park" in kinds and self.mode != "park" and not self.parking:
             self.parking = True
@@ -563,17 +578,20 @@ class ModeMachine:
                 self.need_centre = True          # B in free control: the jog brakes to a stop where it is
                 self._say(out, "stopped: holding")
             else:                                # a watch's trip: hold where the arm is now
+                moving = self.mode == "moving" or self.stopping
                 self._note_stop()
                 self.player.stop()
                 self.stopping = False
                 self.mode = "arm"
                 self.free_ready = False
-                if status.present is not None:
-                    self.hold = status.present.copy()
+                if moving and status.present is not None:    # once: the trip is sent every cycle while it lasts,
+                    self.hold = status.present.copy()       # and a hold that followed the readings would sag with them
                 out.pose = self.hold
                 self._say(out, "stopped: holding")
                 return out
             kinds = {k: v for k, v in kinds.items() if k not in ("jog", "go", "pause")}
+        if self.stopping and self._set_down(status, out):
+            return out
         if self.stopping:
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
             out.pose = self.player.step()
@@ -611,14 +629,15 @@ class ModeMachine:
         if status.battery != "critical":
             self._park_refused = None
         else:
-            here = (bool(status.feet_off_ground), None if status.present is None else tuple(np.round(status.present, 2)))
-            if self._park_refused == here:       # refused here already: said once, not every cycle
-                out.pose = self.hold
+            lifted, refused = bool(status.feet_off_ground), self._park_refused
+            if refused is not None and refused[0] == lifted and _near(status.present, refused[1]):
+                out.pose = self.hold             # refused here already: said once, not every cycle
                 return out
             self.parking = True
             self._say(out, "battery critical: parking")
             out = self._to_park(status, out)
-            self._park_refused = here if not self.parking and self.mode != "moving" else None
+            refused_now = not self.parking and self.mode != "moving" and status.present is not None
+            self._park_refused = (lifted, np.asarray(status.present, float).copy()) if refused_now else None
             return out
         if "arm_mode" in kinds:
             self.arm_mode = kinds["arm_mode"].value
@@ -626,9 +645,9 @@ class ModeMachine:
         if "stance" in kinds:
             return self._restance(kinds["stance"].value, status, out)
         if "mode" in kinds and kinds["mode"].value == "walk":
-            on = self._between_hubs(status)
-            if on is not None:
-                self._say(out, f"half way between the stances: finish the move first (stance {on[0]} or stance {self.stance})", True)
+            if self.half_way and not _near(status.present, self.hub):
+                other = next((to for (start, to) in self.restance if start == self.stance), self.stance)
+                self._say(out, f"half way between the stances: finish the move first (stance {other} or stance {self.stance})", True)
             elif status.stance != "walking":
                 self._say(out, "Walk only from the walking stance: lift the robot off the template", True)
             elif not status.jaw_open:
@@ -646,14 +665,15 @@ class ModeMachine:
                 self.selected = (self.selected + kinds["select"].value) % len(self.targets)
                 self._say(out, f"selected {self.targets[self.selected]}")
             if "go" in kinds and self.targets:
-                if self.dropped is not None:
+                if not _near(status.present, self.hub):
+                    if self._back_to_hub(status, out):
+                        self._say(out, "back to the hub first: press A again there")
+                elif self.dropped is not None:   # said at the hub, before anything moves to a target
                     self._say(out, f"{self.dropped} is not stored at the {self.stance} stance: {self.targets[self.selected]} "
                                    "is selected now; press A again to go there", True)
                     self.dropped = None
-                elif _near(status.present, self.hub):
+                else:
                     self._run("hub_to_" + self.targets[self.selected], status, out)
-                elif self._back_to_hub(status, out):
-                    self._say(out, "back to the hub first: press A again there")
             out.pose = self.player.step() if self.mode == "moving" else self.hold
             return out
         return self._free(kinds, status, out)
@@ -718,9 +738,50 @@ class ModeMachine:
         return self._start(path, status, out, after)
 
     def _note_stop(self):
-        """A move between the stances that stops before its end leaves the robot half way."""
-        if getattr(self.player.motion, "between", False) and not self.player.done:
+        """A motion that stops before its end leaves the robot on its path: remembered, so that it can go on
+        or back along it. A move between the stances leaves the robot half way; a jog's way back, nothing."""
+        motion = self.player.motion
+        if motion is None or self.player.done or getattr(motion, "free", False):
+            return
+        if getattr(motion, "between", False):
             self.half_way = True
+        else:
+            self.stopped = getattr(motion, "resumes", motion)
+
+    def _on_stopped(self, status):
+        """(motion, i): the stored motion that stopped part way, if the robot stands on it, on its segment i."""
+        if self.stopped is None or status.present is None:
+            return None
+        i = _on_path(status.present, self.stopped.postures)
+        return None if i is None else (self.stopped, i)
+
+    def _along(self, motion, i, onward, status, out, after=None):
+        """On along a stored motion that stopped part way, or back to where it began: its own checked samples
+        from where the robot stands, the jaw kept to the range, or the path, it was checked with."""
+        rows = motion.postures[i + 1:] if onward else motion.postures[i::-1]
+        name = f"{motion.name or 'the motion'}, {'on' if onward else 'back'} from where it stopped"
+        if motion.jaw_path is not None:
+            jaw = motion.jaw_path[i + 1:] if onward else motion.jaw_path[i::-1]
+            path = Motion(np.vstack([status.present, rows]), name=name, through=motion.through, jaw_path=np.r_[self.jaw, jaw])
+        else:
+            path = Motion(np.vstack([status.present, rows]), name=name, through=motion.through, jaw=motion.jaw,
+                          start_jaw=motion.jaw, end_jaw=motion.end_jaw if onward else motion.start_jaw)
+        path.resumes = motion
+        return self._start(path, status, out, after)
+
+    def _set_down(self, status, out):
+        """The robot set down while a move between the stances runs or slows: the legs stop where they are."""
+        if not getattr(self.player.motion, "between", False) or status.feet_off_ground:
+            return False
+        self._note_stop()
+        self.player.stop()
+        self.stopping = False
+        self.mode, self.after, self.parking = "arm", None, False
+        if status.present is not None:
+            self.hold = np.asarray(status.present, float).copy()
+        out.pose = self.hold
+        self._say(out, "set down while the legs move between the stances: holding; lift the robot to go on", True)
+        return True
 
     def _restance(self, to, status, out):
         motion = self.restance.get((self.stance, to))
@@ -730,6 +791,17 @@ class ModeMachine:
             if self._along_the_move(on, onward, status, out, after="restance" if onward else None):
                 out.pose = self.player.step()
                 return out
+            out.pose = self.hold
+            return out
+        if self.half_way and on is None and not _near(status.present, self.hub):
+            back = self.free.way_back() if self.free is not None and self.free_ready else None
+            if back is not None and _near(status.present, back.postures[0]):     # jogged off the move: the jog back first
+                back.free = True
+                if self._start(back, status, out, after=("stance", to)):
+                    out.pose = self.player.step()
+                    return out
+            else:
+                self._say(out, "no checked path back to the hub from here: jog back, or stop", True)
             out.pose = self.hold
             return out
         if to == self.stance:
@@ -766,7 +838,12 @@ class ModeMachine:
         if self.mode == "moving":
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
             return self._moving(status, out)
-        if self._between_hubs(status) is None and (_near(status.present, self.hub) or _arm_near(status.present, self.hub)):
+        stopped = self._on_stopped(status)
+        if stopped is not None and stopped[0] is self.park_path:     # a park stopped part way: on to the pad
+            out.jaw = self.jaw = clamp_jaw(self.jaw, stopped[0].jaw)
+            started = self._along(stopped[0], stopped[1], True, status, out, after="park")
+        elif self._between_hubs(status) is None and stopped is None and \
+                (_near(status.present, self.hub) or _arm_near(status.present, self.hub)):
             motion = self._park_motion(status.present)
             if motion is not None:
                 out.jaw = self.jaw = clamp_jaw(clamp_jaw(self.jaw_closed, motion.start_jaw), motion.jaw)
