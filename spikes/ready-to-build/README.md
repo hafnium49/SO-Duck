@@ -36,7 +36,7 @@ It treats the arm as rigid and makes the Duck's head weightless. That repository
 
 ## `duck_capture.py`
 
-A read-only record of an Open Duck Mini v2 as it stands, for package 7.12 of the design. The owner runs it on the Duck's Raspberry Pi with the walking program stopped, each run as one ssh command:
+A read-only record of an Open Duck Mini v2 as it stands, for package 7.12 of the design. It runs on the Duck's Raspberry Pi with the walking program stopped, in the first command of the owner's sitting ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), each run as one ssh command:
 
 ```bash
 scp spikes/ready-to-build/duck_capture.py <duck>:

@@ -65,7 +65,7 @@ That is reported per arm joint, against the stall torque (1.91 N·m). Also repor
 - **Every option puts several times the stall torque through the gears**, up to the forearm pitch's 5.6× (10× with stiffer contacts). Whether the STS3215's metal gears survive that is not known from any source read here. A fall is therefore a reason to check the arm, whatever the rule.
 - **There is no time to fold the arm.** The arm meets the floor a median 0.2 s after the watch acts, 0.06 s at the soonest. At the program's 30°/s that is a few degrees.
 
-## Recommendation (a working assumption until the owner decides)
+## The rule: option 1, unless the owner changes it ([OWNER_TASKS.md](../../OWNER_TASKS.md#decisions-that-wait-on-no-one))
 
 **Option 1:** when the fall watch acts, the arm holds where it is, with every arm servo's `Torque_Limit` lowered to 15 % (written with the lock on, so a power cycle restores the servo's own). The walking policy stops, the legs hold where they are, and no new motion starts until the operator has used the stop. Then, before the stage goes on:
 - the robot is lifted;

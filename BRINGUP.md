@@ -11,16 +11,16 @@ Some limits cannot be known yet: they come from the power budget, from the servo
   - In stage 2 the arm runs from the follower arm's own supply. A switch within reach on that supply is the stop.
   - From stage 3 on, the stop is the independent switch or relay of decision 9, in the servos' supply. It does not depend on the Pi.
   - Cutting the power drops the arm from wherever it is. Whenever the stop may be used, hands stay clear of the arm and the robot is held by its stand or tether.
-- **Hands.** No wiring is changed and no connector is pulled on the robot while it is powered. The one powered unplugging test is in stage 2, on the bench supply, with the arm off the robot.
+- **Hands.** No wiring is changed and no connector is pulled while anything is powered, on the robot or on the bench. What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
 - **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. Where exactly the hands go is fixed in stage 1, from the body as converted, and written here. Until then, the model's places are the working assumption ([spike](spikes/handling/REPORT.md)):
   - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 54 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
   - **To change stance**, when the legs move with the robot lifted: hold it at the tail, on the upper half of the sides over the rearmost 40 mm. That is at least 33 mm from the legs in every stored stance and 38 mm from the arm.
 - **Power-off.** In normal use, the arm is parked before the main power switch is touched. Shutdown from the gamepad or the command line parks first.
-- **What the arm does when the robot falls.** It must be decided before stage 4. Two options:
+- **What the arm does when the robot falls.** Option 1 is the rule; the owner may change it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)). The two options:
   1. The arm holds its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears.
   2. The arm goes limp.
 
-  Either way no new motion starts, and the operator uses the stop. The choice is the owner's, from the arm's servo settings found in stage 2.
+  Either way no new motion starts, and the operator uses the stop. The simulated falls favour option 1 ([spikes/falls](spikes/falls/REPORT.md)); the arm's servo settings found in stage 2 are checked against it.
 
   **Working assumption until then: option 1**, from simulation ([spike](spikes/falls/REPORT.md)):
   - **Limp is the worst option.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to twice as fast before it lands. It puts the largest torque through the gears in 7 or 8 of the 8 falls.
@@ -44,17 +44,16 @@ Some limits cannot be known yet: they come from the power budget, from the servo
 
 ## Before the conversion: the Duck as it is
 
-BUILD_PLAN section 2. Nothing is changed before this record exists. Commands on the Duck are single ssh commands, never an interactive login, which starts the walking program.
+BUILD_PLAN section 2. Nothing is changed before this record exists. The owner's part is one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), in which the owner pastes three commands that the builder prepares. Commands on the Duck are single ssh commands, never an interactive login, which starts the walking program.
 
 | Record | Pass |
 | --- | --- |
-| Copies of the SD card, `~/duck_config.json` and the IMU's calibration file | All three copied and readable on another machine |
+| Copies of the SD card, `~/duck_config.json` and the IMU's calibration file, taken over ssh by the commands of the owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) | All three copied and readable on another machine |
 | The capture of [`duck_capture.py`](spikes/ready-to-build/duck_capture.py), with and without `--bus` | Written and read before it is passed on |
-| The sheet: cells, protection board, regulator, servo board, which port carries which chain; photographs of the inside of the body | Filled in |
-| The IMU board: held down; the BNO055 reports no system error | Both true |
-| Walking as it is: loop overruns, battery voltage, drift over a measured distance, servo and Pi temperatures | Recorded. This is what stage 5 is compared with. |
+| The IMU: the BNO055 reports no system error (the capture with `--bus`) | True. If not, the expansion board is pushed back onto its header before the walk |
+| Walking as it is, two minutes on the gamepad: loop overruns, the observations (`--save_obs`), Pi temperature and throttling; the servos' temperatures read just after | Recorded. This is what stage 5 is compared with. The current and the bus voltage while walking are measured from stage 3 on |
 | The bus as it is: [`bus_probe.py`](spikes/bus_timing/bus_probe.py) with `--preset duck14 --sweep`, then with `--backend raw --registers`, the walking program stopped | Both files written; each leg servo's return delay read |
-| The legs' calibration: the offset and limit registers of all fourteen leg servos, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again. |
+| The legs' calibration: the offset and limit registers of all fourteen leg servos, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) |
 | The whole Duck's weight | Weighed |
 
 ## Stage 1: the Pi in the body
@@ -107,7 +106,6 @@ The mount is clamped to the bench. Power comes from the follower arm's supply, a
 | Slow sweep of each joint through its range; watch wrist roll between −117.5° and −115°, where the meshes cross | Load and position error along the sweep | No contact. Any sustained time at the torque limit stops the move. |
 | The arm's part of the stored postures, and holding the worst one | Load, position error, temperature after holding | Within the limits written in the arm's preparation |
 | **The figures for the saturation stop.** From the sweeps and the stored postures: each servo's load and position error, against the torque limit written into it | Per joint, against the predicted figures | Written into `~/duck_config.json` as `"saturation"` and into the stop rules above, replacing the predicted figures |
-| Unplug one servo under power, on the bench supply. This is the one powered test that pulls a connector. | Program log | The program names the servo; the others hold; nothing releases by itself |
 | The bus timing of the seven, on the Pi through the follower's board: `bus_probe.py --preset arm7 --sweep`, then `--backend raw --registers` | Cost of one more servo; each return delay | Recorded; `model.py --from-probe` with the record before the conversion predicts the seventeen |
 | The guard at its limits: free jogging into each joint limit and into the arm's own links | Refusals | The guard refuses before any contact |
 
@@ -146,7 +144,7 @@ The tether is one line from the top of the tail, leading up and back at 45° to 
 | The feet's tolerance for reaching after walking (7.6) | How far the feet sit from the walking set's anchors | The program refuses to reach outside the tolerance |
 | Recording, as in stage 3 | Files | Filed |
 
-The rule for what the arm does when the robot falls is decided before this stage starts. Until the owner decides, it is option 1 (the rules above).
+What the arm does when the robot falls is option 1 of the rules above, unless the owner has changed it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
 ## Stage 5: walking on a tether
 
@@ -188,4 +186,4 @@ Walking with a load is a separate gate. It waits until the walking repository ha
 | 7.7 Walking | Whether simulation carries over | Stage 5 |
 | 7.10 Gamepad | `identify`; rumble; the lost link; centred sticks | Stage 1 |
 | 7.11 Parity | The IMU's frame and the foot switches by upstream's scripts | Stage 1 |
-| 7.12 The Duck as it is | The capture and the sheet | The record of the Duck |
+| 7.12 The Duck as it is | The capture; the labels and photographs taken at the conversion's step 1 | The record of the Duck |
