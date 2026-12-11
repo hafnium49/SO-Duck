@@ -320,17 +320,19 @@ The owner's walking repository decides these questions. The robot's program foll
 
 ## 11. Parity and upgrades
 
-| The Duck now | The SO-Duck |
-| --- | --- |
-| Walking by gamepad, pause, gait trim, faster gait | The same bindings. Ranges and the faster gait are narrowed until simulation clears them with the arm. |
-| Head mode: the sticks pose the head | Arm mode: the sticks move the gripper in space, with a guard. Stored motions, park and pickup. **Upgrade.** |
-| Four head joints and the head | Gone. The arm takes their place: six joints and a jaw. |
-| Eyes, projector, antennas, speaker | As decision 5: eyes, projector and speaker in the body, the antennas retired. |
-| IMU, foot switches, `duck_config.json` | The same; the configuration is extended for the arm. |
-| Servo tools, soft start, recording and replay, low-pass | Counterparts for seventeen servos, with telemetry for latency. |
-| Starts walking at every login | Idle at boot, started by the operator. **Safer.** |
-| Nothing happens when the gamepad is lost; the last command stays | Link watch. **Upgrade.** |
-| A dead IMU goes unnoticed | IMU check. **Upgrade.** |
-| No battery or temperature watch | Both, and the arm servos' load. **Upgrade.** |
-| The pause button and the power switch are the only stops | Pause in Walk, a stop that holds in Arm, and an independent stop on the servos' supply. **Upgrade.** |
-| Power-off at any moment | Park first, with shutdown from the gamepad. **Upgrade.** |
+Checked against the program on `main` on 2026-12-11. The third column says where each row is in `robot/`, tested against a simulated bus and gamepad only (robot/README.md).
+
+| The Duck now | The SO-Duck | In the program |
+| --- | --- | --- |
+| Walking by gamepad, pause, gait trim, faster gait | The same bindings: left stick and right stick to walk, A to pause, D-pad up and down to trim the gait, LB held for 1.3 times faster. The ranges are upstream's until the walking simulation with the arm narrows them; the faster gait is narrowed the same way. | `soduck/gamepad.py` (`intents`, upstream's ranges for now), `soduck/walk.py` (trim and 1.3 as upstream) |
+| Head mode: the sticks pose the head | Arm mode: the sticks move the gripper in space, with a guard. Stored motions, park and pickup. **Upgrade.** | `soduck/arm.py`, `soduck/guard.py`, `soduck/motions.py`, `soduck/library.py`, `soduck/modes.py` |
+| Four head joints and the head | Gone. The arm takes their place: six joints and a jaw. The policy's four head inputs stay, from a contract file or zero. | `soduck/hwi.py` (head joints report their targets), `soduck/com.py` |
+| Eyes, projector, antennas, speaker | As decision 5: eyes, projector and speaker in the body, the antennas retired. In Walk the projector moves from X to RB, B still plays a sound, and the triggers move the jaw in Arm instead of the antennas. | `soduck/gamepad.py`, `soduck/walk.py` |
+| IMU, foot switches, `duck_config.json` | The same; the configuration is extended for the arm: its offsets, its signs and the saturation stop's figures. | `soduck/hwi.py`, `soduck/config.py` |
+| Servo tools, soft start, recording and replay, low-pass | Counterparts for seventeen servos, with telemetry for latency. Replay and the low-pass are upstream's, on the legs. | `soduck/servotools.py` (`status`, `on`, `off`, `step`), `soduck/controller.py` (stiffness 2 for 1 s at start, `Recorder`), `soduck/walk.py`, `tools/latency.py` |
+| Starts walking at every login | Idle at boot, started by the operator with A held, after the start checks. **Safer.** | `soduck/modes.py`, `soduck/controller.py` (`start_checks`) |
+| Nothing happens when the gamepad is lost; the last command stays | Link watch. **Upgrade.** | `soduck/gamepad.py` (link watch) |
+| A dead IMU goes unnoticed | IMU check: dead or frozen. **Upgrade.** | `soduck/watches.py` (`ImuWatch`) |
+| No battery or temperature watch | Both, and the arm servos' load, and a servo that lets go. **Upgrade.** | `soduck/watches.py` (`BatteryWatch`, `TemperatureWatch`, `SaturationWatch`, `LetGoWatch`) |
+| The pause button and the power switch are the only stops | Pause in Walk, a stop that holds in Arm (B), and an independent stop on the servos' supply. **Upgrade.** | `soduck/gamepad.py`, `soduck/modes.py`; the independent stop is wiring, not program ([WIRING.md](WIRING.md)) |
+| Power-off at any moment | Park first (Y held), with shutdown from the gamepad (B held in Park). **Upgrade.** | `soduck/gamepad.py`, `soduck/modes.py`, `soduck/commands.py` |
