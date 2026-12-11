@@ -13,6 +13,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
   - the BNO055 reporting no system error;
   - the legs' calibration registers read, which the way back relies on;
   - its walk recorded.
+- **The mount, with its servo.** The shoulder yaw servo is prepared off the robot, as [BRINGUP.md](BRINGUP.md)'s "The arm, prepared off the robot" gives for each servo: ID 40, its settings, 2048. It then goes into the mount (`hollow/BUILD.md` step 2): the two screws under it are reached only while the mount is off the robot.
 - **The program.** The SO-Duck's program passes its tests against the simulated bus (BUILD_PLAN section 1). Once the head is off, the Duck no longer walks on its old program.
 - **The battery** is disconnected for the whole conversion.
 - **To hand:**
@@ -47,9 +48,7 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.683
    - The regulator feeds the Pi and the kept parts, as before. The sitting's log showed whether it holds the Pi (WIRING.md).
 6. **The cables in the body.** Route the originals to the Pi's new place and tie their slack. Never cut one: the way back needs it. The IMU stays where it is in the body; only its wires change.
 7. **The independent stop.** Fit it in the servos' supply, where it cuts every servo and nothing else depends on it (decision 9, WIRING.md).
-8. **The mount, only in the fallback.**
-   - Normally the arm is built and tested on the bench first (stage 2), and the mount goes on afterwards, with the battery disconnected (BUILD_PLAN section 8). The legs then come out once more for it, since its rear screws need the hip yaw servos out. All four screws are driven with the shell lifted 12 mm in place, the arm through it (`hollow/BUILD.md` steps 1 and 3; [mount spike](spikes/mount_access/REPORT.md), checked on 2026-12-09).
-   - The fallback applies if the shell cannot lift 12 mm in place with the mount through it. Which order is used is settled in CAD by the builder, so that nobody has to look at the shell ([BUILD_PLAN.md](BUILD_PLAN.md) section 4, [OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). In the fallback the mount's holder wall is trimmed by 1.3 mm, and the mount goes into the neck socket now, while the legs are still out. The arm is later built on it, on the robot.
+8. **The mount, with its servo, into the neck socket** (`hollow/BUILD.md` step 3), while the legs and the shell are still out: four M2 × 10, the rear pair reached only with the hip yaw servos out. The rest of the arm is built on it later, on the robot (BUILD_PLAN section 8). The mount's holder wall was trimmed in CAD on 2026-12-11 so that the shell goes over it: 1.0 mm a side for a straight move, computed only ([BUILD_PLAN.md](BUILD_PLAN.md) section 4, [mount spike](spikes/mount_access/REPORT.md)). Lower the shell straight down.
 9. **The legs back in**, as noted in step 2, and the shell back on.
 10. **Bring-up begins.** Nothing is powered during the conversion. The first power is stage 1 of [BRINGUP.md](BRINGUP.md): the Pi alone, the robot on its stand. Its IMU rows check the BNO055 after the move.
 
@@ -85,5 +84,4 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.683
 ## Not settled yet
 
 - **The Pi's final place:** tried at step 5.
-- **Shell or mount first:** the builder is settling this in CAD: the mount's holder wall trimmed by 1.3 mm, so that the mount goes on first, with the legs out once and no look at the shell (BUILD_PLAN section 4).
 - **The ratings:** the stop is bought for the worst case; the cells', protection board's and regulator's are shown by the sitting's log and stage 3, not read (WIRING.md).

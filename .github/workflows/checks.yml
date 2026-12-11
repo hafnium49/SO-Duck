@@ -13,5 +13,6 @@ jobs:
       - run: python -m pip install -r requirements-core.txt
       - run: python scripts/verify_repository.py
       - run: python scripts/check_owner_tasks.py
+      - run: python scripts/test_git_tools.py
       - run: bash spikes/ready-to-build/test_sitting.sh
       - run: python search/check_jacobian.py

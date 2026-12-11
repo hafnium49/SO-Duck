@@ -10,7 +10,21 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **The builder's share is drafted** for every item that needs neither hardware, nor the owner ([OWNER_TASKS.md](OWNER_TASKS.md)), nor the walking repository. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What is left waits on someone else, apart from three small documents (next actions, item 3).
+- **The builder's share is drafted** for every item that needs neither hardware, nor the owner ([OWNER_TASKS.md](OWNER_TASKS.md)), nor the walking repository. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What is left of it is short and needs no one (next actions, items 2 and 3).
+
+## The roadmap, gate by gate
+
+As of 2026-12-10, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "Done" means done in simulation, CAD or code, since there is no robot.
+
+| Gate | State | What it waits on |
+| --- | --- | --- |
+| §2 Record the Duck | The command is written and tested against a stand-in; it has not run on the Duck | The owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) |
+| §4 CAD, simulation, checklist | All ten packages have results. Two have a builder's step left: the mount's trim and the estimate of I_walk. The Pi's place is provisional until the conversion | The builder; for the choice of carry posture, the walking repository |
+| §5 The robot's program | Written, and tested without hardware. Left: the count of hours walked, and RB's brake once #38 is in | The builder; for the changes to match training, the walking repository |
+| DESIGN 7.9 Documents | Three left: `hollow/README.md`'s limits, CI's running times, the parity table | The builder |
+| §6 Print and buy | Not started. `forearm_roll_to_wrist` does not change with the trim; **the mount must not be printed before it** | The mount's trim, then the owner |
+| §7 Convert the body | Not started; the guide is written | §2 and §6 |
+| §8 Bring-up, stages 1 to 6 | Not started; the checklist is written | §7, and §10's answers before stage 5 |
 
 ## The pull requests merged on 2026-12-09
 
@@ -53,9 +67,8 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
 
 **Not part of either line:**
 - **#26 and #38:** the stored motions for both stances, one piece of work. #26 is the search and its first export; #38 holds #26's commit, the fixes of its review and the full search's results. On 2026-12-10 the owner gave the word to review, fix and merge #26, which takes #38 first. If you read this on `main`, both are in; otherwise see [Stored motions](#stored-motions-where-the-search-stands) for the steps left.
-- **#17:** aligns the first tethered walk with the carry posture, from another session. It is still needed: `main` still has the first walk with the arm parked, which DESIGN 7.8 and decision 1 rule out, and none of the SO-Duck training's ten arm poses is parked. Its base, #16's branch, is in `main`, so it is retargeted to `main` before it merges.
+- **#17:** the first tethered walk has the arm in the carry posture, not parked. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. The walking repository's own hardware order does walk with the arm parked first, and its training includes that pose; BUILD_PLAN stage 5 states the difference.
 
-Leave #17 to its session and the owner.
 
 **Review.**
 - On 2026-12-09, the session that wrote #35, #36, #37, #39 and #40 reviewed them against the code, the CAD and the spikes.
@@ -92,9 +105,14 @@ Leave #17 to its session and the owner.
 
 1. **Done: both lines were merged on 2026-12-09, and the stack #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9). Still open: #17, and #26 with #38 until they are merged.
 2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
-   - Also the builder's, needing no one: trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4); estimate I_walk from the walking simulation (§4); the program's count of hours walked and its message that an inspection is due (MAINTENANCE.md); the wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
+   - Also the builder's, needing no one, in this order:
+     1. Trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4). First, because printing the mount waits on it.
+     2. Estimate I_walk from the walking simulation (§4).
+     3. The program's count of hours walked, and its message that an inspection is due (MAINTENANCE.md).
+     4. Once #38 is in `main`: RB in the middle of a jog waits until the arm has braked, instead of stopping it dead past the limit that keeps the balance. And its count of stored targets, 78 of the 85 the owner decided on, goes into [OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one) with its default.
+     5. The wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
 3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
-   - the limits section of `hollow/README.md` (what is now checked and what is not);
+   - the limits section of `hollow/README.md` (what is now checked and what is not). It still says that cable lengths and routes are not designed and that motion between the endpoints is checked nowhere;
    - CI's running times, stated where the workflows are described;
    - the parity table of BUILD_PLAN §11, checked against the program as it now is.
 4. **After the walking repository answers:**
@@ -150,6 +168,8 @@ These came up over many sessions and are easy to break without knowing them.
   - **Never merge without the owner's word.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis.
 - **Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.**
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Both now run the same on Windows as on Linux.
+- **To push:** `python scripts/push_branch.py`. It runs the privacy check and pushes only if that passes, and stops if another session has pushed to the branch.
+- **Before saying that a pull request is ready:** `python scripts/check_merge.py origin/<branch>`, with several branches in the order they would land. It merges them into the newest `main` in a scratch copy and runs `main`'s checks there.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository.
   - On the PC this work was done on, a pre-push hook in `.git/hooks` blocks a push that carries such a detail.
   - Its term list is itself private, so it is not in the repository. On a new clone, ask the owner for it before pushing ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
@@ -184,10 +204,17 @@ These came up over many sessions and are easy to break without knowing them.
   - The operator's card first said "go back to the hub" for a missing park path. The code shows the cause is a set with no stored park motion, which the gamepad cannot fix.
   - The conversion guide first fitted the mount after the legs went back, but its rear screws need the hip yaw servos out.
 - **Read what a check covered before relying on its conclusion.** The mount spike computed a raised shell for the front screws only, yet three documents relied on it for the rear pair. Computed on 2026-12-09, it holds for them too (8.0 and 11.5 mm), and the documents now say so.
+- **A branch's own checks do not say that it can merge.** All three cases are from 2026-12-10, and `scripts/check_merge.py` now finds each:
+  - #38 was green and failed a check that `main` had gained;
+  - a branch was green and held old commits without a GitHub no-reply address, which a merge would have put into `main`;
+  - #17 and #38 each merge, but not one after the other: both change this file's list of open pull requests.
+- **A check that is not tied to the next step does not stop it.** The privacy check said BLOCKED and the push ran anyway, because the two commands were only written one after the other. Nothing new was exposed. `scripts/push_branch.py` is one command that cannot go on.
+- **Look for newer pushes before fixing someone's branch.** On 2026-12-10 one session resolved #26's conflicts while another was pushing the same fix to #38. The list of running sessions did not show the other one; `git fetch` and the commit times did.
 - **Do not guess facts the repository does not hold** (a material, a rating, a weight), and do not ask a person for them first either. Design the need away: a worst case, an option that works either way, a figure the training already varies, or a measurement the robot takes anyway. Only what is left goes into [OWNER_TASKS.md](OWNER_TASKS.md).
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
 - **An older branch may still have the old `scripts/study_inventory.py`,** which lists a `.venv` inside the clone. Merge `main` into it, or run `main`'s copy against the clone: `python <temp>/inv.py .`.
+- **Fetch the walking repository before quoting it.** On 2026-12-10 a local copy seven commits behind gave this file a wrong statement about its training poses. Read the newest branch, and name the commit read.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
 - **Merge commits are built locally.** GitHub's merge button would author them with the account's primary email, so the merges of 2026-12-09, like #15's, were made with the noreply identity and pushed to `main`. GitHub marks a PR merged once its head is in its base.
 - **A green branch is not a green merge.** #38 passed every check on 2026-12-10, while `main` had gained a check that #38 failed. Before a merge: fetch `main`, merge it into the branch, and run `main`'s checks on the result.
@@ -238,7 +265,8 @@ One work package, DESIGN 7.6, in #26 and #38. Written 2026-12-09, brought up to 
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and RB in the middle of a jog ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
+- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the 78 stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
 - **Steps left if #26 and #38 are still open:**
   1. CI green on #38's head, and `main` not moved since it was last merged in.

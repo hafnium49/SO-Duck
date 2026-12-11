@@ -221,7 +221,9 @@ class Script:
 
 
 @needs_upstream
-def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against_actual(tmp_path, monkeypatch):
+@pytest.mark.parametrize("writable", [True, False])
+def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against_actual(tmp_path, monkeypatch,
+                                                                                       writable):
     from soduck import bus as buslib
     from soduck import cli, config, library, walk
     from soduck import feetech as ft
@@ -257,7 +259,11 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
                     duck_config_path=str(duck_config(tmp_path / "duck_config.json", offsets=False)),
                     serial_port=str(motions),
                     soduck={"motions": motions, "no_pad": True, "terminal": typed, "say": said.append,
-                            "clock": clock.monotonic, "record": str(tmp_path / "rec.jsonl")})
+                            "clock": clock.monotonic, "record": str(tmp_path / "rec.jsonl"),
+                            "hours": str(tmp_path / ("hours.json" if writable else "gone/hours.json"))})
+    if not writable:                                                   # a count that cannot be written stops nothing
+        from soduck import upkeep
+        monkeypatch.setattr(upkeep, "SAVE_EVERY_S", 0.1)               # so the walk loop itself writes, and fails
     assert not port.servos[20].get("Torque_Enable")                    # nothing powered by starting the script
     walker.run()
     assert "IMU status: system status 5, system error 0" in said
@@ -271,3 +277,13 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     for k, name in enumerate(config.STUDY_LEGS):                       # the policy's goals reached the servos
         assert port.servos[config.LEG_IDS[name]].get("Goal_Position") == ft.rad_to_steps(last[k])
     assert rows[-1]["feet"] == [True, True] and len(rows[-1]["imu"]) == 6
+    assert any(line.startswith("walked 0.0 h since the last inspection (no inspection recorded yet)") for line in said)
+    if not writable:                                                   # said once, and the run went on to the end
+        told = [line for line in said if "cannot be written" in line]
+        assert len(told) == 1 and told[0].startswith("INSPECTION DUE: the count of hours walked")
+        assert len(walking) > 3 and not (tmp_path / "gone").exists()   # the policy ran on after the first write
+        return
+    counted = json.loads((tmp_path / "hours.json").read_text())       # only the cycles the policy ran count
+    times = [r["t"] for r in walking]
+    assert counted["walked_s"] == pytest.approx(times[-1] - times[0], abs=0.03) and counted["walked_s"] > 0
+    assert counted["fall"] is False and counted["inspections"] == []
