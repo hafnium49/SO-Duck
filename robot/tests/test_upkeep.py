@@ -113,3 +113,25 @@ def test_the_commands_show_the_count_and_record_an_inspection(tmp_path):
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", path]), say=said.append) == 0
     assert "the next is due after 5.0 h more" in said[-1]
     assert cli.cmd_hours(cli.parser().parse_args(["hours", "--file", path]), say=said.append) == 0
+
+
+def test_a_count_that_cannot_be_written_says_due_and_never_raises(tmp_path, monkeypatch):
+    path = tmp_path / "gone" / "h.json"                                # a folder that is not there: every write fails
+    hours = Hours(path)
+    assert not hours.problem and not hours.status()[0]
+    walk(hours, 120)                                                   # crosses a minute: the walk loop saves here
+    hours.fell()
+    assert hours.save() is False
+    due, message = hours.status()
+    assert due and message.startswith("INSPECTION DUE: the count of hours walked") and "cannot be written" in message
+    assert not path.exists() and not list(tmp_path.rglob("*.tmp"))
+    with pytest.raises(ValueError, match="cannot be written"):
+        hours.inspected()
+
+    good = tmp_path / "h.json"                                         # a replace that fails leaves no .tmp behind
+    hours = Hours(good)
+    def refuse(*args):
+        raise PermissionError("read-only")
+    monkeypatch.setattr(upkeep.os, "replace", refuse)
+    assert hours.save() is False and "PermissionError" in hours.problem
+    assert not good.exists() and not list(tmp_path.glob("*.tmp"))

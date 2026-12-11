@@ -18,7 +18,9 @@ says plainly when one is due. It does not refuse to start: the inspection is the
 
 A transport cannot be seen by the program; the operator inspects after one, as MAINTENANCE.md says.
 A file that cannot be read, or holds a figure that is not a finite number of hours, counts as an
-inspection due: the count is the evidence that none is, and without it none can be said.
+inspection due: the count is the evidence that none is, and without it none can be said. So does a
+file that cannot be written: the walking script says so once and goes on walking, rather than
+stopping the controller while the servos hold the robot up.
 """
 
 import json
@@ -73,13 +75,27 @@ class Hours:
         return data
 
     def save(self):
-        """Write the file whole and then put it in place, so a cut power leaves the old one or the new one."""
+        """Write the file whole and then put it in place, so a cut power leaves the old one or the new one.
+
+        True when written. A write that fails (a full or read-only disk) never raises, because the walking
+        script calls this while the servos hold the robot up: problem is set instead, so every inspection
+        is due and nothing more is written this run, and False is returned.
+        """
         if self.problem:
-            return                                   # never overwrite a file that could not be read
+            return False                             # never overwrite a file that could not be read
         tmp = self.path.with_name(self.path.name + ".tmp")
-        tmp.write_text(json.dumps(self.data, indent=1) + "\n", encoding="utf-8")
-        os.replace(tmp, self.path)
+        try:
+            tmp.write_text(json.dumps(self.data, indent=1) + "\n", encoding="utf-8")
+            os.replace(tmp, self.path)
+        except OSError as exc:
+            self.problem = f"the count of hours walked ({self.path}) cannot be written: {type(exc).__name__}"
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+            return False
         self.unsaved_s = 0.0
+        return True
 
     # ------------------------------------------------------------ counting
     def add(self, seconds):
@@ -110,7 +126,8 @@ class Hours:
         self.data["inspections"].append({"walked_s": self.data["walked_s"], "interval_h": h,
                                          "time": time.strftime("%Y-%m-%d %H:%M", time.localtime(now()))})
         self.data["fall"] = False
-        self.save()
+        if not self.save():
+            raise ValueError(self.problem)
         return h
 
     # ------------------------------------------------------------ the message

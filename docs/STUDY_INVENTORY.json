@@ -1287,13 +1287,13 @@
     },
     {
       "path": "robot/soduck/upkeep.py",
-      "bytes": 7055,
-      "sha256": "56fbdbdf7dff6788801dd0a3422debd6566a8bad480c7a80c9d06f00a3318a93"
+      "bytes": 7871,
+      "sha256": "c8f5936924e3bcbd8322d81246b4baa75bb39c7daa47a3645234544ee23882b9"
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 19333,
-      "sha256": "1db2814cc90edb7de7a494a31f064eeda26d5d72491033b42699fdf9f1e1741c"
+      "bytes": 19818,
+      "sha256": "b7e9a4c163ee4097e5a688205abdaf77a9c81e206ae2bddfea161ac3c587d5bc"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -1347,13 +1347,13 @@
     },
     {
       "path": "robot/tests/test_upkeep.py",
-      "bytes": 4636,
-      "sha256": "aa7b4ce6829337c234127ddbf17c05b0f571ad957b54271f794f1df13a5d5d89"
+      "bytes": 5799,
+      "sha256": "746a1058069f8f81477cfb9cb2322a701f190eeacf39ae03a6d2ace4315d4a04"
     },
     {
       "path": "robot/tests/test_walk.py",
-      "bytes": 14178,
-      "sha256": "32cf78f86d8b75b37f23604795acbb317265126a8dd4fdb3e5a5edc7615482bc"
+      "bytes": 15042,
+      "sha256": "839d52146afb4dca38237315343c3293a26514f841ed2232d4f76bca9e56d019"
     },
     {
       "path": "robot/tools/compare_legs.py",
@@ -2366,5 +2366,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98282910
+  "total_bytes": 98286238
 }

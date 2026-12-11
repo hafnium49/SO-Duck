@@ -213,6 +213,13 @@ def subclass(upstream):
                 self.controller.say(self.hours.status()[1])
             i = 0
             walked_t = None                     # the time of the last cycle the policy ran, for the hours walked
+            told = self.hours.problem if self.hours is not None else None
+
+            def tell_hours():                   # a count that cannot be written is said once; the walk goes on
+                nonlocal told
+                if self.hours.problem != told:
+                    told = self.hours.problem
+                    self.controller.say(self.hours.status()[1])
             try:
                 print("Starting")
                 start_t = time.time()
@@ -224,6 +231,7 @@ def subclass(upstream):
                         self.events(step)
                         if self.controller.machine.mode == "fallen":
                             self.hours.fell()
+                            tell_hours()
                         if step.halt:
                             self.halted = True
                             break
@@ -233,6 +241,7 @@ def subclass(upstream):
                             continue
                         if walked_t is not None:
                             self.hours.add(t - walked_t)
+                            tell_hours()
                         walked_t = t
                         self.last_commands = list(step.commands)
                         self.phase_frequency_factor = 1.3 if step.fast else 1.0
@@ -297,6 +306,7 @@ def subclass(upstream):
                 print(f"recorded: {self.record}")
             if self.hours is not None:
                 self.hours.save()
+                tell_hours()
             print("TURNING OFF")
 
     return SoDuckWalk
