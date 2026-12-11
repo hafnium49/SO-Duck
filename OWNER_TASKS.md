@@ -38,8 +38,8 @@ The owner's choice alone (HANDOFF.md, "What the owner has decided", item 7). The
 ## 3. Print and buy
 
 After the builder's CAD work ([BUILD_PLAN.md](BUILD_PLAN.md) section 4). The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
-1. **Print `forearm_roll_to_wrist` first** and slide a servo into its seat. Tell the builder only if the seat needs more than light filing: the builder then changes the clearance in CAD before the rest is printed.
-2. **Print the other two parts and the parking pad,** with the same settings.
+1. **Print `forearm_roll_to_wrist` first** and slide a servo into its seat. This one can be printed now. Tell the builder only if the seat needs more than light filing: the builder then changes the clearance in CAD before the rest is printed.
+2. **Print the other two parts and the parking pad,** with the same settings. Not `neck_socket_mount` yet: the builder first trims one of its walls by 1.3 mm, and says when it is done.
 3. **Buy** the purchase list of [WIRING.md](WIRING.md).
 
 **Why it cannot be removed.** Printing and buying need hands. Nothing printed is weighed: see [the end](#taken-off-on-2026-12-10).
