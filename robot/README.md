@@ -31,7 +31,8 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/controller.py` | One cycle: read, gamepad and terminal, status, modes, watches, writes, and the Step for the walking script. The start checks. |
 | `soduck/walk.py` | The walking script: upstream's `v2_rl_walk_mujoco.py` at `c1876c5`, checked and unchanged, with this hardware layer and the controller around it, and `--contract training` for section 10's two changes. |
 | `fork/soduck_walk.py` | The one file the fork adds to upstream's `scripts/`: it runs `soduck/walk.py` on that folder's script. |
-| `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time), `status`, `on`, `off`, `step` and `run` (the arm without the policy, or `--sim`). |
+| `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time), `status`, `on`, `off`, `step`, `run` (the arm without the policy, or `--sim`), and `hours` and `inspected` (MAINTENANCE.md's count). |
+| `soduck/upkeep.py` | The hours walked between inspections, in `~/soduck_hours.json`, and the start-up message that one is due (MAINTENANCE.md). |
 | `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
 | [`OPERATOR.md`](OPERATOR.md) | The operator's card: the controls by mode, the commands, and every message with what to do. `tests/test_operator.py` fails if the program says a message the card lacks. |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
