@@ -67,9 +67,8 @@ As of 2026-12-10, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "
 
 **Not part of either line:**
 - **#26 and #38:** the stored motions for both stances, one piece of work. #26 is the search and its first export; #38 holds #26's commit, the fixes of its review and the full search's results. On 2026-12-10 the owner gave the word to review, fix and merge #26, which takes #38 first. If you read this on `main`, both are in; otherwise see [Stored motions](#stored-motions-where-the-search-stands) for the steps left.
-- **#17:** aligns the first tethered walk with the carry posture, from another session. It is still needed: `main` still has the first walk with the arm parked, which DESIGN 7.8 and decision 1 rule out, and none of the SO-Duck training's ten arm poses is parked. Its base, #16's branch, is in `main`, so it is retargeted to `main` before it merges.
+- **#17:** the first tethered walk has the arm in the carry posture, not parked. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. The walking repository's own hardware order does walk with the arm parked first, and its training includes that pose; BUILD_PLAN stage 5 states the difference.
 
-Leave #17 to its session and the owner.
 
 **Review.**
 - On 2026-12-09, the session that wrote #35, #36, #37, #39 and #40 reviewed them against the code, the CAD and the spikes.
@@ -215,6 +214,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
 - **An older branch may still have the old `scripts/study_inventory.py`,** which lists a `.venv` inside the clone. Merge `main` into it, or run `main`'s copy against the clone: `python <temp>/inv.py .`.
+- **Fetch the walking repository before quoting it.** On 2026-12-10 a local copy seven commits behind gave this file a wrong statement about its training poses. Read the newest branch, and name the commit read.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
 - **Merge commits are built locally.** GitHub's merge button would author them with the account's primary email, so the merges of 2026-12-09, like #15's, were made with the noreply identity and pushed to `main`. GitHub marks a PR merged once its head is in its base.
 - **A green branch is not a green merge.** #38 passed every check on 2026-12-10, while `main` had gained a check that #38 failed. Before a merge: fetch `main`, merge it into the branch, and run `main`'s checks on the result.

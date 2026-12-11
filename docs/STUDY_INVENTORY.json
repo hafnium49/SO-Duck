@@ -62,13 +62,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 23081,
-      "sha256": "25219790a9db9f6d8733fd34847284dc4f8bfde698718b328200e0126e02e813"
+      "bytes": 23264,
+      "sha256": "05041c0f2ec862ada39caf5e99be7391901b3846febe05317cb1e6016d19d6a7"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 47027,
-      "sha256": "3615c90f306cdf54e5a57a98ddd486a55738ff747a51d76d4c77e1f962c68da6"
+      "bytes": 47705,
+      "sha256": "e6f0ee11efa6ea9623b279e8a78192e9a657b5a622c5fda98c02f617a078052c"
     },
     {
       "path": "CLAUDE.md",
@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 27169,
-      "sha256": "6fe8d8e6a9f541cf864dc66b9ec56cdcb5fe12e4915339016d9d50e1662c9e99"
+      "bytes": 27347,
+      "sha256": "ecf1609cb04882e4e41181f2ad4295bdf5febe9d4ad0eaa47094a27d92ac70fc"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -2371,5 +2371,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98290294
+  "total_bytes": 98291333
 }
