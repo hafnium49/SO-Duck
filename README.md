@@ -1,18 +1,26 @@
 # SO-Duck
 
-## Hollow three-part design at the original neck socket
+An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm goes on the original neck socket, with six positioning axes and the gripper. The robot has 17 actuators. **Nothing has been built.** Every figure here comes from simulation, CAD or reading code.
 
-The neck mount, elbow-to-forearm-roll link and forearm-roll-to-wrist link are drawn from the SO-101 donor solids and have STEP and STL print files. The mount uses the four original neck screws. The arm retains six positioning axes and the gripper. With a required gap between the legs and the trunk, 91 of the 96 published grasp targets pass the replay, 85 of them without loading the shoulder servo more than the stock SO-101 arm does. The parts are not yet printed.
+![SO-Duck in simulation, standing, with the arm raised forward at the front_mid posture](docs/soduck_front_mid.png)
+
+*The current design in MuJoCo, with the arm at the `front_mid` posture, standing under a walking policy from the owner's walking repository. Simulation only; not built.*
+
+## Where it stands
+
+The arm's parts, the wiring ([WIRING.md](WIRING.md)), the robot's program ([robot/](robot/)) and the stored motions between postures ([spikes/stored_motions](spikes/stored_motions/REPORT.md)) are designed and checked in simulation. The policy the robot walks with is trained in the owner's walking repository on the arm as built; apart from the render above, no result of that training is in this repository. The next step is the owner's: one sitting with the Duck as it is ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), then printing and buying.
+
+[HANDOFF.md](HANDOFF.md) gives the roadmap gate by gate. [BUILD_PLAN.md](BUILD_PLAN.md) lists the steps from the owner's Duck and an SO-101 follower to a working robot, in order, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
+
+## The current design: a hollow three-part arm at the original neck socket
+
+The neck mount, elbow-to-forearm-roll link and forearm-roll-to-wrist link are drawn from the SO-101 donor solids and have STEP and STL print files. The mount uses the four original neck screws, and its holder wall is trimmed so that the Duck's shell passes over it. With a required gap between the legs and the trunk, 91 of the 96 published grasp targets pass the replay, 85 of them without loading the shoulder servo more than the stock SO-101 arm does. The parts are not yet printed.
 
 [The three parts, loads and checks](hollow/README.md) · [parts list, printing and assembly](hollow/BUILD.md) · [download the assembly viewer](hollow/viewer.html).
-
-**A study so far, not a robot.** The study covers the parts and the postures. Wiring ([WIRING.md](WIRING.md)), the robot's program ([robot/](robot/)) and the stored motions between postures ([spikes/stored_motions](spikes/stored_motions/REPORT.md)) are designed and checked in simulation; walking with the arm waits on a policy trained with it. Nothing has been built. [HANDOFF.md](HANDOFF.md) says where that work stands. [BUILD_PLAN.md](BUILD_PLAN.md) lists the steps from the owner's Duck and an SO-101 follower to a working robot, in order, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
 
 ## Earlier six-part grasp-coverage design
 
 The revised SO-Duck arm reaches **95 of the 96 published grasp targets** with both feet planted and a required gap between the legs and the trunk. It keeps the crosswise elbow and repositions an existing motor to roll the forearm. The resulting six-axis arm retains the stock SO-101 gripper and uses 17 actuators across the robot.
-
-![Revised SO-Duck at a broad-orientation target, grasping a floor cube and folded on its rear pad](coverage/preview.png)
 
 | Grasp target set | Previous crosswise arm | Revised arm |
 |---|---:|---:|
@@ -26,8 +34,6 @@ The revised model also grasps a 20 mm floor cube in kinematic replay and seats i
 ## Previous crosswise design
 
 The earlier design uses a **crosswise forearm connector** on an Open Duck Mini V2 biped. The last Duck neck motor now pitches the stock SO-101 forearm forward and back. The robot has 17 actuators: ten leg joints, four neck/forearm joints, two wrist joints and the gripper. The original head shell is outside the arm load path.
-
-![Folded SO-Duck, floor grasp and high reach](crosswise/poses.png)
 
 | Open the earlier design | Contents |
 |---|---|
@@ -49,6 +55,7 @@ A torso-mounted cradle supports the empty forearm at rest. All 329 sampled appro
 A single printed adapter carries the stock SO-101 arm on the original Duck neck pitch axis. The installed range is −20° to +30°. In fixed-foot replay, 26/64 forward and 3/32 broad-orientation grasp targets clear the trunk. A separate 81-frame replay lifts a 20 mm floor cube by 30 mm under a no-slip assumption.
 
 [Assembly and validation](stock/README.md) · [Connector STEP](stock/connector.step) · [Printable STL](stock/connector.stl) · [Offline pose viewer](stock/poses.html).
+
 ## Earlier whole-body study
 
 The original longitudinal-roll design, orientation search, changing-stance experiments and published data remain available through the [study index](docs/STUDY_INDEX.md) and [original pose explorer](study/legacy_pose_explorer.html). The [earlier crosswise results](crosswise/nominal_targets.csv) use the crosswise model and its revised joint limits. [Upstream geometry and licenses](docs/PROVENANCE.md) cover Open Duck Mini V2, Duck Playground and TheRobotStudio SO-101.

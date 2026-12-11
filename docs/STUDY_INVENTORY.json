@@ -112,8 +112,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 6096,
-      "sha256": "5b573949c547b7363c4eb0335063e26fd864fded5dceacdcc6f99711037b465e"
+      "bytes": 6735,
+      "sha256": "8890555a5e2119728fdaa93203d346329a93b329995798bb265c0b024ba33437"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -699,6 +699,11 @@
       "path": "docs/precision-manipulation-benchmark-landscape.md",
       "bytes": 12110,
       "sha256": "2ffab815f6c9408de3ca24570d8429ad9a6434db6b396a9253f5411fe986e62c"
+    },
+    {
+      "path": "docs/soduck_front_mid.png",
+      "bytes": 227219,
+      "sha256": "3a33306f3313822a0e1406d3a86ce79a5b15dde20cba958815c66fe7673aaf17"
     },
     {
       "path": "docs/superpowers/plans/2026-11-25-buildable-hollow-arm.md",
@@ -2391,5 +2396,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98260046
+  "total_bytes": 98487904
 }
