@@ -14,15 +14,15 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
 
 ## The roadmap, gate by gate
 
-As of 2026-12-10, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "Done" means done in simulation, CAD or code, since there is no robot.
+As of 2026-12-11, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "Done" means done in simulation, CAD or code, since there is no robot. The builder's items done on 2026-12-11 are each on a branch of their own, not yet in `main` (next actions, item 2).
 
 | Gate | State | What it waits on |
 | --- | --- | --- |
 | §2 Record the Duck | The command is written and tested against a stand-in; it has not run on the Duck | The owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) |
-| §4 CAD, simulation, checklist | All ten packages have results. Two have a builder's step left: the mount's trim and the estimate of I_walk. The Pi's place is provisional until the conversion | The builder; for the choice of carry posture, the walking repository |
-| §5 The robot's program | Written, and tested without hardware. Left: the count of hours walked, and RB's brake once #38 is in | The builder; for the changes to match training, the walking repository |
-| DESIGN 7.9 Documents | Three left: `hollow/README.md`'s limits, CI's running times, the parity table | The builder |
-| §6 Print and buy | Not started. `forearm_roll_to_wrist` does not change with the trim; **the mount must not be printed before it** | The mount's trim, then the owner |
+| §4 CAD, simulation, checklist | All ten packages have results. The mount's trim and the estimate of I_walk were done on 2026-12-11 (`design/mount-trim`, `spikes/walk-current`). The Pi's place is provisional until the conversion | Those two branches' merge; for the choice of carry posture, the walking repository |
+| §5 The robot's program | Written, and tested without hardware. The count of hours walked and RB's brake were done on 2026-12-11 (`robot/walked-hours`, `robot/rb-brake`) | Those two branches' merge; for the changes to match training, the walking repository |
+| DESIGN 7.9 Documents | All three done on 2026-12-11: `hollow/README.md`'s limits (`docs/hollow-limits`), CI's running times (`docs/ci-times`), the parity table (`docs/parity-check`) | Those branches' merge |
+| §6 Print and buy | Not started. `forearm_roll_to_wrist` does not change with the trim; **the mount must not be printed before `design/mount-trim` is in `main`** (60.5 g after the trim) | That merge, then the owner |
 | §7 Convert the body | Not started; the guide is written | §2 and §6 |
 | §8 Bring-up, stages 1 to 6 | Not started; the checklist is written | §7, and §10's answers before stage 5 |
 
@@ -104,18 +104,18 @@ Leave #17 to its session and the owner.
 
 ## What comes next, in order
 
-1. **Done: both lines were merged on 2026-12-09, and the stack #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9). Still open: #17, and #26 with #38 until they are merged.
+1. **Done: both lines were merged on 2026-12-09, the stack #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9), **and #38 then #26 on 2026-12-10.** Still open: #17.
 2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
-   - Also the builder's, needing no one, in this order:
-     1. Trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4). First, because printing the mount waits on it.
-     2. Estimate I_walk from the walking simulation (§4).
-     3. The program's count of hours walked, and its message that an inspection is due (MAINTENANCE.md).
-     4. Once #38 is in `main`: RB in the middle of a jog waits until the arm has braked, instead of stopping it dead past the limit that keeps the balance. And its count of stored targets, 78 of the 85 the owner decided on, goes into [OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one) with its default.
-     5. The wording fixes for `stow/README.md` and `stock/`, and the stale comment at line 74 of `hollow/cad/params.py`.
-3. **The builder finishes DESIGN 7.9's last three documents.** They need nothing from anyone:
-   - the limits section of `hollow/README.md` (what is now checked and what is not). It still says that cable lengths and routes are not designed and that motion between the endpoints is checked nowhere;
-   - CI's running times, stated where the workflows are described;
-   - the parity table of BUILD_PLAN §11, checked against the program as it now is.
+   - Also the builder's, needing no one. **All done on 2026-12-11, each on its own branch cut from `main`, checked locally with the workflows' commands, and not yet merged.** Each waits on review and the owner's merge:
+     1. Done (`design/mount-trim`): the mount's holder wall is trimmed by 1.3 mm. The bare mount now passes the roof opening with 1.00 mm to spare; the arm on it still does not, so the order is mount and yaw servo during the conversion, then the shell, then the arm. The mount is 60.5 g, the seat tilt 0.385°. Every check of the `hollow` workflow passed again, with the viewer rebuilt.
+     2. Done (`spikes/walk-current`): I_walk is 8.6 A on average in the walking simulation, 15.8 A at the 99th percentile and 17.4 A at most; standing 2.5 A. The protection board and the cells then need at least 18.7 A, and the independent stop's 40 A covers it ([WIRING.md](WIRING.md)).
+     3. Done (`robot/walked-hours`): the program counts the hours walked in `~/soduck_hours.json` and says at start-up when an inspection is due, after the first hour and then every five; `python -m soduck inspected` records one.
+     4. Done (`robot/rb-brake`): RB in the middle of a jog now waits until the arm has braked within the balance limit, then hands over to the stored motions. The count of stored targets, 78 of the 85 at the study's stance, is in [OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one) with its default.
+     5. Done (`docs/wording-fixes`): `stow/README.md`, `stock/README.md` and the comment in `hollow/cad/params.py`.
+3. **Done on 2026-12-11: DESIGN 7.9's last three documents,** each on its own branch, not yet merged:
+   - `docs/hollow-limits`: the limits section of `hollow/README.md` now cites the cable, mount and stored-motion spikes, the guard and the walking runs, each simulation only; hardware stays checked nowhere;
+   - `docs/ci-times`: each workflow's running time, measured, where the workflows are described;
+   - `docs/parity-check`: the parity table of BUILD_PLAN §11 against the program. Two rows were wrong: in Walk the projector is on RB, not X, and the walking ranges are still upstream's.
 4. **After the walking repository answers:**
    - the carry postures, and whether the walking hub moves to where the policy stands (a move needs the walking set searched again);
    - the program's changes to match training;
