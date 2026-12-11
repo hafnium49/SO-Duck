@@ -7,7 +7,7 @@
 # What it checks: step 1 stops a walk started as the Duck starts it at boot and copies the two
 # files; step 2 starts a walk that SIGINT can stop, and the Pi's log; step 3 stops it, so the
 # observations are written, stops the log and reads the servos again; step 1 goes on without an IMU
-# calibration file.
+# calibration file; the record, which holds a copy of the Duck's card, is open to its owner alone.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 t=$(mktemp -d)
@@ -88,6 +88,15 @@ pgrep -f so_duck_sitting/monitor.sh >/dev/null && fail "step 3 left the Pi's log
 [[ -s $work/robot_saved_obs.pkl ]] || { cat "$t/step3.out"; fail "the walk's observations were not saved"; }
 [[ -s $work/capture_after_walk.json ]] || fail "step 3 did not read the servos again"
 grep -q "loop overruns: 1" "$t/step3.out" || { cat "$t/step3.out"; fail "step 3 did not count the loop overruns"; }
+# The record holds a copy of the Duck's card, with its passwords and keys: nobody else may read it,
+# also where a new file is readable by all, and in a folder that was there before.
+mkdir -m 755 "$t/open"
+for r in "$t/new/record" "$t/open"; do
+    (umask 022; SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$r" bash "$here/sitting.sh" 3 > "$t/private.out" 2>&1) || { cat "$t/private.out"; fail "step 3 exited with an error"; }
+    [[ -s $r/sd_card.img.gz ]] || fail "step 3 wrote no copy of the card in $r"
+    others=$(find "$r" -perm /077 -printf '%m %P ')
+    [[ -z $others ]] || fail "others may read the record in $r: $others"
+done
 # The whole sitting as one command: the three steps in order, with a pause before steps 2 and 3,
 # and no step 2 without an Enter.
 whole() { SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh"; }
