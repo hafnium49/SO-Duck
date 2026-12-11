@@ -63,7 +63,7 @@ Leave #17 to its session and the owner.
 - Each fixed branch of the spike line is merged into the one above it, so the line stays stacked.
 - No independent review has been done.
 
-**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40.
+**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40. Every workflow's running time is under [Setting up on another PC](#setting-up-on-another-pc).
 
 ## What waits, and on whom
 
@@ -214,7 +214,20 @@ python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py -
 
 `python -m pytest robot/tests -q` needs only numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run.
 
-The checks CI runs on a pull request are in `.github/workflows/`.
+The checks CI runs on a pull request are in `.github/workflows/`. Their running times, so a long wait is not read as a stuck job. "Here" is the steps after the installs, measured on 2026-12-11 on a 4-core Linux machine with 15 GB, one BLAS thread, the 1.3 mm mount trim in the tree; "GitHub" is a whole job, installs included, where one was recorded.
+
+| Workflow | What it runs | Here | GitHub |
+| --- | --- | --- | --- |
+| `hollow` | the parts rebuilt and checked, `hollow/tests`, the guard against the exact meshes, the viewer, the postures, the stiffness table | about 33 min: the tests 18 min 38 s, the stiffness check 11 min 31 s, the guard check 1 min, the rest under 2 min | 27 min on #35 (2026-12-09), limit 40 |
+| `coverage` | `coverage/replay.py` | 70 s | not recorded |
+| `centered-stow` | `stow/verify.py` and the diff with `stow/results` | 44 s | not recorded |
+| `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
+| `stock` | `stock/verify.py` | 33 s | not recorded |
+| `checks` | the repository and owner-task checks, the sitting's stand-in test, the Jacobian check | 13 s, 12 of them the sitting's test | not recorded |
+| `robot` | `robot/tests` with upstream's runtime cloned | 11 s | not recorded |
+| `smoke`, `study-integrity` | the structure check; restoring the assets and the inventory check | under 1 s each | not recorded |
+
+`hollow` is the one to wait for. Its tests and the stiffness check are most of it, and a job that has run 30 minutes there is still within its limit.
 
 ## What stayed on the old PC
 
