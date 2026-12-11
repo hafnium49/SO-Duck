@@ -67,6 +67,8 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 
 | Message | Means | Do |
 | --- | --- | --- |
+| walked … h since the last inspection; the next is due after … h | At start-up of the walking script: the hours walked since the last inspection (MAINTENANCE.md) | Nothing |
+| INSPECTION DUE: … | At start-up of the walking script: the hours since the last inspection reached the interval, the robot fell since then, or the count could not be read | Before walking, inspect the robot as [MAINTENANCE.md](../MAINTENANCE.md) says. Then type `python -m soduck inspected` (with `--interval` if the inspections say to change it) |
 | start refused: a start check failed | A start line above it says which: files, servos, old head IDs, servo limits, saturation figures | Fix that, then restart the program |
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
 | start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again |
@@ -115,7 +117,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | Walk mode, paused; Walk mode, paused: press A to walk | In Walk, legs holding; A walks |
 | Arm mode: legs held | In Arm |
 | no move between carry postures is cleared for walking (decision 3) | The d-pad's carry change in Walk does nothing yet |
-| arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range. A and Park retrace each jog. Let go of the stick before RB: RB stops a jog at once |
+| arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range. A and Park retrace each jog. RB in the middle of a jog: the stick jogs no more, the arm brakes to a stop, and then this comes |
 | selected … | The picked target |
 | back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |

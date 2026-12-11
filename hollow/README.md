@@ -6,7 +6,7 @@ Three printed parts put a six-axis SO-101 arm on the neck socket of an Open Duck
 
 | Part | What it is | Print files |
 | --- | --- | --- |
-| Neck socket mount, 60.6 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
+| Neck socket mount, 60.5 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
 | Elbow-to-forearm-roll link, 48.0 g | The two round ends of the SO-101 under arm sit on the elbow servo. Two thick plates run outside the upper arm and thicken into slabs beyond it, up to the full SO-101 seat that holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
 | Forearm-roll-to-wrist link, 27.8 g | One round end of the SO-101 under arm sits on the roll servo's horn. A solid bridge carries the full SO-101 seat that holds the wrist flex servo. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
 
@@ -35,7 +35,7 @@ The review meshes of the first design are still in [`review-meshes/`](review-mes
 | `Under_arm_SO101` with `Motor_holder_SO101_Wrist`, stock | 48.6 g | 0.195° | |
 | `Upper_arm_SO101`, stock | 48.3 g | 0.242° | |
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
-| `neck_socket_mount` | 60.6 g | 0.386° | 4.86 mm |
+| `neck_socket_mount` | 60.5 g | 0.385° | 4.86 mm |
 | `elbow_to_forearm_roll` | 48.0 g | 0.451° | 0.71 mm |
 | `forearm_roll_to_wrist` | 27.8 g | 0.331° | 0.43 mm |
 
@@ -43,7 +43,7 @@ The review meshes of the first design are still in [`review-meshes/`](review-mes
 
 The two larger parts stay more flexible than the stock links because of where they sit. The plates of the forearm link pass between the upper arm inside them and the folded gripper outside them, and can be no wider or thicker than those allow. Beyond the upper arm's reach they thicken toward the roll servo, to 8 mm and 16 mm, which is as much plastic as the weight margin of the count leaves. The mount carries the whole arm on an upright that has to fit the neck socket and the opening of the trunk's cover, and it can hold the stock holder only from behind: the holder is a horseshoe round the servo, open at the back, and the shoulder stage turns over it, under it and in front of it.
 
-The collar came from comparing the mount with the stock links. The body of a stock link runs into its servo holder at full width. The mount's holder hung forward from a neck 13 mm thick and met it only at the ends of its two walls, and the seat turned 0.489° per N m. The collar joins the walls to the body over the whole height between the stage's arms. It adds 0.9 g and brings the seat to 0.386°. Two changes to the upright were tried before it and dropped: 4.6 g more depth took 0.02° off, and a closed cavity inside it saved 0.3 g and took 0.02° off.
+The collar came from comparing the mount with the stock links. The body of a stock link runs into its servo holder at full width. The mount's holder hung forward from a neck 13 mm thick and met it only at the ends of its two walls, and the seat turned 0.489° per N m. The collar joins the walls to the body over the whole height between the stage's arms. It adds 0.9 g and brings the seat to 0.386° (0.385° after the 1.3 mm trim of 2026-12-11). Two changes to the upright were tried before it and dropped: 4.6 g more depth took 0.02° off, and a closed cavity inside it saved 0.3 g and took 0.02° off.
 
 ## Shoulder load and coverage
 

@@ -33,7 +33,8 @@ Rules, each from the design:
   (spikes/handoff/REPORT.md), so a park motion without a range of its own gets the closed jaw.
 - Free control (decision 2): the sticks jog the gripper, and the jaw moves too, each step through
   the guard (arm.FreeControl). The way back to the hub is the jog's own path in reverse, then,
-  after a stored motion, that motion's own path back.
+  after a stored motion, that motion's own path back. RB in the middle of a jog: the stick jogs no
+  more, the jog brakes within the acceleration limit, and only then does stored motions take over.
 - Park + B held: torque off with the finger on the pad, then halt. Y held: back out of Park.
 - B in Arm stops and holds: a stored motion slows to a stop along its path, and a jog brakes,
   each within the acceleration limit (a dead stop would be far beyond it, and the limit is there
@@ -188,6 +189,7 @@ class ModeMachine:
         self._free_backs = []            # ways back along jogs that free control handed over, the latest last
         self._free_goal = False          # the hold is free control's goal, which may run ahead of a blocked arm
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
+        self._stored_after_brake = False  # RB in the middle of a jog: stored motions once the jog has braked
 
     # ---------------------------------------------------------------- sets
     def _use_set(self, stored):
@@ -408,6 +410,8 @@ class ModeMachine:
 
     def _cycle(self, intents, status):
         out = Output(jaw=self.jaw)
+        if self.mode != "arm" or self.arm_mode != "free" or self.pending is not None:
+            self._stored_after_brake = False     # anything else that took the arm ends the wait for the brake
         if status.sticks_centred:
             self.need_centre = False
         if self.need_centre:
@@ -675,8 +679,11 @@ class ModeMachine:
             refused_now = not self.parking and self.mode != "moving" and status.present is not None
             self._park_refused = (lifted, np.asarray(status.present, float).copy()) if refused_now else None
             return out
-        if "arm_mode" in kinds:
-            self.arm_mode = kinds["arm_mode"].value
+        if "arm_mode" in kinds and kinds["arm_mode"].value == "stored" and self.arm_mode == "free" and self._free_braking():
+            self._stored_after_brake = True      # RB in the middle of a jog: it brakes first (_free), then this
+        elif "arm_mode" in kinds or (self._stored_after_brake and not self._free_braking()):
+            self.arm_mode = kinds["arm_mode"].value if "arm_mode" in kinds else "stored"
+            self._stored_after_brake = False
             if self.arm_mode == "stored" and self.rest_jaw is None:
                 self._jaw_out_of_free(status)
                 out.jaw = self.jaw
@@ -717,9 +724,15 @@ class ModeMachine:
             return out
         return self._free(kinds, status, out)
 
+    def _free_braking(self):
+        """Free control is still moving the arm: a jog, or the brake after it."""
+        return self.free is not None and self.free_ready and bool(getattr(self.free, "moving", False))
+
     def _free(self, kinds, status, out):
         jog = kinds.get("jog")
         moving = jog is not None and (any(jog.value["move"]) or any(jog.value["turn"]))
+        if self._stored_after_brake:
+            moving = False                       # RB was pressed: the stick no longer jogs, the arm brakes
         if self.free is None:
             if moving:
                 self._say(out, "free control is not available", True)
