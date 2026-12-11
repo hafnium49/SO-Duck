@@ -38,8 +38,8 @@ The owner's choice alone (HANDOFF.md, "What the owner has decided", item 7). The
 ## 3. Print and buy
 
 After the builder's CAD work ([BUILD_PLAN.md](BUILD_PLAN.md) section 4). The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
-1. **Print `forearm_roll_to_wrist` first** and slide a servo into its seat. Tell the builder only if the seat needs more than light filing: the builder then changes the clearance in CAD before the rest is printed.
-2. **Print the other two parts and the parking pad,** with the same settings.
+1. **Print `forearm_roll_to_wrist` first** and slide a servo into its seat. This one can be printed now. Tell the builder only if the seat needs more than light filing: the builder then changes the clearance in CAD before the rest is printed.
+2. **Print the other two parts and the parking pad,** with the same settings. Not `neck_socket_mount` yet: the builder first trims one of its walls by 1.3 mm, and says when it is done.
 3. **Buy** the purchase list of [WIRING.md](WIRING.md).
 
 **Why it cannot be removed.** Printing and buying need hands. Nothing printed is weighed: see [the end](#taken-off-on-2026-12-10).
@@ -86,7 +86,8 @@ The work goes on with these as they stand. Say if you want one changed.
 - **The pickup:** the clip with the fixed jaw on the cube's far face, backed off 21 mm. #26's search uses it.
 - **The arm's torque limits:** as set, from the study's postures. The stored motions ask for more at four joints by the same rules, but none reaches 95 % of its servo's limit, and stage 2 checks each ([robot/README.md](robot/README.md), "Not yet"). Raising them lets the arm push harder, also against something in its way.
 - **A park while a servo watch's trip lasts:** refused. With a servo that stays too hot, the program can then neither park nor shut down; the independent stop ends it, and the arm drops. The other way lets the park go on, moving a servo that the watch has just stopped.
-- **RB in the middle of a jog:** the arm stops dead, harder than the limit that keeps the balance, and the operator's card says to let go of the stick first. The other way makes RB wait until the arm has braked.
+- **RB in the middle of a jog:** the stick jogs no more, the arm brakes to a stop within the limit that keeps the balance, and then goes to stored motions. The other way stops it dead, past that limit.
+- **The stored targets:** 78 of the study's 85 at the study's stance, and 75 at the walking stance ([spikes/stored_motions](spikes/stored_motions/README.md)). The other seven, 3, 12, 63, 81, 83, 91 and 95, have no posture there that passes every rule of the search, such as 5 mm between the arm's own bodies and a checked path from the hub. Four of them, 3, 12, 81 and 83, are stored at the walking stance. The other way relaxes a rule for those seven and runs the search again.
 - **The baseline walk in the sitting:** kept. Dropping it leaves switch on, paste, switch off, but stage 5 then compares the program with simulation only, and a worn or miscalibrated Duck can no longer be told from a worse program.
 - **Who prints the three parts and the parking pad:** you. Ordering them from a printing service with the purchase list takes the printing off. The service must print PLA at the guide's settings (two walls, 15 % infill) or the weight margin no longer holds, and a tight seat shows only at assembly.
 - **Who runs the sitting's command:** you, by your rule that nothing an assistant produces goes onto the robot except by your hand. If you let the builder run it over ssh while you are there, the paste and the Enter presses go away: the builder starts each step when you say the Duck is in place.
@@ -110,7 +111,7 @@ The work goes on with these as they stand. Say if you want one changed.
 | Measure each cable in the body along its new route, and fit new ones | Not needed: the originals reach, since the Pi's new place is nearer than the head was. They are rerouted uncut and their slack tied |
 | Count the hours walked between inspections; read the recordings at each | The program counts the hours and says when an inspection is due; the builder reads the recordings |
 | Weigh one kit cable | Not needed: the six arm cables are bought at 26 AWG, about 5 g a metre, under the 6.5 g at which a posture is lost |
-| Look whether the shell lifts 12 mm in place with the mount through it | The builder settles the order in CAD ([BUILD_PLAN.md](BUILD_PLAN.md) section 4) |
+| Look whether the shell lifts 12 mm in place with the mount through it | Not needed: the builder trimmed the mount in CAD so that the shell goes over it, and the mount goes on at the conversion ([BUILD_PLAN.md](BUILD_PLAN.md) section 4) |
 | Confirm that the front of the body is free for the arm's cable | Seen at the conversion with the shell off. If it is blocked, the cable takes the rear gap, the designed fallback |
 | The separate test print and its report | The first part of task 3. Report only a tight seat |
 | Whether a spare Pi is at hand for bench work | Not needed: stage 2 runs on the Duck's own Pi, through the follower's board |
