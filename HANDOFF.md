@@ -238,7 +238,8 @@ One work package, DESIGN 7.6, in #26 and #38. Written 2026-12-09, brought up to 
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and RB in the middle of a jog ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
+- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the 78 stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
 - **Steps left if #26 and #38 are still open:**
   1. CI green on #38's head, and `main` not moved since it was last merged in.

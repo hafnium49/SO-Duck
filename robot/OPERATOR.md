@@ -115,7 +115,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | Walk mode, paused; Walk mode, paused: press A to walk | In Walk, legs holding; A walks |
 | Arm mode: legs held | In Arm |
 | no move between carry postures is cleared for walking (decision 3) | The d-pad's carry change in Walk does nothing yet |
-| arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range. A and Park retrace each jog. Let go of the stick before RB: RB stops a jog at once |
+| arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range. A and Park retrace each jog. RB in the middle of a jog: the stick jogs no more, the arm brakes to a stop, and then this comes |
 | selected … | The picked target |
 | back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |
