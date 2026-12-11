@@ -24,6 +24,10 @@
         The arm program without the walking policy: modes, stored motions and free control, from
         the terminal and the gamepad. The robot's walking runs through the fork's walking script
         instead (robot/INSTALL.md). --sim runs against the simulated bus, the arm on its pad.
+    hours [--file F]
+        The hours walked since the last inspection, and whether one is due (MAINTENANCE.md).
+    inspected [--interval H] [--file F]
+        An inspection was done: the count starts again. --interval sets the hours to the next ones.
 
 Nothing moves until start (A held, or `start` typed), and only from the pad or a hub.
 """
@@ -295,6 +299,25 @@ def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
 
 
 # ------------------------------------------------------------------ the parser
+def cmd_hours(args, say=print):
+    from .upkeep import Hours
+    due, message = Hours(args.file).status()
+    say(message)
+    return 1 if due else 0
+
+
+def cmd_inspected(args, say=print):
+    from .upkeep import Hours
+    hours = Hours(args.file)
+    try:
+        interval = hours.inspected(args.interval)
+    except ValueError as exc:
+        say(f"not recorded: {exc}")
+        return 2
+    say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
+    return 0
+
+
 def parser():
     p = argparse.ArgumentParser(prog="python -m soduck", description=__doc__.split("\n\n")[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
@@ -337,6 +360,11 @@ def parser():
     s.add_argument("--no-pad", action="store_true")
     s.add_argument("--record")
     s.add_argument("--com-contract")
+    s = sub.add_parser("hours")
+    s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
+    s = sub.add_parser("inspected")
+    s.add_argument("--interval", type=float, help="hours of walking to the next inspection")
+    s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     return p
 
 
@@ -347,4 +375,4 @@ def main(argv=None):
         identify(args.seconds)
         return 0
     return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "run": cmd_run, "status": cmd_status, "on": cmd_on,
-            "off": cmd_off, "step": cmd_step}[args.command](args)
+            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected}[args.command](args)

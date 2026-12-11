@@ -67,6 +67,8 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 
 | Message | Means | Do |
 | --- | --- | --- |
+| walked … h since the last inspection; the next is due after … h | At start-up of the walking script: the hours walked since the last inspection (MAINTENANCE.md) | Nothing |
+| INSPECTION DUE: … | At start-up of the walking script: the hours since the last inspection reached the interval, the robot fell since then, or the count could not be read | Before walking, inspect the robot as [MAINTENANCE.md](../MAINTENANCE.md) says. Then type `python -m soduck inspected` (with `--interval` if the inspections say to change it) |
 | start refused: a start check failed | A start line above it says which: files, servos, old head IDs, servo limits, saturation figures | Fix that, then restart the program |
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
 | start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again |

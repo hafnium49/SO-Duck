@@ -1,0 +1,56 @@
+Policy BEST_WALK_ONNX_2.onnx; 20 s per command, the first 2 s left out; 50 Hz policy, 2 ms step; V 7.4 V
+Columns: summed current of the servos named, mean / RMS / 99th percentile / largest, in A; then the share of servo-samples at the 3.23 N m cap.
+
+== stock Duck: 2.107 kg in the model
+  standing, no command (moved x -0.00 m, y +0.01 m): ten legs: motor current, BAM 1.45/1.46/1.52/1.52  supply current, BAM 0.15/0.15/0.16/0.16  spec bound 2.36/2.37/2.48/2.48; at cap 0.0 %
+      fourteen servos, legs and head: spec bound 2.55/2.55/2.72/2.72
+  forward 0.15 m/s (moved x +1.85 m, y +0.28 m): ten legs: motor current, BAM 4.14/4.32/7.53/7.78  supply current, BAM 1.43/1.68/3.70/4.11  spec bound 6.73/7.02/12.24/12.65; at cap 0.2 %
+      fourteen servos, legs and head: spec bound 8.88/9.10/14.16/14.85
+  backward 0.15 m/s (moved x -0.43 m, y -0.48 m): ten legs: motor current, BAM 4.63/4.85/7.72/8.80  supply current, BAM 1.63/1.92/4.03/4.81  spec bound 7.53/7.88/12.55/14.31; at cap 0.1 %
+      fourteen servos, legs and head: spec bound 9.40/9.72/14.66/16.59
+  sideways 0.2 m/s (moved x +0.13 m, y +1.48 m): ten legs: motor current, BAM 4.45/4.69/8.06/9.47  supply current, BAM 1.66/2.03/4.68/5.89  spec bound 7.23/7.63/13.10/15.40; at cap 0.4 %
+      fourteen servos, legs and head: spec bound 8.31/8.69/14.42/17.72
+  turning 1.0 rad/s (moved x -0.12 m, y -0.01 m): ten legs: motor current, BAM 4.84/5.06/8.93/10.57  supply current, BAM 1.71/2.05/4.91/6.11  spec bound 7.87/8.23/14.51/17.19; at cap 0.6 %
+      fourteen servos, legs and head: spec bound 9.33/9.69/16.97/20.45
+  forward 0.15 m/s and turning 1.0 rad/s (moved x -0.20 m, y +0.11 m): ten legs: motor current, BAM 4.50/4.66/7.58/8.00  supply current, BAM 1.59/1.81/3.97/4.32  spec bound 7.32/7.58/12.32/13.00; at cap 1.9 %
+      fourteen servos, legs and head: spec bound 9.15/9.37/14.51/16.18
+  forward 0.15 m/s, gait 1.3 times faster (moved x +2.29 m, y +0.27 m): ten legs: motor current, BAM 4.77/4.86/7.41/7.82  supply current, BAM 1.73/1.87/3.34/3.70  spec bound 7.75/7.91/12.05/12.71; at cap 0.1 %
+      fourteen servos, legs and head: spec bound 9.81/9.95/14.10/15.18
+
+== SO-Duck, arm at fold_waypoint (proposed carry): 2.154 kg in the model (hollow/robot.xml: 2.153 kg)
+  standing, no command (moved x -0.02 m, y +0.03 m): ten legs: motor current, BAM 1.53/1.53/1.62/1.63  supply current, BAM 0.16/0.16/0.18/0.18  spec bound 2.49/2.49/2.64/2.64; at cap 0.0 %
+  forward 0.15 m/s (moved x +1.29 m, y +1.64 m): ten legs: motor current, BAM 4.41/4.54/7.68/8.27  supply current, BAM 1.61/1.81/3.80/4.02  spec bound 7.17/7.38/12.48/13.45; at cap 0.4 %
+  backward 0.15 m/s (moved x -1.63 m, y -0.70 m): ten legs: motor current, BAM 4.88/5.08/8.07/8.46  supply current, BAM 1.80/2.11/4.59/4.90  spec bound 7.93/8.26/13.12/13.75; at cap 0.7 %
+  sideways 0.2 m/s (moved x -0.75 m, y +2.17 m): ten legs: motor current, BAM 4.88/5.13/8.74/9.52  supply current, BAM 1.87/2.22/5.32/6.42  spec bound 7.94/8.35/14.21/15.48; at cap 0.5 %
+  turning 1.0 rad/s (moved x +0.01 m, y -0.01 m): ten legs: motor current, BAM 5.27/5.43/9.71/10.70  supply current, BAM 1.96/2.27/5.36/6.23  spec bound 8.56/8.83/15.78/17.40; at cap 0.7 %
+  forward 0.15 m/s and turning 1.0 rad/s (moved x -0.23 m, y -0.01 m): ten legs: motor current, BAM 4.96/5.08/7.29/7.71  supply current, BAM 1.84/1.98/3.68/3.99  spec bound 8.06/8.26/11.85/12.53; at cap 1.5 %
+  forward 0.15 m/s, gait 1.3 times faster (moved x +1.51 m, y +1.79 m): ten legs: motor current, BAM 4.93/5.02/7.61/8.16  supply current, BAM 1.89/2.02/3.78/4.28  spec bound 8.02/8.16/12.38/13.27; at cap 0.0 %
+
+== SO-Duck, arm parked: 2.154 kg in the model (hollow/robot.xml: 2.153 kg)
+  standing, no command (moved x -0.04 m, y +0.03 m): ten legs: motor current, BAM 1.40/1.40/1.52/1.53  supply current, BAM 0.12/0.12/0.14/0.14  spec bound 2.27/2.28/2.47/2.48; at cap 0.0 %
+  forward 0.15 m/s (moved x +0.02 m, y +0.79 m): ten legs: motor current, BAM 4.07/4.40/8.63/9.04  supply current, BAM 1.34/1.69/4.26/4.87  spec bound 6.62/7.16/14.03/14.69; at cap 0.1 %
+  backward 0.15 m/s (moved x -1.41 m, y +0.46 m): ten legs: motor current, BAM 5.04/5.28/8.44/10.14  supply current, BAM 1.85/2.19/4.72/5.58  spec bound 8.19/8.58/13.71/16.48; at cap 0.8 %
+  sideways 0.2 m/s (moved x +0.09 m, y +1.36 m): ten legs: motor current, BAM 4.44/4.74/8.20/9.44  supply current, BAM 1.63/2.03/4.82/5.75  spec bound 7.22/7.70/13.33/15.35; at cap 0.6 %
+  turning 1.0 rad/s (moved x -0.16 m, y -0.05 m): ten legs: motor current, BAM 4.83/5.09/9.48/10.13  supply current, BAM 1.72/2.09/5.27/6.21  spec bound 7.85/8.27/15.41/16.48; at cap 0.5 %
+  forward 0.15 m/s and turning 1.0 rad/s (moved x -0.27 m, y +0.01 m): ten legs: motor current, BAM 4.25/4.43/7.15/8.12  supply current, BAM 1.40/1.62/3.52/4.05  spec bound 6.90/7.20/11.62/13.20; at cap 1.4 %
+  forward 0.15 m/s, gait 1.3 times faster (moved x -0.57 m, y +1.23 m): ten legs: motor current, BAM 4.81/4.97/8.04/8.65  supply current, BAM 1.74/1.96/3.89/4.40  spec bound 7.82/8.09/13.07/14.06; at cap 0.2 %
+
+Largest mean over the commands (A), ten leg servos:
+  stock Duck, standing, motor current, BAM: mean 1.45, RMS 1.46, 99th percentile 1.52, largest 1.52
+  stock Duck, standing, supply current, BAM: mean 0.15, RMS 0.15, 99th percentile 0.16, largest 0.16
+  stock Duck, standing, spec bound: mean 2.36, RMS 2.37, 99th percentile 2.48, largest 2.48
+  stock Duck, walking, motor current, BAM: mean 4.84, RMS 5.06, 99th percentile 8.93, largest 10.57
+  stock Duck, walking, supply current, BAM: mean 1.73, RMS 1.87, 99th percentile 3.34, largest 3.70
+  stock Duck, walking, spec bound: mean 7.87, RMS 8.23, 99th percentile 14.51, largest 17.19
+  SO-Duck, arm at fold_waypoint (proposed carry), standing, motor current, BAM: mean 1.53, RMS 1.53, 99th percentile 1.62, largest 1.63
+  SO-Duck, arm at fold_waypoint (proposed carry), standing, supply current, BAM: mean 0.16, RMS 0.16, 99th percentile 0.18, largest 0.18
+  SO-Duck, arm at fold_waypoint (proposed carry), standing, spec bound: mean 2.49, RMS 2.49, 99th percentile 2.64, largest 2.64
+  SO-Duck, arm at fold_waypoint (proposed carry), walking, motor current, BAM: mean 5.27, RMS 5.43, 99th percentile 9.71, largest 10.70
+  SO-Duck, arm at fold_waypoint (proposed carry), walking, supply current, BAM: mean 1.96, RMS 2.27, 99th percentile 5.36, largest 6.23
+  SO-Duck, arm at fold_waypoint (proposed carry), walking, spec bound: mean 8.56, RMS 8.83, 99th percentile 15.78, largest 17.40
+  SO-Duck, arm parked, standing, motor current, BAM: mean 1.40, RMS 1.40, 99th percentile 1.52, largest 1.53
+  SO-Duck, arm parked, standing, supply current, BAM: mean 0.12, RMS 0.12, 99th percentile 0.14, largest 0.14
+  SO-Duck, arm parked, standing, spec bound: mean 2.27, RMS 2.28, 99th percentile 2.47, largest 2.48
+  SO-Duck, arm parked, walking, motor current, BAM: mean 5.04, RMS 5.28, 99th percentile 8.44, largest 10.14
+  SO-Duck, arm parked, walking, supply current, BAM: mean 1.85, RMS 2.19, 99th percentile 4.72, largest 5.58
+  SO-Duck, arm parked, walking, spec bound: mean 8.19, RMS 8.58, 99th percentile 13.71, largest 16.48

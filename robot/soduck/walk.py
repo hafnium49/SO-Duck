@@ -13,13 +13,15 @@ What the subclass changes, each one stated:
   (DESIGN 7.5: nothing moves at start). With --replay_obs, upstream's start() as it is.
 - run(): upstream's loop, step for step: the observation, the phase, the policy, the action
   history, the motor targets, upstream's low-pass filter, the head targets, one write of the
-  legs, the timing. In a live run, three things are added:
+  legs, the timing. In a live run, four things are added:
   - at the top of every cycle, paused or not, one read of all seventeen servos and the
     controller's cycle on that read; the observation then uses the same read;
   - the policy runs only when the controller says so, with its commands (walking x, y, yaw and
     the four head-command inputs); the gait trim, the faster gait, the projector and the sound
     come from it too, as upstream's gamepad gave them;
-  - the leg goals go into the controller's telemetry beside what it records itself.
+  - the leg goals go into the controller's telemetry beside what it records itself;
+  - the time the policy runs is added to the count of hours walked, and a fall is marked there
+    (soduck/upkeep.py, MAINTENANCE.md); at start-up the script says whether an inspection is due.
   When a read misses a leg servo, upstream's loop tries again at once; a live run waits for the
   next cycle instead, since the controller runs every cycle. No leg goal changes by it.
 - contract="training": BUILD_PLAN section 10's two differences between upstream's program and
@@ -43,6 +45,7 @@ from pathlib import Path
 import numpy as np
 
 from . import config
+from . import upkeep
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
@@ -146,12 +149,14 @@ def subclass(upstream):
             self.controller = None
             self.halted = False
             self.record = None
+            self.hours = None
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
             super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
             if self.live:
                 options = dict(soduck or {})
                 self.record = options.pop("record", None)
+                self.hours = upkeep.Hours(options.pop("hours", None))
                 self.motions = Path(options.get("motions") or self.motions)
                 self.controller = build_controller(self, **options)
 
@@ -205,7 +210,16 @@ def subclass(upstream):
         def run(self):
             if self.controller is not None:
                 self.start_checks(self.controller.say)
+                self.controller.say(self.hours.status()[1])
             i = 0
+            walked_t = None                     # the time of the last cycle the policy ran, for the hours walked
+            told = self.hours.problem if self.hours is not None else None
+
+            def tell_hours():                   # a count that cannot be written is said once; the walk goes on
+                nonlocal told
+                if self.hours.problem != told:
+                    told = self.hours.problem
+                    self.controller.say(self.hours.status()[1])
             try:
                 print("Starting")
                 start_t = time.time()
@@ -215,12 +229,20 @@ def subclass(upstream):
                         self.hwi.read()
                         step = self.controller.cycle(read=False)
                         self.events(step)
+                        if self.controller.machine.mode == "fallen":
+                            self.hours.fell()
+                            tell_hours()
                         if step.halt:
                             self.halted = True
                             break
                         if not step.policy:
+                            walked_t = None
                             self.wait(t)
                             continue
+                        if walked_t is not None:
+                            self.hours.add(t - walked_t)
+                            tell_hours()
+                        walked_t = t
                         self.last_commands = list(step.commands)
                         self.phase_frequency_factor = 1.3 if step.fast else 1.0
                     elif self.paused:
@@ -282,6 +304,9 @@ def subclass(upstream):
             if self.controller is not None and self.record:
                 self.controller.recorder.save(self.record)
                 print(f"recorded: {self.record}")
+            if self.hours is not None:
+                self.hours.save()
+                tell_hours()
             print("TURNING OFF")
 
     return SoDuckWalk
@@ -314,6 +339,8 @@ def parser():
     p.add_argument("--motions", default=str(DATA / "motions.json"))
     p.add_argument("--no-pad", action="store_true")
     p.add_argument("--record", help="save the controller's telemetry (JSON lines) at the end")
+    p.add_argument("--hours", help="the count of hours walked between inspections (MAINTENANCE.md); "
+                                    "~/soduck_hours.json without one")
     p.add_argument("--com-contract", help="the head-command inputs' contract file (decision 1); zeros without one")
     return p
 
@@ -330,7 +357,7 @@ def main(rlwalk=None, argv=None, halt=None):
                     save_obs=args.save_obs, replay_obs=args.replay_obs, cutoff_frequency=args.cutoff_frequency,
                     serial_port=args.serial_port, contract=args.contract,
                     soduck={"motions": args.motions, "no_pad": args.no_pad, "com_contract": args.com_contract,
-                            "record": args.record})
+                            "record": args.record, "hours": args.hours})
     walker.run()
     if walker.halted:
         (halt or _halt)()
