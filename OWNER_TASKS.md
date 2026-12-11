@@ -110,7 +110,7 @@ The work goes on with these as they stand. Say if you want one changed.
 | Measure each cable in the body along its new route, and fit new ones | Not needed: the originals reach, since the Pi's new place is nearer than the head was. They are rerouted uncut and their slack tied |
 | Count the hours walked between inspections; read the recordings at each | The program counts the hours and says when an inspection is due; the builder reads the recordings |
 | Weigh one kit cable | Not needed: the six arm cables are bought at 26 AWG, about 5 g a metre, under the 6.5 g at which a posture is lost |
-| Look whether the shell lifts 12 mm in place with the mount through it | The builder settles the order in CAD ([BUILD_PLAN.md](BUILD_PLAN.md) section 4) |
+| Look whether the shell lifts 12 mm in place with the mount through it | Not needed: the builder trimmed the mount in CAD so that the shell goes over it, and the mount goes on at the conversion ([BUILD_PLAN.md](BUILD_PLAN.md) section 4) |
 | Confirm that the front of the body is free for the arm's cable | Seen at the conversion with the shell off. If it is blocked, the cable takes the rear gap, the designed fallback |
 | The separate test print and its report | The first part of task 3. Report only a tight seat |
 | Whether a spare Pi is at hand for bench work | Not needed: stage 2 runs on the Duck's own Pi, through the follower's board |

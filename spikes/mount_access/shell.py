@@ -108,7 +108,7 @@ def main():
         print(f"{name} above the roof's underside: reaches {protrusion(shape, hole):+.2f} mm beyond the opening (negative: gap left)")
     # where the mount is widest
     v = M[mount].vertices
-    w = v[v[:, 1] > 24.5]
+    w = v[v[:, 1] > v[:, 1].max() - 0.8]  # within 0.8 mm of the widest point
     print(f"    the mount's widest point: y {v[:, 1].max():.2f} (left) / {v[:, 1].min():.2f} (right), the left one at x {w[:, 0].min():.1f}..{w[:, 0].max():.1f}, z {w[:, 2].min():.1f}..{w[:, 2].max():.1f}")
 
     # A: shell on first, mount (+servo, +arm) lowered into the socket

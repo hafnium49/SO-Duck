@@ -62,13 +62,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 23264,
-      "sha256": "05041c0f2ec862ada39caf5e99be7391901b3846febe05317cb1e6016d19d6a7"
+      "bytes": 23405,
+      "sha256": "7fed92fa523e3b24ae1517118c95f0e2da3be4b55ac0e13cd3cbf01d2cae8af2"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 47705,
-      "sha256": "e6f0ee11efa6ea9623b279e8a78192e9a657b5a622c5fda98c02f617a078052c"
+      "bytes": 48114,
+      "sha256": "227d61525df466c238ff9e667f207c363670e9617e04b6b00a592d933457335c"
     },
     {
       "path": "CLAUDE.md",
@@ -77,13 +77,13 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 7966,
-      "sha256": "269f99640e7104abe7cde00a3161debac44f2dd4e4809af06859a3710abb4656"
+      "bytes": 7666,
+      "sha256": "8be82caf85dc34350e7b0a8e9ea9247e1f941d52f6724c5c0d64cdb436fe806f"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 83279,
-      "sha256": "12a82fdb2f690d7364a5e5dd7de3056b1143a5b77634d130c82e80c5c6bb0813"
+      "bytes": 83486,
+      "sha256": "756e96d628e7abcd73563f5a05923286ef06a432b655a767a44ae8131d0ee079"
     },
     {
       "path": "HANDOFF.md",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 13528,
-      "sha256": "1e7ba90960bff84bfb8262861481f94f808001da55bc5244e0ba53bbb12755e1"
+      "bytes": 13612,
+      "sha256": "c556fa96e8c3c2a02eb7741f83febaec417cbb9536823309a1f346364b6f6a84"
     },
     {
       "path": "README.md",
@@ -712,13 +712,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 18523,
-      "sha256": "4964e4a19fe813f716ad05bfd964860f2cc1b074f9427c7eed2b643ed5d25814"
+      "bytes": 18696,
+      "sha256": "25273872cb8cee7737a3feeb8b5cdd3af90f5514619b06e4502697e3ca6b6424"
     },
     {
       "path": "hollow/README.md",
-      "bytes": 21769,
-      "sha256": "51319efcdb61f75f445c81a764372140bcd2ed044a7bdde4779a6af7c91f592b"
+      "bytes": 21815,
+      "sha256": "dd591e41eb869cfb33ca97d2fb8e87d910df2b8d0b498b6ce608e8ef0d017c50"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -797,8 +797,8 @@
     },
     {
       "path": "hollow/cad/parts.py",
-      "bytes": 20471,
-      "sha256": "dafdd19fd0c5a65eaced4948ab6df165eb6b6876b043e32763b1c7be1e500e9d"
+      "bytes": 21034,
+      "sha256": "2f4d8cfb5ba5d2e48fe940062692a0cc4b606896d80ba61ea17cb1ea3f0ac5d3"
     },
     {
       "path": "hollow/cad/placements.json",
@@ -917,13 +917,13 @@
     },
     {
       "path": "hollow/parts/neck_socket_mount.step",
-      "bytes": 988218,
-      "sha256": "47d9ba2bf7136ea69016a800b40cc233aeab6a930022dcb31008d837096c382a"
+      "bytes": 923597,
+      "sha256": "68933c1cf990a29e6bfcf986cfd19acedb6f18b1df53bd9817d551ca74fc4244"
     },
     {
       "path": "hollow/parts/neck_socket_mount.stl",
-      "bytes": 566684,
-      "sha256": "fb20248b359eb2910da8040862fdfe4c0138cd30b9d9e86ce77734ca012f7a62"
+      "bytes": 539084,
+      "sha256": "b7dd98133fe480d18f50a23b0a113ca1e76bee2386eeec8df0d5d778b7e4122e"
     },
     {
       "path": "hollow/pickup.csv",
@@ -953,12 +953,12 @@
     {
       "path": "hollow/robot.xml",
       "bytes": 29777,
-      "sha256": "1b9141ea9c554d4a4ff09d61444a1fdd8bb52a429201fc607efe77048f03609f"
+      "sha256": "4d2576181c8750e1870ef95cc1fe63330a083fb6bc146054d6b9f1bb32dc28c3"
     },
     {
       "path": "hollow/stiffness.csv",
       "bytes": 461,
-      "sha256": "ae2cd9526ac40a630a9911558706db873e316aec456ab75205a363677f02fab3"
+      "sha256": "533f0f94a2f5598ea7d0b4cff5f1f8828f513b9d8c3193152843a4c51efb0dc8"
     },
     {
       "path": "hollow/stiffness.py",
@@ -1067,8 +1067,8 @@
     },
     {
       "path": "hollow/viewer.html",
-      "bytes": 1793405,
-      "sha256": "5b8fc1fc438d39b2b4b75e416d1c380f92f287ce10e72b65f1c521f7f5a85384"
+      "bytes": 1786857,
+      "sha256": "e3fb83d9535e5bff92c39bb96e1f559f80adcc0064e40560dbe21e4f2bcb1adb"
     },
     {
       "path": "hollow/viewer_build.py",
@@ -1738,7 +1738,7 @@
     {
       "path": "spikes/handoff/handoff.json",
       "bytes": 4605,
-      "sha256": "ebbaa51885f02323ab4c3efa8f8ff2561587ac867f8e3f8629bb1e5496e540fd"
+      "sha256": "a9f55b9880f596668cbbf333aa35edf4a0240879ad49711cb6d13e80890981f8"
     },
     {
       "path": "spikes/handoff/handoff.txt",
@@ -1882,8 +1882,8 @@
     },
     {
       "path": "spikes/mount_access/REPORT.md",
-      "bytes": 21551,
-      "sha256": "41f16178681ad4ac579fbb4be558e5d47df8935d75f89ead553afbfa49c4ce69"
+      "bytes": 21946,
+      "sha256": "aa047afe7b4ea4d56fde351d02c72495af446f3fa6e3eb05e04551adcd3bbd57"
     },
     {
       "path": "spikes/mount_access/common.py",
@@ -1967,18 +1967,18 @@
     },
     {
       "path": "spikes/mount_access/shell.png",
-      "bytes": 68958,
-      "sha256": "b346d79ebe1ad47faa01923d8784270a4a1543bfc463aa7b141f4a938fe6e8a7"
+      "bytes": 81026,
+      "sha256": "e5441837f3e7f1479dfd784100c5c7a47cd8f162765a9ed2d73b344fab3d51dc"
     },
     {
       "path": "spikes/mount_access/shell.py",
-      "bytes": 9828,
-      "sha256": "bf9e03dc9de0b0e5ffb4126509ee3cd4dd3c2a765153836a8a32ef7bb59649b9"
+      "bytes": 9880,
+      "sha256": "40d97add0596ad14861b873e378630cea7639cf8452f5f214cfab42cf2e9f3ac"
     },
     {
       "path": "spikes/mount_access/shell.txt",
-      "bytes": 3648,
-      "sha256": "ca02a867bfdb6ef6018dc8ad3c2f43b840846501e5a8bbd41c3814dd37f161bb"
+      "bytes": 3639,
+      "sha256": "6c4f5983db40ecb5400e10271aadb9f1351c30a380802aae1f10f4c8cd8f4894"
     },
     {
       "path": "spikes/mount_access/voxels.py",
@@ -2371,5 +2371,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98291333
+  "total_bytes": 98206393
 }
