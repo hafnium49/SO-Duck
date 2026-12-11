@@ -2,7 +2,7 @@
 
 **The three parts are not yet printed.** Every fit in this guide comes from the CAD and the checks in [`tests/`](tests/). Nothing here has been confirmed on a printer or on the robot. Print one part and try it on a servo before printing the rest.
 
-**Do not wire or power an arm from this guide alone.** [BRINGUP.md](../BRINGUP.md) gives the order and the stop rules: the arm is first powered on the bench, off the robot (stage 2). Three things this guide once left open now have answers in [BUILD_PLAN.md](../BUILD_PLAN.md):
+**Do not wire or power an arm from this guide alone.** [BRINGUP.md](../BRINGUP.md) gives the order and the stop rules: the arm is first powered on the robot on its stand, from the follower's supply with the Duck's battery disconnected (stage 2). Three things this guide once left open now have answers in [BUILD_PLAN.md](../BUILD_PLAN.md):
 - **The servo IDs are 40 to 46** (below). They are clear of the legs' 10 to 24 and of the head's 30 to 33, which the Duck's program still names.
 - **The Raspberry Pi** leaves the head for the pocket behind the hips. That place is provisional ([WIRING.md](../WIRING.md)) until the Pi is tried there at the conversion's step 5.
 - **The arm's cable** enters the trunk in front of the mount's upright, down through the roof opening, with no cut in the mount ([mount spike](../spikes/mount_access/REPORT.md)). It runs on its own lead from the servo board ([WIRING.md](../WIRING.md)).
@@ -13,7 +13,7 @@
 
 | File in [`parts/`](parts/) | Mass, printed as below | Size |
 | --- | ---: | --- |
-| `neck_socket_mount` | 60.6 g | 81 × 49 × 127 mm |
+| `neck_socket_mount` | 60.5 g | 81 × 48 × 127 mm |
 | `elbow_to_forearm_roll` | 48.0 g | 120 × 84 × 64 mm |
 | `forearm_roll_to_wrist` | 27.8 g | 36 × 56 × 72 mm |
 
@@ -81,7 +81,7 @@ The orientations below put the layers along the direction in which each part ben
 
 | Part | Orientation | Supports |
 | --- | --- | --- |
-| `neck_socket_mount` | +y up, on its side, 49 mm tall | 56.0 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. Add a brim: 9.9 cm² touch the bed. |
+| `neck_socket_mount` | +y up, on its side, 48 mm tall | 56.0 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. Add a brim: 9.9 cm² touch the bed. |
 | `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 84 mm tall | 28.0 cm² of overhang: under the edges of the two plates and their slabs, inside the seat and under the round ends. |
 | `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 23.8 cm² of overhang, under the bridge, the seat and the round end. 5.9 cm² touch the bed. |
 
@@ -122,7 +122,7 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 
 1. **Trunk.** Take out the Duck's neck servo with its two horns. Keep its four screws only if they are thread-forming M2 × 10. Its two rear screws are reached only with the hip yaw servos out of the trunk: in the model, each hip yaw servo's case stands 0.7 to 2.3 mm from the socket wall on those screws' axes. Take each leg out with its hip yaw servo first, and put it back after step 3.
 2. **Mount and shoulder yaw servo.** With the mount on the bench, lower the servo into the holder from above, horn up and tail toward the upright. Fasten it from below with two M2 × 6, through the two bores in the back of the upright. The driver reaches them only while the mount is off the robot.
-3. **Mount onto the trunk.** Push the plug into the neck socket and fasten it through the socket walls with four M2 × 10. The front pair needs the body shell off, or lifted by at least 11.5 mm. The rear pair needs the hip yaw servos out (step 1), and the shell off or lifted by the same 11.5 mm. As drawn, the shell cannot be lowered over the fitted mount, and it cannot pass the built arm at all; `spikes/mount_access/REPORT.md` gives the order's options, and which is used is not settled yet.
+3. **Mount onto the trunk.** Push the plug into the neck socket and fasten it through the socket walls with four M2 × 10. The front pair needs the body shell off, or lifted by at least 11.5 mm. The rear pair needs the hip yaw servos out (step 1), and the shell off or lifted by the same 11.5 mm. This is done during the conversion, with the shell off ([CONVERSION.md](../CONVERSION.md) step 8). The shell then goes straight down over the fitted mount, 1.0 mm clear a side since the holder wall's trim; it cannot pass the built arm at all, so the arm is built after it ([spike](../spikes/mount_access/REPORT.md)).
 4. **Shoulder and upper arm.** Build `Rotation_Pitch_SO101`, the shoulder pitch servo, `Motor_holder_SO101_Base`, `Upper_arm_SO101` and the elbow servo as in the SO-101 guide, and fit `Rotation_Pitch_SO101` on the horn of the shoulder yaw servo.
 5. **Forearm roll servo.** Slide it into the seat of `elbow_to_forearm_roll` tail first, horn away from the elbow. Expect a tight fit: the seat is the stock one closed into a band, and in the model the servo sits up to 0.40 mm inside it over the first 16 mm. If it does not slide in, ease the band with a file; do not force the servo. Fasten it with four M2 × 6, two from the elbow side and two from the horn side.
 6. **Elbow.** Spring the two round ends of `elbow_to_forearm_roll` over the horn and the idler of the elbow servo. Fasten four M3 × 6 on each side.
@@ -140,7 +140,7 @@ Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md
 3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill.
 4. **Seats.** Each servo slides into its seat tail first without force (steps 5 and 8).
 5. **Servos.** Each servo is at its ID from the table and at 2048 before it goes into a part.
-6. **The mount on the trunk.** The plug enters the neck socket, and the four M2 × 10 find their holes. How the shell goes back over the mount follows step 3.
+6. **The mount on the trunk.** The plug enters the neck socket, and the four M2 × 10 find their holes. The shell goes straight down over it (step 3).
 7. **Cables.** They are of the lengths above, fixed 20 mm from each plug, and looped beside each joint.
 8. **Indexing.** Each horn passes the indexing checks below, from the trunk outward.
 9. **Joint limits and the first sweep.** Set the joint limits as the end of this guide says. Then move each joint slowly through its range by hand, with the cables fitted. Stop at any pull on a plug, any pinch, or any contact between parts. At shoulder yaw's two ends, watch the yaw servo's two plugs against `Rotation_Pitch_SO101`: if they touch, tell the builder, who limits shoulder yaw to ±100° ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)). The powered sweep is stage 2's.

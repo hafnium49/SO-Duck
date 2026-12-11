@@ -326,6 +326,12 @@ BRACKET_FRONT_MM = -26.0  # below the shelf the bracket reaches further forward,
 SHELF_HALF_MM = 15.5
 SERVO_SCREW_RADIUS_MM = 1.2
 SERVO_HEAD_RADIUS_MM = 2.25  # the screw's head and the driver go up this bore
+# The Duck's shell (body_middle_top) is lowered over the fitted mount; its opening is
+# y -25.0 to 25.0. The stock holder's left wall bulged to y 25.3, 0.30 mm beyond it, so
+# the mount is trimmed to this half-width, where its right side already was: 1.0 mm a
+# side for a straight move (spikes/mount_access, BUILD_PLAN section 4). Only the outer
+# rounding of the holder's left wall is cut: at least 6.5 mm of wall stay outside the servo.
+SHELL_PASS_HALF_MM = 24.0
 
 
 def _yaw_servo_screws():
@@ -388,4 +394,5 @@ def neck_mount():
             for sign in (1, -1):
                 start = cq.Vector(x, sign * (PLUG_HALF_MM - PLUG_TAB_MM - 0.5), z)
                 mount = mount.cut(cq.Solid.makeCylinder(NECK_PILOT_RADIUS_MM, PLUG_TAB_MM + 1.0, start, cq.Vector(0, sign, 0)))
+    mount = mount.intersect(_box(-200, 200, -SHELL_PASS_HALF_MM, SHELL_PASS_HALF_MM, -100, 400))
     return _join("neck mount", mount)
