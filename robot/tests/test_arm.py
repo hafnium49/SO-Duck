@@ -243,6 +243,36 @@ def test_rb_into_stored_motions_keeps_the_way_back_along_the_jog_and_the_jaw_whe
     assert m.mode == "park" and np.allclose(st.present, park), said
 
 
+def test_rb_in_the_middle_of_a_jog_waits_until_the_arm_has_braked(arm, stored):
+    """RB with the stick held: no further jog, the arm brakes within the balance-keeping limit on every joint,
+    and only then does it hand over to stored motions, where it is held."""
+    m, st, cycle, q, park, gp = free_machine(arm, stored)
+    up = {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)}
+    for _ in range(30):
+        cycle([gp.Intent("jog", up)])
+    speed = np.zeros(6)
+    poses = [st.present[10:].copy()]
+    said = cycle([gp.Intent("arm_mode", "stored"), gp.Intent("jog", up)]).messages
+    poses.append(st.present[10:].copy())
+    assert m.arm_mode == "free" and m.free.moving and not said           # still braking: not handed over yet
+    for _ in range(200):
+        said += cycle([gp.Intent("jog", up)]).messages                   # the stick still held: it jogs no more
+        poses.append(st.present[10:].copy())
+        if m.arm_mode == "stored":
+            break
+    assert m.arm_mode == "stored" and "arm: stored" in said and not m.free_ready
+    step = np.diff(poses, axis=0)
+    assert np.abs(np.diff(step, axis=0)).max() <= m.free.jogger.max_change * (1 + 1e-9)   # within the limit
+    assert np.abs(step[-1]).max() < 1e-9                                 # stopped before it handed over
+    assert np.abs(step[1:]).max(axis=1).tolist() == sorted(np.abs(step[1:]).max(axis=1).tolist(), reverse=True)
+    at = st.present.copy()
+    for _ in range(20):
+        cycle([gp.Intent("jog", up)])
+    assert np.allclose(st.present, at)                                    # held in stored motions
+    said = park_from_here(m, cycle, gp)
+    assert m.mode == "park" and np.allclose(st.present, park), said       # the way back along the jog is kept
+
+
 def test_a_trip_in_free_control_keeps_the_way_back_along_the_jog(arm, stored):
     m, st, cycle, q, park, gp = free_machine(arm, stored)
     jog(cycle, gp, 40)
@@ -265,9 +295,14 @@ def test_free_control_comes_back_at_rest_with_the_jaw_where_it_is(arm, stored):
     sent = [cycle().jaw for _ in range(5)]
     assert max(sent) < 0.05
     m, st, cycle, q, park, gp = free_machine(arm, stored)
-    for _ in range(20):                                 # RB in the middle of a jog, then a lost link with the
-        cycle([gp.Intent("jog", {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)})])     # sticks centred
+    for _ in range(20):                                 # RB in the middle of a jog: the jog brakes first, then a lost
+        cycle([gp.Intent("jog", {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)})])     # link, sticks centred
     cycle([gp.Intent("arm_mode", "stored")])
+    for _ in range(200):
+        if m.arm_mode == "stored":
+            break
+        cycle()
+    assert m.arm_mode == "stored"
     at = st.present.copy()
     for _ in range(50):
         cycle(link_lost=True)

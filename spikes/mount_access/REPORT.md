@@ -13,7 +13,7 @@ Written 2026-12-07 for packages 7.1 and 7.2 of [DESIGN.md](../../DESIGN.md). **N
 
 ## The answer
 
-1. **Shell.** The mount with its servo, and also with the arm built on it, can be lowered straight down through the opening of `body_middle_top`. The gaps are 5.0 mm at the sides, 10.5 mm in front and 36.0 mm behind. The shell cannot be lowered over a fitted mount: the mount is 0.30 mm too wide on its left side. With the arm fitted, the shell cannot come off at all, because the shoulder stage is 55.1 mm wide and the opening is 50.0 mm.
+1. **Shell.** The mount with its servo, and also with the arm built on it, can be lowered straight down through the opening of `body_middle_top`. The gaps are 5.0 mm at the sides, 10.5 mm in front and 36.0 mm behind. As first drawn, the shell could not be lowered over a fitted mount: the mount was 0.30 mm too wide on its left side. Since the holder wall's trim (2026-12-11, below) it passes with 1.0 mm a side. With the arm fitted, the shell cannot come off at all, because the shoulder stage is 55.1 mm wide and the opening is 50.0 mm.
 2. **Screws.** The two front screws can be driven only with `body_middle_top` off, or lifted by at least 11.5 mm. The two rear screws cannot be driven at all while the hip yaw servos are in the trunk, with the shell on or off. Without the hip yaw servos the rear screws are clear. The arm, in both poses, and the standing legs never block a driver.
 3. **Cable.** There is no gap beside the plug (0.1 to 0.2 mm). The best way in is in front of the mount's upright: down from the plug, forward along the upright's sloped top, over its front edge, and straight down through the roof opening and past the front of `trunk_top` into the body. The path is 111 mm long with two 66° bends of radius 5 mm. It needs no cut, so no material is removed from the mount.
 4. **Plugs.** The plugs stay fixed behind the yaw axis, because the yaw servo does not turn. A cable leaving them downward stays at least 2.28 mm from the turning stage at every yaw angle. The repository's plug spaces overlap `Rotation_Pitch_SO101` by 0.4 to 0.9 mm within ±100°, and by 1.6 to 1.8 mm at the build limits. The stock SO-101 has the same overlap, so only a look at a real SO-101 can settle it.
@@ -69,14 +69,14 @@ All numbers in this section are computed from the CAD. Sourced values are listed
 | Open area round the mount | 28.6 of 50.0 cm² |
 | A: mount with servo lowered into a fitted shell | passes; nearest `body_middle_top` 5.00 mm, nearest `trunk_top` 0.20 mm (the socket fit) |
 | A, with the arm built (zero or assembly pose) | passes; the arm's lowest point, z 130.8, never comes below the shell's top (107.9) |
-| Widest point of the mount above the roof | y +25.30 on the left (x -30.9 to -25.7, z 156.1 to 166.6), -24.00 on the right |
+| Widest point of the mount above the roof | y ±24.00 since the trim; before it, y +25.30 on the left (x -30.9 to -25.7, z 156.1 to 166.6) |
 | Yaw servo above the roof | 12.5 mm inside the opening's edge |
-| B/C: shell over a fitted mount | **blocked**, 0.30 mm too wide on the left; first touch 48.5 mm above the shell's seat |
+| B/C: shell over a fitted mount | passes since the trim, 1.00 mm at the closest, 48.5 mm above the shell's seat; before it **blocked**, 0.30 mm too wide on the left |
 | B/C with the arm | **blocked** by six arm parts; the first touch is `shoulder_pitch_link`, 23.0 mm above the shell's seat |
 | Stage footprint at yaw 0 | x -11.2 to 51.6, y -26.3 to 28.8 (55.1 mm wide) |
 | Stage beyond the opening | at least 25.5 mm at its best yaw (-90°), 25.6 mm at yaw 0 |
 
-The 0.30 mm comes from the left wall of the yaw servo's holder in the `shoulder_mount` mesh, at y 25.3. Trimming that wall to y 24.0, which is where the right side already is, would leave 1.0 mm on each side. That 1.0 mm is a computed fit for a straight vertical move only. Tilted moves were not checked.
+The 0.30 mm came from the left wall of the yaw servo's holder in the `shoulder_mount` mesh, at y 25.3. On 2026-12-11 that wall was trimmed to y 24.0, which is where the right side already is (`SHELL_PASS_HALF_MM` in `hollow/cad/parts.py`). Only the outer rounding of the wall is cut, 63.8 mm³ of it, at x -31.0 to -19.8 and z 156.1 to 166.6; at least 6.5 mm of wall stay outside the servo, and no hole or seat is touched. `shell.py` run again leaves 1.0 mm on each side. That 1.0 mm is a computed fit for a straight vertical move only. Tilted moves were not checked.
 
 ### 2. The four screws (`drivers.txt`, `drivers.csv`, `drivers.png`, `drivers_raised.txt`, `drivers_no_hip_servo.txt`)
 
@@ -201,7 +201,7 @@ $PY -W ignore spikes/mount_access/sections.py                                   
 
 **Not verified**
 
-- **Shell moves.** Only straight vertical moves were checked. A tilted shell might pass the 0.30 mm interference, or might not.
+- **Shell moves.** Only straight vertical moves were checked. A tilted shell might touch the trimmed mount, or might not: lower it straight.
 - **Lifting the shell.** The 8.0 / 11.5 mm lift for the front screws was checked only against the driver lines, the mount and the arm. It was not checked against the shell's own fixings, `body_front`, the battery pack, or anything else in the body.
 - **The body's contents.** The model holds no battery, boards, Raspberry Pi or cables. The upstream guide mounts the battery pack with `body_middle_top` and `body_front`. Whether the space in front of `trunk_top` and `trunk_bottom` (x ≈ 18 to 23, z 38 to 105) is empty on a real Duck is not known.
 - **The real plug against `Rotation_Pitch`.** It cannot be settled from the CAD. The build's first hand sweep settles it, with both cables plugged in (`hollow/BUILD.md`, the checklist's item 9).
@@ -216,7 +216,7 @@ $PY -W ignore spikes/mount_access/sections.py                                   
    - shell off;
    - mount, with the yaw servo, into the socket;
    - front screws;
-   - shell over the mount, which first needs the holder's left wall trimmed from y 25.3 to 24.0 (1.3 mm) or the opening widened by at least 0.3 mm on that side;
+   - shell over the mount, which needed the holder's left wall trimmed from y 25.3 to 24.0 (1.3 mm), done on 2026-12-11;
    - then the arm.
 
    The shell cannot pass over the built arm, so the arm comes last.
@@ -226,7 +226,7 @@ $PY -W ignore spikes/mount_access/sections.py                                   
    - mount lowered through the opening, with or without the arm;
    - shell lifted by 12 mm, front screws driven, shell lowered.
 
-   Removal is the reverse. Choosing it would need a look at whether the shell can lift 12 mm in place; the build list takes the trim instead, which needs no look ([BUILD_PLAN.md](../../BUILD_PLAN.md) section 4).
+   Removal is the reverse. Choosing it would need a look at whether the shell can lift 12 mm in place; the build list took the trim instead, which needs no look ([BUILD_PLAN.md](../../BUILD_PLAN.md) section 4).
 2. **Deal with the rear screws.** They can be driven only before the hip yaw servos are fitted. On an existing Duck that means taking the hip yaw servos out. Options:
    - fit the mount first;
    - move the rear pair forward to about x ≥ -6.9 mm, which clears the hip yaw servo's front end at x -8.9 by the head's radius (not checked), then rerun `drivers.py`;

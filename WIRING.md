@@ -64,8 +64,8 @@ The servos run straight from the battery through the servo board, so their curre
 | The pickup, every frame | at most 1.07 A empty, 1.28 A with 100 g | Computed |
 | Gripper squeezing at its torque limit (Torque_Limit 500 of 1000) | up to 1.25 A | Half the 2.5 A stall current (specification) |
 | Arm moving at the program's 30°/s | up to 0.9 A more | No-load 150 mA a servo at 52 rpm (specification), six servos. At these speeds the dynamic torque is 2.4 % of the shoulder's limit (robot/README.md). |
-| Legs walking | **I_walk, estimated** | From the walking simulation's joint torques through the motor model (to do, BUILD_PLAN section 4), until stages 3 to 5 measure it with Present_Current (address 69, 6.5 mA a count) of the fourteen servos. Before the conversion the walking program holds the bus, so it cannot be read then. The SO-Duck model is 2.2 % heavier (2.153 kg against 2.107 kg): allow 5 % until the walking model gives the torques. |
-| Legs standing | **I_stand, estimated** | The same way, standing; measured from stage 3 on |
+| Legs walking | **I_walk: 8.6 A, estimated in simulation** (99th percentile 15.8 A, largest 17.4 A) | **Computed:** [`walk_current.py`](spikes/electrical/walk_current.py) ([output](spikes/electrical/walk_current.txt)). The official walking policy drives upstream's model with the SO-Duck's trunk and its arm held in the carry posture, for 20 s at each of upstream's commands. The ten leg servos' torques, less the damping that stands for back-EMF, are divided by the specification's Kt, as for the arm above. The figure is the mean of the worst command, turning at 1.0 rad/s. The stock Duck's worst is 7.9 A for its ten leg servos. Through the measured motor model (BAM, kt 1.28 N m/A) the same walk takes 5.3 A of motor current and 2.0 A from the supply, so 8.6 A is an upper bound. The policy was not trained for this body: forward, the SO-Duck drifts 1.6 m sideways in 20 s. Stages 3 to 5 measure I_walk with Present_Current (address 69, 6.5 mA a count). Before the conversion the walking program holds the bus, so it cannot be read then. |
+| Legs standing | **I_stand: 2.5 A, estimated in simulation** | The same way, standing with no command (0.2 A from the supply through the motor model); measured from stage 3 on |
 | 5 V regulator input | up to 0.6 A | About 3 W at 5 V for the Pi and the expression parts, through a regulator of at least 70 % from 7.4 V. *Assumed* until stage 1 measures it. |
 
 **These servo figures are motor currents.** At standstill they are an upper bound on what the battery gives. The servo's H-bridge drives the motor at a duty d, and the supply carries d times the motor current. Holding still needs d = I·R/V, so the supply gives I²·R/V:
@@ -76,14 +76,16 @@ The budget keeps the bound.
 
 **The budget DESIGN 7.3 asks for:** the legs walking, plus the arm at its heaviest stored posture with 100 g, squeezing and moving:
 
-  I_walk × 1.05 + 3.19 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**.
+  I_walk × 1.05 + 3.19 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**, which is **14.9 A** with the simulated 8.6 A.
+
+The 5 % was an allowance for the SO-Duck's extra 2.2 % of mass (2.153 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
 
 This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
 
-- **The protection board's and the cells' continuous rating: at least 1.25 × (I_walk × 1.05 + 5.9 A).**
-- **The independent stop's rating:** at least 40 A continuous at 12 V DC, bought for the worst case so that nothing is read first. It must carry 1.25 × (I_walk × 1.05 + 5.3 A), the servos' share without the 5 V, which 40 A covers for any I_walk below 25 A. It must also break the protection board's trip current. A board for two 18650 cells is sized for those cells, whose continuous ratings stay below 40 A (*assumed*: the highest-rated 18650 cells are rated about 35 A), so this is not read either.
+- **The protection board's and the cells' continuous rating: at least 1.25 × (I_walk × 1.05 + 5.9 A), which is 18.7 A with the simulated I_walk.**
+- **The independent stop's rating:** at least 40 A continuous at 12 V DC, bought for the worst case so that nothing is read first. It must carry 1.25 × (I_walk × 1.05 + 5.3 A), the servos' share without the 5 V, which 40 A covers for any I_walk below 25 A; the simulated 8.6 A needs 17.9 A. It must also break the protection board's trip current. A board for two 18650 cells is sized for those cells, whose continuous ratings stay below 40 A (*assumed*: the highest-rated 18650 cells are rated about 35 A), so this is not read either.
 
-The board's and the cells' ratings are not read, and I_walk is the estimate above until stage 3 measures it. Stage 3 records the current and the bus voltage with the arm moving and the robot hanging: a trip, or a sag past the thresholds below on a full pack, shows one of them short ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). The fix is a 2S board, or cells, of the next rating with the same connections. A trip only cuts power: it drops the arm wherever it is, as the independent stop does (DESIGN section 8), and at stage 3 the robot hangs.
+The board's and the cells' ratings are not read, and I_walk is the simulated estimate above until stage 3 measures it. Stage 3 records the current and the bus voltage with the arm moving and the robot hanging: a trip, or a sag past the thresholds below on a full pack, shows one of them short ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). The fix is a 2S board, or cells, of the next rating with the same connections. A trip only cuts power: it drops the arm wherever it is, as the independent stop does (DESIGN section 8), and at stage 3 the robot hangs.
 
 ## Voltage drop to the arm
 

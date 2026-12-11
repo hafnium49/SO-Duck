@@ -28,7 +28,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 - **After the first hour of walking.**
 - **Then every 5 hours of walking,** and before any session that follows a fall or a transport.
 - **Adjusting the interval.** If the first two inspections find nothing loose and no new play, the interval may double. If either finds something, halve it.
-- **Counting the hours.** The program counts the time walked from its recordings (`--record`) and says at start-up when an inspection is due. *To do (builder):* that count and message.
+- **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, type `python -m soduck inspected`; add `--interval 10` or `--interval 2.5` when the rule above doubles or halves the interval. `python -m soduck hours` shows the count. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
 
 **What,** with the robot off, the battery disconnected, and the arm supported by hand where a servo is off:
 
