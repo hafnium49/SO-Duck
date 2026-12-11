@@ -792,8 +792,8 @@
     },
     {
       "path": "hollow/cad/params.py",
-      "bytes": 5915,
-      "sha256": "2b8ad6038cbc5bbe34f937d709f0be4492d9dc90fbfd52f91106092165ae6e49"
+      "bytes": 6103,
+      "sha256": "4f4f406eddf41ae9bc7c19fb22f3bbf30aade7600a663a612e4acbf24f3101ac"
     },
     {
       "path": "hollow/cad/parts.py",
@@ -2117,8 +2117,8 @@
     },
     {
       "path": "stock/README.md",
-      "bytes": 5536,
-      "sha256": "c5b0e553347b468e9f34ec916396e57846c824e873ffcd7b73ba7cf8f98ce2b1"
+      "bytes": 5716,
+      "sha256": "6989cf9c0f8933dad0e905d47ce7d4380b964dc849d9084717a1654258a7f968"
     },
     {
       "path": "stock/assets/base_motor_holder_so101_v1.stl",
@@ -2272,8 +2272,8 @@
     },
     {
       "path": "stow/README.md",
-      "bytes": 8741,
-      "sha256": "8bcbae329c7d45328499e0029249fe3ff09a0f7ab07fb7580a4cc565abf4065b"
+      "bytes": 9092,
+      "sha256": "fa2f5cc4449c0663c27407b344f37cc29ab0e604fa1f507c9a29a4290b166ac1"
     },
     {
       "path": "stow/contact_pad.stl",
@@ -2391,5 +2391,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98250478
+  "total_bytes": 98251197
 }

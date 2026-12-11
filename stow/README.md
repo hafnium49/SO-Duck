@@ -53,7 +53,7 @@ Stowing is a slow, empty-arm design case. The sampled path does not bound all co
 
 The replay compares all 288 saved stance–target combinations. The historical column uses the original screen. Both heavier-arm columns require a 5 mm static support margin and the same full-resolution leg-to-trunk gaps on each side: 0.3 mm at the hip-roll link and 1 mm at the thigh, shin and foot. They also require the added neck checks of the path, which the original screen skips. Those touch 13 endpoints, all of them failing already for other reasons, so the counts below do not change. The installed column also checks the fixture for collisions.
 
-| Stance and target bank | Historical study | Heavier arm without cradle | Heavier arm with cradle |
+| Stance and target bank | Historical study | Heavier arm and revised checks, without cradle | Heavier arm and revised checks, with cradle |
 |---|---:|---:|---:|
 | Nominal, forward | 45/64 | 7/64 | 7/64 |
 | Nominal, broad orientation | 9/32 | 1/32 | 1/32 |
@@ -63,6 +63,8 @@ The replay compares all 288 saved stance–target combinations. The historical c
 | Replant 270 mm, broad orientation | 26/32 | 7/32 | 7/32 |
 | Union of forward targets | **62/64** | **33/64** | **33/64** |
 | Union of broad-orientation targets | **26/32** | **10/32** | **10/32** |
+
+The drop comes mostly from the revised checks, not from the added weight. Of the 156 combinations that the historical screen passed and the bare heavier arm fails, 138 fail only the leg-to-trunk gaps, 3 only the 5 mm support margin, and 15 both ([the replay](results/grasp_replay.csv), counted on 2026-12-11).
 
 The installed cradle passes 47 stance–target combinations covering 43 distinct targets. The bare arm covers the same 43 targets. Each row of [the replay](results/grasp_replay.csv) records the smallest excess over a link's required gap. A negative value flags a failed clearance check. These results cover saved endpoints. Replanting and loaded transitions require separate checks.
 
