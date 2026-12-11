@@ -106,20 +106,30 @@ def _arm_near(present, posture):
     return present is not None and can_start(present[ARM], Motion([posture[ARM], posture[ARM]]))
 
 
-def _on_path(present, postures):
+TIE_RAD = 1e-6                    # _on_path: segments this close count as tied (the jaw sent carries roundoff)
+
+
+def _on_path(present, postures, jaw=None, jaw_path=None):
     """The segment i, from postures[i] to postures[i + 1], on which `present` stands within the tolerance
-    a motion starts from; None if it stands on none. A stop leaves the robot between two samples."""
+    a motion starts from; None if it stands on none. A stop leaves the robot between two samples.
+
+    With the jaw's path and the jaw as last sent, the jaw is a coordinate too: where the arm stands still
+    while the jaw moves (the pickup's grasp), the postures repeat and only the jaw tells the segments apart.
+    There a tie goes to the later segment, so a jaw at the end of its closing counts as closed."""
     if present is None:
         return None
+    with_jaw = jaw is not None and jaw_path is not None
+    here = np.r_[present, jaw] if with_jaw else present
+    path = np.column_stack([postures, jaw_path]) if with_jaw else np.asarray(postures)
     best = None
-    for i in range(len(postures) - 1):
-        a, d = postures[i], postures[i + 1] - postures[i]
-        s = float(np.clip(np.dot(present - a, d) / max(float(np.dot(d, d)), 1e-12), 0.0, 1.0))
+    for i in range(len(path) - 1):
+        a, d = path[i], path[i + 1] - path[i]
+        s = float(np.clip(np.dot(here - a, d) / max(float(np.dot(d, d)), 1e-12), 0.0, 1.0))
         point = a + s * d
-        off = float(np.abs(present - point).max())
-        if best is None or off < best[0]:
+        off = float(np.abs(here - point).max())
+        if best is None or off < best[0] or (with_jaw and not (off > best[0] + TIE_RAD)):
             best = (off, i, point)
-    return best[1] if best is not None and _near(present, best[2]) else None
+    return best[1] if best is not None and _near(present, best[2][:len(present)]) else None
 
 
 def _read_inside(jaw, allowed):
@@ -842,7 +852,7 @@ class ModeMachine:
         """(motion, i): the stored motion that stopped part way, if the robot stands on it, on its segment i."""
         if self.stopped is None or status.present is None:
             return None
-        i = _on_path(status.present, self.stopped.postures)
+        i = _on_path(status.present, self.stopped.postures, self.jaw, self.stopped.jaw_path)
         return None if i is None else (self.stopped, i)
 
     def _along(self, motion, i, onward, status, out, after=None):
