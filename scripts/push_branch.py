@@ -37,23 +37,24 @@ def main():
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     if branch in ("main", "HEAD"):
         raise SystemExit(f"STOP: on {branch}, not on a branch of your own. Merging into main is the owner's word.")
+    head = git("rev-parse", "HEAD").stdout.strip()     # the commit checked is the commit pushed, whatever HEAD does meanwhile
     git("fetch", "-q", "origin")
     there = "origin/" + branch
     if git("rev-parse", "-q", "--verify", there, ok=False).returncode == 0:
-        if git("merge-base", "--is-ancestor", there, "HEAD", ok=False).returncode:
+        if git("merge-base", "--is-ancestor", there, head, ok=False).returncode:
             raise SystemExit(f"STOP: GitHub has commits on {branch} that this clone lacks, so another session is working on it. "
                              "Read them before anything else.")
-        new = there + "..HEAD"
+        new = f"{there}..{head}"
     else:
-        new = "origin/main..HEAD"
+        new = f"origin/main..{head}"
     check = Path(git("rev-parse", "--git-path", "hooks").stdout.strip()) / "privacy_check.py"
     if not check.exists():
         raise SystemExit("STOP: this clone has no privacy_check.py in .git/hooks, so nothing would look at the commits first.")
     if subprocess.run([sys.executable, "-I", str(check), "--range", new]).returncode:
         raise SystemExit("STOP: nothing was pushed.")
     options, env = owners_login()
-    git(*options, "push", "-q", "origin", "HEAD:refs/heads/" + branch, env=env)
-    print(f"pushed {branch} {git('rev-parse', '--short', 'HEAD').stdout.strip()}")
+    git(*options, "push", "-q", "origin", f"{head}:refs/heads/{branch}", env=env)
+    print(f"pushed {branch} {head[:7]}")
 
 
 if __name__ == "__main__":

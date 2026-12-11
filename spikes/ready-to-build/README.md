@@ -41,7 +41,7 @@ The owner's one sitting with the Duck as it is ([OWNER_TASKS.md](../../OWNER_TAS
 - **2**, on the floor: starts the seller's walking program again with `--save_obs`, and logs the Pi's temperature, throttling, under-voltage flag and load each second.
 - **3**, back on the box: stops the walk, which writes its observations, reads the servos again, copies everything and the SD card back, and shuts the Pi down.
 
-The Duck's addresses and key are read from `~/.so-duck/sitting.env`, outside the repository; the first address that answers is used. Results go to `~/so-duck-record/<date>`.
+The Duck's addresses and key are read from `~/.so-duck/sitting.env`, outside the repository; the first address that answers is used. Results go to `~/so-duck-record/<date>`. The copy of the Duck's card there can hold passwords and keys, so on Linux and macOS the script makes the folder readable by its owner alone. In Git Bash on Windows that setting does nothing (tried on 2026-12-10: `chmod` reports success and the folder's permissions stay as they were); there a home folder is already closed to the PC's other users, administrators aside, and the record is in it unless `SODUCK_RECORD` says otherwise.
 
 **Two things that would have gone wrong on the Duck**, found by `test_sitting.sh`, which runs the remote parts against a stand-in home folder with a fake walking program, in CI:
 - A background job started from a non-interactive shell ignores SIGINT. Python then installs no KeyboardInterrupt handler, so step 3 could not have stopped the walk, and the observations, written only as the walk stops, would have been lost. Step 2 turns job control on (`set -m`) before starting it. With `set -m` removed, the test fails at "the walk step 2 started ignores SIGINT".

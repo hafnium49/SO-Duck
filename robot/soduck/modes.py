@@ -33,7 +33,8 @@ Rules, each from the design:
   (spikes/handoff/REPORT.md), so a park motion without a range of its own gets the closed jaw.
 - Free control (decision 2): the sticks jog the gripper, and the jaw moves too, each step through
   the guard (arm.FreeControl). The way back to the hub is the jog's own path in reverse, then,
-  after a stored motion, that motion's own path back.
+  after a stored motion, that motion's own path back. RB in the middle of a jog: the stick jogs no
+  more, the jog brakes within the acceleration limit, and only then does stored motions take over.
 - Park + B held: torque off with the finger on the pad, then halt. Y held: back out of Park.
 - B in Arm stops and holds: a stored motion slows to a stop along its path, and a jog brakes,
   each within the acceleration limit (a dead stop would be far beyond it, and the limit is there
@@ -106,20 +107,30 @@ def _arm_near(present, posture):
     return present is not None and can_start(present[ARM], Motion([posture[ARM], posture[ARM]]))
 
 
-def _on_path(present, postures):
+TIE_RAD = 1e-6                    # _on_path: segments this close count as tied (the jaw sent carries roundoff)
+
+
+def _on_path(present, postures, jaw=None, jaw_path=None):
     """The segment i, from postures[i] to postures[i + 1], on which `present` stands within the tolerance
-    a motion starts from; None if it stands on none. A stop leaves the robot between two samples."""
+    a motion starts from; None if it stands on none. A stop leaves the robot between two samples.
+
+    With the jaw's path and the jaw as last sent, the jaw is a coordinate too: where the arm stands still
+    while the jaw moves (the pickup's grasp), the postures repeat and only the jaw tells the segments apart.
+    There a tie goes to the later segment, so a jaw at the end of its closing counts as closed."""
     if present is None:
         return None
+    with_jaw = jaw is not None and jaw_path is not None
+    here = np.r_[present, jaw] if with_jaw else present
+    path = np.column_stack([postures, jaw_path]) if with_jaw else np.asarray(postures)
     best = None
-    for i in range(len(postures) - 1):
-        a, d = postures[i], postures[i + 1] - postures[i]
-        s = float(np.clip(np.dot(present - a, d) / max(float(np.dot(d, d)), 1e-12), 0.0, 1.0))
+    for i in range(len(path) - 1):
+        a, d = path[i], path[i + 1] - path[i]
+        s = float(np.clip(np.dot(here - a, d) / max(float(np.dot(d, d)), 1e-12), 0.0, 1.0))
         point = a + s * d
-        off = float(np.abs(present - point).max())
-        if best is None or off < best[0]:
+        off = float(np.abs(here - point).max())
+        if best is None or off < best[0] or (with_jaw and not (off > best[0] + TIE_RAD)):
             best = (off, i, point)
-    return best[1] if best is not None and _near(present, best[2]) else None
+    return best[1] if best is not None and _near(present, best[2][:len(present)]) else None
 
 
 def _read_inside(jaw, allowed):
@@ -188,6 +199,7 @@ class ModeMachine:
         self._free_backs = []            # ways back along jogs that free control handed over, the latest last
         self._free_goal = False          # the hold is free control's goal, which may run ahead of a blocked arm
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
+        self._stored_after_brake = False  # RB in the middle of a jog: stored motions once the jog has braked
 
     # ---------------------------------------------------------------- sets
     def _use_set(self, stored):
@@ -408,6 +420,8 @@ class ModeMachine:
 
     def _cycle(self, intents, status):
         out = Output(jaw=self.jaw)
+        if self.mode != "arm" or self.arm_mode != "free" or self.pending is not None:
+            self._stored_after_brake = False     # anything else that took the arm ends the wait for the brake
         if status.sticks_centred:
             self.need_centre = False
         if self.need_centre:
@@ -675,8 +689,11 @@ class ModeMachine:
             refused_now = not self.parking and self.mode != "moving" and status.present is not None
             self._park_refused = (lifted, np.asarray(status.present, float).copy()) if refused_now else None
             return out
-        if "arm_mode" in kinds:
-            self.arm_mode = kinds["arm_mode"].value
+        if "arm_mode" in kinds and kinds["arm_mode"].value == "stored" and self.arm_mode == "free" and self._free_braking():
+            self._stored_after_brake = True      # RB in the middle of a jog: it brakes first (_free), then this
+        elif "arm_mode" in kinds or (self._stored_after_brake and not self._free_braking()):
+            self.arm_mode = kinds["arm_mode"].value if "arm_mode" in kinds else "stored"
+            self._stored_after_brake = False
             if self.arm_mode == "stored" and self.rest_jaw is None:
                 self._jaw_out_of_free(status)
                 out.jaw = self.jaw
@@ -717,9 +734,15 @@ class ModeMachine:
             return out
         return self._free(kinds, status, out)
 
+    def _free_braking(self):
+        """Free control is still moving the arm: a jog, or the brake after it."""
+        return self.free is not None and self.free_ready and bool(getattr(self.free, "moving", False))
+
     def _free(self, kinds, status, out):
         jog = kinds.get("jog")
         moving = jog is not None and (any(jog.value["move"]) or any(jog.value["turn"]))
+        if self._stored_after_brake:
+            moving = False                       # RB was pressed: the stick no longer jogs, the arm brakes
         if self.free is None:
             if moving:
                 self._say(out, "free control is not available", True)
@@ -842,7 +865,7 @@ class ModeMachine:
         """(motion, i): the stored motion that stopped part way, if the robot stands on it, on its segment i."""
         if self.stopped is None or status.present is None:
             return None
-        i = _on_path(status.present, self.stopped.postures)
+        i = _on_path(status.present, self.stopped.postures, self.jaw, self.stopped.jaw_path)
         return None if i is None else (self.stopped, i)
 
     def _along(self, motion, i, onward, status, out, after=None):

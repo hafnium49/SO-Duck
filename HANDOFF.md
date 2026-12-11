@@ -67,9 +67,8 @@ As of 2026-12-11, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "
 
 **Not part of either line:**
 - **#26 and #38:** the stored motions for both stances, one piece of work. #26 is the search and its first export; #38 holds #26's commit, the fixes of its review and the full search's results. On 2026-12-10 the owner gave the word to review, fix and merge #26, which takes #38 first. If you read this on `main`, both are in; otherwise see [Stored motions](#stored-motions-where-the-search-stands) for the steps left.
-- **#17:** aligns the first tethered walk with the carry posture, from another session. It is still needed: `main` still has the first walk with the arm parked, which DESIGN 7.8 and decision 1 rule out, and none of the SO-Duck training's ten arm poses is parked. Its base, #16's branch, is in `main`, so it is retargeted to `main` before it merges.
+- **#17:** the first tethered walk has the arm in the carry posture, not parked. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. The walking repository's own hardware order does walk with the arm parked first, and its training includes that pose; BUILD_PLAN stage 5 states the difference.
 
-Leave #17 to its session and the owner.
 
 **Review.**
 - On 2026-12-09, the session that wrote #35, #36, #37, #39 and #40 reviewed them against the code, the CAD and the spikes.
@@ -77,7 +76,7 @@ Leave #17 to its session and the owner.
 - Each fixed branch of the spike line is merged into the one above it, so the line stays stacked.
 - No independent review has been done.
 
-**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40.
+**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40. Every workflow's running time is under [Setting up on another PC](#setting-up-on-another-pc).
 
 ## What waits, and on whom
 
@@ -215,6 +214,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
 - **An older branch may still have the old `scripts/study_inventory.py`,** which lists a `.venv` inside the clone. Merge `main` into it, or run `main`'s copy against the clone: `python <temp>/inv.py .`.
+- **Fetch the walking repository before quoting it.** On 2026-12-10 a local copy seven commits behind gave this file a wrong statement about its training poses. Read the newest branch, and name the commit read.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
 - **Merge commits are built locally.** GitHub's merge button would author them with the account's primary email, so the merges of 2026-12-09, like #15's, were made with the noreply identity and pushed to `main`. GitHub marks a PR merged once its head is in its base.
 - **A green branch is not a green merge.** #38 passed every check on 2026-12-10, while `main` had gained a check that #38 failed. Before a merge: fetch `main`, merge it into the branch, and run `main`'s checks on the result.
@@ -241,7 +241,20 @@ python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py -
 
 `python -m pytest robot/tests -q` needs only numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run.
 
-The checks CI runs on a pull request are in `.github/workflows/`.
+The checks CI runs on a pull request are in `.github/workflows/`. Their running times, so a long wait is not read as a stuck job. "Here" is the steps after the installs, measured on 2026-12-11 on a 4-core Linux machine with 15 GB, one BLAS thread, the 1.3 mm mount trim in the tree; "GitHub" is a whole job, installs included, where one was recorded.
+
+| Workflow | What it runs | Here | GitHub |
+| --- | --- | --- | --- |
+| `hollow` | the parts rebuilt and checked, `hollow/tests`, the guard against the exact meshes, the viewer, the postures, the stiffness table | about 33 min: the tests 18 min 38 s, the stiffness check 11 min 31 s, the guard check 1 min, the rest under 2 min | 27 min on #35 (2026-12-09), limit 40 |
+| `coverage` | `coverage/replay.py` | 70 s | not recorded |
+| `centered-stow` | `stow/verify.py` and the diff with `stow/results` | 44 s | not recorded |
+| `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
+| `stock` | `stock/verify.py` | 33 s | not recorded |
+| `checks` | the repository and owner-task checks, the sitting's stand-in test, the Jacobian check | 13 s, 12 of them the sitting's test | not recorded |
+| `robot` | `robot/tests` with upstream's runtime cloned | 11 s | not recorded |
+| `smoke`, `study-integrity` | the structure check; restoring the assets and the inventory check | under 1 s each | not recorded |
+
+`hollow` is the one to wait for. Its tests and the stiffness check are most of it, and a job that has run 30 minutes there is still within its limit.
 
 ## What stayed on the old PC
 
@@ -265,7 +278,8 @@ One work package, DESIGN 7.6, in #26 and #38. Written 2026-12-09, brought up to 
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and RB in the middle of a jog ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
+- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the 78 stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
 - **Steps left if #26 and #38 are still open:**
   1. CI green on #38's head, and `main` not moved since it was last merged in.

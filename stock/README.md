@@ -25,13 +25,13 @@ The circular screw gauges clear both donor interfaces. The computed washer beari
 |---|---|
 | Original 64 forward-facing grasp targets | 26 of 64 (40.63%) |
 | Original 32 broadly oriented grasp targets | 3 of 32 (9.38%) |
-| Both groups combined | **29 of 96 (30.21%)** |
+| Both groups combined | **29 of 96 (30.21%)**, a lower bound (below the table) |
 | Overhead | Gripper reference point 650.6 mm above the floor at 200.0 mm forward, nominal standing pose |
 | Floor pickup | Both jaws surround a 20 mm cube centered 182.1 mm forward. Gap goes from 40.83 to 20.00 mm. The 81 sampled frames include a 30 mm vertical lift under an assumed no-slip grasp. Both soles remain planted in a crouch. |
 | Folded arm | One clear, balanced posture, 495.1 mm tall versus 574.3 mm in the stock-zero standing pose. The fingertips are airborne. A path to that pose and load-bearing parking were not verified. |
 | Static neck load | Peak unloaded gravity torque across the 29 accepted grasp poses is 0.573 N·m, using donor and estimated masses. |
 
-Every successful target has a reproducible joint vector in [targets.csv](targets.csv). Each requires the specified position **and** orientation with both feet planted, 2° joint reserve on each pose axis, at least 5 mm static support margin and a mesh collision screen. On both sides, the hip-roll link must clear the trunk by 0.3 mm and the thigh, shin and foot must each clear it by 1 mm. The same gaps apply at every floor-pickup frame and to the standing, overhead and folded poses. Maximum recorded residuals were 0.088 mm and 0.026°, with a minimum static margin of 7.54 mm. Of the 59 previously published candidates, 30 fail the leg-to-trunk gaps. Their joint vectors are preserved with `found=0`. A row with empty joint fields has no saved candidate. The counts measure pose coverage on this finite bank. Physical grasp success, payload and continuous trajectories between these endpoints are separate questions.
+Every successful target has a reproducible joint vector in [targets.csv](targets.csv). Each requires the specified position **and** orientation with both feet planted, 2° joint reserve on each pose axis, at least 5 mm static support margin and a mesh collision screen. On both sides, the hip-roll link must clear the trunk by 0.3 mm and the thigh, shin and foot must each clear it by 1 mm. The same gaps apply at every floor-pickup frame and to the standing, overhead and folded poses. Maximum recorded residuals were 0.088 mm and 0.026°, with a minimum static margin of 7.54 mm. Of the 59 previously published candidates, 30 fail the leg-to-trunk gaps. Their joint vectors are preserved with `found=0`. Those 30 targets were not searched again under the gaps, so 29 of 96 is a lower bound: a new search could find a passing posture for some of them. A row with empty joint fields has no saved candidate. The counts measure pose coverage on this finite bank. Physical grasp success, payload and continuous trajectories between these endpoints are separate questions.
 
 ## Reproduction
 

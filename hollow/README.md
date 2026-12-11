@@ -6,7 +6,7 @@ Three printed parts put a six-axis SO-101 arm on the neck socket of an Open Duck
 
 | Part | What it is | Print files |
 | --- | --- | --- |
-| Neck socket mount, 60.6 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
+| Neck socket mount, 60.5 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
 | Elbow-to-forearm-roll link, 48.0 g | The two round ends of the SO-101 under arm sit on the elbow servo. Two thick plates run outside the upper arm and thicken into slabs beyond it, up to the full SO-101 seat that holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
 | Forearm-roll-to-wrist link, 27.8 g | One round end of the SO-101 under arm sits on the roll servo's horn. A solid bridge carries the full SO-101 seat that holds the wrist flex servo. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
 
@@ -35,7 +35,7 @@ The review meshes of the first design are still in [`review-meshes/`](review-mes
 | `Under_arm_SO101` with `Motor_holder_SO101_Wrist`, stock | 48.6 g | 0.195° | |
 | `Upper_arm_SO101`, stock | 48.3 g | 0.242° | |
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
-| `neck_socket_mount` | 60.6 g | 0.386° | 4.86 mm |
+| `neck_socket_mount` | 60.5 g | 0.385° | 4.86 mm |
 | `elbow_to_forearm_roll` | 48.0 g | 0.451° | 0.71 mm |
 | `forearm_roll_to_wrist` | 27.8 g | 0.331° | 0.43 mm |
 
@@ -43,7 +43,7 @@ The review meshes of the first design are still in [`review-meshes/`](review-mes
 
 The two larger parts stay more flexible than the stock links because of where they sit. The plates of the forearm link pass between the upper arm inside them and the folded gripper outside them, and can be no wider or thicker than those allow. Beyond the upper arm's reach they thicken toward the roll servo, to 8 mm and 16 mm, which is as much plastic as the weight margin of the count leaves. The mount carries the whole arm on an upright that has to fit the neck socket and the opening of the trunk's cover, and it can hold the stock holder only from behind: the holder is a horseshoe round the servo, open at the back, and the shoulder stage turns over it, under it and in front of it.
 
-The collar came from comparing the mount with the stock links. The body of a stock link runs into its servo holder at full width. The mount's holder hung forward from a neck 13 mm thick and met it only at the ends of its two walls, and the seat turned 0.489° per N m. The collar joins the walls to the body over the whole height between the stage's arms. It adds 0.9 g and brings the seat to 0.386°. Two changes to the upright were tried before it and dropped: 4.6 g more depth took 0.02° off, and a closed cavity inside it saved 0.3 g and took 0.02° off.
+The collar came from comparing the mount with the stock links. The body of a stock link runs into its servo holder at full width. The mount's holder hung forward from a neck 13 mm thick and met it only at the ends of its two walls, and the seat turned 0.489° per N m. The collar joins the walls to the body over the whole height between the stage's arms. It adds 0.9 g and brings the seat to 0.386° (0.385° after the 1.3 mm trim of 2026-12-11). Two changes to the upright were tried before it and dropped: 4.6 g more depth took 0.02° off, and a closed cavity inside it saved 0.3 g and took 0.02° off.
 
 ## Shoulder load and coverage
 
@@ -154,8 +154,10 @@ python hollow/stiffness.py --check
 - **Tight servo seats.** Each seat is the stock under-arm end and the stock wrist motor holder fused into one closed band. In the model the servo sits up to 0.40 mm inside the holder half over the first 16 mm of the way in, as it does under the stock holder. The stock holder is a separate clip and can flex; the band cannot. Expect a press fit, and ease the band with a file if the servo does not slide in.
 - **Static loads only.** The limit compares gravity torque in held postures. Motion, friction, grip force and heat are left out, and so are the other five arm servos. The largest gravity torque elsewhere is 0.669 N m at the elbow with 100 g.
 - **Stock meshes that cross.** Three pairs of stock meshes cross inside the joint ranges: the shoulder yaw servo and the shoulder stage beyond −105° and +104.5° of yaw, the shoulder pitch servo and the upper arm beyond 98.75° of pitch, and the gripper and the wrist link between −117.5° and −115° of wrist roll. The crossings are under 1 mm deep at the first two. No stored posture lies in any of them. The stock arm has the same parts in the same places, so they may be artefacts of the meshes. That is not known.
-- **Yaw servo plugs.** The shoulder stage turns under the yaw servo, across the space its two plugs need, as in the stock arm's base. How the cables leave there is not worked out.
+- **Yaw servo plugs.** The shoulder stage turns under the yaw servo, across the space its two plugs need, as in the stock arm's base. The [mount spike](../spikes/mount_access/REPORT.md) worked out how the cable leaves (simulation, 2026-12-08): the plugs do not turn, a cable leaving them downward stays at least 2.28 mm from the turning stage at every yaw angle, and it goes into the trunk in front of the mount's upright and down through the roof opening, 111 mm, with no cut. The plug spaces overlap the stock shoulder stage by up to 1.8 mm, as on the stock SO-101, so only a look at a real arm settles whether a plug fits there.
 - **Pickup approach.** From frame 16 of the pickup clip the fixed jaw lowers along one cube face with less than 0.05 mm of clearance. A physical approach needs clearance on that side.
 - **Joint angles.** 51 of the 96 endpoints hold at least one arm joint at the largest or smallest angle stored for it, 42 of them the elbow at ±93°.
-- **Cables.** Each seat leaves both plugs of its servo open. Cable lengths and routes are not designed.
-- **Not checked anywhere:** motion between the endpoints, the walking policy with the arm on the robot, and hardware of any kind.
+- **Cables.** Each seat leaves both plugs of its servo open. The [cable spike](../spikes/cables/REPORT.md) gives each of the six hops a length, a route and its ties, and checks that their weight at 26 AWG leaves every stored posture passing (simulation, 2026-12-08). It does not check that a cable clears every part over the whole range of its joints: stage 2 of bring-up sweeps each joint with the cables fitted.
+- **Motion between the endpoints.** Checked in simulation. Every stored motion has a path from the hub checked at most 0.5° apart at every joint: 78 targets at the study's stance and 75 at the walking stance, 41,319 postures in all ([stored motions](../spikes/stored_motions/REPORT.md)). The fold from overhead to park is replayed at the same step by `hollow/postures.py` and `hollow/tests/test_clips.py`, and free control is checked step by step by the [guard](../spikes/ik_guard/REPORT.md) on the Pi. A motion other than these is checked nowhere.
+- **The walking policy with the arm on the robot.** Tried in simulation only ([ready-to-build](../spikes/ready-to-build/README.md), 2026-12-07): with the arm parked the official policy does not walk ahead and falls backward when the IMU reads zero, with the arm overhead it falls, and with the arm's weight over the old head position it walks 1.74 m in 20 s, against 1.91 m for the stock Duck. The policy the robot will use is to be trained in the owner's walking repository on the arm as built ([BUILD_PLAN](../BUILD_PLAN.md) decision 1); no result of that training is in this repository.
+- **Not checked anywhere:** hardware of any kind.

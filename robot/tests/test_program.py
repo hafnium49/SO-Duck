@@ -498,6 +498,33 @@ def test_a_pickup_stopped_after_its_grasp_goes_back_with_the_jaw_held_on_the_cub
     assert np.allclose(st.present, HUB) and widest == pytest.approx(0.06)     # never opened on the way
 
 
+@pytest.mark.parametrize("intent", ["go", "park"])
+def test_a_pickup_stopped_after_the_jaw_closes_and_before_the_lift_keeps_the_cube(intent):
+    # The jaw closes with the arm still: the postures repeat, and only the jaw tells the closing apart
+    # from the segment before it, where the jaw is still open (Codex review on #56).
+    lift = T1 + np.r_[np.zeros(10), np.full(6, 0.2)]
+    pickup = Motion([HUB, (HUB + T1) / 2, T1, T1, lift], through=True, jaw_path=[0.0, 1.0, 1.0, 0.06, 0.06], back_jaw=0.06)
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_pickup": pickup}, HUB, PARK)
+    st = Status(present=HUB.copy(), jaw=0.0)
+    run(m, st, [gp.Intent("start")])
+    m.arm_mode, m.targets, m.selected = "stored", ["pickup"], 0
+    out = run(m, st, [gp.Intent("go")])
+    for _ in range(2000):
+        out = run(m, st)
+        if out.jaw is not None and out.jaw <= 0.06 + 1e-9 and np.allclose(st.present, T1):   # closed, not yet lifting
+            break
+    assert np.allclose(st.present, T1) and out.jaw == pytest.approx(0.06)
+    run(m, st, [gp.Intent("stop")], cycles=100)
+    assert m.mode == "arm" and m.stopped is pickup and np.allclose(st.present, T1)
+    widest = 0.0
+    run(m, st, [gp.Intent(intent)])
+    for _ in range(600):
+        out = run(m, st)
+        if out.jaw is not None:
+            widest = max(widest, out.jaw)
+    assert widest == pytest.approx(0.06)                # the jaw never opened: the cube is kept
+
+
 def test_walk_is_refused_half_way_and_never_starts_at_the_study_stance():
     sets, restance, study_hub = half_way_setup()
     m = ModeMachine(sets=sets, restance=restance)
