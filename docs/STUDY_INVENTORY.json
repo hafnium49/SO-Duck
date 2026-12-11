@@ -67,8 +67,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 48114,
-      "sha256": "227d61525df466c238ff9e667f207c363670e9617e04b6b00a592d933457335c"
+      "bytes": 48341,
+      "sha256": "72c5de4524a55a04c8b58d7be1879fe469ce78a334f8ffcd2267e453fee66ebf"
     },
     {
       "path": "CLAUDE.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 14673,
-      "sha256": "af88f4676280060e0144c4dab8f3c321f6a2ece87733aa3ae5f66c019c19dce7"
+      "bytes": 15699,
+      "sha256": "572f8eebcc149688be62c695fa5811edf69f284f05583595d80726ca771f3528"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1691,6 +1691,16 @@
       "sha256": "1fd722fab6c1827b140c402b4f77ab417a8dd4bb98a2993d9438a89551f070f6"
     },
     {
+      "path": "spikes/electrical/walk_current.py",
+      "bytes": 13167,
+      "sha256": "ed8de033d2bedfdf0d1eddb6b3883ab1083b965f766226a85fff387bdc9b22a7"
+    },
+    {
+      "path": "spikes/electrical/walk_current.txt",
+      "bytes": 7120,
+      "sha256": "29266cf3992ac81001d96b123a63f3c0c5390af48c529c9c76d0836424068c32"
+    },
+    {
       "path": "spikes/falls/REPORT.md",
       "bytes": 6563,
       "sha256": "e20c56b5d91c6e4112701a6be0372a9412d80d512a59a8cf8e6ef3d75b9e241b"
@@ -2371,5 +2381,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98206393
+  "total_bytes": 98227933
 }
