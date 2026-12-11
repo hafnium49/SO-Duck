@@ -184,6 +184,18 @@ def test_another_sessions_commits_are_not_passed_over():
         assert code == 1 and "another session" in out and not pushed(c, "shared"), out
 
 
+def test_a_commit_made_while_the_check_runs_is_not_pushed():
+    with Case() as c:
+        new_work(c)
+        checked = git(c.repo, "rev-parse", "HEAD")
+        (c.repo / ".git/hooks/privacy_check.py").write_text(       # another session commits while the check runs
+            "import subprocess\nsubprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@users.noreply.github.com',"
+            " 'commit', '-q', '--allow-empty', '-m', 'unchecked'], check=True)\n", encoding="utf-8")
+        code, out = tool("push_branch.py", c.repo)
+        hub = subprocess.run(["git", "-C", str(c.hub), "rev-parse", "refs/heads/work"], capture_output=True, text=True)
+        assert code == 0 and hub.stdout.strip() == checked != git(c.repo, "rev-parse", "HEAD"), out
+
+
 def test_main_is_never_pushed():
     with Case() as c:
         commit(c.repo, {"w.txt": "w\n"}, "straight to main")
