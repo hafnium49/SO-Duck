@@ -149,10 +149,12 @@ def feet_offset(arm, legs, reference_legs):
 
 
 def stance_of(arm, legs, hubs, tolerance):
-    """The name of the hub whose feet the legs match within tolerance (mm, deg), nearest first; or None."""
+    """The name of the hub whose feet the legs match within tolerance (mm, deg), nearest first; or None.
+    tolerance: one (mm, deg) for every hub, or a dict of them by hub."""
     best = None
     for name, hub_legs in hubs.items():
         mm, deg = feet_offset(arm, legs, hub_legs)
-        if mm <= tolerance[0] and deg <= tolerance[1] and (best is None or mm < best[1]):
+        limit = tolerance[name] if isinstance(tolerance, dict) else tolerance
+        if mm <= limit[0] and deg <= limit[1] and (best is None or mm < best[1]):
             best = (name, mm)
     return None if best is None else best[0]

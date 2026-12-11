@@ -1,6 +1,6 @@
 # Handoff: getting the SO-Duck ready to build
 
-First written on 2026-12-04, when the work moved to another PC. Brought up to date on 2026-12-09. It is for whoever continues: a person, or an assistant session that remembers nothing of the one before.
+First written on 2026-12-04, when the work moved to another PC. Brought up to date on 2026-12-10. It is for whoever continues: a person, or an assistant session that remembers nothing of the one before.
 
 ## Where things stand
 
@@ -51,7 +51,7 @@ As of 2026-12-10, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "
 | #36 | `hollow/BUILD.md`: IDs 40 to 46, cables, print and fit checklist | DESIGN 7.9 |
 | #37 | The conversion guide, [CONVERSION.md](CONVERSION.md) | §7, DESIGN 7.9 |
 | #40 | The maintenance page, [MAINTENANCE.md](MAINTENANCE.md) | §6, DESIGN 7.9 |
-| #41 | This handoff, the working rules for assistants, the inventory scripts on Windows. Still open. | |
+| #41 | This handoff, the working rules for assistants, the inventory scripts on Windows. Merged on 2026-12-10 | |
 
 **The robot line** (the robot's program, `robot/`). It branched from #18:
 
@@ -66,14 +66,10 @@ As of 2026-12-10, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "
 | #39 | The operator's card, `robot/OPERATOR.md`, held to the program's messages by a test | DESIGN 7.9 |
 
 **Not part of either line:**
-- **#26** (draft): the stored-motion search for both stances. Its base, #25's branch, is in `main`. #38 holds #26's one commit, so #26 lands with #38.
-- **#38** (draft): fixes to #26 and the results of the full search, from another session that was still at work on 2026-12-10.
-  - The search ran in full on its branch: 1 hour 20 minutes on one thread, 2.8 GB at its peak. It stored 78 targets at the study's stance and 75 at the walking stance.
-  - Its branch holds `main`.
-  - Its HANDOFF section, `robot/README.md` and its REPORT give the owner seven decisions that are not in [OWNER_TASKS.md](OWNER_TASKS.md). Merged after #42, `scripts/check_owner_tasks.py` fails on six of those lines (tried on 2026-12-10). Before it merges, they are designed away or moved to the list.
+- **#26 and #38:** the stored motions for both stances, one piece of work. #26 is the search and its first export; #38 holds #26's commit, the fixes of its review and the full search's results. On 2026-12-10 the owner gave the word to review, fix and merge #26, which takes #38 first. If you read this on `main`, both are in; otherwise see [Stored motions](#stored-motions-where-the-search-stands) for the steps left.
 - **#17:** aligns the first tethered walk with the carry posture, from another session. It is still needed: `main` still has the first walk with the arm parked, which DESIGN 7.8 and decision 1 rule out, and none of the SO-Duck training's ten arm poses is parked. Its base, #16's branch, is in `main`, so it is retargeted to `main` before it merges.
 
-Leave all three to their sessions and the owner.
+Leave #17 to its session and the owner.
 
 **Review.**
 - On 2026-12-09, the session that wrote #35, #36, #37, #39 and #40 reviewed them against the code, the CAD and the spikes.
@@ -104,14 +100,11 @@ Leave all three to their sessions and the owner.
 - the action delay;
 - every reading the checklist predicts.
 
-**The stored motions** (#26, #38): the full search has run on #38's branch. They wait on #38's review and merge.
+**The stored motions** (#26, #38) wait on no one: searched, read and replayed ([where they stand](#stored-motions-where-the-search-stands)). What is still open in them is settled by the walking simulation of DESIGN 7.7 and by bring-up.
 
 ## What comes next, in order
 
-1. **Done on 2026-12-09: both lines are merged.** Still open on 2026-12-10:
-   - the stack #41 → #42 → #43 → #44 → #45, each based on the one before, merged in that order: this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9;
-   - #17;
-   - the drafts #26 and #38.
+1. **Done: both lines were merged on 2026-12-09, and the stack #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9). Still open: #17, and #26 with #38 until they are merged.
 2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
    - Also the builder's, needing no one, in this order:
      1. Trim the mount's holder wall by 1.3 mm and rerun its checks, so the mount goes on during the conversion (BUILD_PLAN §4). First, because printing the mount waits on it.
@@ -124,7 +117,7 @@ Leave all three to their sessions and the owner.
    - CI's running times, stated where the workflows are described;
    - the parity table of BUILD_PLAN §11, checked against the program as it now is.
 4. **After the walking repository answers:**
-   - the carry postures and the stored motions (#26, #38);
+   - the carry postures, and whether the walking hub moves to where the policy stands (a move needs the walking set searched again);
    - the program's changes to match training;
    - the walking model with the as-built masses.
 5. **Then the hardware:**
@@ -221,9 +214,14 @@ These came up over many sessions and are easy to break without knowing them.
 - **Do not guess facts the repository does not hold** (a material, a rating, a weight), and do not ask a person for them first either. Design the need away: a worst case, an option that works either way, a figure the training already varies, or a measurement the robot takes anyway. Only what is left goes into [OWNER_TASKS.md](OWNER_TASKS.md).
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
-- **Until #41 merges, `main` and its branches have the old `scripts/study_inventory.py`.** It lists a `.venv` inside the clone. Run this branch's copy against the clone instead: `git show docs/handoff-2026-12-09:scripts/study_inventory.py > <temp>/inv.py`, then `python <temp>/inv.py .`.
+- **An older branch may still have the old `scripts/study_inventory.py`,** which lists a `.venv` inside the clone. Merge `main` into it, or run `main`'s copy against the clone: `python <temp>/inv.py .`.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
 - **Merge commits are built locally.** GitHub's merge button would author them with the account's primary email, so the merges of 2026-12-09, like #15's, were made with the noreply identity and pushed to `main`. GitHub marks a PR merged once its head is in its base.
+- **A green branch is not a green merge.** #38 passed every check on 2026-12-10, while `main` had gained a check that #38 failed. Before a merge: fetch `main`, merge it into the branch, and run `main`'s checks on the result.
+- **A fix to the mode machine brings its own edge cases.** In #38, the third to the ninth reading of `robot/soduck/modes.py` each looked at the fixes of the one before. Each found something in them, down to two small faults in the last. What brought it to an end:
+  - a fresh reader for each change, asked only about that change and to prove each fault with a run;
+  - each fix broken on purpose: a break that no test noticed showed, several times, a test that never reached the code it was written for;
+  - tests with the real free control (`free_machine` in `robot/tests/test_arm.py`). A stand-in hid that the way back along a jog was lost.
 - **`gh` has its own `--jq`; Git Bash has no `jq`.** A CI watch that piped to `jq` reported nothing for 30 minutes.
 - **Long CI runs:** ask GitHub once with `gh run view <run id>` rather than keeping a watch open. A background watch on the assistant's side can be stopped when the PC runs short of memory.
 
@@ -231,7 +229,7 @@ These came up over many sessions and are easy to break without knowing them.
 
 ```bash
 git clone https://github.com/hafnium49/SO-Duck && cd SO-Duck
-git checkout main                          # both lines are merged; this handoff is on docs/handoff-2026-12-09 until #41 merges
+git checkout main                          # everything merged so far is here
 python -m venv .venv && . .venv/bin/activate
 pip install -r crosswise/requirements.txt
 python scripts/restore_assets.py
@@ -253,3 +251,24 @@ Nothing below is needed to continue, but it is gone unless copied.
 - **A work area outside the repository** with the slicer, the sliced files of the three parts, earlier shape experiments and a bulkier variant of the links kept as a patch. The merged parts and their checks do not depend on any of it.
 - **Copies of the upstream sources** read for the design. The spikes' README lists them with their versions.
 
+## Stored motions: where the search stands
+
+One work package, DESIGN 7.6, in #26 and #38. Written 2026-12-09, brought up to date 2026-12-10. All from simulation.
+
+- **The search** of the stored postures and their checked paths for both stances is `spikes/stored_motions/search.py`. Its [README](spikes/stored_motions/README.md) is the work order: what the search does, what has been tried, the steps, and the stop rules.
+- **Its results** are [REPORT.md](spikes/stored_motions/REPORT.md), `stored.json` and `search.txt` in that folder, and `robot/soduck/data/motions.json`, which the program loads: 78 targets at the study's stance with overhead, park and the pickup, 75 at the walking stance with overhead and park, and a feet tolerance for each stance.
+- **Checked:** the full search ran on `search.py` as it now is on 2026-12-10 (1 hour 21 minutes, 2.8 GB). `spikes/stored_motions/replay.py` then gave the exported file the search's full check again: 41,319 postures, none failing (24 minutes).
+- **Nine readings** went before the merge, all in that README (items 1 to 17 of its second review): the first two of the search, its export and the program; the third to the ninth of the program's stopped motions, the servo watches' hold and free control's hand-over. The last found nothing serious.
+- **What is known and left as it is:**
+  1. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that stance's feet tolerance. The program refuses to leave Walk where the policy stands, so the walking set cannot be used on a robot that stands as `init_pos` does. The walking simulation of 7.7 decides it (the README's "Inputs still open").
+  2. Seven of the study's 85 targets have no posture at the study's stance that passes this search's further rules: 3, 12, 63, 81, 83, 91 and 95. Four of them, 3, 12, 81 and 83, are stored at the walking stance.
+  3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
+  4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
+  5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
+- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and RB in the middle of a jog ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
+- **Steps left if #26 and #38 are still open:**
+  1. CI green on #38's head, and `main` not moved since it was last merged in.
+  2. Merge #38 into `spikes/stored-motions`.
+  3. Change #26's base to `main`: its old base, `robot/program-part2`, is merged, and against it #26 shows conflicts that are not real.
+  4. CI green on #26, then merge it into `main`. Both merge commits are built locally (above).

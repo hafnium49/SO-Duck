@@ -13,7 +13,8 @@ from hashlib import sha256
 import json, sys
 
 ROOT = Path(sys.argv[1]).resolve() if __name__ == '__main__' and len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
-EXCLUDE = {'docs/SHA256SUMS.txt', 'docs/STUDY_INVENTORY.json', 'collision/bvh.so'}
+EXCLUDE = {'docs/SHA256SUMS.txt', 'docs/STUDY_INVENTORY.json', 'collision/bvh.so',
+           'spikes/stored_motions/stored_quick.json'}      # written by search.py --quick; git ignores it
 
 def tracked_files():
     # Sorted as Linux sorts paths: part by part, case-sensitive. Windows would ignore case.
