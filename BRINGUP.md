@@ -85,13 +85,13 @@ On the follower arm's own bus board and supply, never on the Duck's bus, one ser
 | Set the ID: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46 | ID | Answers on its new ID only |
 | Clear old offsets and limits, centre at 2048 | Position | 2048 |
 | Write the settings table (7.4): P 16, I 0, D 32, LeRobot's three gripper limits, the protection registers set explicitly, the return delay at its minimum, the torque limit from the study's largest static torque for that joint with margin | Read-back | Read-back equals the table, every register |
-| Build the arm on the mount, clamped to the bench: `hollow/BUILD.md` steps 2 and 4 to 9, indexing each horn | — | Every step done |
+| Build the arm on the mount, on the trunk since the conversion, the robot on its stand and the Duck's battery disconnected: `hollow/BUILD.md` steps 4 to 9, indexing each horn. The shoulder yaw servo was prepared before the conversion ([CONVERSION.md](CONVERSION.md)) | — | Every step done |
 
 The temperature limit for the stop rules is set here, from the protection limit just read.
 
-## Stage 2: the arm on the bench
+## Stage 2: the arm on the robot, on its stand
 
-The mount is clamped to the bench. Power comes from the follower arm's supply, and its switch within reach is the stop.
+The mount is on the trunk since the conversion, and the robot is on its stand with the Duck's battery disconnected. Power comes from the follower arm's supply through its own board, and its switch within reach is the stop. The Duck's servos are not powered.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ The mount is clamped to the bench. Power comes from the follower arm's supply, a
 
 ## Mounting the arm on the robot
 
-The battery is disconnected. `hollow/BUILD.md` steps 3 and 10, in the order section 4 of BUILD_PLAN found: the mount into the neck socket (four M2 × 10), the pad glued to the roof, and the arm's chain on its own lead from the servo board, not hung off a leg's chain ([WIRING.md](WIRING.md): through a leg's chain, the drop at the gripper servo is two to three times larger). The rear pair of screws needs the hip yaw servos out, and the front pair the shell off or lifted ([spike](spikes/mount_access/REPORT.md)). After the legs go back in, each leg's zero is checked against the record made before the conversion; nothing walks until it matches.
+The battery is disconnected. The mount went into the neck socket at the conversion (`hollow/BUILD.md` step 3). Now `hollow/BUILD.md` step 10: the pad glued to the roof, and the arm's chain on its own lead from the servo board, not hung off a leg's chain ([WIRING.md](WIRING.md): through a leg's chain, the drop at the gripper servo is two to three times larger). After the conversion each leg's zero is checked against the record made before it; nothing walks until it matches.
 
 ## Stage 3: the robot hanging, feet off the floor
 
