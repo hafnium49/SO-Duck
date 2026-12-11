@@ -287,8 +287,11 @@ def test_b_slows_a_moving_arm_to_a_stop_on_its_path_then_holds():
             break
     assert m.mode == "arm"
     held = st.present.copy()
-    run(m, st, [gp.Intent("go")], cycles=10)            # go is not taken until the arm is back at the hub
-    assert np.allclose(st.present, held)
+    out = run(m, st, [gp.Intent("go")])                 # A: not on to the target, but back to the hub along the path
+    assert "back to the hub first: press A again there" in out.messages
+    back = [run(m, st).pose.copy() for _ in range(300)]
+    assert np.allclose(st.present, HUB) and m.mode == "arm"
+    assert all(np.allclose((p - HUB) / (TARGET - HUB), ((p - HUB) / (TARGET - HUB))[0]) for p in back)   # on the path
     q = np.array(poses)
     assert np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2 <= 1.5 * MAX_ACCEL
     share = (held - HUB) / (TARGET - HUB)

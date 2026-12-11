@@ -93,6 +93,24 @@ def test_latency_reads_a_recording_of_the_program_on_the_simulated_bus(tmp_path)
 
 
 # ------------------------------------------------------------------ the fork
+def test_the_live_run_takes_the_files_feet_tolerance_and_refuses_a_file_without_one(tmp_path):
+    from soduck import walk
+    from soduck.bus import Bus
+    from soduck.hwi import HWI
+    from soduck import config
+    from soduck.simbus import duck
+    from test_program import motions_file
+    walker = types.SimpleNamespace(hwi=HWI(bus=Bus(duck(list(config.ALL_IDS.values())))), imu=None, feet_contacts=None)
+    controller = walk.build_controller(walker, motions=motions_file(tmp_path), no_pad=True, terminal=types.SimpleNamespace())
+    assert controller.feet_tolerance == {"walking": (3.0, 2.0)}          # the file's, not controller.FEET_TOLERANCE
+    unchecked = motions_file(tmp_path)
+    data = json.loads(unchecked.read_text(encoding="utf-8"))
+    del data["sets"]["walking"]["feet_tolerance"]
+    unchecked.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SystemExit, match="no feet tolerance for walking"):
+        walk.build_controller(walker, motions=unchecked, no_pad=True, terminal=types.SimpleNamespace())
+
+
 def test_make_fork_adds_one_file_and_changes_nothing_of_upstreams(tmp_path):
     clone = tmp_path / "runtime"
     (clone / "scripts").mkdir(parents=True)

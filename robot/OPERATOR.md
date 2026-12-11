@@ -56,7 +56,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | `free`, `stored` | Free control or stored motions, as RB |
 | `go <target>` | Stored motions: go to the target, from the hub |
 | `jaw open`, `jaw close`, `jaw <degrees>` | The jaw |
-| `stance walking`, `stance study` | Move the legs between the two hubs, with the robot lifted |
+| `stance walking`, `stance study` | Move the legs between the two hubs, with the robot lifted. Stopped half way: the other stance's name goes on, this one's goes back (so do Park and, in stored motions, A) |
 | `move <x> <y> <z> [cycles]` | Free control: jog the gripper, mm per second in the trunk's frame |
 | `status` | The mode, the set in use, the battery and the last messages |
 | `help` | The list |
@@ -74,14 +74,20 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
 | not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
 | Walk only from the walking stance: lift the robot off the template | Y to Walk in the study stance | Lift it off the template, then use `stance walking` |
-| open the jaw before walking | Y to Walk with the jaw closed | X, then Y |
+| open the jaw before walking | Y to Walk with the jaw closed | X, then Y. Away from the hub in stored motions X does nothing: RB to free control, or A to the hub, first |
 | no checked path for … | That target has no checked path in this set | Pick another |
 | no checked path back to the hub from here: jog back, or stop | The way back is not checked from here | Jog back the way you came, or B |
+| the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
+| no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
+| … is not stored at the … stance: … is selected now; press A again to go there | The stance changed, and the set now in use lacks the target you had picked. Nothing moved | A goes to the target it names; or pick another |
 | no checked path to the pad | The set in use has no stored park motion | Report it. Before any stop, support the arm by hand: the stop drops it |
 | no checked path from the pad | The same, leaving Park | It stays parked. Report it |
 | no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
 | go back to the hub first | A stance change away from the hub | Go back to the hub |
-| lift the robot first: the legs move with the feet off the ground | A stance change on the floor | Lift it as BRINGUP.md says, then repeat |
+| lift the robot first: the legs move with the feet off the ground | A stance change on the floor, or on or back from one stopped half way | Lift it as BRINGUP.md says, then repeat |
+| set down while the legs move between the stances: holding; lift the robot to go on | The foot switches closed during a stance change: the legs stop where they are | Lift it, then `stance` with either name: on, or back |
+| half way between the stances: finish the move first (stance … or stance …) | Y to Walk after a stance change stopped half way | Lifted: `stance` with the other name goes on, with this one's goes back |
+| the legs stand at neither stance: shut down (hold B), set them at a hub by hand, start again | Leaving Park after a start on the pad with the legs at neither hub's place | Hold B to shut down; with torque off, set the legs at a hub by hand; start again |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts | Park, and charge |
 | free control is not available | The guard did not load | Use stored motions. Report it |
 | refused: … ahead | The guard refuses the next step: joint limit, wrist roll band, body or legs, arm against itself, floor, support margin, shoulder load | Jog the other way |
@@ -109,9 +115,10 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | Walk mode, paused; Walk mode, paused: press A to walk | In Walk, legs holding; A walks |
 | Arm mode: legs held | In Arm |
 | no move between carry postures is cleared for walking (decision 3) | The d-pad's carry change in Walk does nothing yet |
-| arm: free, arm: stored | Free control or stored motions |
+| arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range. A and Park retrace each jog. Let go of the stick before RB: RB stops a jog at once |
 | selected … | The picked target |
 | back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
+| the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |
 | waiting for the jaw before … (empty the gripper, or B) | The motion waits for the jaw |
 | at the other stance's hub | A stance change finished |
 | already in the … stance | Nothing to do |
@@ -119,7 +126,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | link lost: holding; centre both sticks and press A | The gamepad link is lost |
 | link restored | It is back; centre the sticks and press A |
 | battery critical: parking | Below 6.6 V in Arm: it parks by itself |
-| parking, parked, parking cancelled | Park under way, done, or cancelled |
+| parking, parked, parking cancelled | Park under way, done, or cancelled (B or a watch). After a cancel, Park again goes on to the pad; A in stored motions goes back to the hub |
 | standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
 | parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw |
 | torque off with the finger on the pad; halting | Shutdown |

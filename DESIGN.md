@@ -289,7 +289,7 @@ Settles how the robot gets from one checked posture to another.
 **Two stances, decided by the owner on 2026-12-04.** The study's stance and the walking policy's stance differ (section 5, finding 4), so the robot keeps two sets of stored postures:
 
 - **The study set**, as merged: 85 covered targets, feet 184 mm apart and turned out 10° each. The robot uses it when the operator has set it down on a floor template. The template, with both sole outlines and the cube's place for the pickup, is one of the documents of 7.9.
-- **The walking set**, new: the targets searched again with the feet where the policy leaves them. The robot uses it by itself after walking. The first search covered 79.
+- **The walking set**, new: the targets searched again with the feet where the policy leaves them. The robot uses it by itself after walking. The first search covered 79. The search of 2026-12-09 also asks for 5 mm between the arm's own bodies and a checked path from the hub: it stores 75 at this stance and 78 of the study set's 85 ([report](spikes/stored_motions/REPORT.md)).
 
 The gate of 85 in `hollow/tests` stays on the study set. The walking set gets its own stored file and its own test, which pins the count the search reaches; that count is stated, not required to be 85. **(call)**
 
@@ -481,7 +481,7 @@ A change to a printed part from 7.1 or 7.2 is finished, with its checks, before 
 
 Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothing else. The owner's rule is no silent human tasks, and as few as possible. `scripts/check_owner_tasks.py` fails CI on any other line that gives the owner a task without linking the list.
 
-**Today the design waits on no one.** The one thing it needs from a person is where heavy computing runs ([OWNER_TASKS.md](OWNER_TASKS.md#2-where-heavy-computing-runs)). The search of the stored motions has already run in full on #38's branch (2026-12-10). The choice is needed again for a rerun after #38's review, and for the walking repository's training (decision 1). CAD, simulation and the program go on without anyone (BUILD_PLAN section 1). That this is a person's task is the owner's rule, not the design's.
+**Today the design waits on no one.** The one thing it needs from a person is where heavy computing runs ([OWNER_TASKS.md](OWNER_TASKS.md#2-where-heavy-computing-runs)). The search of the stored motions has already run in full on the reviewed code (2026-12-10). The choice is needed again if the search or the walking hub changes, and for the walking repository's training (decision 1). CAD, simulation and the program go on without anyone (BUILD_PLAN section 1). That this is a person's task is the owner's rule, not the design's.
 
 **Building waits on five more ([OWNER_TASKS.md](OWNER_TASKS.md)), and only once the owner decides to build.** The robot does not exist yet.
 
