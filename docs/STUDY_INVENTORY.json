@@ -57,8 +57,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2758,
-      "sha256": "7544f49ad60bc3eaeacf5cbed1929be56132e402cd67dc4b3c60dfe0d592d2a1"
+      "bytes": 2890,
+      "sha256": "97186a0f91f9aaee28c0f62a7646b434705be8a2a06561cbed5dac944689b1e1"
     },
     {
       "path": "BRINGUP.md",
@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 27434,
-      "sha256": "a52d82d5aa91d3d1ee8574ede864cbed0b4d967796e5df66ed58947efad36ec8"
+      "bytes": 28987,
+      "sha256": "33a0c56c5f586dd76e68cddf8e8169788d30c170efe24939666ab43d1e2935a5"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -2391,5 +2391,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98253188
+  "total_bytes": 98254873
 }
