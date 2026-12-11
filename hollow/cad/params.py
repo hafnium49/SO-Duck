@@ -71,8 +71,10 @@ DENSITY = 1240.0  # kg/m3, solid PLA; printed parts are weighed by printed_grams
 PRINT_WALL_MM = 0.9
 PRINT_INFILL = 0.15
 # The stock masses do not pin the rule. These (wall mm, infill) pairs all reproduce them
-# within the same bounds; the last weighs the three custom parts 15 g heavier than the
-# first. The coverage gate has to hold under every one of them (hollow/tests).
+# within the same bounds. On the parts as drawn since the sectioned redraw, the heaviest,
+# 0.95 mm and 15 %, weighs the three custom parts about 5 g more than the first, and the
+# last about 1 g less (worked out 2026-12-11; the 15 g once written here was for the parts
+# before it). The coverage gate has to hold under every one of them (hollow/tests).
 FITTING_RULES = ((0.9, 0.15), (0.95, 0.15), (1.05, 0.10), (1.15, 0.05))
 
 
