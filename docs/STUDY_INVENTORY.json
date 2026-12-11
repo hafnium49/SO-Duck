@@ -67,8 +67,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 46937,
-      "sha256": "629632de5fb9f4ad1be562a62ce64d627ebb899ab454e489d14165b2ec0eaf7b"
+      "bytes": 48612,
+      "sha256": "0501b02d5e36b477331eacea09a0ea605be2236335c8b747f0535e39a776a87c"
     },
     {
       "path": "CLAUDE.md",
@@ -2356,5 +2356,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98266914
+  "total_bytes": 98268589
 }
