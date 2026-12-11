@@ -16,7 +16,10 @@
 # The first target that answers is used, so the Duck's name on the network still finds it if its
 # address has changed. In PowerShell `bash` is WSL's, which has neither the key nor this file: use Git Bash.
 # Results go to ~/so-duck-record/<date> (SODUCK_RECORD changes it). They hold details of the
-# Duck's system and stay out of the repository. SODUCK_DRY=1 prints what would run, and runs nothing.
+# Duck's system, and the copy of its card can hold passwords and keys, so the folder is made
+# readable by its owner alone, and it stays out of the repository. In Git Bash on Windows that
+# setting does nothing: there the folder has the permissions of the one it is in, and a home
+# folder is closed to other users but administrators. SODUCK_DRY=1 prints what would run, and runs nothing.
 #
 # Every ssh command is non-interactive: an interactive login on the owner's Duck starts the
 # walking program. The commands only read, except these: step 1 stops the walking program
@@ -58,9 +61,11 @@ while [[ -z $target ]]; do
     echo "waiting for the Duck to start..."
     sleep 10
 done
+umask 077  # the copy of the card can hold passwords and keys: for this user alone
 rec=${SODUCK_RECORD:-$HOME/so-duck-record/$(date +%Y%m%d)}
 mkdir -p "$rec"
 rec=$(cd "$rec" && pwd)
+chmod 700 "$rec" || echo "note: $rec may be readable by others on this PC"
 cd "$(dirname "$0")/../.."
 
 remote() {  # one non-interactive ssh command, the script on its stdin

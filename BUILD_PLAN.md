@@ -76,7 +76,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
   - Draw the wiring diagram, with the independent stop of decision 9.
   - Write the purchase list, with cable lengths.
   - *Drawn up on 2026-12-08 ([WIRING.md](WIRING.md)):*
-    - Budget I_walk × 1.05 + 5.9 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that, and I_walk is read while the Duck walks before the conversion.
+    - Budget I_walk × 1.05 + 5.9 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that. I_walk is estimated (to do, below) and then measured in stages 3 to 5; it cannot be read before the conversion, since the walking program holds the bus.
     - Thresholds 7.0 and 6.6 V at the bus.
     - The arm gets its own lead from the servo board: through a leg's chain the drop at the gripper servo is two to three times larger.
     - The independent stop is bought for the worst case: at least 40 A continuous at 12 V DC (WIRING.md).
@@ -260,7 +260,9 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
      - recorded inputs have been replayed offline, with stale-data handling and the stop path verified;
      - the arm's centre of mass computed on the robot agrees with the simulation's;
      - the walking repository's transfer tests have been repeated with the measured values, latency among them.
-   - Then, in the walking repository's order: a supported stand, a stop and unload check, a slow walk with the arm parked and the jaw empty, slow arm motion without load.
+   - Then, in the walking repository's order but for one posture: a supported stand, a stop and unload check, a slow walk with the arm in the carry posture and the jaw empty (DESIGN 7.8), slow arm motion without load.
+     - That repository's order has the arm parked for the slow walk. Here the program's Walk mode holds the arm at the hub's carry posture and starts from nowhere else, and park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
+     - So the policy file must have passed the walk with that carry posture in the walking simulation first (section 10).
    - Then this list's own additions: moving between carry postures while walking, only as decision 3 allows, and the switch from Walk to Arm and back on the floor.
    - Progression stops on any of the stop rules in the checklist. Compare each step with the record of section 2.
 8. **Stage 6: the floor pickup**, with the legs held and the policy off, gated by the study's checks and DESIGN 7.8. Walking with a load is a separate gate: it waits until the walking repository has cleared a load, and that repository leaves pickup and arbitrary loads out of its scope.
@@ -303,6 +305,7 @@ The owner's walking repository decides these questions. The robot's program foll
   - the phase is advanced before the observation is read, where upstream's program reads first;
   - training limits target speed to 5.24 rad/s, a limit that is commented out in upstream's program;
   - the order of the past actions in the input. Here that repository's own simulation uses upstream's order and its training differs. The question is open with the owner there, and the program keeps upstream's order until it is settled.
+- **The carry posture.** Which of the candidates the file in use has passed, walking. `fold_waypoint` is the one proposed ([spikes/handoff](spikes/handoff/REPORT.md)), and that repository trains on it and scores it. Stage 5's first walk uses it.
 - **The action delay.** Recent training runs leave it out, and a built robot's delay is not known. It is measured from the telemetry of stages 3 and 4 and fed back.
 - **The arm's servos at their torque limit.** For the proposed file, in each of the 24 cases of its final test set, walking or standing, they sit at their limit for 43 to 78 % of the moving steps (91 % at worst in an earlier selection set), against a limit of 5 %. The owner there has ruled this reported but not blocking. On the robot, the load and position-error watch of section 5 and the saturation stop defined in section 4's checklist apply, in Arm mode as well as in Walk.
 - **Not yet tried on the SO-Duck with that repository's policy** (the official policy has been tried with a dead IMU; DESIGN §5):
