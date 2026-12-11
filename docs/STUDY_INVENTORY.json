@@ -112,8 +112,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 5927,
-      "sha256": "ae4f4a8ceec2b08240f0d0b8ba1c3efb46662baf5ef53b5a36c9a408d4168e2d"
+      "bytes": 6096,
+      "sha256": "5b573949c547b7363c4eb0335063e26fd864fded5dceacdcc6f99711037b465e"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -717,8 +717,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 21769,
-      "sha256": "51319efcdb61f75f445c81a764372140bcd2ed044a7bdde4779a6af7c91f592b"
+      "bytes": 23588,
+      "sha256": "39424484286226976e72fe31510f642db7fbaf50f825b8a9ecdf63ba929f4588"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -2356,5 +2356,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98266914
+  "total_bytes": 98268902
 }
