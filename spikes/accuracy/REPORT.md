@@ -1,5 +1,7 @@
 # Spike: an accuracy budget for the tool point
 
+**Wrist revision.** The recorded budget, sweep and pickup results below and the timing log in `compliance.txt` used the straight bridge. The current [compliance matrix](compliance.json) includes the [tapered wrist](../../hollow/README.md#stiffness). The wrist contribution to tool motion in the zero-pose check fell from 0.43 to 0.29 mm. That check alone does not predict the change in pickup error.
+
 DESIGN 7.6 asks for an accuracy budget: how far from its stored target the tool point lands on a real robot, for the pickup and the worst covered target, and what the gripper's opening forgives. It also asks for the pickup clip to approach the cube with clearance instead of lowering the fixed jaw past it with under 0.05 mm. Simulation only, 2026-12-07 to 09. No SO-Duck has been built.
 
 ## Answer
