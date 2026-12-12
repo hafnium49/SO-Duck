@@ -130,8 +130,7 @@ class Voxels:
         low = np.floor(mesh.bounds[0] - 2 * h)
         count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
         inside = cells_inside(mesh, pitch, low, count * CELLS)
-        depth = ndimage.distance_transform_edt(inside) * pitch - pitch / 2
-        skin = inside & (depth <= wall)
+        skin = self.wall_cells(inside, pitch, wall)
         core = inside & ~skin
         blocks = (count[0], CELLS, count[1], CELLS, count[2], CELLS)
         skin, core = skin.reshape(blocks).mean(axis=(1, 3, 5)), core.reshape(blocks).mean(axis=(1, 3, 5))
@@ -146,6 +145,15 @@ class Voxels:
         k, j, i = used // stride[2], (used % stride[2]) // stride[1], used % stride[1]
         self.nodes = low + h * np.c_[i, j, k]
         freedoms = (3 * where.reshape(-1, 8)[:, :, None] + np.arange(3)).reshape(-1, 24)
+        self.assemble(freedoms, modulus, h)
+
+    def wall_cells(self, inside, pitch, wall):
+        """Solid skin on all faces. A print study can also model extra perimeters or end layers."""
+        depth = ndimage.distance_transform_edt(inside) * pitch - pitch / 2
+        return inside & (depth <= wall)
+
+    def assemble(self, freedoms, modulus, h):
+        """Accumulate the element matrices without keeping the grid in memory after assembly."""
         one = element_stiffness(h).ravel()
         size = 3 * len(self.nodes)
         self.stiffness = sp.csr_matrix((size, size))

@@ -721,9 +721,14 @@
       "sha256": "7229985cb5adbb64ff6edabc2c77dd154fcd173083fcb4ce2cf7eb1b09cb3262"
     },
     {
+      "path": "hollow/NECK_WRIST_REVIEW.md",
+      "bytes": 9948,
+      "sha256": "f10b15a6ad6c5dc93c2c843a9330030247f973729709cf17eaa5f1f635d0b7bd"
+    },
+    {
       "path": "hollow/README.md",
-      "bytes": 24473,
-      "sha256": "8e16963ddbb84e188c7de2d7be5499af69b306e02a6186121940e4b9f290ea08"
+      "bytes": 24811,
+      "sha256": "ae0dd8db61d6273f3387add895803071370705e766485d41361ec247da2df0e6"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -891,6 +896,11 @@
       "sha256": "a521ae76be9e814dd962ed5b110d2c1b65cc63b21562895d91d685c0481e94bc"
     },
     {
+      "path": "hollow/neck-loads.png",
+      "bytes": 161956,
+      "sha256": "656647759f586ad3434b461f52adba4e768bc92d924d1b1d83a38648f20faebb"
+    },
+    {
       "path": "hollow/overhead.csv",
       "bytes": 179,
       "sha256": "7cb1ef6144424b973504f57108a5a11de4de9417597b742e2ece3a7cb8875e25"
@@ -956,9 +966,29 @@
       "sha256": "4ca9cf8a8cdb49c4c2186ab3ddc254278b771e4d3ff84d993454058451208471"
     },
     {
+      "path": "hollow/review-meshes/straight-wrist-a0ac58c.step",
+      "bytes": 2052718,
+      "sha256": "2695c2cade022e0f6bb6ae7605479e2e7c131c0f16d0c848e9f32b044e30fe20"
+    },
+    {
+      "path": "hollow/review-meshes/straight-wrist-a0ac58c.stl",
+      "bytes": 903484,
+      "sha256": "8b2244b55a0b8241a7966c1c47dbc41e9cf6efca1f52b6af4d9e9109f70abbf8"
+    },
+    {
       "path": "hollow/robot.xml",
       "bytes": 29777,
       "sha256": "480e29645337beea4144c2a7d77fb584118d2f165651ef8c3b740385790456c2"
+    },
+    {
+      "path": "hollow/seat_review.py",
+      "bytes": 6334,
+      "sha256": "b370e7581540c7963fd975e4314394419426829021eba3bd70136252455e897d"
+    },
+    {
+      "path": "hollow/seat_slices.py",
+      "bytes": 8714,
+      "sha256": "40d738f04cdc0a8f52b4fa6688463f8412e7cc4bddeae4e273d6991040dab74e"
     },
     {
       "path": "hollow/stiffness.csv",
@@ -967,8 +997,8 @@
     },
     {
       "path": "hollow/stiffness.py",
-      "bytes": 15498,
-      "sha256": "a60d88b429c1d74a918f2f00249a11cd996ed6419bd93779c45154ba3ff4cc52"
+      "bytes": 15886,
+      "sha256": "7aa9c4d84acc3f9ee21058ea072dc62b914ec090b5b7e3cb5641b5b1eff879e9"
     },
     {
       "path": "hollow/targets.csv",
@@ -1041,6 +1071,11 @@
       "sha256": "2657d1b63a3748086e82a61a9575814c4199dbaf640c3e31ad78cec03f5d72bc"
     },
     {
+      "path": "hollow/tests/test_seat_review.py",
+      "bytes": 3018,
+      "sha256": "dbef7cd2609dd77e6d4b7ed72b0068a2cecb10b7306b3653a67c73769a7af8ab"
+    },
+    {
       "path": "hollow/tests/test_stiffness.py",
       "bytes": 2303,
       "sha256": "b4da24d80075733a7a3da08cef990bfab7f36711d088f92094ba771e6ed2c549"
@@ -1079,6 +1114,16 @@
       "path": "hollow/viewer_build.py",
       "bytes": 8059,
       "sha256": "7308eba6723de6842e14ac275573bf52f719002ce747052f13a56b5fd8220820"
+    },
+    {
+      "path": "hollow/wrist-comparison.png",
+      "bytes": 294729,
+      "sha256": "1fc414ccfd62caaf5354828d1e86056cb384bb4b8b39c5a6dfd41481c579e7ff"
+    },
+    {
+      "path": "hollow/wrist-loads.png",
+      "bytes": 228030,
+      "sha256": "79988dcaf7277787544f51f6f1a18e410b9fd5d1b800db745973addfb63126b3"
     },
     {
       "path": "legs/README.md",
@@ -2396,5 +2441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98553264
+  "total_bytes": 102222921
 }
