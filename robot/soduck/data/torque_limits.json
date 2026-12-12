@@ -7,20 +7,20 @@
   "postures": 169,
   "joints": {
     "shoulder_yaw": {
-      "static_max_Nm_empty": 0.3575,
-      "static_max_Nm_loaded": 0.4529,
+      "static_max_Nm_empty": 0.3577,
+      "static_max_Nm_loaded": 0.453,
       "worst_posture": "target 66",
       "torque_limit": 474
     },
     "shoulder_pitch": {
-      "static_max_Nm_empty": 0.8491,
-      "static_max_Nm_loaded": 1.173,
+      "static_max_Nm_empty": 0.8494,
+      "static_max_Nm_loaded": 1.1733,
       "worst_posture": "overhead frame 0",
       "torque_limit": 1000
     },
     "forearm_pitch": {
-      "static_max_Nm_empty": 0.4733,
-      "static_max_Nm_loaded": 0.7159,
+      "static_max_Nm_empty": 0.4735,
+      "static_max_Nm_loaded": 0.716,
       "worst_posture": "overhead frame 0",
       "torque_limit": 749
     },
