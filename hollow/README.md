@@ -24,9 +24,11 @@ The first hollow design had only open review meshes, which cannot be printed, an
 - **Weighed like the stock parts.** Every printed part is weighed as printed: 0.9 mm of solid wall on each surface and 15 % infill inside. That rule gives the six stock SO-101 bodies the plastic masses that the SO-101 model gives them, within 4 g each. The custom parts were first weighed as solid plastic, about twice as heavy per cm³ as the stock parts they are compared with. The SO-101 model does not say that its masses were weighed, so taking them as printed masses is an inference.
 - **The neck servo leaves.** The mount's plug sits where the Duck's neck servo sat and uses that servo's four screws.
 
-The review meshes of the first design are still in [`review-meshes/`](review-meshes/) and `meshes/` for comparison. Nothing uses them except the earlier reconstruction in [`model.py`](model.py).
+The review meshes of the first design are still in [`review-meshes/`](review-meshes/) and `meshes/` for comparison. The earlier reconstruction in [`model.py`](model.py) uses those meshes. The print study also keeps copies of the pre-taper wrist STEP and STL in `review-meshes/`. The current print files are in [`parts/`](parts/).
 
 ## Stiffness
+
+The [neck and wrist print review](NECK_WRIST_REVIEW.md) shows the printed sections, locates flex in both parts and compares the straight and tapered wrists. The table below describes the tapered wrist.
 
 [`stiffness.py`](stiffness.py) clamps each part where it is fastened and loads it where it holds its servo. The table gives how far a moment of 1 N m turns the servo seat, about the axis where that is most. For the printed parts it also gives how far the tool point moves when the weight of everything the part carries pulls along the worst of the three axes, with 100 g in the gripper and the arm in its zero pose. The figures are in [`stiffness.csv`](stiffness.csv).
 
