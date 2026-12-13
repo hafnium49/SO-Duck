@@ -9,7 +9,7 @@ rigid motion of the seat is fitted each time. That gives a 6 x 6 compliance per 
 the seat's motion under any posture's load is a matrix product (budget.py).
 
 Check: the zero-pose load of stiffness.py, applied through the matrix, must give the tool
-movements of hollow/stiffness.csv (4.86, 0.71 and 0.43 mm) to within its 2 % tolerance.
+movements of hollow/stiffness.csv (4.86, 0.71 and 0.29 mm) to within its 2 % tolerance.
 """
 
 import json

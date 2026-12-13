@@ -237,6 +237,12 @@ BRIDGE_Z_MM = (10.0, 36.5)
 # The bridge is a solid block, a section like the stock arm's, printed with walls and infill.
 BRIDGE_X_MM = (-12.5, 10.0)
 BRIDGE_HALF_MM = 14.0
+# Three 45-degree gussets spread the bridge into the underside of the wrist seat.
+# Each starts 0.1 mm inside the bridge so it fuses along the slope.
+SIDE_GUSSET_MM = (28.0, 35.0)  # z limits, flaring toward each side of the pocket
+SIDE_GUSSET_END_X_MM = 3.5
+REAR_GUSSET_MM = (27.2, 35.6)  # z limits, flaring toward the back of the pocket
+GUSSET_OVERLAP_MM = 0.1
 # The four screws of the round end go in from beyond the seat, before the wrist servo does.
 # Each seats in the round end's own recess, 5.4 mm wide, as in the stock arm. A wider bore
 # above the recess lets the head and the driver down to it.
@@ -254,8 +260,24 @@ def wrist_servo_frame():
     return frame
 
 
+def _wrist_gussets():
+    """Support the seat at the two sides and the back, outside the four driver paths."""
+    back = BRIDGE_X_MM[0]
+    start = BRIDGE_HALF_MM - GUSSET_OVERLAP_MM
+    low, high = SIDE_GUSSET_MM
+    for sign in (-1, 1):
+        profile = [(sign * start, low), (sign * (start + high - low), high), (sign * start, high)]
+        plane = cq.Workplane("YZ", origin=(back, 0, 0))
+        yield plane.polyline(profile).close().extrude(SIDE_GUSSET_END_X_MM - back).val()
+
+    low, high = REAR_GUSSET_MM
+    start = back + GUSSET_OVERLAP_MM
+    profile = [(start, low), (start - (high - low), high), (start, high)]
+    yield cq.Workplane("XZ").polyline(profile).close().extrude(BRIDGE_HALF_MM, both=True).val()
+
+
 def wrist_link():
-    """Forearm-roll-to-wrist link: an SO-101 cheek on the roll horn, a solid bridge, the SO-101 seat for the wrist servo."""
+    """Forearm-roll-to-wrist link: an SO-101 cheek on the roll horn, a tapered bridge, the SO-101 seat for the wrist servo."""
     # The cheek turned over: its horn face on the roll horn, the cheek beyond it.
     seat = stock.moved(_horn_cheek(), _frame([0, 0, ROLL_HORN_FACE_MM], [0, 1, 0, 0]))
     pocket = _servo_seat(wrist_servo_frame())
@@ -266,7 +288,7 @@ def wrist_link():
     for x, y in HORN_HOLES_MM:
         path = cq.Solid.makeCylinder(ROLL_BORE_RADIUS_MM, top - ROLL_BORE_FROM_MM, cq.Vector(x, y, ROLL_BORE_FROM_MM))
         link = _join("wrist link", link.cut(path))
-    return link
+    return _join("wrist link", link, *_wrist_gussets())
 
 
 # --- neck socket mount, in the trunk frame ---------------------------------------------

@@ -8,7 +8,7 @@ Three printed parts put a six-axis SO-101 arm on the neck socket of an Open Duck
 | --- | --- | --- |
 | Neck socket mount, 60.5 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
 | Elbow-to-forearm-roll link, 48.0 g | The two round ends of the SO-101 under arm sit on the elbow servo. Two thick plates run outside the upper arm and thicken into slabs beyond it, up to the full SO-101 seat that holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
-| Forearm-roll-to-wrist link, 27.8 g | One round end of the SO-101 under arm sits on the roll servo's horn. A solid bridge carries the full SO-101 seat that holds the wrist flex servo. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
+| Forearm-roll-to-wrist link, 28.0 g | One round end of the SO-101 under arm sits on the roll servo's horn. The bridge flares into the SO-101 wrist flex seat with two side gussets and a rear taper. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
 
 Masses are as printed with the SO-101's own settings (see [BUILD.md](BUILD.md)). The files use millimetres in the frame of the model body that carries the part. [`robot.xml`](robot.xml) is the model built from them.
 
@@ -37,9 +37,11 @@ The review meshes of the first design are still in [`review-meshes/`](review-mes
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
 | `neck_socket_mount` | 60.5 g | 0.385° | 4.86 mm |
 | `elbow_to_forearm_roll` | 48.0 g | 0.451° | 0.71 mm |
-| `forearm_roll_to_wrist` | 27.8 g | 0.331° | 0.43 mm |
+| `forearm_roll_to_wrist` | 28.0 g | 0.223° | 0.29 mm |
 
-**The seats of the printed parts turn 1.3 to 1.8 times as far as the seat of the most flexible stock link.** The thin sections they replace weighed 31.3 g, 38.5 g and 24.6 g. The same calculation gave them 4.52°, 2.04° and 0.80° per N m, and 38.7 mm, 3.0 mm and 0.8 mm at the tool point.
+**The seats of the printed parts turn 0.9 to 1.8 times as far as the seat of the most flexible stock link.** The thin sections they replace weighed 31.3 g, 38.5 g and 24.6 g. The same calculation gave them 4.52°, 2.04° and 0.80° per N m, and 38.7 mm, 3.0 mm and 0.8 mm at the tool point.
+
+The wrist bridge now flares at 45° on both sides and at the back under the servo seat. The straight bridge stays 22.5 × 28 mm with four 6.2 mm driver bores. The SO-101 cheek, seat and servo position are unchanged. Compared with the straight transition on `a0ac58c`, the same calculation gives 0.223° per N m in place of 0.331° and 0.29 mm of tool movement in place of 0.43 mm. At the same slicing settings (0.45 mm lines, two perimeters, four solid top and bottom layers and 15 % gyroid), estimated part mass rises from 30.02 g to 30.28 g. That gives about 47 % more rotational stiffness per gram, calculated as 1 / (rotation per unit moment × part mass). See [the build guide](BUILD.md) for printing and cable weight. These are estimates of elastic movement. No printed part has been tested for strength or fatigue.
 
 The two larger parts stay more flexible than the stock links because of where they sit. The plates of the forearm link pass between the upper arm inside them and the folded gripper outside them, and can be no wider or thicker than those allow. Beyond the upper arm's reach they thicken toward the roll servo, to 8 mm and 16 mm, which is as much plastic as the weight margin of the count leaves. The mount carries the whole arm on an upright that has to fit the neck socket and the opening of the trunk's cover, and it can hold the stock holder only from behind: the holder is a horseshoe round the servo, open at the back, and the shoulder stage turns over it, under it and in front of it.
 
@@ -54,19 +56,19 @@ The load is the gravity torque on the shoulder pitch servo in a held posture. Th
 | Reached with every check passed | 64/64 | 27/32 | 91/96 |
 | Of those, within the load limit | 58/64 | 27/32 | 85/96 |
 
-**85 of the 96 targets are reached within the load limit.** The worst of the 85 asks 0.849 N m empty and 1.147 N m with 100 g. For each target [`targets.csv`](targets.csv) holds the passing posture with the lowest loaded shoulder torque that the search found. For targets 2, 6, 66, 70, 82, 83 and 90 it holds instead the posture that tolerates the most extra plastic in the printed parts.
+**85 of the 96 targets are reached within the load limit.** The worst of the 85 asks 0.849 N m empty and 1.148 N m with 100 g. For each target [`targets.csv`](targets.csv) holds the passing posture with the lowest loaded shoulder torque that the search found. For targets 2, 6, 66, 70, 82, 83 and 90 it holds instead the posture that tolerates the most extra plastic in the printed parts.
 
-**The count holds until the two links together weigh about 7 g more** than the model gives them, however the extra is split between them, and the mount about 44 g more. The links hang from the shoulder servo: 7 g more in the wrist link alone costs target 90 its support margin, and 10 g more in the forearm link alone takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance; target 75 loses its margin first. Spread over the three parts as a heavier print spreads it, the count holds until they weigh about 16 g more than the 136 g the model gives them: target 65 then leaves the load limit, and at about 18 g target 90 loses its support margin. All of these are estimates from two weighings. Replayed with thicker walls, the count holds at 1.05 mm (14 g more) and falls to 83 at 1.1 mm (18 g more). The count is 85 under every weighing rule that fits the stock masses; the heaviest of those adds 5 g.
+**The count holds until the two links together weigh about 7 g more** than the model gives them, however the extra is split between them, and the mount about 44 g more. The links hang from the shoulder servo: 7 g more in the wrist link alone costs target 90 its support margin, and 10 g more in the forearm link alone takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance; target 75 loses its margin first. Spread over the three parts as a heavier print spreads it, the count holds until they weigh about 16 g more than the 136 g the model gives them: target 65 then leaves the load limit, and at about 17 g target 90 loses its support margin. All of these are estimates from two weighings. Replayed with thicker walls, the count holds at 1.05 mm (14 g more) and falls to 83 at 1.1 mm (18 g more). The count is 85 under every weighing rule that fits the stock masses; the heaviest of those adds 5 g.
 
 Six targets are reached but stay over the limit:
 
 | Target | Empty | With 100 g |
 | ---: | ---: | ---: |
 | 5 | 0.946 N m | 1.325 N m |
-| 18 | 0.915 N m | 1.250 N m |
-| 21 | 0.885 N m | 1.235 N m |
-| 50 | 0.924 N m | 1.291 N m |
-| 53 | 0.923 N m | 1.271 N m |
+| 18 | 0.916 N m | 1.250 N m |
+| 21 | 0.886 N m | 1.235 N m |
+| 50 | 0.924 N m | 1.292 N m |
+| 53 | 0.923 N m | 1.272 N m |
 | 60 | 0.897 N m | 1.215 N m |
 
 Five targets have no passing posture. Their rows in `targets.csv` hold a posture of the earlier design that no longer reaches the target.
@@ -80,7 +82,7 @@ The first hollow design reached 93 targets without a load limit. This one gives 
 
 ## Other postures
 
-- **Pickup.** One crouch holds for the whole clip while the tool goes down a vertical line over a 20 mm cube, closes and lifts 30 mm. The support margin stays at 32.45 mm or more.
+- **Pickup.** One crouch holds for the whole clip while the tool goes down a vertical line over a 20 mm cube, closes and lifts 30 mm. The support margin stays at 32.44 mm or more.
 - **Overhead.** The tool point reaches **800 mm** above the floor on the centre line, 200 mm ahead of the trunk. That is the highest whole millimetre at which a posture passes at the reference stance.
 - **Parked.** The fixed fingertip rests 0.08 mm into the roof pad and the moving jaw stays 3.28 mm above it. The parked robot is 520 mm tall.
 - **Fold.** 229 frames lead from overhead to parked through one waypoint, at most half a degree per joint and frame. The support margin stays above 5.6 mm. The pad is touched only in the last frame.
@@ -130,7 +132,7 @@ python hollow/stiffness.py --check
 
 [`postures.py`](postures.py) replays the CSV postures on the model with the checks of the [six-part replay](../coverage/README.md). It fails unless exactly targets 64, 74, 78, 89 and 93 fail and exactly targets 5, 18, 21, 50, 53 and 60 are over the load limit.
 
-- **Targets.** Joint ranges with a 2° reserve, tool within 1.5 mm and 1°, soles within 0.2 mm and 0.15°, support margin of at least 5 mm, nothing below the floor, a gap of 0.3 mm from each hip link and 1 mm from each thigh, shin and foot to the trunk, no mesh intersection, and all of that again at ten jaw openings up to 20°. The 91 passing endpoints are within 0.558 mm and 0.309° of their targets. The smallest support margin is 5.79 mm at target 90. The smallest gaps are 0.30 mm at a hip link and 1.01 mm at a thigh.
+- **Targets.** Joint ranges with a 2° reserve, tool within 1.5 mm and 1°, soles within 0.2 mm and 0.15°, support margin of at least 5 mm, nothing below the floor, a gap of 0.3 mm from each hip link and 1 mm from each thigh, shin and foot to the trunk, no mesh intersection, and all of that again at ten jaw openings up to 20°. The 91 passing endpoints are within 0.558 mm and 0.309° of their targets. The smallest support margin is 5.77 mm at target 90. The smallest gaps are 0.30 mm at a hip link and 1.01 mm at a thigh.
 - **Clips.** The pickup, overhead, fold and parked postures with the same checks at fixed legs.
 - **Viewer.** The transforms stored in the viewer equal the model's in every frame of every clip.
 - **Mesh pairs.** Every pair of meshes on the two sides of a joint is tested, and touching counts as a hit, with these exceptions. A servo and the link on its horn touch at the horn: those five pairs are tested without the 13 mm round the joint axis. The stock gripper on its stock wrist link touches all round its joint and gets a test that ignores touching faces. Two pairs inside the stock gripper are not tested: its servo against its body, and its body against the moving jaw.

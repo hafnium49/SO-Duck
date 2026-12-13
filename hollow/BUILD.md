@@ -15,7 +15,7 @@
 | --- | ---: | --- |
 | `neck_socket_mount` | 60.5 g | 81 × 48 × 127 mm |
 | `elbow_to_forearm_roll` | 48.0 g | 120 × 84 × 64 mm |
-| `forearm_roll_to_wrist` | 27.8 g | 36 × 56 × 72 mm |
+| `forearm_roll_to_wrist` | 28.0 g | 36 × 56 × 72 mm |
 
 Each part has a STEP and an STL file in millimetres. All three fit a 180 mm bed.
 
@@ -75,7 +75,9 @@ Material: PLA. Print the three parts as the stock parts are printed: 0.4 mm nozz
 
 The model gives the parts 136 g together. They are not weighed ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)): printed with these settings they stay within the margin below, and a link heavier than it shows at stage 2 as a reach that stops on its position error. The count of 85 targets holds until the two links together weigh about 7 g more than the table, however the extra is split between them, and the mount about 44 g more. The links count most because they hang from the shoulder servo: extra plastic in them loads it and shifts the balance, and 7 g more in the wrist link alone already costs target 90 its support margin. The mount sits below the servo and only shifts the balance. Each figure assumes the other parts weigh what the table gives; both are estimates from two weighings. Walls of 1.05 mm instead of 0.9 mm add 14 g and keep the count; walls of 1.1 mm add 18 g and lose two targets. Heavier settings load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin.
 
-The upright of the mount, the plates of the forearm link and the bridge of the wrist link are thick sections: they print as two walls round infill, like the stock parts. Do not thin them in the slicer and do not print them solid. The stock ends keep their own walls of 1.6 mm or more. The thinnest places are at the two rear neck screws, 1.05 mm from the pilot hole to the end of the plug, and the edges where the two driver bores leave the back of the mount's upright.
+**Slicer sensitivity with cables.** With 0.42 mm extrusion widths and three solid layers on each face, the wrist slice weighs 27.74 g. With 0.45 mm widths and four solid layers it weighs 30.28 g. These are PrusaSlicer 2.9.2 estimates with PLA at 1.24 g/cm³, gyroid at 15 %, the orientations below and two perimeters. The estimates exclude support material. Applied across all three parts, the lighter settings retain the 85 stored targets with [9.6 g of cables](../spikes/cables/cables.json) split between the plugs, but the smallest static support margin is 5.01 mm against a 5 mm minimum. The heavier settings retain 83. Target 65 exceeds the empty shoulder load and target 90 loses its support margin. This calculation uses the mass and center of the deposited filament. It does not establish a tolerance for a real print.
+
+The upright of the mount, the plates of the forearm link and the tapered bridge of the wrist link are thick sections: they print as two walls round infill, like the stock parts. Do not thin them in the slicer and do not print them solid. The stock ends keep their own walls of 1.6 mm or more. The thinnest places are at the two rear neck screws, 1.05 mm from the pilot hole to the end of the plug, and the edges where the two driver bores leave the back of the mount's upright.
 
 The orientations below put the layers along the direction in which each part bends. The overhang areas come from `python hollow/cad/build_parts.py --orientations`, which lists all six ways to lay each part down. "Up" names the axis of the part's file that points away from the bed.
 
@@ -83,7 +85,7 @@ The orientations below put the layers along the direction in which each part ben
 | --- | --- | --- |
 | `neck_socket_mount` | +y up, on its side, 48 mm tall | 56.0 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. Add a brim: 9.9 cm² touch the bed. |
 | `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 84 mm tall | 28.0 cm² of overhang: under the edges of the two plates and their slabs, inside the seat and under the round ends. |
-| `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 23.8 cm² of overhang, under the bridge, the seat and the round end. 5.9 cm² touch the bed. |
+| `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 25.0 cm² of overhang, under the bridge, the seat and the round end. 5.9 cm² touch the bed. |
 
 The mount could also lie on the back of its holder (+x up) with 21.7 cm² of overhang and 20.2 cm² on the bed, but then the layers lie across the leaning upright, which carries the whole arm. Keep supports out of the screw holes, or clear them with a 2 mm or 3 mm drill.
 

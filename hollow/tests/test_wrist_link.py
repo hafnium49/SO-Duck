@@ -114,3 +114,10 @@ def test_roll_turn_keeps_clearance(mesh):
         turn[:3, :3] = Rotation.from_euler("z", -angle, degrees=True).as_matrix()
         assert checks.clearance_mm(mesh, forearm, move_b=turn) >= params.MOVING_CLEARANCE_MM, angle
         assert checks.clearance_mm(mesh, servo, skip=seat, move_b=turn) >= params.MOVING_CLEARANCE_MM, angle
+
+
+def test_bridge_flares_only_near_the_servo_seat(link):
+    # Three slopes carry the bridge into the seat. Keep the span below them narrow.
+    for x, y in ((0, -17), (0, 17), (-16, 0)):
+        assert link.isInside((x, y, 33))
+        assert not link.isInside((x, y, 29))

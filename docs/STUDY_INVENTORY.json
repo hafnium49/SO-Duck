@@ -717,13 +717,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 18696,
-      "sha256": "25273872cb8cee7737a3feeb8b5cdd3af90f5514619b06e4502697e3ca6b6424"
+      "bytes": 19532,
+      "sha256": "7229985cb5adbb64ff6edabc2c77dd154fcd173083fcb4ce2cf7eb1b09cb3262"
     },
     {
       "path": "hollow/README.md",
-      "bytes": 23637,
-      "sha256": "055977a596ee65c9365f4fa4caec4b01821d5d803fe488c5570d1f608b4f63cd"
+      "bytes": 24473,
+      "sha256": "8e16963ddbb84e188c7de2d7be5499af69b306e02a6186121940e4b9f290ea08"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -802,8 +802,8 @@
     },
     {
       "path": "hollow/cad/parts.py",
-      "bytes": 21034,
-      "sha256": "2f4d8cfb5ba5d2e48fe940062692a0cc4b606896d80ba61ea17cb1ea3f0ac5d3"
+      "bytes": 22165,
+      "sha256": "16e6debd51d5e50ed7b5aed0c9ea29cc9ec5dfc0a3849111ed9069c358497b36"
     },
     {
       "path": "hollow/cad/placements.json",
@@ -912,13 +912,13 @@
     },
     {
       "path": "hollow/parts/forearm_roll_to_wrist.step",
-      "bytes": 2052718,
-      "sha256": "2695c2cade022e0f6bb6ae7605479e2e7c131c0f16d0c848e9f32b044e30fe20"
+      "bytes": 2110572,
+      "sha256": "824bfdba4dfb48b411b574f3645950e0b4be1f86c139c23c686424373ea3cf13"
     },
     {
       "path": "hollow/parts/forearm_roll_to_wrist.stl",
-      "bytes": 903484,
-      "sha256": "8b2244b55a0b8241a7966c1c47dbc41e9cf6efca1f52b6af4d9e9109f70abbf8"
+      "bytes": 906284,
+      "sha256": "327f67564e45d09293fc2aaeb8191b706386a2838fe6fa016efc5f815a01cc82"
     },
     {
       "path": "hollow/parts/neck_socket_mount.step",
@@ -958,12 +958,12 @@
     {
       "path": "hollow/robot.xml",
       "bytes": 29777,
-      "sha256": "4d2576181c8750e1870ef95cc1fe63330a083fb6bc146054d6b9f1bb32dc28c3"
+      "sha256": "480e29645337beea4144c2a7d77fb584118d2f165651ef8c3b740385790456c2"
     },
     {
       "path": "hollow/stiffness.csv",
       "bytes": 461,
-      "sha256": "533f0f94a2f5598ea7d0b4cff5f1f8828f513b9d8c3193152843a4c51efb0dc8"
+      "sha256": "8ba9ef8640211befd5f4c63cf7dbe2fc6304a2029051e8d7568870587e89d2d1"
     },
     {
       "path": "hollow/stiffness.py",
@@ -973,7 +973,7 @@
     {
       "path": "hollow/targets.csv",
       "bytes": 23668,
-      "sha256": "30348ca0a95151a1921651c55e618cad05ef809cbd9107acaa3007e6a3849dd1"
+      "sha256": "20fb01683425e1137d3e3971b5df1d0c9148fd255d649ebbeb0cf190fb28bef8"
     },
     {
       "path": "hollow/template/floor_template.py",
@@ -1067,18 +1067,18 @@
     },
     {
       "path": "hollow/tests/test_wrist_link.py",
-      "bytes": 5325,
-      "sha256": "6affb0868682889631928fe9617a87833201849dc2515c79f8273c838278540d"
+      "bytes": 5599,
+      "sha256": "80a1cc226d52c47d18a0c5a41f169a9cd9cf60b7747540d8ac846912bed0c757"
     },
     {
       "path": "hollow/viewer.html",
-      "bytes": 1786857,
-      "sha256": "e3fb83d9535e5bff92c39bb96e1f559f80adcc0064e40560dbe21e4f2bcb1adb"
+      "bytes": 1788065,
+      "sha256": "bf12048dbda61ea9bf0da39fc60f17704f62b2dc3306cd72d974802b4961be09"
     },
     {
       "path": "hollow/viewer_build.py",
-      "bytes": 8047,
-      "sha256": "43e0963f68718e62a7d25e0f1a82dc9a5903f83ece6a51679f26b6573e5ba7a5"
+      "bytes": 8059,
+      "sha256": "7308eba6723de6842e14ac275573bf52f719002ce747052f13a56b5fd8220820"
     },
     {
       "path": "legs/README.md",
@@ -1227,8 +1227,8 @@
     },
     {
       "path": "robot/soduck/data/guard_data.json",
-      "bytes": 138696,
-      "sha256": "f13f30c6df6db974b134e1ca27bddb9635e16392270671e30995cbde91214ae4"
+      "bytes": 138700,
+      "sha256": "d86a29d03e4ca11b5f2c5badda83202edb9ff8e829c1ac1b9e3777e7aca6f9f9"
     },
     {
       "path": "robot/soduck/data/motions.json",
@@ -1237,13 +1237,13 @@
     },
     {
       "path": "robot/soduck/data/saturation.json",
-      "bytes": 3563,
-      "sha256": "a8f9164a3b5219975fb1801c570b1409fcd9c7156a8212ebfcefa7b9366616e0"
+      "bytes": 3562,
+      "sha256": "633932bb44b90c3bf3cfe45d2f50a87c7749484bbcd04656e77a47caa3f778a4"
     },
     {
       "path": "robot/soduck/data/torque_limits.json",
-      "bytes": 1405,
-      "sha256": "ad1029996f2f7e2389cf41ab13ac77e33369561ab90d82443113b785be4b51d9"
+      "bytes": 1404,
+      "sha256": "afc341aac407acd89f4d5e1d516de70bec713ada84fb2b79b2b135aeeee6ac35"
     },
     {
       "path": "robot/soduck/feetech.py",
@@ -1532,8 +1532,8 @@
     },
     {
       "path": "spikes/accuracy/REPORT.md",
-      "bytes": 11830,
-      "sha256": "2c27f9dc53cd4baf01f9be7c010275edc719fc797ebbf841c78f62bee2b9a5a9"
+      "bytes": 12231,
+      "sha256": "8c5a75795b609152f4e7096b1e04f3b9f54e43f344b07c92bb8b79627b527684"
     },
     {
       "path": "spikes/accuracy/budget.json",
@@ -1557,13 +1557,13 @@
     },
     {
       "path": "spikes/accuracy/compliance.json",
-      "bytes": 4476,
-      "sha256": "ea367950c31e3b598648e16d8ea78c5ab6c427eed9427809feb0e466154f9353"
+      "bytes": 4478,
+      "sha256": "e45fe7922bb447a3f0bf12763279ce0039f0c24f248c978410e8f80054dbd19e"
     },
     {
       "path": "spikes/accuracy/compliance.py",
       "bytes": 5005,
-      "sha256": "eccc8b7afe5ceef249cdc06afaa75994e120f17e411b3a42cdfb54acfbc3eeab"
+      "sha256": "807cf5dba7b68c940aa44511d73ee8c6c580d912976321fff4a44d888db68081"
     },
     {
       "path": "spikes/accuracy/compliance.txt",
@@ -1813,7 +1813,7 @@
     {
       "path": "spikes/ik_guard/fit.txt",
       "bytes": 4010,
-      "sha256": "9ce9d8fef4262b37f6ada84a664ed35df1d7ef7c95085aeead9d46c4d7f3ef2a"
+      "sha256": "20704047aaff0a27ec7a4caaacc6bb2d6fe1a8a72de004b421abcd242795781b"
     },
     {
       "path": "spikes/ik_guard/fit_8caps.txt",
@@ -1832,8 +1832,8 @@
     },
     {
       "path": "spikes/ik_guard/guard_data.json",
-      "bytes": 138696,
-      "sha256": "f13f30c6df6db974b134e1ca27bddb9635e16392270671e30995cbde91214ae4"
+      "bytes": 138700,
+      "sha256": "d86a29d03e4ca11b5f2c5badda83202edb9ff8e829c1ac1b9e3777e7aca6f9f9"
     },
     {
       "path": "spikes/ik_guard/kinematics.txt",
@@ -2396,5 +2396,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 98487904
+  "total_bytes": 98553264
 }

@@ -44,7 +44,7 @@ def texts(robot):
     return {
         "mount": "A plug fills the Duck neck socket and takes its four screws. A solid upright leans back to the SO-101 base holder, which wraps the yaw motor, and spreads into a collar beside the walls of that holder.",
         "forearm": "The round ends of the SO-101 under arm seat on the elbow horns. Two thick plates run outside the upper arm to the SO-101 seat that holds the roll motor.",
-        "wrist": "An SO-101 cheek sits on the roll horn. A solid bridge carries the SO-101 seat that holds the flex motor.",
+        "wrist": "An SO-101 cheek sits on the roll horn. The bridge flares into the SO-101 flex motor seat at the back and both sides.",
         "fold": f"The gripper starts {postures.overhead_height_mm(robot):.1f} mm above the floor and finishes on the rear pad. The fixed fingertip seats on the rear pad.",
         "targets": (
             "Each target specifies gripper position and orientation. With both feet planted and a required gap between the legs and the trunk, "
