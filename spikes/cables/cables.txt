@@ -10,4 +10,4 @@ Weight at 6.0 g/m and 0.4 g a plug: hop 1 1.64 g, hop 2 1.76 g, hop 3 1.70 g, ho
 Stored postures rechecked with the cables, at their own legs: 172 (91 passing targets and 81 pickup frames).
   support margin changes by at most -0.82 mm; shoulder torque by at most +14.0 mN m empty, +14.0 mN m with the payload (limits 0.8642 and 1.2666 N m)
   postures that pass without the cables and fail with them: 0
-  closest to the shoulder limit with the cables: target 65 99.7 %, target 66 98.7 %, target 83 97.2 %
+  closest to the shoulder limit with the cables: target 65 99.8 %, target 66 98.7 %, target 83 97.2 %

@@ -54,3 +54,14 @@ def test_printed_seats_are_within_twice_the_stock_links(rows):
     assert sum(row["kind"] == "stock" for row in rows.values()) == 3
     for name in stiffness.PRINTED:
         assert float(rows[name]["deg_per_Nm_worst"]) < 2.0 * stock_worst, name
+
+
+def test_forearm_stiffness_per_gram(rows):
+    """The roll seat must stay at least 8% stiffer per gram than the short slabs."""
+    row = rows["elbow_to_forearm_roll"]
+    # With the same moment, stiffness per gram is 1 / (rotation * printed mass).
+    before = 0.451 * 48.0  # stiffness.csv at a0ac58c
+    cost = float(row["deg_per_Nm_worst"]) * float(row["grams"])
+    assert float(row["grams"]) <= 48.0
+    assert float(row["tool_mm"]) <= 0.71
+    assert before / cost >= 1.08

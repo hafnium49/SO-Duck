@@ -7,10 +7,10 @@ Three printed parts put a six-axis SO-101 arm on the neck socket of an Open Duck
 | Part | What it is | Print files |
 | --- | --- | --- |
 | Neck socket mount, 60.5 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
-| Elbow-to-forearm-roll link, 48.0 g | The two round ends of the SO-101 under arm sit on the elbow servo. Two thick plates run outside the upper arm and thicken into slabs beyond it, up to the full SO-101 seat that holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
+| Elbow-to-forearm-roll link, 47.8 g | The two round ends of the SO-101 under arm sit on the elbow servo. Two thick plates run outside the upper arm and thicken into slabs beyond it, up to the full SO-101 seat that holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
 | Forearm-roll-to-wrist link, 28.0 g | One round end of the SO-101 under arm sits on the roll servo's horn. The bridge flares into the SO-101 wrist flex seat with two side gussets and a rear taper. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
 
-Masses are as printed with the SO-101's own settings (see [BUILD.md](BUILD.md)). The files use millimetres in the frame of the model body that carries the part. [`robot.xml`](robot.xml) is the model built from them.
+Masses are estimates from the wall and infill model (see [BUILD.md](BUILD.md)). The files use millimetres in the frame of the model body that carries the part. [`robot.xml`](robot.xml) is the model built from them.
 
 ## What changed, and why
 
@@ -32,22 +32,47 @@ The [neck and wrist print review](NECK_WRIST_REVIEW.md) shows the printed sectio
 
 [`stiffness.py`](stiffness.py) clamps each part where it is fastened and loads it where it holds its servo. The table gives how far a moment of 1 N m turns the servo seat, about the axis where that is most. For the printed parts it also gives how far the tool point moves when the weight of everything the part carries pulls along the worst of the three axes, with 100 g in the gripper and the arm in its zero pose. The figures are in [`stiffness.csv`](stiffness.csv).
 
-| Part | Mass as printed | Seat rotation per N m | Tool point under the carried weight |
+| Part | Estimated print mass | Seat rotation per N m | Tool point under the carried weight |
 | --- | ---: | ---: | ---: |
 | `Under_arm_SO101` with `Motor_holder_SO101_Wrist`, stock | 48.6 g | 0.195° | |
 | `Upper_arm_SO101`, stock | 48.3 g | 0.242° | |
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
 | `neck_socket_mount` | 60.5 g | 0.385° | 4.86 mm |
-| `elbow_to_forearm_roll` | 48.0 g | 0.451° | 0.71 mm |
+| `elbow_to_forearm_roll` | 47.8 g | 0.417° | 0.69 mm |
 | `forearm_roll_to_wrist` | 28.0 g | 0.223° | 0.29 mm |
 
-**The seats of the printed parts turn 0.9 to 1.8 times as far as the seat of the most flexible stock link.** The thin sections they replace weighed 31.3 g, 38.5 g and 24.6 g. The same calculation gave them 4.52°, 2.04° and 0.80° per N m, and 38.7 mm, 3.0 mm and 0.8 mm at the tool point.
+**The seats of the printed parts turn 0.9 to 1.6 times as far as the seat of the most flexible stock link.** The thin sections they replace weighed 31.3 g, 38.5 g and 24.6 g. The same calculation gave them 4.52°, 2.04° and 0.80° per N m, and 38.7 mm, 3.0 mm and 0.8 mm at the tool point.
 
 The wrist bridge now flares at 45° on both sides and at the back under the servo seat. The straight bridge stays 22.5 × 28 mm with four 6.2 mm driver bores. The SO-101 cheek, seat and servo position are unchanged. Compared with the straight transition on `a0ac58c`, the same calculation gives 0.223° per N m in place of 0.331° and 0.29 mm of tool movement in place of 0.43 mm. At the same slicing settings (0.45 mm lines, two perimeters, four solid top and bottom layers and 15 % gyroid), estimated part mass rises from 30.02 g to 30.28 g. That gives about 47 % more rotational stiffness per gram, calculated as 1 / (rotation per unit moment × part mass). See [the build guide](BUILD.md) for printing and cable weight. These are estimates of elastic movement. No printed part has been tested for strength or fatigue.
 
-The two larger parts stay more flexible than the stock links because of where they sit. The plates of the forearm link pass between the upper arm inside them and the folded gripper outside them, and can be no wider or thicker than those allow. Beyond the upper arm's reach they thicken toward the roll servo, to 8 mm and 16 mm, which is as much plastic as the weight margin of the count leaves. The mount carries the whole arm on an upright that has to fit the neck socket and the opening of the trunk's cover, and it can hold the stock holder only from behind: the holder is a horseshoe round the servo, open at the back, and the shoulder stage turns over it, under it and in front of it.
+The two larger parts stay more flexible than the stock links because of where they sit. The original SO-101 under arm has two 16.2 mm deep sections 30 mm from the elbow. At that station the custom plates are 5.2 and 5.4 mm deep to clear the upper arm and the folded gripper. The stock screw seats and locating faces can be reused there. The stock beam envelope would obstruct that motion. The mount carries the whole arm on an upright that has to fit the neck socket and the opening of the trunk's cover, and it can hold the stock holder only from behind: the holder is a horseshoe round the servo, open at the back, and the shoulder stage turns over it, under it and in front of it.
 
 The collar came from comparing the mount with the stock links. The body of a stock link runs into its servo holder at full width. The mount's holder hung forward from a neck 13 mm thick and met it only at the ends of its two walls, and the seat turned 0.489° per N m. The collar joins the walls to the body over the whole height between the stage's arms. It adds 0.9 g and brings the seat to 0.386° (0.385° after the 1.3 mm trim of 2026-12-11). Two changes to the upright were tried before it and dropped: 4.6 g more depth took 0.02° off, and a closed cavity inside it saved 0.3 g and took 0.02° off.
+
+### Forearm section review
+
+The parts reuse the features that mate with SO-101 hardware. The material connecting them is custom. The volume estimates below come from intersecting each STEP solid at `a0ac58c` with its placed donor features in [parts.py](cad/parts.py). The wrist cheek and seat account for about 72 % of the wrist link volume, the elbow roots and roll seat for 45 % of the forearm, and the base holder for 10 % of the neck mount. These are fractions of CAD volume before slicing. The neck socket keeps its existing section; the wrist bridge's taper is described above.
+
+![Sections of the forearm showing the added material at the seat and the bevel on the upper plate](forearm-sections.svg)
+
+The comparison is against the custom link at `a0ac58c`. The deep parts of both plates used to end 17.2 mm before the roll servo seat. They now run to the seat at 8.2 and 16 mm depth. A 10 mm, 45° bevel on the upper plate saves weight along the free edge. The horn faces, four screw passages, servo fit and joint positions stay the same. The gap between the plates still clears the folded gripper at target 91 and leaves room for the connectors.
+
+For the same applied moment, rotational stiffness per gram varies as the reciprocal of seat rotation times mass. The model gives **8.6 % more rotational stiffness per gram** from `(0.451 × 48.0) / (0.417 × 47.8)`. Tool deflection falls from 0.71 to 0.69 mm. The stock under arm with its holder is still about twice as stiff per gram in this model. The calculation cannot establish layer adhesion, strength at failure or fatigue life.
+
+The seat load in [stiffness.py](stiffness.py) acts on all free mesh nodes inside the servo box. A geometry change also changes that set of nodes. As a cross-check, the same load and rotation fit were applied only to the 12,559 seat nodes shared by both meshes on the 1 mm grid. Worst-axis rotation went from 0.467 to 0.427° per N m, a 9.8 % gain per gram using unrounded values. Both comparisons favor the bevel and extended plates.
+
+### Print and cable sensitivity
+
+PrusaSlicer 2.9.2 estimates 50.64 g for the previous forearm and 50.63 g for this one with 0.45 mm extrusion widths and four solid layers each side. Treat those as the same weight. Each STL was oriented as in [BUILD.md](BUILD.md) with a 0.4 mm nozzle, 0.2 mm layers including the first, two perimeters, 15 % gyroid infill and 1.24 g/cm³ PLA. The table excludes support and bed adhesion material. Solid layer counts specify both top and bottom, with minimum thickness overrides off.
+
+| Extrusion width / solid layers | Mount | Forearm | Wrist | Targets without cables | With 9.6 g of cables | Least margin with cables |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.45 mm / 4 | 61.83 g | 50.63 g | 30.28 g | 85 | 83 | 4.62 mm |
+| 0.42 mm / 3 | 57.86 g | 47.22 g | 27.74 g | 85 | 85 | 5.11 mm |
+
+The wrist masses are the tapered wrist's slices from the [neck and wrist review](NECK_WRIST_REVIEW.md#filament-and-balance). The tapered wrist was not sliced at 0.45 mm with three solid layers, so that profile is left out here; with the straight wrist it kept 85 targets without cables and 83 with them.
+
+This sensitivity check uses the 85 covered target postures, the mass change at each part's solid centroid and [half of each cable at each plug](../spikes/cables/cables.json). It checks the unloaded balance margin and static shoulder torque both empty and with 100 g. The heavier profile takes target 65 over the shoulder limit and target 90 below the 5 mm support margin. Even the lighter profile leaves only 0.11 mm of modeled balance margin above the limit. The stiffness table uses its original 0.9 mm wall assumption throughout. These are slicer and model comparisons only. No physical print has been tested.
 
 ## Shoulder load and coverage
 
@@ -58,15 +83,15 @@ The load is the gravity torque on the shoulder pitch servo in a held posture. Th
 | Reached with every check passed | 64/64 | 27/32 | 91/96 |
 | Of those, within the load limit | 58/64 | 27/32 | 85/96 |
 
-**85 of the 96 targets are reached within the load limit.** The worst of the 85 asks 0.849 N m empty and 1.148 N m with 100 g. For each target [`targets.csv`](targets.csv) holds the passing posture with the lowest loaded shoulder torque that the search found. For targets 2, 6, 66, 70, 82, 83 and 90 it holds instead the posture that tolerates the most extra plastic in the printed parts.
+**85 of the 96 targets are reached within the load limit.** The worst of the 85 asks 0.850 N m empty and 1.148 N m with 100 g. For each target [`targets.csv`](targets.csv) holds the passing posture with the lowest loaded shoulder torque that the search found. For targets 2, 6, 66, 70, 82, 83 and 90 it holds instead the posture that tolerates the most extra plastic in the printed parts.
 
-**The count holds until the two links together weigh about 7 g more** than the model gives them, however the extra is split between them, and the mount about 44 g more. The links hang from the shoulder servo: 7 g more in the wrist link alone costs target 90 its support margin, and 10 g more in the forearm link alone takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance; target 75 loses its margin first. Spread over the three parts as a heavier print spreads it, the count holds until they weigh about 16 g more than the 136 g the model gives them: target 65 then leaves the load limit, and at about 17 g target 90 loses its support margin. All of these are estimates from two weighings. Replayed with thicker walls, the count holds at 1.05 mm (14 g more) and falls to 83 at 1.1 mm (18 g more). The count is 85 under every weighing rule that fits the stock masses; the heaviest of those adds 5 g.
+**The count holds until the two links together weigh about 7 g more** than the model gives them, however the extra is split between them, and the mount about 44 g more. The links hang from the shoulder servo: 7 g more in the wrist link alone costs target 90 its support margin, and 9 g more in the forearm link alone takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance; target 75 loses its margin first. Spread over the three parts as a heavier print spreads it, the count holds until they weigh about 16 g more than the 136 g the model gives them: target 65 then leaves the load limit, and at about 18 g target 90 loses its support margin. All of these are estimates from two weighings. Replayed with thicker walls, the count holds at 1.05 mm (14 g more) and falls to 83 at 1.1 mm (18 g more). The count is 85 under every weighing rule that fits the stock masses; the heaviest of those adds 5 g.
 
 Six targets are reached but stay over the limit:
 
 | Target | Empty | With 100 g |
 | ---: | ---: | ---: |
-| 5 | 0.946 N m | 1.325 N m |
+| 5 | 0.946 N m | 1.326 N m |
 | 18 | 0.916 N m | 1.250 N m |
 | 21 | 0.886 N m | 1.235 N m |
 | 50 | 0.924 N m | 1.292 N m |
@@ -153,10 +178,10 @@ python hollow/stiffness.py --check
 ## Limits
 
 - **Not printed.** No part has been printed, fitted on a servo or loaded. Hole sizes, the spring of the round ends over the elbow servo and the screw lengths in BUILD.md come from the CAD alone.
-- **Weight of the printed parts.** The masses, and with them the load and the count, assume the three parts come out at 136 g together. That rests on a weighing rule fitted to the masses in the SO-101 model, which other rules fit as well, and on printing with two walls and 15 % infill. The SO-101 guide gives the infill and no wall count. Printed heavier, the parts load the shoulder more and shift the balance: the count holds until the two links together weigh about 7 g more, or the mount about 44 g more, and no further. The parts are larger than the thin ones they replace, so the same wall weighs more: walls of 1.1 mm, which those tolerated, now cost two targets. With three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin. [`tests/`](tests/) replays all of this. The parts are not weighed: a link heavier than the margin shows at stage 2 as a reach that stops on its position error ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)).
+- **Weight of the printed parts.** The masses, and with them the load and the count, assume the three parts come out at 136 g together. That rests on a weighing rule fitted to the masses in the SO-101 model, which other rules fit as well, and on printing with two walls and 15 % infill. The SO-101 guide gives the infill and no wall count. Printed heavier, the parts load the shoulder more and shift the balance: the count holds until the two links together weigh about 8 g more, or the mount about 44 g more, and no further. The parts are larger than the thin ones they replace, so the same wall weighs more: walls of 1.1 mm, which those tolerated, now cost two targets. With three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin. [`tests/`](tests/) replays all of this. The parts are not weighed: a link heavier than the margin shows at stage 2 as a reach that stops on its position error ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)).
 - **Stiffness is computed.** The figures under Stiffness come from a coarse finite-element model of the plastic alone. It leaves out the servos, horns, screws and the play of the gears. It makes thin walls up to 30 % too stiff, so the thin-walled stock links look stiffer in it than they are. Nothing has been bent or measured.
 - **Tight servo seats.** Each seat is the stock under-arm end and the stock wrist motor holder fused into one closed band. In the model the servo sits up to 0.40 mm inside the holder half over the first 16 mm of the way in, as it does under the stock holder. The stock holder is a separate clip and can flex; the band cannot. Expect a press fit, and ease the band with a file if the servo does not slide in.
-- **Static loads only.** The limit compares gravity torque in held postures. Motion, friction, grip force and heat are left out, and so are the other five arm servos. The largest gravity torque elsewhere is 0.669 N m at the elbow with 100 g.
+- **Static loads only.** The limit compares gravity torque in held postures. Motion, friction, grip force and heat are left out, and so are the other five arm servos. The largest gravity torque elsewhere is 0.670 N m at the elbow with 100 g.
 - **Stock meshes that cross.** Three pairs of stock meshes cross inside the joint ranges: the shoulder yaw servo and the shoulder stage beyond −105° and +104.5° of yaw, the shoulder pitch servo and the upper arm beyond 98.75° of pitch, and the gripper and the wrist link between −117.5° and −115° of wrist roll. The crossings are under 1 mm deep at the first two. No stored posture lies in any of them. The stock arm has the same parts in the same places, so they may be artefacts of the meshes. That is not known.
 - **Yaw servo plugs.** The shoulder stage turns under the yaw servo, across the space its two plugs need, as in the stock arm's base. The [mount spike](../spikes/mount_access/REPORT.md) worked out how the cable leaves (simulation, 2026-12-08): the plugs do not turn, a cable leaving them downward stays at least 2.28 mm from the turning stage at every yaw angle, and it goes into the trunk in front of the mount's upright and down through the roof opening, 111 mm, with no cut. The plug spaces overlap the stock shoulder stage by up to 1.8 mm, as on the stock SO-101, so only a look at a real arm settles whether a plug fits there.
 - **Pickup approach.** From frame 16 of the pickup clip the fixed jaw lowers along one cube face with less than 0.05 mm of clearance. A physical approach needs clearance on that side.

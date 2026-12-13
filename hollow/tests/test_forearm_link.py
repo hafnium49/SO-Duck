@@ -98,3 +98,11 @@ def test_roll_servo_clears_the_upper_arm(mesh):
     upper_arm = stock.mesh("forearm_pitch_link")
     for angle in ELBOW_SWING_DEG:
         assert checks.clearance_mm(seated, upper_arm, move_b=parent_at(angle)) >= params.MOVING_CLEARANCE_MM, angle
+
+
+def test_both_slabs_reach_the_seat(link):
+    """Follow each thickened plate from the original slab into the last mm before the seat."""
+    seat_y = parts._servo_seat(parts.roll_servo_frame()).BoundingBox().ymax
+    for z in (-7.0, 34.0):
+        for y in np.linspace(-24.0, seat_y + 0.5, 10):
+            assert link.isInside((60.0, float(y), z)), (y, z)
