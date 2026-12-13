@@ -56,15 +56,11 @@ FAN_LOW_MM = (-14.0, -8.8)
 FAN_HIGH_MM = (37.0, 48.0)
 FAN_HALF_MM = 14.0
 STRIP_MM = 6.0  # width of the strips joining the plates to the near side of the seat
-# Beyond the corridor both plates also grow toward the roll servo, into slabs: the lower
-# one to 8.2 mm, about a fork prong of the stock arm, the upper one to 16 mm. They stop
-# 25 mm short of the seat's side, where the folded gripper passes between the plates and
-# the servo's connectors open. They are no thicker because of their weight: the count of
-# covered targets has to hold with heavier prints (hollow/tests/test_targets.py), and that
-# leaves the two links about 2 g.
+# Continue the 8.2 and 16 mm sections up to the near face of the donor seat.
+# The middle stays open for the gripper at target 91 and for the roll servo plugs.
+UPPER_BEVEL_MM = 10.0  # 45 degree cut on the free edge, away from the seat
 SLAB_LOW_TOP_MM = -5.8
 SLAB_HIGH_BOTTOM_MM = 32.0  # the servo's top is at z = 30.6
-SLAB_FROM_MM = -25.0  # y
 SLAB_LOW_TO_MM = 2.0  # y; beyond this the upper arm sweeps over the lower plate
 HORN_PLANE_GAP_MM = 1.5  # the link ends this far before the roll joint's plane
 
@@ -203,6 +199,17 @@ def _fan(z, x0, x1, y_near):
     return cq.Workplane("XY").workplane(offset=z0).polyline(outline).close().extrude(z1 - z0).val()
 
 
+def _upper_bevel(x1, y_near):
+    """Remove the inside corner along the sloping edge, keeping the full strip over the seat."""
+    x, y, z = CORRIDOR_END_MM, FAN_HALF_MM, SLAB_HIGH_BOTTOM_MM
+    dx, dy = x1 - x, y_near - y
+    # Along the edge from the corridor to the seat, local x points into the plate and y down.
+    edge = cq.Plane((x, y, z), xDir=(dy, -dx, 0), normal=(dx, dy, 0))
+    d = UPPER_BEVEL_MM
+    wedge = cq.Workplane(edge).polyline([(0, 0), (d, 0), (0, -d)]).close().extrude(np.hypot(dx, dy))
+    return wedge.val().intersect(_box(x, x1, y_near, y, z, z + d))
+
+
 def forearm_link():
     """Elbow-to-forearm-roll link: the SO-101 ends on the elbow horns, two thick plates, the SO-101 seat for the roll servo."""
     pocket = _servo_seat(roll_servo_frame())
@@ -221,9 +228,10 @@ def forearm_link():
         # A strip along the near side of the seat joins the plate to it.
         strip = _box(x0, x1, y_near - STRIP_MM, y_near, z0, z1)
         halves.append(_join("forearm plate", root, corridor, _fan(fan, x0, x1, y_near), strip))
-    slab = lambda z0, z1, y1: _fan((z0, z1), x0, x1, y_near).intersect(_box(-200, 300, SLAB_FROM_MM, y1, -200, 200))
+    slab = lambda z0, z1, y1: _fan((z0, z1), x0, x1, y_near).intersect(_box(-200, 300, y_near, y1, -200, 200))
     slabs = [slab(PLATE_LOW_MM[1], SLAB_LOW_TOP_MM, SLAB_LOW_TO_MM), slab(SLAB_HIGH_BOTTOM_MM, FAN_HIGH_MM[0], 200)]
-    return _join("forearm link", pocket, *halves, *slabs)
+    upper = _join("upper plate", halves[1], slabs[1]).cut(_upper_bevel(x1, y_near))
+    return _join("forearm link", pocket, halves[0], slabs[0], upper)
 
 
 # --- forearm-roll-to-wrist link, in the frame of forearm_roll_linkage ------------------

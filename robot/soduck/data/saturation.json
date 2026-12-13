@@ -18,7 +18,7 @@
     "shoulder_yaw": {
       "torque_limit": 474,
       "worst_posture": "target 66",
-      "gravity_Nm": 0.4529,
+      "gravity_Nm": 0.4528,
       "acceleration_Nm": 0.0606,
       "reading_held_7v4": 205,
       "reading_moving_7v4": 325,
@@ -35,7 +35,7 @@
     "shoulder_pitch": {
       "torque_limit": 1000,
       "worst_posture": "overhead frame 0",
-      "gravity_Nm": 1.173,
+      "gravity_Nm": 1.1728,
       "acceleration_Nm": 0.0766,
       "reading_held_7v4": 510,
       "reading_moving_7v4": 637,
@@ -52,7 +52,7 @@
     "forearm_pitch": {
       "torque_limit": 749,
       "worst_posture": "overhead frame 0",
-      "gravity_Nm": 0.7159,
+      "gravity_Nm": 0.7158,
       "acceleration_Nm": 0.0463,
       "reading_held_7v4": 316,
       "reading_moving_7v4": 430,

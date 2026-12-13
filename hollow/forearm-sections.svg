@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 570" width="1000" height="570" font-family="DejaVu Sans, Arial, sans-serif">
+<title>Forearm sections through the roll servo seat and upper plate</title>
+<rect width="1000" height="570" fill="#f7fafc"/>
+<text x="32" y="45" fill="#15334a" text-anchor="start" font-size="28" font-weight="700">Where the forearm changes</text>
+<rect x="510" y="29" width="17" height="17" fill="#92abbc"/>
+<text x="536" y="43" fill="#15334a" text-anchor="start" font-size="16" font-weight="600">Unchanged</text>
+<rect x="682" y="29" width="17" height="17" fill="#098275"/>
+<text x="708" y="43" fill="#15334a" text-anchor="start" font-size="16" font-weight="600">Added</text>
+<rect x="812" y="29" width="17" height="17" fill="#cf5229"/>
+<text x="838" y="43" fill="#15334a" text-anchor="start" font-size="16" font-weight="600">Removed</text>
+<path d="M32.00 71.00 L966.00 71.00" fill="none" stroke="#d4dfe7" stroke-width="1.6" />
+<text x="32" y="107" fill="#15334a" text-anchor="start" font-size="20" font-weight="700">Through the servo seat</text>
+<text x="32" y="132" fill="#15334a" text-anchor="start" font-size="16" font-weight="400">Section at x = 60 mm</text>
+<text x="580" y="107" fill="#15334a" text-anchor="start" font-size="20" font-weight="700">Upper plate at the seat</text>
+<text x="580" y="132" fill="#15334a" text-anchor="start" font-size="16" font-weight="400">Section at z = 37.5 mm</text>
+<path d="M87.03,235.89 L218.97,235.86 L218.97,253.11 L209.07,263.01 L208.97,263.01 L208.98,284.01 L120.76,284.02 L86.64,275.87 L85.74,275.61 L84.86,275.25 L84.01,274.82 L83.17,274.29 L82.46,273.73 L81.75,273.06 L81.12,272.34 L80.57,271.57 L80.08,270.72 L79.69,269.86 L79.38,268.96 L79.16,268.07 L79.01,267.08 L78.97,266.16 L78.99,245.54 L79.19,244.58 L79.35,244.12 L79.81,243.25 L80.10,242.86 L87.03,235.89Z M125.98,266.68 L126.00,267.54 L126.17,268.75 L126.38,269.60 L126.80,270.75 L127.18,271.54 L127.63,272.29 L128.38,273.28 L128.99,273.93 L129.65,274.52 L130.37,275.06 L131.45,275.69 L132.27,276.06 L133.64,276.49 L134.88,276.71 L135.77,276.77 L137.00,276.72 L137.88,276.59 L138.76,276.38 L139.94,275.95 L140.75,275.56 L141.52,275.09 L142.25,274.56 L142.86,274.02 L150.10,266.77 L143.05,259.70 L142.31,259.04 L141.51,258.44 L140.80,258.01 L139.62,257.47 L138.79,257.18 L137.93,256.97 L136.63,256.80 L135.02,256.82 L133.99,256.98 L133.01,257.22 L132.07,257.56 L131.35,257.90 L130.62,258.33 L129.61,259.06 L128.98,259.62 L128.17,260.52 L127.67,261.20 L127.23,261.93 L126.71,263.01 L126.42,263.81 L126.20,264.63 L126.06,265.47 L125.98,266.68Z" fill="#92abbc" fill-rule="evenodd" stroke="#92abbc" stroke-width="0.6"/>
+<path d="M79.26,400.14 L79.59,399.08 L80.13,397.98 L80.83,396.94 L81.52,396.25 L82.09,395.82 L83.02,395.40 L84.00,395.25 L79.00,395.26 L78.98,292.81 L208.98,292.80 L208.99,372.01 L210.99,372.01 L219.00,380.00 L218.98,389.79 L218.71,391.89 L218.35,393.35 L217.87,394.73 L217.62,395.24 L214.00,395.23 L214.48,395.27 L215.45,395.57 L216.19,396.05 L216.60,396.39 L216.98,396.76 L217.53,397.40 L218.02,398.26 L218.28,398.79 L218.49,399.37 L218.73,400.12 L218.78,400.27 L218.78,400.30 L218.91,400.93 L219.00,402.20 L218.99,414.20 L79.01,414.24 L79.04,401.68 L79.06,401.34 L79.16,400.68 L79.26,400.14Z M145.19,373.19 L145.53,372.26 L145.78,371.32 L145.94,370.35 L145.99,369.37 L145.95,368.39 L145.82,367.42 L145.59,366.47 L145.27,365.54 L144.86,364.65 L144.20,363.58 L143.78,363.01 L143.13,362.27 L135.99,354.98 L128.84,362.28 L128.20,363.00 L127.79,363.57 L127.13,364.63 L126.73,365.51 L126.40,366.44 L126.24,367.12 L126.04,368.35 L126.00,369.31 L126.05,370.28 L126.19,371.25 L126.43,372.19 L127.05,373.75 L127.67,374.82 L128.72,376.13 L129.42,376.81 L130.41,377.56 L131.87,378.38 L132.77,378.74 L133.97,379.06 L134.68,379.19 L135.66,379.26 L136.99,379.22 L138.28,379.00 L139.20,378.75 L139.83,378.50 L140.94,377.96 L142.29,377.05 L143.19,376.21 L143.66,375.69 L144.25,374.90 L144.89,373.82 L145.19,373.19Z" fill="#92abbc" fill-rule="evenodd" stroke="#92abbc" stroke-width="0.6"/>
+<path d="M189.00,169.00 L442.06,169.00 L442.06,199.00 L365.53,249.00 L305.00,249.00 L305.00,224.00 L219.00,224.00 L219.00,235.50 L189.00,235.50 L189.00,169.00Z" fill="#92abbc" fill-rule="evenodd" stroke="#92abbc" stroke-width="0.6"/>
+<path d="M219.00,418.04 L219.00,438.00 L219.00,453.00 L305.00,453.00 L305.00,438.00 L440.00,438.00 L440.00,453.00 L442.06,453.00 L442.06,479.00 L189.00,479.00 L189.00,418.04 L219.00,418.04Z" fill="#92abbc" fill-rule="evenodd" stroke="#92abbc" stroke-width="0.6"/>
+<path d="M219.00,249.00 L219.00,235.50 L219.00,224.00 L305.00,224.00 L305.00,249.00 L219.00,249.00Z" fill="#098275" fill-rule="evenodd" stroke="#098275" stroke-width="0.6"/>
+<path d="M305.00,438.00 L305.00,453.00 L219.00,453.00 L219.00,438.00 L305.00,438.00Z" fill="#098275" fill-rule="evenodd" stroke="#098275" stroke-width="0.6"/>
+<path d="M442.06,249.00 L365.53,249.00 L442.06,199.00 L442.06,249.00Z" fill="#cf5229" fill-rule="evenodd" stroke="#cf5229" stroke-width="0.6"/>
+<path d="M615.00,322.60 L615.00,198.04 L866.08,488.97 L901.15,488.97 L901.15,524.37 L625.67,524.37 L615.00,322.60Z" fill="#92abbc" fill-rule="evenodd" stroke="#92abbc" stroke-width="0.6"/>
+<path d="M615.00,157.40 L901.15,488.97 L866.08,488.97 L615.00,198.04 L615.00,157.40Z" fill="#cf5229" fill-rule="evenodd" stroke="#cf5229" stroke-width="0.6"/>
+<path d="M454.00 249.00 L454.00 169.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<path d="M448.00 249.00 L460.00 249.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<path d="M448.00 169.00 L460.00 169.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<text x="464" y="214.0" fill="#15334a" text-anchor="start" font-size="15" font-weight="600">16 mm</text>
+<path d="M454.00 479.00 L454.00 438.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<path d="M448.00 479.00 L460.00 479.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<path d="M448.00 438.00 L460.00 438.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<text x="464" y="463.5" fill="#15334a" text-anchor="start" font-size="15" font-weight="600">8.2 mm</text>
+<text x="326" y="306" fill="#15334a" text-anchor="middle" font-size="15" font-weight="700">Open space</text>
+<text x="326" y="328" fill="#15334a" text-anchor="middle" font-size="15" font-weight="400">for motion and plugs</text>
+<path d="M674.00 179.00 L674.00 519.00" fill="none" stroke="#15334a" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="674" y="171" fill="#15334a" text-anchor="middle" font-size="14" font-weight="600">x = 60</text>
+<path d="M821.00 415.00 L874.00 383.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<path d="M874.00 383.00 L950.00 383.00" fill="none" stroke="#15334a" stroke-width="1.6" />
+<text x="952" y="375" fill="#15334a" text-anchor="end" font-size="15" font-weight="600">Beveled edge</text>
+<text x="32" y="555" fill="#15334a" text-anchor="start" font-size="16" font-weight="600">The deeper sections continue 17.2 mm to the seat.</text>
+<text x="580" y="555" fill="#15334a" text-anchor="start" font-size="16" font-weight="600">A 10 mm bevel trims the upper plate.</text>
+</svg>
