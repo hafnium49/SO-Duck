@@ -1,0 +1,22 @@
+Neck socket mount, 60.5 g printed, cubes of 0.75 mm, wall 0.9 mm. Simulation; no part has been printed.
+Seat centre (trunk frame, mm): [-8.24, 1.29, 154.03]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 21, 100 g | 9.8 (4.7) | 4.05 | 2.54 | [-24.6, 20.9, 151.6] |
+| gravity x 2 (motion) | targets 21, 100 g | 19.6 (9.5) | 2.02 | 1.27 | [-24.6, 20.9, 151.6] |
+| gravity + stalled push at the tool | target 70 | 45.7 (21.9) | 0.97 | 0.68 | [-24.6, 20.9, 151.6] |
+| falls, default contacts | walking right hold_low, t 1.61 s | 66.1 (29.3) | 0.52 | 0.37 | [-24.6, 20.9, 151.6] |
+| falls, stiffer contacts | walking right hold_low, t 1.60 s | 152.5 (68.4) | 0.30 | 0.18 | [-24.6, 20.9, 151.6] |
+
+Parked, the sustained load: von Mises at most 2.17 MPa (99.9th pct 1.11).
+Walking at park: a vertical bounce of +-2.0 g along the layers, +-1.2 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 302 N, shelf 540 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 88 | 91 |
+| gravity + stalled push | 36 | 238 | 216 |
+| falls, default contacts | 167 | 459 | 430 |
+| falls, stiffer contacts | 319 | 623 | 778 |

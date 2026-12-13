@@ -727,8 +727,13 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 28589,
-      "sha256": "affe77d952b1a40960ea1cdd3d2ce56cf4fef624141aea3e6d36e3ba2197c79a"
+      "bytes": 28826,
+      "sha256": "d8383dec38cfd020e7ca5efe00496c24ae4fc436126b97ea2de55a1d3485bfe7"
+    },
+    {
+      "path": "hollow/STRENGTH.md",
+      "bytes": 8095,
+      "sha256": "25af4e987c95c53c867001efa74d750b30160d9cc93bbe170197d56a929884d3"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1004,6 +1009,21 @@
       "path": "hollow/stiffness.py",
       "bytes": 15886,
       "sha256": "7aa9c4d84acc3f9ee21058ea072dc62b914ec090b5b7e3cb5641b5b1eff879e9"
+    },
+    {
+      "path": "hollow/strength.py",
+      "bytes": 18884,
+      "sha256": "db82c14340e60d0f6c64051391f5f114182588b9eb64de5407958447430c1b8b"
+    },
+    {
+      "path": "hollow/strength.txt",
+      "bytes": 1533,
+      "sha256": "438e4190cc8bdf65e158eefe861f76176aa3d26ff04ac1a9c5b943363883032f"
+    },
+    {
+      "path": "hollow/strength_075.txt",
+      "bytes": 1535,
+      "sha256": "fb72da19f7b1da9b1ba005ef75f882ab4642453f3bf67f44fb6752ad9322b24b"
     },
     {
       "path": "hollow/targets.csv",
@@ -2446,5 +2466,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 102236776
+  "total_bytes": 102267060
 }
