@@ -50,7 +50,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 **The builder reads the recordings** since the last inspection: the servos' temperatures, any watch trips and any voltage stop. A servo that runs hotter, or trips more often, than before is looked at before the next session; a voltage stop is explained first.
 
-**After any fall:** BRINGUP.md's rule applies. The stage stops, each arm servo gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off.
+**After any fall:** BRINGUP.md's rule applies. The stage stops, each arm servo gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. In the inspection that follows, the mount comes first: its six screws, and the corners where the holder's walls and the neck meet the collar. In the strength check a fall can crack the mount there and overload its screws ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
 
 ## Spares worth keeping
 

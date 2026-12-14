@@ -1,12 +1,12 @@
 # Spike: an accuracy budget for the tool point
 
-**Wrist and forearm revision.** The recorded budget, sweep and pickup results below and the timing log in `compliance.txt` used the straight bridge and the earlier forearm. The current [compliance matrix](compliance.json) includes the [tapered wrist](../../hollow/README.md#stiffness) and the forearm plates carried to the roll seat. In the zero-pose check the wrist's contribution to tool motion fell from 0.43 to 0.29 mm and the forearm's from 0.71 to 0.69 mm. That check alone does not predict the change in pickup error.
+**Revised parts, 2026-12-14.** The [compliance matrix](compliance.json), its timing log `compliance.txt` and the budget with its sweep were run again with the three printed parts as they now are: the [tapered wrist](../../hollow/README.md#stiffness) (#59), the forearm plates carried to the roll seat (#61) and the mount with its corners rounded ([STRENGTH.md](../../hollow/STRENGTH.md), #62). In the zero-pose check the mount's contribution to tool motion fell from 4.86 to 4.80 mm, the forearm's from 0.71 to 0.69 mm and the wrist's from 0.43 to 0.29 mm. In the budget the mount's flex fell by up to 0.06 mm and the links' by up to 0.10 mm, and no sum moved by more than 0.1 mm, so the answers below stand. The proposed pickup of item 4 was searched again with the revised parts: the same crouch passes on all 91 frames, `pickup_proposed_flip21.csv` came out byte for byte the same, and its figures moved by less than 0.03 mm. The other pickup files are from the earlier parts.
 
 DESIGN 7.6 asks for an accuracy budget: how far from its stored target the tool point lands on a real robot, for the pickup and the worst covered target, and what the gripper's opening forgives. It also asks for the pickup clip to approach the cube with clearance instead of lowering the fixed jaw past it with under 0.05 mm. Simulation only, 2026-12-07 to 09. No SO-Duck has been built.
 
 ## Answer
 
-1. **Holding the stored joint targets, the tool misses by too much to pick up the cube.** At the pickup the worst case is 85.3 mm and the root-sum-square 33.4 mm (empty). At the worst covered target, 66, the figures are 120.7 mm and 49.8 mm. The gripper's pads forgive about 10 mm sideways.
+1. **Holding the stored joint targets, the tool misses by too much to pick up the cube.** At the pickup the worst case is 85.3 mm and the root-sum-square 33.4 mm (empty). At the worst covered target, 66, the figures are 120.6 mm and 49.9 mm. The gripper's pads forgive about 10 mm sideways.
 2. **Reading the joints back fixes most of it.** In the corrected budget the program reads every joint once the posture has settled and re-solves the arm for what it reads, which removes sag, the friction band and the dead band. Flex is fed forward from the FEM, leaving half. What remains at the pickup is 30.6 mm worst case and 14.7 mm root-sum-square. Per axis, worst case, that is x 20.1, y 22.3, z 8.5 mm. At target 66 it is 43.2 and 21.3 mm.
 3. **The rest is the feet, backlash and offsets.** No reading corrects these three. With the feet placed to 1 mm and 0.5°, and no backlash between the encoder and the tool, the corrected pickup comes to 9.6 mm worst case and 4.2 mm root-sum-square.
 4. **A pickup with clearance exists, backed off by the budget's own x term, 21 mm.** The fixed jaw takes the far face and backs off 21 mm away from the robot. The tool descends with the jaw open 60°, steps onto the grasp at the bottom 4.5 mm higher than stored, closes and lifts. One crouch of the legs passes every check on all 91 frames. The support margin is at least 26.9 mm, the lowest jaw point is 6.8 mm, and the leg gaps are 0.95 and 1.88 mm. A 10 mm back-off has one passing crouch too (support margin 30.4 mm, leg gaps 1.05 and 1.55 mm).
@@ -22,12 +22,12 @@ So the pickup is not reliable as a stored motion with the robot set down by hand
 | Term | Pickup (frame 30) | Target 66 |
 | --- | --- | --- |
 | Solver residual of the stored posture | 0.00 mm, 0.00° | 0.01 mm, 0.00° |
-| Mount flex | 1.93 / 2.13 mm | 2.68 / 3.14 mm |
-| Printed links' flex | 0.16 / 0.19 mm | 0.59 / 0.80 mm |
-| Arm joint sag (P 16) | 23.53 / 26.18 mm | 37.23 / 45.20 mm |
-| Leg joint sag | 9.79 / 10.64 mm | 9.48 / 11.68 mm |
-| Arm gear friction band | 14.75 / 15.93 mm | 22.42 / 26.18 mm |
-| Leg gear friction band | 5.56 / 5.93 mm | 6.68 / 7.58 mm |
+| Mount flex | 1.90 / 2.09 mm | 2.62 / 3.08 mm |
+| Printed links' flex | 0.15 / 0.17 mm | 0.52 / 0.70 mm |
+| Arm joint sag (P 16) | 23.55 / 26.20 mm | 37.25 / 45.22 mm |
+| Leg joint sag | 9.80 / 10.64 mm | 9.48 / 11.69 mm |
+| Arm gear friction band | 14.76 / 15.94 mm | 22.43 / 26.18 mm |
+| Leg gear friction band | 5.56 / 5.93 mm | 6.69 / 7.58 mm |
 | Arm dead band (1 step) | 1.37 mm | 1.49 mm |
 | Leg dead band | 0.77 mm | 1.27 mm |
 | Arm backlash (0.5°) | 7.80 mm | 8.50 mm |
@@ -35,8 +35,8 @@ So the pickup is not reliable as a stored motion with the robot set down by hand
 | Arm offset error (2 steps) | 2.74 mm | 2.99 mm |
 | Leg offset error | 1.53 mm | 2.55 mm |
 | Foot placement (5 mm, 3°) | 11.03 mm | 17.56 mm |
-| **Sum, worst case, empty** | **85.3 mm** | **120.7 mm** |
-| Sum, root-sum-square, empty | 33.4 mm | 49.8 mm |
+| **Sum, worst case, empty** | **85.3 mm** | **120.6 mm** |
+| Sum, root-sum-square, empty | 33.4 mm | 49.9 mm |
 | **Corrected, worst case, empty** | **30.6 mm** | **43.2 mm** |
 | Corrected, root-sum-square, empty | 14.7 mm | 21.3 mm |
 
@@ -47,12 +47,12 @@ Angles for each term are in `budget.txt`. The loaded corrected figures are withi
 | Change from nominal | Corrected pickup |
 | --- | --- |
 | Nominal | 30.6 / 14.7 |
-| Feet placed exactly | 19.6 / 9.7 |
-| Feet within 1 mm and 0.5° | 21.8 / 9.9 |
+| Feet placed exactly | 19.6 / 9.6 |
+| Feet within 1 mm and 0.5° | 21.7 / 9.9 |
 | No backlash (encoder at the output) | 18.5 / 11.6 |
 | **Feet within 1 mm and 0.5°, no backlash** | **9.6 / 4.2** |
 | Backlash 1.0° | 42.8 / 21.3 |
-| Offsets of 4 steps / 8 steps | 34.9 / 15.6; 43.5 / 19.0 |
+| Offsets of 4 steps / 8 steps | 34.9 / 15.6; 43.4 / 19.0 |
 | 100 g in the gripper | 30.6 / 14.7 |
 
 The uncorrected sum depends strongly on the servo model: 85.3 mm with BAM's m6 identification, 92.1 mm with m1, and 143.4 mm with the datasheet's softer figures. P 32 on the arm brings it to 66.2 mm. The corrected sum is the same for all of them, because reading back removes sag.
@@ -90,7 +90,7 @@ At the bottom it forgives +x 60, −x 21.0, ±y 60 for the descent but ±9.8 mm 
 
 The accuracy budget of DESIGN 7.6 now exists, and the clip is changed to approach with clearance, so both points are met. The pickup still needs one more step before it can be expected to work. Each of these closes part of the gap, cheapest first:
 
-1. **A floor template with locating stops for both soles in one plate**, and the cube's place marked on it. Within 1 mm and 0.5° the corrected budget drops from 30.6 to 21.8 mm.
+1. **A floor template with locating stops for both soles in one plate**, and the cube's place marked on it. Within 1 mm and 0.5° the corrected budget drops from 30.6 to 21.7 mm.
 2. **Find out at stage 2 whether the encoder sees backlash.** If the servo's magnetic encoder reads the output shaft, a read-back already includes the backlash. No source used here states where it sits. If it does, the correction removes backlash and, with item 1, the corrected pickup is 9.6 mm worst case and 4.2 mm root-sum-square. Per axis the worst case is x 6.8, y 6.1 and z 3.3 mm. That is inside what the grip forgives on every axis: 21.0 mm in −x (10.0 with the 10 mm clip), 9.8 sideways and 6.4 up. The step test of stage 2 measures this.
 3. **A funnel for the cube**: two printed guides on the template that centre it sideways. They would cover the y axis, the largest remaining term.
 4. Sensing, such as a camera, is outside this design.
