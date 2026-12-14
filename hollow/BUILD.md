@@ -13,7 +13,7 @@
 
 | File in [`parts/`](parts/) | Mass, printed as below | Size |
 | --- | ---: | --- |
-| `neck_socket_mount` | 60.5 g | 81 × 48 × 127 mm |
+| `neck_socket_mount` | 60.4 g | 81 × 48 × 127 mm |
 | `elbow_to_forearm_roll` | 47.8 g | 120 × 84 × 64 mm |
 | `forearm_roll_to_wrist` | 28.0 g | 36 × 56 × 72 mm |
 
@@ -83,11 +83,11 @@ The orientations below put the layers along the direction in which each part ben
 
 | Part | Orientation | Supports |
 | --- | --- | --- |
-| `neck_socket_mount` | +y up, on its side, 48 mm tall | 56.0 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. Add a brim: 9.9 cm² touch the bed. |
+| `neck_socket_mount` | +y up, on its side, 48 mm tall | 55.8 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. Add a brim: 9.9 cm² touch the bed. |
 | `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 84 mm tall | 26.3 cm² of overhang: under the edges of the two plates and their slabs, inside the seat and under the round ends. |
 | `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 25.0 cm² of overhang, under the bridge, the seat and the round end. 5.9 cm² touch the bed. |
 
-The mount could also lie on the back of its holder (+x up) with 21.7 cm² of overhang and 20.2 cm² on the bed, but then the layers lie across the leaning upright, which carries the whole arm. Keep supports out of the screw holes, or clear them with a 2 mm or 3 mm drill.
+The mount could also lie on the back of its holder (+x up) with 21.5 cm² of overhang and 20.2 cm² on the bed, but then the layers lie across the leaning upright, which carries the whole arm. Keep supports out of the screw holes, or clear them with a 2 mm or 3 mm drill.
 
 ## Assembly
 

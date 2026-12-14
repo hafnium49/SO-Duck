@@ -1,0 +1,385 @@
+"""Strength of the neck socket mount, from simulation: the record is STRENGTH.md, the figures strength.txt.
+
+The mount is meshed as stiffness.py meshes it (1 mm cubes, a 0.9 mm wall of solid PLA, 15 %
+infill inside), clamped where the plug sits in the neck socket, and loaded at the yaw servo's
+seat. Nine unit cases are solved once (a force and a moment along each axis at the seat, the
+mount's own weight along each axis); every load below is a sum of them.
+
+Stress is read in the wall, at each cube's centre, as solid PLA strained as the cube is. It is
+judged two ways: von Mises against the yield strength along the layers, and the normal and
+shear stress on the layer planes against the yield strength across them. The mount prints
+lying on its side (BUILD.md), so its layers are planes of constant y in the trunk frame.
+
+The loads:
+- gravity in every reached posture of targets.csv, pickup.csv, the fold path, park and
+  overhead, empty and with 100 g at the tool, times 2 for motion;
+- the same postures with a stalled push at the tool: in every direction, as hard as the
+  program's torque limits (robot/soduck/data/torque_limits.json) allow at the most loaded
+  joint, and no harder than the robot's weight;
+- falls: spikes/falls/falls.py, rerun recording the force the trunk puts into the mount.
+
+Run from the repository root: python hollow/strength.py [--element 1.0]. About 15 minutes.
+"""
+
+import argparse
+import json
+import sys
+import types
+from pathlib import Path
+
+import numpy as np
+from scipy import ndimage
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE / "cad"), str(HERE.parent / "spikes" / "falls")]
+
+import params  # noqa: E402
+import parts  # noqa: E402
+import stiffness as s  # noqa: E402
+import stock  # noqa: E402
+
+# Prusament PLA, printed (Prusa's technical data sheet): tensile yield along the layers and across them.
+YIELD_XY_MPA = 50.8
+YIELD_Z_MPA = 27.0
+# Fatigue: the design curve of Ezeh and Susmel (2019) for printed PLA, an amplitude of 0.1 of the
+# tensile strength (42.6 MPa) at two million cycles. Across the layers, scaled by the yield ratio.
+FATIGUE_XY_MPA = 0.1 * 42.6
+FATIGUE_Z_MPA = FATIGUE_XY_MPA * YIELD_Z_MPA / YIELD_XY_MPA
+DYNAMIC = 2.0  # motion on top of gravity
+STALL_NM = 19.5 * 0.0980665  # STS3215 at 12 V, as spikes/falls/falls.py
+CLAMP_BELOW_MM = parts.PLUG_Z_MM[1] - 3.0  # nodes below this sit in the socket
+JUDGED_ABOVE_MM = parts.PLUG_Z_MM[1]  # stresses at the clamp are the clamp's, not the part's
+
+
+def b_centre(h):
+    """Strain at a cube's centre from its eight corners' moves, (6, 24), Voigt order xx yy zz xy yz zx."""
+    sign = 2 * s.CORNERS - 1
+    out = np.zeros((6, 24))
+    for n in range(8):
+        dx, dy, dz = sign[n] / 8 * (2 / h)
+        c = 3 * n
+        out[0, c], out[1, c + 1], out[2, c + 2] = dx, dy, dz
+        out[3, c], out[3, c + 1] = dy, dx
+        out[4, c + 1], out[4, c + 2] = dz, dy
+        out[5, c], out[5, c + 2] = dz, dx
+    return out
+
+
+class StressVoxels(s.Voxels):
+    """stiffness.Voxels that also keeps each cube's centre and wall fraction, to read stress."""
+
+    def __init__(self, mesh, h, wall=None, infill=None):
+        wall = params.PRINT_WALL_MM if wall is None else wall
+        infill = params.PRINT_INFILL if infill is None else infill
+        pitch = h / s.CELLS
+        low = np.floor(mesh.bounds[0] - 2 * h)
+        count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
+        inside = s.cells_inside(mesh, pitch, low, count * s.CELLS)
+        skin = self.wall_cells(inside, pitch, wall)
+        core = inside & ~skin
+        blocks = (count[0], s.CELLS, count[1], s.CELLS, count[2], s.CELLS)
+        skin, core = skin.reshape(blocks).mean(axis=(1, 3, 5)), core.reshape(blocks).mean(axis=(1, 3, 5))
+        active = skin + core >= 0.2
+        label, pieces = ndimage.label(active)
+        if pieces > 1:
+            active = label == 1 + int(np.argmax(ndimage.sum(active, label, range(1, pieces + 1))))
+        cells = np.argwhere(active)
+        self.skin, self.core, self.infill = skin[active], core[active], infill
+        self.centres = low + h * (cells + 0.5)
+        modulus = (s.E_PLASTIC_MPA * (skin + infill**2 * core))[active]
+        stride = np.array([1, count[0] + 1, (count[0] + 1) * (count[1] + 1)])
+        used, where = np.unique((cells[:, None, :] + s.CORNERS[None]) @ stride, return_inverse=True)
+        k, j, i = used // stride[2], (used % stride[2]) // stride[1], used % stride[1]
+        self.nodes = low + h * np.c_[i, j, k]
+        self.freedoms = (3 * where.reshape(-1, 8)[:, :, None] + np.arange(3)).reshape(-1, 24)
+        self.h = h
+        self.assemble(self.freedoms, modulus, h)
+
+
+def hooke(E=s.E_PLASTIC_MPA, nu=s.POISSON):
+    lam, mu = E * nu / ((1 + nu) * (1 - 2 * nu)), E / (2 * (1 + nu))
+    out = np.zeros((6, 6))
+    out[:3, :3] = lam
+    out[range(3), range(3)] += 2 * mu
+    out[range(3, 6), range(3, 6)] = mu
+    return out
+
+
+def unit_cases(h, wall=None, infill=None):
+    """Wall stress of the nine unit cases (9, n, 6) MPa, the judged cubes' centres, the seat centre, the grams."""
+    solid = parts.neck_mount()
+    body = StressVoxels(stock.tessellate(solid, 0.05, 0.2), h, wall, infill)
+    yaw = stock.mesh("shoulder_yaw_case")
+    seat = (yaw.bounds[0] - s.SEAT_PAD_MM, yaw.bounds[1] + s.SEAT_PAD_MM)
+    fixed = body.nodes[:, 2] < CLAMP_BELOW_MM
+    region = np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1) & ~fixed
+    body.clamp(fixed)
+    centre = body.nodes[region].mean(axis=0)
+    rule = params.PRINT_WALL_MM, params.PRINT_INFILL
+    params.PRINT_WALL_MM, params.PRINT_INFILL = body_rule = (wall or rule[0], infill or rule[1])
+    grams = params.printed_grams(solid.Volume(), solid.Area())
+    params.PRINT_WALL_MM, params.PRINT_INFILL = rule
+    density = body.skin + body_rule[1] * body.core
+    cases = []
+    for axis in range(3):
+        cases.append(body.spread(region, force=np.eye(3)[axis]))  # 1 N
+    for axis in range(3):
+        cases.append(body.spread(region, moment=1000.0 * np.eye(3)[axis]))  # 1 N m
+    for axis in range(3):  # the mount's own weight, at 1 g along the axis
+        per_cube = grams / 1000 * 9.81 * density / density.sum()
+        loads = np.zeros(3 * len(body.nodes))
+        np.add.at(loads, body.freedoms[:, axis::3].ravel(), np.repeat(per_cube / 8, 8))
+        cases.append(loads.reshape(-1, 3))
+    judged = (body.skin > 0) & (body.centres[:, 2] > JUDGED_ABOVE_MM)
+    strain = b_centre(h)
+    stress = np.array([(body.solve(f).ravel()[body.freedoms[judged]] @ strain.T) @ hooke().T for f in cases])
+    return stress, body.centres[judged], centre, grams
+
+
+def judge(coefficients, stress):
+    """Per load (rows of 9 unit-case coefficients): von Mises max, its 99.9th percentile, the two failure indices, the worst cube."""
+    out = []
+    for start in range(0, len(coefficients), 50):
+        sig = np.einsum("pk,kej->pej", coefficients[start : start + 50], stress)
+        xx, yy, zz, xy, yz, zx = np.moveaxis(sig, -1, 0)
+        mises = np.sqrt(0.5 * ((xx - yy) ** 2 + (yy - zz) ** 2 + (zz - xx) ** 2) + 3 * (xy**2 + yz**2 + zx**2))
+        shear = np.hypot(xy, yz)  # on the layer planes, normal y
+        across = np.sqrt((np.abs(yy) / YIELD_Z_MPA) ** 2 + (shear / (YIELD_Z_MPA / np.sqrt(3))) ** 2)  # either sign of the load
+        along = mises / YIELD_XY_MPA
+        out.append(np.c_[mises.max(1), np.percentile(mises, 99.9, axis=1), along.max(1), across.max(1), np.maximum(along, across).argmax(1)])
+    return np.vstack(out)
+
+
+def coefficient(force, moment_nmm, centre, gravity=None):
+    """Unit-case coefficients from forces (N) and moments (N mm) about the trunk origin, in the trunk frame."""
+    gravity = np.zeros_like(force) if gravity is None else gravity / 9.81
+    return np.c_[force, (moment_nmm - np.cross(centre, force)) / 1000.0, gravity]
+
+
+def gravity_loads(robot):
+    """{name: (force N, moment N mm about the trunk origin, gravity in the trunk frame)} for every posture set, empty and with the payload."""
+    import postures
+
+    m = robot.model
+    root = m.body("shoulder_yaw_linkage").id
+    carried = [b for b in range(m.nbody) if root in _ancestors(m, b)]
+    names = {v: k for k, v in robot.body.items()}
+    q, _ = postures.read_targets()
+    sets = {
+        "targets": q[[t for t in range(len(q)) if t not in postures.UNREACHED]],
+        "pickup": postures.read_pickup(),
+        "fold": postures.fold_path(),
+        "park": postures.at_reference(postures.read_arm("park")),
+        "overhead": postures.at_reference(postures.read_arm("overhead")),
+    }
+    yaw = stock.mesh("shoulder_yaw_case").center_mass
+    out = {}
+    for name, qq in sets.items():
+        frames, _ = postures.place(robot, qq)
+        trunk = frames["trunk_assembly"]
+        back = np.transpose(trunk[:, :3, :3], (0, 2, 1))
+        gravity = back @ np.array([0.0, 0.0, -9.81])
+        tool = postures.tool(frames)[:, :3, 3]
+        for payload in (0.0, params.PAYLOAD_KG):
+            force, moment = np.zeros((len(qq), 3)), np.zeros((len(qq), 3))
+
+            def add(kg, world):
+                at = 1000 * np.einsum("nij,nj->ni", back, world - trunk[:, :3, 3])
+                force[:] += kg * gravity
+                moment[:] += np.cross(at, kg * gravity)
+
+            for b in carried:
+                add(m.body_mass[b], (frames[names[b]] @ np.r_[m.body_ipos[b], 1.0])[:, :3])
+            if payload:
+                add(payload, tool)
+            force[:] += params.SERVO_KG * gravity  # the yaw servo, carried by the mount
+            moment[:] += np.cross(np.tile(yaw, (len(qq), 1)), params.SERVO_KG * gravity)
+            out[(name, payload)] = (force, moment, gravity)
+    return out, sets["targets"], [t for t in range(len(q)) if t not in postures.UNREACHED]
+
+
+def _ancestors(m, b):
+    out = []
+    while b > 0:
+        out.append(b)
+        b = m.body_parentid[b]
+    return out
+
+
+def stalled_pushes(robot, q, gravity, centre, directions=3000, keep=30):
+    """Per target, the pushes at the tool with the largest moment at the seat, added to that posture's gravity load."""
+    import mujoco
+
+    import postures
+    from replay import JOINTS
+
+    limits = json.loads((HERE.parent / "robot" / "soduck" / "data" / "torque_limits.json").read_text(encoding="utf-8"))["joints"]
+    limit = STALL_NM * np.array([limits[j]["torque_limit"] for j in JOINTS]) / 1000.0
+    m = robot.model
+    weight = m.body_subtreemass[1] * 9.81
+    frames, _ = postures.place(robot, q)
+    trunk, tool = frames["trunk_assembly"], postures.tool(frames)[:, :3, 3]
+    ways = np.random.default_rng(0).normal(size=(directions, 3))
+    ways /= np.linalg.norm(ways, axis=1)[:, None]
+    site, jac = m.site("gripperframe").id, np.zeros((3, m.nv))
+    dofs = [m.joint(name).dofadr[0] for name in JOINTS]
+    out = []
+    for i, row in enumerate(q):
+        robot.placements(np.c_[np.rad2deg(row[None, 10:16]), [0.0]], row[None, :10])
+        mujoco.mj_forward(m, robot.data)
+        mujoco.mj_jacSite(m, robot.data, jac, None, site)
+        torque_per_newton = np.abs(ways @ jac[:, dofs])
+        newtons = np.minimum(weight, 1.0 / np.maximum((torque_per_newton / limit).max(1), 1e-9))
+        back = trunk[i, :3, :3].T
+        at = 1000 * back @ (tool[i] - trunk[i, :3, 3])
+        force = (newtons[:, None] * ways) @ back.T
+        rows = coefficient(force, np.cross(at, force), centre)
+        top = np.argsort(-np.linalg.norm(rows[:, 3:6], axis=1))[:keep]
+        out.append(gravity[i] + rows[top])
+    return np.vstack(out)
+
+
+def fall_loads(centre):
+    """{case: (time, force N, moment N mm about the seat centre)} in the trunk frame, for every fall of spikes/falls/falls.py."""
+    import mujoco
+
+    import falls
+
+    record = []
+
+    def step(m, d):
+        mujoco.mj_step(m, d)
+        mujoco.mj_rnePostConstraint(m, d)
+        turn = d.xmat[trunk].reshape(3, 3)
+        about = d.subtree_com[m.body_rootid[mount]]  # cfrc_int is about the subtree's centre of mass
+        torque, force = d.cfrc_int[mount, :3].copy(), d.cfrc_int[mount, 3:].copy()
+        seat = d.xpos[trunk] + turn @ (centre / 1000)
+        record.append(np.r_[d.time, turn.T @ force, 1000 * turn.T @ (torque + np.cross(about - seat, force))])
+
+    proxy = types.ModuleType("mujoco_recording")
+    proxy.__getattr__ = lambda name: getattr(mujoco, name)
+    proxy.mj_step = step
+    falls.mujoco = proxy
+    m = falls.load()
+    mount, trunk = m.body("upper_mount").id, m.body("trunk_assembly").id
+    limits = falls.torque_limits()
+    out = {}
+    for contact, timeconst in falls.CONTACTS.items():
+        m.geom_solref[:, 0] = timeconst
+        for stance_name, stance in falls.stances().items():
+            for direction in falls.DIRECTIONS:
+                for option in ("hold_low", "limp"):
+                    record.clear()
+                    falls.run(m, stance, option, direction, limits)
+                    a = np.array(record)
+                    out[(contact, stance_name, direction, option)] = a[a[:, 0] >= falls.SETTLE_S - 1e-9]
+    falls.mujoco = mujoco
+    return out
+
+
+def screws(rows, centre):
+    """Bounds on the screws, the arm's whole load on them alone: (neck screw pull, neck screw shear, shelf screw pull) N."""
+    plug = np.array([sum(parts.PLUG_X_MM) / 2, 0.0, sum(parts.NECK_SCREW_ROWS_MM) / 2])
+    shelf = np.mean(parts.YAW_SERVO_SCREWS_MM, axis=0)
+    xs = sorted({x for x, _, _ in params.NECK_SCREWS_MM})
+    x_span, y_span = xs[1] - xs[0], 2 * abs(params.NECK_SCREWS_MM[0][1])
+    shelf_y = abs(parts.YAW_SERVO_SCREWS_MM[0][1] - parts.YAW_SERVO_SCREWS_MM[1][1])
+
+    def at(point):
+        force = rows[:, :3]
+        return force, 1000 * rows[:, 3:6] + np.cross(centre - point, force)
+
+    f, mo = at(plug)
+    pull = np.abs(mo[:, 2]) / (2 * x_span) + np.abs(f[:, 1]) / 2
+    shear = np.hypot(np.abs(f[:, 0]) / 4, np.abs(f[:, 2]) / 4 + np.abs(mo[:, 0]) / (2 * y_span) + np.abs(mo[:, 1]) / (2 * x_span))
+    f, mo = at(shelf)
+    # Lift and the pitch moment are shared by the two screws; a roll moment is a couple across them,
+    # so the screw in tension carries all of it.
+    lift = (np.maximum(f[:, 2], 0) + np.abs(mo[:, 1]) / SHELF_LEVER_MM) / 2 + np.abs(mo[:, 0]) / shelf_y
+    return pull.max(), shear.max(), lift.max()
+
+
+# Screw capacities, from hand calculation (STRENGTH.md): an M2 thread formed 4.9 mm deep pulls out
+# across the layers; the 1.05 mm ligament behind the rear neck holes tears out; an M2 head on the
+# 2.9 mm shelf punches through. Each is taken at half the strength it is computed from.
+NECK_PULL_N = 0.5 * np.pi * 2.0 * parts.PLUG_TAB_MM * YIELD_Z_MPA / np.sqrt(3)
+NECK_SHEAR_N = 0.5 * 2 * 1.05 * parts.PLUG_TAB_MM * YIELD_XY_MPA / np.sqrt(3)  # two tear-out planes
+SHELF_PUNCH_N = 0.5 * np.pi * 3.8 * parts.SHELF_MM * YIELD_Z_MPA / np.sqrt(3)
+SHELF_LEVER_MM = 20.0  # from the shelf screws to where the servo would tip, taken short
+
+
+def main():
+    import model
+
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--element", type=float, default=s.ELEMENT_MM, help="cube size, mm")
+    ap.add_argument("--wall", type=float, default=None, help="wall thickness, mm (default params.PRINT_WALL_MM)")
+    ap.add_argument("--out", default=str(HERE / "strength.txt"))
+    args = ap.parse_args()
+
+    stress, cubes, centre, grams = unit_cases(args.element, args.wall)
+    robot = model.robot_model()
+    gravity, targets, target_ids = gravity_loads(robot)
+    lines = [
+        f"Neck socket mount, {grams:.1f} g printed, cubes of {args.element} mm, wall {args.wall or params.PRINT_WALL_MM} mm. Simulation; no part has been printed.",
+        f"Seat centre (trunk frame, mm): {np.round(centre, 2).tolist()}",
+        f"Strength: {YIELD_XY_MPA} MPa along the layers, {YIELD_Z_MPA} MPa across them. Factor = strength / stress at the worst cube.",
+        "",
+        "| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+
+    def row(title, coefficients, tags, scale=1.0):
+        found = judge(coefficients, stress)
+        k = int(np.argmax(np.maximum(found[:, 2], found[:, 3])))
+        place = np.round(cubes[int(found[k, 4])], 1).tolist()
+        lines.append(
+            f"| {title} | {tags[k]} | {scale * found[k, 0]:.1f} ({scale * found[k, 1]:.1f}) | {1 / (scale * found[:, 2].max()):.2f} | {1 / (scale * found[:, 3].max()):.2f} | {place} |"
+        )
+        return found
+
+    rows, tags = [], []
+    for (name, payload), (force, moment, g) in gravity.items():
+        rows.append(coefficient(force, moment, centre, g))
+        ids = target_ids if name == "targets" else range(len(force))
+        tags += [f"{name} {i}, {round(1000 * payload)} g" for i in ids]
+    rows = np.vstack(rows)
+    row("gravity", rows, tags)
+    found = row(f"gravity x {DYNAMIC:g} (motion)", rows, tags, DYNAMIC)
+    park = [i for i, t in enumerate(tags) if t.startswith("park")]
+    worst_park = found[park].max(0)  # per 1 g, unscaled
+    target_rows = coefficient(*gravity[("targets", params.PAYLOAD_KG)][:2], centre, gravity[("targets", params.PAYLOAD_KG)][2])
+    pushes = stalled_pushes(robot, targets, target_rows, centre)
+    row("gravity + stalled push at the tool", pushes, [f"target {target_ids[i // 30]}" for i in range(len(pushes))])
+    falls = fall_loads(centre)
+    fall_rows, fall_tags, plug_rows = {}, {}, []
+    for key, a in falls.items():
+        top = np.argsort(-np.linalg.norm(a[:, 4:], axis=1))[:40]
+        r = coefficient(a[top, 1:4], a[top, 4:] + np.cross(centre, a[top, 1:4]), centre)
+        fall_rows.setdefault(key[0], []).append(r)
+        fall_tags.setdefault(key[0], []).extend([f"{key[1]} {key[2]} {key[3]}, t {t:.2f} s" for t in a[top, 0]])
+    for contact in fall_rows:
+        row(f"falls, {contact} contacts", np.vstack(fall_rows[contact]), fall_tags[contact])
+
+    lines += [
+        "",
+        f"Parked, the sustained load: von Mises at most {worst_park[0]:.2f} MPa (99.9th pct {worst_park[1]:.2f}).",
+        f"Walking at park: a vertical bounce of +-{FATIGUE_XY_MPA / worst_park[0]:.1f} g along the layers, "
+        f"+-{FATIGUE_Z_MPA / (YIELD_Z_MPA * worst_park[3]):.1f} g across them, reaches the fatigue design amplitude "
+        f"({FATIGUE_XY_MPA:.1f} and {FATIGUE_Z_MPA:.1f} MPa at two million cycles).",
+        "",
+        f"Screws, the whole load on them alone (capacity: neck pull {NECK_PULL_N:.0f} N, neck shear {NECK_SHEAR_N:.0f} N, shelf {SHELF_PUNCH_N:.0f} N):",
+        "| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |",
+        "| --- | --- | --- | --- |",
+    ]
+    for title, r in [(f"gravity x {DYNAMIC:g}", DYNAMIC * rows), ("gravity + stalled push", pushes)] + [
+        (f"falls, {c} contacts", np.vstack(v)) for c, v in fall_rows.items()
+    ]:
+        pull, shear, lift = screws(r, centre)
+        lines.append(f"| {title} | {pull:.0f} | {shear:.0f} | {lift:.0f} |")
+    Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

@@ -6,7 +6,7 @@ Three printed parts put a six-axis SO-101 arm on the neck socket of an Open Duck
 
 | Part | What it is | Print files |
 | --- | --- | --- |
-| Neck socket mount, 60.5 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
+| Neck socket mount, 60.4 g | A plug fills the Duck's neck socket and takes its four screws. A solid upright leans back to the SO-101 base motor holder, which holds the shoulder yaw servo, and spreads into a collar beside the holder's two walls. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
 | Elbow-to-forearm-roll link, 47.8 g | The two round ends of the SO-101 under arm sit on the elbow servo. Two thick plates run outside the upper arm and thicken into slabs beyond it, up to the full SO-101 seat that holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
 | Forearm-roll-to-wrist link, 28.0 g | One round end of the SO-101 under arm sits on the roll servo's horn. The bridge flares into the SO-101 wrist flex seat with two side gussets and a rear taper. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
 
@@ -37,7 +37,7 @@ The [neck and wrist print review](NECK_WRIST_REVIEW.md) shows the printed sectio
 | `Under_arm_SO101` with `Motor_holder_SO101_Wrist`, stock | 48.6 g | 0.195° | |
 | `Upper_arm_SO101`, stock | 48.3 g | 0.242° | |
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
-| `neck_socket_mount` | 60.5 g | 0.385° | 4.86 mm |
+| `neck_socket_mount` | 60.4 g | 0.370° | 4.80 mm |
 | `elbow_to_forearm_roll` | 47.8 g | 0.417° | 0.69 mm |
 | `forearm_roll_to_wrist` | 28.0 g | 0.223° | 0.29 mm |
 
@@ -47,7 +47,7 @@ The wrist bridge now flares at 45° on both sides and at the back under the serv
 
 The two larger parts stay more flexible than the stock links because of where they sit. The original SO-101 under arm has two 16.2 mm deep sections 30 mm from the elbow. At that station the custom plates are 5.2 and 5.4 mm deep to clear the upper arm and the folded gripper. The stock screw seats and locating faces can be reused there. The stock beam envelope would obstruct that motion. The mount carries the whole arm on an upright that has to fit the neck socket and the opening of the trunk's cover, and it can hold the stock holder only from behind: the holder is a horseshoe round the servo, open at the back, and the shoulder stage turns over it, under it and in front of it.
 
-The collar came from comparing the mount with the stock links. The body of a stock link runs into its servo holder at full width. The mount's holder hung forward from a neck 13 mm thick and met it only at the ends of its two walls, and the seat turned 0.489° per N m. The collar joins the walls to the body over the whole height between the stage's arms. It adds 0.9 g and brings the seat to 0.386° (0.385° after the 1.3 mm trim of 2026-12-11). Two changes to the upright were tried before it and dropped: 4.6 g more depth took 0.02° off, and a closed cavity inside it saved 0.3 g and took 0.02° off.
+The collar came from comparing the mount with the stock links. The body of a stock link runs into its servo holder at full width. The mount's holder hung forward from a neck 13 mm thick and met it only at the ends of its two walls, and the seat turned 0.489° per N m. The collar joins the walls to the body over the whole height between the stage's arms. It adds 0.9 g and brings the seat to 0.386° (0.385° after the 1.3 mm trim of 2026-12-11, and 0.370° after the corners were rounded on 2026-12-14, see [STRENGTH.md](STRENGTH.md)). Two changes to the upright were tried before it and dropped: 4.6 g more depth took 0.02° off, and a closed cavity inside it saved 0.3 g and took 0.02° off.
 
 ### Forearm section review
 
@@ -159,7 +159,7 @@ python hollow/stiffness.py --check
 
 [`postures.py`](postures.py) replays the CSV postures on the model with the checks of the [six-part replay](../coverage/README.md). It fails unless exactly targets 64, 74, 78, 89 and 93 fail and exactly targets 5, 18, 21, 50, 53 and 60 are over the load limit.
 
-- **Targets.** Joint ranges with a 2° reserve, tool within 1.5 mm and 1°, soles within 0.2 mm and 0.15°, support margin of at least 5 mm, nothing below the floor, a gap of 0.3 mm from each hip link and 1 mm from each thigh, shin and foot to the trunk, no mesh intersection, and all of that again at ten jaw openings up to 20°. The 91 passing endpoints are within 0.558 mm and 0.309° of their targets. The smallest support margin is 5.77 mm at target 90. The smallest gaps are 0.30 mm at a hip link and 1.01 mm at a thigh.
+- **Targets.** Joint ranges with a 2° reserve, tool within 1.5 mm and 1°, soles within 0.2 mm and 0.15°, support margin of at least 5 mm, nothing below the floor, a gap of 0.3 mm from each hip link and 1 mm from each thigh, shin and foot to the trunk, no mesh intersection, and all of that again at ten jaw openings up to 20°. The 91 passing endpoints are within 0.558 mm and 0.309° of their targets. The smallest support margin is 5.79 mm at target 90. The smallest gaps are 0.30 mm at a hip link and 1.01 mm at a thigh.
 - **Clips.** The pickup, overhead, fold and parked postures with the same checks at fixed legs.
 - **Viewer.** The transforms stored in the viewer equal the model's in every frame of every clip.
 - **Mesh pairs.** Every pair of meshes on the two sides of a joint is tested, and touching counts as a hit, with these exceptions. A servo and the link on its horn touch at the horn: those five pairs are tested without the 13 mm round the joint axis. The stock gripper on its stock wrist link touches all round its joint and gets a test that ignores touching faces. Two pairs inside the stock gripper are not tested: its servo against its body, and its body against the moving jaw.
@@ -179,6 +179,7 @@ python hollow/stiffness.py --check
 
 - **Not printed.** No part has been printed, fitted on a servo or loaded. Hole sizes, the spring of the round ends over the elbow servo and the screw lengths in BUILD.md come from the CAD alone.
 - **Weight of the printed parts.** The masses, and with them the load and the count, assume the three parts come out at 136 g together. That rests on a weighing rule fitted to the masses in the SO-101 model, which other rules fit as well, and on printing with two walls and 15 % infill. The SO-101 guide gives the infill and no wall count. Printed heavier, the parts load the shoulder more and shift the balance: the count holds until the two links together weigh about 8 g more, or the mount about 44 g more, and no further. The parts are larger than the thin ones they replace, so the same wall weighs more: walls of 1.1 mm, which those tolerated, now cost two targets. With three walls (1.35 mm) and 20 % infill the robot is 52 g heavier, the stored postures keep 79 targets within the limit instead of 85, and target 90 loses its 5 mm support margin. [`tests/`](tests/) replays all of this. The parts are not weighed: a link heavier than the margin shows at stage 2 as a reach that stops on its position error ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)).
+- **Strength is computed.** [STRENGTH.md](STRENGTH.md) checks the neck socket mount's stress in simulation (2026-12-13; corners rounded 2026-12-14): it holds in use with margin and its plastic holds against a full-torque push; a fall can still crack it, and a push or a fall can overload the screws by a cautious bound. No part has been printed or tested.
 - **Stiffness is computed.** The figures under Stiffness come from a coarse finite-element model of the plastic alone. It leaves out the servos, horns, screws and the play of the gears. It makes thin walls up to 30 % too stiff, so the thin-walled stock links look stiffer in it than they are. Nothing has been bent or measured.
 - **Tight servo seats.** Each seat is the stock under-arm end and the stock wrist motor holder fused into one closed band. In the model the servo sits up to 0.40 mm inside the holder half over the first 16 mm of the way in, as it does under the stock holder. The stock holder is a separate clip and can flex; the band cannot. Expect a press fit, and ease the band with a file if the servo does not slide in.
 - **Static loads only.** The limit compares gravity torque in held postures. Motion, friction, grip force and heat are left out, and so are the other five arm servos. The largest gravity torque elsewhere is 0.670 N m at the elbow with 100 g.
