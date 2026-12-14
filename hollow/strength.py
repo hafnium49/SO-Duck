@@ -293,7 +293,9 @@ def screws(rows, centre):
     pull = np.abs(mo[:, 2]) / (2 * x_span) + np.abs(f[:, 1]) / 2
     shear = np.hypot(np.abs(f[:, 0]) / 4, np.abs(f[:, 2]) / 4 + np.abs(mo[:, 0]) / (2 * y_span) + np.abs(mo[:, 1]) / (2 * x_span))
     f, mo = at(shelf)
-    lift = (np.maximum(f[:, 2], 0) + np.abs(mo[:, 1]) / SHELF_LEVER_MM + np.abs(mo[:, 0]) / shelf_y) / 2
+    # Lift and the pitch moment are shared by the two screws; a roll moment is a couple across them,
+    # so the screw in tension carries all of it.
+    lift = (np.maximum(f[:, 2], 0) + np.abs(mo[:, 1]) / SHELF_LEVER_MM) / 2 + np.abs(mo[:, 0]) / shelf_y
     return pull.max(), shear.max(), lift.max()
 
 
@@ -301,8 +303,8 @@ def screws(rows, centre):
 # across the layers; the 1.05 mm ligament behind the rear neck holes tears out; an M2 head on the
 # 2.9 mm shelf punches through. Each is taken at half the strength it is computed from.
 NECK_PULL_N = 0.5 * np.pi * 2.0 * parts.PLUG_TAB_MM * YIELD_Z_MPA / np.sqrt(3)
-NECK_SHEAR_N = 2 * 1.05 * parts.PLUG_TAB_MM * YIELD_XY_MPA / np.sqrt(3)
-SHELF_PUNCH_N = np.pi * 3.8 * parts.SHELF_MM * YIELD_Z_MPA / np.sqrt(3)
+NECK_SHEAR_N = 0.5 * 2 * 1.05 * parts.PLUG_TAB_MM * YIELD_XY_MPA / np.sqrt(3)  # two tear-out planes
+SHELF_PUNCH_N = 0.5 * np.pi * 3.8 * parts.SHELF_MM * YIELD_Z_MPA / np.sqrt(3)
 SHELF_LEVER_MM = 20.0  # from the shelf screws to where the servo would tip, taken short
 
 

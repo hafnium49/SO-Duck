@@ -13,10 +13,10 @@ Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / s
 Parked, the sustained load: von Mises at most 2.11 MPa (99.9th pct 1.08).
 Walking at park: a vertical bounce of +-2.0 g along the layers, +-1.5 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
 
-Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 302 N, shelf 540 N):
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
 | Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
 | --- | --- | --- | --- |
-| gravity x 2 | 24 | 88 | 91 |
-| gravity + stalled push | 36 | 238 | 216 |
-| falls, default contacts | 167 | 458 | 430 |
-| falls, stiffer contacts | 318 | 624 | 779 |
+| gravity x 2 | 24 | 88 | 109 |
+| gravity + stalled push | 36 | 238 | 282 |
+| falls, default contacts | 167 | 458 | 550 |
+| falls, stiffer contacts | 318 | 624 | 1171 |

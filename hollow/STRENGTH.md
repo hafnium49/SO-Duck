@@ -4,7 +4,7 @@ Checked 2026-12-13, in simulation; its three most stressed inside corners were r
 
 ## The answer
 
-**In use, the mount holds with margin, and with its corners rounded it also holds against the arm pushing at full torque, by a small margin. A fall can still crack it.** The most stressed places are where the stock SO-101 holder's two walls meet the front face of the collar (x −24.5 mm, z 150.5 mm in the trunk frame) and where the neck behind the yaw servo meets the collar's inside faces (x −36.5 mm, z 171.5 mm).
+**In use, the mount holds with margin, and with its corners rounded its plastic also holds against the arm pushing at full torque, by a small margin. A fall can still crack it, and a full-torque push or a fall can overload its screws by the cautious bound below.** The most stressed places are where the stock SO-101 holder's two walls meet the front face of the collar (x −24.5 mm, z 150.5 mm in the trunk frame) and where the neck behind the yaw servo meets the collar's inside faces (x −36.5 mm, z 171.5 mm).
 
 | Load | Stress at the worst place (99.9th pct) | Factor along the layers | Factor across the layers |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ A factor is the strength divided by the stress at the most stressed cube of the 
 - **Held still**, the mount carries at most 1.5 MPa (2.1 MPa with the finer mesh; the parked arm, empty or with 100 g). That is low enough that slow creep of PLA should not matter at room temperature (see sources).
 - **Walking** shakes the parked arm. A bounce of ±1.6 g at every step would reach the fatigue design limit across the layers for two million cycles (±1.5 g with the finer mesh); ±2.8 g along them (±2.0 g).
 - **Away from the corners** the mount is lightly loaded. In the worst posture 99.9 % of the wall stays below 4.1 MPa. As a cross-check, a beam calculation of six cross-sections of the upright (z 76 to 120 mm, done by hand for this record, not in the script, on the mount before rounding; the upright did not change) gives 0.7 to 1.4 MPa where the mesh's highest wall stress in the same slices was 1.6 to 2.4 MPa: the mesh is the more cautious of the two.
-- **The screws** stand the arm in use. With the whole load on the screws alone, the neck screws see at most 88 N of shear and the shelf screws 91 N of pull, against roughly 300 N and 540 N. In falls the same bound passes their capacity (458 N and 430 N with the default contacts); in the real part the plug also bears on the socket's walls, which the bound leaves out.
+- **The screws** stand the arm in use. With the whole load on the screws alone, the neck screws see at most 88 N of shear and the shelf screws 109 N of pull, against capacities of 151 N and 270 N (half of what each is computed to carry). A full-torque push takes the same bound just past those capacities (238 N and 282 N), though under the full computed strengths (302 N and 540 N), and falls take it well past (458 N and 550 N with the default contacts). In the real part the plug also bears on the socket's walls, which the bound leaves out, so the screws are the place to look after a hard push or a fall.
 
 The same falls put 3 to 6 times the stall torque through the arm servos' gears with the default contacts, so a fall is a risk to the whole arm, not only the mount. After a fall, the corners above are the first place a crack in the mount would show.
 
