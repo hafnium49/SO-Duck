@@ -76,7 +76,7 @@ The seat also turned about a third less under a moment. The stored postures repl
 ## Limits
 
 - The mesh treats the printed wall as solid PLA and the infill as a uniform softer core. Layer bonding and voids are not modelled, and the corner radii are those of the model; a printed fillet on its side is stepped by the layers.
-- The accuracy budget of [`spikes/accuracy`](../spikes/accuracy/REPORT.md) used the mount's compliance before the corners were rounded. The rounded mount is slightly stiffer, so that budget stays on the cautious side.
+- The accuracy budget of [`spikes/accuracy`](../spikes/accuracy/REPORT.md) was run again on 2026-12-14 with the rounded mount: its flex at the tool fell by up to 0.06 mm, and no sum of the budget moved by more than 0.1 mm.
 - Strength figures are the data sheet's, for one filament and its test prints; others differ.
 - The motion factor of 2 is assumed, not measured.
 - The falls are the spike's: four directions, two stances, two contact stiffnesses; how hard a real fall is depends on the floor.

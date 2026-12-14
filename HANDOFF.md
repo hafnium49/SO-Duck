@@ -1,6 +1,6 @@
 # Handoff: getting the SO-Duck ready to build
 
-First written on 2026-12-04, when the work moved to another PC. Brought up to date on 2026-12-10. It is for whoever continues: a person, or an assistant session that remembers nothing of the one before.
+First written on 2026-12-04, when the work moved to another PC. Brought up to date on 2026-12-14. It is for whoever continues: a person, or an assistant session that remembers nothing of the one before.
 
 ## Where things stand
 
@@ -10,21 +10,50 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **The builder's share is drafted** for every item that needs neither hardware, nor the owner ([OWNER_TASKS.md](OWNER_TASKS.md)), nor the walking repository. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What was left of it was done and merged on 2026-12-11 (next actions, items 2 and 3).
+- **The builder's share is drafted** for every item that needs neither hardware, nor the owner ([OWNER_TASKS.md](OWNER_TASKS.md)), nor the walking repository. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What was left of it was done and merged on 2026-12-11 (next actions, items 2 and 3), and four design changes to the printed parts followed on 2026-12-13 and 2026-12-14 ([the pull requests merged since 2026-12-11](#the-pull-requests-merged-since-2026-12-11)).
 
 ## The roadmap, gate by gate
 
-As of 2026-12-11, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "Done" means done in simulation, CAD or code, since there is no robot. The builder's items done on 2026-12-11 were each made on a branch of their own and merged into `main` the same day (next actions, item 2).
+As of 2026-12-14, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "Done" means done in simulation, CAD or code, since there is no robot. Each of the builder's items was made on a branch of its own and merged into `main` at the owner's word; the pull requests are [listed below](#the-pull-requests-merged-since-2026-12-11).
 
 | Gate | State | What it waits on |
 | --- | --- | --- |
 | §2 Record the Duck | The command is written and tested against a stand-in; it has not run on the Duck | The owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) |
-| §4 CAD, simulation, checklist | All ten packages have results. The mount's trim and the estimate of I_walk were done on 2026-12-11 (`design/mount-trim`, `spikes/walk-current`). The Pi's place is provisional until the conversion | For the choice of carry posture, the walking repository |
-| §5 The robot's program | Written, and tested without hardware. The count of hours walked and RB's brake were done on 2026-12-11 (`robot/walked-hours`, `robot/rb-brake`) | For the changes to match training, the walking repository |
-| DESIGN 7.9 Documents | All three done on 2026-12-11: `hollow/README.md`'s limits (`docs/hollow-limits`), CI's running times (`docs/ci-times`), the parity table (`docs/parity-check`) | No one |
-| §6 Print and buy | Not started. `forearm_roll_to_wrist` does not change with the trim; the trimmed mount is in `main` (#48, 60.5 g after the trim) | The owner |
+| §4 CAD, simulation, checklist | All ten packages have results. The mount's trim and the estimate of I_walk were done on 2026-12-11 (#48, #49). The wrist's taper, the neck and wrist print study, the forearm's plates (#59 to #61) and the mount's strength check with its rounded corners (#62) followed. The Pi's place is provisional until the conversion | For the choice of carry posture, the walking repository |
+| §5 The robot's program | Written, and tested without hardware. The count of hours walked and RB's brake were done on 2026-12-11 (#50, #51), and the pickup keeps the cube when it stops just after its grasp (#57) | For the changes to match training, the walking repository |
+| DESIGN 7.9 Documents | All three done on 2026-12-11: `hollow/README.md`'s limits (#53), CI's running times (#54), the parity table (#55) | No one |
+| §6 Print and buy | Not started. All three printed parts are final in `main`: the mount 60.4 g (#48, #62), the forearm link 47.8 g (#61), the wrist link 28.0 g (#59) | The owner |
 | §7 Convert the body | Not started; the guide is written | §2 and §6 |
 | §8 Bring-up, stages 1 to 6 | Not started; the checklist is written | §7, and §10's answers before stage 5 |
+
+## The pull requests merged since 2026-12-11
+
+All into `main` at the owner's word. From #17 on, merges are made locally with GitHub's no-reply address and `main` is pushed: GitHub's own merge button recorded the account's personal address on #46 and #47. Every figure is from simulation or CAD.
+
+| PR | What | Merged |
+| --- | --- | --- |
+| #46 | `scripts/check_merge.py` and `scripts/push_branch.py`: check a branch against `main` before calling it ready, push only after the privacy check | 2026-12-11 |
+| #47 | The sitting's record is readable by its owner only | 2026-12-11 |
+| #17 | Stage 5's first tethered walk has the arm in the carry posture, not parked. Landed as one commit, `ada3760` | 2026-12-11 |
+| #48 | The mount's holder wall trimmed by 1.3 mm, so the bare mount passes the roof opening | 2026-12-11 |
+| #49 | I_walk and I_stand from the walking simulation | 2026-12-11 |
+| #50 | The program counts the hours walked and says when an inspection is due | 2026-12-11 |
+| #51 | RB in the middle of a jog waits until the arm has braked | 2026-12-11 |
+| #52 | Wording fixes in `stow/`, `stock/` and `hollow/cad/params.py` | 2026-12-11 |
+| #53 | The limits section of `hollow/README.md` | 2026-12-11 |
+| #54 | Each CI workflow's running time | 2026-12-11 |
+| #55 | The parity table of BUILD_PLAN §11 against the program | 2026-12-11 |
+| #56 | This roadmap brought up to date | 2026-12-11 |
+| #57 | The pickup keeps the cube when it stops just after its grasp | 2026-12-11 |
+| #58 | The README leads with the render | 2026-12-11 |
+| #59 | The wrist bridge tapered into the SO-101 servo seat ([hollow/README.md](hollow/README.md#stiffness)). Landed as `15d2ebc` | 2026-12-13 |
+| #60 | The neck's print profiles and the straight against the tapered wrist ([hollow/NECK_WRIST_REVIEW.md](hollow/NECK_WRIST_REVIEW.md)). Landed as `fd12d71` | 2026-12-13 |
+| #61 | The forearm's plates carried to the roll servo's seat, at nearly the same weight (47.8 g); 85 of 85 targets within the load limit. Landed as `7fb2169`, rebuilt on #59 and #60 | 2026-12-13 |
+| #62 | The mount's strength check, and its three most stressed inside corners rounded: the plastic now holds the arm pushing at full torque, by a small margin; a fall can still crack it ([hollow/STRENGTH.md](hollow/STRENGTH.md)). 60.4 g, seat 0.370° per N m | 2026-12-14 |
+
+On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
+
+**What is left for the builder** needs the walking repository's answers (next actions, item 4) or hardware. No item that runs in the cloud alone is open.
 
 ## The pull requests merged on 2026-12-09
 
@@ -103,10 +132,10 @@ As of 2026-12-11, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "
 
 ## What comes next, in order
 
-1. **Done: both lines were merged on 2026-12-09, the stack #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9), **#38 then #26 on 2026-12-10, and #17 and #46 to #57 on 2026-12-11.** No pull request is open.
+1. **Done: both lines were merged on 2026-12-09, the stack #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9), **#38 then #26 on 2026-12-10, #17 and #46 to #58 on 2026-12-11, #59 to #61 on 2026-12-13 and #62 on 2026-12-14** ([the list](#the-pull-requests-merged-since-2026-12-11)). No pull request is open.
 2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
    - Also the builder's, needing no one. **All done on 2026-12-11, each on its own branch cut from `main`, checked locally with the workflows' commands, reviewed, and merged into `main` the same day at the owner's word:
-     1. Done (`design/mount-trim`): the mount's holder wall is trimmed by 1.3 mm. The bare mount now passes the roof opening with 1.00 mm to spare; the arm on it still does not, so the order is mount and yaw servo during the conversion, then the shell, then the arm. The mount is 60.5 g, the seat tilt 0.385°. Every check of the `hollow` workflow passed again, with the viewer rebuilt.
+     1. Done (`design/mount-trim`): the mount's holder wall is trimmed by 1.3 mm. The bare mount now passes the roof opening with 1.00 mm to spare; the arm on it still does not, so the order is mount and yaw servo during the conversion, then the shell, then the arm. The mount was then 60.5 g and its seat turned 0.385° per N m; after #62 rounded its corners, 60.4 g and 0.370°. Every check of the `hollow` workflow passed again, with the viewer rebuilt.
      2. Done (`spikes/walk-current`): I_walk is 8.6 A on average in the walking simulation, 15.8 A at the 99th percentile and 17.4 A at most; standing 2.5 A. The protection board and the cells then need at least 18.7 A, and the independent stop's 40 A covers it ([WIRING.md](WIRING.md)).
      3. Done (`robot/walked-hours`): the program counts the hours walked in `~/soduck_hours.json` and says at start-up when an inspection is due, after the first hour and then every five; `python -m soduck inspected` records one.
      4. Done (`robot/rb-brake`): RB in the middle of a jog now waits until the arm has braked within the balance limit, then hands over to the stored motions. The count of stored targets, 78 of the 85 at the study's stance, is in [OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one) with its default.
