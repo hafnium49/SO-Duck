@@ -1,22 +1,22 @@
-Neck socket mount, 60.5 g printed, cubes of 1.0 mm, wall 0.9 mm. Simulation; no part has been printed.
+Neck socket mount, 60.4 g printed, cubes of 1.0 mm, wall 0.9 mm. Simulation; no part has been printed.
 Seat centre (trunk frame, mm): [-8.14, 0.0, 153.83]
 Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
 
 | Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
 | --- | --- | --- | --- | --- | --- |
-| gravity | targets 21, 100 g | 8.3 (4.4) | 6.01 | 3.91 | [-24.5, 20.5, 150.5] |
-| gravity x 2 (motion) | targets 21, 100 g | 16.7 (8.8) | 3.01 | 1.96 | [-24.5, 20.5, 150.5] |
-| gravity + stalled push at the tool | target 32 | 36.7 (21.7) | 1.39 | 1.00 | [-24.5, -20.5, 150.5] |
-| falls, default contacts | walking forward limp, t 1.44 s | 57.3 (23.3) | 0.69 | 0.54 | [-24.5, -20.5, 150.5] |
-| falls, stiffer contacts | walking right hold_low, t 1.60 s | 127.9 (65.7) | 0.39 | 0.27 | [-24.5, 20.5, 150.5] |
+| gravity | targets 21, 100 g | 6.1 (4.1) | 6.89 | 5.65 | [-24.5, 21.5, 150.5] |
+| gravity x 2 (motion) | targets 21, 100 g | 12.1 (8.2) | 3.44 | 2.83 | [-24.5, 21.5, 150.5] |
+| gravity + stalled push at the tool | target 72 | 26.1 (17.3) | 1.46 | 1.25 | [-36.5, 16.5, 171.5] |
+| falls, default contacts | walking forward limp, t 1.44 s | 35.7 (22.3) | 0.93 | 0.78 | [-24.5, -21.5, 150.5] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 105.7 (69.6) | 0.48 | 0.29 | [-36.5, 16.5, 171.5] |
 
-Parked, the sustained load: von Mises at most 1.53 MPa (99.9th pct 1.07).
-Walking at park: a vertical bounce of +-2.8 g along the layers, +-1.9 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+Parked, the sustained load: von Mises at most 1.53 MPa (99.9th pct 1.05).
+Walking at park: a vertical bounce of +-2.8 g along the layers, +-1.6 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
 
 Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 302 N, shelf 540 N):
 | Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
 | --- | --- | --- | --- |
 | gravity x 2 | 24 | 88 | 91 |
 | gravity + stalled push | 36 | 238 | 216 |
-| falls, default contacts | 167 | 459 | 430 |
-| falls, stiffer contacts | 319 | 623 | 778 |
+| falls, default contacts | 167 | 458 | 430 |
+| falls, stiffer contacts | 318 | 624 | 779 |

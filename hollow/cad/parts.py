@@ -402,6 +402,83 @@ def _collar():
     return collar.cut(_box(BEHIND_SERVO_MM, 100, -HOLDER_INNER_HALF_MM, HOLDER_INNER_HALF_MM, z0 - 1, z1 + 1))
 
 
+# The mount's most stressed places are inside corners (STRENGTH.md), and three are rounded,
+# each as large as the room allows:
+# - where each holder wall leaves the collar's front face (x = COLLAR_FRONT_MM): the collar's
+#   side edge is 2.6 mm beyond the wall's outer face. Below the wall the fillet stops above the
+#   collar's floor; above, the collar's top cuts it flat;
+# - where the collar's floor meets the upright below it: 3.6 mm at the front, 1.9 mm at the sides,
+#   where the collar reaches 2 mm beyond the upright;
+# - where the neck behind the servo meets the collar's inside faces (x = BEHIND_SERVO_MM,
+#   y = +-HOLDER_INNER_HALF_MM): 3 mm, which stays clear of the servo's tail.
+HOLDER_WALL_MM = (17.0, 20.76, 150.3, 170.3)  # a holder wall at the collar's face: y from, y to, z from, z to
+HOLDER_ROOT_FILLET_MM = 2.4
+COLLAR_FLOOR_FILLET_MM = (3.6, 1.9)  # at the upright's front face, at its sides
+NECK_FILLET_MM = 3.0
+
+
+def _holder_root_fillets():
+    """Round each holder wall's root into the collar's front face: lofted from the wall's section grown by the fillet's offset."""
+    y0, y1, z0, z1 = HOLDER_WALL_MM
+    r = HOLDER_ROOT_FILLET_MM
+    steps = [(-0.4, r)] + [(r - r * np.cos(a), r - r * np.sin(a)) for a in np.radians(np.linspace(0, 90, 10))] + [(r + 0.4, 0.0)]
+    for side in (1, -1):
+        sections = []
+        for u, grow in steps:
+            plane = cq.Workplane("YZ", origin=(COLLAR_FRONT_MM + u, 0, 0)).center(side * (y0 + y1) / 2, (z0 + z1) / 2)
+            wall = plane.rect(y1 - y0, z1 - z0).val().offset2D(-1.0, "arc")[0].offset2D(1.0, "arc")[0]  # its corners are rounded 1 mm
+            sections.append(wall.offset2D(grow, "arc")[0] if grow > 1e-6 else wall)
+        root = cq.Solid.makeLoft(sections, False)
+        inside = (HOLDER_INNER_HALF_MM, COLLAR_HALF_MM) if side > 0 else (-COLLAR_HALF_MM, -HOLDER_INNER_HALF_MM)
+        yield root.intersect(_box(COLLAR_FRONT_MM - 1, COLLAR_FRONT_MM + r + 1, *inside, *HOLDER_ROOM_Z_MM))
+
+
+def _quarter(r, steps=10):
+    """(distance from the face, growth) along a fillet of radius r, from the face to the member and 0.4 mm past each end."""
+    return [(-0.4, r)] + [(r - r * np.cos(a), r - r * np.sin(a)) for a in np.radians(np.linspace(0, 90, steps))] + [(r + 0.4, 0.0)]
+
+
+def _grown(r, d):
+    """A fillet of radius r grows the member by this much at distance d from the face."""
+    return r if d <= 0 else (0.0 if d >= r else r - np.sqrt(r * r - (r - d) ** 2))
+
+
+def _collar_floor_fillet():
+    """Round the corner under the collar's floor, all round the upright: sections of the upright grown toward the floor, lofted."""
+    front_r, side_r = COLLAR_FLOOR_FILLET_MM
+    back, front = min(x for x, _ in UPRIGHT_PROFILE_MM), -36.0  # the upright's back and front faces under the collar
+    half = UPRIGHT_WIDER_MM[-1][1]
+    floor = HOLDER_ROOM_Z_MM[0]
+    sections = []
+    for d, _ in _quarter(front_r):
+        grow_x, grow_y = _grown(front_r, d), _grown(side_r, d)
+        x1, y1, z = front - 0.05 + grow_x, half - 0.05 + grow_y, floor - d  # beyond the fillet, 0.05 mm inside the upright's faces
+        wire = cq.Wire.makePolygon([cq.Vector(back + 1, -y1, z), cq.Vector(x1, -y1, z), cq.Vector(x1, y1, z), cq.Vector(back + 1, y1, z)], close=True)  # its back end inside the upright
+        wire = wire.fillet2D(max(min(grow_y, grow_x), 0.05), [v for v in wire.Vertices() if v.X > x1 - 0.01])
+        sections.append(wire)
+    root = cq.Solid.makeLoft(sections, False)
+    root = root.intersect(_box(back, COLLAR_FRONT_MM, -COLLAR_HALF_MM, COLLAR_HALF_MM, floor - front_r - 1, floor + 0.5))
+    return root.cut(_box(BEHIND_SERVO_MM, 100, -HOLDER_INNER_HALF_MM, HOLDER_INNER_HALF_MM, 0, 300))
+
+
+def _neck_fillets():
+    """Round the two upright corners where the neck behind the servo meets the collar's inside faces."""
+    r = NECK_FILLET_MM
+    z0, z1 = 150.5, HOLDER_ROOM_Z_MM[1]  # the neck's front face, behind the servo's tail
+    x = BEHIND_SERVO_MM
+    for side in (1, -1):
+        y = side * HOLDER_INNER_HALF_MM
+        inward = y - side * r
+        arc_mid = (x + r - r / np.sqrt(2), inward + side * r / np.sqrt(2))
+        profile = (
+            cq.Workplane("XY").workplane(offset=z0)
+            .moveTo(x - 0.1, y + side * 0.1)  # 0.1 mm into the neck and the collar
+            .lineTo(x + r, y + side * 0.1).lineTo(x + r, y)
+            .threePointArc(arc_mid, (x, inward)).lineTo(x - 0.1, inward).close()
+        )
+        yield profile.extrude(z1 - z0).val()
+
+
 def neck_mount():
     """Neck socket mount: a plug in the trunk's neck socket, a solid upright, the SO-101 base holder with a collar behind it."""
     (x0, x1), (z0, z1) = PLUG_X_MM, PLUG_Z_MM
@@ -415,7 +492,7 @@ def neck_mount():
     bracket = _box(SHELF_X_MM[0], SHELF_X_MM[1], middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat).fuse(
         _box(SHELF_X_MM[0], BRACKET_FRONT_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat - SHELF_MM)
     )
-    mount = _join("neck mount", _base_holder(), upright, plug, bracket, _collar())
+    mount = _join("neck mount", _base_holder(), upright, plug, bracket, _collar(), *_holder_root_fillets(), _collar_floor_fillet(), *_neck_fillets())
     for x, y, z in YAW_SERVO_SCREWS_MM:
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_SCREW_RADIUS_MM, SHELF_MM + 2, cq.Vector(x, y, seat - SHELF_MM - 1)))
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_HEAD_RADIUS_MM, 80, cq.Vector(x, y, seat - SHELF_MM - 80)))
