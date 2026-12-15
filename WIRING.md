@@ -78,7 +78,7 @@ The budget keeps the bound.
 
   I_walk × 1.05 + 3.19 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**, which is **14.9 A** with the simulated 8.6 A.
 
-The 5 % was an allowance for the SO-Duck's extra 2.2 % of mass (2.153 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
+The 5 % was an allowance for the SO-Duck's extra 2.9 % of mass (2.168 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
 
 This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
 

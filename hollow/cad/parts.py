@@ -344,7 +344,7 @@ HOLDER_BACK_MM = -52.0
 BACK_SECTOR_DEG = 42.0  # either side of straight back; the stage's spine turns to 134 degrees from the front
 COLLAR_HALF_MM = 24.0
 COLLAR_FRONT_MM = -25.0  # forward of this the holder's walls step in to grip the servo
-HOLDER_INNER_HALF_MM = 17.6  # between the holder's walls behind COLLAR_FRONT_MM
+HOLDER_INNER_HALF_MM = 14.34  # the holder walls' inside faces: the collar fills behind each wall right up to it
 # The STS3215 has two tapped M2 holes on its back face near the tail. A bracket under
 # the tail carries the servo's weight and takes two screws from below.
 YAW_SERVO_HOLES_MM = [(-20.30, 10.27), (-20.30, -10.27)]  # in the servo's frame
@@ -410,11 +410,26 @@ def _collar():
 # - where the collar's floor meets the upright below it: 3.6 mm at the front, 1.9 mm at the sides,
 #   where the collar reaches 2 mm beyond the upright;
 # - where the neck behind the servo meets the collar's inside faces (x = BEHIND_SERVO_MM,
-#   y = +-HOLDER_INNER_HALF_MM): 3 mm, which stays clear of the servo's tail.
+#   y = +-HOLDER_INNER_HALF_MM): 6 mm, which stays clear of the servo's tail (1.2 mm at its tail face).
 HOLDER_WALL_MM = (17.0, 20.76, 150.3, 170.3)  # a holder wall at the collar's face: y from, y to, z from, z to
 HOLDER_ROOT_FILLET_MM = 2.4
 COLLAR_FLOOR_FILLET_MM = (3.6, 1.9)  # at the upright's front face, at its sides
-NECK_FILLET_MM = 3.0
+NECK_FILLET_MM = 6.0
+# A fall loads the mount harder than anything else it carries (STRENGTH.md). Besides the
+# fillets the mount is thickened where nothing moves past it, and it is printed with three
+# perimeters (params.PRINT_FACTOR):
+# - behind the servo's tail a block fills from the shelf up to the collar, as wide as the shelf
+#   (wider, its overhang made a notch at the shelf's sides);
+# - the inside corners where the shelf's sides meet the upright's front face are rounded;
+# - the step where the upright widens above the socket (UPRIGHT_WIDER_MM) is rounded.
+# Cladding the holder walls' outsides, out to the room the turning stage leaves, was tried and
+# left out: the forearm touched it in one stored motion, and a shorter strip below the forearm's
+# path only moved the peak to the strip's end.
+TAIL_BLOCK_X_MM = (-36.2, -34.9)  # behind the servo's tail (x = -34.2), from the shelf's top to the collar
+TAIL_BLOCK_TOP_MM = 146.9
+SHELF_CORNER_FROM_MM = 124.0  # inside the upright's slope, which reaches the vertical face at z 127.5
+SHELF_CORNER_FILLET_MM = 3.0
+UPRIGHT_STEP_FILLET_MM = 4.0  # the socket's side walls end at z 72.5, below it
 
 
 def _holder_root_fillets():
@@ -479,6 +494,25 @@ def _neck_fillets():
         yield profile.extrude(z1 - z0).val()
 
 
+def _upright_step_fillets():
+    """Round the inside corner where the upright steps out above the socket, on both sides."""
+    r, y, z = UPRIGHT_STEP_FILLET_MM, UPRIGHT_HALF_MM, UPRIGHT_WIDER_MM[0][0]
+    x0, x1 = PLUG_X_MM  # the upright's back and front faces there
+    for side in (1, -1):
+        corner = _box(x0, x1, min(side * y, side * (y + r)), max(side * y, side * (y + r)), z - r, z)
+        yield corner.cut(cq.Solid.makeCylinder(r, x1 - x0 + 2, cq.Vector(x0 - 1, side * (y + r), z - r), cq.Vector(1, 0, 0)))
+
+
+def _shelf_corner_fillets(middle, seat):
+    """Round the inside corners where the shelf's sides meet the upright's vertical front face, up to the shelf's top."""
+    r, face = SHELF_CORNER_FILLET_MM, UPRIGHT_PROFILE_MM[2][0]
+    z0, z1 = SHELF_CORNER_FROM_MM, seat
+    for side in (1, -1):
+        y = middle + side * SHELF_HALF_MM
+        corner = _box(face - 0.2, face + r, min(y, y + side * r), max(y, y + side * r), z0, z1)
+        yield corner.cut(cq.Solid.makeCylinder(r, z1 - z0 + 2, cq.Vector(face + r, y + side * r, z0 - 1)))
+
+
 def neck_mount():
     """Neck socket mount: a plug in the trunk's neck socket, a solid upright, the SO-101 base holder with a collar behind it."""
     (x0, x1), (z0, z1) = PLUG_X_MM, PLUG_Z_MM
@@ -492,7 +526,11 @@ def neck_mount():
     bracket = _box(SHELF_X_MM[0], SHELF_X_MM[1], middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat).fuse(
         _box(SHELF_X_MM[0], BRACKET_FRONT_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat - SHELF_MM)
     )
-    mount = _join("neck mount", _base_holder(), upright, plug, bracket, _collar(), *_holder_root_fillets(), _collar_floor_fillet(), *_neck_fillets())
+    tail_block = _box(*TAIL_BLOCK_X_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, seat, TAIL_BLOCK_TOP_MM)
+    mount = _join(
+        "neck mount", _base_holder(), upright, plug, bracket, tail_block, _collar(), *_holder_root_fillets(), _collar_floor_fillet(),
+        *_neck_fillets(), *_upright_step_fillets(), *_shelf_corner_fillets(middle, seat),
+    )
     for x, y, z in YAW_SERVO_SCREWS_MM:
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_SCREW_RADIUS_MM, SHELF_MM + 2, cq.Vector(x, y, seat - SHELF_MM - 1)))
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_HEAD_RADIUS_MM, 80, cq.Vector(x, y, seat - SHELF_MM - 80)))

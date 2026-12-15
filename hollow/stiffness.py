@@ -197,13 +197,13 @@ class Voxels:
         return np.degrees(fit[3:]), shift
 
 
-def measure(solid, clamped, seat, load=None):
+def measure(solid, clamped, seat, load=None, wall=None, infill=None):
     """Seat rotation in degrees per N m about x, y and z, the largest for any axis, and the tool's movement in mm under a load.
 
     clamped(nodes) marks the held nodes. seat is the box (low, high) whose plastic holds
     the servo. load is (kg, centre of mass, tool point), both points in the part's frame.
     """
-    body = Voxels(stock.tessellate(solid, 0.05, 0.2))
+    body = Voxels(stock.tessellate(solid, 0.05, 0.2), wall, infill)
     fixed = clamped(body.nodes)
     region = np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1) & ~fixed
     body.clamp(fixed)
@@ -289,8 +289,8 @@ def table(robot, only=None):
     for name, kind, solid, clamped, seat, load in cases(robot):
         if only and name not in only:
             continue
-        turns, worst, tool = measure(solid, clamped, seat, load)
-        row = [name, kind, f"{params.printed_grams(solid.Volume(), solid.Area()):.1f}", *(f"{abs(t):.3f}" for t in turns), f"{worst:.3f}", "" if tool is None else f"{tool:.2f}"]
+        turns, worst, tool = measure(solid, clamped, seat, load, params.part_wall_mm(name), params.part_infill(name))
+        row = [name, kind, f"{params.part_grams(name, solid):.1f}", *(f"{abs(t):.3f}" for t in turns), f"{worst:.3f}", "" if tool is None else f"{tool:.2f}"]
         rows.append(dict(zip(FIELDS, row)))
         print("  ".join(row), flush=True)
     return rows

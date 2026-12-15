@@ -1,9 +1,10 @@
 """Strength of the neck socket mount, from simulation: the record is STRENGTH.md, the figures strength.txt.
 
-The mount is meshed as stiffness.py meshes it (1 mm cubes, a 0.9 mm wall of solid PLA, 15 %
-infill inside), clamped where the plug sits in the neck socket, and loaded at the yaw servo's
-seat. Nine unit cases are solved once (a force and a moment along each axis at the seat, the
-mount's own weight along each axis); every load below is a sum of them.
+The mount is meshed as stiffness.py meshes it (1 mm cubes, the mount's own wall of solid PLA
+and its own infill inside: params.part_wall_mm and params.part_infill), clamped where the
+plug sits in the neck socket, and loaded at the yaw servo's seat. Nine unit cases are solved
+once (a force and a moment along each axis at the seat, the mount's own weight along each
+axis); every load below is a sum of them.
 
 Stress is read in the wall, at each cube's centre, as solid PLA strained as the cube is. It is
 judged two ways: von Mises against the yield strength along the layers, and the normal and
@@ -108,6 +109,8 @@ def hooke(E=s.E_PLASTIC_MPA, nu=s.POISSON):
 def unit_cases(h, wall=None, infill=None):
     """Wall stress of the nine unit cases (9, n, 6) MPa, the judged cubes' centres, the seat centre, the grams."""
     solid = parts.neck_mount()
+    wall = params.part_wall_mm("neck_socket_mount") if wall is None else wall
+    infill = params.part_infill("neck_socket_mount") if infill is None else infill
     body = StressVoxels(stock.tessellate(solid, 0.05, 0.2), h, wall, infill)
     yaw = stock.mesh("shoulder_yaw_case")
     seat = (yaw.bounds[0] - s.SEAT_PAD_MM, yaw.bounds[1] + s.SEAT_PAD_MM)
@@ -115,11 +118,8 @@ def unit_cases(h, wall=None, infill=None):
     region = np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1) & ~fixed
     body.clamp(fixed)
     centre = body.nodes[region].mean(axis=0)
-    rule = params.PRINT_WALL_MM, params.PRINT_INFILL
-    params.PRINT_WALL_MM, params.PRINT_INFILL = body_rule = (wall or rule[0], infill or rule[1])
-    grams = params.printed_grams(solid.Volume(), solid.Area())
-    params.PRINT_WALL_MM, params.PRINT_INFILL = rule
-    density = body.skin + body_rule[1] * body.core
+    grams = params.printed_grams(solid.Volume(), solid.Area(), wall, infill)
+    density = body.skin + infill * body.core
     cases = []
     for axis in range(3):
         cases.append(body.spread(region, force=np.eye(3)[axis]))  # 1 N
@@ -313,15 +313,16 @@ def main():
 
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--element", type=float, default=s.ELEMENT_MM, help="cube size, mm")
-    ap.add_argument("--wall", type=float, default=None, help="wall thickness, mm (default params.PRINT_WALL_MM)")
+    ap.add_argument("--wall", type=float, default=None, help="wall thickness, mm (default the mount's, params.part_wall_mm)")
+    ap.add_argument("--infill", type=float, default=None, help="infill fraction (default the mount's, params.part_infill)")
     ap.add_argument("--out", default=str(HERE / "strength.txt"))
     args = ap.parse_args()
 
-    stress, cubes, centre, grams = unit_cases(args.element, args.wall)
+    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill)
     robot = model.robot_model()
     gravity, targets, target_ids = gravity_loads(robot)
     lines = [
-        f"Neck socket mount, {grams:.1f} g printed, cubes of {args.element} mm, wall {args.wall or params.PRINT_WALL_MM} mm. Simulation; no part has been printed.",
+        f"Neck socket mount, {grams:.1f} g printed, cubes of {args.element} mm, wall {args.wall or params.part_wall_mm('neck_socket_mount'):.2f} mm, infill {100 * (args.infill or params.part_infill('neck_socket_mount')):.0f} %. Simulation; no part has been printed.",
         f"Seat centre (trunk frame, mm): {np.round(centre, 2).tolist()}",
         f"Strength: {YIELD_XY_MPA} MPa along the layers, {YIELD_Z_MPA} MPa across them. Factor = strength / stress at the worst cube.",
         "",

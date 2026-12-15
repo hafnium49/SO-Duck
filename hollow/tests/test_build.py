@@ -21,7 +21,7 @@ def test_part_masses_are_as_printed(robot):
     for geom, (_, body, _) in build_parts.CUSTOM.items():
         stored = cq.importers.importStep(str(build_parts.OUT / f"{assemble.CUSTOM[geom]}.step")).val()
         part = robot.model.body(body).mass[0] - params.SERVO_KG
-        assert abs(part - params.printed_grams(stored.Volume(), stored.Area()) / 1000) < 1e-6, geom
+        assert abs(part - params.part_grams(assemble.CUSTOM[geom], stored) / 1000) < 1e-6, geom
         assert part < 0.8 * stored.Volume() * 1e-9 * params.DENSITY  # lighter than solid
 
 
