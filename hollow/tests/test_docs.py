@@ -13,7 +13,7 @@ import postures
 
 JOINTS7 = ["shoulder yaw", "shoulder pitch", "elbow", "forearm roll", "wrist flex", "wrist roll", "gripper"]
 PARTS = ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist")
-# The heavier print setting the guides warn about: three walls of 0.45 mm, 20 % infill.
+# The heavier print setting the guides warn about: three walls of 0.45 mm, 20 % infill, for all three parts.
 HEAVIER_PRINT = {"PRINT_WALL_MM": 1.35, "PRINT_INFILL": 0.20}
 # The orientation that BUILD.md recommends for each part.
 ORIENTATION = {"neck_socket_mount": "+y", "elbow_to_forearm_roll": "+y", "forearm_roll_to_wrist": "+x"}
@@ -39,7 +39,7 @@ def test_build_guide_covers_every_joint_and_part(build):
 def test_build_guide_masses_are_as_printed(build, readme):
     for name in PARTS:
         solid = cq.importers.importStep(str(build_parts.OUT / f"{name}.step")).val()
-        grams = f"{params.printed_grams(solid.Volume(), solid.Area()):.1f} g"
+        grams = f"{params.part_grams(name, solid):.1f} g"
         assert re.search(rf"`{name}` \| {re.escape(grams)} \|", build), (name, grams)
         assert grams in readme, (name, grams)
 
@@ -132,6 +132,7 @@ def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypat
     mass, centre = m.body_mass.copy(), m.body_ipos.copy()
     for name, value in HEAVIER_PRINT.items():
         monkeypatch.setattr(params, name, value)
+    monkeypatch.setattr(params, "PRINT_FACTOR", {})  # all three parts at that setting, the mount too
     try:
         for body, (kg, at) in build_parts.masses(solids).items():
             if body in carriers:
@@ -180,14 +181,17 @@ def test_guides_state_how_much_weight_the_count_tolerates(robot, build, readme, 
     claim = f"{alone['wrist_flex_link']:.0f} g more in the wrist link alone"
     assert claim in build and claim in readme, claim
     assert f"{alone['forearm_roll_link']:.0f} g more in the forearm link alone" in readme
-    total = sum(params.printed_grams(s.Volume(), s.Area()) for s in postures._part_solids().values())
+    total = sum(params.part_grams(assemble.CUSTOM[geom], s) for geom, s in postures._part_solids().items())
     assert f"{total:.0f} g" in readme and f"{total:.0f} g" in build
     # The targets the guides name, and the limit each one loses.
     wrist, forearm, mount = (first_lost(robot, passing_q, (part,)) for part in ("wrist_flex_link", "forearm_roll_link", "shoulder_mount"))
-    assert wrist[2] == "support margin" and forearm[2] == "load limit" and mount[2] == "support margin"
-    assert f"in the wrist link alone costs target {wrist[1]} its support margin" in readme
-    assert f"in the wrist link alone already costs target {wrist[1]} its support margin" in build
-    assert f"in the forearm link alone takes target {forearm[1]} out of the load limit" in readme
+    def loses(lost):
+        return f"costs target {lost[1]} its support margin" if lost[2] == "support margin" else f"takes target {lost[1]} out of the load limit"
+
+    assert mount[2] == "support margin"
+    assert f"in the wrist link alone {loses(wrist)}" in readme
+    assert f"in the wrist link alone already {loses(wrist)}" in build
+    assert f"in the forearm link alone {loses(forearm)}" in readme
     assert f"target {mount[1]} loses its margin first" in readme
     first, second = first_lost(robot, passing_q), first_lost(robot, passing_q, rank=1)
     assert first[2] == "load limit" and second[2] == "support margin"

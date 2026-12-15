@@ -54,7 +54,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 - The dynamic torque on the shoulder pitch servo is at most 0.021 N·m, 2.4 % of the 0.864 N·m load limit the study uses.
 - Stopped halfway with B, as the player stops (below): 1.42 mm, 28 % of the margin, and 0.024 N·m.
 
-The arm weighs 0.567 kg of the robot's 2.153 kg in the model. The links are point masses, so their own rotational inertia is left out; it would have to be several times larger than the point-mass figure to matter. The shift grows with acceleration, so doubling the limits would take about a third of the margin. `python robot/tools/speed_check.py` gives these figures.
+The arm weighs 0.567 kg of the robot's 2.168 kg in the model. The links are point masses, so their own rotational inertia is left out; it would have to be several times larger than the point-mass figure to matter. The shift grows with acceleration, so doubling the limits would take about a third of the margin. `python robot/tools/speed_check.py` gives these figures.
 
 **No dead stops.** A stop within one 20 ms cycle from 30°/s would be 25 times the acceleration limit, and the limit is there for balance. So:
 

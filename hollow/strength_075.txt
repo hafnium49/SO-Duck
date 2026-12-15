@@ -1,22 +1,22 @@
-Neck socket mount, 60.4 g printed, cubes of 0.75 mm, wall 0.9 mm. Simulation; no part has been printed.
-Seat centre (trunk frame, mm): [-8.24, 1.29, 154.03]
+Neck socket mount, 75.1 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 15 %. Simulation; no part has been printed.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
 Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
 
 | Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
 | --- | --- | --- | --- | --- | --- |
-| gravity | targets 94, 100 g | 10.5 (4.9) | 4.85 | 4.22 | [-23.9, -21.1, 150.9] |
-| gravity x 2 (motion) | targets 94, 100 g | 20.9 (9.7) | 2.43 | 2.11 | [-23.9, -21.1, 150.9] |
-| gravity + stalled push at the tool | target 32 | 50.4 (22.2) | 1.01 | 1.05 | [-32.1, -18.1, 171.9] |
-| falls, default contacts | walking forward limp, t 1.44 s | 48.9 (26.2) | 0.56 | 0.53 | [-23.9, -21.1, 150.9] |
-| falls, stiffer contacts | walking right limp, t 1.60 s | 157.2 (71.9) | 0.32 | 0.27 | [8.4, -12.1, 169.6] |
+| gravity | targets 66, 100 g | 5.0 (3.1) | 8.13 | 4.78 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.9 (6.2) | 4.07 | 2.39 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 26.8 (13.4) | 1.88 | 1.33 | [-37.4, -20.4, 144.9] |
+| falls, default contacts | reaching right limp, t 2.01 s | 53.4 (28.1) | 0.95 | 0.72 | [-37.4, 20.1, 144.9] |
+| falls, stiffer contacts | walking forward hold_low, t 1.44 s | 74.3 (36.8) | 0.50 | 0.36 | [-23.9, -21.1, 150.9] |
 
-Parked, the sustained load: von Mises at most 2.11 MPa (99.9th pct 1.08).
-Walking at park: a vertical bounce of +-2.0 g along the layers, +-1.5 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+Parked, the sustained load: von Mises at most 1.57 MPa (99.9th pct 0.75).
+Walking at park: a vertical bounce of +-2.7 g along the layers, +-2.3 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
 
 Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
 | Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
 | --- | --- | --- | --- |
 | gravity x 2 | 24 | 88 | 109 |
-| gravity + stalled push | 36 | 238 | 282 |
-| falls, default contacts | 167 | 458 | 550 |
-| falls, stiffer contacts | 318 | 624 | 1171 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 148 | 461 | 511 |
+| falls, stiffer contacts | 315 | 652 | 1236 |

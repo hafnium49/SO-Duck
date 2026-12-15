@@ -45,7 +45,7 @@ def test_table_is_of_the_committed_parts(rows):
     assert set(stiffness.PRINTED) == set(assemble.CUSTOM.values())
     for name in stiffness.PRINTED:
         solid = cq.importers.importStep(str(build_parts.OUT / f"{name}.step")).val()
-        assert rows[name]["grams"] == f"{params.printed_grams(solid.Volume(), solid.Area()):.1f}", name
+        assert rows[name]["grams"] == f"{params.part_grams(name, solid):.1f}", name
         assert rows[name]["kind"] == "printed" and float(rows[name]["tool_mm"]) > 0
 
 

@@ -22,6 +22,7 @@ import common  # noqa: F401  (paths)
 
 import stiffness  # hollow/stiffness.py
 import stock
+import params
 import parts
 
 OUT = common.SPIKE / "compliance.json"
@@ -49,9 +50,13 @@ def printed_cases(robot):
         yield name, solid, clamp, seat, into, root, servo, load
 
 
-def compliance(solid, clamped, seat):
-    """6 x 6 matrix: [force N at the centroid; moment N mm] to [shift mm at the centroid; turn rad]; and the centroid."""
-    body = stiffness.Voxels(stock.tessellate(solid, 0.05, 0.2))
+def compliance(solid, clamped, seat, wall=None, infill=None):
+    """6 x 6 matrix: [force N at the centroid; moment N mm] to [shift mm at the centroid; turn rad]; and the centroid.
+
+    wall, infill: the printed wall in mm and the infill, the part's own (params.part_wall_mm,
+    params.part_infill) as stiffness.py uses them.
+    """
+    body = stiffness.Voxels(stock.tessellate(solid, 0.05, 0.2), wall, infill)
     fixed = clamped(body.nodes)
     region = np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1) & ~fixed
     body.clamp(fixed)
@@ -79,7 +84,7 @@ def main():
     result = {}
     for name, solid, clamp, seat, into, root, servo, (kg, centre, tool) in printed_cases(robot):
         start = time.time()
-        matrix, centroid, seat_nodes, nodes = compliance(solid, clamp, seat)
+        matrix, centroid, seat_nodes, nodes = compliance(solid, clamp, seat, params.part_wall_mm(name), params.part_infill(name))
         pulls = []
         for direction in np.eye(3):
             shift, turn = motion(matrix, centroid, kg * stiffness.G * direction, centre)

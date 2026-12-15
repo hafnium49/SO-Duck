@@ -78,10 +78,35 @@ PRINT_INFILL = 0.15
 FITTING_RULES = ((0.9, 0.15), (0.95, 0.15), (1.05, 0.10), (1.15, 0.05))
 
 
-def printed_grams(volume_mm3, area_mm2):
-    """Mass of a printed part from its solid volume and surface area."""
-    walls = min(volume_mm3, area_mm2 * PRINT_WALL_MM)
-    return DENSITY * 1e-6 * (walls + PRINT_INFILL * (volume_mm3 - walls))
+# A part printed otherwise than the rule, by its file name: its walls and its infill as
+# multiples of the rule's. The neck socket mount has three perimeters where the rule has two,
+# so that a fall is less likely to crack it (STRENGTH.md). It cannot be much heavier: at about
+# 76 g the stored walking motion to target 83 ends with its support margin under 5 mm. Under
+# any of the FITTING_RULES it keeps these multiples.
+PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.0)}
+
+
+def part_wall_mm(name):
+    """Wall thickness of a printed part, mm, by its file name."""
+    return PRINT_WALL_MM * PRINT_FACTOR.get(name, (1.0, 1.0))[0]
+
+
+def part_infill(name):
+    """Infill of a printed part, a fraction, by its file name."""
+    return PRINT_INFILL * PRINT_FACTOR.get(name, (1.0, 1.0))[1]
+
+
+def printed_grams(volume_mm3, area_mm2, wall_mm=None, infill=None):
+    """Mass of a printed part from its solid volume and surface area; walls and infill of the rule unless given."""
+    walls = min(volume_mm3, area_mm2 * (PRINT_WALL_MM if wall_mm is None else wall_mm))
+    return DENSITY * 1e-6 * (walls + (PRINT_INFILL if infill is None else infill) * (volume_mm3 - walls))
+
+
+def part_grams(name, solid):
+    """A printed part's mass, g, by its file name, with that part's walls and infill."""
+    return printed_grams(solid.Volume(), solid.Area(), part_wall_mm(name), part_infill(name))
+
+
 SERVO_KG = 0.055
 PAYLOAD_KG = 0.1  # at the gripperframe site
 LOAD_SAMPLES = 20000
