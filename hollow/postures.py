@@ -41,8 +41,11 @@ UNREACHED = (64, 74, 78, 89, 93)
 # worst case. They are reached, and not counted as covered.
 OVER_LIMIT = (5, 18, 21, 50, 53, 60)
 MARGIN = resolve.MARGIN
-# A heavier way to print the three parts: three walls of 0.45 mm and 20 % infill. The
-# two weighings, as built and this one, give how much extra plastic a posture tolerates.
+# A heavier way to print the three parts: walls of 1.35 mm (three of 0.45 mm) and 20 % infill.
+# The two weighings, as built and this one, give how much extra plastic a posture tolerates.
+# params.PRINT_FACTOR rides on top in weighed(): the mount, printed with 1.5 times the walls
+# as built, is weighed with 1.5 times these walls too, so the extra plastic is spread as a
+# heavier print of the same rule would spread it.
 HEAVIER_PRINT = (1.35, 0.20)
 # The stored postures must still give the count with the parts weighed like this:
 # walls of 1.05 mm instead of 0.9 mm. At 1.1 mm they no longer do.
@@ -181,6 +184,8 @@ def weighed(robot, wall_mm, infill, parts=None):
     """Inside the block the printed parts are weighed by another print rule. Yields the grams added to the robot.
 
     parts names some of build_parts.CUSTOM; the others keep their weight. All three by default.
+    wall_mm and infill replace the rule's PRINT_WALL_MM and PRINT_INFILL; params.PRINT_FACTOR
+    still scales them for the parts it names.
     """
     import mujoco
 

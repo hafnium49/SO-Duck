@@ -717,8 +717,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 20755,
-      "sha256": "70e3b61cd483332b8f6801851bfc2556d8100117f953abfb47235330f4a8b400"
+      "bytes": 20812,
+      "sha256": "18d9f0d776f15ba0591ae9f3152799b95ba821df6b962ee467528f080baf7414"
     },
     {
       "path": "hollow/NECK_WRIST_REVIEW.md",
@@ -727,13 +727,13 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 29676,
-      "sha256": "4cfeecc68e8eec99372f0ffdb20e6d8c6f7782321fecc88fb387967f1f6aadef"
+      "bytes": 29829,
+      "sha256": "037c81309be4526a3a34e2fcc6ed519bf6bb998e7b1bbef590778678b5e613d8"
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 14158,
-      "sha256": "711a9245e6ea4abf67a3062420dc50646de75c19be481d2e243bf705bf964d93"
+      "bytes": 14604,
+      "sha256": "7834997c2a8d2a7642c6accb65eef6d9b0eb01a178f3276140adf2412b251015"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -957,8 +957,8 @@
     },
     {
       "path": "hollow/postures.py",
-      "bytes": 33595,
-      "sha256": "8a4fddd7e5069bd42972ca3c539f10cd2c1ab25c15407a83511bdf6bd09467ad"
+      "bytes": 33982,
+      "sha256": "6b3ca19824dac2cded33edf0ee00f7141957f029510447d612380626d92a5b48"
     },
     {
       "path": "hollow/review-meshes/elbow-to-forearm-roll.preview.stl",
@@ -1602,8 +1602,8 @@
     },
     {
       "path": "spikes/accuracy/REPORT.md",
-      "bytes": 14053,
-      "sha256": "d9832ef547480d0a20070757f3532cd2bf0bed6a079c7f6975acad4b69e73db5"
+      "bytes": 14296,
+      "sha256": "69398988f5f7cde5adba32e57b042d44c1f7ab5cd06693143582b92c7cf866e9"
     },
     {
       "path": "spikes/accuracy/budget.json",
@@ -2466,5 +2466,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103507869
+  "total_bytes": 103509155
 }

@@ -74,7 +74,7 @@ The lower of the two factors, along or across the layers (across in every case b
 | Falls, default contacts | 0.78 | 1.02 | 0.53 | 0.72 |
 | Falls, stiffer contacts | 0.29 | 0.37 | 0.27 | 0.36 |
 
-The two meshes differ by about a quarter at the worst place. A finer mesh resolves the small corners better, so the 0.75 mm figures are the ones to plan by; the 1 mm figures are the ones the rest of the repository's checks use, and they now put the fall just above 1. The 2026-12-13 mount with sharp corners gave 0.37 for a fall on the finer mesh.
+The two meshes no longer peak at the same place. On the 0.75 mm mesh the loads peak at the back of the collar beside the servo's tail, and the falls with stiffer contacts at the root of a holder wall; on the 1 mm mesh every load peaks at [-26.5, 16.5, 123.5], where the bracket's front face stands about 0.8 mm proud of the sloped upright, just below the lower end of the shelf-corner fillet (z 124). That edge may be a meshing effect of the coarser cubes rather than a weak place, and it has not been rounded. A finer mesh resolves the small corners better, so the 0.75 mm figures are the ones to plan by; the 1 mm figures are the ones the rest of the repository's checks use, and they put the fall just above 1. The 2026-12-13 mount with sharp corners gave 0.37 for a fall on the finer mesh.
 
 ## Cables and the stored walking motions
 
