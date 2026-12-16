@@ -1,0 +1,15 @@
+# Physical Engineering work order for the SO-Duck build
+
+Use [Codex Physical Engineering](https://github.com/openai/community-plugins/blob/main/plugins/physical-engineering/README.md) to carry out engineering work in the [build plan](../BUILD_PLAN.md) and produce changes the repository can build on. Verification supports the implementation; a review report alone is not the deliverable. This PR establishes the work order, not a claim that it has been executed.
+
+## First package: wiring and driver integration
+
+[WIRING.md](../WIRING.md) documents the planned wiring and power layout. [The robot program](../robot/README.md) already has the 17-servo interface, simulated bus and gamepad driver. Reuse them. The immediate software deliverable is a verified connection between the wiring plan and those drivers. Physical wiring and validation are still separate: the build plan puts conversion wiring in §7, after §2 and §6, and staged bring-up in §8.
+
+1. **Produce the integration inputs.** Pin the repository and plugin revisions, verify its runtime on the target computer, and build a versioned wiring-to-driver map from the current schematic and configuration. Map documented bus branches, servo IDs, roles, joint order, polarity/offset provenance, and the separation between Pi supply and servo power. Mark provisional or unmeasured values explicitly. Use the plugin's appropriate engineering skills to produce editable engineering artifacts and keep native source files authoritative. Do not require a new PCB if the existing bus adapter and harness suffice.
+2. **Implement confirmed gaps.** Compare the map with `robot/soduck/config.py`, the hardware interface, bus code and existing fake-bus tests. Patch mismatches only when supported by the design. If the mapping agrees, add a repeatable parity check rather than rewriting working code. Preserve the repository's startup, stop and mode protections, and do not change the independent stop design or the walking contract without a separate work order.
+3. **Return a tested patch.** Include the mapping, any wiring or driver edits, tests covering the map and a deliberately bad entry, and actual test commands and results. Use the fake bus to check address/order/sign consistency and missing-device handling. No hardware commands or authorization to energize anything. Distinguish configuration assumptions from measurements required by existing bring-up gates.
+
+## Then continue the rest of the build
+
+Follow [DESIGN.md](../DESIGN.md), [HANDOFF.md](../HANDOFF.md) and the existing gate order. Use the plugin to make and verify needed CAD changes across the assembly, keep fabrication files and the parts list consistent, and generate implementation-ready conversion and bring-up artifacts. The neck mount is one interface, not the project scope. Use native CAD and simulation tools for authoritative geometry and motion checks, and keep the walking repository's policy qualification separate. Do not move the robot, procure parts, print, change build gates or add owner tasks in executing the offline work package.
