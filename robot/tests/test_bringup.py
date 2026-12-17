@@ -151,3 +151,24 @@ def test_recording_captures_current_and_sag_without_reusing_silent_ids(tmp_path)
     row = json.loads((tmp_path / "record.jsonl").read_text().splitlines()[-1])
     assert row["missing"] == [46]
     assert "46" not in row["current_raw"] and "46" not in row["voltage_by_id"]
+
+
+@pytest.mark.parametrize("flags, reads, expected_ms", [
+    ({}, [2, 2], 19.61),
+    ({"both_reads": False}, [2], 11.70),
+    ({"electrical": True, "both_reads": False}, [15], 13.91),
+])
+def test_timing_model_uses_the_probed_read_pattern(tmp_path, flags, reads, expected_ms):
+    import subprocess
+    import sys
+    from conftest import ROBOT
+
+    probe = tmp_path / "probe.json"
+    # The sweep always reads two bytes. Its slope includes 90 us of wire time and a 300 us gap.
+    probe.write_text(json.dumps(dict(flags, sweep={"a_ms": 1.28, "b_us": 390})))
+    command = [sys.executable, str(ROBOT.parent / "spikes/bus_timing/model.py"), "--from-probe", str(probe)]
+    result = json.loads(subprocess.check_output(command + ["--json"]))
+    assert result["params"]["reads"] == reads
+    assert result["loops"][-1]["total_ms"] == pytest.approx(expected_ms)
+    assert next(iter(result["variants_17"].values())) == pytest.approx(19.61)
+    assert f"17 servos: total {expected_ms:.2f} ms" in subprocess.check_output(command, text=True)

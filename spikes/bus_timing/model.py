@@ -123,7 +123,7 @@ def break_even_gap_us(n, p):
 def variants(n, p, hub_ms=0.5, legs=10):
     """Ways to change the loop, each as its total time in ms."""
     out = {}
-    out["upstream pattern: 2 sync reads + 1 sync write"] = loop(n, p)["total_ms"]
+    out["upstream pattern: 2 sync reads + 1 sync write"] = loop(n, replace(p, reads=(2, 2)))["total_ms"]
     out["one sync read of 4 bytes (position and speed together)"] = loop(n, replace(p, reads=(4,)))["total_ms"]
     out["one sync read of 8 bytes (+ load, voltage, temperature)"] = loop(n, replace(p, reads=(8,)))["total_ms"]
     out["one sync read of 15 bytes (recording with current)"] = loop(n, replace(p, reads=(15,)))["total_ms"]
@@ -153,7 +153,9 @@ def params_from_probe(path, p):
     b = p.byte_us
     gap = sweep["b_us"] - (2 + 7) * b
     fixed = sweep["a_ms"] - 8 * b / 1000.0
-    q = replace(p, gap_us=max(gap, 0.0), usb_ms=max(fixed - p.call_ms, 0.0))
+    # The sweep stays at two bytes even when the timed loop reads the electrical registers.
+    reads = (15,) if rec.get("electrical") else (2, 2) if rec.get("both_reads", True) else (2,)
+    q = replace(p, reads=reads, gap_us=max(gap, 0.0), usb_ms=max(fixed - p.call_ms, 0.0))
     infer = (rec.get("summary") or {}).get("infer_ms", {}).get("median")
     if infer:
         q = replace(q, infer_ms=infer)
@@ -177,14 +179,15 @@ def report(p, extra=None):
     out.append("Frames at %.0f baud, %d bits a byte (%.1f us a byte)" % (p.baud, p.bits_per_byte, b))
     rows = []
     for n in (14, 17):
-        rows.append([n, sync_read_instruction_bytes(n), "%d x %d" % (n, status_bytes(2)),
-                     sync_write_bytes(n, 2), f(read_wire_ms(n, 2, replace(p, gap_us=0))),
+        rows.append([n, sync_read_instruction_bytes(n), "%d x %d" % (n, status_bytes(p.reads[0])),
+                     sync_write_bytes(n, 2), f(read_wire_ms(n, p.reads[0], replace(p, gap_us=0))),
                      f(write_wire_ms(n, 2, p))])
     out.append(table(rows, ["servos", "SYNC READ bytes", "answers, bytes", "SYNC WRITE bytes",
                             "one read, no gaps, ms", "write, ms"]))
     out.append("")
     if extra:
         out.append("Parameters from the probe: " + json.dumps(extra))
+        out.append("Data bytes per timed read " + str(list(p.reads)))
         out.append("")
 
     out.append("Loop time, ms, for each per-answer gap (rows) and each off-wire case (columns).")
@@ -215,10 +218,11 @@ def report(p, extra=None):
     for gname, g in GAPS.items():
         for n in (14, 17):
             lp = loop(n, replace(p, gap_us=g, **OFF_WIRE["nominal"]))
-            rows.append([gname, n, f(lp["reads_ms"][0]), f(lp["reads_ms"][1]), f(lp["write_ms"]),
+            rows.append([gname, n, *map(f, lp["reads_ms"]), f(lp["write_ms"]),
                          f(lp["wire_ms"]), f(lp["bus_ms"]), f(lp["left_for_bus_ms"]), f(lp["total_ms"]),
                          "%+.2f" % lp["margin_ms"]])
-    out.append(table(rows, ["gap", "servos", "read pos", "read speed", "write", "of which wire",
+    labels = ["read 15 bytes"] if p.reads == (15,) else ["read pos", "read speed"][:len(p.reads)]
+    out.append(table(rows, ["gap", "servos", *labels, "write", "of which wire",
                             "bus", "left for bus", "total", "margin"]))
     out.append("")
 

@@ -1402,8 +1402,8 @@
     },
     {
       "path": "robot/tests/test_bringup.py",
-      "bytes": 6751,
-      "sha256": "fd6a1cac2192968775735ba06db4186e89f1235f154d6758e6b8402deb994331"
+      "bytes": 7787,
+      "sha256": "7467a42de3dc86747afaea52e9191155834b85a8d7217734ce15418491c6af0e"
     },
     {
       "path": "robot/tests/test_bus.py",
@@ -1737,8 +1737,8 @@
     },
     {
       "path": "spikes/bus_timing/model.py",
-      "bytes": 13743,
-      "sha256": "5ce96f51f03dd9b0410f708507a554d3962bfb8b29db24ec5199888a6a509b48"
+      "bytes": 14117,
+      "sha256": "9f271c6b80b1aa04a7b9b1cf830ef8ac5d995ca0e4daa24955da9fd0fb44ea71"
     },
     {
       "path": "spikes/bus_timing/model_output.txt",
@@ -2501,5 +2501,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103565104
+  "total_bytes": 103566514
 }
