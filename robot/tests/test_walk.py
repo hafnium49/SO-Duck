@@ -276,6 +276,7 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     rows = latency.load(tmp_path / "rec.jsonl")
     walking = [r for r in rows if r["policy"]]
     assert walking and all(r["mode"] == "walk" for r in walking)
+    assert all(len(r["current_raw"]) == len(r["voltage_by_id"]) == 17 for r in walking)
     assert not any(r["policy"] for r in rows[:170])                    # no leg goal from the policy before Walk
     last = walking[-1]["legs"]
     for k, name in enumerate(config.STUDY_LEGS):                       # the policy's goals reached the servos

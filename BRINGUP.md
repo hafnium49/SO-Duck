@@ -125,8 +125,8 @@ The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), plac
 | Step | Reading | Pass |
 | --- | --- | --- |
 | **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
-| Bus timing: `bus_probe.py --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe of all seventeen servos at 50 Hz, in the pattern the program uses | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
-| Voltage at the gripper servo against the board, with the arm holding target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
+| Bus timing: `bus_probe.py --backend raw --electrical --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe with the 15-byte recording pattern at 50 Hz. The sweep still uses two bytes | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
+| [Gripper voltage against an independent meter at the board](WIRING.md#recording-under-load), with the arm holding target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
 | Stored postures, from the hub and back | Position error, load | Within the limits; no contact |
 | Free jogging near the body | Refusals | The guard refuses before any contact |
 | Mode switches: Walk, Arm, Park and back, with the legs unloaded | Program log | Each switch only where its conditions hold |

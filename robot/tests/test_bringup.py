@@ -125,3 +125,29 @@ def test_feedback_stops_unpark_and_park(tmp_path, fault, returning):
         assert c.machine.mode == "arm" and not c.machine.parking
         assert c.recorder.rows[-1]["feedback_fault"]
     assert len(set(held)) == 1
+
+
+def test_recording_captures_current_and_sag_without_reusing_silent_ids(tmp_path):
+    from soduck.hwi import HWI
+    from test_program import motions_file
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    port.servos[46].set("Present_Voltage", 65)
+    port.servos[46].set("Present_Current", 63)
+    hw = HWI(bus=bus)
+    c = controller.Controller(hw, sets, rest, say=lambda _: None)
+    with patch.object(bus, "sync_read", wraps=bus.sync_read) as reads:
+        c.cycle(now=0.)
+        assert reads.call_args.args[1:] == (56, 8)
+        hw.record_electrical = True
+        c.cycle(now=.02)
+        assert reads.call_args.args[1:] == (56, 15) and reads.call_count == 2
+    row = c.recorder.rows[-1]
+    assert row["voltage"] == 7.4 and row["voltage_by_id"][46] == 6.5
+    assert row["current_raw"][46] == 63 and row["t"] == .02
+    port.servos[46].mute = True
+    c.cycle(now=.04)
+    c.recorder.save(tmp_path / "record.jsonl")
+    row = json.loads((tmp_path / "record.jsonl").read_text().splitlines()[-1])
+    assert row["missing"] == [46]
+    assert "46" not in row["current_raw"] and "46" not in row["voltage_by_id"]

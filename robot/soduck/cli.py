@@ -236,6 +236,7 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
         hwi = ArmOnly(bus, saved, fixed.hub[:10])
     else:
         hwi = HWI(duck_config=saved, bus=bus)
+    hwi.record_electrical = bool(args.record)
     pad = None
     if not args.no_pad:
         from .gamepad import Device

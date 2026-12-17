@@ -62,8 +62,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 24143,
-      "sha256": "d0e7ebd5c65404c3eb1106a41fa9d3270b26afbde548f1bb4cf2cb8d6de3b646"
+      "bytes": 24225,
+      "sha256": "4492f94811a98e42b30105f43f33aae3dade3f06e220b2411675ea65739790c2"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 14893,
-      "sha256": "ac524446e64e7cf9495920c382a1f3ab2bd7d320d6106e828652cbc3a1cd8f6e"
+      "bytes": 15119,
+      "sha256": "08ae2b57b6c5853f1977121ddb38eaa1408c0a461d004f3cf750e0a8019a9e3c"
     },
     {
       "path": "README.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 15699,
-      "sha256": "a2e0006fef89dfd9fa244c09dd392045ebd715f968bbafd1e8109f901fdb669a"
+      "bytes": 17132,
+      "sha256": "015d636c46977a2ea66a7d05ccb78f2e10f350c939558ad688b6a8b3b12ceebd"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1217,8 +1217,8 @@
     },
     {
       "path": "robot/INSTALL.md",
-      "bytes": 13065,
-      "sha256": "d22f88a62f8f960fb5000d0f2780086f38b47486237a86d05d775ad9e45a0a43"
+      "bytes": 13120,
+      "sha256": "e4537372cbb5b3c0b42226d5237eb5ee2e9f491de3b79a7c6257cefb2cba56fe"
     },
     {
       "path": "robot/OPERATOR.md",
@@ -1272,13 +1272,13 @@
     },
     {
       "path": "robot/soduck/bus.py",
-      "bytes": 5236,
-      "sha256": "ae9626b707f7d318ff2c8d4078df6a30706da207be6fac03efb73fabdd21a24b"
+      "bytes": 5290,
+      "sha256": "14dd8f5129428f2991b3809ed687b92f3c20845191feeba2c7b7af14de979bf3"
     },
     {
       "path": "robot/soduck/cli.py",
-      "bytes": 18996,
-      "sha256": "359b147ff0fd94ea682e8a09ca0992411801a323b1274ad6582e583102fd004f"
+      "bytes": 19042,
+      "sha256": "517196057fa34327b7859390f21a08ee63b1bb24765b27101bae5a49ee53f778"
     },
     {
       "path": "robot/soduck/com.py",
@@ -1297,8 +1297,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 21601,
-      "sha256": "99b0c189931995cf509509ffb36dd2dd74d38340cd54700d87b45994fe7b8fb9"
+      "bytes": 21801,
+      "sha256": "3923bd7c2e451c0b82763d253a0bba147b8a9a894f7ba86571a5a036d849c2df"
     },
     {
       "path": "robot/soduck/data/guard_data.json",
@@ -1322,8 +1322,8 @@
     },
     {
       "path": "robot/soduck/feetech.py",
-      "bytes": 6486,
-      "sha256": "676701dfce87e03b7fd8a8abef0902a9e6c2e74414d4103af8e6d9a6c0eeaf69"
+      "bytes": 6719,
+      "sha256": "8ae59f58a6ebb30fd182272493e09a63cb44a823836d941209769a6d825baec5"
     },
     {
       "path": "robot/soduck/gamepad.py",
@@ -1337,8 +1337,8 @@
     },
     {
       "path": "robot/soduck/hwi.py",
-      "bytes": 12926,
-      "sha256": "6d2f9497447a206cc295dcebec1c52e024eee7280cdc084ea658872061f598c7"
+      "bytes": 12993,
+      "sha256": "492d49daa0a3a01ea2c65001f4b97142ad8ed074a5d4ab76218abbc7d4f9d864"
     },
     {
       "path": "robot/soduck/library.py",
@@ -1372,8 +1372,8 @@
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 20087,
-      "sha256": "23d967252f053bd6f70801c867392645633344775335ea6fb7deec99f3cd425a"
+      "bytes": 20150,
+      "sha256": "d9e5e33199177a995981cce95c5771b7ea486d2414b3402d299d0527d601f019"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -1392,8 +1392,8 @@
     },
     {
       "path": "robot/tests/test_bringup.py",
-      "bytes": 5585,
-      "sha256": "4d4a3fea2617b5f96cb975b54c263346182d6640d21bfa116c97114e0aabd76d"
+      "bytes": 6751,
+      "sha256": "fd6a1cac2192968775735ba06db4186e89f1235f154d6758e6b8402deb994331"
     },
     {
       "path": "robot/tests/test_bus.py",
@@ -1437,8 +1437,8 @@
     },
     {
       "path": "robot/tests/test_walk.py",
-      "bytes": 15242,
-      "sha256": "db1c8024b2d7ff5007f3b184b022130a5e743bf36ec8f3155f9732a3a89ece49"
+      "bytes": 15330,
+      "sha256": "2a9174124545693cd92c5d3c206740474ac18c1b76fbf1075ccaa2b9cbdfcefa"
     },
     {
       "path": "robot/tools/compare_legs.py",
@@ -1722,13 +1722,13 @@
     },
     {
       "path": "spikes/bus_timing/bus_probe.py",
-      "bytes": 32038,
-      "sha256": "74fb2836f3aab85e644eb90fc3a55b493a781b6d4c52e7dff12b63d0e46bbc0e"
+      "bytes": 32895,
+      "sha256": "9676ffb27c3619f7f415164f96dcb742e10fcb89e6c55bc03aeac5cee88635ce"
     },
     {
       "path": "spikes/bus_timing/model.py",
-      "bytes": 13634,
-      "sha256": "8c242edf08e417d1f971b2c86644bec3a65afbd70f0aff38727d9a05a9c2a526"
+      "bytes": 13743,
+      "sha256": "5ce96f51f03dd9b0410f708507a554d3962bfb8b29db24ec5199888a6a509b48"
     },
     {
       "path": "spikes/bus_timing/model_output.txt",
@@ -2476,5 +2476,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103530227
+  "total_bytes": 103534906
 }

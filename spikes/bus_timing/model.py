@@ -126,6 +126,7 @@ def variants(n, p, hub_ms=0.5, legs=10):
     out["upstream pattern: 2 sync reads + 1 sync write"] = loop(n, p)["total_ms"]
     out["one sync read of 4 bytes (position and speed together)"] = loop(n, replace(p, reads=(4,)))["total_ms"]
     out["one sync read of 8 bytes (+ load, voltage, temperature)"] = loop(n, replace(p, reads=(8,)))["total_ms"]
+    out["one sync read of 15 bytes (recording with current)"] = loop(n, replace(p, reads=(15,)))["total_ms"]
     out["positions only (speed not read; changes the observation)"] = loop(n, replace(p, reads=(2,)))["total_ms"]
     # Two boards, legs on one and arm on the other.
     arm = n - legs

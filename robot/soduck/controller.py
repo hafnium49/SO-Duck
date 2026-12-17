@@ -410,6 +410,8 @@ class Controller:
                           arm=self.arm_targets, jaw=out.jaw, present=present, jaw_read=jaw,
                           load={i: s["load"] for i, s in answered.items()},
                           temperature={i: s["temperature"] for i, s in answered.items()},
+                          voltage_by_id={i: s["voltage"] for i, s in answered.items()},
+                          current_raw={i: s["current_raw"] for i, s in answered.items() if "current_raw" in s},
                           voltage=float(np.median(volts)) if volts else None,
                           feedback_fault=fault, missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)

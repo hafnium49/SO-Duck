@@ -161,6 +161,7 @@ def subclass(upstream):
             if self.live:
                 options = dict(soduck or {})
                 self.record = options.pop("record", None)
+                self.hwi.record_electrical = bool(self.record)
                 self.hours = upkeep.Hours(options.pop("hours", None))
                 self.motions = Path(options.get("motions") or self.motions)
                 self.controller = build_controller(self, **options)

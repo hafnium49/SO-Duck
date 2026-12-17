@@ -101,7 +101,15 @@ Each hop between servos is one three-wire cable with a plug at each end. Its pow
 
 The ranges span 24 and 26 AWG wire and 5 to 20 mΩ a contact. Torque falls in proportion to the voltage, so 0.74 V is 10 %. The leg servos' own current on the leg hops comes on top.
 
-**So the arm gets its own lead**, and stage 3 measures the drop: the gripper servo's voltage register against the board's, with the arm holding target 66 with 100 g. If the drop exceeds 0.5 V even then, the arm's own lead is made heavier: shorter, 24 AWG, crimped rather than plugged at the board.
+### Recording under load
+
+Both runners with `--record FILE` extend the position read from 8 to 15 bytes (addresses 56–70) once per 50 Hz cycle. Each JSON line has the monotonic time `t` in seconds, `voltage_by_id` in V, `current_raw` in register counts and `missing` IDs. Silent devices are absent from both maps. The battery watch still uses the median `voltage`. An unrecorded run keeps the original read. A current estimate uses 0.0065 A per count, subject to verification. A leg total needs all ten IDs 10–14 and 20–24. Motor current cannot establish battery current on its own.
+
+The board has no voltage channel in this driver. The [stage 3 comparison](OWNER_TASKS.md#5-bring-up) pairs the independent board meter and ID 46 over the same steady hold. The drop is board volts minus gripper volts. Missing readings or a missing reference leave this check open. The servo median cannot replace the board meter.
+
+At 1 Mbaud the extra 119 response bytes for 17 devices cost 1.19 ms on the wire. The [timing model](spikes/bus_timing/model.py) with its default assumptions gives 8.98 ms at minimum return delay and 17.31 ms at factory delay. The latter exceeds the 15 ms criterion. The [stage 3 probe](BRINGUP.md#stage-3-the-robot-hanging-feet-off-the-floor) times the longer read and policy inference with a modelled write. Its result is distinct from the actual controller cycle with watches and writes.
+
+**So the arm gets its own lead**, and stage 3 measures the drop: the gripper servo's voltage register against an independent meter at the board, with the arm holding target 66 with 100 g. If the drop exceeds 0.5 V even then, the arm's own lead is made heavier: shorter, 24 AWG, crimped rather than plugged at the board.
 
 ## The 5 V budget
 

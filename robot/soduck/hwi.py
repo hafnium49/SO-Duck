@@ -108,7 +108,8 @@ class HWI:
         self.arm_signs = dict(config.ARM_SIGNS)
         self.arm_signs.update(_from_config(duck_config, "arm_signs") or arm_signs or {})
         self.saturation = _from_config(duck_config, "saturation")    # stage 2's stop figures, once measured
-        self.state = {}          # id -> decoded 8-byte state of the last good read
+        self.record_electrical = False
+        self.state = {}          # id -> decoded state of the last good read
         self.missing = []        # ids that did not answer the last read
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
@@ -169,7 +170,7 @@ class HWI:
     def read(self):
         """One sync read of all seventeen. Returns True when every servo answered."""
         start = time.perf_counter()
-        state, missing, errors = self.bus.read_state(self.ids)
+        state, missing, errors = self.bus.read_state(self.ids, electrical=self.record_electrical)
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)
         self.missing, self.errors = missing, errors
