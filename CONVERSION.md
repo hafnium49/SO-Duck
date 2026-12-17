@@ -42,7 +42,7 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.698
 3. **The shell off.** The neck servo's front screws need it off, or lifted by at least 11.5 mm.
 4. **The head and the neck off.** Take out the neck servo and the neck parts, as `hollow/BUILD.md` step 1 says.
 5. **The Pi and the parts kept into the body.**
-   - The provisional place is the pocket behind the hips: 32 × 67 × 12 mm, centred at x −78 mm in the trunk frame ([WIRING.md](WIRING.md)). Up to 90 g there loses no stored posture; spread further back, 60 g already costs one.
+   - The provisional place is the pocket behind the hips: 32 × 67 × 12 mm, centred at x −78 mm in the trunk frame ([WIRING.md](WIRING.md)). The [support replay](spikes/handoff/REPORT.md) passes with the electronics centred there. The alternative front locations for the regulator and lights are optional. See [the conversion gate](OWNER_TASKS.md#4-convert-the-body).
    - Try the Pi with its expansion board in the pocket before anything is fixed. Only if it does not fit, send a photograph: the builder gives another place from it and step 1's ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
    - Hold the expansion board down with stand-offs and screws, never by its header alone: it once worked 5 mm loose and cut off the IMU.
    - The regulator feeds the Pi and the kept parts, as before. The sitting's log showed whether it holds the Pi (WIRING.md).

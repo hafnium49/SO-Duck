@@ -65,9 +65,10 @@ class Bus:
         self.stats["missed"] += len(missing)
         return {i: payload for i, (_, payload) in found.items()}, missing, {i: err for i, (err, _) in found.items() if err}
 
-    def read_state(self, ids):
-        """Position, speed, load, voltage and temperature of each servo, in one sync read of 8 bytes from 56."""
-        found, missing, errors = self.sync_read(ids, ft.STATE_ADDRESS, ft.STATE_SIZE)
+    def read_state(self, ids, electrical=False):
+        """One sync read starting at 56, extended through current only while recording."""
+        size = ft.ELECTRICAL_SIZE if electrical else ft.STATE_SIZE
+        found, missing, errors = self.sync_read(ids, ft.STATE_ADDRESS, size)
         return {i: ft.decode_state(raw) for i, raw in found.items()}, missing, errors
 
     def read_register(self, servo_id, name):

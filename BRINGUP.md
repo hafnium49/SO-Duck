@@ -23,9 +23,9 @@ Some limits cannot be known yet: they come from the power budget, from the servo
   Either way no new motion starts, and the operator uses the stop. The simulated falls favour option 1 ([spikes/falls](spikes/falls/REPORT.md)); the arm's servo settings found in stage 2 are checked against it.
 
   **Working assumption until then: option 1**, from simulation ([spike](spikes/falls/REPORT.md)):
-  - **Limp is the worst option.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to twice as fast before it lands. It puts the largest torque through the gears in 7 or 8 of the 8 falls.
+  - **Limp is the worst option.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to twice as fast before it lands. It puts the largest torque through the gears in 7 of 8 falls with the default contacts and 6 of 8 with stiffer contacts.
   - **The lowered limit barely changes the impact.** Most of the impact is the rotor being stopped, which no motor setting changes. The lowered limit stops the arm pushing at full torque while the robot lies on it.
-  - **The program's side.** When the trunk has tilted 35°, the walking policy stops, the legs and the arm hold where they are, and every arm servo's `Torque_Limit` drops to 15 %. The 35° and 15 % are assumed figures.
+  - **The program's side.** When the trunk has tilted 35°, the walking policy stops, the legs and the arm hold where they are, and all seven arm servos including the gripper have `Torque_Limit` capped at 15 % of full duty or their lower startup limit. The 35° and 15 % are assumed figures.
 - **After any fall.** Every option puts several times the stall torque through the arm's gears, and no figure for their strength is known. So a fall stops the stage. The robot is lifted, and each arm servo then gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. Only then does the stage go on.
 - **The saturation stop's figures, and how a load reading compares with a torque limit.**
   - **Comparing a reading with a limit.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %. Its `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So a reading is compared with the servo's own limit directly, as the program's saturation watch does.
@@ -93,16 +93,18 @@ The temperature limit for the stop rules is set here, from the protection limit 
 
 The mount is on the trunk since the conversion, and the robot is on its stand with the Duck's battery disconnected. Power comes from the follower arm's supply through its own board, and its switch within reach is the stop. The Duck's servos are not powered.
 
+Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). Only the targets listed at startup are available. The study trajectories are rechecked with the legs fixed. In simulation 27 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and remains a full-bus check. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
+
 | Step | Reading | Pass |
 | --- | --- | --- |
 | Indexing check with all servos at 2048 | The checks of `hollow/BUILD.md` | Every check within one tooth's table entry |
 | Each joint's play, by hand, its servo's torque off: rock the link gently and watch its far end | Movement at the far end, per joint | Recorded: the first reading that [MAINTENANCE.md](MAINTENANCE.md)'s inspections and the check after any fall compare with |
 | Offsets, one joint at a time, the arm supported by hand. Not upstream's `find_soft_offsets.py`, which moves every joint at once | Offset per joint | Stored in `~/duck_config.json` |
-| Angle limits written into each servo, worked out from its offset, at the ends of the study's ranges | Read-back | Every stored posture stays 2° inside |
 | Direction of each joint against the model's signs, before any limit that is not symmetric | Sign per joint | Matches, or the table is corrected |
-| Step test per joint: `python -m soduck step --id N` (the robot program, PR #28), in place of upstream's one-servo recorder `record_data.py` | Rise time, overshoot, final error, load, per joint | Gains chosen and the reason written |
+| Angle limits written into each servo, worked out from its offset, at the ends of the study's ranges | Read-back | Every stored posture stays 2° inside |
+| Step test per joint: `python3 -m soduck step --port PORT --id N --config ~/duck_config.json` (the robot program, PR #28), in place of upstream's one-servo recorder `record_data.py` | Rise time, overshoot, final error, load, per joint | Gains chosen and the reason written |
 | **The load reading against the motor model.** Hold the arm in three stored postures whose gravity torque on the shoulder pitch the model gives: the smallest, a middle one and the largest. Approach each from above and from below, and read every servo's load | Readings against `saturation.py`'s prediction | Each reading inside the band the model's friction gives. Otherwise the model's kt/R is refitted to the readings, and `saturation.py` and the figures are run again |
-| Slow sweep of each joint through its range; watch wrist roll between −117.5° and −115°, where the meshes cross | Load and position error along the sweep | No contact. Any sustained time at the torque limit stops the move. |
+| Slow sweep within the connected clear range of each joint. Wrist roll stays strictly above −115°. The meshes cross from −117.5° to −115° | Load and position error along the sweep | No contact. Any sustained time at the torque limit stops the move. |
 | The arm's part of the stored postures, and holding the worst one | Load, position error, temperature after holding | Within the limits written in the arm's preparation |
 | **The figures for the saturation stop.** From the sweeps and the stored postures: each servo's load and position error, against the torque limit written into it | Per joint, against the predicted figures | Written into `~/duck_config.json` as `"saturation"` and into the stop rules above, replacing the predicted figures |
 | The bus timing of the seven, on the Pi through the follower's board: `bus_probe.py --preset arm7 --sweep`, then `--backend raw --registers` | Cost of one more servo; each return delay | Recorded; `model.py --from-probe` with the record before the conversion predicts the seventeen |
@@ -123,8 +125,8 @@ The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), plac
 | Step | Reading | Pass |
 | --- | --- | --- |
 | **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
-| Bus timing: `bus_probe.py --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe of all seventeen servos at 50 Hz, in the pattern the program uses | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
-| Voltage at the gripper servo against the board, with the arm holding target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
+| Bus timing: `bus_probe.py --backend raw --electrical --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe with the 15-byte recording pattern at 50 Hz. The sweep still uses two bytes | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
+| [Gripper voltage against an independent meter at the board](WIRING.md#recording-under-load), with the arm holding target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
 | Stored postures, from the hub and back | Position error, load | Within the limits; no contact |
 | Free jogging near the body | Refusals | The guard refuses before any contact |
 | Mode switches: Walk, Arm, Park and back, with the legs unloaded | Program log | Each switch only where its conditions hold |

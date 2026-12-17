@@ -119,22 +119,30 @@ def turn_off(bus, ids, supported=False):
 
 
 # ------------------------------------------------------------------ the step test
-def step_target(joint, start_steps, step_deg):
-    """The goal of a step of step_deg from start, or ValueError if it could leave the joint's range in either direction
-    (the servo's direction against the model is found in stage 2, after this test may run)."""
-    if abs(step_deg) > STEP_MAX_DEG:
+def step_target(joint, start_steps, step_deg, *, sign=None, offset=0.0):
+    """Check the outbound and return segment in model space, including servo rounding."""
+    if not math.isfinite(step_deg) or abs(step_deg) > STEP_MAX_DEG:
         raise ValueError(f"a step test is at most {STEP_MAX_DEG} degrees")
+    if sign not in (None, -1, 1) or not math.isfinite(offset):
+        raise ValueError("invalid step calibration")
     if joint == config.JAW:
-        low, high = (math.radians(a) for a in config.JAW_RANGE_DEG)
+        low, high = map(math.radians, config.JAW_RANGE_DEG)
     else:
         low, high = config.arm_limits_rad()[joint]
     start = ft.steps_to_rad(start_steps)
-    target = start + math.radians(step_deg)
-    for angle in (start, target):
-        if not (low <= angle <= high and low <= -angle <= high):
-            raise ValueError(f"{joint}: {math.degrees(angle):.1f} deg is outside the range in one direction "
+    goal = ft.rad_to_steps(start + math.radians(step_deg))
+    if not 0 <= goal < ft.STEPS_PER_TURN or goal == start_steps:
+        raise ValueError("step outside servo travel or smaller than one count")
+    for direction in (-1, 1) if sign is None else (sign,):
+        a, b = sorted(direction * (angle - offset) for angle in (start, ft.steps_to_rad(goal)))
+        if a < low or b > high:
+            raise ValueError(f"{joint}: step outside the range in one direction "
                              f"({math.degrees(low):.1f} to {math.degrees(high):.1f}); start nearer the middle")
-    return ft.rad_to_steps(target)
+        if joint == "wrist_roll":
+            left, right = map(math.radians, config.WRIST_ROLL_GAP_DEG)
+            if a <= right and b >= left:
+                raise ValueError("wrist_roll: step crosses the interference band")
+    return goal
 
 
 def record(bus, servo_id, seconds, now, wait, period_s, goal):
@@ -177,7 +185,8 @@ def summarise(samples, start, goal):
             "largest_load": int(max(abs(s["load"]) for s in samples)), "samples": len(samples)}
 
 
-def step_test(bus, servo_id, step_deg=10.0, hold_s=1.0, now=time.monotonic, wait=time.sleep, period_s=0.0):
+def step_test(bus, servo_id, step_deg=None, hold_s=1.0, now=time.monotonic, wait=time.sleep, period_s=0.0,
+              calibration=None):
     """Step one arm servo by step_deg and back. Returns the record. Torque is left as it was found."""
     joint = NAMES.get(servo_id)
     if joint not in config.ARM_IDS:
@@ -186,7 +195,13 @@ def step_test(bus, servo_id, step_deg=10.0, hold_s=1.0, now=time.monotonic, wait
     if missing:
         raise RuntimeError(f"servo {servo_id} does not answer")
     start = state[servo_id]["position"]
-    goal = step_target(joint, start, step_deg)
+    if step_deg is None:
+        step_deg = 5.0 if joint == config.JAW else 10.0
+    sign = calibration["arm_signs"][joint] if calibration else None
+    offset = calibration["arm_offsets"][joint] if calibration else 0.
+    goal = step_target(joint, start, step_deg, sign=sign, offset=offset)
+    if not math.isfinite(hold_s) or hold_s <= 0:
+        raise ValueError("hold time must be positive and finite")
     was_on = bus.read_register(servo_id, "Torque_Enable")
     gains = bus.read_registers(servo_id, ("P_Coefficient", "D_Coefficient", "I_Coefficient", "Torque_Limit"))
     bus.sync_write("Goal_Position", {servo_id: start})
@@ -199,7 +214,7 @@ def step_test(bus, servo_id, step_deg=10.0, hold_s=1.0, now=time.monotonic, wait
     back = record(bus, servo_id, hold_s, now, wait, period_s, start)
     if not was_on:
         bus.sync_write("Torque_Enable", {servo_id: 0})
-    return {"id": servo_id, "joint": joint, "step_deg": step_deg, "start": start, "goal": goal, "gains": gains,
+    return {"id": servo_id, "joint": joint, "step_deg": step_deg, "sign": sign, "offset_rad": offset, "start": start, "goal": goal, "gains": gains,
             "torque_was_on": bool(was_on), "out": summarise(out, start, goal), "back": summarise(back, goal, start),
             "samples": before + out + back}
 

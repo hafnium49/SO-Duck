@@ -206,7 +206,7 @@ def run(m, stance, option, direction, limits):
         if acted_at is None and tilt_deg(m, d, trunk, start) >= FALL_DEG:
             acted_at = d.time - t0
             if option == "hold_low":
-                for j in ARM:
+                for j in TORQUE_LIMITS:
                     servos.limit[j] = min(servos.limit[j], LOW_LIMIT)
             elif option in ("limp", "damping"):
                 for j in ARM:

@@ -75,6 +75,8 @@ CENTRE = 2048
 
 # One read that gives position, speed, load, voltage and temperature (8 bytes from 56).
 STATE_ADDRESS, STATE_SIZE = 56, 8
+CURRENT_OFFSET = REGISTERS["Present_Current"][0] - STATE_ADDRESS
+ELECTRICAL_SIZE = CURRENT_OFFSET + REGISTERS["Present_Current"][1]
 
 
 def checksum(body):
@@ -158,14 +160,17 @@ def decode(name, raw, offset=0):
 
 
 def decode_state(raw):
-    """The 8 bytes from address 56 -> position (steps), speed (steps/s), load (0.1 %), volts, degrees C."""
-    return {
+    """The 8 bytes from 56, optionally through 70 for raw current counts."""
+    state = {
         "position": decode("Present_Position", raw, 0),
         "speed": decode("Present_Velocity", raw, 2),
         "load": decode("Present_Load", raw, 4),
         "voltage": raw[6] / 10.0,
         "temperature": raw[7],
     }
+    if len(raw) == ELECTRICAL_SIZE:
+        state["current_raw"] = decode("Present_Current", raw, CURRENT_OFFSET)
+    return state
 
 
 def steps_to_rad(steps, offset=0):

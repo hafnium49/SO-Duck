@@ -99,3 +99,22 @@ def test_the_step_test_refuses_legs_large_steps_and_steps_that_could_leave_the_r
         assert cli.cmd_step(args("step", "--port", "x", *argv), Bus(port), said.append, wait=lambda s: None) == 1
         assert why in said[0], said
     assert port.servos[43].get("Torque_Enable") == 0
+
+
+@pytest.mark.parametrize("start,step", [(-110, -10), (110, 10), (-120, 10), (116, 1)])
+def test_step_checks_the_whole_wrist_segment_before_power(start, step):
+    port = SimPort([SimServo(45, position=ft.rad_to_steps(math.radians(start)))])
+    with pytest.raises(ValueError, match="interference"):
+        servotools.step_test(Bus(port), 45, step, wait=lambda _: None, hold_s=0.)
+    assert port.servos[45].get("Torque_Enable") == 0
+
+
+def test_calibrated_wrist_and_default_jaw_step():
+    start = ft.rad_to_steps(math.radians(90))
+    with pytest.raises(ValueError, match="interference"):
+        servotools.step_target("wrist_roll", start, 10, sign=-1, offset=math.radians(-20))
+    assert servotools.step_target("wrist_roll", start, 10, sign=1, offset=0) > start
+    port = SimPort([SimServo(46)])
+    clock = Clock(port)
+    result = servotools.step_test(Bus(port), 46, now=clock.now, wait=clock.wait)
+    assert result["step_deg"] == 5

@@ -97,7 +97,7 @@ class Recorder:
                 stream.write(json.dumps({k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in row.items()}) + "\n")
 
 
-def start_checks(bus, files=(), devices=()):
+def start_checks(bus, files=(), devices=(), fixture=None):
     """DESIGN 7.5: each start check with its own message, as (what, ok, message). files, devices:
     (what, path) pairs. Then every one of the seventeen servos must answer, and the old head IDs must not."""
     from pathlib import Path
@@ -105,9 +105,13 @@ def start_checks(bus, files=(), devices=()):
     for what, path in list(files) + list(devices):
         ok = path is not None and Path(path).exists()
         results.append((what, ok, f"{what}: {'found' if ok else 'missing'} ({path})"))
-    ids = list(config.ALL_IDS.values())
+    ids = list((config.ARM_IDS if fixture else config.ALL_IDS).values())
     missing = [i for i in ids if not bus.ping(i)]
-    results.append(("servos", not missing, "all seventeen servos answer" if not missing else f"servos not answering: {missing}"))
+    passed = "all seven arm servos answer" if fixture else "all seventeen servos answer"
+    results.append(("servos", not missing, passed if not missing else f"servos not answering: {missing}"))
+    if fixture:
+        legs = [i for i in config.LEG_IDS.values() if bus.ping(i)]
+        results.append(("fixture", not legs, f"leg IDs on the fixture bus: {legs}"))
     old = [i for i in config.OLD_HEAD_IDS if bus.ping(i)]
     results.append(("old head IDs", not old, "no servo answers at the old head IDs" if not old else f"old head IDs answer: {old}"))
     return results
@@ -134,6 +138,7 @@ class Controller:
         self.imu_watch = ImuWatch()
         self.fall = FallWatch(FALL_TILT_DEG)
         self.temperature = TemperatureWatch(temperature_limits or {})
+        self.fall_limits = dict.fromkeys(config.ARM_IDS.values(), FALL_TORQUE_LIMIT)
         self.saturation = SaturationWatch(torque_limits or {})
         self.saturation_source = "stage 2's rule"
         self.start_checks_ok = True
@@ -150,10 +155,11 @@ class Controller:
         self.messages = deque(maxlen=20)
         self.last_feet = None
         self.last_imu = None
+        self.feedback_fault = None
 
     # ---------------------------------------------------------------- start
     def start_checks(self, files=(), devices=()):
-        results = start_checks(self.hwi.bus, files, devices)
+        results = start_checks(self.hwi.bus, files, devices, self.hwi.fixture)
         results.append(self.read_limits())
         results.append(self.load_saturation())
         self.start_checks_ok = all(ok for _, ok, _ in results)
@@ -164,10 +170,15 @@ class Controller:
         Max_Temperature_Limit, and each arm servo's Torque_Limit, which its load reading is compared with."""
         temperature, torque, failed = {}, {}, []
         for name, i in config.ALL_IDS.items():
+            if i not in self.hwi.ids:
+                continue
             try:
                 temperature[i] = self.hwi.bus.read_register(i, "Max_Temperature_Limit")
-                if name in config.ARM:
-                    torque[i] = self.hwi.bus.read_register(i, "Torque_Limit")
+                if name in config.ARM_IDS:
+                    limit = self.hwi.bus.read_register(i, "Torque_Limit")
+                    self.fall_limits[i] = min(limit, FALL_TORQUE_LIMIT)
+                    if name in config.ARM:
+                        torque[i] = limit
             except Exception:
                 failed.append(i)
         self.temperature.limits = temperature
@@ -259,6 +270,7 @@ class Controller:
         command_zero = self.last_walk is None or not any(self.last_walk[:3])
         status = Status(start_checks_ok=self.start_checks_ok, link_lost=lost, sticks_centred=controls.sticks_centred(),
                         present=present, jaw=jaw)
+        status.fixture = self.hwi.fixture
         status.standing_still = self.still.update(t, speeds, command_zero)
         stance, in_tolerance = None, False
         if present is not None:
@@ -273,8 +285,13 @@ class Controller:
         volts = [s["voltage"] for i, s in state.items() if i not in self.hwi.missing]
         status.battery = self.battery.update(t, volts)
         if self.imu is not None:
-            reading = self.imu()
-            self.last_imu = None if reading is None else [float(v) for v in reading]
+            try:
+                reading = np.asarray(self.imu(), float)
+                if reading.shape != (6,) or not np.isfinite(reading).all():
+                    reading = None
+            except (OSError, RuntimeError, ValueError, TypeError):
+                reading = None
+            self.last_imu = None if reading is None else reading.tolist()
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading) is None
             if reading is not None and status.imu_ok:
                 on_feet = self.last_feet is None or all(self.last_feet)
@@ -309,8 +326,7 @@ class Controller:
                 except Exception:
                     pass
             trips.update(LetGoWatch.check(enabled, arm_ids, self.hwi.errors))
-        missing_arm = [i for i in self.hwi.missing if i in config.ARM_IDS.values()]
-        for i in missing_arm:
+        for i in self.hwi.missing:
             trips[i] = "did not answer"
         if trips and self.machine.mode in ("arm", "moving"):
             self.inject.append(gp.Intent("stop", why="watch"))
@@ -321,10 +337,10 @@ class Controller:
         """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""
         if not self.powered and self.machine.mode != "idle" and not out.torque_off:
             self.hwi.hold_present()
-            legs = list(config.LEG_IDS.values())
-            self.hwi.bus.sync_write("P_Coefficient", {i: LOW_P for i in legs})
+            if not self.hwi.fixture:
+                self.hwi.bus.sync_write("P_Coefficient", {i: LOW_P for i in config.LEG_IDS.values()})
             self.hwi.torque(True)
-            self.powered, self.low_p_until = True, t + LOW_P_S
+            self.powered, self.low_p_until = True, None if self.hwi.fixture else t + LOW_P_S
         if self.low_p_until is not None and t >= self.low_p_until:
             self.hwi.set_kps(self.hwi.kps)
             self.low_p_until = None
@@ -339,6 +355,24 @@ class Controller:
         intents = self._terminal(intents) + self.inject
         self.inject = []
         status = self._status(t, present, jaw, controls, lost)
+        faults = []
+        if self.hwi.missing:
+            faults.append(f"servos not answering: {self.hwi.missing}")
+        if not status.imu_ok:
+            faults.append("IMU fault")
+        fault = ", ".join(faults) or None
+        if fault and self.machine.mode in ("idle", "park", "arm", "moving"):
+            # Suppress queued motion and stop right now, even during a link-loss brake or park.
+            if fault != self.feedback_fault:
+                self._tell(f"feedback stop: {fault}")
+            self.repeat.clear()
+            self.lines.clear()
+            status.start_checks_ok = False
+            status.link_lost = False
+            # Park can switch off torque without motion, even with a silent servo.
+            shutdown = self.machine.mode == "park" and any(i.kind == "shutdown" for i in intents)
+            intents = [gp.Intent("shutdown") if shutdown else gp.Intent("stop", why="watch")]
+        self.feedback_fault = fault
         out = self.machine.cycle(intents, status)
         step = Step(messages=list(out.messages), events=list(out.events), halt=out.halt)
         for text in out.messages:
@@ -346,14 +380,15 @@ class Controller:
         if out.rumble and self.pad is not None and hasattr(self.pad, "rumble"):
             self.pad.rumble()
         if out.fallen and self.powered:
-            self.hwi.bus.sync_write("Torque_Limit", {config.ARM_IDS[n]: FALL_TORQUE_LIMIT for n in config.ARM})
+            self.hwi.bus.sync_write("Torque_Limit", self.fall_limits)
         if out.torque_off:
             self.hwi.torque(False)
             self.powered = False
         else:
             self._power(t, out)
             if out.pose is not None:
-                self.hwi.set_legs(out.pose[:10])
+                if not self.hwi.fixture:
+                    self.hwi.set_legs(out.pose[:10])
                 self.arm_targets = np.asarray(out.pose[10:], float)
                 self.hwi.set_arm(self.arm_targets, out.jaw)
             elif out.arm is not None:
@@ -373,12 +408,14 @@ class Controller:
         answered = {i: s for i, s in self.hwi.state.items() if i not in self.hwi.missing}
         volts = [s["voltage"] for s in answered.values()]
         self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, pose=out.pose,
-                          legs=None if out.pose is None else [float(v) for v in out.pose[:10]], policy=False,
+                          fixture=self.hwi.fixture, legs=None if out.pose is None or self.hwi.fixture else [float(v) for v in out.pose[:10]], policy=False,
                           arm=self.arm_targets, jaw=out.jaw, present=present, jaw_read=jaw,
                           load={i: s["load"] for i, s in answered.items()},
                           temperature={i: s["temperature"] for i, s in answered.items()},
+                          voltage_by_id={i: s["voltage"] for i, s in answered.items()},
+                          current_raw={i: s["current_raw"] for i, s in answered.items() if "current_raw" in s},
                           voltage=float(np.median(volts)) if volts else None,
-                          missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
+                          feedback_fault=fault, missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
         self.last_t = t
         return step

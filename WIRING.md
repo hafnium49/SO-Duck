@@ -101,7 +101,15 @@ Each hop between servos is one three-wire cable with a plug at each end. Its pow
 
 The ranges span 24 and 26 AWG wire and 5 to 20 mΩ a contact. Torque falls in proportion to the voltage, so 0.74 V is 10 %. The leg servos' own current on the leg hops comes on top.
 
-**So the arm gets its own lead**, and stage 3 measures the drop: the gripper servo's voltage register against the board's, with the arm holding target 66 with 100 g. If the drop exceeds 0.5 V even then, the arm's own lead is made heavier: shorter, 24 AWG, crimped rather than plugged at the board.
+### Recording under load
+
+Both runners with `--record FILE` extend the position read from 8 to 15 bytes (addresses 56–70) once per 50 Hz cycle. Each JSON line has the monotonic time `t` in seconds, `voltage_by_id` in V, `current_raw` in register counts and `missing` IDs. Silent devices are absent from both maps. The battery watch still uses the median `voltage`. An unrecorded run keeps the original read. A current estimate uses 0.0065 A per count, subject to verification. A leg total needs all ten IDs 10–14 and 20–24. Motor current cannot establish battery current on its own.
+
+The board has no voltage channel in this driver. The [stage 3 comparison](OWNER_TASKS.md#5-bring-up) pairs the independent board meter and ID 46 over the same steady hold. The drop is board volts minus gripper volts. Missing readings or a missing reference leave this check open. The servo median cannot replace the board meter.
+
+At 1 Mbaud the extra 119 response bytes for 17 devices cost 1.19 ms on the wire. The [timing model](spikes/bus_timing/model.py) with its default assumptions gives 8.98 ms at minimum return delay and 17.31 ms at factory delay. The latter exceeds the 15 ms criterion. The [stage 3 probe](BRINGUP.md#stage-3-the-robot-hanging-feet-off-the-floor) times the longer read and policy inference with a modelled write. Its result is distinct from the actual controller cycle with watches and writes.
+
+**So the arm gets its own lead**, and stage 3 measures the drop: the gripper servo's voltage register against an independent meter at the board, with the arm holding target 66 with 100 g. If the drop exceeds 0.5 V even then, the arm's own lead is made heavier: shorter, 24 AWG, crimped rather than plugged at the board.
 
 ## The 5 V budget
 
@@ -134,12 +142,12 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 - **Provisional place.** The pocket that [`pi_space.py`](spikes/ready-to-build/pi_space.py) found in the modelled shell. It is 32 × 67 × 12 mm, centred at x −78 mm, in the trunk frame, behind the hips. A 65 × 30 mm board fits flat.
   - The Duck's own boards and cells are not in that model, and the pocket is 12 mm tall.
   - Whether the Pi with the expansion board on its header fits there, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
-- **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) puts 30, 60 and 90 g at the pocket and at slabs along the body. It rechecks every stored posture's support margin, 91 targets and 81 pickup frames, each at its own legs.
-  - At the pocket, up to 90 g loses no posture. Spread over the whole slab from x −90 to −60 mm, 90 g already costs target 75, so it is the pocket's place that was checked, not just its x range.
+- **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) puts 30, 60 and 90 g at the pocket and at slabs along the body. This earlier sensitivity study covers only 91 targets and 81 pickup frames.
+  - At the pocket, up to 90 g loses no posture in those CSVs. Spread over the whole slab from x −90 to −60 mm, 90 g already costs target 75, so it is the pocket's place that was checked, not just its x range.
   - Further back, behind x −90 mm, 60 g costs target 75.
   - **So nothing heavier than 30 g goes behind x −90 mm.**
-  - With the cables and an assumed 61 g of Pi and parts at the pocket, every stored posture still passes, and target 75 is left with 0.6 mm of margin ([hand-off](spikes/handoff/REPORT.md)).
-- **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. The originals reach, since the Pi's new place is nearer than the head was: they are rerouted uncut at the conversion's step 6 and their slack tied. None is measured or bought.
+  - **Exported paths.** The [support simulations](spikes/handoff/REPORT.md) pass with all 61 g of electronics at the pocket and with either or both of the regulator and lighting group forward. The optional front centres are (22, 31, −11) mm for the regulator and (22, −31, −11) mm for the lights. Each point is at least 12.88 mm from the nearest model mesh surface on the sampled outbound paths. Board dimensions, clearance to unmodelled equipment, fastening and cable reach remain unknown ([conversion gate](OWNER_TASKS.md#4-convert-the-body)).
+- **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Step 6 of the conversion keeps the originals uncut, with slack tied. Reach to the optional front locations has not been verified.
 - **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone.
 
 ## Purchase list

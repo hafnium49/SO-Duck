@@ -35,6 +35,7 @@ what robot/tools/compare_legs.py relies on.
 """
 
 import hashlib
+import json
 import importlib.util
 import os
 import pickle
@@ -145,6 +146,10 @@ def subclass(upstream):
                 raise ValueError(f"contract: one of {CONTRACTS}")
             self.contract = contract
             self.live = kwargs.get("replay_obs") is None
+            if self.live:
+                from .hwi import validate_calibration
+                path = Path(kwargs.get("duck_config_path", Path.home() / "duck_config.json"))
+                validate_calibration(json.loads(path.read_text(encoding="utf-8")))
             self.serial_port = serial_port
             self.controller = None
             self.halted = False
@@ -156,6 +161,7 @@ def subclass(upstream):
             if self.live:
                 options = dict(soduck or {})
                 self.record = options.pop("record", None)
+                self.hwi.record_electrical = bool(self.record)
                 self.hours = upkeep.Hours(options.pop("hours", None))
                 self.motions = Path(options.get("motions") or self.motions)
                 self.controller = build_controller(self, **options)

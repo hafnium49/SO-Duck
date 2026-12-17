@@ -4,8 +4,8 @@
 
 Run from the repository root. NumPy only. It writes handoff.json: every mass the model does
 not have, as a point mass in a named body of hollow/robot.xml, with its position in that body's
-frame and where the figure comes from (computed, assumed, or weighed later). It then rechecks
-every stored posture with all of them at once, and checks the carry candidates (BUILD_PLAN
+frame and where the figure comes from (computed, assumed, or weighed later). With the program guard it also writes robot/soduck/data/park_masses.json. It rechecks
+the target and pickup CSVs with all of them at once, and checks the carry candidates (BUILD_PLAN
 decision 3) against the legs. Balance, load and clearances come from the guard
 (spikes/ik_guard/armguard.py), which matches the study's to 1e-7 mm and 1e-13 N m.
 
@@ -38,6 +38,9 @@ ARM_BODIES = ("shoulder_yaw_linkage", "shoulder_pitch_linkage", "forearm_pitch_l
 FIXED = ("trunk_assembly", "upper_mount")  # both in the trunk's frame (the mount's frame is the trunk's)
 # The Pi and the parts that were in the head, at the pocket spikes/electrical/pi_place.py checks (trunk frame, mm).
 PI_PLACE_MM = (-78.0, 1.0, -11.0)
+# Candidate centres of mass, not package dimensions or measured locations.
+FRONT_MM = {"5 V regulator": (22., 31., -11.),
+            "eye LEDs and projector LED with holders (decision 5)": (22., -31., -11.)}
 PI_PARTS = (  # grams, all assumed until weighed when the head comes off (DESIGN 7.12)
     ("Raspberry Pi Zero 2 W", 11.0),
     ("the seller's expansion board, with stand-offs", 15.0),
@@ -77,7 +80,7 @@ def additions():
     out.append(dict(body="upper_mount", grams=1.5, pos_mm=cables["hops"][0]["plug_a_mm"], what="cable from the yaw servo into the trunk, put at the yaw servo's plug",
                     source="assumed: the 111 mm route of spikes/mount_access at 6 g/m, and two plugs"))
     for what, grams in PI_PARTS:
-        out.append(dict(body="trunk_assembly", grams=grams, pos_mm=list(PI_PLACE_MM), what=what, source="assumed weight; provisional place"))
+        out.append(dict(body="trunk_assembly", grams=grams, pos_mm=list(FRONT_MM.get(what, PI_PLACE_MM)), what=what, source="assumed weight; provisional place"))
     return out
 
 
@@ -95,6 +98,32 @@ def with_masses(data, adds):
             c[g] = (m[g] * c[g] + dm * p) / (m[g] + dm)
             m[g] += dm
     return dict(data, mass=dict(data["mass"], arm_m=m.tolist(), arm_c=c.tolist(), fixed_m=fixed_m, fixed_c=fixed_c.tolist()))
+
+
+def layouts(masses):
+    """Include each possible combination of the two provisional forward groups."""
+    trunk = [a for a in masses if a["body"] == "trunk_assembly"]
+    leads = [a for a in masses if a["body"] != "trunk_assembly"]
+    if ([a["what"] for a in trunk] != [part for part, grams in PI_PARTS]
+            or len(leads) != 13 or leads[-1]["body"] != "upper_mount"):
+        raise ValueError("review the cable and equipment cases")
+    yield "bare", []
+    yield "six leads", leads[:-1]
+    yield "with feed", leads
+    regulator, lights = FRONT_MM
+    for name, front in [("rear", ()), ("regulator forward", (regulator,)),
+                        ("lights forward", (lights,)), ("both forward", (regulator, lights))]:
+        yield name, leads + [a if a["what"] in front else dict(a, pos_mm=list(PI_PLACE_MM)) for a in trunk]
+
+
+def support_models(data, masses):
+    """Masses changed by the equipment. All seven models share the same legs."""
+    keys = ("fixed_m", "fixed_c", "arm_m", "arm_c")
+    models = {}
+    for name, items in layouts(masses):
+        mass = with_masses(data, items)["mass"]
+        models[name] = {key: mass[key] for key in keys}
+    return models
 
 
 def main():
@@ -126,7 +155,7 @@ def main():
         elif ok(m1, t1, l1):
             near.append((min(1000 * m1 - 1000 * plain.margin_min, 1000 * (plain.limit_empty - t1), 1000 * (plain.limit_loaded - l1)), label, m1, t1))
     near.sort()
-    say(f"Stored postures with all of them: support margin changes by at most {1000 * worst[0]:+.2f} mm, shoulder torque by at most {1000 * worst[1]:+.1f} mN m. "
+    say(f"Study targets and pickup CSV with all of them: support margin changes by at most {1000 * worst[0]:+.2f} mm, shoulder torque by at most {1000 * worst[1]:+.1f} mN m. "
         f"Postures lost: {len(lost)}" + (f" ({', '.join(lost)})" if lost else "") + ".")
     say("  least headroom (smallest of margin above 5 mm in mm, and torque below each limit in mN m): "
         + "; ".join(f"{label} {h:.1f}" for h, label, _, _ in near[:4]))
@@ -176,8 +205,13 @@ def main():
         say(f"  {name:14s} legs {1000 * legs_min:6.1f} mm, body {1000 * body_min:6.1f} mm; at the reference stance: margin {1000 * margin:.1f} mm, "
             f"shoulder {torque:.3f} N m ({100 * torque / heavy.limit_empty:.0f} % of the limit), centre of mass {1000 * height:.0f} mm above the floor")
 
+    assets = ROOT / "robot/soduck/data"
+    if Path(args.data).read_bytes() == (assets / "guard_data.json").read_bytes():
+        (assets / "park_masses.json").write_text(json.dumps(support_models(data, adds), indent=1) + "\n")
     model_hash = hashlib.sha256((ROOT / "hollow" / "robot.xml").read_bytes()).hexdigest()
     (HERE / "handoff.json").write_text(json.dumps(dict(model="hollow/robot.xml", model_sha256=model_hash, frame_note="pos_mm in the named body's frame; trunk_assembly and upper_mount share the trunk's frame",
+                                                       guard_sha256=hashlib.sha256(Path(args.data).read_bytes()).hexdigest(),
+                                                       motions_sha256=hashlib.sha256((ROOT / "robot/soduck/data/motions.json").read_bytes()).hexdigest(),
                                                        additions=adds), indent=1) + "\n")
     (HERE / "handoff.txt").write_text("\n".join(lines) + "\n")
 

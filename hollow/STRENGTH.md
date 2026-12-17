@@ -38,7 +38,9 @@ The mount weighs 75.1 g as printed (60.4 g before), and the robot 2.168 kg in th
 
 ## Why not 1
 
-The mount is limited by weight, not by room. It sits behind the shoulder and below the yaw servo, so every gram added moves the robot's centre of mass backwards. The stored walking motion to target 83 is the one closest to its limit: at 75.1 g it ends with a support margin of 5.01 mm, against the 5 mm minimum, and at about 76 g it falls under. That leaves the mount about 1 g of its own weight to spare in that motion, although the 85 targets alone would tolerate about 30 g.
+The weight comparisons below describe the paths used for this strength study. The [later support replay](../spikes/handoff/REPORT.md) changes six motions at the same 75.1 g mount weight. It does not qualify a heavier mount or change the strength results.
+
+The mount is limited by weight, not by room. It sits behind the shoulder and below the yaw servo, so every gram added moves the robot's centre of mass backwards. The original walking motion to target 83 was closest to its limit. At 75.1 g it ends with a support margin of 5.01 mm, against the 5 mm minimum, and at about 76 g it falls under. That leaves the mount about 1 g of its own weight to spare in that motion, although the 85 targets alone would tolerate about 30 g.
 
 What was tried, with 0.75 mm cubes and the falls with the default contacts (factor across the layers, the lower one):
 
@@ -57,7 +59,7 @@ The solid collar shows where the remaining limit sits: with the whole of it soli
 
 Three things would close the gap; none was done here:
 
-- **Search the walking motions again** for more support margin, target 83 first. Each tenth of a millimetre of margin there frees about 15 g at the mount's centre, so a margin of 5.2 mm would allow the solid zones of the table (they end the motion at 4.90 mm), which took every place but the block past 1.
+- **Increase support margin.** The revised motions now do this. The following estimates use the original path. Each tenth of a millimetre of margin there frees about 15 g at the mount's centre, so a margin of 5.2 mm would allow the solid zones of the table (they end the motion at 4.90 mm), which took every place but the block past 1.
 - **Reshape the place behind the servo's tail**, for instance by letting the shelf carry the servo a little further forward, so the block there can be thicker than 1.3 mm.
 - **Soften the falls themselves.** The factor is set by how hard the trunk lands; a bumper on the trunk's back corners, or a fall that the walking program turns into a sit, would lower the load on everything at once. A stronger filament or better layer bonding would also raise the strength across the layers, which every fall case is limited by.
 
@@ -78,7 +80,7 @@ The two meshes no longer peak at the same place. On the 0.75 mm mesh the loads p
 
 ## Cables and the stored walking motions
 
-Rechecking the balance turned up one finding from before this change. The stored motions are replayed without the cables on the arm, by the rule that cables join the model only above 6.5 g per metre ([`spikes/cables`](../spikes/cables/cables.json) gives 6 g per metre, 9.6 g on the arm). With that 9.6 g split between the plugs, three walking motions already ended under the 5 mm support margin with the 60.4 g mount: to target 83 at 4.38 mm, to 94 at 4.48 mm and to 37 at 4.81 mm. With the 75.1 g mount they end at 4.29, 4.49 and 4.69 mm. The 85 targets themselves keep their margin with the cables: 5.26 mm with the lighter slicer profile of [BUILD.md](BUILD.md#printing). Searching the walking motions again, as above, would also take this up.
+The original strength study replayed the stored motions without the cables on the arm, by the rule that cables join the model only above 6.5 g per metre ([`spikes/cables`](../spikes/cables/cables.json) gives 6 g per metre, 9.6 g on the arm). With that 9.6 g split between the plugs, three walking motions already ended under the 5 mm support margin with the 60.4 g mount: to target 83 at 4.38 mm, to 94 at 4.48 mm and to 37 at 4.81 mm. With the 75.1 g mount the original closed-jaw paths reached minima of 4.29, 4.49 and 4.69 mm. The 85 targets themselves keep their margin with the cables: 5.26 mm with the lighter slicer profile of [BUILD.md](BUILD.md#printing). The [revised export](../spikes/handoff/REPORT.md) gives closed-jaw minima of 6.36, 6.16 and 6.37 mm on those three paths with the six leads.
 
 ## How it was computed
 

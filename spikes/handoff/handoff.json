@@ -1,7 +1,9 @@
 {
  "model": "hollow/robot.xml",
- "model_sha256": "4d2576181c8750e1870ef95cc1fe63330a083fb6bc146054d6b9f1bb32dc28c3",
+ "model_sha256": "a6d8217d9377b3bb4ad38e4f59e0e0ff59d35b86e9538f3073626a1c138f3a73",
  "frame_note": "pos_mm in the named body's frame; trunk_assembly and upper_mount share the trunk's frame",
+ "guard_sha256": "d58b184b417155cbe2427528959aad81c13f07e6e046438f3fe68e47832a5a8d",
+ "motions_sha256": "af60d432efad37395903bb3d97143163f8c371b76e646f05f8f677f9d1aff0a2",
  "additions": [
   {
    "body": "upper_mount",
@@ -172,8 +174,8 @@
    "body": "trunk_assembly",
    "grams": 10.0,
    "pos_mm": [
-    -78.0,
-    1.0,
+    22.0,
+    31.0,
     -11.0
    ],
    "what": "5 V regulator",
@@ -194,8 +196,8 @@
    "body": "trunk_assembly",
    "grams": 5.0,
    "pos_mm": [
-    -78.0,
-    1.0,
+    22.0,
+    -31.0,
     -11.0
    ],
    "what": "eye LEDs and projector LED with holders (decision 5)",

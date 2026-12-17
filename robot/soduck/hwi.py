@@ -21,6 +21,7 @@ Differences, each one deliberate:
 """
 
 import math
+import sys
 import time
 
 import numpy as np
@@ -44,11 +45,50 @@ def _from_config(duck_config, *names):
     return None
 
 
+def validate_calibration(data, *, bench=False):
+    """Validate the saved values themselves, before upstream can fill in missing keys."""
+    def number(v):
+        return type(v) in (int, float) and abs(v) <= sys.float_info.max
+
+    def table(key, names, valid, source):
+        values = source.get(key)
+        if not isinstance(values, dict) or not set(names) <= values.keys() or not all(map(valid, values.values())):
+            raise ValueError(f"incomplete or invalid {key}")
+
+    if not isinstance(data, dict):
+        raise ValueError("expected a calibration object")
+    table("arm_signs", config.ARM_IDS, lambda v: number(v) and v in (-1, 1), data)
+    table("arm_offsets", config.ARM_IDS, lambda v: number(v) and abs(v) < math.pi, data)
+    limits = config.arm_limits_rad() | {config.JAW: tuple(map(math.radians, config.JAW_RANGE_DEG))}
+    for name, ends in limits.items():
+        for angle in ends:
+            goal = data["arm_offsets"][name] + data["arm_signs"][name] * angle
+            if not 0 <= ft.rad_to_steps(goal) < ft.STEPS_PER_TURN:
+                raise ValueError(f"{name} calibration exceeds servo travel")
+    if not bench:
+        if "joints_offset" in data and "joints_offsets" in data:
+            raise ValueError("ambiguous leg offsets")
+        key = "joints_offsets" if "joints_offsets" in data else "joints_offset"
+        table(key, config.STUDY_LEGS, lambda v: number(v) and abs(v) < math.pi, data)
+    if not bench or "saturation" in data:
+        sat = data.get("saturation")
+        if not isinstance(sat, dict) or not number(sat.get("max_time_s")) or sat["max_time_s"] <= 0:
+            raise ValueError("missing or invalid saturation max_time_s")
+        table("max_error_deg", config.ARM, lambda v: number(v) and v > 0, sat)
+
+
 class HWI:
+    fixture = None
+
     def __init__(self, duck_config=None, usb_port="/dev/ttyACM0", bus=None, offsets=None, arm_offsets=None, arm_signs=None):
+        if bus is None:
+            raw = getattr(duck_config, "json_config", None)
+            # Use the same raw mapping as the standalone program, including singular legacy offsets.
+            from types import SimpleNamespace
+            duck_config = SimpleNamespace(json_config=raw)
         self.joints = {name: config.LEG_IDS.get(name) for name in config.POLICY_JOINTS}   # head joints: None
         self.joints_offsets = {name: 0.0 for name in config.POLICY_JOINTS}
-        cfg_offsets = _from_config(duck_config, "joints_offset", "joints_offsets") or offsets or {}
+        cfg_offsets = {} if self.fixture else (_from_config(duck_config, "joints_offset", "joints_offsets") or offsets or {})
         self.joints_offsets.update({k: v for k, v in cfg_offsets.items() if k in self.joints_offsets})
         self.init_pos = {name: 0.0 for name in config.POLICY_JOINTS}
         self.init_pos.update({"left_hip_yaw": 0.002, "left_hip_roll": 0.053, "left_hip_pitch": -0.63, "left_knee": 1.368,
@@ -68,7 +108,8 @@ class HWI:
         self.arm_signs = dict(config.ARM_SIGNS)
         self.arm_signs.update(_from_config(duck_config, "arm_signs") or arm_signs or {})
         self.saturation = _from_config(duck_config, "saturation")    # stage 2's stop figures, once measured
-        self.state = {}          # id -> decoded 8-byte state of the last good read
+        self.record_electrical = False
+        self.state = {}          # id -> decoded state of the last good read
         self.missing = []        # ids that did not answer the last read
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
@@ -129,7 +170,7 @@ class HWI:
     def read(self):
         """One sync read of all seventeen. Returns True when every servo answered."""
         start = time.perf_counter()
-        state, missing, errors = self.bus.read_state(self.ids)
+        state, missing, errors = self.bus.read_state(self.ids, electrical=self.record_electrical)
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)
         self.missing, self.errors = missing, errors

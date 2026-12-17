@@ -1,0 +1,199 @@
+"""Exercise live entry points with simulated devices only."""
+import io
+import json
+from unittest.mock import patch
+
+import pytest
+
+from soduck import cli, config, controller, library, feetech as ft
+
+
+def calibration():
+    return dict(arm_signs=dict(config.ARM_SIGNS, wrist_flex=-1),
+                arm_offsets=dict(dict.fromkeys(config.ARM_IDS, 0.), wrist_flex=.1),
+                joints_offsets=dict(dict.fromkeys(config.STUDY_LEGS, 0.), left_knee=.03),
+                saturation=dict(max_time_s=.1, max_error_deg=dict.fromkeys(config.ARM, 3.)))
+
+
+def launch(tmp_path, cfg, *options):
+    from test_program import motions_file
+    motions = motions_file(tmp_path)
+    port, bus = cli.sim_bus(library.load(motions)[0])
+    (tmp_path / "duck_config.json").write_text(json.dumps(cfg))
+    args = cli.parser().parse_args(["run", "--port", str(tmp_path), "--no-pad", "--motions", str(motions), *options])
+    with patch.object(cli, "HOME", tmp_path), patch.object(cli, "_bus", return_value=bus) as opened, \
+            patch.object(controller, "Controller", wraps=controller.Controller) as created:
+        rc = cli.cmd_run(args, lambda _: None, io.StringIO(""), max_cycles=1)
+    return rc, opened, created, port
+
+
+def test_standalone_calibration(tmp_path):
+    rc, _, created, port = launch(tmp_path, calibration())
+    assert rc == 0
+    hw = created.call_args.args[0]
+    hw.set_arm([0., 0., 0., 0., .2, 0.])
+    assert port.servos[44].get("Goal_Position") == ft.rad_to_steps(-.1)
+    assert hw.joints_offsets["left_knee"] == .03
+    assert hw.saturation == calibration()["saturation"]
+
+
+@pytest.mark.parametrize("bad", [
+    {"arm_signs": {}}, {"arm_signs": dict(config.ARM_SIGNS, wrist_roll=True)},
+    {"arm_offsets": dict.fromkeys(config.ARM_IDS, float("nan"))}, {"joints_offsets": {}},
+    {"saturation": {}}, {"saturation": dict(calibration()["saturation"], max_time_s=-1)},
+])
+def test_invalid_calibration_before_serial(tmp_path, bad):
+    rc, opened, _, _ = launch(tmp_path, calibration() | bad)
+    assert rc == 1 and not opened.called
+
+
+def test_bench_only_commands_seven_at_the_supported_hub():
+    from soduck import arm, bench
+    import numpy as np
+    sets, _, data = library.load()
+    stored = sets["study"]
+    fixed = bench.arm_paths(stored, arm.load_arm())
+    assert "02" in fixed.targets and "66" not in fixed.targets and "hub_to_park" not in fixed.library
+    assert all(np.allclose(p.postures[:, :10], stored.hub[:10]) for p in fixed.library.values())
+    port, bus = cli.sim_bus(sets)
+    hw = bench.ArmOnly(bus, None, fixed.hub[:10])
+    c = controller.Controller(hw, {"study": fixed}, say=lambda _: None, feet_tolerance=library.feet_tolerance(data))
+    c.start_checks()
+    assert not c.start_checks_ok  # legs are still on this bus
+    for i in config.LEG_IDS.values():
+        del port.servos[i]
+    c.start_checks()
+    assert c.start_checks_ok
+    c.lines.append("start")
+    c.cycle(now=0.)
+    assert not c.powered  # the pad has not been installed
+    with patch.object(bus, "sync_write", wraps=bus.sync_write) as writes:
+        for name, angle in zip(config.ARM, fixed.hub[10:]):
+            port.servos[config.ARM_IDS[name]].set("Present_Position", ft.rad_to_steps(angle))
+        for i, line in enumerate(("start", "walk", "stance walking", "park", "shutdown", "go 02")):
+            c.lines.append(line)
+            assert not c.cycle(now=i+1).policy
+            assert c.powered and c.machine.mode in ("arm", "moving")
+        assert c.machine.mode == "moving"
+        assert all(set(call.args[1]) <= set(config.ARM_IDS.values()) for call in writes.call_args_list)
+        assert all(s.get("Torque_Enable") for s in port.servos.values())
+        assert c.recorder.rows[-1]["fixture"] == "study" and c.recorder.rows[-1]["legs"] is None
+        with pytest.raises(ValueError):
+            hw.set_position("left_knee", .1)
+    stored.hub[0] += .01
+    with pytest.raises(ValueError):
+        bench.arm_paths(stored, arm.load_arm())
+
+
+@pytest.mark.parametrize("returning", [False, True])
+@pytest.mark.parametrize("fault", [22, 42, 46, "zero", "invalid", "missing"])
+def test_feedback_stops_unpark_and_park(tmp_path, fault, returning):
+    from soduck.hwi import HWI
+    from test_program import motions_file
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    bad = False
+
+    def imu():
+        if bad and fault == "missing":
+            raise OSError("no reading")
+        if bad and fault in ("zero", "invalid"):
+            return [0.] * 6 if fault == "zero" else [float("nan")] * 6
+        return [t * .01, .01, .01, 0., 0., 9.81]
+
+    c = controller.Controller(HWI(bus=bus), sets, rest, imu=imu, say=lambda _: None)
+    c.start_checks()
+    c.lines.extend(["start", "unpark"])
+    for t in range(300):
+        if t > 2 and returning and c.machine.mode == "arm":
+            c.lines.append("park")
+        c.cycle(now=.02 * t)
+        port.step(.02)
+        if c.machine.mode == "moving" and c.machine.parking == returning and c.machine.player.t > .1:
+            break
+    else:
+        pytest.fail("motion never started")
+    bad = True
+    if isinstance(fault, int):
+        port.servos[fault].mute = True
+    held = []
+    for t in range(t+1, t+15):
+        c.lines.append("park" if returning else "unpark")
+        c.cycle(now=.02 * t)
+        port.step(.02)
+        held.append(tuple(s.get("Goal_Position") for s in port.servos.values()))
+        assert c.machine.mode == "arm" and not c.machine.parking
+        assert c.recorder.rows[-1]["feedback_fault"]
+    assert len(set(held)) == 1
+
+
+def test_recording_captures_current_and_sag_without_reusing_silent_ids(tmp_path):
+    from soduck.hwi import HWI
+    from test_program import motions_file
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    port.servos[46].set("Present_Voltage", 65)
+    port.servos[46].set("Present_Current", 63)
+    hw = HWI(bus=bus)
+    c = controller.Controller(hw, sets, rest, say=lambda _: None)
+    with patch.object(bus, "sync_read", wraps=bus.sync_read) as reads:
+        c.cycle(now=0.)
+        assert reads.call_args.args[1:] == (56, 8)
+        hw.record_electrical = True
+        c.cycle(now=.02)
+        assert reads.call_args.args[1:] == (56, 15) and reads.call_count == 2
+    row = c.recorder.rows[-1]
+    assert row["voltage"] == 7.4 and row["voltage_by_id"][46] == 6.5
+    assert row["current_raw"][46] == 63 and row["t"] == .02
+    port.servos[46].mute = True
+    c.cycle(now=.04)
+    c.recorder.save(tmp_path / "record.jsonl")
+    row = json.loads((tmp_path / "record.jsonl").read_text().splitlines()[-1])
+    assert row["missing"] == [46]
+    assert "46" not in row["current_raw"] and "46" not in row["voltage_by_id"]
+
+
+@pytest.mark.parametrize("flags, reads, expected_ms", [
+    ({}, [2, 2], 19.61),
+    ({"both_reads": False}, [2], 11.70),
+    ({"electrical": True, "both_reads": False}, [15], 13.91),
+])
+def test_timing_model_uses_the_probed_read_pattern(tmp_path, flags, reads, expected_ms):
+    import subprocess
+    import sys
+    from conftest import ROBOT
+
+    probe = tmp_path / "probe.json"
+    # The sweep always reads two bytes. Its slope includes 90 us of wire time and a 300 us gap.
+    probe.write_text(json.dumps(dict(flags, sweep={"a_ms": 1.28, "b_us": 390})))
+    command = [sys.executable, str(ROBOT.parent / "spikes/bus_timing/model.py"), "--from-probe", str(probe)]
+    result = json.loads(subprocess.check_output(command + ["--json"]))
+    assert result["params"]["reads"] == reads
+    assert result["loops"][-1]["total_ms"] == pytest.approx(expected_ms)
+    assert next(iter(result["variants_17"].values())) == pytest.approx(19.61)
+    assert f"17 servos: total {expected_ms:.2f} ms" in subprocess.check_output(command, text=True)
+
+
+@pytest.mark.parametrize("fault", ["servo", "imu"])
+def test_park_feedback_stop_still_allows_shutdown(tmp_path, fault):
+    from soduck.hwi import HWI
+    from test_program import motions_file
+
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    c = controller.Controller(HWI(bus=bus), sets, rest, say=lambda _: None)
+    c.start_checks()
+    c.lines.append("start")
+    c.cycle(now=0.)
+    assert c.machine.mode == "park" and c.powered
+    if fault == "servo":
+        port.servos[42].mute = True
+    else:
+        c.imu = lambda: [0.] * 6
+    c.lines.append("unpark")
+    assert not c.cycle(now=.02).halt
+    assert c.machine.mode == "park" and c.powered and c.feedback_fault
+    c.lines.append("shutdown")
+    assert c.cycle(now=.04).halt
+    assert not c.powered
+    assert all(s.get("Torque_Enable") == 0 for i, s in port.servos.items() if not s.mute)

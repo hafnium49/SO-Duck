@@ -48,11 +48,17 @@ After the builder's CAD work ([BUILD_PLAN.md](BUILD_PLAN.md) section 4). The gui
 
 [CONVERSION.md](CONVERSION.md), battery disconnected. Before unplugging anything, take one phone photograph of the inside: the way back follows it.
 
+At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md#the-pis-place). The support simulation allows the original rear location and the two optional front positions. For a different arrangement, leave the system unpowered and report the change for a new support check.
+
 **Why it cannot be removed.** It is the build itself. Nothing is read, weighed or measured for the builder on the way.
 
 ## 5. Bring-up
 
 [BRINGUP.md](BRINGUP.md), stage by stage, as the operator, with the builder reading the program's output.
+
+For stage 2 guarded motion only, with both supplies disconnected, secure the unpowered legs on the stand in the study hub geometry. In degrees, left then right in hip yaw, roll, pitch, knee, ankle order, the model gives (10, 0, −22.92, 71.62, −48.70) and (−10, 0, 22.92, 71.62, −48.70). The arm starts supported at its study hub (−42.11, 13.09, −30.21, −8.68, −4.60, 30.78) with jaw closed. Keep the stand and restraints outside the arm sweep. If the arrangement cannot be secured and verified, stop there. The fixture flag confirms these conditions. Only the follower board powers up for this test. Support the arm before cutting power. The park pad goes on later.
+
+For the stage 3 voltage comparison, connect the independent board meter with power disconnected. Record its reading over the same steady hold as the gripper samples in the [electrical record](WIRING.md#recording-under-load).
 
 **Why it cannot be removed.** A person has to be there, with a hand on the independent stop.
 

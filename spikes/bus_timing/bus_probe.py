@@ -141,6 +141,7 @@ class RustypotBus:
 class RawBus:
     """SYNC READ only, built here. Names each servo that does not answer."""
     name = "raw"
+    electrical = False
 
     def __init__(self, port, baud, timeout_s, ser=None):
         if ser is None:
@@ -158,12 +159,13 @@ class RawBus:
         return found, missing
 
     def read(self, what, ids):
-        found, missing = self.sync_read(ids, ADDR[what], DATA_LEN)
+        length = 15 if self.electrical and what == "position" else DATA_LEN
+        found, missing = self.sync_read(ids, ADDR[what], length)
         if missing:
             raise BusError("no answer from %s" % missing, missing)
         conv = pos_rad if what == "position" else speed_rad_s
         errors = {i: found[i][0] for i in ids if found[i][0]}
-        return [conv(found[i][1]) for i in ids], errors
+        return [conv(found[i][1][:2]) for i in ids], errors
 
     def registers(self, ids):
         out = {}
@@ -236,7 +238,7 @@ class FakeSerial:
             if addr == REG_BLOCK[0]:
                 payload = bytes([0x03, 0x09, i, 0, 0, 1])[:length]  # model 2307, return delay 0
             else:
-                payload = (self.ticks[i] if addr == ADDR["position"] else 0).to_bytes(2, "little")[:length]
+                payload = (self.ticks[i] if addr == ADDR["position"] else 0).to_bytes(2, "little")[:length].ljust(length, b"\0")
             body = [i, length + 2, 0] + list(payload)
             pkt = bytes([0xFF, 0xFF] + body + [checksum(body)])
             t += self.m.gap + len(pkt) * self.m.byte
@@ -554,6 +556,10 @@ def self_test():
     check("raw loop of 17 servos: no failures, reads as simulated",
           not fails and abs(s["loop_ms"]["median"] - expect) < 0.6,
           "median %.2f ms, simulated %.2f ms" % (s["loop_ms"]["median"], expect))
+    bus.electrical = True
+    values, errors = bus.read("position", ids)
+    check("recording block decodes positions", len(values) == len(ids) and not errors)
+    bus.electrical = False
     regs = bus.registers(ids[:2])
     check("raw register read returns model 2307 and return delay 0",
           all(isinstance(r, dict) and r["model"] == 2307 and r["return_delay_raw"] == 0 for r in regs.values()))
@@ -618,6 +624,7 @@ def main(argv=None):
     g.add_argument("--ids", help="for example 10-14,20-24,40-46")
     ap.add_argument("--seconds", type=float, default=60.0, help="length of the 50 Hz run; 0 skips it")
     ap.add_argument("--rate", type=float, default=50.0)
+    ap.add_argument("--electrical", action="store_true", help="raw backend: time one 15-byte recording read per loop")
     ap.add_argument("--only-positions", action="store_true", help="one read a loop instead of upstream's two")
     ap.add_argument("--sweep", action="store_true", help="time reads of 1..N servos and fit a line")
     ap.add_argument("--repeats", type=int, default=50, help="reads per point of the sweep")
@@ -637,6 +644,10 @@ def main(argv=None):
 
     if a.self_test:
         return self_test()
+    if a.electrical:
+        if a.backend != "raw" or a.only_positions:
+            ap.error("--electrical requires --backend raw without --only-positions")
+        a.only_positions = True
     ids = PRESETS[a.preset] if a.preset else parse_ids(a.ids or ",".join(map(str, PRESETS["duck14"])))
     if len(set(ids)) != len(ids):
         sys.exit("an ID is listed twice")
@@ -664,7 +675,7 @@ def main(argv=None):
     port_shown = "a /dev/serial/by-id path (masked)" if "by-id" in a.port else a.port
     record = {"tool": TOOL, "made": time.strftime("%Y-%m-%d %H:%M:%S"), "fake": a.fake,
               "backend": bus.name, "port": port_shown, "baud": a.baud, "rate_hz": a.rate,
-              "ids": ids, "both_reads": not a.only_positions,
+              "ids": ids, "both_reads": not a.only_positions, "electrical": a.electrical,
               "platform": {"system": platform.system(), "machine": platform.machine(),
                            "python": platform.python_version()},
               "libraries": library_versions()}
@@ -703,6 +714,9 @@ def main(argv=None):
         if a.seconds > 0:
             infer = load_policy(a.onnx) if a.onnx else None
             print("running %g s at %g Hz over %d servos ..." % (a.seconds, a.rate, len(run_ids)))
+            if a.electrical:
+                bus.electrical = True  # presence checks and the sweep keep their original two-byte read
+                print("recording pattern: 15 bytes per servo, 56 through 70")
             loops, failures, spread = run_loop(bus, run_ids, a.seconds, a.rate, not a.only_positions, infer)
             s = summarize(loops, failures, spread, run_ids, a.rate)
             record["summary"], record["failures"] = s, failures[:200]

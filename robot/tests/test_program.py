@@ -950,13 +950,15 @@ def test_the_watches_take_their_limits_from_the_servos_and_the_saturation_figure
     assert not results["servo limits"][0] and "44" in results["servo limits"][1] and not c.start_checks_ok
 
 
-def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits():
+@pytest.mark.parametrize("jaw_limit", [500, 100])
+def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw_limit):
     from soduck import arm as armlib
     from soduck import controller as ctl
     port = duck(config.ALL_IDS.values())
     hwi = HWI(bus=Bus(port))
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
     lines, said = Lines(), []
+    port.servos[46].set("Torque_Limit", jaw_limit)
     accel = [np.array([0.0, 0.0, 9.81])]
     c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append,
                    imu=lambda: np.r_[0.01 * np.random.default_rng().standard_normal(3), accel[0]], feet=lambda: (True, True))
@@ -988,6 +990,7 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits():
     assert c.machine.mode == "fallen" and not step.policy
     assert any(text.startswith("fallen: holding where it is") for text in said)
     assert all(port.servos[config.ARM_IDS[n]].get("Torque_Limit") == ctl.FALL_TORQUE_LIMIT for n in config.ARM)
+    assert port.servos[46].get("Torque_Limit") == min(ctl.FALL_TORQUE_LIMIT, jaw_limit)
     assert port.servos[20].get("Torque_Enable") == 1 and port.servos[42].get("Torque_Enable") == 1
     goals = {i: s.get("Goal_Position") for i, s in port.servos.items()}
     step = cycle("walk", "park", n=10)
