@@ -172,3 +172,28 @@ def test_timing_model_uses_the_probed_read_pattern(tmp_path, flags, reads, expec
     assert result["loops"][-1]["total_ms"] == pytest.approx(expected_ms)
     assert next(iter(result["variants_17"].values())) == pytest.approx(19.61)
     assert f"17 servos: total {expected_ms:.2f} ms" in subprocess.check_output(command, text=True)
+
+
+@pytest.mark.parametrize("fault", ["servo", "imu"])
+def test_park_feedback_stop_still_allows_shutdown(tmp_path, fault):
+    from soduck.hwi import HWI
+    from test_program import motions_file
+
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    c = controller.Controller(HWI(bus=bus), sets, rest, say=lambda _: None)
+    c.start_checks()
+    c.lines.append("start")
+    c.cycle(now=0.)
+    assert c.machine.mode == "park" and c.powered
+    if fault == "servo":
+        port.servos[42].mute = True
+    else:
+        c.imu = lambda: [0.] * 6
+    c.lines.append("unpark")
+    assert not c.cycle(now=.02).halt
+    assert c.machine.mode == "park" and c.powered and c.feedback_fault
+    c.lines.append("shutdown")
+    assert c.cycle(now=.04).halt
+    assert not c.powered
+    assert all(s.get("Torque_Enable") == 0 for i, s in port.servos.items() if not s.mute)
