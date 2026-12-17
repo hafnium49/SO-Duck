@@ -661,6 +661,11 @@
       "sha256": "cb0916bc62aacb29236cc771f91eeaa2f454223a7d22d55d89ce2d998975073d"
     },
     {
+      "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
+      "bytes": 4093,
+      "sha256": "1d43f5ab0e5e59515c55d2ed2e8b23576851e5c72f344c11e1211cf3f11afe3f"
+    },
+    {
       "path": "docs/PRIOR_ART.md",
       "bytes": 1642,
       "sha256": "2285466bf37f67bd98048a8de6734c8bdff79d280d11427d458356edf262c1a3"
@@ -2471,5 +2476,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103514555
+  "total_bytes": 103518648
 }
