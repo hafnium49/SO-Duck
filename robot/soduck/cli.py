@@ -189,7 +189,8 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     from .com import HeadInputs
     from .commands import Terminal
     from .controller import Controller
-    from .hwi import HWI
+    from types import SimpleNamespace
+    from .hwi import HWI, validate_calibration
     motions = Path(args.motions)
     if not motions.exists():
         say(f"no stored motions at {motions}: robot/tools/export_motions.py writes them")
@@ -200,12 +201,20 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     if refusal:
         say(refusal)
         return 1
-    port = None
+    port = saved = None
     if args.sim:
         port, bus = sim_bus(sets)
     else:
+        try:
+            raw = json.loads((Path(args.config) if args.config else HOME / "duck_config.json").read_text(encoding="utf-8"))
+            validate_calibration(raw)
+        except (OSError, ValueError) as exc:
+            say(f"run refused, calibration error: {exc}")
+            return 1
+        saved = SimpleNamespace(json_config=raw)
+        say("standalone run has no IMU, foot switches or walking policy")
         bus = _bus(args.port)
-    hwi = HWI(bus=bus)
+    hwi = HWI(duck_config=saved, bus=bus)
     pad = None
     if not args.no_pad:
         from .gamepad import Device
@@ -357,6 +366,7 @@ def parser():
     where.add_argument("--port")
     where.add_argument("--sim", action="store_true")
     s.add_argument("--motions", default=str(DATA / "motions.json"))
+    s.add_argument("--config", help="calibration file, default ~/duck_config.json")
     s.add_argument("--no-pad", action="store_true")
     s.add_argument("--record")
     s.add_argument("--com-contract")

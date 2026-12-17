@@ -1217,8 +1217,8 @@
     },
     {
       "path": "robot/INSTALL.md",
-      "bytes": 11372,
-      "sha256": "0c5818b378f23f4d4d7d40439d1e823cebd9c7b40fe27cc9891642cabfd838d3"
+      "bytes": 12162,
+      "sha256": "57b30e87570f27df81905bc01def7fbd35e51039960becc4d9710f4e1db7749b"
     },
     {
       "path": "robot/OPERATOR.md",
@@ -1272,8 +1272,8 @@
     },
     {
       "path": "robot/soduck/cli.py",
-      "bytes": 16721,
-      "sha256": "14352e1d45788c2025a2a6fb08d74ad7c9224b33ec25f107523bd8f2c48c9267"
+      "bytes": 17314,
+      "sha256": "35a983d3facb199daf0f2232283048a0634004169812254e89c2da9f3f369529"
     },
     {
       "path": "robot/soduck/com.py",
@@ -1332,8 +1332,8 @@
     },
     {
       "path": "robot/soduck/hwi.py",
-      "bytes": 10806,
-      "sha256": "72788ff9217d0912d672887aad1d99f3273ed0a95dc430244640180d75b46bd7"
+      "bytes": 12880,
+      "sha256": "f1b96ae7e8e8db87d3fada69ab60d8e3a0c6c5e32b57862949e908d3cfb30a4c"
     },
     {
       "path": "robot/soduck/library.py",
@@ -1367,8 +1367,8 @@
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 19818,
-      "sha256": "b7e9a4c163ee4097e5a688205abdaf77a9c81e206ae2bddfea161ac3c587d5bc"
+      "bytes": 20087,
+      "sha256": "23d967252f053bd6f70801c867392645633344775335ea6fb7deec99f3cd425a"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -1384,6 +1384,11 @@
       "path": "robot/tests/test_arm.py",
       "bytes": 13553,
       "sha256": "2d8bed84150e33d9e55225087657bdaf886cec5ffa07d62fc6a23622ad5a9778"
+    },
+    {
+      "path": "robot/tests/test_bringup.py",
+      "bytes": 2051,
+      "sha256": "7393163404eb495f59cb83d07d55a54a82b0bfeadb7eee116e600c74f0ec2b40"
     },
     {
       "path": "robot/tests/test_bus.py",
@@ -1427,8 +1432,8 @@
     },
     {
       "path": "robot/tests/test_walk.py",
-      "bytes": 15042,
-      "sha256": "839d52146afb4dca38237315343c3293a26514f841ed2232d4f76bca9e56d019"
+      "bytes": 15242,
+      "sha256": "db1c8024b2d7ff5007f3b184b022130a5e743bf36ec8f3155f9732a3a89ece49"
     },
     {
       "path": "robot/tools/compare_legs.py",
@@ -2466,5 +2471,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103509155
+  "total_bytes": 103515132
 }

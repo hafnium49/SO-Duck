@@ -101,6 +101,10 @@ On synthetic observations with the official policy (`BEST_WALK_ONNX_2.onnx`, SHA
 
 ## 5. Running
 
+Both live programs validate the saved JSON before opening the serial port. The default is `~/duck_config.json` (`run --config FILE` or the fork's `--duck_config_path FILE`). The keys `arm_signs` (+1 or −1) and `arm_offsets` (radians) cover all seven names including `gripper`. The ten legs use `joints_offsets` in radians (legacy spelling `joints_offset`). Explicit zeros count. The measured `saturation` object contains positive `max_time_s` and positive `max_error_deg` by name for all six arm axes. See [the stage 2 checklist](../BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand) and [the owner list](../OWNER_TASKS.md).
+
+Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walking checks use the fork. The simulation option ignores the live configuration.
+
 - **On the robot:** from the fork's `scripts/` folder, `python3 soduck_walk.py --onnx_model_path <policy> [--record run.jsonl]`, with upstream's other options. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub. `--record` keeps the last two minutes of telemetry: every joint's goal against its reading, each servo's load and temperature, the voltage, the foot switches, the IMU, and the bus and cycle times. `python robot/tools/latency.py run.jsonl` gives each joint's delay and the loop's timing from it (BUILD_PLAN section 10, the action delay).
 - **The arm without the policy** (stages 2 and 3): `python3 -m soduck run --port /dev/ttyACM0 [--record run.jsonl]`. The legs are held; Walk mode does nothing.
 - **Trying the commands without hardware:** `python3 -m soduck run --sim --no-pad`, then type `help`.

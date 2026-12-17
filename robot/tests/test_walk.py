@@ -224,6 +224,7 @@ class Script:
 @pytest.mark.parametrize("writable", [True, False])
 def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against_actual(tmp_path, monkeypatch,
                                                                                        writable):
+    from test_bringup import calibration
     from soduck import bus as buslib
     from soduck import cli, config, library, walk
     from soduck import feetech as ft
@@ -255,8 +256,11 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     typed = Script({2: "start", 5: "unpark", 120: "jaw open", 170: "walk", 175: "pause"})
     said = []
     rlwalk = walk.upstream_rlwalk(upstream / "scripts")
+    saved = calibration()
+    saved.update(arm_signs=config.ARM_SIGNS, arm_offsets=dict.fromkeys(config.ARM_IDS, 0.))
+    del saved["joints_offsets"]
     walker = rlwalk(str(tmp_path / "policy.npy"),       # offsets: the comparison above; here the legs start at the hub
-                    duck_config_path=str(duck_config(tmp_path / "duck_config.json", offsets=False)),
+                    duck_config_path=str(duck_config(tmp_path / "duck_config.json", offsets=False, **saved)),
                     serial_port=str(motions),
                     soduck={"motions": motions, "no_pad": True, "terminal": typed, "say": said.append,
                             "clock": clock.monotonic, "record": str(tmp_path / "rec.jsonl"),
