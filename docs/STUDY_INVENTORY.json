@@ -62,8 +62,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 23405,
-      "sha256": "7fed92fa523e3b24ae1517118c95f0e2da3be4b55ac0e13cd3cbf01d2cae8af2"
+      "bytes": 23475,
+      "sha256": "01078a2030abef607d8bbe5f214cc1db012999ff4b4fc3033baf12f15c815c96"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -717,8 +717,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 20812,
-      "sha256": "18d9f0d776f15ba0591ae9f3152799b95ba821df6b962ee467528f080baf7414"
+      "bytes": 20796,
+      "sha256": "c0182ff159664c5dc068b097f213dc6883f6ab9ef6004b2e4effa7e9a778b8ca"
     },
     {
       "path": "hollow/NECK_WRIST_REVIEW.md",
@@ -1217,8 +1217,8 @@
     },
     {
       "path": "robot/INSTALL.md",
-      "bytes": 12162,
-      "sha256": "57b30e87570f27df81905bc01def7fbd35e51039960becc4d9710f4e1db7749b"
+      "bytes": 12424,
+      "sha256": "016cfa9963400f2c66c0e90e60d7f6ce6c3b95904c495a3f22e1427ea3d8725c"
     },
     {
       "path": "robot/OPERATOR.md",
@@ -1272,8 +1272,8 @@
     },
     {
       "path": "robot/soduck/cli.py",
-      "bytes": 17314,
-      "sha256": "35a983d3facb199daf0f2232283048a0634004169812254e89c2da9f3f369529"
+      "bytes": 17757,
+      "sha256": "33d6a38b2b95f8fcbea67044d14c5f724ded49462f7099138185af80d009f717"
     },
     {
       "path": "robot/soduck/com.py",
@@ -1352,8 +1352,8 @@
     },
     {
       "path": "robot/soduck/servotools.py",
-      "bytes": 11115,
-      "sha256": "c03b62c46f59881d9b5a204ed6e90ccb712dd485932c3ec905bab08bd581f879"
+      "bytes": 12013,
+      "sha256": "9dc2d0748ee03d5a08c62f063fa5c6562c1002fa83de89dfeae4af189ac95959"
     },
     {
       "path": "robot/soduck/simbus.py",
@@ -1417,8 +1417,8 @@
     },
     {
       "path": "robot/tests/test_servotools.py",
-      "bytes": 4800,
-      "sha256": "f8c314440f5ce9ebde975a81a5d6835d3236767767b43948bdf00274f19a0dc0"
+      "bytes": 5743,
+      "sha256": "0349da3aa4cfb350586269b6883d68c8fdb73adf3077d1333cb57229995d7a8b"
     },
     {
       "path": "robot/tests/test_tools.py",
@@ -2471,5 +2471,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103515132
+  "total_bytes": 103517732
 }

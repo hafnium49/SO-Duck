@@ -18,7 +18,7 @@
         Torque on where each servo is, at low stiffness for a second, then its own P. Nothing moves.
     off --port P [--servos legs|arm|all] --supported
         Torque off. Refused without --supported: the arm falls and a standing robot folds.
-    step --port P --id N [--deg 10] [--hold 1.0] [--dir D]
+    step --port P --id N [--deg D] [--config FILE] [--hold 1.0] [--dir D]
         Stage 2's step test of one arm servo on the follower arm's board: a step and back, recorded and filed.
     run (--port P | --sim) [--motions F] [--no-pad] [--record F] [--com-contract F]
         The arm program without the walking policy: modes, stored motions and free control, from
@@ -292,10 +292,15 @@ def cmd_off(args, bus=None, say=print):
 
 def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
     from . import servotools
-    bus = bus or _bus(args.port)
+    from .hwi import validate_calibration
     try:
-        result = servotools.step_test(bus, args.id, args.deg, args.hold, now=now, wait=wait)
-    except (ValueError, RuntimeError) as exc:
+        saved = None
+        if args.config:
+            saved = json.loads(Path(args.config).expanduser().read_text(encoding="utf-8"))
+            validate_calibration(saved, bench=True)
+        bus = bus or _bus(args.port)
+        result = servotools.step_test(bus, args.id, args.deg, args.hold, now=now, wait=wait, calibration=saved)
+    except (ValueError, RuntimeError, OSError) as exc:
         say(str(exc))
         return 1
     for leg in ("out", "back"):
@@ -358,7 +363,8 @@ def parser():
     s = sub.add_parser("step")
     s.add_argument("--port", required=True)
     s.add_argument("--id", type=int, required=True)
-    s.add_argument("--deg", type=float, default=10.0)
+    s.add_argument("--config", help="saved arm calibration, otherwise assumes zero offsets and checks both signs")
+    s.add_argument("--deg", type=float, help="servo degrees, default 5 for gripper and 10 for arm axes")
     s.add_argument("--hold", type=float, default=1.0)
     s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s = sub.add_parser("run")

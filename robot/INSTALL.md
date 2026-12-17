@@ -109,7 +109,7 @@ Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walki
 - **The arm without the policy** (stages 2 and 3): `python3 -m soduck run --port /dev/ttyACM0 [--record run.jsonl]`. The legs are held; Walk mode does nothing.
 - **Trying the commands without hardware:** `python3 -m soduck run --sim --no-pad`, then type `help`.
 - **All seventeen at once:** `python3 -m soduck status --port /dev/ttyACM0` reads every servo's position, voltage, temperature, load, torque state, offset, limits, gains, torque and temperature limits and return delay, and whether an old head ID answers. It writes nothing. `on` puts torque on without moving anything; `off --supported` takes it off. Each takes `--servos legs|arm|all`.
-- **The step test** (stage 2, on the follower arm's board): `python3 -m soduck step --port <port> --id 42 --deg 10` steps one arm servo and back and files the record in `~/soduck_servos`.
+- **The step test** (stage 2, on the follower arm's board): `python3 -m soduck step --port <port> --id 42 --config ~/duck_config.json --deg 10` steps one arm servo and back and files the record in `~/soduck_servos`. The default step is 5° for the gripper and 10° for other joints, in servo coordinates. Without `--config` the test is only for a centred servo with zero offset and checks both possible signs. The step test checks joint travel only.
 - **The arm's servos, one at a time, off the robot:** `python3 -m soduck dump` and `python3 -m soduck setup` (BRINGUP.md, the arm's preparation). `setup` refuses unless the servo is alone on the bus, files every register before writing, and shows what it would write unless given `--write`.
 
 ## Going back to the seller's program
