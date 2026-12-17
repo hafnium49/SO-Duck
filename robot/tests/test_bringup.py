@@ -45,3 +45,41 @@ def test_standalone_calibration(tmp_path):
 def test_invalid_calibration_before_serial(tmp_path, bad):
     rc, opened, _, _ = launch(tmp_path, calibration() | bad)
     assert rc == 1 and not opened.called
+
+
+def test_bench_only_commands_seven_at_the_supported_hub():
+    from soduck import arm, bench
+    import numpy as np
+    sets, _, data = library.load()
+    stored = sets["study"]
+    fixed = bench.arm_paths(stored, arm.load_arm())
+    assert "02" in fixed.targets and "66" not in fixed.targets and "hub_to_park" not in fixed.library
+    assert all(np.allclose(p.postures[:, :10], stored.hub[:10]) for p in fixed.library.values())
+    port, bus = cli.sim_bus(sets)
+    hw = bench.ArmOnly(bus, None, fixed.hub[:10])
+    c = controller.Controller(hw, {"study": fixed}, say=lambda _: None, feet_tolerance=library.feet_tolerance(data))
+    c.start_checks()
+    assert not c.start_checks_ok  # legs are still on this bus
+    for i in config.LEG_IDS.values():
+        del port.servos[i]
+    c.start_checks()
+    assert c.start_checks_ok
+    c.lines.append("start")
+    c.cycle(now=0.)
+    assert not c.powered  # the pad has not been installed
+    with patch.object(bus, "sync_write", wraps=bus.sync_write) as writes:
+        for name, angle in zip(config.ARM, fixed.hub[10:]):
+            port.servos[config.ARM_IDS[name]].set("Present_Position", ft.rad_to_steps(angle))
+        for i, line in enumerate(("start", "walk", "stance walking", "park", "shutdown", "go 02")):
+            c.lines.append(line)
+            assert not c.cycle(now=i+1).policy
+            assert c.powered and c.machine.mode in ("arm", "moving")
+        assert c.machine.mode == "moving"
+        assert all(set(call.args[1]) <= set(config.ARM_IDS.values()) for call in writes.call_args_list)
+        assert all(s.get("Torque_Enable") for s in port.servos.values())
+        assert c.recorder.rows[-1]["fixture"] == "study" and c.recorder.rows[-1]["legs"] is None
+        with pytest.raises(ValueError):
+            hw.set_position("left_knee", .1)
+    stored.hub[0] += .01
+    with pytest.raises(ValueError):
+        bench.arm_paths(stored, arm.load_arm())

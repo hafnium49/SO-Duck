@@ -54,6 +54,8 @@ After the builder's CAD work ([BUILD_PLAN.md](BUILD_PLAN.md) section 4). The gui
 
 [BRINGUP.md](BRINGUP.md), stage by stage, as the operator, with the builder reading the program's output.
 
+For stage 2 guarded motion only, with both supplies disconnected, secure the unpowered legs on the stand in the study hub geometry. In degrees, left then right in hip yaw, roll, pitch, knee, ankle order, the model gives (10, 0, −22.92, 71.62, −48.70) and (−10, 0, 22.92, 71.62, −48.70). The arm starts supported at its study hub (−42.11, 13.09, −30.21, −8.68, −4.60, 30.78) with jaw closed. Keep the stand and restraints outside the arm sweep. If the arrangement cannot be secured and verified, stop there. The fixture flag confirms these conditions. Only the follower board powers up for this test. Support the arm before cutting power. The park pad goes on later.
+
 **Why it cannot be removed.** A person has to be there, with a hand on the independent stop.
 
 ## 6. Maintenance

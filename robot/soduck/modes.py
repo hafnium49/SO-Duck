@@ -70,6 +70,7 @@ JAW_CLOSED_TOLERANCE = JAW_READ_TOLERANCE
 @dataclass
 class Status:
     start_checks_ok: bool = True
+    fixture: str = None
     standing_still: bool = True
     feet_in_tolerance: bool = True
     feet_off_ground: bool = False       # both foot switches open: the robot is lifted
@@ -428,6 +429,14 @@ class ModeMachine:
             intents = [i for i in intents if i.kind not in ("walk", "jog")]
         kinds = {i.kind: i for i in intents}
 
+        if status.fixture:
+            forbidden = {"park", "unpark", "shutdown", "stance", "mode"}
+            if forbidden.intersection(kinds):
+                self._say(out, "stage 2 fixture: arm only, no pad or leg moves", True)
+                kinds = {k: v for k, v in kinds.items() if k not in forbidden}
+            if status.battery == "critical":
+                from .gamepad import Intent
+                kinds = {"stop": Intent("stop", why="watch")}
         if status.fallen and self.mode not in ("idle", "fallen"):
             self.mode = "fallen"
             self.parking, self.pending, self.paused = False, None, True
@@ -531,7 +540,7 @@ class ModeMachine:
                 continue
             park_motion = stored.library.get("hub_to_park")
             pad_jaw = park_motion.end_jaw if park_motion is not None else (self.jaw_closed, self.jaw_closed)
-            if _arm_near(status.present, stored.park):
+            if not status.fixture and _arm_near(status.present, stored.park):
                 if not _read_inside(status.jaw, pad_jaw):
                     self._say(out, "start refused: close the jaw by hand first (on the pad an open jaw meets the mount)", True)
                     return out
@@ -542,7 +551,7 @@ class ModeMachine:
                 out.jaw = self.jaw = clamp_jaw(self.jaw_closed, pad_jaw)
                 self._say(out, "started in Park")
                 return out
-            if _near(status.present, stored.hub):
+            if _near(status.present, stored.hub) and (not status.fixture or _read_inside(status.jaw, stored.hub_jaw)):
                 self.stance = name
                 self._use_set(stored)
                 self.mode, self.hold = "arm", self.hub.copy()
@@ -551,7 +560,10 @@ class ModeMachine:
                 out.jaw = self.jaw = clamp_jaw(jaw, self.rest_jaw)
                 self._say(out, "started in Arm at the hub")
                 return out
-        self._say(out, "start refused: put the arm on its pad by hand first", True)
+        if status.fixture:
+            self._say(out, "stage 2 start refused: study hub and closed jaw required", True)
+        else:
+            self._say(out, "start refused: put the arm on its pad by hand first", True)
         return out
 
     def _walk(self, kinds, status, out):

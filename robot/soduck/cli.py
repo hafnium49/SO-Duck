@@ -20,7 +20,7 @@
         Torque off. Refused without --supported: the arm falls and a standing robot folds.
     step --port P --id N [--deg D] [--config FILE] [--hold 1.0] [--dir D]
         Stage 2's step test of one arm servo on the follower arm's board: a step and back, recorded and filed.
-    run (--port P | --sim) [--motions F] [--no-pad] [--record F] [--com-contract F]
+    run (--port P | --sim) [--bench-study-fixture] [--config F] [--motions F] [--no-pad] [--record F] [--com-contract F]
         The arm program without the walking policy: modes, stored motions and free control, from
         the terminal and the gamepad. The robot's walking runs through the fork's walking script
         instead (robot/INSTALL.md). --sim runs against the simulated bus, the arm on its pad.
@@ -201,28 +201,47 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     if refusal:
         say(refusal)
         return 1
+    from .arm import FreeControl, load_arm
+    arm = load_arm()
+    if args.bench_study_fixture:
+        from .bench import ArmOnly, arm_paths
+        try:
+            fixed = arm_paths(sets["study"], arm)
+        except (KeyError, ValueError) as exc:
+            say(f"stage 2 refused, fixture error: {exc}")
+            return 1
+        say("stage 2 fixed study legs, available closed-jaw targets: " + ", ".join(fixed.targets))
+        sets, restance = {"study": fixed}, {}
     port = saved = None
     if args.sim:
         port, bus = sim_bus(sets)
+        if args.bench_study_fixture:
+            for i in config.LEG_IDS.values():
+                del port.servos[i]
+            for name, angle in zip(config.ARM, fixed.hub[10:]):
+                servo = port.servos[config.ARM_IDS[name]]
+                servo.true_position = ft.rad_to_steps(angle)
+                servo.set("Present_Position", int(servo.true_position))
     else:
         try:
             raw = json.loads((Path(args.config) if args.config else HOME / "duck_config.json").read_text(encoding="utf-8"))
-            validate_calibration(raw)
+            validate_calibration(raw, bench=args.bench_study_fixture)
         except (OSError, ValueError) as exc:
             say(f"run refused, calibration error: {exc}")
             return 1
         saved = SimpleNamespace(json_config=raw)
         say("standalone run has no IMU, foot switches or walking policy")
         bus = _bus(args.port)
-    hwi = HWI(duck_config=saved, bus=bus)
+    if args.bench_study_fixture:
+        hwi = ArmOnly(bus, saved, fixed.hub[:10])
+    else:
+        hwi = HWI(duck_config=saved, bus=bus)
     pad = None
     if not args.no_pad:
         from .gamepad import Device
         mapping = HOME / "soduck_gamepad.json"
         pad = Device(Device.load_map(mapping) if mapping.exists() else None)
         pad.start()
-    from .arm import FreeControl, load_arm
-    arm = load_arm()
     terminal = Terminal(stdin or sys.stdin).start()
     controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
                             head_inputs=HeadInputs.load(args.com_contract), say=say,
@@ -230,7 +249,10 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])
     for _, _, text in checks:
         say(text)
-    say("idle: type start (or hold A) with the arm on its pad or the robot at a hub; help lists the commands")
+    if args.bench_study_fixture:
+        say("stage 2 idle: start only at the study hub with the jaw closed")
+    else:
+        say("idle: type start (or hold A) with the arm on its pad or the robot at a hub; help lists the commands")
     cycles = 0
     try:
         while max_cycles is None or cycles < max_cycles:
@@ -373,6 +395,8 @@ def parser():
     where.add_argument("--sim", action="store_true")
     s.add_argument("--motions", default=str(DATA / "motions.json"))
     s.add_argument("--config", help="calibration file, default ~/duck_config.json")
+    s.add_argument("--bench-study-fixture", action="store_true",
+                   help="stage 2 only, with unpowered legs secured at the study hub on the stand")
     s.add_argument("--no-pad", action="store_true")
     s.add_argument("--record")
     s.add_argument("--com-contract")

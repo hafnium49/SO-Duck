@@ -78,6 +78,8 @@ def validate_calibration(data, *, bench=False):
 
 
 class HWI:
+    fixture = None
+
     def __init__(self, duck_config=None, usb_port="/dev/ttyACM0", bus=None, offsets=None, arm_offsets=None, arm_signs=None):
         if bus is None:
             raw = getattr(duck_config, "json_config", None)
@@ -86,7 +88,7 @@ class HWI:
             duck_config = SimpleNamespace(json_config=raw)
         self.joints = {name: config.LEG_IDS.get(name) for name in config.POLICY_JOINTS}   # head joints: None
         self.joints_offsets = {name: 0.0 for name in config.POLICY_JOINTS}
-        cfg_offsets = _from_config(duck_config, "joints_offset", "joints_offsets") or offsets or {}
+        cfg_offsets = {} if self.fixture else (_from_config(duck_config, "joints_offset", "joints_offsets") or offsets or {})
         self.joints_offsets.update({k: v for k, v in cfg_offsets.items() if k in self.joints_offsets})
         self.init_pos = {name: 0.0 for name in config.POLICY_JOINTS}
         self.init_pos.update({"left_hip_yaw": 0.002, "left_hip_roll": 0.053, "left_hip_pitch": -0.63, "left_knee": 1.368,
