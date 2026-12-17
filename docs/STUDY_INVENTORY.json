@@ -32,8 +32,8 @@
     },
     {
       "path": ".github/workflows/robot.yml",
-      "bytes": 789,
-      "sha256": "e9da958f5a9576765d897b9594c3ed731b0a4ac9a4b0b2b4de091c16e74c4725"
+      "bytes": 839,
+      "sha256": "40ba86f78b09d9967c3c1386d5724f9a631ee906aaa31d158188424d4db5e323"
     },
     {
       "path": ".github/workflows/smoke.yml",
@@ -67,8 +67,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 50173,
-      "sha256": "615e36313e9c1d125e1d5f84fadeb1943828a705a0072ca4f0ed24111388de16"
+      "bytes": 50167,
+      "sha256": "2576649e2eac9434c8fe7af8ba6b3e84d0ecf6533fec999bd1c2867cb4fc1cb3"
     },
     {
       "path": "CLAUDE.md",
@@ -77,8 +77,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 7666,
-      "sha256": "8b66cf0afcd3ff04d5e9a9f1e43cafcf680eb318ee12966086f9119ba6727fb0"
+      "bytes": 7836,
+      "sha256": "af0349373a7a1235dc84ba2fb63e3c25edaed92d500cd746e3c1842685a28c5e"
     },
     {
       "path": "DESIGN.md",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 15119,
-      "sha256": "08ae2b57b6c5853f1977121ddb38eaa1408c0a461d004f3cf750e0a8019a9e3c"
+      "bytes": 15448,
+      "sha256": "f30de1f977e5a397b90aa96fd851628e34c873626ef02df37f864e67631fe3f5"
     },
     {
       "path": "README.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 17132,
-      "sha256": "015d636c46977a2ea66a7d05ccb78f2e10f350c939558ad688b6a8b3b12ceebd"
+      "bytes": 17519,
+      "sha256": "6d7623c4ff3dd5bc63c6df5c88ced4723571046ca4f1d16c6a7e12af6b668fe7"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1832,23 +1832,33 @@
     },
     {
       "path": "spikes/handoff/REPORT.md",
-      "bytes": 6869,
-      "sha256": "110b120e9078ee68c6e8dcb192690716850e3b8f2dc2eedeb53259333128e312"
+      "bytes": 8211,
+      "sha256": "e1a0c865efd34516181171ddce2b514fd92da978c928a619a587df198b61a399"
     },
     {
       "path": "spikes/handoff/as_built.py",
-      "bytes": 10110,
-      "sha256": "26d3919176826f2dfcc2a91ab1276f35f944c8f61407babd81c6eb55ff72fc65"
+      "bytes": 10638,
+      "sha256": "0d00343465611d49dbf22ae4471e02100f72185d417bc99bf138160ec49f5a3f"
+    },
+    {
+      "path": "spikes/handoff/check_locations.py",
+      "bytes": 3195,
+      "sha256": "1b9a171782cbf16eaa892e61019336883df1db194888f8ff9f03c303934c71a0"
+    },
+    {
+      "path": "spikes/handoff/check_paths.py",
+      "bytes": 3264,
+      "sha256": "ab9bb91e212c1a192e5d393ef016d28b756bf8f0a208dd09fda50343c28eb641"
     },
     {
       "path": "spikes/handoff/handoff.json",
-      "bytes": 4605,
-      "sha256": "a9f55b9880f596668cbbf333aa35edf4a0240879ad49711cb6d13e80890981f8"
+      "bytes": 4778,
+      "sha256": "e68565e524d5fd14a8687b905337586337a26601a81fef2de65c45cc8e5fb1d3"
     },
     {
       "path": "spikes/handoff/handoff.txt",
-      "bytes": 1156,
-      "sha256": "69f89487d4e3230af40c336d11afbddef7bda181e637567156f13be36a91a8d5"
+      "bytes": 1169,
+      "sha256": "5a05ee5e122d1d5bccbdee1d47f9c715e626a4fb948f979d96a44ff631492e04"
     },
     {
       "path": "spikes/handoff/jaw_open.py",
@@ -2476,5 +2486,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103534906
+  "total_bytes": 103544351
 }
