@@ -62,8 +62,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 24020,
-      "sha256": "71d40e47e6c2475cf47728c2c3117c541c995f1adfadf3cb9da6cc8e96eb1599"
+      "bytes": 24143,
+      "sha256": "d0e7ebd5c65404c3eb1106a41fa9d3270b26afbde548f1bb4cf2cb8d6de3b646"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -1297,8 +1297,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 21401,
-      "sha256": "dc08e4a73099ec0840b2eeeb757c49cbf29f490dbeca91fbbc32e5047a60a98b"
+      "bytes": 21601,
+      "sha256": "99b0c189931995cf509509ffb36dd2dd74d38340cd54700d87b45994fe7b8fb9"
     },
     {
       "path": "robot/soduck/data/guard_data.json",
@@ -1417,8 +1417,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 57075,
-      "sha256": "40e644deb18fbd06c570267a223f507d9ee58ac50853a77eab4fb66a24f489f5"
+      "bytes": 57273,
+      "sha256": "dd323d1c5baf3a7e95bbb0da89b02fafb990b1cb09f60fccc3555b0184dc390a"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -1797,23 +1797,23 @@
     },
     {
       "path": "spikes/falls/REPORT.md",
-      "bytes": 6563,
-      "sha256": "e20c56b5d91c6e4112701a6be0372a9412d80d512a59a8cf8e6ef3d75b9e241b"
+      "bytes": 6635,
+      "sha256": "15ee0150470452cebaadfe151f795d10f503a3fa229679798c7af01a5e69927e"
     },
     {
       "path": "spikes/falls/falls.json",
-      "bytes": 41554,
-      "sha256": "0fb388a7b3e6d0aa31382c10740cc9d98bb7c2772deae75b4a45cd7a1e4b7cec"
+      "bytes": 41563,
+      "sha256": "4764d4594d74efa2beed5b05aa81361ac70ab63d72f2cdcb85db02a3310d0d09"
     },
     {
       "path": "spikes/falls/falls.py",
-      "bytes": 14412,
-      "sha256": "eba46e870c2261dff198ec59aa4fd0ae70c90961aed7ef8d6a83763377b9ba51"
+      "bytes": 14422,
+      "sha256": "be54212cacf12ca093aef39a620fb9bd2569eeb3951a3aedc716d44a163bfe19"
     },
     {
       "path": "spikes/falls/falls.txt",
-      "bytes": 11884,
-      "sha256": "1080707ca2fc620c8458394f2123fa787bcf16f3edf1b12ffa5600f30bf75c48"
+      "bytes": 11897,
+      "sha256": "f61efde0e1e535d88e2c63f623040da74dcb1d77c53c3af4ace9cf803700fb73"
     },
     {
       "path": "spikes/handling/REPORT.md",
@@ -2476,5 +2476,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103529602
+  "total_bytes": 103530227
 }

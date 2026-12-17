@@ -138,6 +138,7 @@ class Controller:
         self.imu_watch = ImuWatch()
         self.fall = FallWatch(FALL_TILT_DEG)
         self.temperature = TemperatureWatch(temperature_limits or {})
+        self.fall_limits = dict.fromkeys(config.ARM_IDS.values(), FALL_TORQUE_LIMIT)
         self.saturation = SaturationWatch(torque_limits or {})
         self.saturation_source = "stage 2's rule"
         self.start_checks_ok = True
@@ -173,8 +174,11 @@ class Controller:
                 continue
             try:
                 temperature[i] = self.hwi.bus.read_register(i, "Max_Temperature_Limit")
-                if name in config.ARM:
-                    torque[i] = self.hwi.bus.read_register(i, "Torque_Limit")
+                if name in config.ARM_IDS:
+                    limit = self.hwi.bus.read_register(i, "Torque_Limit")
+                    self.fall_limits[i] = min(limit, FALL_TORQUE_LIMIT)
+                    if name in config.ARM:
+                        torque[i] = limit
             except Exception:
                 failed.append(i)
         self.temperature.limits = temperature
@@ -374,7 +378,7 @@ class Controller:
         if out.rumble and self.pad is not None and hasattr(self.pad, "rumble"):
             self.pad.rumble()
         if out.fallen and self.powered:
-            self.hwi.bus.sync_write("Torque_Limit", {config.ARM_IDS[n]: FALL_TORQUE_LIMIT for n in config.ARM})
+            self.hwi.bus.sync_write("Torque_Limit", self.fall_limits)
         if out.torque_off:
             self.hwi.torque(False)
             self.powered = False

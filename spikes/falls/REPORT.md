@@ -4,7 +4,7 @@ BRINGUP.md's rules leave one choice open, to be made before stage 4. When the ro
 1. hold its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears; or
 2. go limp?
 
-The choice is the owner's. This spike gives the evidence for it from simulation, 2026-12-09. No SO-Duck exists.
+The choice is the owner's. This spike gives the evidence for it from simulation, rerun on 2026-12-17 with MuJoCo 3.17.0 and the current XML. No SO-Duck exists.
 
 ## What was simulated
 
@@ -27,7 +27,7 @@ The choice is the owner's. This spike gives the evidence for it from simulation,
 | Option | What the arm does |
 | --- | --- |
 | `hold` | Goes on holding as before. No rule: the baseline. |
-| `hold_low` | Holds, with every arm servo's limit lowered to 15 % (option 1). |
+| `hold_low` | Holds, with all seven limits capped at 15 %, including the gripper (option 1). |
 | `limp` | Torque off. The motor coasts (option 2). |
 | `damping` | `Torque_Enable` = 2, which Waveshare's ST memory table lists: the motor's windings shorted, a torque of −kt²/R times the speed. Whether the firmware of the servos in hand has this mode is checked in stage 2, so it is a third option to check, not one assumed. |
 
@@ -35,7 +35,7 @@ The choice is the owner's. This spike gives the evidence for it from simulation,
 
 `gear = motor − armature × acceleration`
 
-That is reported per arm joint, against the stall torque (1.91 N·m). Also reported:
+That is reported for the six arm axes, against the stall torque (1.91 N·m). Also reported:
 - the fastest an arm joint turns. A back-driven motor makes `kt × speed`, 1.28 V per rad/s, and above the battery's voltage that flows into the bus;
 - the largest contact force on the arm's links.
 
@@ -47,27 +47,27 @@ That is reported per arm joint, against the stall torque (1.91 N·m). Also repor
 
 | Contacts | Option | Worst | Median | Fastest joint | Largest arm contact |
 | --- | --- | --- | --- | --- | --- |
-| default | hold | 5.64 | 3.26 | 3.0 rad/s | 89 N |
-| default | hold_low | 5.64 | 3.09 | 3.0 rad/s | 89 N |
-| default | limp | 5.93 | 4.38 | 6.4 rad/s | 101 N |
-| default | damping | 5.57 | 3.50 | 2.9 rad/s | 102 N |
-| stiffer | hold | 10.15 | 6.75 | 3.4 rad/s | 162 N |
-| stiffer | hold_low | 10.15 | 6.75 | 3.4 rad/s | 171 N |
-| stiffer | limp | 12.49 | 8.28 | 4.8 rad/s | 169 N |
-| stiffer | damping | 10.97 | 6.95 | 3.1 rad/s | 182 N |
+| default | hold | 5.52 | 3.21 | 3.0 rad/s | 101 N |
+| default | hold_low | 5.52 | 3.24 | 3.0 rad/s | 101 N |
+| default | limp | 6.14 | 3.87 | 6.0 rad/s | 95 N |
+| default | damping | 5.22 | 3.36 | 2.9 rad/s | 111 N |
+| stiffer | hold | 9.65 | 6.72 | 3.1 rad/s | 170 N |
+| stiffer | hold_low | 9.65 | 6.78 | 3.1 rad/s | 170 N |
+| stiffer | limp | 12.01 | 7.85 | 5.4 rad/s | 165 N |
+| stiffer | damping | 10.33 | 7.04 | 3.2 rad/s | 166 N |
 
 - **Limp is the worst option.**
-  - **Gear torque.** Case by case, limp gives the largest gear torque in 7 of 8 falls with the default contacts and in all 8 with the stiffer ones.
-  - **Speed.** An unheld arm swings faster before it lands: up to 6.4 rad/s, against 3.0 held.
-  - **Voltage.** At that speed a back-driven motor makes 8.2 V, about the pack's full charge.
-- **Lowering the torque limit barely changes the impact.** Holding at 15 % is no worse than holding at the program's limits in 7 of 8 falls (6 of 8 with stiffer contacts). Its median is lower by about 5 % at most, and its worst cases are the same. Most of the peak is the rotor being stopped, which no setting of the motor changes. The lowered limit still matters afterwards: a robot lying on its arm would otherwise have the arm servos pushing at their full limit against the floor until the operator stops them.
+  - **Gear torque.** Case by case, limp gives the largest gear torque in 7 of 8 falls with the default contacts and in 6 of 8 with the stiffer ones.
+  - **Speed.** An unheld arm swings faster before it lands: up to 6.0 rad/s, against 3.0 held.
+  - **Voltage.** At that speed a back-driven motor makes 7.6 V in simulation.
+- **Lowering the torque limit barely changes the impact.** Holding at 15 % is no worse than holding at the program's limits in 7 of 8 falls (5 of 8 with stiffer contacts). Its median changes by less than 1 %, and its worst cases are the same. Most of the peak is the rotor being stopped, which no setting of the motor changes. The lowered limit still matters afterwards: a robot lying on its arm would otherwise have the arm servos pushing at their full limit against the floor until the operator stops them.
 - **Damping, if the firmware has it, is close to holding**, and no better.
-- **Every option puts several times the stall torque through the gears**, up to the forearm pitch's 5.6× (10× with stiffer contacts). Whether the STS3215's metal gears survive that is not known from any source read here. A fall is therefore a reason to check the arm, whatever the rule.
+- **Every option puts several times the stall torque through the gears**, up to 6.14× (12.01× with stiffer contacts). Whether the STS3215's metal gears survive that is not known from any source read here. A fall is therefore a reason to check the arm, whatever the rule.
 - **There is no time to fold the arm.** The arm meets the floor a median 0.2 s after the watch acts, 0.06 s at the soonest. At the program's 30°/s that is a few degrees.
 
 ## The rule: option 1, unless the owner changes it ([OWNER_TASKS.md](../../OWNER_TASKS.md#decisions-that-wait-on-no-one))
 
-**Option 1:** when the fall watch acts, the arm holds where it is, with every arm servo's `Torque_Limit` lowered to 15 % (written with the lock on, so a power cycle restores the servo's own). The walking policy stops, the legs hold where they are, and no new motion starts until the operator has used the stop. Then, before the stage goes on:
+**Option 1:** when the fall watch acts, the arm holds where it is, with every arm servo's `Torque_Limit` capped at 15 % of full duty or its lower startup limit (written with the lock on, so a power cycle restores the servo's own). The walking policy stops, the legs hold where they are, and no new motion starts until the operator has used the stop. Then, before the stage goes on:
 - the robot is lifted;
 - each arm servo gets stage 2's step test (`python -m soduck step`) and is listened to for a gear sound;
 - each joint's backlash is checked by hand with the servo off.
