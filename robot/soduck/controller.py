@@ -154,6 +154,7 @@ class Controller:
         self.messages = deque(maxlen=20)
         self.last_feet = None
         self.last_imu = None
+        self.feedback_fault = None
 
     # ---------------------------------------------------------------- start
     def start_checks(self, files=(), devices=()):
@@ -280,8 +281,13 @@ class Controller:
         volts = [s["voltage"] for i, s in state.items() if i not in self.hwi.missing]
         status.battery = self.battery.update(t, volts)
         if self.imu is not None:
-            reading = self.imu()
-            self.last_imu = None if reading is None else [float(v) for v in reading]
+            try:
+                reading = np.asarray(self.imu(), float)
+                if reading.shape != (6,) or not np.isfinite(reading).all():
+                    reading = None
+            except (OSError, RuntimeError, ValueError, TypeError):
+                reading = None
+            self.last_imu = None if reading is None else reading.tolist()
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading) is None
             if reading is not None and status.imu_ok:
                 on_feet = self.last_feet is None or all(self.last_feet)
@@ -316,8 +322,7 @@ class Controller:
                 except Exception:
                     pass
             trips.update(LetGoWatch.check(enabled, arm_ids, self.hwi.errors))
-        missing_arm = [i for i in self.hwi.missing if i in config.ARM_IDS.values()]
-        for i in missing_arm:
+        for i in self.hwi.missing:
             trips[i] = "did not answer"
         if trips and self.machine.mode in ("arm", "moving"):
             self.inject.append(gp.Intent("stop", why="watch"))
@@ -346,6 +351,22 @@ class Controller:
         intents = self._terminal(intents) + self.inject
         self.inject = []
         status = self._status(t, present, jaw, controls, lost)
+        faults = []
+        if self.hwi.missing:
+            faults.append(f"servos not answering: {self.hwi.missing}")
+        if not status.imu_ok:
+            faults.append("IMU fault")
+        fault = ", ".join(faults) or None
+        if fault and self.machine.mode in ("idle", "park", "arm", "moving"):
+            # Suppress queued motion and stop right now, even during a link-loss brake or park.
+            if fault != self.feedback_fault:
+                self._tell(f"feedback stop: {fault}")
+            self.repeat.clear()
+            self.lines.clear()
+            status.start_checks_ok = False
+            status.link_lost = False
+            intents = [gp.Intent("stop", why="watch")]
+        self.feedback_fault = fault
         out = self.machine.cycle(intents, status)
         step = Step(messages=list(out.messages), events=list(out.events), halt=out.halt)
         for text in out.messages:
@@ -386,7 +407,7 @@ class Controller:
                           load={i: s["load"] for i, s in answered.items()},
                           temperature={i: s["temperature"] for i, s in answered.items()},
                           voltage=float(np.median(volts)) if volts else None,
-                          missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
+                          feedback_fault=fault, missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
         self.last_t = t
         return step

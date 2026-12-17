@@ -1,5 +1,7 @@
 # Operator's card
 
+`feedback stop: …` means a servo did not answer or the configured IMU is invalid, silent or frozen. Arm motion stops in that cycle. The hold uses the current posture when complete and the last sent goal otherwise. Queued commands are cleared and new motion is blocked while the fault persists. Walk keeps its separate IMU rule. Recordings include `feedback_fault` and the missing IDs.
+
 Stage 2 uses the [stand and fixture conditions](../OWNER_TASKS.md#5-bring-up). The messages `stage 2 fixture: arm only, no pad or leg moves` and `stage 2 start refused: study hub and closed jaw required` indicate that only guarded arm moves from the supported hub are available.
 
 The SO-Duck's controls by mode, the commands, and what each message means (DESIGN 7.9). Every message the program on this branch says is here: [`tests/test_operator.py`](tests/test_operator.py) fails if one is added or changed without this card. A message the program stops saying is not caught; remove its row by hand.

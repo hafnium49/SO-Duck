@@ -83,3 +83,45 @@ def test_bench_only_commands_seven_at_the_supported_hub():
     stored.hub[0] += .01
     with pytest.raises(ValueError):
         bench.arm_paths(stored, arm.load_arm())
+
+
+@pytest.mark.parametrize("returning", [False, True])
+@pytest.mark.parametrize("fault", [22, 42, 46, "zero", "invalid", "missing"])
+def test_feedback_stops_unpark_and_park(tmp_path, fault, returning):
+    from soduck.hwi import HWI
+    from test_program import motions_file
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    bad = False
+
+    def imu():
+        if bad and fault == "missing":
+            raise OSError("no reading")
+        if bad and fault in ("zero", "invalid"):
+            return [0.] * 6 if fault == "zero" else [float("nan")] * 6
+        return [t * .01, .01, .01, 0., 0., 9.81]
+
+    c = controller.Controller(HWI(bus=bus), sets, rest, imu=imu, say=lambda _: None)
+    c.start_checks()
+    c.lines.extend(["start", "unpark"])
+    for t in range(300):
+        if t > 2 and returning and c.machine.mode == "arm":
+            c.lines.append("park")
+        c.cycle(now=.02 * t)
+        port.step(.02)
+        if c.machine.mode == "moving" and c.machine.parking == returning and c.machine.player.t > .1:
+            break
+    else:
+        pytest.fail("motion never started")
+    bad = True
+    if isinstance(fault, int):
+        port.servos[fault].mute = True
+    held = []
+    for t in range(t+1, t+15):
+        c.lines.append("park" if returning else "unpark")
+        c.cycle(now=.02 * t)
+        port.step(.02)
+        held.append(tuple(s.get("Goal_Position") for s in port.servos.values()))
+        assert c.machine.mode == "arm" and not c.machine.parking
+        assert c.recorder.rows[-1]["feedback_fault"]
+    assert len(set(held)) == 1
