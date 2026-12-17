@@ -12,41 +12,77 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "robot"))
-from soduck import config, guard, library  # noqa: E402
-from as_built import additions, with_masses  # noqa: E402
+from soduck import config, feetech, library, support  # noqa: E402
+from as_built import additions, support_models  # noqa: E402
 
 
-def replay(data, moves, masses):
-    arm = guard.Arm(with_masses(data, masses))
-    if arm.margin_min != .005 or tuple(moves["joints"]) != config.JOINTS_16:
-        raise ValueError("expected the 5 mm guard and the program's joint order")
-    rows = []
+class Replay(support.Support):
+    def margins(self, pose, low, high=None):
+        if not np.isfinite(pose).all() or not np.isfinite(low):
+            raise ValueError("invalid posture or jaw")
+        self.arm.set_stance(pose[:10])
+
+        def distances(angle):
+            return 1000 * self.distances(self.moment(pose[10:], angle))
+
+        edges = distances(low)
+        if high is not None and high != low:
+            # Only the jaw rotates. Each edge distance is a + b cos(angle) + c sin(angle).
+            # Include its stationary minimum if it lies in the permitted interval.
+            if not 0 <= low < high <= 2 * np.pi:
+                raise ValueError("invalid jaw interval")
+            zero = distances(0.)
+            a = (zero + distances(np.pi)) / 2
+            b = zero - a
+            c = distances(np.pi / 2) - a
+            angle = np.arctan2(-c, -b) % (2 * np.pi)
+            edges = np.minimum(edges, distances(high))
+            edges = np.where((low <= angle) & (angle <= high), a - np.hypot(b, c), edges)
+        if not np.isfinite(edges).all():
+            raise ValueError("invalid support")
+        return edges.min(axis=1)
+
+
+def replay(sets, playback):
+    check = Replay()
+    if check.arm.margin_min != .005:
+        raise ValueError("expected the 5 mm guard")
+    rows = {name: [] for name in check.names}
+
+    def record(stance, name, direction, values):
+        for layout, margins in zip(check.names, np.asarray(values).T, strict=True):
+            rows[layout].append((min(margins), stance, name, direction, int(np.argmin(margins)),
+                                 len(margins), int(sum(margins < 5))))
+
+    # A second pass follows the program clock and rounds to the servo grid.
+    # This assumes zero offsets. Actual calibration and tracking errors are unknown.
+    step = 2 * np.pi / feetech.STEPS_PER_TURN
+
+    def grid(angle):
+        return np.round(np.asarray(angle) / step) * step if playback else angle
+
     for stance in ("study", "walking"):
-        paths = moves["sets"][stance]["motions"]
-        if not paths or "hub_to_park" not in paths:
+        group = sets[stance]
+        if "hub_to_park" not in group.library:
             raise ValueError(f"missing paths for {stance}")
-        for name, entry in paths.items():
-            poses = np.asarray(entry["postures"], float)
-            if "jaw_path" in entry:
-                jaws = {"out": entry["jaw_path"]}
-            else:
-                low, high = entry["jaw"]
-                if low != high:
-                    raise ValueError(f"{name} needs a jaw sweep")
-                jaws = {"out": [low] * len(poses)}
-            if entry.get("back_jaw") is not None:
-                jaws["return"] = [entry["back_jaw"]] * len(poses)
-            for direction, jaw in jaws.items():
-                margins = []
-                for pose, angle in zip(poses, jaw, strict=True):
-                    arm.set_stance(pose[:10])
-                    m, _, _ = arm.balance(*arm.fk(pose[10:], angle))
-                    if not np.isfinite(m):
-                        raise ValueError(f"invalid support for {name}")
-                    margins.append(m * 1000)
-                rows.append((min(margins), stance, name, direction, int(np.argmin(margins)),
-                             len(margins), sum(m < 5 for m in margins)))
-    return sorted(rows)
+        record(stance, "hub", "jaw", [check.margins(grid(group.hub), *grid(group.hub_jaw))])
+        for name, motion in group.library.items():
+            directions = [("out", motion)]
+            if motion.back_jaw is not None:
+                directions.append(("return", motion.way_back()))
+            for direction, path in directions:
+                poses = grid(path.samples()) if playback else path.postures
+                if path.jaw_path is not None:
+                    jaws = path.jaw_path
+                    if playback:
+                        jaws = grid([path.jaw_at(i * config.LOOP_S) for i in range(len(poses))])
+                    values = [check.margins(q, j) for q, j in zip(poses, jaws, strict=True)]
+                else:
+                    jaw = grid(path.jaw)
+                    values = [check.margins(q, *jaw) for q in poses]
+                    record(stance, name, "end jaw", [check.margins(poses[-1], *grid(path.end_jaw))])
+                record(stance, name, direction, values)
+    return rows
 
 
 def main():
@@ -58,14 +94,27 @@ def main():
             raise SystemExit(f"stale handoff for {path.name}")
     if record["additions"] != additions():
         raise SystemExit("stale equipment list")
-    rows = replay(json.loads((assets / "guard_data.json").read_text()),
-                  json.loads(library.MOTIONS.read_text()), record["additions"])
-    print(f"{len(rows)} paths including pickup return, {sum(r[5] for r in rows)} samples")
-    for i, (margin, stance, name, direction, index, count, below) in enumerate(rows):
-        if i < 5 or below:
-            print(f"{stance} {name} {direction} minimum {margin:.6f} mm at {index}, {below}/{count} below 5 mm")
-    if rows[0][0] < 5:
-        raise SystemExit("installed equipment fails static support")
+    sets, _, _ = library.load()
+    guard = json.loads((assets / "guard_data.json").read_text())
+    if json.loads(support.MODELS.read_text()) != support_models(guard, record["additions"]):
+        raise SystemExit("stale park masses")
+    for playback in (False, True):
+        print("Playback on the servo grid" if playback else "Stored rows")
+        report(replay(sets, playback))
+
+
+def report(rows):
+    samples = next(iter(rows.values()))
+    print(sum(r[5] for r in samples if r[3] in ("out", "return")), "path samples plus hub and end jaw ranges")
+    failed = False
+    for layout, results in rows.items():
+        for i, (margin, stance, name, direction, index, count, below) in enumerate(sorted(results)):
+            if i == 0 or below:
+                print(f"{layout} {stance} {name} {direction} minimum {margin:.6f} mm at {index}, "
+                      f"{below}/{count} below 5 mm")
+            failed |= bool(below)
+    if failed:
+        raise SystemExit("static support below 5 mm")
 
 
 if __name__ == "__main__":

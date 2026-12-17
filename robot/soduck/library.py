@@ -7,8 +7,9 @@ checked it over (for the path, and at its two ends), or the jaw's angle at every
 ("jaw_path", the pickup) with the angle it is held at on the way back ("back_jaw": checked over
 the whole path; without it the motion has no way back). Each set also states its feet tolerance:
 how far from the hub's the feet may read, as the program reads them from the leg angles, with
-standing there, the legs' move to the hub and the park from there still passing. A set that
-states none is not run: nothing is assumed in its place.
+standing there, the legs' move to the hub and the park from there passing the search's tests.
+The program requires an explicit feet tolerance for each set. A park with substituted
+leg angles must also pass the equipment support check.
 Motions between the two hubs, with the robot lifted, are kept apart ("restance"). Targets with
 no checked path are listed with the reason, not dropped (DESIGN 7.6).
 
@@ -24,7 +25,7 @@ no checked path are listed with the reason, not dropped (DESIGN 7.6).
 import json
 from pathlib import Path
 
-from . import config
+from . import config, support
 from .modes import StoredSet
 from .motions import Motion
 
@@ -73,10 +74,14 @@ def load(path=MOTIONS):
     if tuple(data["joints"]) != config.JOINTS_16:
         raise ValueError(f"{path}: the joints are not in the program's order")
     closed = data["jaw"]["closed"]
+    balance = support.Support()
     sets = {}
     for stance, entry in data["sets"].items():
         library = {name: motion(f"{stance}: {name}", m) for name, m in entry["motions"].items()}
         sets[stance] = StoredSet(library, entry["hub"], entry["park"], _pair(entry.get("hub_jaw")), closed)
+        park = library.get("hub_to_park")
+        if park is not None:
+            sets[stance].park_supported = balance.park_check(park.postures, closed)
     restance = {}
     for key, entry in data.get("restance", {}).items():
         a, b = key.split(">")

@@ -4,7 +4,7 @@
 
 Run from the repository root. NumPy only. It writes handoff.json: every mass the model does
 not have, as a point mass in a named body of hollow/robot.xml, with its position in that body's
-frame and where the figure comes from (computed, assumed, or weighed later). It then rechecks
+frame and where the figure comes from (computed, assumed, or weighed later). With the program guard it also writes robot/soduck/data/park_masses.json. It rechecks
 the target and pickup CSVs with all of them at once, and checks the carry candidates (BUILD_PLAN
 decision 3) against the legs. Balance, load and clearances come from the guard
 (spikes/ik_guard/armguard.py), which matches the study's to 1e-7 mm and 1e-13 N m.
@@ -100,6 +100,32 @@ def with_masses(data, adds):
     return dict(data, mass=dict(data["mass"], arm_m=m.tolist(), arm_c=c.tolist(), fixed_m=fixed_m, fixed_c=fixed_c.tolist()))
 
 
+def layouts(masses):
+    """Include each possible combination of the two provisional forward groups."""
+    trunk = [a for a in masses if a["body"] == "trunk_assembly"]
+    leads = [a for a in masses if a["body"] != "trunk_assembly"]
+    if ([a["what"] for a in trunk] != [part for part, grams in PI_PARTS]
+            or len(leads) != 13 or leads[-1]["body"] != "upper_mount"):
+        raise ValueError("review the cable and equipment cases")
+    yield "bare", []
+    yield "six leads", leads[:-1]
+    yield "with feed", leads
+    regulator, lights = FRONT_MM
+    for name, front in [("rear", ()), ("regulator forward", (regulator,)),
+                        ("lights forward", (lights,)), ("both forward", (regulator, lights))]:
+        yield name, leads + [a if a["what"] in front else dict(a, pos_mm=list(PI_PLACE_MM)) for a in trunk]
+
+
+def support_models(data, masses):
+    """Masses changed by the equipment. All seven models share the same legs."""
+    keys = ("fixed_m", "fixed_c", "arm_m", "arm_c")
+    models = {}
+    for name, items in layouts(masses):
+        mass = with_masses(data, items)["mass"]
+        models[name] = {key: mass[key] for key in keys}
+    return models
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--walk", help="CSV of recorded leg angles (radians)")
@@ -179,6 +205,9 @@ def main():
         say(f"  {name:14s} legs {1000 * legs_min:6.1f} mm, body {1000 * body_min:6.1f} mm; at the reference stance: margin {1000 * margin:.1f} mm, "
             f"shoulder {torque:.3f} N m ({100 * torque / heavy.limit_empty:.0f} % of the limit), centre of mass {1000 * height:.0f} mm above the floor")
 
+    assets = ROOT / "robot/soduck/data"
+    if Path(args.data).read_bytes() == (assets / "guard_data.json").read_bytes():
+        (assets / "park_masses.json").write_text(json.dumps(support_models(data, adds), indent=1) + "\n")
     model_hash = hashlib.sha256((ROOT / "hollow" / "robot.xml").read_bytes()).hexdigest()
     (HERE / "handoff.json").write_text(json.dumps(dict(model="hollow/robot.xml", model_sha256=model_hash, frame_note="pos_mm in the named body's frame; trunk_assembly and upper_mount share the trunk's frame",
                                                        guard_sha256=hashlib.sha256(Path(args.data).read_bytes()).hexdigest(),

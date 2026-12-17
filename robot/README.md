@@ -68,7 +68,7 @@ The arm weighs 0.567 kg of the robot's 2.168 kg in the model. The links are poin
 
 - Every stored posture moves the legs too, because the study solves legs and arm together with the feet planted. Stored motions are therefore paths of 16 joints.
 - From Walk to Arm the robot settles from where the policy stopped to the hub. The feet tolerance of DESIGN 7.6 is what covers that settle; bring-up confirms it. A settle goes to the hub of the stance the feet read, the one the search checked it for. If the set in use is the other stance's, the program changes to the read stance's set and says so; a selected target that the set does not have is named at the next A, before anything moves.
-- Parking from Walk keeps the legs where they stopped and runs the park motion's arm path. DESIGN 7.6 asks for one park motion checked over the whole spread of stopping positions, and this is the motion it means.
+- Parking uses the stored path when the joints are near its start or end. Otherwise the program holds the measured leg angles and checks the closed-jaw park at those angles with all seven [equipment cases](../spikes/handoff/REPORT.md). It refuses a substituted path below 5 mm of simulated static support.
 - The jaw is closed from the start of a park until the arm is back at the hub.
   - The study checked the park path with the jaw closed, and at the pad a jaw opened by 5° to 75° runs into the shoulder mount ([hand-off spike](../spikes/handoff/REPORT.md)).
   - So parking closes the jaw (from Walk, once standing still) and starts the path only when the jaw's servo reads it closed, within 3°. With something in the gripper the park waits, and B cancels it.

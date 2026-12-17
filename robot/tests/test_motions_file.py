@@ -1,4 +1,4 @@
-"""The stored motions the program ships (soduck/data/motions.json), as the search wrote them (DESIGN 7.6).
+"""The stored motions the program ships (soduck/data/motions.json), as exported from the search (DESIGN 7.6).
 
 The walking set's count is pinned here: it is stated, not required to be 85. A new search that
 changes it changes this test with it.
@@ -113,3 +113,44 @@ def test_the_file_is_simulation_only_and_names_its_inputs():
     data = json.loads(library.MOTIONS.read_text(encoding="utf-8"))
     assert data["source"]["simulation_only"] is True
     assert "hollow/targets.csv" in data["source"]["inputs"]
+
+
+def test_park_checks_the_legs_actually_held(loaded):
+    from soduck.modes import ModeMachine
+
+    sets, _, _ = loaded
+    study = sets["study"]
+    machine = ModeMachine(sets={"study": study})
+    assert machine._park_motion(study.hub) is study.library["hub_to_park"]
+    off = study.hub.copy()
+    off[9] += np.deg2rad(3)  # 5.467 mm bare, only 4.508 mm with the equipment at the rear
+    assert machine._park_motion(off) is None
+    off[9] -= np.deg2rad(6)
+    path = machine._park_motion(off)
+    assert path is not None and np.all(path.postures[:, :10] == off[:10])
+
+
+def test_support_finds_a_minimum_inside_the_jaw_range(loaded, monkeypatch):
+    from soduck import guard
+    from conftest import ROBOT
+
+    monkeypatch.chdir(ROBOT.parent)
+    monkeypatch.syspath_prepend(str(ROBOT.parent / "spikes/handoff"))
+    import as_built
+    from check_paths import Replay
+
+    sets, _, _ = loaded
+    motion = sets["study"].library["hub_to_00"]
+    pose = motion.postures[-1]
+    lo, hi = motion.end_jaw
+    replay = Replay()
+    worst = replay.margins(pose, lo, hi)
+    assert np.all(worst < np.minimum(replay.margins(pose, lo), replay.margins(pose, hi)) - .01)
+    data = json.loads((ROBOT / "soduck/data/guard_data.json").read_text())
+    layouts = dict(as_built.layouts(as_built.additions()))
+    assert len(layouts) == 7
+    for name, margin in zip(replay.names, worst):
+        model = guard.Arm(as_built.with_masses(data, layouts[name]))
+        model.set_stance(pose[:10])
+        sampled = min(model.balance(*model.fk(pose[10:], j))[0] for j in np.linspace(lo, hi, 201))
+        assert margin == pytest.approx(1000 * sampled, abs=1e-5)

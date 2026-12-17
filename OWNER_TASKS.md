@@ -48,7 +48,7 @@ After the builder's CAD work ([BUILD_PLAN.md](BUILD_PLAN.md) section 4). The gui
 
 [CONVERSION.md](CONVERSION.md), battery disconnected. Before unplugging anything, take one phone photograph of the inside: the way back follows it.
 
-At step 5, include the [provisional front locations](WIRING.md#the-pis-place) for the regulator and lights in the existing fit check, including wire reach and clearance. If the arrangement differs, leave the system unpowered and report the change for a new support check. The all-rear layout fails the simulated parking margin.
+At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md#the-pis-place). The support simulation allows the original rear location and the two optional front positions. For a different arrangement, leave the system unpowered and report the change for a new support check.
 
 **Why it cannot be removed.** It is the build itself. Nothing is read, weighed or measured for the builder on the way.
 

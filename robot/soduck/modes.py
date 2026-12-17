@@ -20,10 +20,10 @@ Rules, each from the design:
   feet tolerance of DESIGN 7.6 covers; the tolerance is confirmed in bring-up.
 - Arm -> Walk (Y): only in the walking stance, with the jaw open; the robot goes back to the hub
   first, and walking starts paused.
-- Park (Y held) from anywhere. From Walk: command zero, wait until standing still, hold the legs
-  where they are, then the park motion's arm path with the legs unchanged (DESIGN 7.6: one park
-  motion, checked over the whole spread of foot positions the policy stops in). From Arm: back
-  to the hub, then park. Once parked the legs stay where they were.
+- Park (Y held) from anywhere. From Walk, command zero and wait until standing still.
+  Outside the stored start tolerance the arm follows the park path with the legs held
+  where they stopped, provided the support check passes there. From Arm, return to the
+  hub before parking. Once parked the legs stay where they were.
 - The jaw stays inside the range each path was checked over. Every stored motion carries that
   range (robot/tools/export_motions.py); the jaw command is held inside it while the motion runs
   and while the arm rests at the motion's end, and a motion starts only when the jaw's servo
@@ -149,6 +149,7 @@ class StoredSet:
         self.hub = np.asarray(hub, float)
         self.park = np.asarray(park, float)
         self.hub_jaw = hub_jaw
+        self.park_supported = None  # library.load supplies the check for the measured legs
         park_motion = self.library.get("hub_to_park")
         if park_motion is not None and park_motion.jaw is None:   # checked with the jaw closed
             closed = (jaw_closed, jaw_closed)
@@ -290,6 +291,8 @@ class ModeMachine:
             return None
         if _near(present, motion.postures[0]) or _near(present, motion.postures[-1]):
             return motion
+        if self.current.park_supported is not None and not self.current.park_supported(present[LEGS]):
+            return None
         path = motion.postures.copy()
         path[:, LEGS] = present[LEGS]
         return Motion(path, name="park, legs where they stopped", through=motion.through,

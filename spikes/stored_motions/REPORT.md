@@ -2,6 +2,8 @@
 
 Written 2026-12-10 for package 7.6 of [DESIGN.md](../../DESIGN.md). **Simulation only. No SO-Duck has been built**, and nothing here was tried on a robot. The numbers come from `search.py` in this folder, run in full; its printout is [search.txt](search.txt) and its result is `stored.json`. This file is written from those two. The [README](README.md) says what the search does and what two reviews corrected before this run.
 
+The figures below describe the original search. The [equipment replay](../handoff/REPORT.md) documents the later changes to six exported paths, their jaw ranges and the rounded playback check. The search inputs, target counts, hub and pad postures are unchanged.
+
 ## The answer
 
 | | Study's stance | Walking stance |

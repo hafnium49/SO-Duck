@@ -4,7 +4,8 @@
 
 What it takes from the search, and how:
 - the joints: the study's sixteen columns are the program's JOINTS_16, in the same order and
-  units (rad), so the postures are copied as they are;
+  units (rad). The matching search also gets the support refinements recorded in
+  spikes/stored_motions/support_fit.json;
 - each motion from a hub: its postures; the jaw's range on the path and at its start, closed,
   as the path was checked; at its end, the end posture's range; or the pickup's jaw path, with
   the jaw it is held at on the way back where the search checked that;
@@ -131,6 +132,48 @@ def export(stored):
     }
 
 
+def refine(data, digest):
+    """Apply only the support corrections solved for this exact search output."""
+    raw = (STORED.parent / "support_fit.json").read_bytes().replace(b"\r\n", b"\n")
+    fit = json.loads(raw)
+    if digest != fit["stored.json"]:
+        return
+    data["source"]["support_fit.json"] = hashlib.sha256(raw).hexdigest()
+    park = data["sets"]["study"]["motions"]["hub_to_park"]
+    rows = park["postures"]
+    for i, row in enumerate(rows[1:-1], 1):
+        row[10] += math.radians(fit["park_yaw_deg"]) * math.sin(math.pi * i / (len(rows) - 1))
+    park["postures"] = rounded(rows)
+
+    # Blend each new endpoint into the last part of the approach with zero slope
+    # at both ends. Keep the search's sampling density when a joint travels further.
+    count = fit["blend_steps"]
+    for stance, targets in fit["ends_rad"].items():
+        for name, end in targets.items():
+            path = data["sets"][stance]["motions"]["hub_to_" + name]
+            rows = path["postures"]
+            start = len(rows) - 1 - count
+            if not 0 < count < len(rows) or len(end) != len(rows[-1]):
+                raise ValueError(f"invalid support fit for {stance} {name}")
+            delta = [e - v for e, v in zip(end, rows[-1])]
+            steps = count
+            while True:
+                tail = [rows[start]]
+                for i in range(1, steps):
+                    t = i / steps
+                    index, fraction = divmod(i * count, steps)
+                    j, u = start + index, fraction / steps
+                    tail.append([a + (b - a) * u + d * t * t * (3 - 2 * t)
+                                 for a, b, d in zip(rows[j], rows[j + 1], delta)])
+                tail = rounded(tail + [end])
+                if all(abs(x - y) <= math.radians(.5) for a, b in zip(tail, tail[1:]) for x, y in zip(a, b)):
+                    break
+                steps += 1
+                if steps > 2 * count:
+                    raise ValueError(f"cannot resample {stance} {name} within half a degree")
+            path["postures"] = rows[:start] + tail
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--stored", default=str(STORED))
@@ -139,6 +182,7 @@ def main():
     raw = Path(args.stored).read_bytes()
     data = export(json.loads(raw))
     data["source"]["stored.json"] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+    refine(data, data["source"]["stored.json"])
     Path(args.out).write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
     sets, restance, _ = library.load(args.out)       # the program reads what was written
     for stance, s in sets.items():

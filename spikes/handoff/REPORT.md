@@ -22,19 +22,34 @@ These are provisional group centres of mass. Package outlines, wire routes, cell
 
 ## Static support with the equipment
 
-On 2026-12-17 the previous all-rear assumption put the study park path below 5 mm in 24 of 89 samples and walking target 75 below in 1 of 247. The revised point masses move 15 g forward 100 mm. The total mass, joint limits, exported paths and 5 mm requirement are unchanged.
+The original export failed the 5 mm requirement with all 61 g of electronics in the rear pocket. Study park fell to 4.768 mm and walking target 75 to 4.801 mm. Opening the jaw also put study target 75 below the limit. With just the six servo leads, walking targets 83, 94 and 37 fell below 5 mm.
 
-| Unloaded simulation, minimum in mm | Bare | Six inter-servo leads only | All equipment at previous locations | Revised 72.1 g |
-| --- | ---: | ---: | ---: | ---: |
-| Study park | 5.715 | 5.785 | 4.768 | 5.438 |
-| Walking target 75 | 5.516 | 5.696 | 4.801 | 5.326 |
-| Walking target 83 | 5.009 | 4.293 | 7.607 | 7.182 |
-| Walking target 94 | 5.345 | 4.494 | 8.064 | 7.576 |
-| Walking target 37 | 5.228 | 4.691 | 7.328 | 6.762 |
+The [revised export](../stored_motions/support_fit.json) changes those six motions. It advances shoulder yaw during study park by up to 5° toward the same pad posture. For the five reaches a bounded least-squares fit kept the tool near the target and both feet planted while increasing support. The export blends each correction over the last 80 steps, resampling as needed to stay within 0.5° per joint. In simulation the largest tool errors at the five ends were 0.203 mm and 0.133° or less. All five retained the full 98° opening. The search's mesh, sole, load and joint checks passed on the changed rows.
 
-Run `python spikes/handoff/as_built.py` to regenerate the assumed masses and pin the XML, guard and motion export. Then `python spikes/handoff/check_paths.py` evaluates all 41,291 samples in the two exported sets (158 paths plus the pickup return at its own jaw angle). It also runs in the robot workflow. It rejects stale inputs and any sample below 5 mm. The revised minimum is **5.326 mm** at walking target 75, index 246. The six-lead case fails three paths and is only a sensitivity test.
+| Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
+| --- | ---: | ---: |
+| Bare model | 5.867 | 5.837 |
+| Six inter-servo leads | 5.149 | 5.119 |
+| Six leads and supply lead | 5.156 | 5.126 |
+| 72.1 g, all electronics at rear | 5.237 | 5.119 |
+| 72.1 g, only regulator forward | 5.688 | 5.570 |
+| 72.1 g, only lights forward | 5.448 | 5.330 |
+| 72.1 g, both forward | 5.899 | 5.781 |
 
-This check covers the stored jaw trajectories and unloaded static support at the sampled positions. It excludes lifted transfers, the walking policy, arbitrary jaw openings, payload, dynamic balance and between-sample motion. The search input hashes remain the historical search inputs. A replay does not regenerate the search. An independent reconstruction from the XML inertials, pad mesh and guard sole points confirmed the five minima.
+Study target 90 limits the first three cases. Study target 65 limits all four full loads. The full-load simulations cover intermediate locations along the two straight lines between the proposed centres. At fixed masses and posture the distance to each edge varies linearly with each position. At 2.240 kg total, moving the 61 g group's combined centre by 4 mm can cost at most 0.109 mm of margin (4 × 61 / 2240). That would leave only 0.010 mm in the worst rounded full-load case. This sensitivity calculation holds everything else fixed.
+
+The support check no longer depends on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
+
+### Reproduce the check
+
+From the repository root run `python robot/tools/export_motions.py`, then `python spikes/handoff/as_built.py`, then `python spikes/handoff/check_paths.py`. The last command runs in the robot workflow. It checks the XML, guard and export hashes and regenerates the seven mass cases in memory to compare with the program's table.
+
+- The first pass covers 41,294 stored rows across 158 paths and the pickup return with its own jaw angle. On the six revised paths an independent reconstruction from XML inertials, the pad mesh and sole geometry agreed within 0.000001 mm.
+- The second pass covers 51,310 samples at the 20 ms program interval, rounded to 4,096 steps per turn assuming zero calibration offsets.
+- Both passes include the allowed jaw intervals at hubs and reach endpoints. Each signed edge distance has the form `a + b cos(jaw) + c sin(jaw)`. The check takes both endpoints and any interior minimum.
+- When the program substitutes the measured leg angles into a park path it checks all seven models at those angles before starting. If any sample falls below 5 mm it holds position. The nominal path is used when the start is already within the program's joint tolerance. The program's path selection passed 32 study and 96 walking offset cases from the search grid in simulation.
+
+These are unloaded static calculations at sampled positions. They exclude lifted transfers, the walking policy, payload, dynamic balance, actual foot contact, tracking error and motion between samples. The historical search and the guard for free control retain their original mass assumptions.
 
 The separate study CSV check covers 91 passing targets and 81 pickup frames. None is lost. Support margin changes by at most −1.18 mm and shoulder torque by at most +14 mN·m. See [the replay output](handoff.txt).
 
@@ -85,7 +100,8 @@ The study checks every stored posture and path with the jaw closed; only the pic
 | --- | --- |
 | `as_built.py` | Builds `handoff.json`, rechecks the stored postures, checks the carry candidates with the jaw swept |
 | `check_locations.py` | Distance from the two provisional front mass centres to mesh surfaces over outbound samples with the hollow dependencies and stock meshes. No fit claim. |
-| `check_paths.py` | Checks the actual program export with installed masses |
+| `check_paths.py` | Checks stored rows, jaw intervals and simulated playback |
+| [`park_masses.json`](../../robot/soduck/data/park_masses.json) | Seven mass cases generated by `as_built.py` for parking |
 | `handoff.json` | The masses to add to the walking model |
 | `handoff.txt` | The script's output |
 | `jaw_open.py` → `jaw_open.txt` | Exact mesh distances with the jaw opened at park and the carry candidates (Linux, with the study's collision library, about 3 GB) |

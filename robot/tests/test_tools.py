@@ -234,3 +234,16 @@ def test_the_saturation_figures_follow_the_servo_model_and_the_stored_postures()
         assert not j["postures_at_watch_share"] and j["headroom_moving_6v6"] > 0
         assert j["max_error_deg"] >= max(saturation.FLOOR_DEG, j["error_moving_deg"])
     assert data["joints"]["shoulder_pitch"]["error_held_deg"] > 5          # above stage 2's own 5 degrees: why the figures exist
+
+
+def test_support_fit_reproduces_the_shipped_paths_only_for_its_search(tmp_path, monkeypatch):
+    from soduck import library
+    monkeypatch.syspath_prepend(str(ROBOT / "tools"))
+    import export_motions
+
+    other = stored_result()
+    export_motions.refine(other, "0" * 64)
+    assert other == stored_result()
+    output = tmp_path / "motions.json"
+    subprocess.run([sys.executable, str(ROBOT / "tools/export_motions.py"), "--out", str(output)], check=True)
+    assert output.read_text() == library.MOTIONS.read_text()
