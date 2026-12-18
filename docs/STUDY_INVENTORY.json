@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 34469,
-      "sha256": "d9f31ae9955eab514aa90289f98194a251e534343c4adddfab75c6f36c131934"
+      "bytes": 32431,
+      "sha256": "275648f634d8ed302bef84516a20eaac0e90c084e3d3c16674c3dcb25e8fc172"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -107,8 +107,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 15415,
-      "sha256": "93ee4c9dbc1a11bebeec41b0b864dec0528197d47f2bca6965a0f0926aa0e6aa"
+      "bytes": 15379,
+      "sha256": "c2bf84ef9da75ce6e44326ae33baf7ef2cd111a56527fef1245e5ae382807a48"
     },
     {
       "path": "README.md",
@@ -662,8 +662,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 4093,
-      "sha256": "1d43f5ab0e5e59515c55d2ed2e8b23576851e5c72f344c11e1211cf3f11afe3f"
+      "bytes": 8266,
+      "sha256": "43d13f55a60af2e0f2eda58525c8b79e786b5a86f435fa83dd3cc1e5caf92a5d"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -2511,5 +2511,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103577129
+  "total_bytes": 103579228
 }

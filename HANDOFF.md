@@ -1,6 +1,6 @@
 # Handoff: getting the SO-Duck ready to build
 
-First written on 2026-12-04, when the work moved to another PC. Brought up to date on 2026-12-14. It is for whoever continues: a person, or an assistant session that remembers nothing of the one before.
+First written on 2026-12-04, when the work moved to another PC. Roadmap updated on 2026-12-18 against `main` at `48dd29a`.
 
 ## Where things stand
 
@@ -10,25 +10,25 @@ First written on 2026-12-04, when the work moved to another PC. Brought up to da
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **The builder's share is drafted** for every item that needs neither hardware, nor the owner ([OWNER_TASKS.md](OWNER_TASKS.md)), nor the walking repository. It is in `main`: the two lines of pull requests below were merged on 2026-12-09, at the owner's word. What was left of it was done and merged on 2026-12-11 (next actions, items 2 and 3), four design changes to the printed parts followed on 2026-12-13 and 2026-12-14, and a fifth, the mount printed with three walls, is open as #64 ([the pull requests merged since 2026-12-11](#the-pull-requests-merged-since-2026-12-11)).
+- **Next up is the neck socket mount.** The [strength study](hollow/STRENGTH.md) still shows a risk of cracking in a fall. The [revised motions](spikes/handoff/REPORT.md) clear the static support limit with the current mount. A change in mass or centre of mass needs a fresh replay. See [what comes next](#what-comes-next-in-order).
 
 ## The roadmap, gate by gate
 
-As of 2026-12-14, checked item by item against [BUILD_PLAN.md](BUILD_PLAN.md). "Done" means done in simulation, CAD or code, since there is no robot. Each of the builder's items was made on a branch of its own and merged into `main` at the owner's word; the pull requests are [listed below](#the-pull-requests-merged-since-2026-12-11).
+[BUILD_PLAN §1](BUILD_PLAN.md#1-order-and-gates) sets the build order. CAD and simulation (§4) can proceed in parallel with program work (§5). All results so far come from CAD, simulation or code.
 
 | Gate | State | What it waits on |
 | --- | --- | --- |
-| §2 Record the Duck | The command is written and tested against a stand-in; it has not run on the Duck | The owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) |
-| §4 CAD, simulation, checklist | All ten packages have results. The mount's trim and the estimate of I_walk were done on 2026-12-11 (#48, #49). The wrist's taper, the neck and wrist print study, the forearm's plates (#59 to #61) and the mount's strength check with its rounded corners (#62) followed; #64 thickens the mount and prints it with three walls. The Pi's place is provisional until the conversion | For the choice of carry posture, the walking repository |
-| §5 The robot's program | Written, and tested without hardware. The count of hours walked and RB's brake were done on 2026-12-11 (#50, #51), and the pickup keeps the cube when it stops just after its grasp (#57) | For the changes to match training, the walking repository |
-| DESIGN 7.9 Documents | All three done on 2026-12-11: `hollow/README.md`'s limits (#53), CI's running times (#54), the parity table (#55) | No one |
-| §6 Print and buy | Not started. All three printed parts are final in `main`: the mount 75.1 g with three walls (#48, #62, #64), the forearm link 47.8 g (#61), the wrist link 28.0 g (#59) | The owner |
-| §7 Convert the body | Not started; the guide is written | §2 and §6 |
-| §8 Bring-up, stages 1 to 6 | Not started; the checklist is written | §7, and §10's answers before stage 5 |
+| §2 Record the Duck | Command tested against a stand-in. No baseline from the Duck recorded here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
+| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Fall strength remains open | Recheck strength and support together. Confirm the cable lengths and planned Pi position for §6 |
+| §5 Robot program | Simulated bus tests and stored motions are in `main`. Independent wiring checks and walking stance compatibility remain open | [Integration tests](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and §10 for changes to match training |
+| DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
+| §3 and §6 Print and buy | No parts printed. The first wrist link doubles as the fit test | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
+| §7 Convert the body | [Guide](CONVERSION.md) written. Conversion has not started | §2, §6 and passing §5 simulated bus tests |
+| §8 Bring-up | [Checklist](BRINGUP.md) drafted. Zero of six physical stages completed | §7, each preceding stage and §10's answers before stage 5 |
 
 ## The pull requests merged since 2026-12-11
 
-All into `main` at the owner's word. From #17 on, merges are made locally with GitHub's no-reply address and `main` is pushed: GitHub's own merge button recorded the account's personal address on #46 and #47. Every figure is from simulation or CAD.
+All changes landed in `main` at the owner's word. #65 and #66 were closed after their changes landed as single commits. From #17 on, merges are made locally with GitHub's no-reply address and `main` is pushed: GitHub's own merge button recorded the account's personal address on #46 and #47. Every figure is from simulation or CAD.
 
 | PR | What | Merged |
 | --- | --- | --- |
@@ -51,10 +51,16 @@ All into `main` at the owner's word. From #17 on, merges are made locally with G
 | #61 | The forearm's plates carried to the roll servo's seat, at nearly the same weight (47.8 g); 85 of 85 targets within the load limit. Landed as `7fb2169`, rebuilt on #59 and #60 | 2026-12-13 |
 | #62 | The mount's strength check, and its three most stressed inside corners rounded: the plastic now holds the arm pushing at full torque, by a small margin; a fall can still crack it ([hollow/STRENGTH.md](hollow/STRENGTH.md)). 60.4 g, seat 0.370° per N m | 2026-12-14 |
 | #63 | This roadmap brought up to date through #62, and the accuracy budget run again with the revised parts | 2026-12-14 |
+| #64 | Three-wall [neck mount](hollow/STRENGTH.md). The simulated default fall factor across the layers rose from 0.53 to 0.72 | 2026-12-15 |
+| #65 | [CAD density comparison](hollow/NECK_MOUNT_DENSITY.md) with the SO-101 donor and links (`46c0375`) | 2026-12-17 |
+| #66 | [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and simulated bus acceptance criteria (`27ac004`) | 2026-12-17 |
+| #67–69 | Validate saved calibration, check wrist steps for interference and isolate the seven-servo stand test | 2026-12-17 |
+| #70–72 | Stop arm motion on lost feedback, include the gripper in the fall limit and record current and voltage per servo | 2026-12-17 |
+| #73–74 | Replay seven mass cases and revise five reaches and study park to keep at least 5 mm of unloaded static support in simulation | 2026-12-17 |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
-**What is left for the builder** needs the walking repository's answers (next actions, item 4) or hardware. No item that runs in the cloud alone is open.
+Two earlier results matter for revisions. The [access study](spikes/mount_access/REPORT.md) found 1.00 mm clearance for the shell over the bare mount after the trim in #48. The [power budget](WIRING.md) uses the simulated walking current from #49. Recheck the affected results when the geometry or loads change.
 
 ## The pull requests merged on 2026-12-09
 
@@ -96,7 +102,7 @@ On 2026-12-14 the accuracy spike was also run again with the three revised parts
 | #39 | The operator's card, `robot/OPERATOR.md`, held to the program's messages by a test | DESIGN 7.9 |
 
 **Not part of either line:**
-- **#26 and #38:** the stored motions for both stances, one piece of work. #26 is the search and its first export; #38 holds #26's commit, the fixes of its review and the full search's results. On 2026-12-10 the owner gave the word to review, fix and merge #26, which takes #38 first. If you read this on `main`, both are in; otherwise see [Stored motions](#stored-motions-where-the-search-stands) for the steps left.
+- **#26 and #38** delivered the search, its review fixes and the full results for both stances on 2026-12-10. See [Stored motions](#stored-motions-where-the-search-stands) for subsequent revisions.
 - **#17:** the first tethered walk has the arm in the carry posture, not parked. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. The walking repository's own hardware order does walk with the arm parked first, and its training includes that pose; BUILD_PLAN stage 5 states the difference. Brought into `main` on 2026-12-11 as one commit, since four of its commits had an author address that is not GitHub's no-reply one.
 
 
@@ -129,30 +135,21 @@ On 2026-12-14 the accuracy spike was also run again with the three revised parts
 - the action delay;
 - every reading the checklist predicts.
 
-**The stored motions** (#26, #38) wait on no one: searched, read and replayed ([where they stand](#stored-motions-where-the-search-stands)). What is still open in them is settled by the walking simulation of DESIGN 7.7 and by bring-up.
+**The stored motions** were searched in #26 and #38 and revised in #74. The [walking stance mismatch](#stored-motions-where-the-search-stands) remains open.
 
 ## What comes next, in order
 
-1. **Done: both lines were merged on 2026-12-09, the stack #41 to #45 on 2026-12-10** (this handoff, the owner's list and its check, the sitting's commands, fewer owner tasks, DESIGN's section 9), **#38 then #26 on 2026-12-10, #17 and #46 to #58 on 2026-12-11, #59 to #61 on 2026-12-13 and #62 and #63 on 2026-12-14** ([the list](#the-pull-requests-merged-since-2026-12-11)). #64 is open for the owner's word: the mount thickened and printed with three walls, so that a fall is less likely to crack it ([hollow/STRENGTH.md](hollow/STRENGTH.md)).
-2. **The owner's sitting** ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), whenever the owner chooses. It is one command, written and tested against a stand-in (`spikes/ready-to-build/sitting.sh`, 2026-12-10). The Duck's address and key are in `~/.so-duck/sitting.env` on this PC, outside the repository; on a new PC the builder writes that file again. Nothing on the Duck changes before the sitting.
-   - Also the builder's, needing no one. **All done on 2026-12-11, each on its own branch cut from `main`, checked locally with the workflows' commands, reviewed, and merged into `main` the same day at the owner's word:
-     1. Done (`design/mount-trim`): the mount's holder wall is trimmed by 1.3 mm. The bare mount now passes the roof opening with 1.00 mm to spare; the arm on it still does not, so the order is mount and yaw servo during the conversion, then the shell, then the arm. The mount was then 60.5 g and its seat turned 0.385° per N m; after #62 rounded its corners, 60.4 g and 0.370°; with three walls from #64, 75.1 g and 0.259°. Every check of the `hollow` workflow passed again, with the viewer rebuilt.
-     2. Done (`spikes/walk-current`): I_walk is 8.6 A on average in the walking simulation, 15.8 A at the 99th percentile and 17.4 A at most; standing 2.5 A. The protection board and the cells then need at least 18.7 A, and the independent stop's 40 A covers it ([WIRING.md](WIRING.md)).
-     3. Done (`robot/walked-hours`): the program counts the hours walked in `~/soduck_hours.json` and says at start-up when an inspection is due, after the first hour and then every five; `python -m soduck inspected` records one.
-     4. Done (`robot/rb-brake`): RB in the middle of a jog now waits until the arm has braked within the balance limit, then hands over to the stored motions. The count of stored targets, 78 of the 85 at the study's stance, is in [OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one) with its default.
-     5. Done (`docs/wording-fixes`): `stow/README.md`, `stock/README.md` and the comment in `hollow/cad/params.py`.
-3. **Done on 2026-12-11: DESIGN 7.9's last three documents,** each on its own branch, merged into `main` the same day:
-   - `docs/hollow-limits`: the limits section of `hollow/README.md` now cites the cable, mount and stored-motion spikes, the guard and the walking runs, each simulation only; hardware stays checked nowhere;
-   - `docs/ci-times`: each workflow's running time, measured, where the workflows are described;
-   - `docs/parity-check`: the parity table of BUILD_PLAN §11 against the program. Two rows were wrong: in Walk the projector is on RB, not X, and the walking ranges are still upstream's.
-4. **After the walking repository answers:**
-   - the carry postures, and whether the walking hub moves to where the policy stands (a move needs the walking set searched again);
-   - the program's changes to match training;
-   - the walking model with the as-built masses.
-5. **Then the hardware:**
-   - §6, printing and buying ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)), once §4 is settled; the first part printed is the old test print;
-   - §7, converting the body, once the program passes its tests against the simulated bus;
-   - §8, bring-up, stage by stage.
+Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
+
+1. **Reinforce the neck mount and recheck balance.** Aim for a simulated strength factor of at least 1.0 across the layers in the default fall on the 0.75 mm mesh. Retain at least 5 mm of unloaded static support across all seven mass cases. Report the stiffer-contact result separately.
+2. **Resolve walking stance compatibility.** Reproduce the discrepancy between the standing pose and the walking hub. Keep the transition guard in place. A moved hub needs a new search and replay. Policy qualification stays in the walking repository.
+3. **Verify wiring and driver integration.** Check the 17-servo map independently against the simulated bus, including swapped IDs and missing feedback.
+4. **Verify mechanical assembly.** Check the revised parts through installation and use, including roof clearance, screw access, cable routes and the provisional electronics layout.
+5. **Review robustness and failure modes.** Exercise the stop and recovery paths under simulated faults and identify risks that still need physical evidence.
+6. **Prepare for manufacturing.** Reconcile the checked CAD, exports, print settings, parts list and conversion sequence before §6.
+7. **Verify the physical system.** Follow the [owner sequence](OWNER_TASKS.md) and [six bring-up stages](BRINGUP.md) after conversion. Record physical results separately from predictions.
+
+The [baseline recording](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) can proceed independently. The builder prepares the [local settings](spikes/ready-to-build/README.md) for `spikes/ready-to-build/sitting.sh` outside the repository on each new PC. Nothing changes on the Duck before this recording.
 
 ## What the owner has decided
 
@@ -296,13 +293,13 @@ Nothing below is needed to continue, but it is gone unless copied.
 
 ## Stored motions: where the search stands
 
-One work package, DESIGN 7.6, in #26 and #38. Written 2026-12-09, brought up to date 2026-12-10. All from simulation.
+One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, export revised in #74. All from simulation.
 
 - **The search** of the stored postures and their checked paths for both stances is `spikes/stored_motions/search.py`. Its [README](spikes/stored_motions/README.md) is the work order: what the search does, what has been tried, the steps, and the stop rules.
 - **Its results** are [REPORT.md](spikes/stored_motions/REPORT.md), `stored.json` and `search.txt` in that folder, and `robot/soduck/data/motions.json`, which the program loads: 78 targets at the study's stance with overhead, park and the pickup, 75 at the walking stance with overhead and park, and a feet tolerance for each stance.
-- **Checked:** the full search ran on `search.py` as it now is on 2026-12-10 (1 hour 21 minutes, 2.8 GB). `spikes/stored_motions/replay.py` then gave the exported file the search's full check again: 41,319 postures, none failing (24 minutes).
+- **Original search before #74:** the full search ran on the 2026-12-10 version of `search.py` (1 hour 21 minutes, 2.8 GB). `spikes/stored_motions/replay.py` then gave the exported file the search's full check again: 41,319 postures, none failing (24 minutes).
 - **Nine readings** went before the merge, all in that README (items 1 to 17 of its second review): the first two of the search, its export and the program; the third to the ninth of the program's stopped motions, the servo watches' hold and free control's hand-over. The last found nothing serious.
-- **What is known and left as it is:**
+- **Current limits and checks:**
   1. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that stance's feet tolerance. The program refuses to leave Walk where the policy stands, so the walking set cannot be used on a robot that stands as `init_pos` does. The walking simulation of 7.7 decides it (the README's "Inputs still open").
   2. Seven of the study's 85 targets have no posture at the study's stance that passes this search's further rules: 3, 12, 63, 81, 83, 91 and 95. Four of them, 3, 12, 81 and 83, are stored at the walking stance.
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
@@ -312,8 +309,3 @@ One work package, DESIGN 7.6, in #26 and #38. Written 2026-12-09, brought up to 
 - **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
 - **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the 78 stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
-- **Steps left if #26 and #38 are still open:**
-  1. CI green on #38's head, and `main` not moved since it was last merged in.
-  2. Merge #38 into `spikes/stored-motions`.
-  3. Change #26's base to `main`: its old base, `robot/program-part2`, is merged, and against it #26 shows conflicts that are not real.
-  4. CI green on #26, then merge it into `main`. Both merge commits are built locally (above).
