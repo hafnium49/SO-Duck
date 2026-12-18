@@ -10,7 +10,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap updated 
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **Next up is the neck socket mount.** The [strength study](hollow/STRENGTH.md) still shows a risk of cracking in a fall. The [revised motions](spikes/handoff/REPORT.md) clear the static support limit with the current mount. A change in mass or centre of mass needs a fresh replay. See [what comes next](#what-comes-next-in-order).
+- **Neck mount reinforcement remains open.** In the [print profile study](hollow/MOUNT_PROFILES.md), all seven alternatives passed the revised static support replay. The best simulated default fall factor across the layers was 0.97 against a target of 1.0. The three-wall mount remains the CAD baseline. Next compare a local change behind the servo tail. See [what comes next](#what-comes-next-in-order).
 
 ## The roadmap, gate by gate
 
