@@ -2,13 +2,30 @@
 
 Use [Codex Physical Engineering](https://github.com/openai/community-plugins/blob/main/plugins/physical-engineering/README.md) to implement and verify work from the [build plan](../BUILD_PLAN.md). Each package should deliver a tested change. This document describes the planned work. The SO-Duck has yet to be built.
 
-## First package — wiring and driver integration
+Follow the [engineering priorities](../HANDOFF.md#what-comes-next-in-order) within the existing [build gates](../BUILD_PLAN.md#1-order-and-gates). For each PR, identify the source and plugin revisions, use the Physical Engineering verification skill to trace changed inputs to affected reports, and include the native checks, limits, results and unresolved risks. Distinguish a replay or review of saved data from a new simulation. Keep independent work moving while a walking decision is pending.
+
+## 1. Neck mount and balance
+
+The [fine-mesh simulation](../hollow/strength_075.txt) of the 75.1 g mount gives a strength factor across the layers of 0.72 in the default fall and 0.36 with stiffer contacts. A factor below 1 predicts local yielding. The [old mass limit](../hollow/STRENGTH.md#why-not-1) predates the revised paths in #74. Those paths give only 0.119 mm of spare static support in the worst rounded case. That distance does not establish an allowance in grams.
+
+- Compare reinforcement candidates at the collar and upright with the three-wall baseline. Include the print orientation, wall count, mass and centre of mass. Update the model and regenerate affected exports before comparing candidates.
+- Rerun the [strength analysis](../hollow/strength.py) with loads from the revised model. Target a factor of at least 1.0 across the layers on the 0.75 mm mesh for default fall contacts. Report both layer directions, the stiffer-contact case, gravity, stalled push and screw loads. Flag residual risks even if the target passes.
+- Repeat the [support replay](../spikes/handoff/REPORT.md#reproduce-the-check) for all seven mass cases. Require at least 5 mm unloaded on stored rows and on 20 ms servo-grid playback, including the jaw ranges. The current minima are 5.149 mm and 5.119 mm respectively, with zero calibration offsets for playback. Check changed geometry for interference and rerun the affected load and motion checks.
+- If no candidate meets both targets, retain the current CAD as the comparison baseline and report the limiting load and motion. Keep reinforcement open. Static replay cannot establish dynamic stability or physical fall survival.
+
+## 2. Walking stance compatibility
+
+The [stored-motion study](../spikes/stored_motions/REPORT.md) puts the reference standing pose 21.0 mm and 6.8° from the walking hub. The walking tolerances are 10 mm and 5°. Reproduce the difference with the same joint order, sole frames and stance definition. Test that [Walk to Arm](../robot/soduck/modes.py) refuses the out-of-tolerance pose and accepts a valid stationary case with the other guards satisfied.
+
+Keep the limits in force. A hub change depends on [the walking decision](../BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) and requires a [new walking search](../spikes/stored_motions/README.md), export and replay including the seven mass cases. Leave policy qualification in the walking repository.
+
+## 3. Wiring and driver integration
 
 Check the [planned wiring](../WIRING.md#diagram) against the [robot program](../robot/README.md). Reuse its 17-servo interface, simulated bus and gamepad driver. Work on the development computer only. The build plan places conversion wiring in §7 after §2 and §6, and staged bring-up in §8.
 
 1. **Map the connections.** Pin the repository and plugin revisions and verify the plugin runtime on the development computer. Produce an editable, versioned map of the bus branches, servo IDs, joint names and order, and the separate Pi and servo power paths. Cite the source for each assignment, direction and offset. Mark provisional values and cite any planned [measurements](../BRINGUP.md), including those before conversion. Keep native design files authoritative and reuse the existing adapter and harness if they suffice.
 2. **Check the drivers.** Compare the map with [config.py](../robot/soduck/config.py), [the hardware interface](../robot/soduck/hwi.py), [bus code](../robot/soduck/bus.py) and [simulated bus tests](../robot/tests/test_bus.py). Add a repeatable comparison even if everything agrees. Change driver behavior only where the design establishes a mismatch. Preserve startup, stop and mode protections. Changes to the independent stop or walking contract require a separate work order.
-3. **Return a tested patch.** Include the map, any wiring or driver edits, the tests below, and the commands and results for reproducing them. Use the simulated bus only. Do not issue hardware commands or energize anything.
+3. **Open a tested PR.** Include the map, any wiring or driver edits, the tests below, and the commands and results for reproducing them. Use the simulated bus only. Do not issue hardware commands or energize anything.
 
 ### Acceptance tests on the simulated bus
 
@@ -17,6 +34,18 @@ Check the [planned wiring](../WIRING.md#diagram) against the [robot program](../
 - In a test, swap only the driver's assignments for elbow (`forearm_pitch`, ID 42) and forearm roll (ID 43). The comparison must flag both wrong destinations and pass again when restored. A round trip through the same driver can hide the swap because both directions use the same mapping.
 - Mute IDs 22, 42 and 46 in separate runs. After each `read()`, `HWI.missing` must name the muted ID. With the leg servo (22) missing, `get_present_positions()` must return `None`. With the elbow (42) or gripper (46) missing, the leg observation must remain available. The elbow loss must make `posture16()` return `None`. The gripper loss must make `jaw()` return `None` while `posture16()` stays available.
 
-## Continue the build
+## 4. Mechanical assembly
 
-Follow [DESIGN.md](../DESIGN.md), [HANDOFF.md](../HANDOFF.md) and the existing gate order. Use the plugin to make and verify needed CAD changes across the assembly, keep fabrication files and the parts list consistent, and prepare conversion and bring-up instructions. Use native CAD and simulation tools for geometry and motion checks. Keep policy qualification in the walking repository. This offline work excludes moving the robot, procuring parts, printing, changing build gates or adding owner tasks.
+Check the selected mount against the [installation sequence](../CONVERSION.md) and [access study](../spikes/mount_access/REPORT.md). Record minimum clearances through the roof opening, rear screw access with the hip yaw servos removed, and cable slack through the arm's motion. Check the planned Pi position and [cable routes](../spikes/cables/REPORT.md) against the same revision. Mark any fit that depends on the actual body as unverified.
+
+## 5. Robustness and failure modes
+
+Run the [robot tests](../robot/tests) and review the [fall simulations](../spikes/falls/REPORT.md) for the selected configuration. Cover missing servo and IMU feedback, lost gamepad input, fall torque limits including the gripper, and recovery or shutdown after a stop. Record the expected response and observed result for each. Keep physical timing and independent stop checks in the [bring-up checklist](../BRINGUP.md).
+
+## 6. Manufacturing readiness
+
+Check that CAD, fabrication exports, [print settings](../hollow/BUILD.md), the [parts list](../WIRING.md) and assembly instructions agree. Record which revision passed each check and any unresolved fit or strength issue. Preserve the first wrist link fit test in [the §6 sequence](../OWNER_TASKS.md#3-print-and-buy).
+
+## 7. Physical system verification
+
+The offline deliverable is a review of the [six-stage checklist](../BRINGUP.md) against the accepted configuration and program. Keep predicted values separate from measurements. Physical verification remains open through conversion and staged bring-up under the [existing owner sequence](../OWNER_TASKS.md). Stage 5 retains the walking prerequisites in BUILD_PLAN §10. This work order authorizes no printing, purchasing, hardware commands or policy changes.
