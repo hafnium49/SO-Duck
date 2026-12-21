@@ -186,7 +186,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
 
 | Part | Notes |
 | --- | --- |
-| `elbow_to_forearm_roll` (47.8 g) and `neck_socket_mount` (75.1 g), as section 4 leaves them | PLA, 0.4 mm nozzle, 0.2 mm layers, two walls (three on the mount), 15 % infill, in the orientations of `hollow/BUILD.md`. They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 8 g more than the table, or the mount about 30 g more; one stored walking motion tolerates only about 1 g more on the mount. |
+| `elbow_to_forearm_roll` (47.8 g) and `neck_socket_mount` (75.1 g), as section 4 leaves them | PLA, 0.4 mm nozzle, 0.2 mm layers, two walls (three on the mount), 15 % infill, in the orientations of `hollow/BUILD.md`. They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 8 g more than the table, or the mount about 30 g more; the [revised paths](spikes/handoff/REPORT.md) supersede the old 1 g estimate. A changed profile needs its own balance and strength checks. |
 | `forearm_roll_to_wrist`, first | Tried on a servo before anything else is printed. If the seat needs more than light filing, stop and tell the builder, who changes its clearance in CAD for both links (7.1). |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
 | A holder for the Pi | Only if section 4 finds no way to hold the board without one, and the owner says yes: it is a fourth printed part ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). |
@@ -198,13 +198,13 @@ To buy:
 
 - One STS3215 of the 7.4 V kind (1/345), with its horn, unless decision 6 reuses a head servo.
 - Six servo cables of 26 AWG in the lengths section 4 gives, and two spares.
-- A three-way servo lead, for the arm's own lead at a port of the servo board ([WIRING.md](WIRING.md)).
+- A separate arm feed (300 mm assumed) and a three-way servo lead at a port of the servo board ([WIRING.md](WIRING.md)).
 - Screws:
   - 4 × M2 × 10 thread-forming
   - 10 × M2 × 6
   - 12 × M3 × 6 with heads no wider than 5.4 mm, like those of the SO-101 kit
 - A removable thread-locker that its maker states is safe on plastics, for the screws [MAINTENANCE.md](MAINTENANCE.md) lists, and the spares it lists.
-- Stand-offs or adhesive pads to hold the Pi and its expansion board, and a heatsink for the Pi.
+- Stand-offs and screws for the Pi expansion board as in [conversion](CONVERSION.md), and a heatsink for the Pi.
 - For decision 9: the hand switch on its lead, or the relay, rated at least 40 A continuous at 12 V DC (section 4); a stand or frame to hang the robot from; and a tether for the floor stages. For stage 2, a switch on the follower's supply, unless it already has one within reach.
 - Only if the bus timing fails (7.3): a second bus board and a micro-USB OTG hub.
 

@@ -17,7 +17,7 @@
 | `elbow_to_forearm_roll` | 47.8 g | 120 × 84 × 64 mm |
 | `forearm_roll_to_wrist` | 28.0 g | 36 × 56 × 72 mm |
 
-Each part has a STEP and an STL file in millimetres. All three fit a 180 mm bed.
+Each part has a STEP and an STL file in millimetres. All three fit a 180 mm bed. The [fabrication review](FABRICATION.md) records the export checks and their limits.
 
 The parking pad on the roof is the one of the earlier designs, [`crosswise/park_pad.stl`](../crosswise/park_pad.stl). It is needed only to park the gripper.
 
@@ -116,7 +116,7 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 | 44 → 45 | Wrist flex | 80 mm |
 | 45 → 46 | Wrist roll | 120 mm |
 
-- **What the lengths cover.** Each covers its joint at every angle, plus 30 mm for passing beside the horn and for the bends at the plugs. The 42 → 43 and 43 → 44 hops cross the new forearm roll stage and need cables of their own. A kit cable serves for any other hop if it is at least as long as the table.
+- **What the lengths cover.** Each covers its joint at every angle, plus 30 mm for passing beside the horn and for the bends at the plugs. The 42 → 43 and 43 → 44 hops cross the new forearm roll stage and need cables of their own. The [parts list](../WIRING.md#purchase-list) specifies all six lengths at 26 AWG. Substituting a longer or heavier cable changes the balance model.
 - **Route.** Each cable leaves its plug downward, out of the idler-side cover, and runs along its link to the joint. It crosses beside the horn, on the side away from the next link's swing, so the joint pinches it at neither end of its range. The fold at the shortest distance is taken up as a loop beside the joint.
 - **Fixing.** A cable tie or printed clip holds each cable to its link 20 mm from the plug, so it bends in the free length over the joint and never at a plug.
 - **Into the trunk.** The lead from the yaw servo's free plug goes in front of the mount's upright and down through the roof opening, 111 mm from the plug to the opening. From there it goes to the servo board on its own, about 300 mm in all, not through a leg chain ([WIRING.md](../WIRING.md)).
@@ -138,7 +138,7 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md) sections 3 and 6 and the stage 2 rows of [BRINGUP.md](../BRINGUP.md).
 
 1. **The first part.** Print `forearm_roll_to_wrist` first, in the orientation above, and try it on a servo, with the four M3 × 6 down their bores on the driver. If the seat needs more than light filing, stop and tell the builder: its clearance is changed in CAD for both links, and the part is printed again before anything else ([OWNER_TASKS.md](../OWNER_TASKS.md#3-print-and-buy)).
-2. **The other two parts.** Print them as above, with the same settings. They are not weighed (above).
+2. **The other two parts.** The links use two walls and the comparison mount uses three. The [print sequence](../OWNER_TASKS.md#3-print-and-buy) also includes the parking pad. They are not weighed (above).
 3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill.
 4. **Seats.** Each servo slides into its seat tail first without force (steps 5 and 8).
 5. **Servos.** Each servo is at its ID from the table and at 2048 before it goes into a part.

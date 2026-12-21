@@ -183,14 +183,16 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 | Item | Count | Note |
 | --- | --- | --- |
-| STS3215, 7.4 V, 1/345 *(decision 6)* | 1 | The arm's seventh servo, forearm roll. One of the four freed head servos is the same kind and is the fallback; using it makes the conversion harder to undo. |
-| Servo cables, 3-pin, as the SO-101's, 26 AWG | 6, and 2 spares | Lengths from the [cable spike](spikes/cables/REPORT.md): 140, 160, 150, 150, 80 and 120 mm. Hops 3 and 4 cross the new forearm roll stage. All six are bought at 26 AWG, so their weight is known, about 5 g a metre, and no kit cable is weighed. |
+| STS3215, 7.4 V, 1/345 *(decision 6)* | 1 | The arm's seventh servo, forearm roll, with its horn. One of the four freed head servos is the same kind and is the fallback; using it makes the conversion harder to undo. |
+| Servo cables, 3-pin, as the SO-101's, 26 AWG | 6, and 2 spares | Lengths from the [cable spike](spikes/cables/REPORT.md): 140, 160, 150, 150, 80 and 120 mm. Hops 3 and 4 cross the new forearm roll stage. The [model](spikes/cables/cables.txt) assumes 6 g per metre plus 0.4 g per plug. Gauge alone does not establish mass. |
 | A lead for the arm from the servo board, and a three-way lead | 1 each | 300 mm to the yaw servo, *assumed*. The three-way lead puts it on any port of the board. |
 | Independent stop: a DC-rated latching switch on a lead *(decision 9)* | 1 | Rated as above. |
 | Stand-offs and screws for the Pi's expansion board | as the place needs | |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)). |
+| Screws for the three parts | 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm. Stock joints and horn centre screws are separate. |
+| Pi heatsink and cable ties | As needed | [Conversion](CONVERSION.md) keeps the original leads intact. |
 
-Nothing else is new, unless the sitting or stage 3 or 4 shows a part of the supply short ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
+The [build list](BUILD_PLAN.md) also covers spares, the stand, tether and follower supply switch. The purchase sequence and any supply shortfall stay under the existing gate ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 
 ## What the first records settle
 
