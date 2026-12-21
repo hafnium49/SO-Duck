@@ -67,8 +67,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 50230,
-      "sha256": "f7be2e1b5c8394a4bdf20825c75fa8420f47ce98c644410b3790ddcceca15a0a"
+      "bytes": 50246,
+      "sha256": "134beeeb568f268aa642a28bad141662c053bd542953f6560f0e02253c641357"
     },
     {
       "path": "CLAUDE.md",
@@ -77,8 +77,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 7806,
-      "sha256": "4875d61d502a0e1c9c41cdeb85781d5527dcd47bb8ad628b9349d7851a01817b"
+      "bytes": 7936,
+      "sha256": "4a41903d096f05a3d57906a8c414271ee46e3ae9be4e53a67b2c4ccba60a990b"
     },
     {
       "path": "DESIGN.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 19616,
-      "sha256": "95a327a3e9baa968f120f3503569651e61d37dd2d587ba2a8c4a036034971280"
+      "bytes": 19636,
+      "sha256": "3c04c927cfdbebcf49b3083825b9dcfa2cf8b159b51bc0940968f8d411ced2f0"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1797,13 +1797,13 @@
     },
     {
       "path": "spikes/electrical/pi_place.py",
-      "bytes": 3713,
-      "sha256": "3e37babfddeb131c43493061e95a00c25e216170e4333e971e11c27cbfba1752"
+      "bytes": 4177,
+      "sha256": "22d393f460839c9872ce49bcf03f231158386e2ff966269fd2f6c121748cdc0b"
     },
     {
       "path": "spikes/electrical/pi_place.txt",
-      "bytes": 2539,
-      "sha256": "0c7c27931dd18f289057c357910c63ed9f98ea8d86fd813218eabbda5f39ac46"
+      "bytes": 4396,
+      "sha256": "a0e3787cc372ae1d040dfc16a9f2979246a24adac2c46e7abc14733eaf569643"
     },
     {
       "path": "spikes/electrical/voltage_drop.py",
@@ -2026,6 +2026,11 @@
       "sha256": "18a6b5af8e4fe7372c5714e732e46f523f80cc2863cb76a40016481434685440"
     },
     {
+      "path": "spikes/mount_access/INSTALLATION.md",
+      "bytes": 2810,
+      "sha256": "944ba5e029c36ac0c786e865c0cd5cdf821d5f5908ee70231025f947c6e31f4b"
+    },
+    {
       "path": "spikes/mount_access/REPORT.md",
       "bytes": 21946,
       "sha256": "aa047afe7b4ea4d56fde351d02c72495af446f3fa6e3eb05e04551adcd3bbd57"
@@ -2064,6 +2069,11 @@
       "path": "spikes/mount_access/drivers_raised.txt",
       "bytes": 448,
       "sha256": "e9de02031cab2c167aabb9700566c7135d88841b4b0b888b55a8eeab86d53cb4"
+    },
+    {
+      "path": "spikes/mount_access/installation.py",
+      "bytes": 1631,
+      "sha256": "8dcd66f11ddc176632138cad7a5a98969227828179a77b67599f1e70088568e2"
     },
     {
       "path": "spikes/mount_access/plugs.csv",
@@ -2521,5 +2531,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103592242
+  "total_bytes": 103599170
 }

@@ -11,6 +11,7 @@ centres of the free space that spikes/ready-to-build/pi_space.py found in the mo
 (trunk frame, mm); the Duck's own boards and cells are not in that model. Writes pi_place.txt.
 """
 
+import argparse
 import csv
 import json
 import sys
@@ -29,7 +30,7 @@ ARM = ["shoulder_yaw", "shoulder_pitch", "forearm_pitch", "forearm_roll", "wrist
 # Centres of pi_space.txt's free slabs along x, and its 32 x 67 x 12 mm pocket (trunk frame, mm).
 PLACES = {"pocket that fits a 65 x 30 mm board (x -90 to -66)": (-78.0, 1.0, -11.0)}
 PLACES.update({f"slab x {x - 15:.0f} to {x + 15:.0f}": (float(x), 0.0, 0.0) for x in (-135, -105, -75, -45, -15, 15, 45)})
-GRAMS = (30.0, 60.0, 90.0)
+GRAMS = (30.0, 60.0, 61.0, 90.0)
 
 
 def rows():
@@ -52,7 +53,11 @@ def margins(arm, postures):
 
 
 def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "spikes" / "ik_guard" / "guard_data.json"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", type=Path, nargs="?", default=ROOT / "spikes/ik_guard/guard_data.json")
+    parser.add_argument("--check", action="store_true", help="compare the saved sensitivity report without writing")
+    args = parser.parse_args()
+    path = args.path
     data = json.loads(path.read_text())
     postures = rows()
     base = armguard.Arm(data)
@@ -69,10 +74,15 @@ def main():
             m1 = margins(armguard.Arm(heavy), postures)
             lost = [postures[i][0] for i in np.flatnonzero(passing & (m1 < base.margin_min))]
             lines.append(f"  {place:52s} {grams:3.0f} g: change {1000 * (m1 - m0).min():+.2f} to {1000 * (m1 - m0).max():+.2f} mm; "
-                         f"lost {len(lost)}" + (f" ({', '.join(lost)})" if lost else ""))
+                         f"minimum {1000 * m1.min():.3f} mm at {postures[m1.argmin()][0]}, lost {len(lost)}" + (f" ({', '.join(lost)})" if lost else ""))
     text = "\n".join(lines) + "\n"
     print(text, end="")
-    (HERE / "pi_place.txt").write_text(text)
+    report = HERE / "pi_place.txt"
+    if args.check:
+        if text != report.read_text():
+            raise SystemExit("Pi placement report is stale")
+    else:
+        report.write_text(text)
 
 
 if __name__ == "__main__":
