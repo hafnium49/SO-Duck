@@ -65,23 +65,34 @@ def b_centre(h):
     return out
 
 
-# Solid infill modifiers, in the mount's trunk coordinates in mm. Full width, clipped
+# Solid infill modifiers, in the mount's trunk coordinates in mm. Clipped
 # to the core. The shelf, servo seat and screw bores retain their original surfaces.
 SHELF = (-42, -25, 141, 153)
 TAIL = (-45, -24, 137, 155)
 UPRIGHT = (-33, -21, 117, 131)
+BANDS = {f"band{gap}": gap for gap in (6, 9, 11)}
 MODIFIERS = {
+    **{name: (SHELF,) for name in BANDS},
     "shelf": (SHELF,), "tail": (TAIL,), "collar": ((-49, -20, 132, 161),),
     "paired": (SHELF, UPRIGHT), "extended": (TAIL, UPRIGHT),
 }
 
 
+def modifier_boxes(name, low=-np.inf, high=np.inf):
+    """Common half-open boxes for the slicer and the element model, in trunk mm."""
+    gap = BANDS.get(name)
+    spans = [(low, -gap), (gap, high)] if gap else [(low, high)]
+    for x0, x1, z0, z1 in MODIFIERS[name]:
+        for y0, y1 in spans:
+            yield x0, x1, y0, y1, z0, z1
+
+
 def extra_material(centres, core, h, infill, modifier):
     """Additional grams per element. Count neither the existing skin nor the original infill."""
-    x, _, z = centres.T
+    x, y, z = centres.T
     selected = np.zeros(len(x), dtype=bool)
-    for x0, x1, z0, z1 in MODIFIERS[modifier]:
-        selected |= (x >= x0) & (x < x1) & (z >= z0) & (z < z1)
+    for x0, x1, y0, y1, z0, z1 in modifier_boxes(modifier):
+        selected |= (x >= x0) & (x < x1) & (y >= y0) & (y < y1) & (z >= z0) & (z < z1)
     grams = selected * core * h**3 * (1 - infill) * params.DENSITY * 1e-6
     if not grams.sum() > 0:
         raise ValueError("empty solid core modifier")
@@ -403,6 +414,9 @@ def main():
         lines.insert(1, "Sliced mass and first moment, idealized stiffness. Equipment omitted.")
     if args.modifier:
         lines.insert(1, f"Solid core modifier: {args.modifier}, bounds x and z (mm) {MODIFIERS[args.modifier]}")
+
+    if args.modifier in BANDS:
+        lines.insert(2, f"Sparse central strip between y = +-{BANDS[args.modifier]} mm")
 
     def row(title, coefficients, tags, scale=1.0):
         found = judge(coefficients, stress)

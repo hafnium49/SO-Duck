@@ -57,3 +57,20 @@ def test_paired_modifier_includes_the_upright():
     pts = np.array([[-37., 0., 147.], [-26., 0., 124.], [-26., 0., 131.]])
     grams = strength.extra_material(pts, np.ones(3), 1., .17, "paired")
     np.testing.assert_allclose(grams, .00124 * np.array([.83, .83, 0.]))
+
+
+@pytest.mark.parametrize("gap", [6, 9, 11])
+def test_shelf_bands_keep_the_web_sparse(gap):
+    import trimesh
+    import print_replay
+
+    name = f"band{gap}"
+    mesh = trimesh.creation.box(bounds=[[-65., -24., 55.], [15.5, 24., 172.]])
+    boxes = print_replay.modifiers(mesh, name)
+    assert len(boxes) == 2
+    np.testing.assert_allclose(boxes[0].bounds, [[-42, -24, 141], [-25, -gap, 153]])
+    np.testing.assert_allclose(boxes[1].bounds, [[-42, gap, 141], [-25, 24, 153]])
+    centres = np.array([[-35., y, 147.] for y in (-13.6, -gap + .1, 0, gap - .1, 13.4)] +
+                       [[-23., 14., 147.], [-35., -14., 155.]])
+    extra = strength.extra_material(centres, np.ones(len(centres)), 1., .19, name)
+    np.testing.assert_allclose(extra, .00124 * .81 * np.array([1., 0., 0., 0., 1., 0., 0.]))

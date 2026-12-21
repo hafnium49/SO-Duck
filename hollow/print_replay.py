@@ -25,8 +25,8 @@ SETTINGS = {"light": (3, .42), "standard": (4, .45)}
 def modifiers(mount, zone):
     """Use the trunk frame before transforming the entire assembly to +y up."""
     low, high = mount.bounds[:, 1]
-    return [trimesh.creation.box(bounds=[[x0, low, z0], [x1, high, z1]])
-            for x0, x1, z0, z1 in strength.MODIFIERS[zone]] if zone else []
+    return [trimesh.creation.box(bounds=[[x0, y0, z0], [x1, y1, z1]])
+            for x0, x1, y0, y1, z0, z1 in strength.modifier_boxes(zone, low, high)] if zone else []
 
 
 def estimates(slicer, settings, fill, zone):
@@ -130,7 +130,24 @@ def run_strength(work, prints, settings, fill, zone):
     subprocess.run(command, cwd=work, check=True)
 
 
-def replay(prints, strength_settings=None, *, socket=False):
+def mount_sensitivity(data, centre_mm):
+    """Repeat the target check alone at fixed centroid. These trials do not change the nominal verdict."""
+    for grams in (-1, 1):
+        print(f"Target sensitivity, mount {grams:+} g, unchanged centroid", flush=True)
+        trial = {"body": "upper_mount", "grams": grams, "pos_mm": centre_mm}
+        installed_targets(as_built.with_masses(data, [trial]))
+
+
+def verify_motion(work):
+    """Rebuild collision assets from the modified model before checking the guard."""
+    if not __debug__:
+        raise RuntimeError("posture verification requires Python assertions")
+    for command in (["hollow/postures.py"], ["spikes/ik_guard/make_assets.py"],
+                    ["spikes/ik_guard/check_guard.py", "--check"]):
+        subprocess.run([sys.executable, *command], cwd=work, check=True)
+
+
+def replay(prints, strength_settings=None, *, socket=False, verify=False):
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         data = prepare(work, prints)
@@ -142,6 +159,9 @@ def replay(prints, strength_settings=None, *, socket=False):
             print(result.stderr, end="", file=sys.stderr)
         if result.returncode and not result.stderr.rstrip().endswith("static support below 5 mm"):
             result.check_returncode()
+        if verify:
+            verify_motion(work)
+            mount_sensitivity(data, prints[PARTS[0]][1])
         if socket:
             subprocess.run([sys.executable, "hollow/socket_loads.py"], cwd=work, check=True)
         if strength_settings is not None:
@@ -158,6 +178,7 @@ if __name__ == "__main__":
     parser.add_argument("--modifier", choices=strength.MODIFIERS)
     parser.add_argument("--strength", action="store_true", help="also calculate loads, including rejected controls")
     parser.add_argument("--socket", action="store_true", help="check shear with frictionless bearing")
+    parser.add_argument("--verify", action="store_true", help="check postures, guard and target sensitivity to mount mass")
     args = parser.parse_args()
     settings = (args.settings, args.fill, args.modifier)
-    replay(estimates(args.slicer, *settings), settings if args.strength else None, socket=args.socket)
+    replay(estimates(args.slicer, *settings), settings if args.strength else None, socket=args.socket, verify=args.verify)

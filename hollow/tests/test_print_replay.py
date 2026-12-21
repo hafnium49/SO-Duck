@@ -50,3 +50,30 @@ def test_reject_ignored_modifier(monkeypatch):
     monkeypatch.setattr(seat_slices, "slice_part", unchanged)
     with pytest.raises(ValueError, match="no material gain"):
         print_replay.estimates("unused", "light", 19, "shelf")
+
+
+def test_guard_verification_uses_reweighted_copy(tmp_path, monkeypatch):
+    import print_replay as replay
+
+    calls = []
+
+    def run(command, *, cwd, check):
+        assert cwd == tmp_path and check
+        calls.append(command[1:])
+
+    monkeypatch.setattr(replay.subprocess, "run", run)
+    replay.verify_motion(tmp_path)
+    assert calls == [["hollow/postures.py"], ["spikes/ik_guard/make_assets.py"],
+                     ["spikes/ik_guard/check_guard.py", "--check"]]
+
+
+def test_mount_mass_perturbation_is_diagnostic(monkeypatch):
+    import print_replay as replay
+
+    mass = {"fixed_m": 1., "fixed_c": [0., 0., 0.], "arm_m": [], "arm_c": []}
+    trials = []
+    monkeypatch.setattr(replay, "installed_targets", lambda data: trials.append(data["mass"]) or False)
+    replay.mount_sensitivity({"mass": mass}, [100., 0., 0.])
+    assert [case["fixed_m"] for case in trials] == pytest.approx([.999, 1.001])
+    assert [case["fixed_m"] * case["fixed_c"][0] for case in trials] == pytest.approx([-.0001, .0001])
+    assert mass["fixed_m"] == 1. and mass["fixed_c"] == [0., 0., 0.]
