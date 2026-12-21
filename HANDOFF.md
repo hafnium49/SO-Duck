@@ -1,6 +1,6 @@
 # Handoff: getting the SO-Duck ready to build
 
-First written on 2026-12-04, when the work moved to another PC. Roadmap updated on 2026-12-18 against `main` at `48dd29a`.
+First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed on 2026-12-21 against `main` at `99b7ca6` and the two proposed PR stacks below.
 
 ## Where things stand
 
@@ -19,12 +19,12 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap updated 
 | Gate | State | What it waits on |
 | --- | --- | --- |
 | §2 Record the Duck | Command tested against a stand-in. No baseline from the Duck recorded here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
-| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [variants](hollow/LOCAL_CORE.md) pass the two simulation targets | Resolve load sharing, stiffer impacts and print variation. Confirm the cable lengths and planned Pi position for §6 |
-| §5 Robot program | Simulated bus tests and stored motions are in `main`. Independent wiring checks and walking stance compatibility remain open | [Integration tests](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and §10 for changes to match training |
+| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [variants](hollow/LOCAL_CORE.md) pass the two simulation targets | Screw load sharing, stiffer impacts, print variation and actual body fit remain open |
+| §5 Robot program | The proposed wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Integration tests](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and §10 for changes to match training |
 | DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
 | §3 and §6 Print and buy | No parts printed. The first wrist link doubles as the fit test | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
 | §7 Convert the body | [Guide](CONVERSION.md) written. Conversion has not started | §2, §6 and passing §5 simulated bus tests |
-| §8 Bring-up | [Checklist](BRINGUP.md) drafted. Zero of six physical stages completed | §7, each preceding stage and §10's answers before stage 5 |
+| §8 Bring-up | [Checklist](BRINGUP.md) reviewed against the program in #83. Zero of six physical stages completed | §7, each preceding stage and §10's answers before stage 5 |
 
 ## The pull requests merged since 2026-12-11
 
@@ -141,13 +141,17 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-1. **Reinforce the neck mount and recheck balance.** Aim for a simulated strength factor of at least 1.0 across the layers in the default fall on the 0.75 mm mesh. Retain at least 5 mm of unloaded static support across all seven mass cases. Report the stiffer-contact result separately.
-2. **Resolve walking stance compatibility.** Reproduce the discrepancy between the standing pose and the walking hub. Keep the transition guard in place. A moved hub needs a new search and replay. Policy qualification stays in the walking repository.
-3. **Verify wiring and driver integration.** Check the 17-servo map independently against the simulated bus, including swapped IDs and missing feedback.
-4. **Verify mechanical assembly.** Check the revised parts through installation and use, including roof clearance, screw access, cable routes and the provisional electronics layout.
-5. **Review robustness and failure modes.** Exercise the stop and recovery paths under simulated faults and identify risks that still need physical evidence.
-6. **Prepare for manufacturing.** Reconcile the checked CAD, exports, print settings, parts list and conversion sequence before §6.
-7. **Verify the physical system.** Follow the [owner sequence](OWNER_TASKS.md) and [six bring-up stages](BRINGUP.md) after conversion. Record physical results separately from predictions.
+All seven items have offline evidence in proposed changes. The two lines are #76 → #82 (`26bf1cc`) and #77 → #78 → #79 → #80 → #81 → #83 (`f5fc548`). These are review references. They do not imply a merge or a physical pass. The comparison mount remains the basis of the program and fabrication checks.
+
+| Priority | CAD, simulation or program result | Open evidence or decision |
+| --- | --- | --- |
+| 1. Neck and balance, #76 and #82 | The [local shelf variant](hollow/LOCAL_CORE.md) reaches 1.07 in default falls on the 0.75 mm mesh. The minimum unloaded support is 5.158 mm on stored rows and 5.041 mm in rounded playback across seven layouts. | Stiffer falls give 0.44. Screw loading and the small print margin preclude a claim of physical survival. No profile promoted. |
+| 2. Walking stance, #77 | The simulated reference stance misses the hub by 21.0 mm and 6.8°. Walk to Arm refuses it and accepts the stationary walking hub. | The 10 mm and 5° limits remain. Policy stops and carry qualification depend on §10. A changed hub needs a new search, export and replay. |
+| 3. Wiring, #78 | Independent register tests cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
+| 4. Assembly, #79 | The model gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
+| 5. Faults, #80 | Simulated tests reject a stale acknowledgement and preserve terminal shutdown in Park with the controller disconnected. All 64 fall cases reproduced. | Radio timing, independent cut of all servos and actual gear loads. |
+| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. Pinned CAD passes the exports. A newer ARM toolchain gives 0.065 mm on the forearm STL against 0.05 mm. | Toolchain discrepancy, strength and the first wrist fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
+| 7. Physical verification, #83 | The [six-stage checklist](BRINGUP.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. |
 
 The [baseline recording](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) can proceed independently. The builder prepares the [local settings](spikes/ready-to-build/README.md) for `spikes/ready-to-build/sitting.sh` outside the repository on each new PC. Nothing changes on the Duck before this recording.
 
