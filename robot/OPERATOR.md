@@ -129,7 +129,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | at the other stance's hub | A stance change finished |
 | already in the … stance | Nothing to do |
 | stopping, stopped: holding | B or a watch: slowing, then holding |
-| link lost: holding; centre both sticks and press A | The gamepad link is lost |
+| link lost: holding; centre both sticks and press A | The gamepad link is lost. Recovery requires a fresh centred A press and release. In Park the terminal still accepts `shutdown` while disconnected. |
 | link restored | It is back; centre the sticks and press A |
 | battery critical: parking | Below 6.6 V in Arm: it parks by itself |
 | parking, parked, parking cancelled | Park under way, done, or cancelled (B or a watch). After a cancel, Park again goes on to the pad; A in stored motions goes back to the hub |

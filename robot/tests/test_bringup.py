@@ -197,3 +197,69 @@ def test_park_feedback_stop_still_allows_shutdown(tmp_path, fault):
     assert c.cycle(now=.04).halt
     assert not c.powered
     assert all(s.get("Torque_Enable") == 0 for i, s in port.servos.items() if not s.mute)
+
+
+@pytest.mark.parametrize("disconnect", [True, False])
+def test_link_loss_on_pad_keeps_terminal_shutdown(tmp_path, disconnect):
+    from types import SimpleNamespace
+    from soduck.gamepad import Sample
+    from soduck.hwi import HWI
+    from test_program import motions_file
+
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    pad = SimpleNamespace(latest=Sample(0., {}, {"A": True}, (0, 0)))
+    c = controller.Controller(HWI(bus=bus), sets, rest, pad=pad, say=lambda _: None)
+    c.start_checks()
+    c.lines.append("start")
+    c.cycle(now=0.)
+    assert c.machine.mode == "park" and c.powered
+    # A release arrived too late to count as a fresh acknowledgement.
+    pad.latest = Sample(.02, {}, {"A": False}, (0, 0), connected=not disconnect)
+    c.lines.append("unpark")
+    assert not c.cycle(now=.4).halt
+    assert c.link.lost and c.machine.mode == "park" and c.powered
+    pad.latest = Sample(.42, {}, {"A": False}, (0, 0))
+    assert not c.cycle(now=.42).halt
+    assert c.link.lost  # fresh release alone cannot finish the old press
+    c.lines.append("shutdown")
+    assert c.cycle(now=.44).halt
+    assert not c.powered and all(s.get("Torque_Enable") == 0 for s in port.servos.values())
+
+
+def test_fall_record_matches_all_seven_limits():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    results = json.loads((root / "spikes/falls/falls.json").read_text())
+    table = json.loads((root / "robot/soduck/data/torque_limits.json").read_text())
+    joints = table["joints"] | {"gripper": table["gripper"]}
+    assert set(joints) == set(config.ARM_IDS)
+    assert results["torque_limits"] == {n: row["torque_limit"] for n, row in joints.items()}
+    assert results["low_limit"] * 1000 == controller.FALL_TORQUE_LIMIT == 150
+    assert results["fall_deg"] == controller.FALL_TILT_DEG == 35
+    assert len(results["results"]) == 64
+    assert all("error" not in case for case in results["results"].values())
+    for contact in ("default", "stiffer"):
+        assert results["summary"][contact]["hold_low"]["runs"] == 8
+
+
+def test_fresh_centred_acknowledgement_after_gap(tmp_path):
+    from types import SimpleNamespace
+    from soduck.gamepad import Sample
+    from soduck.hwi import HWI
+    from test_program import motions_file
+
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    _, bus = cli.sim_bus(sets)
+    pad = SimpleNamespace(latest=Sample(0., {}, {"B": True}, (0, 0)))
+    c = controller.Controller(HWI(bus=bus), sets, rest, pad=pad, say=lambda _: None)
+    c.machine.mode = "park"
+    c._gamepad(0.)
+    pad.latest = Sample(1.5, {}, {"B": True}, (0, 0))
+    intents, _, lost = c._gamepad(2.)
+    assert lost and not intents  # a stale long press must not shut down
+    for t, pressed in [(2.02, True), (2.04, False)]:
+        pad.latest = Sample(t, {}, {"A": pressed}, (0, 0))
+        intents, _, lost = c._gamepad(t)
+        assert all(i.kind == "none" for i in intents) and lost == pressed

@@ -209,8 +209,12 @@ class LinkWatch:
     def __init__(self):
         self.lost = False
 
+    @staticmethod
+    def fresh(sample, now):
+        return sample is not None and sample.connected and now - sample.t <= STALE_S
+
     def update(self, sample, now):
-        if sample is None or not sample.connected or (now - sample.t) > STALE_S:
+        if not self.fresh(sample, now):
             self.lost = True
         return self.lost
 
