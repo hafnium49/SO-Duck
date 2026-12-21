@@ -10,7 +10,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **Three [shelf band profiles](hollow/SHELF_BANDS.md) clearly meet the nominal simulation targets.** With 18% band9, the default historical fall factor is 1.09 and the minimum rounded path support is 5.118 mm. Stiffer impacts give 0.44. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. Physical load sharing and print variation remain open. The 75.1 g comparison mount remains the fabrication reference.
+- **Three [shelf band profiles](hollow/SHELF_BANDS.md) meet the nominal simulation targets with [full impact histories](hollow/FALL_HISTORY.md).** With 18% band9, the default historical fall factor is 1.09 and the minimum rounded path support is 5.118 mm. Stiffer impacts give 0.44. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. Physical load sharing and print variation remain open. The 75.1 g comparison mount remains the fabrication reference.
 
 ## The roadmap, gate by gate
 
@@ -141,7 +141,7 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-All seven items have offline evidence in proposed changes. The two lines are #76 → #82 → #84 → #85 → #86 → #87 → #88 (`91cdf9a`) with the shelf band study, and #77 → #78 → #79 → #80 → #81 → #83 (`f5fc548`). These are review references. They do not imply a merge or a physical pass. The comparison mount remains the basis of the program and fabrication checks.
+All seven items have offline evidence in proposed changes. The two lines are #76 → #82 → #84 → #85 → #86 → #87 → #88 → #89 (`65cf71f`) with the full impact history check, and #77 → #78 → #79 → #80 → #81 → #83 (`f5fc548`). These are review references. They do not imply a merge or a physical pass. The comparison mount remains the basis of the program and fabrication checks.
 
 | Priority | CAD, simulation or program result | Open evidence or decision |
 | --- | --- | --- |

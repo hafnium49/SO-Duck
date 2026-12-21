@@ -6,7 +6,7 @@ The [revised print meshes](PRINT_MESHES.md) were checked again on the 0.75 mm me
 
 ## The answer
 
-**The 75.1 g mount has a simulated strength factor across the layers of 1.33 under a stalled push and 0.72 in a fall with default contacts on the fine mesh.** A factor of 0.72 means the model predicts local yielding. The coarser mesh gives 1.02 for the same fall case. The [print profile comparison](MOUNT_PROFILES.md) uses the revised motions from #74. The earlier [weight limit](#why-not-1) applied to the original paths. The most stressed place in a fall is where the collar's floor meets the back of the upright, on either side of the servo's tail (x −37.4 mm, y ±20 mm, z 145 mm in the trunk frame).
+**The 75.1 g mount has a simulated strength factor across the layers of 1.33 under a stalled push and 0.72 in a fall with default contacts on the fine mesh.** A factor of 0.72 means the model predicts local yielding. The coarser mesh gives 1.03 for the same fall case. The [print profile comparison](MOUNT_PROFILES.md) uses the revised motions from #74. The earlier [weight limit](#why-not-1) applied to the original paths. The most stressed place in a fall is where the collar's floor meets the back of the upright, on either side of the servo's tail (x −37.4 mm, y ±20 mm, z 145 mm in the trunk frame).
 
 | Load | Stress at the worst place (99.9th pct) | Factor along the layers | Factor across the layers |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ The [revised print meshes](PRINT_MESHES.md) were checked again on the 0.75 mm me
 | Falls of [`spikes/falls`](../spikes/falls/REPORT.md), default contacts | 53.5 MPa (28.1) | 0.95 | 0.72 |
 | Falls, stiffer contacts | 74.3 MPa (36.8) | 0.50 | 0.36 |
 
-A factor is the strength divided by the stress at the most stressed cube of the mesh; below 1, the plastic yields there. These are with 0.75 mm cubes, the more cautious mesh; with 1 mm cubes the falls with the default contacts give 1.02 across the layers ([below](#before-and-after)).
+A factor is the strength divided by the stress at the most stressed cube of the mesh; below 1, the plastic yields there. These are with 0.75 mm cubes, the more cautious mesh; with 1 mm cubes the falls with the default contacts give 1.03 across the layers ([below](#before-and-after)).
 
 - **Held still**, the mount carries at most 1.6 MPa (the parked arm, empty or with 100 g). That is low enough that slow creep of PLA should not matter at room temperature (see sources).
 - **Walking** shakes the parked arm. A bounce of ±2.3 g at every step would reach the fatigue design limit across the layers for two million cycles; ±2.7 g along them (±1.5 g and ±2.0 g before 2026-12-15).
@@ -75,7 +75,7 @@ The lower of the two factors, along or across the layers (across in every case b
 | --- | --- | --- | --- | --- |
 | Gravity × 2 | 2.8 | 3.87 | 2.11 | 2.39 |
 | Gravity and a stalled push | 1.25 | 1.58 | 1.01 | 1.33 |
-| Falls, default contacts | 0.78 | 1.02 | 0.53 | 0.72 |
+| Falls, default contacts | 0.78 | 1.03 | 0.53 | 0.72 |
 | Falls, stiffer contacts | 0.29 | 0.37 | 0.27 | 0.36 |
 
 The two meshes no longer peak at the same place. On the 0.75 mm mesh the loads peak at the back of the collar beside the servo's tail, and the falls with stiffer contacts at the root of a holder wall; on the 1 mm mesh every load peaks at [-26.5, 16.5, 123.5], where the bracket's front face stands about 0.8 mm proud of the sloped upright, just below the lower end of the shelf-corner fillet (z 124). That edge may be a meshing effect of the coarser cubes rather than a weak place, and it has not been rounded. A finer mesh resolves the small corners better, so the 0.75 mm figures are the ones to plan by; the 1 mm figures are the ones the rest of the repository's checks use, and they put the fall just above 1. The 2026-12-13 mount with sharp corners gave 0.37 for a fall on the finer mesh.
@@ -90,7 +90,7 @@ The original strength study replayed the stored motions without the cables on th
 - **Layers.** The mount prints on its side ([BUILD.md](BUILD.md#printing)), so its layers are planes of constant y. Across them, the normal stress σyy and the shear on those planes are combined against 27.0 MPa and 27.0/√3 MPa; along them, von Mises against 50.8 MPa.
 - **Gravity.** Everything the mount carries in [`robot.xml`](robot.xml) (567 g), the yaw servo, and 100 g at the gripper, in every reached posture of `targets.csv`, `pickup.csv`, the fold path, park and overhead, with the trunk tilted as each posture has it (up to 58.5°).
 - **Stalled push.** At each target, 3000 directions of push at the tool, each as strong as the joint torque limits in `robot/soduck/data/torque_limits.json` allow (1.91 N m at 100 %) and at most the robot's weight; the 30 with the largest moment at the seat.
-- **Falls.** [`spikes/falls/falls.py`](../spikes/falls/falls.py) rerun as it stands with the robot as now modelled (32 falls), recording the force and moment the trunk puts into the mount at every step, and the 40 largest of each fall.
+- **Falls.** [`spikes/falls/falls.py`](../spikes/falls/falls.py) rerun as it stands with the robot as now modelled (32 falls), recording the force and moment the trunk puts into the mount at every step. The [full history check](FALL_HISTORY.md) takes the convex hull of the six load components to find peak stresses. Screw loads use every sample.
 - **Screws.** Each screw bound puts the whole load on the screws, as a bolt group, and none on the plug bearing in the socket. The capacities are half of: an M2 thread formed 4.9 mm deep sheared across the layers; the 1.05 mm of plastic behind the rear neck holes torn out along the layers; an M2 head punching through the 2.9 mm shelf across the layers.
 - **Weight.** Each candidate was weighed by the print rule with its own walls and infill, its centre at the centre of its solid, and the support margin of every stored motion and target replayed with it.
 

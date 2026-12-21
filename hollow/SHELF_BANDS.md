@@ -28,17 +28,17 @@ All support columns are minima in mm over seven layouts. The target column cover
 
 The 20% cases lost target 75 in the rear layout. Dashes mark checks omitted after that rejection. All six other settings passed posture replay, 5,000 random guard checks and 1,000 boundary checks each. The one-gram reduction retained all targets. The heavier perturbation lost target 75 for band6 at 19%. Its worst margin fell to 4.9882 mm. Even the other two 19% cases left less than 0.013 mm spare in that test. The one-gram change is illustrative and supplies no manufacturing tolerance.
 
-The other two clear passes are band6 and band11 at 19%. The 18% band11 factor displays as 1.00. Two decimal places cannot determine which side of the limit it is on, so it is excluded from that count.
+The other two clear passes are band6 and band11 at 19%. The 18% band11 factor displays as 1.00. The [full load history](FALL_HISTORY.md) resolves it to 0.99929, below the limit.
 
 In the 18% band9 study the limiting default impact is a backward push from target 66 with the limp response. The default historical screw-only bounds are 459 N shear and 568 N shelf pull. Even allowing frictionless socket bearing, the neck shear requirement reaches at least 1.91 times the allowance in the historical default falls. The stiffer case gives a material factor of 0.44. These risks preclude a claim of fall survival.
 
 ## Limits
 
-The [fall screen](PRINT_STRENGTH.md) runs 48 pushes per shortlisted case. Historical covers the parked arm and reaching target 66. Hub uses the stationary walking pose with the open jaw. The FE screen uses the 40 largest seat moment magnitudes per trace, while [socket equilibrium](SOCKET_LOADS.md) covers the full history. Added equipment is omitted in falls. No policy runs. There is no physical SO-Duck, measured material distribution, fastener preload or impact test.
+The [fall screen](PRINT_STRENGTH.md) runs 48 pushes per shortlisted case. Historical covers the parked arm and reaching target 66. Hub uses the stationary walking pose with the open jaw. The original finite element screen in 65cf71f used the 40 largest seat moment magnitudes per trace, while [socket equilibrium](SOCKET_LOADS.md) covers the full history. Added equipment is omitted in falls. No policy runs. There is no physical SO-Duck, measured material distribution, fastener preload or impact test.
 
 ## Reproduction
 
-From the standard hollow study environment with PrusaSlicer on the path, the following runs one complete case. Substitute the table values for the remaining trials. The 20% controls use only the settings, fill and modifier options and return nonzero. The verification option adds postures, exact mesh checks on the reweighted guard and two target sensitivity runs. The diagnostic trials and strength factors are reported separately from the nominal target and path exit status.
+The current solver covers the full history. From the standard hollow study environment with PrusaSlicer on the path, the following runs one complete case. Substitute the table values for the remaining trials. The 20% controls use only the settings, fill and modifier options and return nonzero. The verification option adds postures, exact mesh checks on the reweighted guard and two target sensitivity runs. The diagnostic trials and strength factors are reported separately from the nominal target and path exit status.
 
 ```sh
 python hollow/print_replay.py --settings mixed --fill 19 --modifier band9 --verify --socket --strength

@@ -2,13 +2,16 @@ Neck socket mount, 75.1 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 15 %. 
 Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
 Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
 
-| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
 | --- | --- | --- | --- | --- | --- |
 | gravity | targets 66, 100 g | 5.0 (3.1) | 8.13 | 4.78 | [-35.1, -13.6, 147.1] |
 | gravity x 2 (motion) | targets 66, 100 g | 9.9 (6.2) | 4.07 | 2.39 | [-35.1, -13.6, 147.1] |
 | gravity + stalled push at the tool | target 32 | 26.8 (13.4) | 1.88 | 1.33 | [-37.4, -20.4, 144.9] |
-| falls, default contacts | reaching right limp, t 2.01 s | 53.5 (28.1) | 0.95 | 0.72 | [-37.4, 20.1, 144.9] |
-| falls, stiffer contacts | walking forward hold_low, t 1.44 s | 74.3 (36.8) | 0.50 | 0.36 | [-23.9, -21.1, 150.9] |
+| falls, default contacts | reaching right limp, t 2.012 s | 53.5 (28.1) | 0.94942 | 0.72107 | [-37.4, 20.1, 144.9] |
+| falls, stiffer contacts | walking forward hold_low, t 1.444 s | 74.3 (36.8) | 0.50455 | 0.35812 | [-23.9, -21.1, 150.9] |
+
+default: 48 of 12032 loads evaluated for peak stress
+stiffer: 53 of 12032 loads evaluated for peak stress
 
 Parked, the sustained load: von Mises at most 1.57 MPa (99.9th pct 0.75).
 Walking at park: a vertical bounce of +-2.7 g along the layers, +-2.3 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).

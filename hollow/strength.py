@@ -209,6 +209,39 @@ def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None):
     return stress, body.centres[judged], centre, grams
 
 
+def impact_cases(falls):
+    """Group seat load histories with their labels, keeping the walking hub separate."""
+    fall_rows, fall_tags = {}, {}
+    for (contact, stance, direction, option), trace in falls.items():
+        # The observed moment is already about the seat. Convert N mm to N m once.
+        loads = np.column_stack((trace[:, 1:4], trace[:, 4:7] / 1000, np.zeros((len(trace), 3))))
+        group = contact if stance != "carry" else "carry " + contact
+        fall_rows.setdefault(group, []).append(loads)
+        fall_tags.setdefault(group, []).extend(
+            f"{stance} {direction} {option}, t {t:.3f} s" for t in trace[:, 0])
+    return {group: (np.vstack(rows), fall_tags[group]) for group, rows in fall_rows.items()}
+
+
+def fall_vertices(loads):
+    """Indices sufficient for maxima of convex failure indices on linear stress responses.
+
+    Input rows contain three force and three moment components about the same seat.
+    All gravitational acceleration coefficients are zero in the impact analysis.
+    """
+    from scipy.spatial import ConvexHull, QhullError
+
+    if loads.ndim != 2 or loads.shape[1] != 6 or not len(loads) or not np.isfinite(loads).all():
+        raise ValueError("expected finite force and moment histories")
+    span = np.ptp(loads, axis=0)
+    if len(loads) > 6 and np.all(span > 0):
+        # Scale axes separately so the hull is insensitive to the choice of force and moment units.
+        try:
+            return np.sort(ConvexHull((loads - loads.min(axis=0)) / span).vertices)
+        except QhullError:
+            pass
+    return np.arange(len(loads))
+
+
 def judge(coefficients, stress):
     """Per load (rows of 9 unit-case coefficients): von Mises max, its 99.9th percentile, the two failure indices, the worst cube."""
     out = []
@@ -406,7 +439,7 @@ def main():
         f"Seat centre (trunk frame, mm): {np.round(centre, 2).tolist()}",
         f"Strength: {YIELD_XY_MPA} MPa along the layers, {YIELD_Z_MPA} MPa across them. Factor = strength / stress at the worst cube.",
         "",
-        "| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |",
+        "| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
 
@@ -422,8 +455,9 @@ def main():
         found = judge(coefficients, stress)
         k = int(np.argmax(np.maximum(found[:, 2], found[:, 3])))
         place = np.round(cubes[int(found[k, 4])], 1).tolist()
+        precision = 5 if title.startswith("falls,") else 2
         lines.append(
-            f"| {title} | {tags[k]} | {scale * found[k, 0]:.1f} ({scale * found[k, 1]:.1f}) | {1 / (scale * found[:, 2].max()):.2f} | {1 / (scale * found[:, 3].max()):.2f} | {place} |"
+            f"| {title} | {tags[k]} | {scale * found[k, 0]:.1f} ({scale * found[k, 1]:.1f}) | {1 / (scale * found[:, 2].max()):.{precision}f} | {1 / (scale * found[:, 3].max()):.{precision}f} | {place} |"
         )
         return found
 
@@ -440,16 +474,13 @@ def main():
     target_rows = coefficient(*gravity[("targets", params.PAYLOAD_KG)][:2], centre, gravity[("targets", params.PAYLOAD_KG)][2])
     pushes = stalled_pushes(robot, targets, target_rows, centre)
     row("gravity + stalled push at the tool", pushes, [f"target {target_ids[i // 30]}" for i in range(len(pushes))])
-    falls = fall_loads(centre, args.carry)
-    fall_rows, fall_tags = {}, {}
-    for key, a in falls.items():
-        top = np.argsort(-np.linalg.norm(a[:, 4:], axis=1))[:40]
-        r = coefficient(a[top, 1:4], a[top, 4:] + np.cross(centre, a[top, 1:4]), centre)
-        group = key[0] if key[1] != "carry" else "carry " + key[0]
-        fall_rows.setdefault(group, []).append(r)
-        fall_tags.setdefault(group, []).extend([f"{key[1]} {key[2]} {key[3]}, t {t:.2f} s" for t in a[top, 0]])
-    for contact in fall_rows:
-        row(f"falls, {contact} contacts", np.vstack(fall_rows[contact]), fall_tags[contact])
+    impacts = impact_cases(fall_loads(centre, args.carry))
+    counts = []
+    for contact, (loads, labels) in impacts.items():
+        indices = fall_vertices(loads[:, :6])
+        row(f"falls, {contact} contacts", loads[indices], [labels[i] for i in indices])
+        counts.append(f"{contact}: {len(indices)} of {len(loads)} loads evaluated for peak stress")
+    lines += ["", *counts]
 
     lines += [
         "",
@@ -463,7 +494,7 @@ def main():
         "| --- | --- | --- | --- |",
     ]
     for title, r in [(f"gravity x {DYNAMIC:g}", DYNAMIC * rows), ("gravity + stalled push", pushes)] + [
-        (f"falls, {c} contacts", np.vstack(v)) for c, v in fall_rows.items()
+        (f"falls, {c} contacts", loads) for c, (loads, _) in impacts.items()
     ]:
         pull, shear, lift = screws(r, centre)
         lines.append(f"| {title} | {pull:.0f} | {shear:.0f} | {lift:.0f} |")
