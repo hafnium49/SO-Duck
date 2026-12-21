@@ -7,7 +7,7 @@ Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / s
 | gravity | targets 66, 100 g | 5.0 (3.1) | 8.13 | 4.78 | [-35.1, -13.6, 147.1] |
 | gravity x 2 (motion) | targets 66, 100 g | 9.9 (6.2) | 4.07 | 2.39 | [-35.1, -13.6, 147.1] |
 | gravity + stalled push at the tool | target 32 | 26.8 (13.4) | 1.88 | 1.33 | [-37.4, -20.4, 144.9] |
-| falls, default contacts | reaching right limp, t 2.01 s | 53.4 (28.1) | 0.95 | 0.72 | [-37.4, 20.1, 144.9] |
+| falls, default contacts | reaching right limp, t 2.01 s | 53.5 (28.1) | 0.95 | 0.72 | [-37.4, 20.1, 144.9] |
 | falls, stiffer contacts | walking forward hold_low, t 1.44 s | 74.3 (36.8) | 0.50 | 0.36 | [-23.9, -21.1, 150.9] |
 
 Parked, the sustained load: von Mises at most 1.57 MPa (99.9th pct 0.75).

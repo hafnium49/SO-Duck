@@ -10,11 +10,12 @@ It is derived from cad/donors/ and is not committed.
 
 Run from the repository root. STEP and STL are in millimetres, in the frame of the model
 body that carries the part. A STEP file carries the time it was written, so --check
-compares volume and bounding box, not bytes.
+compares volume, bounding box and sampled surfaces.
 """
 
 import argparse
 import sys
+import tempfile
 from pathlib import Path
 
 import cadquery as cq
@@ -29,8 +30,9 @@ import parts  # noqa: E402
 import stock  # noqa: E402
 
 OUT = HERE.parent / "parts"
-# Chord and angle tolerance of the written meshes: millimetres, radians.
+# Relative linear deflection and angular tolerance for the original stock meshes.
 MESH_TOLERANCE = (0.05, 0.2)
+PRINT_DEFLECTION_MM = 0.016
 # Geom name of each custom part: the function that draws it, its model body, its servo.
 CUSTOM = {
     "shoulder_mount": (parts.neck_mount, "upper_mount", "shoulder_yaw_case"),
@@ -100,6 +102,25 @@ def write_stock(out=OUT):
         servo.export(out / "stock" / f"{name}.stl")
 
 
+def print_mesh(solid):
+    """Mesh in absolute millimetres. Relative deflection lets long edges exceed the print budget."""
+    import trimesh
+    from OCP.BRepTools import BRepTools
+
+    BRepTools.Clean_s(solid.wrapped)
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "part.stl"
+        if not solid.exportStl(str(path), PRINT_DEFLECTION_MM, 0.2, relative=False):
+            raise ValueError("could not export printable STL")
+        mesh = trimesh.load(path)
+    # Close near-duplicate seams in the donor solids as in stock.tessellate.
+    mesh.merge_vertices(digits_vertex=4)
+    mesh.update_faces(mesh.nondegenerate_faces())
+    if not mesh.is_volume:
+        raise ValueError("print mesh must enclose a consistently oriented volume")
+    return mesh
+
+
 def write(out=OUT, model=True):
     solids = {geom: draw() for geom, (draw, _, _) in CUSTOM.items()}
     out.mkdir(parents=True, exist_ok=True)
@@ -109,10 +130,7 @@ def write(out=OUT, model=True):
         # A STEP file carries the time it was written. One that already holds this solid is kept.
         if not (step.exists() and _holds(step, solid)):
             cq.exporters.export(cq.Workplane("XY").add(solid), str(step))
-        mesh = stock.tessellate(solid, *MESH_TOLERANCE)
-        if not mesh.is_watertight:
-            raise ValueError(f"{name}: the mesh is not closed")
-        mesh.export(out / f"{name}.stl")
+        print_mesh(solid).export(out / f"{name}.stl")
     write_stock(out)
     if model:
         frames = params.joint_frames(params.FOREARM_SHORTEN, params.WRIST_SIDE_SHORTEN, params.WRIST_AXIAL_SHORTEN)
@@ -163,13 +181,16 @@ def check():
         solid = draw()
         step = cq.importers.importStep(str(OUT / f"{name}.step")).val()
         sizes = measure(solid), measure(step)  # before any mesh exists: a meshed shape reports the mesh's box
-        # The STEP file is compared on fine meshes; the STL is the drawn solid at the written tolerance.
+        # Comparing two coarse exports can hide the same chord error in both.
+        reference = stock.tessellate(step, 0.01, 0.08)
+        stored = trimesh.load(OUT / f"{name}.stl")
         gaps = (
-            surface_gap_mm(stock.tessellate(solid, 0.01, 0.1), stock.tessellate(step, 0.01, 0.1)),
-            surface_gap_mm(stock.tessellate(solid, *MESH_TOLERANCE), trimesh.load(OUT / f"{name}.stl")),
+            surface_gap_mm(stock.tessellate(solid, 0.01, 0.08), reference),
+            surface_gap_mm(print_mesh(solid), stored),
+            surface_gap_mm(stored, reference),
         )
-        same = _same(*sizes) and max(gaps) < 0.05
-        print(f"{name}: {sizes[0][0] / 1000:.3f} cm3 drawn, {sizes[1][0] / 1000:.3f} cm3 stored, surfaces within {gaps[0]:.3f} mm (STEP) and {gaps[1]:.3f} mm (STL): {'same' if same else 'DIFFERENT'}")
+        same = stored.is_volume and _same(*sizes) and max(gaps) < 0.05
+        print(f"{name}: {sizes[0][0] / 1000:.3f} cm3 drawn, {sizes[1][0] / 1000:.3f} cm3 stored, surfaces within {gaps[0]:.3f} mm (STEP), {gaps[1]:.3f} mm (STL), {gaps[2]:.3f} mm (STL to STEP): {'same' if same else 'DIFFERENT'}")
         good &= same
     return good
 

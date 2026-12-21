@@ -43,18 +43,20 @@ That is reported for the six arm axes, against the stall torque (1.91 N·m). Als
 
 ## Results
 
+These simulations use the [revised print meshes](../../hollow/PRINT_MESHES.md). The historical walking label uses the parked arm. The [hub study](../../hollow/PRINT_STRENGTH.md) also covers the exported walking pose.
+
 [`falls.txt`](falls.txt) has every case; [`falls.json`](falls.json) has the figures. Over both stances and four directions, the largest torque through an arm servo's gears, as a multiple of stall:
 
 | Contacts | Option | Worst | Median | Fastest joint | Largest arm contact |
 | --- | --- | --- | --- | --- | --- |
-| default | hold | 5.52 | 3.21 | 3.0 rad/s | 101 N |
-| default | hold_low | 5.52 | 3.24 | 3.0 rad/s | 101 N |
+| default | hold | 5.58 | 3.21 | 3.0 rad/s | 101 N |
+| default | hold_low | 5.58 | 3.24 | 3.0 rad/s | 101 N |
 | default | limp | 6.14 | 3.87 | 6.0 rad/s | 95 N |
-| default | damping | 5.22 | 3.36 | 2.9 rad/s | 111 N |
-| stiffer | hold | 9.65 | 6.72 | 3.1 rad/s | 170 N |
-| stiffer | hold_low | 9.65 | 6.78 | 3.1 rad/s | 170 N |
+| default | damping | 5.35 | 3.36 | 2.9 rad/s | 110 N |
+| stiffer | hold | 9.77 | 6.72 | 3.1 rad/s | 170 N |
+| stiffer | hold_low | 9.77 | 6.79 | 3.1 rad/s | 170 N |
 | stiffer | limp | 12.01 | 7.85 | 5.4 rad/s | 165 N |
-| stiffer | damping | 10.33 | 7.04 | 3.2 rad/s | 166 N |
+| stiffer | damping | 10.46 | 7.04 | 3.2 rad/s | 166 N |
 
 - **Limp is the worst option.**
   - **Gear torque.** Case by case, limp gives the largest gear torque in 7 of 8 falls with the default contacts and in 6 of 8 with the stiffer ones.
