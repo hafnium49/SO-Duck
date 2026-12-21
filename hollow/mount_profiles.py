@@ -55,10 +55,8 @@ def check_fixed(xml, mass):
         raise ValueError("fixed mass or centre differs between simulation and support replay")
 
 
-def prepare(work, wall, infill, modifier=None):
-    import cadquery as cq
-    import parts
-
+def copy_inputs(work):
+    """Create a scratch study and reject stale exports before changing any mass."""
     # Preserve the existing paths used by MuJoCo, the posture checks and the robot program.
     for folder in ("hollow", "collision", "crosswise", "coverage", "legs", "study", "search",
                    "cad", "stock", "spikes", "robot"):
@@ -73,6 +71,14 @@ def prepare(work, wall, infill, modifier=None):
         if hashlib.sha256(path.read_bytes()).hexdigest() != record[key]:
             raise ValueError(f"stale baseline for {path.name}")
 
+    return xml, guard
+
+
+def prepare(work, wall, infill, modifier=None):
+    import cadquery as cq
+    import parts
+
+    xml, guard = copy_inputs(work)
     solid = parts.neck_mount()
     centre = np.array(cq.Shape.centerOfMass(solid).toTuple()) / 1000
     baseline = params.part_grams("neck_socket_mount", solid)

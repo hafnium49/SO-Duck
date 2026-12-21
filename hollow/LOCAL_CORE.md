@@ -2,6 +2,9 @@
 
 **Four of twelve variants passed both simulation targets.** The three-wall, 19% shelf case left the largest rounded support margin among them, 5.041 mm. Its default fall factor across the layers was 1.07. It is the preferred simulation candidate. Retain the existing 75.1 g design as the fabrication reference pending resolution of the stiffer impacts, load sharing at the screws and sensitivity to the actual print. No SO-Duck has been built.
 
+[Sliced print replay](PRINT_REPLAY.md) checks the sensitivity of these CAD estimates to actual toolpaths in simulation.
+
+
 ## What changed
 
 SO-Duck `38799b0`, Physical Engineering `7df7a41`. The [uniform profiles](MOUNT_PROFILES.md) peaked at 0.97. The baseline default fall concentrated stress near the servo tail. A solid core there shifted the critical location toward the upright in several trials. A second series filled both zones.
