@@ -198,13 +198,13 @@ class Voxels:
         return np.degrees(fit[3:]), shift
 
 
-def measure(solid, clamped, seat, load=None, wall=None, infill=None):
+def measure(solid, clamped, seat, load=None, wall=None, infill=None, *, grid=Voxels):
     """Seat rotation in degrees per N m about x, y and z, the largest for any axis, and the tool's movement in mm under a load.
 
     clamped(nodes) marks the held nodes. seat is the box (low, high) whose plastic holds
     the servo. load is (kg, centre of mass, tool point), both points in the part's frame.
     """
-    body = Voxels(stock.tessellate(solid, 0.05, 0.2), wall, infill)
+    body = grid(stock.tessellate(solid, 0.05, 0.2), wall, infill)
     fixed = clamped(body.nodes)
     region = np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1) & ~fixed
     body.clamp(fixed)

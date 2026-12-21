@@ -10,7 +10,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **Three [shelf band profiles](hollow/SHELF_BANDS.md) meet the nominal simulation targets with [full impact histories](hollow/FALL_HISTORY.md).** With 18% band9, the default historical fall factor is 1.09 and the minimum rounded path support is 5.118 mm. Stiffer impacts give 0.44. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. In the [print variation replay](hollow/PRINT_VARIATION.md), 18% band9 clears static checks with independent ±0.5 g mass changes at fixed centres. At ±1 g a path drops to 4.925 mm. Actual material distribution and load sharing remain open. The 75.1 g comparison mount remains the fabrication reference.
+- **Three [shelf band profiles](hollow/SHELF_BANDS.md) meet the nominal simulation targets with [full impact histories](hollow/FALL_HISTORY.md).** With 18% band9, the default historical fall factor is 1.09 and the minimum rounded path support is 5.118 mm. Stiffer impacts give 0.44. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. In the [print variation replay](hollow/PRINT_VARIATION.md), 18% band9 clears static checks with independent ±0.5 g mass changes at fixed centres. At ±1 g a path drops to 4.925 mm. With [revised links](hollow/LINK_PROFILES.md), 17-caps2 keeps 5.009 mm in rounded playback at ±1 g. The separate end-layer calculation predicts 0.777 mm tool movement against 0.71 mm. Actual material distribution and load sharing remain open. The 75.1 g comparison mount remains the fabrication reference.
 
 ## The roadmap, gate by gate
 
@@ -144,7 +144,7 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-All seven items have offline evidence on `main` at `72a9335`. The nominal mount passes in #90 still require [review for print variation](hollow/PRINT_VARIATION.md), joint loads and real contacts. The comparison mount remains the basis of the program and fabrication checks.
+All seven items have offline evidence on `main` at `72a9335`. The nominal mount results in #90 are sensitive to [print variation](hollow/PRINT_VARIATION.md), joint loads and real contacts. The comparison mount remains the basis of the program and fabrication checks.
 
 | Priority | CAD, simulation or program result | Open evidence or decision |
 | --- | --- | --- |
