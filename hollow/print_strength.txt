@@ -1,0 +1,505 @@
+light-15-none
+bare retained 85/85, least target margin 5.82258 mm at 90
+six leads retained 85/85, least target margin 5.10054 mm at 90
+with feed retained 85/85, least target margin 5.10803 mm at 90
+rear retained 85/85, least target margin 5.46105 mm at 75
+regulator forward retained 85/85, least target margin 5.83880 mm at 75
+lights forward retained 85/85, least target margin 5.63295 mm at 75
+both forward retained 85/85, least target margin 6.01070 mm at 75
+Neck socket mount, 64.2 g printed, cubes of 0.75 mm, wall 1.26 mm, infill 15 %. Simulation; no part has been printed.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 5.1 (3.1) | 7.97 | 4.70 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 10.3 (6.3) | 3.99 | 2.35 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 27.3 (13.7) | 1.81 | 1.33 | [-23.9, -21.1, 150.9] |
+| falls, default contacts | reaching right limp, t 2.01 s | 63.2 (33.1) | 0.80 | 0.63 | [-35.9, 22.4, 147.9] |
+| falls, carry default contacts | carry forward limp, t 1.48 s | 25.0 (14.4) | 1.94 | 0.90 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | reaching left limp, t 2.10 s | 61.9 (33.3) | 0.51 | 0.35 | [-35.1, -13.6, 147.1] |
+| falls, carry stiffer contacts | carry backward hold_low, t 1.45 s | 49.0 (26.0) | 1.04 | 0.54 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.58 MPa (99.9th pct 0.77).
+Walking at park: a vertical bounce of +-2.7 g along the layers, +-2.2 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 238 | 282 |
+| falls, default contacts | 148 | 461 | 601 |
+| falls, carry default contacts | 163 | 311 | 214 |
+| falls, stiffer contacts | 323 | 594 | 1162 |
+| falls, carry stiffer contacts | 282 | 560 | 433 |
+
+light-17-paired
+bare retained 85/85, least target margin 5.77074 mm at 75
+six leads retained 85/85, least target margin 5.22605 mm at 90
+with feed retained 85/85, least target margin 5.23342 mm at 90
+rear retained 85/85, least target margin 5.11359 mm at 75
+regulator forward retained 85/85, least target margin 5.48956 mm at 75
+lights forward retained 85/85, least target margin 5.28468 mm at 75
+both forward retained 85/85, least target margin 5.66065 mm at 75
+Neck socket mount, 74.8 g printed, cubes of 0.75 mm, wall 1.26 mm, infill 17 %. Simulation; no part has been printed.
+Solid core modifier: paired, bounds x and z (mm) ((-42, -25, 141, 153), (-33, -21, 117, 131))
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.5 (2.8) | 10.94 | 5.99 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 8.9 (5.6) | 5.47 | 2.99 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 19.1 (11.5) | 2.66 | 1.71 | [-35.1, -13.6, 147.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 36.9 (21.2) | 1.37 | 0.90 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 21.9 (14.4) | 2.08 | 1.00 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 61.5 (36.7) | 0.83 | 0.53 | [8.4, -12.1, 169.6] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 44.8 (23.5) | 1.13 | 0.67 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.44 MPa (99.9th pct 0.70).
+Walking at park: a vertical bounce of +-3.0 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 154 | 461 | 561 |
+| falls, carry default contacts | 154 | 312 | 226 |
+| falls, stiffer contacts | 311 | 649 | 1145 |
+| falls, carry stiffer contacts | 266 | 599 | 510 |
+
+light-19-none
+bare retained 85/85, least target margin 5.90057 mm at 90
+six leads retained 85/85, least target margin 5.18050 mm at 90
+with feed retained 85/85, least target margin 5.18792 mm at 90
+rear retained 85/85, least target margin 5.25839 mm at 75
+regulator forward retained 85/85, least target margin 5.63497 mm at 75
+lights forward retained 85/85, least target margin 5.42976 mm at 75
+both forward retained 85/85, least target margin 5.80633 mm at 75
+Neck socket mount, 71.2 g printed, cubes of 0.75 mm, wall 1.26 mm, infill 19 %. Simulation; no part has been printed.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.8 (2.9) | 8.28 | 5.00 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.7 (5.8) | 4.14 | 2.50 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 22.6 (12.4) | 2.18 | 1.40 | [-35.1, -13.6, 147.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 39.0 (22.0) | 1.01 | 0.76 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry backward limp, t 1.45 s | 25.4 (13.2) | 2.00 | 1.07 | [-35.1, 13.4, 147.1] |
+| falls, stiffer contacts | reaching backward limp, t 1.84 s | 77.0 (44.0) | 0.60 | 0.38 | [-35.1, -13.6, 147.1] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 47.2 (24.4) | 1.08 | 0.58 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.34 MPa (99.9th pct 0.68).
+Walking at park: a vertical bounce of +-3.2 g along the layers, +-2.7 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 167 | 463 | 534 |
+| falls, carry default contacts | 158 | 307 | 217 |
+| falls, stiffer contacts | 309 | 733 | 1121 |
+| falls, carry stiffer contacts | 269 | 608 | 495 |
+
+light-19-shelf
+bare retained 85/85, least target margin 5.76029 mm at 75
+six leads retained 85/85, least target margin 5.22819 mm at 90
+with feed retained 85/85, least target margin 5.23556 mm at 90
+rear retained 85/85, least target margin 5.10357 mm at 75
+regulator forward retained 85/85, least target margin 5.47949 mm at 75
+lights forward retained 85/85, least target margin 5.27464 mm at 75
+both forward retained 85/85, least target margin 5.65055 mm at 75
+Neck socket mount, 75.1 g printed, cubes of 0.75 mm, wall 1.26 mm, infill 19 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.7 (2.8) | 9.55 | 6.19 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.5 (5.6) | 4.77 | 3.10 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 19.8 (11.8) | 2.08 | 1.48 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 37.1 (21.1) | 1.28 | 0.93 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 21.1 (14.2) | 2.14 | 1.04 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 89.3 (37.0) | 0.57 | 0.42 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 43.9 (23.2) | 1.16 | 0.69 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.34 MPa (99.9th pct 0.67).
+Walking at park: a vertical bounce of +-3.2 g along the layers, +-2.7 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 154 | 460 | 563 |
+| falls, carry default contacts | 154 | 310 | 228 |
+| falls, stiffer contacts | 325 | 651 | 1143 |
+| falls, carry stiffer contacts | 267 | 599 | 568 |
+
+mixed-14-shelf
+bare retained 85/85, least target margin 5.87307 mm at 75
+six leads retained 85/85, least target margin 5.17249 mm at 90
+with feed retained 85/85, least target margin 5.17991 mm at 90
+rear retained 85/85, least target margin 5.21157 mm at 75
+regulator forward retained 85/85, least target margin 5.58814 mm at 75
+lights forward retained 85/85, least target margin 5.38293 mm at 75
+both forward retained 85/85, least target margin 5.75950 mm at 75
+neck_socket_mount 71.1970 g at [-24.3386   0.1709 126.1077] mm, support discarded 18.507 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.816585 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.096878 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.104350 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.279734 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.731749 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.491703 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.943718 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.786673 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.066600 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.074016 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.161304 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.613369 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.373290 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.825356 mm at 240, 0/494 below 5 mm
+Neck socket mount, 71.2 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 14 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 5.4 (2.8) | 8.38 | 5.67 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 10.8 (5.7) | 4.19 | 2.83 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 23.3 (12.8) | 1.83 | 1.28 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 35.2 (21.2) | 1.15 | 0.90 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward limp, t 1.48 s | 18.0 (12.0) | 2.08 | 1.16 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 108.9 (41.9) | 0.47 | 0.34 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 45.6 (25.4) | 1.03 | 0.63 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.64 MPa (99.9th pct 0.77).
+Walking at park: a vertical bounce of +-2.6 g along the layers, +-2.2 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 167 | 461 | 548 |
+| falls, carry default contacts | 146 | 298 | 216 |
+| falls, stiffer contacts | 318 | 663 | 1233 |
+| falls, carry stiffer contacts | 318 | 603 | 506 |
+
+mixed-15-shelf
+bare retained 85/85, least target margin 5.81781 mm at 75
+six leads retained 85/85, least target margin 5.19361 mm at 90
+with feed retained 85/85, least target margin 5.20101 mm at 90
+rear retained 85/85, least target margin 5.15863 mm at 75
+regulator forward retained 85/85, least target margin 5.53489 mm at 75
+lights forward retained 85/85, least target margin 5.32985 mm at 75
+both forward retained 85/85, least target margin 5.70611 mm at 75
+neck_socket_mount 73.0349 g at [-24.4015   0.1505 125.9831] mm, support discarded 18.507 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.837256 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.118065 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.125516 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.269054 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.720698 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.480849 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.932492 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.807278 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.087723 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.095118 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.150751 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.602445 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.362563 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.814257 mm at 240, 0/494 below 5 mm
+Neck socket mount, 73.0 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 15 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 5.2 (2.8) | 8.70 | 5.79 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 10.4 (5.6) | 4.35 | 2.89 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 22.3 (12.5) | 1.90 | 1.34 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 38.4 (22.8) | 1.26 | 0.83 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 22.5 (14.9) | 2.07 | 0.94 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 100.5 (39.4) | 0.51 | 0.37 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 45.5 (24.8) | 1.07 | 0.64 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.57 MPa (99.9th pct 0.74).
+Walking at park: a vertical bounce of +-2.7 g along the layers, +-2.3 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 146 | 456 | 587 |
+| falls, carry default contacts | 155 | 310 | 208 |
+| falls, stiffer contacts | 313 | 737 | 1172 |
+| falls, carry stiffer contacts | 270 | 603 | 486 |
+
+mixed-16-shelf
+bare retained 85/85, least target margin 5.77958 mm at 75
+six leads retained 85/85, least target margin 5.20972 mm at 90
+with feed retained 85/85, least target margin 5.21710 mm at 90
+rear retained 85/85, least target margin 5.12201 mm at 75
+regulator forward retained 85/85, least target margin 5.49806 mm at 75
+lights forward retained 85/85, least target margin 5.29314 mm at 75
+both forward retained 85/85, least target margin 5.66918 mm at 75
+neck_socket_mount 74.3247 g at [-2.446600e+01  8.090000e-02  1.258317e+02] mm, support discarded 18.507 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.853050 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.134215 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.141651 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.261043 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.712426 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.472715 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.924098 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.823023 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.103824 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.111204 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.142827 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.594260 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.354517 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.805950 mm at 240, 0/494 below 5 mm
+Neck socket mount, 74.3 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 16 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 5.0 (2.8) | 9.01 | 5.90 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 10.0 (5.6) | 4.51 | 2.95 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 21.3 (12.3) | 1.97 | 1.39 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 35.6 (20.9) | 1.27 | 0.93 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 19.6 (13.0) | 2.11 | 1.10 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 94.9 (37.7) | 0.54 | 0.39 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 44.3 (23.9) | 1.10 | 0.66 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.50 MPa (99.9th pct 0.72).
+Walking at park: a vertical bounce of +-2.8 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 148 | 463 | 550 |
+| falls, carry default contacts | 172 | 320 | 209 |
+| falls, stiffer contacts | 311 | 649 | 1151 |
+| falls, carry stiffer contacts | 266 | 599 | 509 |
+
+mixed-17-paired
+bare retained 85/85, least target margin 5.64719 mm at 75
+six leads retained 85/85, least target margin 5.26002 mm at 90
+with feed retained 85/85, least target margin 5.26736 mm at 90
+Target 75 margin 4.9952 mm, shoulder 0.81054 / 1.08353 N m
+rear retained 84/85, least target margin 4.99516 mm at 75
+regulator forward retained 85/85, least target margin 5.37047 mm at 75
+lights forward retained 85/85, least target margin 5.16595 mm at 75
+both forward retained 85/85, least target margin 5.54126 mm at 75
+Neck socket mount, 78.7 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 17 %. Simulation; no part has been printed.
+Solid core modifier: paired, bounds x and z (mm) ((-42, -25, 141, 153), (-33, -21, 117, 131))
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.4 (2.7) | 11.00 | 6.03 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 8.8 (5.5) | 5.50 | 3.02 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 19.1 (11.3) | 2.66 | 1.72 | [-35.1, -13.6, 147.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 33.7 (19.4) | 1.45 | 0.99 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 19.8 (13.2) | 2.15 | 1.07 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | reaching backward limp, t 1.84 s | 67.3 (39.1) | 0.75 | 0.50 | [-35.1, -13.6, 147.1] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 42.5 (22.4) | 1.20 | 0.69 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.42 MPa (99.9th pct 0.68).
+Walking at park: a vertical bounce of +-3.0 g along the layers, +-2.5 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 284 |
+| falls, default contacts | 147 | 452 | 519 |
+| falls, carry default contacts | 171 | 305 | 227 |
+| falls, stiffer contacts | 316 | 730 | 1209 |
+| falls, carry stiffer contacts | 314 | 593 | 526 |
+
+mixed-17-shelf
+bare retained 85/85, least target margin 5.74092 mm at 75
+six leads retained 85/85, least target margin 5.22389 mm at 90
+with feed retained 85/85, least target margin 5.23126 mm at 90
+rear retained 85/85, least target margin 5.08499 mm at 75
+regulator forward retained 85/85, least target margin 5.46081 mm at 75
+lights forward retained 85/85, least target margin 5.25601 mm at 75
+both forward retained 85/85, least target margin 5.63184 mm at 75
+neck_socket_mount 75.6292 g at [-24.4847   0.1412 125.7742] mm, support discarded 18.507 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.866893 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.148428 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.155849 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.254329 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.705450 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.465878 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.916999 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.836823 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.117995 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.125361 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.136204 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.587375 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.347771 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.798941 mm at 240, 0/494 below 5 mm
+Neck socket mount, 75.6 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 17 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.8 (2.8) | 9.32 | 6.01 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.7 (5.5) | 4.66 | 3.01 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 20.4 (12.0) | 2.03 | 1.44 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 36.7 (21.3) | 1.09 | 0.91 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 20.7 (13.9) | 2.15 | 1.03 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 91.2 (37.1) | 0.56 | 0.41 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 43.7 (23.3) | 1.03 | 0.67 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.43 MPa (99.9th pct 0.70).
+Walking at park: a vertical bounce of +-3.0 g along the layers, +-2.5 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 154 | 459 | 620 |
+| falls, carry default contacts | 154 | 308 | 220 |
+| falls, stiffer contacts | 309 | 649 | 1141 |
+| falls, carry stiffer contacts | 265 | 597 | 641 |
+
+mixed-18-shelf
+bare retained 85/85, least target margin 5.69210 mm at 75
+six leads retained 85/85, least target margin 5.24417 mm at 90
+with feed retained 85/85, least target margin 5.25152 mm at 90
+rear retained 85/85, least target margin 5.03826 mm at 75
+regulator forward retained 85/85, least target margin 5.41379 mm at 75
+lights forward retained 85/85, least target margin 5.20915 mm at 75
+both forward retained 85/85, least target margin 5.58467 mm at 75
+neck_socket_mount 77.4517 g at [-2.446470e+01  9.060000e-02  1.254857e+02] mm, support discarded 18.507 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.886723 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.168772 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.176173 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.247282 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.698035 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.458659 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.909412 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.856587 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.138272 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.145618 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.129278 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.580082 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.340673 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.791477 mm at 240, 0/494 below 5 mm
+Neck socket mount, 77.5 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 18 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.7 (2.7) | 9.62 | 6.13 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.4 (5.5) | 4.81 | 3.06 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 19.6 (11.9) | 2.09 | 1.49 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 37.2 (21.4) | 1.11 | 0.91 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward limp, t 1.48 s | 19.7 (13.4) | 2.18 | 1.08 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 86.0 (35.8) | 0.59 | 0.44 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry left hold_low, t 1.68 s | 39.3 (23.3) | 1.14 | 0.69 | [-26.1, -15.9, 123.1] |
+
+Parked, the sustained load: von Mises at most 1.38 MPa (99.9th pct 0.68).
+Walking at park: a vertical bounce of +-3.1 g along the layers, +-2.6 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 284 |
+| falls, default contacts | 167 | 457 | 632 |
+| falls, carry default contacts | 155 | 302 | 227 |
+| falls, stiffer contacts | 302 | 739 | 1117 |
+| falls, carry stiffer contacts | 262 | 593 | 653 |
+
+mixed-19-shelf
+bare retained 85/85, least target margin 5.64041 mm at 75
+six leads retained 85/85, least target margin 5.26354 mm at 90
+with feed retained 85/85, least target margin 5.27087 mm at 90
+Target 75 margin 4.9887 mm, shoulder 0.81054 / 1.08353 N m
+rear retained 84/85, least target margin 4.98872 mm at 75
+regulator forward retained 85/85, least target margin 5.36397 mm at 75
+lights forward retained 85/85, least target margin 5.15948 mm at 75
+both forward retained 85/85, least target margin 5.53473 mm at 75
+Neck socket mount, 79.1 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 19 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.5 (2.7) | 9.92 | 6.24 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.1 (5.4) | 4.96 | 3.12 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 18.9 (11.7) | 2.15 | 1.55 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.83 s | 31.4 (18.0) | 1.45 | 1.11 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward limp, t 1.48 s | 18.2 (12.1) | 2.21 | 1.20 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.61 s | 89.8 (37.8) | 0.57 | 0.42 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 41.3 (21.8) | 1.16 | 0.72 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.32 MPa (99.9th pct 0.66).
+Walking at park: a vertical bounce of +-3.2 g along the layers, +-2.7 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 240 | 284 |
+| falls, default contacts | 147 | 452 | 496 |
+| falls, carry default contacts | 164 | 333 | 228 |
+| falls, stiffer contacts | 315 | 726 | 1197 |
+| falls, carry stiffer contacts | 277 | 592 | 647 |

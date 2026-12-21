@@ -25,7 +25,6 @@ Run from the repository root: python hollow/strength.py [--element 1.0]. About 1
 import argparse
 import json
 import sys
-import types
 from pathlib import Path
 
 import numpy as np
@@ -149,7 +148,23 @@ def hooke(E=s.E_PLASTIC_MPA, nu=s.POISSON):
     return out
 
 
-def unit_cases(h, wall=None, infill=None, modifier=None):
+def fit_weight(centres, initial, grams, centre):
+    """Adjust local gravity loads to the sliced mass and first moment, retaining positive weights."""
+    centre = np.asarray(centre, float)
+    if centre.shape != (3,) or not np.isfinite(centre).all() or not (np.isfinite(grams) and grams > 0):
+        raise ValueError("invalid sliced mass or centre")
+    weights = np.asarray(initial, float) / np.sum(initial)
+    origin = weights @ centres
+    x = centres - origin
+    covariance = x.T @ (weights[:, None] * x)
+    slope = np.linalg.solve(covariance, centre - origin)
+    adjusted = grams * weights * (1 + x @ slope)
+    if not np.all(np.isfinite(adjusted) & (adjusted > 0)):
+        raise ValueError("sliced mass distribution cannot be represented by positive element weights")
+    return adjusted
+
+
+def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None):
     """Wall stress of the nine unit cases (9, n, 6) MPa, the judged cubes' centres, the seat centre, the grams."""
     solid = parts.neck_mount()
     wall = params.part_wall_mm("neck_socket_mount") if wall is None else wall
@@ -164,6 +179,9 @@ def unit_cases(h, wall=None, infill=None, modifier=None):
     grams = params.printed_grams(solid.Volume(), solid.Area(), wall, infill)
     cube_grams = grams * body.density / body.density.sum() + body.extra
     grams += body.extra.sum()
+    if sliced is not None:
+        cube_grams = fit_weight(body.centres, cube_grams, *sliced)
+        grams = cube_grams.sum()
     cases = []
     for axis in range(3):
         cases.append(body.spread(region, force=np.eye(3)[axis]))  # 1 N
@@ -283,7 +301,7 @@ def stalled_pushes(robot, q, gravity, centre, directions=3000, keep=30):
     return np.vstack(out)
 
 
-def fall_loads(centre):
+def fall_loads(centre, carry=False):
     """{case: (time, force N, moment N mm about the seat centre)} in the trunk frame, for every fall of spikes/falls/falls.py."""
     import mujoco
 
@@ -291,8 +309,7 @@ def fall_loads(centre):
 
     record = []
 
-    def step(m, d):
-        mujoco.mj_step(m, d)
+    def observe(m, d):
         mujoco.mj_rnePostConstraint(m, d)
         turn = d.xmat[trunk].reshape(3, 3)
         about = d.subtree_com[m.body_rootid[mount]]  # cfrc_int is about the subtree's centre of mass
@@ -300,24 +317,24 @@ def fall_loads(centre):
         seat = d.xpos[trunk] + turn @ (centre / 1000)
         record.append(np.r_[d.time, turn.T @ force, 1000 * turn.T @ (torque + np.cross(about - seat, force))])
 
-    proxy = types.ModuleType("mujoco_recording")
-    proxy.__getattr__ = lambda name: getattr(mujoco, name)
-    proxy.mj_step = step
-    falls.mujoco = proxy
     m = falls.load()
     mount, trunk = m.body("upper_mount").id, m.body("trunk_assembly").id
     limits = falls.torque_limits()
     out = {}
+    stances = falls.stances()
+    if carry:
+        stances["carry"] = falls.carry_stance()
     for contact, timeconst in falls.CONTACTS.items():
         m.geom_solref[:, 0] = timeconst
-        for stance_name, stance in falls.stances().items():
+        for stance_name, stance in stances.items():
             for direction in falls.DIRECTIONS:
                 for option in ("hold_low", "limp"):
                     record.clear()
-                    falls.run(m, stance, option, direction, limits)
+                    result = falls.run(m, stance, option, direction, limits, observe=observe)
+                    if "error" in result:
+                        raise ValueError(f"{stance_name} {contact}: {result['error']}")
                     a = np.array(record)
                     out[(contact, stance_name, direction, option)] = a[a[:, 0] >= falls.SETTLE_S - 1e-9]
-    falls.mujoco = mujoco
     return out
 
 
@@ -360,15 +377,18 @@ def main():
     ap.add_argument("--wall", type=float, default=None, help="wall thickness, mm (default the mount's, params.part_wall_mm)")
     ap.add_argument("--infill", type=float, default=None, help="infill fraction (default the mount's, params.part_infill)")
     ap.add_argument("--modifier", choices=MODIFIERS, help="use via mount_profiles.py with matching mass properties")
+    ap.add_argument("--carry", action="store_true", help="add the exported stationary walking hub")
+    ap.add_argument("--sliced", type=Path, help="mass properties from print_replay.py in the reweighted copy")
     ap.add_argument("--out", default=str(HERE / "strength.txt"))
     args = ap.parse_args()
 
-    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill, args.modifier)
+    sliced = json.loads(args.sliced.read_text())["neck_socket_mount"] if args.sliced else None
+    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill, args.modifier, sliced)
     robot = model.robot_model()
-    if args.modifier:
+    if args.modifier or sliced is not None:
         mass = robot.model.body("upper_mount").mass[0]
         if abs(mass - params.SERVO_KG - grams / 1000) > 1e-6:
-            raise ValueError("modifier requires the matching model from mount_profiles.py")
+            raise ValueError("strength study requires the matching reweighted model")
     gravity, targets, target_ids = gravity_loads(robot)
     lines = [
         f"Neck socket mount, {grams:.1f} g printed, cubes of {args.element} mm, wall {args.wall or params.part_wall_mm('neck_socket_mount'):.2f} mm, infill {100 * (args.infill or params.part_infill('neck_socket_mount')):.0f} %. Simulation; no part has been printed.",
@@ -379,6 +399,8 @@ def main():
         "| --- | --- | --- | --- | --- | --- |",
     ]
 
+    if sliced is not None:
+        lines.insert(1, "Sliced mass and first moment, idealized stiffness. Equipment omitted.")
     if args.modifier:
         lines.insert(1, f"Solid core modifier: {args.modifier}, bounds x and z (mm) {MODIFIERS[args.modifier]}")
 
@@ -404,13 +426,14 @@ def main():
     target_rows = coefficient(*gravity[("targets", params.PAYLOAD_KG)][:2], centre, gravity[("targets", params.PAYLOAD_KG)][2])
     pushes = stalled_pushes(robot, targets, target_rows, centre)
     row("gravity + stalled push at the tool", pushes, [f"target {target_ids[i // 30]}" for i in range(len(pushes))])
-    falls = fall_loads(centre)
-    fall_rows, fall_tags, plug_rows = {}, {}, []
+    falls = fall_loads(centre, args.carry)
+    fall_rows, fall_tags = {}, {}
     for key, a in falls.items():
         top = np.argsort(-np.linalg.norm(a[:, 4:], axis=1))[:40]
         r = coefficient(a[top, 1:4], a[top, 4:] + np.cross(centre, a[top, 1:4]), centre)
-        fall_rows.setdefault(key[0], []).append(r)
-        fall_tags.setdefault(key[0], []).extend([f"{key[1]} {key[2]} {key[3]}, t {t:.2f} s" for t in a[top, 0]])
+        group = key[0] if key[1] != "carry" else "carry " + key[0]
+        fall_rows.setdefault(group, []).append(r)
+        fall_tags.setdefault(group, []).extend([f"{key[1]} {key[2]} {key[3]}, t {t:.2f} s" for t in a[top, 0]])
     for contact in fall_rows:
         row(f"falls, {contact} contacts", np.vstack(fall_rows[contact]), fall_tags[contact])
 
