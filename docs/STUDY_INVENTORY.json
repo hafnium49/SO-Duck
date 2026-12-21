@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 32431,
-      "sha256": "275648f634d8ed302bef84516a20eaac0e90c084e3d3c16674c3dcb25e8fc172"
+      "bytes": 32503,
+      "sha256": "1d73199a6a2f7741171ca4ab60e2c72cb07c6e8cb1c50d21c9bda1f3a77a9d88"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -726,6 +726,11 @@
       "sha256": "6815e75caaeba08b02da486ce99803ac1d22349c55e29fcb822afc9fa0741b45"
     },
     {
+      "path": "hollow/MOUNT_PROFILES.md",
+      "bytes": 8653,
+      "sha256": "b39f2ad058df2cfe1bef18e5730ebfc4bed67aab050686b6e020355d5ee88b1b"
+    },
+    {
       "path": "hollow/NECK_MOUNT_DENSITY.md",
       "bytes": 5400,
       "sha256": "2987bf874cc92b0e8b4a88af9b36bdca948d2d1b275cf4e350168ee4f322d2ca"
@@ -742,8 +747,8 @@
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 14944,
-      "sha256": "1c6d497b57d3bddd923ad7cabf276057e0b024b72f02cd5f561c7ccbe886b406"
+      "bytes": 14726,
+      "sha256": "a4eccabe9e1a29c88d82806e74cd7b31dce72f3551951a6263b5122d1ee8dab8"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -817,8 +822,8 @@
     },
     {
       "path": "hollow/cad/params.py",
-      "bytes": 7241,
-      "sha256": "4020e92911c0a86baae816858098f6bc5ea9cf11b863c968f7038b23c3e09c4f"
+      "bytes": 7165,
+      "sha256": "3e3e06a4ce49e14aa240a8152c5e28b9490850a1ff17bbb8ecbff508c3ed93ed"
     },
     {
       "path": "hollow/cad/parts.py",
@@ -914,6 +919,16 @@
       "path": "hollow/model.py",
       "bytes": 12332,
       "sha256": "a521ae76be9e814dd962ed5b110d2c1b65cc63b21562895d91d685c0481e94bc"
+    },
+    {
+      "path": "hollow/mount_profiles.py",
+      "bytes": 5210,
+      "sha256": "5babf5045f121c96718833b24cf7831d165e44a8ba6927f4772eff32dc0e7931"
+    },
+    {
+      "path": "hollow/mount_profiles.txt",
+      "bytes": 26104,
+      "sha256": "5b1beeb0eeee11ead9475c9a8918176ef7bfc60ea368743ec2603d8c7bfe864e"
     },
     {
       "path": "hollow/neck-loads.png",
@@ -1094,6 +1109,11 @@
       "path": "hollow/tests/test_loads.py",
       "bytes": 853,
       "sha256": "4a6b5b387bcf88e842c5c4f47a92da175b19b13dfe29d57c73a1a24c7aa9fa69"
+    },
+    {
+      "path": "hollow/tests/test_mount_profiles.py",
+      "bytes": 1627,
+      "sha256": "25439a4a87a2a212d093f4d4d6382d0f79c6d0bfd20cbf751f7e27e250e293df"
     },
     {
       "path": "hollow/tests/test_neck_mount.py",
@@ -2511,5 +2531,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103579228
+  "total_bytes": 103620600
 }

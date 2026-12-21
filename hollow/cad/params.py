@@ -80,9 +80,8 @@ FITTING_RULES = ((0.9, 0.15), (0.95, 0.15), (1.05, 0.10), (1.15, 0.05))
 
 # A part printed otherwise than the rule, by its file name: its walls and its infill as
 # multiples of the rule's. The neck socket mount has three perimeters where the rule has two,
-# so that a fall is less likely to crack it (STRENGTH.md). It cannot be much heavier: at about
-# 76 g the stored walking motion to target 83 ends with its support margin under 5 mm. Under
-# any of the FITTING_RULES it keeps these multiples.
+# so that a fall is less likely to crack it (STRENGTH.md). See MOUNT_PROFILES.md
+# for the replay with the revised paths. The multiples also apply to FITTING_RULES.
 PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.0)}
 
 

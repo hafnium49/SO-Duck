@@ -4,7 +4,7 @@ Checked 2026-12-13, in simulation. Its three most stressed inside corners were r
 
 ## The answer
 
-**In use, the mount holds with margin, and its plastic holds against the arm pushing at full torque with a third to spare. A fall with the default contacts now reaches 72 % of the strength across the layers on the finer mesh (53 % before 2026-12-15) and just holds on the coarser one, so a fall can still crack it, though less readily.** The weight the mount may gain is what stopped the factor short of 1: it now weighs 75.1 g, and at about 76 g one stored walking motion loses its 5 mm support margin ([below](#why-not-1)). The most stressed place in a fall is where the collar's floor meets the back of the upright, on either side of the servo's tail (x −37.4 mm, y ±20 mm, z 145 mm in the trunk frame).
+**The 75.1 g mount has a simulated strength factor across the layers of 1.33 under a stalled push and 0.72 in a fall with default contacts on the fine mesh.** A factor of 0.72 means the model predicts local yielding. The coarser mesh gives 1.02 for the same fall case. The [print profile comparison](MOUNT_PROFILES.md) uses the revised motions from #74. The earlier [weight limit](#why-not-1) applied to the original paths. The most stressed place in a fall is where the collar's floor meets the back of the upright, on either side of the servo's tail (x −37.4 mm, y ±20 mm, z 145 mm in the trunk frame).
 
 | Load | Stress at the worst place (99.9th pct) | Factor along the layers | Factor across the layers |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ The mount weighs 75.1 g as printed (60.4 g before), and the robot 2.168 kg in th
 
 The weight comparisons below describe the paths used for this strength study. The [later support replay](../spikes/handoff/REPORT.md) changes six motions at the same 75.1 g mount weight. It does not qualify a heavier mount or change the strength results.
 
-The mount is limited by weight, not by room. It sits behind the shoulder and below the yaw servo, so every gram added moves the robot's centre of mass backwards. The original walking motion to target 83 was closest to its limit. At 75.1 g it ends with a support margin of 5.01 mm, against the 5 mm minimum, and at about 76 g it falls under. That leaves the mount about 1 g of its own weight to spare in that motion, although the 85 targets alone would tolerate about 30 g.
+In the original comparison, adding plastic at the mount’s centre moved the robot’s centre of mass backwards. The original walking motion to target 83 was closest to its limit. At 75.1 g it ended with a support margin of 5.01 mm, against the 5 mm minimum. At about 76 g it fell below the minimum, although the 85 targets alone would tolerate about 30 g.
 
 What was tried, with 0.75 mm cubes and the falls with the default contacts (factor across the layers, the lower one):
 
