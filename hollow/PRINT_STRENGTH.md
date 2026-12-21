@@ -24,6 +24,8 @@ The light 19% shelf case drops from the [CAD estimate](LOCAL_CORE.md) of 1.07 to
 
 For example, the 16% mixed shelf keeps 5.104 mm on rounded playback. Its critical historical default case is a backward push while reaching with the limp response. The worst location is near the servo tail. The separate hub factor of 1.10 cannot cover this failure. The screw-only estimates for a stalled push reach 239 N neck shear and 283 N shelf pull against allowances of 151 and 270 N. The historical default falls raise those estimates to 463 and 550 N.
 
+The [socket equilibrium study](SOCKET_LOADS.md) tests how much bearing can relieve neck screw shear over the entire load history.
+
 ## What the fall labels mean
 
 The historical group pools the two original starting postures with an empty, closed jaw. The raw label `walking` means the upstream initial legs and parked arm. The other posture, `reaching`, uses target 66. The new `carry` group starts from the exported walking hub for both legs and arm with the jaw open at 0.9 rad, as commanded in [walking mode](../robot/soduck/modes.py). These are pushes from rest. They do not qualify a walking policy.

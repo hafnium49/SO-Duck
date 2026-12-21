@@ -130,7 +130,7 @@ def run_strength(work, prints, settings, fill, zone):
     subprocess.run(command, cwd=work, check=True)
 
 
-def replay(prints, strength_settings=None):
+def replay(prints, strength_settings=None, *, socket=False):
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         data = prepare(work, prints)
@@ -142,6 +142,8 @@ def replay(prints, strength_settings=None):
             print(result.stderr, end="", file=sys.stderr)
         if result.returncode and not result.stderr.rstrip().endswith("static support below 5 mm"):
             result.check_returncode()
+        if socket:
+            subprocess.run([sys.executable, "hollow/socket_loads.py"], cwd=work, check=True)
         if strength_settings is not None:
             run_strength(work, prints, *strength_settings)
         if result.returncode or not passed:
@@ -155,6 +157,7 @@ if __name__ == "__main__":
     parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT", default=19)
     parser.add_argument("--modifier", choices=strength.MODIFIERS)
     parser.add_argument("--strength", action="store_true", help="also calculate loads, including rejected controls")
+    parser.add_argument("--socket", action="store_true", help="check shear with frictionless bearing")
     args = parser.parse_args()
     settings = (args.settings, args.fill, args.modifier)
-    replay(estimates(args.slicer, *settings), settings if args.strength else None)
+    replay(estimates(args.slicer, *settings), settings if args.strength else None, socket=args.socket)

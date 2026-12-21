@@ -1,0 +1,125 @@
+CAD reference
+default historical 16 runs, 12032 samples
+  screws alone 2.7825 at walking forward limp 1.444 s, Fx Fz My -100.36 -21.27 -17476.51
+  pitch bound at bearing peak 1.9295
+  with bearing 1.9220 at walking forward limp 1.444 s, Fx Fz My -100.36 -21.27 -17476.51
+default carry 8 runs, 6016 samples
+  screws alone 1.6970 at carry backward limp 1.350 s, Fx Fz My 45.45 26.43 10614.15
+  pitch bound at bearing peak 0.8089
+  with bearing 0.8065 at carry backward limp 1.350 s, Fx Fz My 45.45 26.43 10614.15
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.0864 at walking backward limp 1.256 s, Fx Fz My 141.72 70.76 25508.73
+  pitch bound at bearing peak 1.9004
+  with bearing 1.8949 at walking backward limp 1.256 s, Fx Fz My 141.72 70.76 25508.73
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6252 at carry backward limp 1.350 s, Fx Fz My 96.58 60.58 22658.10
+  pitch bound at bearing peak 1.7230
+  with bearing 1.7180 at carry backward limp 1.350 s, Fx Fz My 96.58 60.58 22658.10
+
+mixed 14% shelf
+default historical 16 runs, 12032 samples
+  screws alone 2.7740 at walking forward hold_low 1.444 s, Fx Fz My -97.98 -21.08 -17425.67
+  pitch bound at bearing peak 1.9227
+  with bearing 1.9153 at walking forward hold_low 1.444 s, Fx Fz My -97.98 -21.08 -17425.67
+default carry 8 runs, 6016 samples
+  screws alone 1.7525 at carry backward limp 1.350 s, Fx Fz My 46.62 27.22 10961.73
+  pitch bound at bearing peak 0.8358
+  with bearing 0.8334 at carry backward limp 1.350 s, Fx Fz My 46.62 27.22 10961.73
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.1542 at walking backward limp 1.256 s, Fx Fz My 143.02 71.62 25933.66
+  pitch bound at bearing peak 1.9336
+  with bearing 1.9279 at walking backward limp 1.256 s, Fx Fz My 143.02 71.62 25933.66
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6819 at carry backward limp 1.350 s, Fx Fz My 97.82 61.21 23013.72
+  pitch bound at bearing peak 1.7507
+  with bearing 1.7456 at carry backward limp 1.350 s, Fx Fz My 97.82 61.21 23013.72
+
+mixed 15% shelf
+default historical 16 runs, 12032 samples
+  screws alone 2.7437 at walking forward hold_low 1.444 s, Fx Fz My -97.10 -20.77 -17235.08
+  pitch bound at bearing peak 1.9017
+  with bearing 1.8943 at walking forward hold_low 1.444 s, Fx Fz My -97.10 -20.77 -17235.08
+default carry 8 runs, 6016 samples
+  screws alone 1.7494 at carry backward limp 1.350 s, Fx Fz My 46.67 27.28 10942.02
+  pitch bound at bearing peak 0.8341
+  with bearing 0.8316 at carry backward limp 1.350 s, Fx Fz My 46.67 27.28 10942.02
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.4867 at walking forward hold_low 1.442 s, Fx Fz My -159.85 -24.12 -28218.87
+  pitch bound at bearing peak 3.0988
+  with bearing 3.0868 at walking forward hold_low 1.442 s, Fx Fz My -159.85 -24.12 -28218.87
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6828 at carry backward limp 1.350 s, Fx Fz My 97.73 61.37 23019.09
+  pitch bound at bearing peak 1.7511
+  with bearing 1.7460 at carry backward limp 1.350 s, Fx Fz My 97.73 61.37 23019.09
+
+mixed 16% shelf
+default historical 16 runs, 12032 samples
+  screws alone 2.7936 at walking forward limp 1.444 s, Fx Fz My -100.48 -21.27 -17546.66
+  pitch bound at bearing peak 1.9369
+  with bearing 1.9295 at walking forward limp 1.444 s, Fx Fz My -100.48 -21.27 -17546.66
+default carry 8 runs, 6016 samples
+  screws alone 1.7591 at carry forward limp 1.474 s, Fx Fz My 67.29 75.54 10701.57
+  pitch bound at bearing peak 0.8290
+  with bearing 0.8266 at carry backward limp 1.350 s, Fx Fz My 46.55 27.17 10878.29
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.0677 at walking backward limp 1.256 s, Fx Fz My 140.76 70.20 25393.34
+  pitch bound at bearing peak 1.8924
+  with bearing 1.8869 at walking backward limp 1.256 s, Fx Fz My 140.76 70.20 25393.34
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6574 at carry backward limp 1.350 s, Fx Fz My 97.37 61.04 22859.33
+  pitch bound at bearing peak 1.7385
+  with bearing 1.7334 at carry backward limp 1.350 s, Fx Fz My 97.37 61.04 22859.33
+
+mixed 17% shelf
+default historical 16 runs, 12032 samples
+  screws alone 2.7685 at walking forward limp 1.444 s, Fx Fz My -99.72 -21.21 -17388.50
+  pitch bound at bearing peak 1.9198
+  with bearing 1.9123 at walking forward limp 1.444 s, Fx Fz My -99.72 -21.21 -17388.50
+default carry 8 runs, 6016 samples
+  screws alone 1.7124 at carry backward limp 1.350 s, Fx Fz My 45.93 26.74 10710.03
+  pitch bound at bearing peak 0.8161
+  with bearing 0.8137 at carry backward limp 1.350 s, Fx Fz My 45.93 26.74 10710.03
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.0755 at walking backward limp 1.256 s, Fx Fz My 141.27 70.42 25441.15
+  pitch bound at bearing peak 1.8956
+  with bearing 1.8901 at walking backward limp 1.256 s, Fx Fz My 141.27 70.42 25441.15
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6438 at carry backward limp 1.350 s, Fx Fz My 97.02 60.92 22773.86
+  pitch bound at bearing peak 1.7318
+  with bearing 1.7268 at carry backward limp 1.350 s, Fx Fz My 97.02 60.92 22773.86
+
+mixed 18% shelf
+default historical 16 runs, 12032 samples
+  screws alone 2.7598 at walking forward limp 1.444 s, Fx Fz My -99.60 -21.06 -17333.89
+  pitch bound at bearing peak 1.9137
+  with bearing 1.9063 at walking forward limp 1.444 s, Fx Fz My -99.60 -21.06 -17333.89
+default carry 8 runs, 6016 samples
+  screws alone 1.7099 at carry backward limp 1.350 s, Fx Fz My 46.00 26.78 10694.27
+  pitch bound at bearing peak 0.8146
+  with bearing 0.8123 at carry backward limp 1.350 s, Fx Fz My 46.00 26.78 10694.27
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.5102 at walking forward limp 1.442 s, Fx Fz My -163.67 -24.71 -28361.88
+  pitch bound at bearing peak 3.1165
+  with bearing 3.1045 at walking forward limp 1.442 s, Fx Fz My -163.67 -24.71 -28361.88
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6211 at carry backward limp 1.350 s, Fx Fz My 96.70 60.68 22631.20
+  pitch bound at bearing peak 1.7205
+  with bearing 1.7155 at carry backward limp 1.350 s, Fx Fz My 96.70 60.68 22631.20
+
+mixed 19% shelf
+default historical 16 runs, 12032 samples
+  screws alone 2.7238 at walking forward limp 1.444 s, Fx Fz My -98.47 -20.69 -17108.00
+  pitch bound at bearing peak 1.8887
+  with bearing 1.8814 at walking forward limp 1.444 s, Fx Fz My -98.47 -20.69 -17108.00
+default carry 8 runs, 6016 samples
+  screws alone 1.8193 at carry forward limp 1.476 s, Fx Fz My 73.55 92.96 10955.12
+  pitch bound at bearing peak 0.8533
+  with bearing 0.8508 at carry backward hold_low 1.352 s, Fx Fz My 48.46 27.94 11204.41
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.4351 at walking forward limp 1.442 s, Fx Fz My -161.19 -24.24 -27889.74
+  pitch bound at bearing peak 3.0647
+  with bearing 3.0528 at walking forward limp 1.442 s, Fx Fz My -161.19 -24.24 -27889.74
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.5933 at carry backward limp 1.350 s, Fx Fz My 96.34 60.35 22456.69
+  pitch bound at bearing peak 1.7067
+  with bearing 1.7017 at carry backward limp 1.350 s, Fx Fz My 96.34 60.35 22456.69

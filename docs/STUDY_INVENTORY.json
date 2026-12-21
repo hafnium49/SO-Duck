@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 33846,
-      "sha256": "a03063bc9b261c63a5f93cad9ea920ad4106d8c4678de95b2adcd8ce70b43592"
+      "bytes": 34103,
+      "sha256": "66d2b0579adbe691c74201e68b72d69df0e705af8eb28b598aaf72f55e930754"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -752,13 +752,18 @@
     },
     {
       "path": "hollow/PRINT_STRENGTH.md",
-      "bytes": 5251,
-      "sha256": "db4d3125afa483e0fe6599735bcf117e4a2cb0210d01ad7201319ddc708588a1"
+      "bytes": 5382,
+      "sha256": "09b2d5ffa053725241484c01ac2ea1f28362597b68e6ac18d053fd4f81acc875"
     },
     {
       "path": "hollow/README.md",
       "bytes": 29912,
       "sha256": "83c5bc3e9e5bed3caeb268ec7cba308b57578116a29f2404f1eeb33022dde9bd"
+    },
+    {
+      "path": "hollow/SOCKET_LOADS.md",
+      "bytes": 4412,
+      "sha256": "82ffb786c1e39d727f55a6b1a5a810a1ba642a789723d3413ebf6d14fad22e8e"
     },
     {
       "path": "hollow/STRENGTH.md",
@@ -1007,8 +1012,8 @@
     },
     {
       "path": "hollow/print_replay.py",
-      "bytes": 7360,
-      "sha256": "b0fede5514e842f8a7338e51df351d9bc92203f3b33f3d1bc5934b2639ddde93"
+      "bytes": 7612,
+      "sha256": "838c846ae967309ee3909e2c0238b53905c8d4762ee2b72881c730c3df21b63b"
     },
     {
       "path": "hollow/print_replay.txt",
@@ -1059,6 +1064,16 @@
       "path": "hollow/seat_slices.py",
       "bytes": 10181,
       "sha256": "0ffbaf022bd2573c9c7eff2f8f95821f21b13fce91fee8064587494841290294"
+    },
+    {
+      "path": "hollow/socket_loads.py",
+      "bytes": 4124,
+      "sha256": "267cdc9be55c927ebb57b0caadd4a87ecf3dcce0aed13bd8c86473483bce3044"
+    },
+    {
+      "path": "hollow/socket_loads.txt",
+      "bytes": 7074,
+      "sha256": "3b88ed95090545fa67634c33c31a4a63a516663e91d88c6fd40d1fa2916330c4"
     },
     {
       "path": "hollow/stiffness.csv",
@@ -1179,6 +1194,11 @@
       "path": "hollow/tests/test_seat_review.py",
       "bytes": 3018,
       "sha256": "dbef7cd2609dd77e6d4b7ed72b0068a2cecb10b7306b3653a67c73769a7af8ab"
+    },
+    {
+      "path": "hollow/tests/test_socket_loads.py",
+      "bytes": 1514,
+      "sha256": "27f8a7efb6bfcbaf09170ba50c000f27c8f37d3d01d34c01177d404b2ef19645"
     },
     {
       "path": "hollow/tests/test_stiffness.py",
@@ -2581,5 +2601,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103755015
+  "total_bytes": 103772779
 }
