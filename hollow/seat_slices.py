@@ -69,15 +69,44 @@ def weights(gcode):
     return grams, moment / sum(lengths[:3])
 
 
-def slice_part(slicer, mesh, y_up, walls=2, fill=15, caps=4, width=0.45):
+def write_amf(path, part, modifiers):
+    """One PrusaSlicer object. The extra volumes change only the core fill."""
+    root = ET.Element("amf", unit="millimeter")
+    mesh = ET.SubElement(ET.SubElement(root, "object", id="1"), "mesh")
+    vertices = ET.SubElement(mesh, "vertices")
+    for i, body in enumerate([part, *modifiers]):
+        base = len(vertices)
+        for point in body.vertices:
+            coords = ET.SubElement(ET.SubElement(vertices, "vertex"), "coordinates")
+            for key, value in zip("xyz", point, strict=True):
+                ET.SubElement(coords, key).text = str(float(value))
+        volume = ET.SubElement(mesh, "volume")
+        if i:
+            settings = {"modifier": "1", "fill_density": "100%", "fill_pattern": "rectilinear"}
+            for key, value in settings.items():
+                ET.SubElement(volume, "metadata", type="slic3r." + key).text = value
+        for face in body.faces:
+            triangle = ET.SubElement(volume, "triangle")
+            for j, index in enumerate(face, 1):
+                ET.SubElement(triangle, f"v{j}").text = str(base + index)
+    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+
+
+def slice_part(slicer, mesh, y_up, walls=2, fill=15, caps=4, width=0.45, modifiers=()):
     with tempfile.TemporaryDirectory() as tmp:
         model, paths = Path(tmp) / "part.stl", Path(tmp) / "part.gcode"
         oriented = mesh.copy()
         angle, axis = (math.pi / 2, [1, 0, 0]) if y_up else (-math.pi / 2, [0, 1, 0])
         rotation = trimesh.transformations.rotation_matrix(angle, axis)
         oriented.apply_transform(rotation)
-        oriented.apply_translation(-oriented.bounds[0] + [32, 32, 0])
-        oriented.export(model)
+        shift = -oriented.bounds[0] + [32, 32, 0]
+        oriented.apply_translation(shift)
+        if modifiers:
+            model = model.with_suffix(".amf")
+            boxes = [box.copy().apply_transform(rotation).apply_translation(shift) for box in modifiers]
+            write_amf(model, oriented, boxes)
+        else:
+            oriented.export(model)
         options = [
             "--center", "100,100", "--skirts", "0", "--brim-width", "0", "--support-material", "--support-material-auto",
             "--support-material-contact-distance", "0.2", "--nozzle-diameter", "0.4", "--layer-height", "0.2",

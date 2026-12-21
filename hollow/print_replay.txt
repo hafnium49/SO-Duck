@@ -1,0 +1,381 @@
+light-15-none
+neck_socket_mount 64.2211 g at [-2.362050e+01  9.090000e-02  1.243747e+02] mm, support discarded 17.227 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+bare retained 85/85
+six leads retained 85/85
+with feed retained 85/85
+rear retained 85/85
+regulator forward retained 85/85
+lights forward retained 85/85
+both forward retained 85/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.746405 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.024690 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.032236 mm at 0, 0/1 below 5 mm
+rear study hub_to_park out minimum 5.308715 mm at 82, 0/89 below 5 mm
+regulator forward study hub_to_park out minimum 5.757219 mm at 82, 0/89 below 5 mm
+lights forward study hub_to_park out minimum 5.533247 mm at 82, 0/89 below 5 mm
+both forward study hub_to_park out minimum 5.981751 mm at 82, 0/89 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.716730 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 4.994648 mm at 350, 2/357 below 5 mm
+with feed study hub_to_90 out minimum 5.002138 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.224823 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.678303 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.437473 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.890953 mm at 240, 0/494 below 5 mm
+
+light-19-none
+neck_socket_mount 71.1902 g at [-23.937    0.1354 124.1348] mm, support discarded 17.227 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+bare retained 85/85
+six leads retained 85/85
+with feed retained 85/85
+rear retained 85/85
+regulator forward retained 85/85
+lights forward retained 85/85
+both forward retained 85/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.824638 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.104892 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.112359 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.302952 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.754968 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.514921 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.966938 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.794719 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.074608 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.082019 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.184486 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.636552 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.396472 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.848539 mm at 240, 0/494 below 5 mm
+
+light-17-paired
+neck_socket_mount 74.7774 g at [-2.465980e+01  6.370000e-02  1.253148e+02] mm, support discarded 17.227 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+bare retained 85/85
+six leads retained 85/85
+with feed retained 85/85
+rear retained 85/85
+regulator forward retained 85/85
+lights forward retained 85/85
+both forward retained 85/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.869322 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.150566 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.157989 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.255293 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.706585 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.466923 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.918215 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.839277 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.120156 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.127523 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.137098 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.588440 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.348745 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.800088 mm at 240, 0/494 below 5 mm
+
+light-19-shelf
+neck_socket_mount 75.1199 g at [-2.463400e+01  1.210000e-01  1.253674e+02] mm, support discarded 17.227 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+bare retained 85/85
+six leads retained 85/85
+with feed retained 85/85
+rear retained 85/85
+regulator forward retained 85/85
+lights forward retained 85/85
+both forward retained 85/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.871366 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.152714 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.160134 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.254278 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.705501 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.465875 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.917099 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.841311 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.122295 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.129659 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.136108 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.587382 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.347723 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.798997 mm at 240, 0/494 below 5 mm
+
+standard-15-none
+neck_socket_mount 69.0647 g at [-23.6417   0.1651 124.7493] mm, support discarded 18.502 g
+elbow_to_forearm_roll 50.6334 g at [ 59.6327 -31.4154  16.7192] mm, support discarded 30.168 g
+forearm_roll_to_wrist 30.2967 g at [-6.3639 -1.1905 40.909 ] mm, support discarded 9.953 g
+bare retained 85/85
+Target 65 margin 32.8197 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.6152 mm, shoulder 0.64756 / 0.79608 N m
+six leads retained 83/85
+Target 65 margin 32.7816 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.6230 mm, shoulder 0.64756 / 0.79608 N m
+with feed retained 83/85
+Target 65 margin 30.9035 mm, shoulder 0.87052 / 1.15274 N m
+rear retained 84/85
+Target 65 margin 31.3423 mm, shoulder 0.87052 / 1.15274 N m
+regulator forward retained 84/85
+Target 65 margin 31.0935 mm, shoulder 0.87052 / 1.15274 N m
+lights forward retained 84/85
+Target 65 margin 31.5323 mm, shoulder 0.87052 / 1.15274 N m
+both forward retained 84/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.255675 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.539705 mm at 0, 1/1 below 5 mm
+six leads study hub_to_90 out minimum 4.614257 mm at 285, 1/286 below 5 mm
+six leads walking hub_to_78 out minimum 4.632087 mm at 161, 21/172 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.883236 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 end jaw minimum 4.968100 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 out minimum 4.968100 mm at 264, 1/265 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.547548 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 out minimum 4.622048 mm at 285, 1/286 below 5 mm
+with feed walking hub_to_78 out minimum 4.638985 mm at 161, 21/172 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.889157 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 end jaw minimum 4.981926 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 out minimum 4.981926 mm at 264, 1/265 below 5 mm
+rear study hub_to_park out minimum 5.341875 mm at 82, 0/89 below 5 mm
+regulator forward study hub_to_park out minimum 5.788216 mm at 82, 0/89 below 5 mm
+lights forward study hub_to_park out minimum 5.565324 mm at 82, 0/89 below 5 mm
+both forward study hub_to_park out minimum 6.011665 mm at 82, 0/89 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.225526 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 4.509192 mm at 350, 8/357 below 5 mm
+six leads walking hub_to_78 out minimum 4.528156 mm at 179, 46/214 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.563418 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 end jaw minimum 4.788390 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 out minimum 4.788390 mm at 354, 2/355 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.864163 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 out minimum 4.516979 mm at 350, 8/357 below 5 mm
+with feed walking hub_to_78 out minimum 4.535174 mm at 179, 46/214 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.571277 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 end jaw minimum 4.802145 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 out minimum 4.802145 mm at 354, 1/355 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.870089 mm at 0, 1/1 below 5 mm
+rear study hub_to_65 out minimum 5.284041 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.735335 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.495665 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.946959 mm at 240, 0/494 below 5 mm
+
+standard-19-none
+neck_socket_mount 75.3266 g at [-2.388980e+01  7.440000e-02  1.243371e+02] mm, support discarded 18.502 g
+elbow_to_forearm_roll 50.6334 g at [ 59.6327 -31.4154  16.7192] mm, support discarded 30.168 g
+forearm_roll_to_wrist 30.2967 g at [-6.3639 -1.1905 40.909 ] mm, support discarded 9.953 g
+bare retained 85/85
+Target 65 margin 32.6312 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.6891 mm, shoulder 0.64756 / 0.79608 N m
+six leads retained 83/85
+Target 65 margin 32.5934 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.6968 mm, shoulder 0.64756 / 0.79608 N m
+with feed retained 83/85
+Target 65 margin 30.7257 mm, shoulder 0.87052 / 1.15274 N m
+rear retained 84/85
+Target 65 margin 31.1632 mm, shoulder 0.87052 / 1.15274 N m
+regulator forward retained 84/85
+Target 65 margin 30.9151 mm, shoulder 0.87052 / 1.15274 N m
+lights forward retained 84/85
+Target 65 margin 31.3527 mm, shoulder 0.87052 / 1.15274 N m
+both forward retained 84/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.328065 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.613831 mm at 0, 1/1 below 5 mm
+six leads study hub_to_90 out minimum 4.688169 mm at 285, 1/286 below 5 mm
+six leads walking hub_to_78 out minimum 4.698883 mm at 161, 20/172 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.945401 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.621600 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 out minimum 4.695887 mm at 285, 1/286 below 5 mm
+with feed walking hub_to_78 out minimum 4.705716 mm at 161, 20/172 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.951263 mm at 0, 1/1 below 5 mm
+rear study hub_to_65 out minimum 5.366118 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.816102 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.577134 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 6.027119 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.297693 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 4.583097 mm at 350, 8/357 below 5 mm
+six leads walking hub_to_78 out minimum 4.595549 mm at 179, 44/214 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.637608 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 end jaw minimum 4.886062 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 out minimum 4.886062 mm at 354, 1/355 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.926351 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 out minimum 4.590811 mm at 350, 8/357 below 5 mm
+with feed walking hub_to_78 out minimum 4.602501 mm at 179, 44/214 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.645393 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 end jaw minimum 4.899711 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 out minimum 4.899711 mm at 354, 1/355 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.932218 mm at 0, 1/1 below 5 mm
+rear study hub_to_65 out minimum 5.249018 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.699053 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.460052 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.910087 mm at 240, 0/494 below 5 mm
+
+standard-17-paired
+neck_socket_mount 78.7160 g at [-2.460820e+01  1.113000e-01  1.256144e+02] mm, support discarded 18.507 g
+elbow_to_forearm_roll 50.6334 g at [ 59.6327 -31.4154  16.7192] mm, support discarded 30.168 g
+forearm_roll_to_wrist 30.2967 g at [-6.3639 -1.1905 40.909 ] mm, support discarded 9.953 g
+bare retained 85/85
+Target 65 margin 32.4928 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.7327 mm, shoulder 0.64756 / 0.79608 N m
+six leads retained 83/85
+Target 65 margin 32.4551 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.7404 mm, shoulder 0.64756 / 0.79608 N m
+with feed retained 83/85
+Target 65 margin 30.5939 mm, shoulder 0.87052 / 1.15274 N m
+rear retained 84/85
+Target 65 margin 31.0309 mm, shoulder 0.87052 / 1.15274 N m
+regulator forward retained 84/85
+Target 65 margin 30.7831 mm, shoulder 0.87052 / 1.15274 N m
+lights forward retained 84/85
+Target 65 margin 31.2200 mm, shoulder 0.87052 / 1.15274 N m
+both forward retained 84/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.370840 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.657525 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_78 out minimum 4.722275 mm at 161, 20/172 below 5 mm
+six leads study hub_to_90 out minimum 4.731748 mm at 285, 1/286 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.964226 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.665252 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_78 out minimum 4.729080 mm at 161, 19/172 below 5 mm
+with feed study hub_to_90 out minimum 4.739424 mm at 285, 1/286 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.970066 mm at 0, 1/1 below 5 mm
+rear study hub_to_65 out minimum 5.317860 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.767167 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.528559 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.977865 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.340354 mm at 350, 0/357 below 5 mm
+six leads walking hub_to_78 out minimum 4.619587 mm at 179, 44/214 below 5 mm
+six leads study hub_to_90 out minimum 4.626679 mm at 350, 8/357 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.681330 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.945199 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 end jaw minimum 4.953630 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 out minimum 4.953630 mm at 354, 1/355 below 5 mm
+with feed walking hub_to_78 out minimum 4.626512 mm at 179, 43/214 below 5 mm
+with feed study hub_to_90 out minimum 4.634351 mm at 350, 8/357 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.689073 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.951043 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 end jaw minimum 4.967212 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 out minimum 4.967212 mm at 354, 1/355 below 5 mm
+rear study hub_to_65 out minimum 5.201019 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.650375 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.411735 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.861091 mm at 240, 0/494 below 5 mm
+
+standard-19-shelf
+neck_socket_mount 79.1027 g at [-2.454950e+01  7.700000e-02  1.254565e+02] mm, support discarded 18.507 g
+elbow_to_forearm_roll 50.6334 g at [ 59.6327 -31.4154  16.7192] mm, support discarded 30.168 g
+forearm_roll_to_wrist 30.2967 g at [-6.3639 -1.1905 40.909 ] mm, support discarded 9.953 g
+bare retained 85/85
+Target 65 margin 32.4848 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.7363 mm, shoulder 0.64756 / 0.79608 N m
+six leads retained 83/85
+Target 65 margin 32.4471 mm, shoulder 0.87052 / 1.15274 N m
+Target 90 margin 4.7440 mm, shoulder 0.64756 / 0.79608 N m
+with feed retained 83/85
+Target 65 margin 30.5865 mm, shoulder 0.87052 / 1.15274 N m
+rear retained 84/85
+Target 65 margin 31.0234 mm, shoulder 0.87052 / 1.15274 N m
+regulator forward retained 84/85
+Target 65 margin 30.7757 mm, shoulder 0.87052 / 1.15274 N m
+lights forward retained 84/85
+Target 65 margin 31.2125 mm, shoulder 0.87052 / 1.15274 N m
+both forward retained 84/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.374342 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.661139 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_78 out minimum 4.727074 mm at 161, 19/172 below 5 mm
+six leads study hub_to_90 out minimum 4.735348 mm at 285, 1/286 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.968942 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.668862 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_78 out minimum 4.733875 mm at 161, 19/172 below 5 mm
+with feed study hub_to_90 out minimum 4.743020 mm at 285, 1/286 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.974777 mm at 0, 1/1 below 5 mm
+rear study hub_to_65 out minimum 5.318729 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.767959 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.529392 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.978621 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.343841 mm at 350, 0/357 below 5 mm
+six leads walking hub_to_78 out minimum 4.624391 mm at 179, 44/214 below 5 mm
+six leads study hub_to_90 out minimum 4.630277 mm at 350, 8/357 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.684948 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.949915 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 end jaw minimum 4.957724 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 out minimum 4.957724 mm at 354, 1/355 below 5 mm
+with feed walking hub_to_78 out minimum 4.631311 mm at 179, 43/214 below 5 mm
+with feed study hub_to_90 out minimum 4.637946 mm at 350, 8/357 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.692687 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.955755 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 end jaw minimum 4.971301 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 out minimum 4.971301 mm at 354, 1/355 below 5 mm
+rear study hub_to_65 out minimum 5.201911 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.651191 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.412591 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.861870 mm at 240, 0/494 below 5 mm
+
+mixed-17-paired
+neck_socket_mount 78.7160 g at [-2.460820e+01  1.113000e-01  1.256144e+02] mm, support discarded 18.507 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+bare retained 85/85
+six leads retained 85/85
+with feed retained 85/85
+Target 75 margin 4.9952 mm, shoulder 0.81054 / 1.08353 N m
+rear retained 84/85
+regulator forward retained 85/85
+lights forward retained 85/85
+both forward retained 85/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.902273 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.184670 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.192056 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.235271 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.685770 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.446529 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.897028 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.872094 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.154128 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.161458 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.117358 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.567908 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.328634 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.779183 mm at 240, 0/494 below 5 mm
+
+mixed-19-shelf
+neck_socket_mount 79.1027 g at [-2.454950e+01  7.700000e-02  1.254565e+02] mm, support discarded 18.507 g
+elbow_to_forearm_roll 47.2291 g at [ 59.4432 -31.3587  16.4494] mm, support discarded 27.886 g
+forearm_roll_to_wrist 27.7452 g at [-6.4629 -1.3008 41.2494] mm, support discarded 10.355 g
+bare retained 85/85
+six leads retained 85/85
+with feed retained 85/85
+Target 75 margin 4.9887 mm, shoulder 0.81054 / 1.08353 N m
+rear retained 84/85
+regulator forward retained 85/85
+lights forward retained 85/85
+both forward retained 85/85
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.905690 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.188200 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.195582 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.236156 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.686578 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.447378 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.897800 mm at 204, 0/396 below 5 mm
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.875496 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.157642 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.164969 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.118267 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.568740 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.329507 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.779979 mm at 240, 0/494 below 5 mm
