@@ -2,11 +2,11 @@
 
 Simulation and CAD review, 2026-12-18. No SO-Duck has been built.
 
-**Keep the three-wall, 15% profile as the comparison baseline. Reinforcement remains open.** All seven alternatives cleared 5 mm of unloaded static support, but none reached the default fall strength target. The closest was four walls and 17% infill. It raised the simulated factor across the layers from 0.72 to 0.97 and left only 0.029 mm of support above the limit in rounded playback.
+**Keep the three-wall, 15% profile as the comparison baseline. See the [local reinforcement results](LOCAL_CORE.md) for the follow-up.** All seven alternatives cleared 5 mm of unloaded static support, but none reached the default fall strength target. The closest was four walls and 17% infill. It raised the simulated factor across the layers from 0.72 to 0.97 and left only 0.029 mm of support above the limit in rounded playback.
 
 The limiting default fall for that candidate was to the right from the walking stance, with reduced holding torque. At 1.62 s the peak was beside the servo tail at (−35.1, −13.6, 147.1) mm in the trunk frame. With stiffer contacts the worst factor fell to 0.47 on the upright at (−26.1, 15.6, 123.9) mm.
 
-Adding more material changed which fall loaded the mount most. Raising infill from 17% to 20% at four walls raised the stalled push factor but reduced the default fall factor to 0.65. The next useful comparison is a local change to the shelf and the block behind the servo tail, keeping the mounting holes fixed. Check the servo insertion path, upright and screw loads as well as both fall cases and the seven support layouts.
+Adding more material changed which fall loaded the mount most. Raising infill from 17% to 20% at four walls raised the stalled push factor but reduced the default fall factor to 0.65. The follow-up therefore concentrates material behind the servo tail and at the upright, keeping the mounting holes fixed.
 
 ## Comparison
 
@@ -68,6 +68,10 @@ python hollow/mount_profiles.py 4 15 --strength
 ```
 
 The comparison used Python 3.12, MuJoCo 3.17.0, NumPy 2.5.5, SciPy 1.18.1, PyAMG 5.4.1 and an ARM build with CadQuery 2.8.0, OpenCascade 7.9.3 and VTK 9.6.2. [Physical Engineering](https://github.com/openai/community-plugins/tree/7df7a417be7200bd0e25f66e8d8860f020835c3b/plugins/physical-engineering) supplied the STEP inspection and input tracking. Its standalone STEP tool used build123d 0.12.0 because the bundled runtime lacked an ARM build of lib3mf. The project’s pinned Linux CI uses a different CAD stack. The local rebuild matched the mount within 0.011 mm for STEP and 0.033 mm for STL. The same local environment produced discrepancies on the separate forearm STL and stock link registration, including on the starting revision.
+
+## Local reinforcement
+
+The [next study](LOCAL_CORE.md) uses local solid infill to test the servo tail and upright separately and together. Four variants meet the two simulation targets.
 
 ## Limits
 

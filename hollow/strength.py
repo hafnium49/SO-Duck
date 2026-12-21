@@ -66,28 +66,71 @@ def b_centre(h):
     return out
 
 
+# Solid infill modifiers, in the mount's trunk coordinates in mm. Full width, clipped
+# to the core. The shelf, servo seat and screw bores retain their original surfaces.
+SHELF = (-42, -25, 141, 153)
+TAIL = (-45, -24, 137, 155)
+UPRIGHT = (-33, -21, 117, 131)
+MODIFIERS = {
+    "shelf": (SHELF,), "tail": (TAIL,), "collar": ((-49, -20, 132, 161),),
+    "paired": (SHELF, UPRIGHT), "extended": (TAIL, UPRIGHT),
+}
+
+
+def extra_material(centres, core, h, infill, modifier):
+    """Additional grams per element. Count neither the existing skin nor the original infill."""
+    x, _, z = centres.T
+    selected = np.zeros(len(x), dtype=bool)
+    for x0, x1, z0, z1 in MODIFIERS[modifier]:
+        selected |= (x >= x0) & (x < x1) & (z >= z0) & (z < z1)
+    grams = selected * core * h**3 * (1 - infill) * params.DENSITY * 1e-6
+    if not grams.sum() > 0:
+        raise ValueError("empty solid core modifier")
+    return grams
+
+
+def grid(mesh, h, wall):
+    """Use identical clipping, grid placement and wall fractions for mass and stress."""
+    pitch = h / s.CELLS
+    low = np.floor(mesh.bounds[0] - 2 * h)
+    count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
+    inside = s.cells_inside(mesh, pitch, low, count * s.CELLS)
+    skin = s.Voxels.wall_cells(inside, pitch, wall)
+    core = inside & ~skin
+    blocks = (count[0], s.CELLS, count[1], s.CELLS, count[2], s.CELLS)
+    skin, core = skin.reshape(blocks).mean(axis=(1, 3, 5)), core.reshape(blocks).mean(axis=(1, 3, 5))
+    active = skin + core >= 0.2
+    label, pieces = ndimage.label(active)
+    if pieces > 1:
+        active = label == 1 + int(np.argmax(ndimage.sum(active, label, range(1, pieces + 1))))
+    cells = np.argwhere(active)
+    return low, count, cells, skin[active], core[active]
+
+
+def added_mass(solid, h, wall, infill, modifier):
+    low, _, cells, _, core = grid(stock.tessellate(solid, 0.05, 0.2), h, wall)
+    centres = low + h * (cells + 0.5)
+    extra = extra_material(centres, core, h, infill, modifier)
+    return extra.sum(), np.average(centres, axis=0, weights=extra)
+
+
 class StressVoxels(s.Voxels):
     """stiffness.Voxels that also keeps each cube's centre and wall fraction, to read stress."""
 
-    def __init__(self, mesh, h, wall=None, infill=None):
+    def __init__(self, mesh, h, wall=None, infill=None, modifier=None):
         wall = params.PRINT_WALL_MM if wall is None else wall
         infill = params.PRINT_INFILL if infill is None else infill
-        pitch = h / s.CELLS
-        low = np.floor(mesh.bounds[0] - 2 * h)
-        count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
-        inside = s.cells_inside(mesh, pitch, low, count * s.CELLS)
-        skin = self.wall_cells(inside, pitch, wall)
-        core = inside & ~skin
-        blocks = (count[0], s.CELLS, count[1], s.CELLS, count[2], s.CELLS)
-        skin, core = skin.reshape(blocks).mean(axis=(1, 3, 5)), core.reshape(blocks).mean(axis=(1, 3, 5))
-        active = skin + core >= 0.2
-        label, pieces = ndimage.label(active)
-        if pieces > 1:
-            active = label == 1 + int(np.argmax(ndimage.sum(active, label, range(1, pieces + 1))))
-        cells = np.argwhere(active)
-        self.skin, self.core, self.infill = skin[active], core[active], infill
+        low, count, cells, skin, core = grid(mesh, h, wall)
         self.centres = low + h * (cells + 0.5)
-        modulus = (s.E_PLASTIC_MPA * (skin + infill**2 * core))[active]
+        self.density = skin + infill * core
+        self.extra = np.zeros_like(core)
+        if modifier:
+            self.extra = extra_material(self.centres, core, h, infill, modifier)
+            filled = self.extra > 0
+            skin[filled] += core[filled]
+            core[filled] = 0.
+        self.skin, self.core, self.infill = skin, core, infill
+        modulus = s.E_PLASTIC_MPA * (skin + infill**2 * core)
         stride = np.array([1, count[0] + 1, (count[0] + 1) * (count[1] + 1)])
         used, where = np.unique((cells[:, None, :] + s.CORNERS[None]) @ stride, return_inverse=True)
         k, j, i = used // stride[2], (used % stride[2]) // stride[1], used % stride[1]
@@ -106,12 +149,12 @@ def hooke(E=s.E_PLASTIC_MPA, nu=s.POISSON):
     return out
 
 
-def unit_cases(h, wall=None, infill=None):
+def unit_cases(h, wall=None, infill=None, modifier=None):
     """Wall stress of the nine unit cases (9, n, 6) MPa, the judged cubes' centres, the seat centre, the grams."""
     solid = parts.neck_mount()
     wall = params.part_wall_mm("neck_socket_mount") if wall is None else wall
     infill = params.part_infill("neck_socket_mount") if infill is None else infill
-    body = StressVoxels(stock.tessellate(solid, 0.05, 0.2), h, wall, infill)
+    body = StressVoxels(stock.tessellate(solid, 0.05, 0.2), h, wall, infill, modifier)
     yaw = stock.mesh("shoulder_yaw_case")
     seat = (yaw.bounds[0] - s.SEAT_PAD_MM, yaw.bounds[1] + s.SEAT_PAD_MM)
     fixed = body.nodes[:, 2] < CLAMP_BELOW_MM
@@ -119,14 +162,15 @@ def unit_cases(h, wall=None, infill=None):
     body.clamp(fixed)
     centre = body.nodes[region].mean(axis=0)
     grams = params.printed_grams(solid.Volume(), solid.Area(), wall, infill)
-    density = body.skin + infill * body.core
+    cube_grams = grams * body.density / body.density.sum() + body.extra
+    grams += body.extra.sum()
     cases = []
     for axis in range(3):
         cases.append(body.spread(region, force=np.eye(3)[axis]))  # 1 N
     for axis in range(3):
         cases.append(body.spread(region, moment=1000.0 * np.eye(3)[axis]))  # 1 N m
     for axis in range(3):  # the mount's own weight, at 1 g along the axis
-        per_cube = grams / 1000 * 9.81 * density / density.sum()
+        per_cube = cube_grams / 1000 * 9.81
         loads = np.zeros(3 * len(body.nodes))
         np.add.at(loads, body.freedoms[:, axis::3].ravel(), np.repeat(per_cube / 8, 8))
         cases.append(loads.reshape(-1, 3))
@@ -315,11 +359,16 @@ def main():
     ap.add_argument("--element", type=float, default=s.ELEMENT_MM, help="cube size, mm")
     ap.add_argument("--wall", type=float, default=None, help="wall thickness, mm (default the mount's, params.part_wall_mm)")
     ap.add_argument("--infill", type=float, default=None, help="infill fraction (default the mount's, params.part_infill)")
+    ap.add_argument("--modifier", choices=MODIFIERS, help="use via mount_profiles.py with matching mass properties")
     ap.add_argument("--out", default=str(HERE / "strength.txt"))
     args = ap.parse_args()
 
-    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill)
+    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill, args.modifier)
     robot = model.robot_model()
+    if args.modifier:
+        mass = robot.model.body("upper_mount").mass[0]
+        if abs(mass - params.SERVO_KG - grams / 1000) > 1e-6:
+            raise ValueError("modifier requires the matching model from mount_profiles.py")
     gravity, targets, target_ids = gravity_loads(robot)
     lines = [
         f"Neck socket mount, {grams:.1f} g printed, cubes of {args.element} mm, wall {args.wall or params.part_wall_mm('neck_socket_mount'):.2f} mm, infill {100 * (args.infill or params.part_infill('neck_socket_mount')):.0f} %. Simulation; no part has been printed.",
@@ -329,6 +378,9 @@ def main():
         "| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
+
+    if args.modifier:
+        lines.insert(1, f"Solid core modifier: {args.modifier}, bounds x and z (mm) {MODIFIERS[args.modifier]}")
 
     def row(title, coefficients, tags, scale=1.0):
         found = judge(coefficients, stress)

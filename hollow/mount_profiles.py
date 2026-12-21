@@ -1,4 +1,4 @@
-"""Compare a uniform neck mount print profile with the current design in a scratch copy.
+"""Compare a neck mount print profile with the current design in a scratch copy.
 
 From the repository root after restore_assets.py, collision/build_bvh.py and
 hollow/cad/build_parts.py --stock, e.g. python hollow/mount_profiles.py 4 15 --strength.
@@ -55,7 +55,7 @@ def check_fixed(xml, mass):
         raise ValueError("fixed mass or centre differs between simulation and support replay")
 
 
-def prepare(work, wall, infill):
+def prepare(work, wall, infill, modifier=None):
     import cadquery as cq
     import parts
 
@@ -83,6 +83,13 @@ def prepare(work, wall, infill):
     node = tree.find(".//body[@name='upper_mount']/inertial")
     model = json.loads(guard.read_text())
     reweight(node, model["mass"], baseline / 1000, (grams - baseline) / 1000, centre)
+    if modifier:
+        import strength
+
+        extra, at = strength.added_mass(solid, .75, wall, infill, modifier)
+        reweight(node, model["mass"], grams / 1000, extra / 1000, at / 1000)
+        print(f"Solid {modifier}, added {extra:.6f} g at {at} mm, total {grams + extra:.6f} g, "
+              f"centre {(grams * 1000 * centre + extra * at) / (grams + extra)} mm", flush=True)
     tree.write(xml)
     check_fixed(xml, model["mass"])
     guard.write_text(json.dumps(model))
@@ -90,9 +97,12 @@ def prepare(work, wall, infill):
 
 
 def main():
+    import strength
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("walls", type=int)
     parser.add_argument("infill_percent", type=float)
+    parser.add_argument("--modifier", choices=strength.MODIFIERS)
     parser.add_argument("--strength", action="store_true")
     args = parser.parse_args()
     if args.walls < 1 or not 0 < args.infill_percent <= 100:
@@ -102,20 +112,27 @@ def main():
         parser.error("posture checks require Python assertions")
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
-        prepare(work, wall, infill)
+        prepare(work, wall, infill, args.modifier)
 
-        def run(*command):
+        failures = []
+
+        def run(*command, diagnostic=False):
             try:
                 subprocess.run([sys.executable, *command], cwd=work, check=True)
             except subprocess.CalledProcessError as exc:
-                raise SystemExit(f"{command[0]} failed with exit code {exc.returncode}") from exc
+                if not diagnostic:
+                    raise
+                failures.append(f"{command[0]} failed with exit code {exc.returncode}")
 
-        run("hollow/postures.py")
+        run("hollow/postures.py", diagnostic=True)
         run("spikes/handoff/as_built.py")
-        run("spikes/handoff/check_paths.py")
+        run("spikes/handoff/check_paths.py", diagnostic=True)
         if args.strength:
+            options = ["--modifier", args.modifier] if args.modifier else []
             run("hollow/strength.py", "--element", "0.75", "--wall", str(wall),
-                "--infill", str(infill), "--out", "strength.txt")
+                "--infill", str(infill), "--out", "strength.txt", *options)
+        if failures:
+            raise SystemExit("\n".join(failures))
 
 
 if __name__ == "__main__":
