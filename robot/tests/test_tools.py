@@ -247,3 +247,17 @@ def test_support_fit_reproduces_the_shipped_paths_only_for_its_search(tmp_path, 
     output = tmp_path / "motions.json"
     subprocess.run([sys.executable, str(ROBOT / "tools/export_motions.py"), "--out", str(output)], check=True)
     assert output.read_text() == library.MOTIONS.read_text()
+
+
+def test_stance_screen_is_named_and_fails_closed():
+    from soduck import config, library
+    from tools.check_stance import compare
+
+    sets, _, data = library.load()
+    pose = dict(zip(config.STUDY_LEGS, sets["walking"].hub[:10].tolist(), strict=True))
+    result = compare(dict(reversed(pose.items())), sets, data)
+    assert result["nominal"]["mm"] < 1e-6
+    assert result["nominal"]["stance"] == result["zero_offset_grid"]["stance"] == "walking"
+    for bad in ({}, pose | {"left_knee": float("nan")}, pose | {"head_roll": 0}, pose | {"left_knee": 42}):
+        with pytest.raises(ValueError):
+            compare(bad, sets, data)

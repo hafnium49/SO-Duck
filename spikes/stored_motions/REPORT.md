@@ -104,3 +104,17 @@ The walking hub is upstream's standing posture made flat. The posture itself, as
 - **The cube is not in the model.** The way back from the pickup is checked with the jaw at 3.3° only.
 - **The feet tolerance covers the cases named above**, not stored targets reached with the feet off: a stored motion starts only from the hub, after the legs have settled.
 - **No test runs the search.** `robot/tests/test_motions_file.py` checks the exported file: its counts, steps, limits, timing, and that every target is stored or listed with a reason. `replay.py` gives the file's postures the full check.
+
+## Walking transition check
+
+On the #75 baseline, the [offline comparison](../../robot/tools/check_stance.py) uses the program's own leg order, sole frames and shipped tolerances. It compares the right sole relative to the left at the simulated stop and at the walking hub. The reference angles come from the HWI initial pose. They do not predict where a running policy will stop.
+
+| Simulated pose | Translation | Rotation | Walking tolerance |
+| --- | ---: | ---: | --- |
+| Initial pose | 20.962 mm | 6.784° | Outside |
+| Initial pose rounded to zero-offset steps | 21.003 mm | 6.791° | Outside |
+| Walking hub | 0 mm | 0° | Inside |
+
+From the repository root, `python robot/tools/check_stance.py` reproduces the initial pose refusal (exit 1). An optional file argument accepts a JSON object with exactly the ten leg names in [config.py](../../robot/soduck/config.py) and values in radians. Exit 0 means both the nominal and rounded legs classify as walking under the existing 10 mm and 5° limits. The [simulated bus test](../../robot/tests/test_program.py) holds all other inputs stationary and verifies the Walk to Arm transition at the walking hub and refusal at the initial pose and the study hub.
+
+This checks stance compatibility only. A policy stop and carry posture still need the [walking evidence](../../BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle). Moving the hub requires a new search and replay. The controller's limits and stored motions are unchanged.

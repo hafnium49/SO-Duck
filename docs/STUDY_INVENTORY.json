@@ -1437,8 +1437,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 57273,
-      "sha256": "dd323d1c5baf3a7e95bbb0da89b02fafb990b1cb09f60fccc3555b0184dc390a"
+      "bytes": 58799,
+      "sha256": "4a3c41f95e60580a98e7e9f39bf42e89311462e43bebd71d1ab88ed31bc19f6b"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -1447,8 +1447,8 @@
     },
     {
       "path": "robot/tests/test_tools.py",
-      "bytes": 12836,
-      "sha256": "7eb9635fd1eeb155d6ee7f1a248f77b870322a9217ed46e84edd866dc6d58744"
+      "bytes": 13478,
+      "sha256": "ec48e3a142272653a2a9ae9b3180361cef9e7e1cdba59b142b954f1db3b373cb"
     },
     {
       "path": "robot/tests/test_upkeep.py",
@@ -1459,6 +1459,11 @@
       "path": "robot/tests/test_walk.py",
       "bytes": 15330,
       "sha256": "2a9174124545693cd92c5d3c206740474ac18c1b76fbf1075ccaa2b9cbdfcefa"
+    },
+    {
+      "path": "robot/tools/check_stance.py",
+      "bytes": 2611,
+      "sha256": "04a67f188b8bf6afc13e5d10291ea7d94c5a798db67ccb079c64c727dc5aaca7"
     },
     {
       "path": "robot/tools/compare_legs.py",
@@ -2202,8 +2207,8 @@
     },
     {
       "path": "spikes/stored_motions/REPORT.md",
-      "bytes": 9031,
-      "sha256": "8dc82af9ab59041e7ed4ce9973166fa10d67b0d3a474697285629331c02fa6f1"
+      "bytes": 10526,
+      "sha256": "7604456e3a7684cd1acfe0f13324a20365dbc6af76209e957bfe48df0385c729"
     },
     {
       "path": "spikes/stored_motions/inputs/pickup_flip21.csv",
@@ -2511,5 +2516,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103579228
+  "total_bytes": 103585502
 }
