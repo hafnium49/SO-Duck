@@ -54,3 +54,25 @@ def test_predicted_limits_and_stage_order():
     sets, _, data = library.load()
     assert library.feet_tolerance(data) == {"walking": (10., 5.), "study": (2., 1.)}
     assert "hub_to_pickup" in sets["study"].library and "hub_to_pickup" not in sets["walking"].library
+
+
+def test_stage_6_clip_identity():
+    import numpy as np
+
+    pickup = library.load()[0]["study"].library["hub_to_pickup"]
+    shipped = np.column_stack((pickup.postures, pickup.jaw_path))
+
+    def follows(path):
+        clip = np.loadtxt(ROOT / path, delimiter=",", skiprows=1)[:, 1:18]
+        # The search adds intermediate poses, then search and export round angles.
+        index = -1
+        for pose in clip:
+            matches = np.flatnonzero(np.max(abs(shipped[index + 1:] - pose), axis=1) < 6e-6)
+            if not len(matches):
+                return False
+            index += 1 + matches[0]
+        return index == len(shipped) - 1
+
+    assert follows("spikes/stored_motions/inputs/pickup_flip21.csv")
+    assert not follows("hollow/pickup.csv")
+    assert "21 mm" in CHECKLIST.split("## Stage 6:")[1].split("## ")[0]

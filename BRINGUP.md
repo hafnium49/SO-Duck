@@ -170,7 +170,7 @@ Then, in order:
 
 ## Stage 6: the floor pickup
 
-With the legs held and the policy off, gated by the study's checks and DESIGN 7.8. The [stored pickup](spikes/stored_motions/REPORT.md) uses the study clip, which passes the cube with under 0.05 mm clearance. The search omits the cube. This path has no physical clearance qualification. The required approach with clearance remains open.
+With the legs held and the policy off, gated by the study's checks and DESIGN 7.8. The stored study motion follows the [21 mm far-face approach](spikes/accuracy/REPORT.md). The clearance below 0.05 mm belongs to the earlier viewer clip. The [path search](spikes/stored_motions/REPORT.md) omits the held cube. Sideways placement error and physical clearance remain unverified.
 
 | Step | Reading | Pass |
 | --- | --- | --- |

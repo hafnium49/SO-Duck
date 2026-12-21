@@ -62,8 +62,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 25076,
-      "sha256": "325d5cbcb3b18f2c259157f1dee300022df5486281aa1a91b1f36118548ef153"
+      "bytes": 25114,
+      "sha256": "cb1ce3127e4c4e972836dc624087b3c9ea61c353e7e04ca241294eab78c2b2dd"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -687,8 +687,8 @@
     },
     {
       "path": "docs/STAGE_REVIEW.md",
-      "bytes": 3821,
-      "sha256": "a16f61e1a24804638a2096a7017aa73ff6adc613c0578380e05b91c9c12fe9f7"
+      "bytes": 3984,
+      "sha256": "a35d408759fb7bec94830923cc76ccfb5d4eeda0085a35228330c55e3dcc8ecf"
     },
     {
       "path": "docs/STUDY_INDEX.md",
@@ -1462,8 +1462,8 @@
     },
     {
       "path": "robot/tests/test_stages.py",
-      "bytes": 2418,
-      "sha256": "f8ed72aecfa2941999868732cc992f606eb4c8555c49493977b6a4d25e0b71e9"
+      "bytes": 3254,
+      "sha256": "6d31fdd7def594afc8010c760d39215f9d0c875cda265a6dd23c8d1620e28e4f"
     },
     {
       "path": "robot/tests/test_tools.py",
@@ -2556,5 +2556,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103617546
+  "total_bytes": 103618583
 }
