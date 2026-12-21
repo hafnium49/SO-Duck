@@ -48,9 +48,39 @@ flowchart LR
   - IDs: legs 10 to 14 and 20 to 24 as now, arm 40 to 46 from the trunk outward.
   - The head's IDs, 30 to 33, must no longer answer.
 - **The arm on its own lead from the servo board.**
-  - BRINGUP has the arm's chain plug in where the head's chain did. If that is the end of a leg's chain, the arm's current also crosses that leg's five hops, and the drop at the gripper servo is two to three times larger (voltage drop, below).
+  - If the arm plugs into the end of a leg's chain, the arm's current also crosses that leg's five hops, and the drop at the gripper servo is two to three times larger (voltage drop, below).
   - The connection is a lead of its own from the servo board, on a three-way lead at any port. That works whether or not the board has a free port.
   - Electrically it is still one bus, so nobody needs to find out which chain is on which port.
+
+## Converted bus map
+
+This is the planned harness at SO-Duck `a093e25`, reviewed with Physical Engineering `7df7a41`. The diagram above gives the power paths. The servo supply goes through the stop to the adapter. The Pi and expression circuits remain on the regulator branch. USB carries bus data. The existing adapter and a separate arm lead suffice in the plan. Actual routing, voltage drop and isolation await [bring-up](BRINGUP.md).
+
+Rows follow the stored posture order, then the jaw. The policy inserts the four head targets between the legs in software. Their old IDs 30 through 33 are absent on this bus. The [work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md#acceptance-tests-on-the-simulated-bus) links the upstream leg table at `c1876c5`. The [assembly table](hollow/BUILD.md#assembly) assigns the arm IDs and calls forearm pitch the elbow.
+
+| Branch | ID | Joint |
+| --- | --- | --- |
+| Left leg | 20 | `left_hip_yaw` |
+| Left leg | 21 | `left_hip_roll` |
+| Left leg | 22 | `left_hip_pitch` |
+| Left leg | 23 | `left_knee` |
+| Left leg | 24 | `left_ankle` |
+| Right leg | 10 | `right_hip_yaw` |
+| Right leg | 11 | `right_hip_roll` |
+| Right leg | 12 | `right_hip_pitch` |
+| Right leg | 13 | `right_knee` |
+| Right leg | 14 | `right_ankle` |
+| Arm | 40 | `shoulder_yaw` |
+| Arm | 41 | `shoulder_pitch` |
+| Arm | 42 | `forearm_pitch` |
+| Arm | 43 | `forearm_roll` |
+| Arm | 44 | `wrist_flex` |
+| Arm | 45 | `wrist_roll` |
+| Arm | 46 | `gripper` |
+
+[HWI](robot/soduck/hwi.py) commands sign × model angle + offset in radians. For both legs the sign is +1 in software. Leg zeros come from the existing `joints_offset` or `joints_offsets` calibration. The pre-conversion record and stage 3 check protect those zeros. For every arm row including the jaw, +1 and zero are provisional [simulation defaults](robot/soduck/config.py). Stage 2 measures `arm_signs` and `arm_offsets` for each, separately from the servos' register settings. There are no measured values here.
+
+Run `python -m pytest robot/tests/test_wiring.py -q` for simulated writes, independent reads, a deliberate 42/43 swap and three missing replies. With `SODUCK_UPSTREAM_RUNTIME` pointing to the pinned checkout it also compares the upstream assignments.
 
 ## Current at the battery
 

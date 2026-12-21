@@ -53,7 +53,7 @@ BUILD_PLAN section 2. Nothing is changed before this record exists. The owner's 
 | The IMU: the BNO055 reports no system error (the capture with `--bus`) | True. If not, the expansion board is pushed back onto its header before the walk |
 | Walking as it is, two minutes on the gamepad: loop overruns, the observations (`--save_obs`), Pi temperature and throttling; the servos' temperatures read just after | Recorded. This is what stage 5 is compared with. The current and the bus voltage while walking are measured from stage 3 on |
 | The bus as it is: [`bus_probe.py`](spikes/bus_timing/bus_probe.py) with `--preset duck14 --sweep`, then with `--backend raw --registers`, the walking program stopped | Both files written; each leg servo's return delay read |
-| The legs' calibration: the offset and limit registers of all fourteen leg servos, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) |
+| Baseline calibration of all fourteen servos (ten legs and four head), including offset and limit registers, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) |
 
 ## Stage 1: the Pi in the body
 
