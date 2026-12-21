@@ -98,9 +98,16 @@ def main():
     guard = json.loads((assets / "guard_data.json").read_text())
     if json.loads(support.MODELS.read_text()) != support_models(guard, record["additions"]):
         raise SystemExit("stale park masses")
+    report_both(sets)
+
+
+def report_both(sets):
+    failed = False
     for playback in (False, True):
         print("Playback on the servo grid" if playback else "Stored rows")
-        report(replay(sets, playback))
+        failed |= report(replay(sets, playback))
+    if failed:
+        raise SystemExit("static support below 5 mm")
 
 
 def report(rows):
@@ -113,8 +120,7 @@ def report(rows):
                 print(f"{layout} {stance} {name} {direction} minimum {margin:.6f} mm at {index}, "
                       f"{below}/{count} below 5 mm")
             failed |= bool(below)
-    if failed:
-        raise SystemExit("static support below 5 mm")
+    return failed
 
 
 if __name__ == "__main__":

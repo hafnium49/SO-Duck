@@ -10,7 +10,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap updated 
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **Neck mount reinforcement remains open.** In the [print profile study](hollow/MOUNT_PROFILES.md), all seven alternatives passed the revised static support replay. The best simulated default fall factor across the layers was 0.97 against a target of 1.0. The three-wall mount remains the CAD baseline. Next compare a local change behind the servo tail. See [what comes next](#what-comes-next-in-order).
+- **Four [local reinforcement profiles](hollow/LOCAL_CORE.md) passed the default strength and balance targets in simulation.** The preferred shelf case gives 1.07 across layers and 5.041 mm on rounded playback. Stiffer contacts give 0.44. Screw load sharing and print sensitivity remain open. The 75.1 g comparison mount remains the fabrication reference.
 
 ## The roadmap, gate by gate
 
@@ -19,7 +19,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap updated 
 | Gate | State | What it waits on |
 | --- | --- | --- |
 | §2 Record the Duck | Command tested against a stand-in. No baseline from the Duck recorded here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
-| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Fall strength remains open | Recheck strength and support together. Confirm the cable lengths and planned Pi position for §6 |
+| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [variants](hollow/LOCAL_CORE.md) pass the two simulation targets | Resolve load sharing, stiffer impacts and print variation. Confirm the cable lengths and planned Pi position for §6 |
 | §5 Robot program | Simulated bus tests and stored motions are in `main`. Independent wiring checks and walking stance compatibility remain open | [Integration tests](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and §10 for changes to match training |
 | DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
 | §3 and §6 Print and buy | No parts printed. The first wrist link doubles as the fit test | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |

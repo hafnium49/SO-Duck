@@ -147,7 +147,8 @@ class Voxels:
         freedoms = (3 * where.reshape(-1, 8)[:, :, None] + np.arange(3)).reshape(-1, 24)
         self.assemble(freedoms, modulus, h)
 
-    def wall_cells(self, inside, pitch, wall):
+    @staticmethod
+    def wall_cells(inside, pitch, wall):
         """Solid skin on all faces. A print study can also model extra perimeters or end layers."""
         depth = ndimage.distance_transform_edt(inside) * pitch - pitch / 2
         return inside & (depth <= wall)
