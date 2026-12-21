@@ -1055,3 +1055,32 @@ def test_run_in_simulation_starts_on_the_pad_and_unparks(tmp_path):
     assert "started in Park" in said and any(s.startswith("mode moving") for s in said)   # one line a cycle
     rows = (tmp_path / "rec.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(rows) == 400 and json.loads(rows[-1])["mode"] == "arm"
+
+
+@pytest.mark.parametrize("pose, expected", [("initial", "walk"), ("hub", "arm"), ("study", "walk")])
+def test_walk_to_arm_with_shipped_feet_and_stationary_bus(pose, expected):
+    from soduck import arm as armlib, feetech
+    from soduck.controller import STILL_S
+
+    port = duck(config.ALL_IDS.values())
+    hwi = HWI(bus=Bus(port))
+    sets, restance, data = library.load()
+    feet = library.feet_tolerance(data)
+    assert feet["walking"] == (10., 5.)
+    model = armlib.load_arm()
+    hub = sets["walking"].hub
+    initial = [hwi.init_pos[name] for name in config.STUDY_LEGS]
+    assert armlib.feet_offset(model, initial, hub[:10]) == pytest.approx((21., 6.8), abs=.05)
+    legs = {"initial": initial, "hub": hub[:10], "study": sets["study"].hub[:10]}[pose]
+    for name, value in zip(config.JOINTS_16, np.r_[legs, hub[10:]], strict=True):
+        port.servos[config.ALL_IDS[name]].set("Present_Position", feetech.rad_to_steps(value))
+    port.servos[46].set("Present_Position", feetech.rad_to_steps(.9))
+    lines, messages = Lines(), []
+    c = Controller(hwi, sets, restance, arm=model, terminal=lines, say=messages.append, feet_tolerance=feet)
+    c.machine._use_set(sets["walking"])
+    c.machine.stance, c.machine.mode, c.machine.paused = "walking", "walk", True
+    c.cycle(now=0.)
+    lines.queue.append("arm")
+    c.cycle(now=STILL_S + config.LOOP_S)
+    assert c.machine.mode == expected, messages
+    assert ("not standing still with the feet in place: staying in Walk" in messages) == (expected == "walk")
