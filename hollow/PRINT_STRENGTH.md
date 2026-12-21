@@ -30,7 +30,7 @@ The [socket equilibrium study](SOCKET_LOADS.md) tests how much bearing can relie
 
 The historical group pools the two original starting postures with an empty, closed jaw. The raw label `walking` means the upstream initial legs and parked arm. The other posture, `reaching`, uses target 66. The new `carry` group starts from the exported walking hub for both legs and arm with the jaw open at 0.9 rad, as commanded in [walking mode](../robot/soduck/modes.py). These are pushes from rest. They do not qualify a walking policy.
 
-For each posture the simulator uses four directions, two fall reactions (low holding limit and limp arm) and contact time constants of 20 and 10 ms. The [strength calculation](strength.py) retains the 40 largest seat moment magnitudes per trace for the stress and screw screens. These samples may miss other peaks. The original 64-run fall archive regenerated unchanged. The historical and additional load traces also matched when the global step recorder was replaced by a per-run observer.
+For each posture the simulator uses four directions, two fall reactions (low holding limit and limp arm) and contact time constants of 20 and 10 ms. This study predates the [full history check](FALL_HISTORY.md). The earlier calculation retained the 40 largest seat moment magnitudes per trace for the stress and screw screens. These samples may miss other peaks. The original 64-run fall archive regenerated unchanged. The historical and additional load traces also matched when the global step recorder was replaced by a per-run observer.
 
 ## Model limits
 
