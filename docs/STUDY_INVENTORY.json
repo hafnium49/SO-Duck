@@ -67,8 +67,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 50246,
-      "sha256": "134beeeb568f268aa642a28bad141662c053bd542953f6560f0e02253c641357"
+      "bytes": 50348,
+      "sha256": "f9eb4bf71a9f5187ffdc8bf871b7c9a2f684a370d8179210ca0059e2c0699eab"
     },
     {
       "path": "CLAUDE.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 19636,
-      "sha256": "3c04c927cfdbebcf49b3083825b9dcfa2cf8b159b51bc0940968f8d411ced2f0"
+      "bytes": 20099,
+      "sha256": "3c2f5afcb7ad53c93734c60824b21aa6b520f08b4ac0a68a0c043fd1cb7bec42"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -722,8 +722,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 20638,
-      "sha256": "6815e75caaeba08b02da486ce99803ac1d22349c55e29fcb822afc9fa0741b45"
+      "bytes": 20897,
+      "sha256": "97ee62914163c524369d7e3bd708f472bc9e4d1a9ee176d171a444228d6084b0"
+    },
+    {
+      "path": "hollow/FABRICATION.md",
+      "bytes": 1929,
+      "sha256": "bde168108d3d50b57096465ad1f874af71f21fdcb9a4ac8642d88173468caad6"
     },
     {
       "path": "hollow/FALL_HISTORY.md",
@@ -1219,6 +1224,11 @@
       "path": "hollow/tests/test_params.py",
       "bytes": 2725,
       "sha256": "2657d1b63a3748086e82a61a9575814c4199dbaf640c3e31ad78cec03f5d72bc"
+    },
+    {
+      "path": "hollow/tests/test_parts_list.py",
+      "bytes": 2297,
+      "sha256": "a948dd772f3d53cf9d0903dbcd7d38742d3725c162181d9a03a4d66374b018db"
     },
     {
       "path": "hollow/tests/test_print_mesh.py",
@@ -2671,5 +2681,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104801678
+  "total_bytes": 104806728
 }

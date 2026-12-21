@@ -1,0 +1,15 @@
+# Fabrication review of the comparison design
+
+The source is SO-Duck `8f9341e`. Physical Engineering `7df7a41` inspected all three STEP files and found one solid in each. The native checks below use the unchanged export files from `38799b0` (PR #76, job 155028467963). The CAD parameter file differs only in commentary. The comparison mount still predicts yielding in a default fall. This review makes no change to its print profile.
+
+| Part | Printed mass estimate | Walls and axis up | STEP / STL gaps in mm, pinned CAD |
+| --- | --- | --- | --- |
+| Neck socket mount | 75.1 g | 3, +y | 0.005 / 0.000 |
+| Elbow to forearm roll | 47.8 g | 2, +y | 0.016 / 0.005 |
+| Forearm roll to wrist | 28.0 g | 2, +x | 0.003 / 0.023 |
+
+[Build settings](BUILD.md#printing) use PLA, 0.4 mm nozzle, 0.2 mm layers and 15% infill. The model assumes 0.45 mm per wall. All three STLs and the separate parking pad bound volumes. The pad is required for parking. Stock parts, screw sizes and the six cable lengths are checked against the [build list](../BUILD_PLAN.md) and [wiring list](../WIRING.md#purchase-list).
+
+Run `python hollow/cad/build_parts.py --check` with [the pinned environment](../crosswise/requirements.txt), then `python -m pytest hollow/tests/test_parts_list.py hollow/tests/test_docs.py -q` after the [standard setup](../HANDOFF.md#setting-up-on-another-pc). The sampled surface limit is 0.05 mm. CadQuery 2.7.0 passed on the pinned runner. A second run on ARM with CadQuery 2.8.0 and OCP 7.9.3.1.1 measured 0.065 mm for the forearm STL and failed. The discrepancy between toolchains remains open. No tolerance or mesh was changed.
+
+The [wrist-first fit check](../OWNER_TASKS.md#3-print-and-buy) still precedes the other parts. The assembly order seats its four horn screws before the wrist servo closes access. Seat friction, filing, fastener engagement, cable bends, print variation and survival of an impact remain unverified.

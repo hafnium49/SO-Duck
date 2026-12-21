@@ -1,0 +1,47 @@
+"""The planned kit and printed parts must agree across the three build references."""
+
+from collections import Counter
+import re
+
+import pytest
+import trimesh
+
+import params
+
+
+def test_assembly_hardware(root):
+    build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
+    plan = (root / "BUILD_PLAN.md").read_text(encoding="utf-8").split("## 6. Print and buy")[1].split("## 7.")[0]
+    purchase = (root / "WIRING.md").read_text(encoding="utf-8").split("## Purchase list")[1].split("## ")[0]
+    screws = Counter()
+    for count, size in re.findall(r"^\| (\d+) × (M[23] × \d+)", build, re.M):
+        screws[size] += int(count)
+    assert screws == {"M2 × 10": 4, "M2 × 6": 10, "M3 × 6": 12}
+    for size, count in screws.items():
+        for text in (plan, purchase):
+            assert f"{count} × {size}" in text
+    stock = re.findall(r"^\| `(\w+_SO101(?:_Base)?)` \|", build, re.M)
+    assert len(set(stock)) == 6 and all(f"`{name}`" in plan for name in stock)
+    hops = re.findall(r"^\| (4\d) → (4\d) \| [^|]+ \| (\d+) mm \|", build, re.M)
+    assert [(int(a), int(b)) for a, b, _ in hops] == [(i, i + 1) for i in range(40, 46)]
+    lengths = [mm for _, _, mm in hops]
+    assert ", ".join(lengths[:-1]) + " and " + lengths[-1] + " mm" in purchase
+    assert "300 mm" in plan and "300 mm" in purchase
+    assert "6, and 2 spares" in purchase and "26 AWG" in plan
+
+
+@pytest.mark.parametrize("part,walls", [("neck_socket_mount", 3), ("elbow_to_forearm_roll", 2),
+                                        ("forearm_roll_to_wrist", 2)])
+def test_print_settings(root, part, walls):
+    build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
+    assert params.part_wall_mm(part) == pytest.approx(.45 * walls)
+    assert params.part_infill(part) == .15
+    assert "two walls and 15 % infill" in build and "**three walls**" in build
+    assert (root / f"hollow/parts/{part}.step").is_file()
+    assert trimesh.load(root / f"hollow/parts/{part}.stl").is_volume
+
+
+def test_pad_and_first_fit(root):
+    assert trimesh.load(root / "crosswise/park_pad.stl").is_volume
+    sequence = (root / "OWNER_TASKS.md").read_text(encoding="utf-8").split("## 3. Print and buy")[1]
+    assert sequence.index("Print `forearm_roll_to_wrist` first") < sequence.index("Print the other two parts")
