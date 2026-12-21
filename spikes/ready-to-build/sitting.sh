@@ -167,15 +167,17 @@ EOF
 step2() {
     remote <<EOF 2>&1 | step_log step2
 $COMMON
+set -e
 walking && { echo "STOP: the walking program is already running"; exit 1; }
 mkdir -p "\$WORK"
+cd "\$RUNTIME/scripts"
+touch "\$WORK/.walk-start"
 cat > "\$WORK/monitor.sh" <<'MON'
 while true; do echo "\$(date +%s) \$(vcgencmd measure_temp) \$(vcgencmd get_throttled) \$(cut -d' ' -f1-3 /proc/loadavg)"; sleep 1; done
 MON
 # Job control on: without it a background job ignores SIGINT, and step 3 could not stop the walk.
 set -m
 setsid nohup bash "\$WORK/monitor.sh" > "\$WORK/pi.log" 2>&1 < /dev/null &
-cd "\$RUNTIME/scripts"
 # No terminal here, so the gamepad's library is given SDL's display-less driver.
 SDL_VIDEODRIVER=dummy PYTHONUNBUFFERED=1 setsid nohup "\$PY" v2_rl_walk_mujoco.py --onnx_model_path "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --duck_config_path ~/duck_config.json --save_obs 1 > "\$WORK/walk.log" 2>&1 < /dev/null &
 sleep 8
@@ -188,21 +190,35 @@ EOF
 }
 
 step3() {
-    remote <<EOF 2>&1 | step_log step3
+    local status=0
+    remote <<EOF 2>&1 | step_log step3 || status=$?
 $COMMON
-cd "\$WORK"
 echo "== 1. stop the walk; it writes the observations as it stops"; stop_walk
 pkill -f so_duck_sitting/monitor.sh || true
-mv "\$RUNTIME/scripts/robot_saved_obs.pkl" . 2>/dev/null || echo "no robot_saved_obs.pkl was written"
+cd "\$WORK" || exit 1
+# Only accept observations from this walk. A retry can use the file already moved.
+obs="\$RUNTIME/scripts/robot_saved_obs.pkl"
+if [[ -f .walk-start && -f \$obs && \$obs -nt .walk-start ]]; then
+    mv "\$obs" . || exit 42
+fi
 echo "== 2. the servos' temperatures just after the walk"
-"\$PY" duck_capture.py --bus && mv ~/so_duck_capture.json capture_after_walk.json
+"\$PY" duck_capture.py --bus || exit 42
+mv ~/so_duck_capture.json capture_after_walk.json || exit 42
 echo "loop overruns: \$(grep -c 'budget exceeded' walk.log)"
+python3 check_baseline.py --after-walk || exit 42
 EOF
+    # Only the incomplete-record status after stop_walk allows a partial backup.
+    if ((status != 0 && status != 42)); then return "$status"; fi
     copy "$target:so_duck_sitting/*" "$rec/"
     echo "== 3. the SD card, to $rec (up to an hour; nothing to do meanwhile)"
     backup_card
     echo "== 4. shut the Pi down"
     remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null || echo 'could not shut the Pi down from here'" || true
+    if ((status == 42)); then
+        echo "STOP: walk record incomplete. The backup finished. See step3.log."
+        echo "Switch the Duck off once its green light has stopped flashing."
+        return 1
+    fi
     echo "== done: switch the Duck off once its green light has stopped flashing"
 }
 

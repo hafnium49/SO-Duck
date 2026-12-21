@@ -33,7 +33,10 @@ PY
 cat > "$t/stubs/duck_capture.py" <<'PY'
 import json, os, sys
 ids = list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34))
-bus = {"ids_answering": ids} if "--bus" in sys.argv else None
+servos = {str(i): {"present_temperature": 25} for i in ids}
+if os.environ.get("FAULT") == "temperature":
+    servos["20"]["present_temperature"] = "error: failed read"
+bus = {"ids_answering": ids, "servos": servos} if "--bus" in sys.argv else None
 if os.environ.get("FAULT") == "skipped":
     bus = {"skipped": "stand-in"}
 json.dump({"bus": bus}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
@@ -63,7 +66,7 @@ with open(sys.argv[sys.argv.index("--out") + 1], "w") as f:
     json.dump(record, f)
 PY
 echo 'print("timing stand-in")' > "$t/stubs/bench_pi.py"
-printf '#!/bin/sh\necho "$1=ok"\n' > "$t/bin/vcgencmd"
+printf '#!/bin/sh\nif [ "$1" = measure_temp ]; then echo temp=40; else echo throttled=0x0; fi\n' > "$t/bin/vcgencmd"
 chmod +x "$t/bin/vcgencmd"
 
 # The remote script of a step: the n-th block that a dry run prints.
@@ -131,6 +134,27 @@ pgrep -f so_duck_sitting/monitor.sh >/dev/null && fail "step 3 left the Pi's log
 [[ -s $work/robot_saved_obs.pkl ]] || { cat "$t/step3.out"; fail "the walk's observations were not saved"; }
 [[ -s $work/capture_after_walk.json ]] || fail "step 3 did not read the servos again"
 grep -q "loop overruns: 1" "$t/step3.out" || { cat "$t/step3.out"; fail "step 3 did not count the loop overruns"; }
+# Repeating step 3 after a transfer error can reuse this walk, never an earlier one.
+block 3 1 | on_pi > "$t/retry.out" 2>&1 || fail "could not retry the same record"
+reject_walk() {
+    local code=0
+    block 3 1 | on_pi > "$t/incomplete.out" 2>&1 || code=$?
+    [[ $code == 42 ]] || fail "$1 returned $code instead of an incomplete record"
+}
+FAULT=temperature reject_walk "a failed temperature read"
+mv "$work/robot_saved_obs.pkl" "$t/current.pkl"
+reject_walk "a missing walk"
+obs="$fake/Open_Duck_Mini_Runtime/scripts/robot_saved_obs.pkl"
+echo old > "$obs"
+touch -t 200001010000 "$obs"
+reject_walk "an old observation file"
+[[ -s $obs ]] || fail "moved an unrelated observation file"
+mv "$t/current.pkl" "$work/robot_saved_obs.pkl"
+mv "$work/pi.log" "$t/current.log"
+reject_walk "a missing monitor log"
+mv "$t/current.log" "$work/pi.log"
+echo Traceback >> "$work/walk.log"
+reject_walk "a walk ending in a traceback"
 # Dry runs must never replace a real record or even change its permissions.
 mkdir -m 755 "$t/dry"
 for name in sd_card.img.gz step1.log step2.log step3.log; do echo original > "$t/dry/$name"; done
@@ -155,6 +179,10 @@ case "$message" in
     *'tar -czf'*) echo home | gzip ;;
     *'dpkg --get-selections'*) echo system; [[ $CASE != fallback-broken ]] ;;
     *'poweroff'*) echo shutdown ;;
+    *'--after-walk'*)
+        if [[ $CASE == incomplete ]]; then exit 42; fi
+        if [[ $CASE == failed-stop ]]; then exit 1; fi
+        echo stand-in ;;
     *) echo stand-in ;;
 esac
 STUB
@@ -175,6 +203,13 @@ for r in "$t/new/record" "$t/open"; do
     others=$(find "$r" -perm /077 -printf '%m %P ')
     [[ -z $others ]] || fail "others may read the record in $r: $others"
 done
+backup_test incomplete "$t/partial" && fail "incomplete walk reported success"
+[[ -s $t/partial/sd_card.img.gz ]] || fail "lost card backup after incomplete walk"
+grep -q shutdown "$t/private.out" || fail "missing shutdown after incomplete walk"
+grep -q STOP "$t/private.out" || fail "missing incomplete record warning"
+backup_test failed-stop "$t/stopped" && fail "missed a failed stop"
+[[ ! -e $t/stopped/sd_card.img.gz ]] || fail "copied after a failed stop"
+if grep -q shutdown "$t/private.out"; then fail "continued after a failed stop"; fi
 echo previous > "$t/open/sd_card.img.gz"
 backup_test broken "$t/open" && fail "partial image passed"
 grep -qx previous "$t/open/sd_card.img.gz" || fail "failed read replaced a good image"
