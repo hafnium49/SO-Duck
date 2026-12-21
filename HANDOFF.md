@@ -10,7 +10,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **No [sliced variant](hollow/PRINT_STRENGTH.md) passed the default fall, target and path checks together in simulation.** Four [CAD estimates](hollow/LOCAL_CORE.md) met the original two simulation targets. The light shelf slice gives 0.93 across layers, below 1.0. Screw load sharing and physical print variation remain open. The 75.1 g comparison mount remains the fabrication reference.
+- **No [sliced variant](hollow/PRINT_STRENGTH.md) passed the default fall, target and path checks together in simulation.** Four [CAD estimates](hollow/LOCAL_CORE.md) met the original two simulation targets. The light shelf slice gives 0.93 across layers, below 1.0. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. Physical load sharing and print variation remain open. The 75.1 g comparison mount remains the fabrication reference.
 
 ## The roadmap, gate by gate
 
@@ -19,7 +19,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
 | Gate | State | What it waits on |
 | --- | --- | --- |
 | §2 Record the Duck | Command tested against a stand-in. No baseline from the Duck recorded here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
-| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [CAD estimates](hollow/LOCAL_CORE.md) pass the two simulation targets. The [sliced study](hollow/PRINT_STRENGTH.md) leaves reinforcement open | Screw load sharing, stiffer impacts, print variation and actual body fit remain open |
+| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [CAD estimates](hollow/LOCAL_CORE.md) pass the two simulation targets. The [sliced study](hollow/PRINT_STRENGTH.md) leaves reinforcement open | [Screw shear](hollow/SOCKET_LOADS.md), stiffer impacts, print variation and actual body fit remain open |
 | §5 Robot program | The proposed wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Integration tests](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and §10 for changes to match training |
 | DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
 | §3 and §6 Print and buy | No parts printed. The first wrist link doubles as the fit test | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
@@ -141,11 +141,11 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-All seven items have offline evidence in proposed changes. The two lines are #76 → #82 → #84 → #85 (`4bc3562`) with the sliced fall study, and #77 → #78 → #79 → #80 → #81 → #83 (`f5fc548`). These are review references. They do not imply a merge or a physical pass. The comparison mount remains the basis of the program and fabrication checks.
+All seven items have offline evidence in proposed changes. The two lines are #76 → #82 → #84 → #85 → #86 (`543e85b`) with the socket study, and #77 → #78 → #79 → #80 → #81 → #83 (`f5fc548`). These are review references. They do not imply a merge or a physical pass. The comparison mount remains the basis of the program and fabrication checks.
 
 | Priority | CAD, simulation or program result | Open evidence or decision |
 | --- | --- | --- |
-| 1. Neck and balance, #76, #82 and #85 | The [local shelf variant](hollow/LOCAL_CORE.md) reaches 1.07 in default falls on the 0.75 mm mesh. The minimum unloaded support is 5.158 mm on stored rows and 5.041 mm in rounded playback across seven layouts. | [Sliced replay](hollow/PRINT_REPLAY.md) and [falls from three starting postures](hollow/PRINT_STRENGTH.md) give at best 0.93 in historical default falls among slices passing targets and paths. Stiffer impacts and screw loads remain concerns. No profile promoted. |
+| 1. Neck and balance, #76, #82, #85 and #86 | The [local shelf variant](hollow/LOCAL_CORE.md) reaches 1.07 in default falls on the 0.75 mm mesh. The minimum unloaded support is 5.158 mm on stored rows and 5.041 mm in rounded playback across seven layouts. | [Sliced replay](hollow/PRINT_REPLAY.md) and [falls from three starting postures](hollow/PRINT_STRENGTH.md) give at best 0.93 in historical default falls among slices passing targets and paths. Even with [frictionless bearing](hollow/SOCKET_LOADS.md), the reference requires at least 1.92 times the shear allowance in the historical default simulation. No profile promoted. |
 | 2. Walking stance, #77 | The simulated reference stance misses the hub by 21.0 mm and 6.8°. Walk to Arm refuses it and accepts the stationary walking hub. | The 10 mm and 5° limits remain. Policy stops and carry qualification depend on §10. A changed hub needs a new search, export and replay. |
 | 3. Wiring, #78 | Independent register tests cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
 | 4. Assembly, #79 | The model gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
