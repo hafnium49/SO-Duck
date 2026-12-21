@@ -62,8 +62,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 24225,
-      "sha256": "4492f94811a98e42b30105f43f33aae3dade3f06e220b2411675ea65739790c2"
+      "bytes": 24251,
+      "sha256": "7a24a61b74950d28a977ea16b25b11b7cb9831ecfb77bf69d52066ba7e45c394"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 17432,
-      "sha256": "ebe22c949385e4d62e44820a1fbd7c59f400c50f202e1a38a19b604fc1876ce7"
+      "bytes": 19616,
+      "sha256": "95a327a3e9baa968f120f3503569651e61d37dd2d587ba2a8c4a036034971280"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1461,6 +1461,11 @@
       "sha256": "2a9174124545693cd92c5d3c206740474ac18c1b76fbf1075ccaa2b9cbdfcefa"
     },
     {
+      "path": "robot/tests/test_wiring.py",
+      "bytes": 4530,
+      "sha256": "44fb6daf7c5bc00ef9025a406b6953ab093521ba3ab936b680d7ea608162675b"
+    },
+    {
       "path": "robot/tools/check_stance.py",
       "bytes": 2611,
       "sha256": "04a67f188b8bf6afc13e5d10291ea7d94c5a798db67ccb079c64c727dc5aaca7"
@@ -2516,5 +2521,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 103585502
+  "total_bytes": 103592242
 }
