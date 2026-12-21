@@ -1,0 +1,307 @@
+Original, sampled
+neck_socket_mount: 170.335 cm3 drawn, 170.335 cm3 stored, surfaces within 0.006 mm (STEP), 0.055 mm (STL), 0.057 mm (STL to STEP): DIFFERENT
+elbow_to_forearm_roll: 81.185 cm3 drawn, 81.185 cm3 stored, surfaces within 0.019 mm (STEP), 0.093 mm (STL), 0.105 mm (STL to STEP): DIFFERENT
+forearm_roll_to_wrist: 45.002 cm3 drawn, 45.001 cm3 stored, surfaces within 0.009 mm (STEP), 0.067 mm (STL), 0.077 mm (STL to STEP): DIFFERENT
+
+Revised, sampled
+neck_socket_mount: 170.335 cm3 drawn, 170.335 cm3 stored, surfaces within 0.006 mm (STEP), 0.000 mm (STL), 0.015 mm (STL to STEP): same
+elbow_to_forearm_roll: 81.185 cm3 drawn, 81.185 cm3 stored, surfaces within 0.019 mm (STEP), 0.000 mm (STL), 0.017 mm (STL to STEP): same
+forearm_roll_to_wrist: 45.002 cm3 drawn, 45.001 cm3 stored, surfaces within 0.009 mm (STEP), 0.000 mm (STL), 0.017 mm (STL to STEP): same
+
+Original, dense
+neck_socket_mount 40058 points, largest mesh gap 0.068993 mm, STEP at that point 0.072057 mm at [-34.29064  16.39826 146.01013]
+elbow_to_forearm_roll 58700 points, largest mesh gap 0.112431 mm, STEP at that point 0.114305 mm at [-6.59395  9.45776 39.58529]
+forearm_roll_to_wrist 54334 points, largest mesh gap 0.077374 mm, STEP at that point 0.078801 mm at [-22.11448 -19.38478  66.72339]
+
+Revised, dense
+neck_socket_mount 49244 points, largest mesh gap 0.018148 mm, STEP at that point 0.020441 mm at [-24.48895 -21.71271 153.83125]
+elbow_to_forearm_roll 81062 points, largest mesh gap 0.016559 mm, STEP at that point 0.016673 mm at [101.96652 -69.35032  33.36623]
+forearm_roll_to_wrist 66490 points, largest mesh gap 0.022664 mm, STEP at that point 0.023170 mm at [-13.98096  27.35271  54.82473]
+
+Revised, nominal mass model
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.867391 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.149019 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.156439 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.236615 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.687678 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.448137 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.899200 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.837279 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.118543 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.125907 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.118732 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.569846 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.330272 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.781385 mm at 240, 0/494 below 5 mm
+
+Standard 15%
+neck_socket_mount 69.0621 g at [-23.6552   0.1634 124.7448] mm, support discarded 18.510 g
+elbow_to_forearm_roll 50.6489 g at [ 59.6445 -31.4256  16.7141] mm, support discarded 30.157 g
+forearm_roll_to_wrist 30.3108 g at [-6.3606 -1.1943 40.898 ] mm, support discarded 10.498 g
+bare retained 85/85, least target margin 5.32924 mm at 90
+Target 65 margin 32.8214 mm, shoulder 0.87057 / 1.15280 N m
+Target 90 margin 4.6130 mm, shoulder 0.64760 / 0.79612 N m
+six leads retained 83/85, least target margin 4.61296 mm at 90
+Target 65 margin 32.7833 mm, shoulder 0.87057 / 1.15280 N m
+Target 90 margin 4.6208 mm, shoulder 0.64760 / 0.79612 N m
+with feed retained 83/85, least target margin 4.62075 mm at 90
+Target 65 margin 30.9052 mm, shoulder 0.87057 / 1.15280 N m
+rear retained 84/85, least target margin 5.47374 mm at 75
+Target 65 margin 31.3440 mm, shoulder 0.87057 / 1.15280 N m
+regulator forward retained 84/85, least target margin 5.84967 mm at 75
+Target 65 margin 31.0952 mm, shoulder 0.87057 / 1.15280 N m
+lights forward retained 84/85, least target margin 5.64481 mm at 75
+Target 65 margin 31.5340 mm, shoulder 0.87057 / 1.15280 N m
+both forward retained 84/85, least target margin 6.02073 mm at 75
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.253432 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.537481 mm at 0, 1/1 below 5 mm
+six leads study hub_to_90 out minimum 4.612032 mm at 285, 1/286 below 5 mm
+six leads walking hub_to_78 out minimum 4.628746 mm at 161, 21/172 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.879891 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 end jaw minimum 4.965660 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 out minimum 4.965660 mm at 264, 1/265 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.545325 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 out minimum 4.619824 mm at 285, 1/286 below 5 mm
+with feed walking hub_to_78 out minimum 4.635646 mm at 161, 21/172 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.885815 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 end jaw minimum 4.979487 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 out minimum 4.979487 mm at 264, 1/265 below 5 mm
+rear study hub_to_park out minimum 5.341188 mm at 82, 0/89 below 5 mm
+regulator forward study hub_to_park out minimum 5.787523 mm at 82, 0/89 below 5 mm
+lights forward study hub_to_park out minimum 5.564634 mm at 82, 0/89 below 5 mm
+both forward study hub_to_park out minimum 6.010970 mm at 82, 0/89 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.223281 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 4.506966 mm at 350, 8/357 below 5 mm
+six leads walking hub_to_78 out minimum 4.524817 mm at 179, 46/214 below 5 mm
+six leads study hub_to_90 end jaw minimum 4.561193 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 end jaw minimum 4.785949 mm at 0, 1/1 below 5 mm
+six leads walking hub_to_73 out minimum 4.785949 mm at 354, 2/355 below 5 mm
+six leads walking hub_to_78 end jaw minimum 4.860818 mm at 0, 1/1 below 5 mm
+with feed study hub_to_90 out minimum 4.514755 mm at 350, 8/357 below 5 mm
+with feed walking hub_to_78 out minimum 4.531837 mm at 179, 46/214 below 5 mm
+with feed study hub_to_90 end jaw minimum 4.569053 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 end jaw minimum 4.799706 mm at 0, 1/1 below 5 mm
+with feed walking hub_to_73 out minimum 4.799706 mm at 354, 1/355 below 5 mm
+with feed walking hub_to_78 end jaw minimum 4.866747 mm at 0, 1/1 below 5 mm
+rear study hub_to_65 out minimum 5.284150 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.735438 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.495771 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.947059 mm at 240, 0/494 below 5 mm
+static support below 5 mm
+print profile failed the target or support check
+
+Mixed 17% paired
+neck_socket_mount 78.7420 g at [-2.462210e+01  1.145000e-01  1.256185e+02] mm, support discarded 18.514 g
+elbow_to_forearm_roll 47.2867 g at [ 59.4558 -31.3729  16.4349] mm, support discarded 27.782 g
+forearm_roll_to_wrist 27.7465 g at [-6.4631 -1.2998 41.2504] mm, support discarded 10.349 g
+bare retained 85/85, least target margin 5.64696 mm at 75
+six leads retained 85/85, least target margin 5.25608 mm at 90
+with feed retained 85/85, least target margin 5.26342 mm at 90
+Target 75 margin 4.9950 mm, shoulder 0.81064 / 1.08363 N m
+rear retained 84/85, least target margin 4.99497 mm at 75
+regulator forward retained 85/85, least target margin 5.37026 mm at 75
+lights forward retained 85/85, least target margin 5.16575 mm at 75
+both forward retained 85/85, least target margin 5.54104 mm at 75
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.898290 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.180732 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.188120 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.235172 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.685654 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.446422 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.896904 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.868107 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.150186 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.157519 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.117266 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.567798 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.328533 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.779066 mm at 240, 0/494 below 5 mm
+print profile failed the target or support check
+
+Mixed 19% shelf
+neck_socket_mount 79.1450 g at [-2.455240e+01  8.120000e-02  1.254524e+02] mm, support discarded 18.514 g
+elbow_to_forearm_roll 47.2867 g at [ 59.4558 -31.3729  16.4349] mm, support discarded 27.782 g
+forearm_roll_to_wrist 27.7465 g at [-6.4631 -1.2998 41.2504] mm, support discarded 10.349 g
+bare retained 85/85, least target margin 5.64019 mm at 75
+six leads retained 85/85, least target margin 5.25948 mm at 90
+with feed retained 85/85, least target margin 5.26682 mm at 90
+Target 75 margin 4.9885 mm, shoulder 0.81064 / 1.08363 N m
+rear retained 84/85, least target margin 4.98854 mm at 75
+regulator forward retained 85/85, least target margin 5.36377 mm at 75
+lights forward retained 85/85, least target margin 5.15929 mm at 75
+both forward retained 85/85, least target margin 5.53452 mm at 75
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.901588 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.184149 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.191533 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.236404 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.686805 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.447616 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.898017 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.871389 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.153587 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.160916 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.118522 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.568974 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.329752 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.780204 mm at 240, 0/494 below 5 mm
+Neck socket mount, 79.1 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 19 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.5 (2.7) | 9.92 | 6.24 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.1 (5.4) | 4.96 | 3.12 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 18.9 (11.7) | 2.15 | 1.55 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.83 s | 33.9 (19.5) | 1.45 | 1.03 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward limp, t 1.48 s | 18.0 (12.1) | 2.23 | 1.20 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.61 s | 88.9 (37.3) | 0.57 | 0.43 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry forward hold_low, t 1.47 s | 40.3 (25.3) | 1.22 | 0.69 | [-35.1, -13.6, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.32 MPa (99.9th pct 0.66).
+Walking at park: a vertical bounce of +-3.2 g along the layers, +-2.7 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 240 | 284 |
+| falls, default contacts | 146 | 451 | 537 |
+| falls, carry default contacts | 172 | 304 | 230 |
+| falls, stiffer contacts | 316 | 646 | 1184 |
+| falls, carry stiffer contacts | 343 | 627 | 548 |
+print profile failed the target or support check
+
+Light 19% shelf
+neck_socket_mount 74.9062 g at [-2.462930e+01  7.440000e-02  1.252641e+02] mm, support discarded 17.230 g
+elbow_to_forearm_roll 47.2867 g at [ 59.4558 -31.3729  16.4349] mm, support discarded 27.782 g
+forearm_roll_to_wrist 27.7465 g at [-6.4631 -1.2998 41.2504] mm, support discarded 10.349 g
+bare retained 85/85, least target margin 5.76979 mm at 75
+six leads retained 85/85, least target margin 5.22228 mm at 90
+with feed retained 85/85, least target margin 5.22966 mm at 90
+rear retained 85/85, least target margin 5.11273 mm at 75
+regulator forward retained 85/85, least target margin 5.48867 mm at 75
+lights forward retained 85/85, least target margin 5.28380 mm at 75
+both forward retained 85/85, least target margin 5.65974 mm at 75
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.865481 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.146803 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.154228 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.256487 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.707741 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.468099 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.919353 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.835428 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.116387 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.123756 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.138305 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.589610 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.349935 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.801239 mm at 240, 0/494 below 5 mm
+Neck socket mount, 74.9 g printed, cubes of 0.75 mm, wall 1.26 mm, infill 19 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.7 (2.8) | 9.55 | 6.19 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.5 (5.6) | 4.77 | 3.10 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 19.8 (11.8) | 2.08 | 1.48 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 37.5 (21.4) | 1.35 | 0.92 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 21.2 (14.4) | 2.14 | 1.03 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 88.9 (36.8) | 0.57 | 0.42 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 43.9 (23.2) | 1.16 | 0.69 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.34 MPa (99.9th pct 0.67).
+Walking at park: a vertical bounce of +-3.2 g along the layers, +-2.7 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 147 | 460 | 570 |
+| falls, carry default contacts | 161 | 312 | 216 |
+| falls, stiffer contacts | 327 | 648 | 1136 |
+| falls, carry stiffer contacts | 267 | 599 | 515 |
+
+Mixed 16% shelf
+neck_socket_mount 74.3312 g at [-2.446510e+01  8.080000e-02  1.258341e+02] mm, support discarded 18.514 g
+elbow_to_forearm_roll 47.2867 g at [ 59.4558 -31.3729  16.4349] mm, support discarded 27.782 g
+forearm_roll_to_wrist 27.7465 g at [-6.4631 -1.2998 41.2504] mm, support discarded 10.349 g
+bare retained 85/85, least target margin 5.78039 mm at 75
+six leads retained 85/85, least target margin 5.20509 mm at 90
+with feed retained 85/85, least target margin 5.21248 mm at 90
+rear retained 85/85, least target margin 5.12282 mm at 75
+regulator forward retained 85/85, least target margin 5.49886 mm at 75
+lights forward retained 85/85, least target margin 5.29394 mm at 75
+both forward retained 85/85, least target margin 5.66997 mm at 75
+Stored rows
+41294 path samples plus hub and end jaw ranges
+bare study hub_to_90 end jaw minimum 5.848380 mm at 0, 0/1 below 5 mm
+six leads study hub_to_90 end jaw minimum 5.129588 mm at 0, 0/1 below 5 mm
+with feed study hub_to_90 end jaw minimum 5.137027 mm at 0, 0/1 below 5 mm
+rear study hub_to_65 out minimum 5.261549 mm at 204, 0/396 below 5 mm
+regulator forward study hub_to_65 out minimum 5.712919 mm at 204, 0/396 below 5 mm
+lights forward study hub_to_65 out minimum 5.473215 mm at 204, 0/396 below 5 mm
+both forward study hub_to_65 out minimum 5.924585 mm at 204, 0/396 below 5 mm
+Playback on the servo grid
+51310 path samples plus hub and end jaw ranges
+bare study hub_to_90 out minimum 5.818350 mm at 350, 0/357 below 5 mm
+six leads study hub_to_90 out minimum 5.099194 mm at 350, 0/357 below 5 mm
+with feed study hub_to_90 out minimum 5.106577 mm at 350, 0/357 below 5 mm
+rear study hub_to_65 out minimum 5.143338 mm at 240, 0/494 below 5 mm
+regulator forward study hub_to_65 out minimum 5.594759 mm at 240, 0/494 below 5 mm
+lights forward study hub_to_65 out minimum 5.355022 mm at 240, 0/494 below 5 mm
+both forward study hub_to_65 out minimum 5.806443 mm at 240, 0/494 below 5 mm
+Neck socket mount, 74.3 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 16 %. Simulation; no part has been printed.
+Solid core modifier: shelf, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 5.0 (2.8) | 9.01 | 5.90 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 10.0 (5.6) | 4.51 | 2.95 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 21.3 (12.3) | 1.97 | 1.39 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching backward limp, t 1.84 s | 35.7 (21.0) | 1.27 | 0.92 | [-35.1, -13.6, 147.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.48 s | 19.6 (12.9) | 2.11 | 1.11 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.60 s | 94.4 (37.5) | 0.54 | 0.40 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.45 s | 44.2 (23.8) | 1.09 | 0.66 | [-35.1, 13.4, 147.1] |
+
+Parked, the sustained load: von Mises at most 1.50 MPa (99.9th pct 0.72).
+Walking at park: a vertical bounce of +-2.8 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 148 | 462 | 553 |
+| falls, carry default contacts | 172 | 305 | 209 |
+| falls, stiffer contacts | 325 | 649 | 1144 |
+| falls, carry stiffer contacts | 265 | 598 | 510 |

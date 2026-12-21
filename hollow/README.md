@@ -155,7 +155,7 @@ python hollow/stiffness.py --check
 - **Horns.** Each round end touches the face of its horn. A 2.9 mm bore is open at each of its four horn screws. In the wrist link a 6 mm bore above each leads the screw's head and the driver down to the stock recess, and a head of 5.3 mm passes all the way to its shoulder.
 - **Neck.** The four recorded neck screws are holes in the trunk mesh, and the plug has a pilot hole at each. The mount touches no trunk mesh. The two shelf screws meet holes in the servo mesh.
 - **Moving clearance.** Each part keeps 1.5 mm to the parts that move against it: the mount over ±108° of yaw, the forearm link over ±95° of the elbow, the wrist link over ±155° of roll. Only the 13 mm around each horn is left out.
-- **Build.** The committed STEP and STL files are what `parts.py` draws, surface against surface within 0.05 mm. The model's masses are the parts as printed, the print rule reproduces the stock SO-101 masses, and the zero pose has no intersection.
+- **Build.** The [print mesh check](PRINT_MESHES.md) compares the drawing, STEP and STL surfaces in both directions with a sampled 0.05 mm limit. The model's masses are the parts as printed, the print rule reproduces the stock SO-101 masses, and the zero pose has no intersection.
 
 [`postures.py`](postures.py) replays the CSV postures on the model with the checks of the [six-part replay](../coverage/README.md). It fails unless exactly targets 64, 74, 78, 89 and 93 fail and exactly targets 5, 18, 21, 50, 53 and 60 are over the load limit.
 

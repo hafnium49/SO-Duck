@@ -9,4 +9,5 @@ pytest
 trimesh
 rtree
 shapely
+networkx
 pyamg

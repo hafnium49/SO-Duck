@@ -2,8 +2,8 @@
 
     python hollow/viewer_build.py
 
-Run from the repository root after hollow/cad/build_parts.py. Needs shapely besides
-crosswise/requirements.txt, for the faces of the cutaways.
+Run from the repository root after hollow/cad/build_parts.py. The cutaways use
+NetworkX and Shapely from crosswise/requirements.txt.
 
 The page's script and every mesh of the trunk, the legs, the stock arm links, the gripper
 and the unmoved servos stay as they are. This script replaces

@@ -2,6 +2,8 @@
 
 Checked 2026-12-13, in simulation. Its three most stressed inside corners were rounded on 2026-12-14, and on 2026-12-15 it was thickened in three more places and is printed with three walls instead of two, so that a fall is less likely to crack it. **No mount has been printed**, and nothing here has been tried on a part. [`strength.py`](strength.py) computes every figure; [`strength_075.txt`](strength_075.txt) is its output for the mount as now designed with 0.75 mm cubes, and [`strength.txt`](strength.txt) the same with 1 mm cubes.
 
+The [revised print meshes](PRINT_MESHES.md) were checked again on the 0.75 mm mesh. The default fall peak changed from 53.4 to 53.5 MPa. Both strength factors stayed the same at the reported precision.
+
 ## The answer
 
 **The 75.1 g mount has a simulated strength factor across the layers of 1.33 under a stalled push and 0.72 in a fall with default contacts on the fine mesh.** A factor of 0.72 means the model predicts local yielding. The coarser mesh gives 1.02 for the same fall case. The [print profile comparison](MOUNT_PROFILES.md) uses the revised motions from #74. The earlier [weight limit](#why-not-1) applied to the original paths. The most stressed place in a fall is where the collar's floor meets the back of the upright, on either side of the servo's tail (x −37.4 mm, y ±20 mm, z 145 mm in the trunk frame).
@@ -11,7 +13,7 @@ Checked 2026-12-13, in simulation. Its three most stressed inside corners were r
 | Gravity, worst reached posture, 100 g in the gripper | 5.0 MPa (3.1) | 8.1 | 4.8 |
 | The same × 2, for motion | 9.9 MPa (6.2) | 4.1 | 2.4 |
 | Gravity and a stalled push at the tool, at the program's torque limits | 26.8 MPa (13.4) | 1.88 | 1.33 |
-| Falls of [`spikes/falls`](../spikes/falls/REPORT.md), default contacts | 53.4 MPa (28.1) | 0.95 | 0.72 |
+| Falls of [`spikes/falls`](../spikes/falls/REPORT.md), default contacts | 53.5 MPa (28.1) | 0.95 | 0.72 |
 | Falls, stiffer contacts | 74.3 MPa (36.8) | 0.50 | 0.36 |
 
 A factor is the strength divided by the stress at the most stressed cube of the mesh; below 1, the plastic yields there. These are with 0.75 mm cubes, the more cautious mesh; with 1 mm cubes the falls with the default contacts give 1.02 across the layers ([below](#before-and-after)).
