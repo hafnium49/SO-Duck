@@ -4,6 +4,8 @@ Use [Codex Physical Engineering](https://github.com/openai/community-plugins/blo
 
 Follow the [engineering priorities](../HANDOFF.md#what-comes-next-in-order) within the existing [build gates](../BUILD_PLAN.md#1-order-and-gates). For each PR, identify the source and plugin revisions, use the Physical Engineering verification skill to trace changed inputs to affected reports, and include the native checks, limits, results and unresolved risks. Distinguish a replay or review of saved data from a new simulation. Keep independent work moving while a walking decision is pending.
 
+A [stage-by-stage review](STAGE_REVIEW.md) records what the offline checks establish and where physical evidence is still missing.
+
 ## 1. Neck mount and balance
 
 The [fine-mesh simulation](../hollow/strength_075.txt) of the 75.1 g mount gives a strength factor across the layers of 0.72 in the default fall and 0.36 with stiffer contacts. A factor below 1 predicts local yielding. The [old mass limit](../hollow/STRENGTH.md#why-not-1) predates the revised paths in #74. Those paths give only 0.119 mm of spare static support in the worst rounded case. That distance does not establish an allowance in grams.

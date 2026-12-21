@@ -62,8 +62,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 24251,
-      "sha256": "7a24a61b74950d28a977ea16b25b11b7cb9831ecfb77bf69d52066ba7e45c394"
+      "bytes": 25114,
+      "sha256": "cb1ce3127e4c4e972836dc624087b3c9ea61c353e7e04ca241294eab78c2b2dd"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -662,8 +662,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 8266,
-      "sha256": "43d13f55a60af2e0f2eda58525c8b79e786b5a86f435fa83dd3cc1e5caf92a5d"
+      "bytes": 8398,
+      "sha256": "ae602abd7ecfeebc7c7261d66fcad91e0bf49ed8a84851ab7c2e08dde8592998"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -684,6 +684,11 @@
       "path": "docs/RESULTS.md",
       "bytes": 3424,
       "sha256": "a8deace27337388e1a47e20103c39f585af6f1fef2328dd4449c4b2fd68a4a90"
+    },
+    {
+      "path": "docs/STAGE_REVIEW.md",
+      "bytes": 3984,
+      "sha256": "a35d408759fb7bec94830923cc76ccfb5d4eeda0085a35228330c55e3dcc8ecf"
     },
     {
       "path": "docs/STUDY_INDEX.md",
@@ -1589,6 +1594,11 @@
       "path": "robot/tests/test_servotools.py",
       "bytes": 5743,
       "sha256": "0349da3aa4cfb350586269b6883d68c8fdb73adf3077d1333cb57229995d7a8b"
+    },
+    {
+      "path": "robot/tests/test_stages.py",
+      "bytes": 3254,
+      "sha256": "6d31fdd7def594afc8010c760d39215f9d0c875cda265a6dd23c8d1620e28e4f"
     },
     {
       "path": "robot/tests/test_tools.py",
@@ -2681,5 +2691,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104806728
+  "total_bytes": 104814961
 }
