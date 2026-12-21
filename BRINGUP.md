@@ -4,6 +4,8 @@
 
 Some limits cannot be known yet: they come from the power budget, from the servos' own settings, or from what an earlier stage measures. Each such limit is written as **[set by …]**, naming the step that supplies it. A stage does not start while any of its own limits is still open. Fill each in, with its source, before the stage starts.
 
+The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the physical evidence still missing at each stage.
+
 ## Rules for every stage
 
 - **Entry.** A stage starts only after the one before has passed and its record is filed. A result with the robot supported does not count as unsupported.
@@ -50,7 +52,7 @@ BUILD_PLAN section 2. Nothing is changed before this record exists. The owner's 
 | --- | --- |
 | Copies of the SD card, `~/duck_config.json` and the IMU's calibration file, taken over ssh by the command of the owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) | All three copied and readable on another machine |
 | The capture of [`duck_capture.py`](spikes/ready-to-build/duck_capture.py), with and without `--bus` | Written and read before it is passed on |
-| The IMU: the BNO055 reports no system error (the capture with `--bus`) | True. If not, the expansion board is pushed back onto its header before the walk |
+| The IMU: the BNO055 reports no system error (the capture with `--bus`) | True. Any reseating of the expansion board requires the power off and battery disconnected before the body is opened |
 | Walking as it is, two minutes on the gamepad: loop overruns, the observations (`--save_obs`), Pi temperature and throttling; the servos' temperatures read just after | Recorded. This is what stage 5 is compared with. The current and the bus voltage while walking are measured from stage 3 on |
 | The bus as it is: [`bus_probe.py`](spikes/bus_timing/bus_probe.py) with `--preset duck14 --sweep`, then with `--backend raw --registers`, the walking program stopped | Both files written; each leg servo's return delay read |
 | Baseline calibration of all fourteen servos (ten legs and four head), including offset and limit registers, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) |
@@ -62,7 +64,7 @@ Nothing is powered but the Pi. The robot is on its stand.
 | Step | Reading | Pass |
 | --- | --- | --- |
 | Install the program beside the seller's copy; switch off the automatic login and the line in `~/.bashrc` that starts the old program | What starts at boot | Nothing moves at boot; the program starts idle |
-| The program's start checks: policy file, gait file, the IMU's calibration file where the program loads it, I2C on, servo board present | One message per check | Every check reports. Missing servos are expected here and are reported, not fatal. |
+| The program's start checks: policy file, gait file, the IMU's calibration file where the program loads it, I2C on, servo board present | One message per check | Every check reports. With servo power off, missing replies give a nonzero exit from `check`. This is expected at this stage only. No powered start is cleared by that result. |
 | Peak memory of the program, idle and replaying recorded observations | MB | Fits in 512 MB with margin |
 | The Pi's temperature in the closed body, idle and during replay, and the throttling flag | °C, flag | No throttling (the Pi has reached 82 °C in the Duck as it is) |
 | The 5 V supply at the Pi under load, and the current drawn from it | V, A | At or above 4.75 V, the under-voltage flag never set, and the current within the regulator's rating ([WIRING.md](WIRING.md)'s 5 V budget) |
@@ -95,6 +97,8 @@ The mount is on the trunk since the conversion, and the robot is on its stand wi
 
 Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). Only the targets listed at startup are available. The study trajectories are rechecked with the legs fixed. In simulation 27 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and remains a full-bus check. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
 
+For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.003 N m), 29 (0.270 N m) and 34 (0.490 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
+
 | Step | Reading | Pass |
 | --- | --- | --- |
 | Indexing check with all servos at 2048 | The checks of `hollow/BUILD.md` | Every check within one tooth's table entry |
@@ -126,7 +130,7 @@ The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), plac
 | --- | --- | --- |
 | **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
 | Bus timing: `bus_probe.py --backend raw --electrical --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe with the 15-byte recording pattern at 50 Hz. The sweep still uses two bytes | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
-| [Gripper voltage against an independent meter at the board](WIRING.md#recording-under-load), with the arm holding target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
+| [Gripper voltage against an independent meter at the board](WIRING.md#recording-under-load), with the arm holding study target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
 | Stored postures, from the hub and back | Position error, load | Within the limits; no contact |
 | Free jogging near the body | Refusals | The guard refuses before any contact |
 | Mode switches: Walk, Arm, Park and back, with the legs unloaded | Program log | Each switch only where its conditions hold |
@@ -142,7 +146,7 @@ The tether is one line from the top of the tail, leading up and back at 45° to 
 | --- | --- | --- |
 | Set down on the floor template ([`hollow/template`](hollow/template/floor_template.svg), its scale bars measured) in the study's stance, each sole inside its outline to 1 mm and 0.5°; reaching, starting with the postures with the largest support margin | Position error, foot switches, load | Both feet stay planted; no contact; errors within the limits |
 | The walking set from its hub, the robot placed by hand at the walking stance | The same | The same |
-| The feet's tolerance for reaching after walking (7.6) | How far the feet sit from the walking set's anchors | The program refuses to reach outside the tolerance |
+| The feet's tolerance for reaching after walking (7.6) | How far the feet sit from the walking set's anchors | The program refuses to reach beyond the walking limits of 10 mm or 5°. The study limits are 2 mm and 1° |
 | Recording, as in stage 3 | Files | Filed |
 
 What the arm does when the robot falls is option 1 of the rules above, unless the owner has changed it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
@@ -166,7 +170,7 @@ Then, in order:
 
 ## Stage 6: the floor pickup
 
-With the legs held and the policy off, gated by the study's checks and DESIGN 7.8. The pickup approaches the cube with clearance, not with the study's clip, which passes it with under 0.05 mm.
+With the legs held and the policy off, gated by the study's checks and DESIGN 7.8. The [stored pickup](spikes/stored_motions/REPORT.md) uses the study clip, which passes the cube with under 0.05 mm clearance. The search omits the cube. This path has no physical clearance qualification. The required approach with clearance remains open.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
