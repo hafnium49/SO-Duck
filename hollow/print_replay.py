@@ -105,25 +105,45 @@ def installed_targets(data):
     passed = True
     for name, additions in as_built.layouts(as_built.additions()):
         heavy = as_built.armguard.Arm(as_built.with_masses(data, additions))
-        lost = []
+        lost, margins = [], []
         for i, row in targets:
             heavy.set_stance(row[:10])
             margin, empty, loaded = heavy.balance(*heavy.fk(row[10:]))
+            margins.append((1000 * margin, i))
             if not (margin >= heavy.margin_min and empty <= heavy.limit_empty and loaded <= heavy.limit_loaded):
                 lost.append(i)
                 print(f"Target {i} margin {1000*margin:.4f} mm, shoulder {empty:.5f} / {loaded:.5f} N m")
-        print(f"{name} retained {len(targets) - len(lost)}/{len(targets)}", flush=True)
+        minimum, target = min(margins)
+        print(f"{name} retained {len(targets) - len(lost)}/{len(targets)}, "
+              f"least target margin {minimum:.5f} mm at {target}", flush=True)
         passed &= not lost
     return passed
 
 
-def replay(prints):
+def run_strength(work, prints, settings, fill, zone):
+    width = SETTINGS["standard" if settings == "mixed" else settings][1]
+    (work / "sliced.json").write_text(json.dumps(prints))
+    command = [sys.executable, "hollow/strength.py", "--element", "0.75", "--sliced", "sliced.json",
+               "--wall", str(width * 3), "--infill", str(fill / 100), "--carry", "--out", "fe.txt"]
+    if zone:
+        command.extend(["--modifier", zone])
+    subprocess.run(command, cwd=work, check=True)
+
+
+def replay(prints, strength_settings=None):
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         data = prepare(work, prints)
         passed = installed_targets(data)
         subprocess.run([sys.executable, "spikes/handoff/as_built.py"], cwd=work, check=True)
-        result = subprocess.run([sys.executable, "spikes/handoff/check_paths.py"], cwd=work)
+        result = subprocess.run([sys.executable, "spikes/handoff/check_paths.py"], cwd=work,
+                                stderr=subprocess.PIPE, text=True)
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+        if result.returncode and not result.stderr.rstrip().endswith("static support below 5 mm"):
+            result.check_returncode()
+        if strength_settings is not None:
+            run_strength(work, prints, *strength_settings)
         if result.returncode or not passed:
             raise SystemExit("print profile failed the target or support check")
 
@@ -134,5 +154,7 @@ if __name__ == "__main__":
     parser.add_argument("--settings", choices=[*SETTINGS, "mixed"], required=True)
     parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT", default=19)
     parser.add_argument("--modifier", choices=strength.MODIFIERS)
+    parser.add_argument("--strength", action="store_true", help="also calculate loads, including rejected controls")
     args = parser.parse_args()
-    replay(estimates(args.slicer, args.settings, args.fill, args.modifier))
+    settings = (args.settings, args.fill, args.modifier)
+    replay(estimates(args.slicer, *settings), settings if args.strength else None)

@@ -6,7 +6,7 @@ The converted robot (hollow/robot.xml, 2.15 kg) stands on the floor, its legs he
 pushed over: forward, backward, left and right. It stands in two ways:
 
 - walking: upstream's initial posture of the legs (rustypot_position_hwi.py at c1876c5) with the arm parked
-  (hollow/park.csv), as when walking;
+  (hollow/park.csv), the historical comparison, distinct from the current walking hub;
 - reaching: the study's stance and arm for target 66, its heaviest covered posture (hollow/targets.csv).
 
 Every servo is modelled as the STS3215 the program drives: the firmware's P controller gives a duty
@@ -75,6 +75,15 @@ DIRECTIONS = {"forward": (1, 0), "backward": (-1, 0), "left": (0, 1), "right": (
 def rows(path):
     with open(path, encoding="utf-8") as stream:
         return list(csv.DictReader(stream))
+
+
+def carry_stance():
+    """Stationary exported walking hub, empty open jaw, no policy."""
+    data = json.loads((REPO / "robot/soduck/data/motions.json").read_text())
+    if tuple(data["joints"]) != LEGS + ARM:
+        raise ValueError("unexpected walking joint order")
+    hub = dict(zip(data["joints"], data["sets"]["walking"]["hub"], strict=True))
+    return ({n: hub[n] for n in LEGS}, {n: hub[n] for n in ARM} | {"gripper": data["jaw"]["open"]})
 
 
 def stances():
@@ -178,11 +187,11 @@ def tilt_deg(m, d, trunk, start=None):
     return math.degrees(math.acos(max(-1.0, min(1.0, z[2]))))
 
 
-def run(m, stance, option, direction, limits):
+def run(m, stance, option, direction, limits, *, observe=None):
     legs, arm = stance
     d = mujoco.MjData(m)
     servos = Servos(m, limits)
-    servos.target = dict(legs) | dict(arm) | {"gripper": 0.0}
+    servos.target = dict(legs) | {"gripper": 0.0} | dict(arm)
     for n, q in servos.target.items():
         d.qpos[servos.qadr[n]] = q
     soles_apart = place_flat(m, d)
@@ -193,6 +202,8 @@ def run(m, stance, option, direction, limits):
     for _ in range(int(SETTLE_S / dt)):
         servos.apply(d)
         mujoco.mj_step(m, d)
+        if observe is not None:
+            observe(m, d)
     if tilt_deg(m, d, trunk, start) > 5:
         return {"error": f"did not stand (soles {soles_apart:.1f} deg apart)"}
     fx, fy = DIRECTIONS[direction]
@@ -213,6 +224,8 @@ def run(m, stance, option, direction, limits):
                     servos.mode[j] = option
         servos.apply(d)
         mujoco.mj_step(m, d)
+        if observe is not None:
+            observe(m, d)
         for j in ARM:
             k = servos.dof[j]
             gear = d.ctrl[servos.act[j]] - m.dof_armature[k] * d.qacc[k]

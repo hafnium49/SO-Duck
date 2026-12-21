@@ -2,6 +2,8 @@
 
 **Three of ten print settings kept every target and at least 5 mm of unloaded static support in simulation.** The best clearance above the path threshold was just 0.122 mm. None of these settings is a print release. There is no physical SO-Duck.
 
+The [fall study](PRINT_STRENGTH.md) checks six of these settings and five further shelf variants.
+
 ## Results
 
 Each row covers seven equipment layouts, including the intermediate wiring stages. The target column gives the fewest of 85 covered study poses retained in any one layout. The last two columns give minimum path support in mm, including hub and end jaw ranges, before and after rounding on the zero-offset 20 ms servo grid. [Results by layout](print_replay.txt) include the weakest path in each case and every rejected target. Extra digits show threshold crossings in the model.
