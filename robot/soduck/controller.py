@@ -212,10 +212,16 @@ class Controller:
         if not self.pad_seen:            # no gamepad yet: it waits, idle (DESIGN 7.5); the terminal still works
             return [], gp.Controls(t=t), False
         lost = self.link.update(sample, t)
-        controls = self.conditioner(sample) if sample is not None else gp.Controls(t=t, connected=False)
+        if not self.link.fresh(sample, t):
+            # Never acknowledge loss from a delayed release or carry a press across a gap.
+            self.conditioner = gp.Conditioner()
+            return [], gp.Controls(t=t, connected=False), True
+        controls = self.conditioner(sample)
         if lost and self.link.try_restore(controls):
             lost = False
             self._tell("link restored")
+        if lost:
+            return [], controls, True
         mode = {"moving": "arm"}.get(self.machine.mode, self.machine.mode)
         return gp.intents(mode, controls, self.machine.arm_mode), controls, lost
 
@@ -355,6 +361,10 @@ class Controller:
         intents = self._terminal(intents) + self.inject
         self.inject = []
         status = self._status(t, present, jaw, controls, lost)
+        if lost and self.machine.mode == "park" and any(i.kind == "shutdown" for i in intents):
+            # Pad intents have been discarded. Keep terminal shutdown available on the pad.
+            status.link_lost = False
+            intents = [gp.Intent("shutdown")]
         faults = []
         if self.hwi.missing:
             faults.append(f"servos not answering: {self.hwi.missing}")
