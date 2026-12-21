@@ -213,12 +213,17 @@ EOF
     echo "== 3. the SD card, to $rec (up to an hour; nothing to do meanwhile)"
     backup_card
     echo "== 4. shut the Pi down"
-    remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null || echo 'could not shut the Pi down from here'" || true
+    # A lost connection cannot distinguish shutdown from a network interruption.
+    local shutdown=0
+    remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null" || shutdown=$?
     if ((status == 42)); then
-        echo "STOP: walk record incomplete. The backup finished. See step3.log."
-        echo "Switch the Duck off once its green light has stopped flashing."
+        echo "STOP: walk record incomplete. The backup finished. See step3.log." >&2
+    fi
+    if ((shutdown != 0)); then
+        echo "STOP: shutdown request unconfirmed. The backup finished." >&2
         return 1
     fi
+    if ((status == 42)); then return 1; fi
     echo "== done: switch the Duck off once its green light has stopped flashing"
 }
 
