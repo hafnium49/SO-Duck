@@ -97,20 +97,33 @@ stop_walk() {
 
 step1() {
     remote <<<"mkdir -p ~/so_duck_sitting"
-    copy spikes/ready-to-build/duck_capture.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
+    copy spikes/ready-to-build/duck_capture.py spikes/ready-to-build/check_baseline.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
     remote <<EOF 2>&1 | tee "$rec/step1.log"
 $COMMON
+set -e
+trap 'echo "STOP: step 1 did not complete. See step1.log." >&2' ERR
 cd "\$WORK"
 echo "== 1. stop the walking program"; stop_walk
 echo "== 2. copies"; cp ~/duck_config.json .
 cp "\$RUNTIME/imu_calib_data.pkl" . 2>/dev/null || echo "no IMU calibration file on the Duck: recorded; nothing to do"
 echo "== 3. the capture, without and with the servos"
-python3 duck_capture.py && mv ~/so_duck_capture.json capture_system.json
-"\$PY" duck_capture.py --bus && mv ~/so_duck_capture.json capture_bus.json
+python3 duck_capture.py
+mv ~/so_duck_capture.json capture_system.json
+"\$PY" duck_capture.py --bus
+mv ~/so_duck_capture.json capture_bus.json
 echo "== 4. the bus probe, twice"
-"\$PY" bus_probe.py --preset duck14 --sweep --seconds 60 --onnx "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --out probe_rustypot.json
-"\$PY" bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0 --out probe_registers.json
-echo "== 5. the guard's timing"; "\$PY" bench_pi.py > bench_pi.txt 2>&1; tail -5 bench_pi.txt
+# Use fresh files even if a previous run left a complete pair behind.
+timing=\$(mktemp .timing.XXXXXXXX)
+registers=\$(mktemp .registers.XXXXXXXX)
+"\$PY" bus_probe.py --preset duck14 --sweep --seconds 60 --onnx "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --out "\$timing"
+"\$PY" bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0 --out "\$registers"
+mv "\$timing" probe_rustypot.json
+mv "\$registers" probe_registers.json
+python3 check_baseline.py
+echo "== 5. the guard's timing"
+"\$PY" bench_pi.py > bench_pi.txt 2>&1
+test -s bench_pi.txt
+tail -5 bench_pi.txt
 echo "== step 1 done"
 EOF
     # Everything in the folder: a pattern that matches nothing would make scp, and so the sitting, stop.

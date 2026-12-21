@@ -32,11 +32,35 @@ print("TURNING OFF")
 PY
 cat > "$t/stubs/duck_capture.py" <<'PY'
 import json, os, sys
-json.dump({"bus": "--bus" in sys.argv}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
+ids = list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34))
+bus = {"ids_answering": ids} if "--bus" in sys.argv else None
+if os.environ.get("FAULT") == "skipped":
+    bus = {"skipped": "stand-in"}
+json.dump({"bus": bus}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
 PY
+# Exercise the real probe's two output formats with its simulated bus.
+for kind in timing registers; do
+    if [[ $kind == timing ]]; then args=(--seconds 0.1); else args=(--backend raw --registers --seconds 0); fi
+    python3 "$here/../bus_timing/bus_probe.py" --fake --preset duck14 "${args[@]}" --out "$t/$kind.json" > "$t/$kind.out"
+done
 cat > "$t/stubs/bus_probe.py" <<'PY'
-import json, sys
-open(sys.argv[sys.argv.index("--out") + 1], "w").write("{}")
+import json, os, sys
+kind = "registers" if "--registers" in sys.argv else "timing"
+with open(os.path.join(os.environ["HOME"], "..", kind + ".json")) as f:
+    record = json.load(f)
+if kind == "timing" and os.environ.get("FAULT") == "empty":
+    record["loops"] = []
+if kind == "registers":
+    if os.environ.get("FAULT") == "lost":
+        record["missing_at_end"] = [22]
+    if os.environ.get("FAULT") == "missing":
+        record["registers"]["22"] = "no answer"
+    if os.environ.get("FAULT") == "swap":
+        record["registers"]["22"]["id"] = 23
+    if os.environ.get("FAULT") == "stale":
+        sys.exit(0)
+with open(sys.argv[sys.argv.index("--out") + 1], "w") as f:
+    json.dump(record, f)
 PY
 echo 'print("timing stand-in")' > "$t/stubs/bench_pi.py"
 printf '#!/bin/sh\necho "$1=ok"\n' > "$t/bin/vcgencmd"
@@ -57,13 +81,13 @@ sleep 1
 pgrep -f v2_rl_walk_mujoco.py >/dev/null || fail "the stand-in boot walk did not start"
 
 block 1 1 | on_pi
-cp "$t"/stubs/*.py "$work/"
+cp "$t"/stubs/*.py "$here/check_baseline.py" "$work/"
 block 1 2 | on_pi > "$t/step1.out" 2>&1 || { cat "$t/step1.out"; fail "step 1 exited with an error"; }
 pgrep -f v2_rl_walk_mujoco.py >/dev/null && fail "step 1 left the walk running"
 for f in duck_config.json imu_calib_data.pkl capture_system.json capture_bus.json probe_rustypot.json probe_registers.json bench_pi.txt; do
     [[ -s $work/$f ]] || { cat "$t/step1.out"; fail "step 1 did not write $f"; }
 done
-grep -q '"bus": true' "$work/capture_bus.json" || fail "the second capture was not run with --bus"
+grep -q 'ids_answering' "$work/capture_bus.json" || fail "the second capture was not run with --bus"
 # A Duck without an IMU calibration file: step 1 says so and goes on. Its copy back is the whole
 # folder, which always holds the scripts, so scp has no pattern that can match nothing.
 mv "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl" "$t/imu_calib_data.pkl"
@@ -74,6 +98,25 @@ grep -q "no IMU calibration file" "$t/step1b.out" || { cat "$t/step1b.out"; fail
 mv "$t/imu_calib_data.pkl" "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl"
 copies=$(SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh" 1 | grep '^### copy test@stand-in:')
 [[ $copies == "### copy test@stand-in:so_duck_sitting/* $t/record/" ]] || fail "step 1 copies back by a pattern the Duck may not match: $copies"
+
+# A previous successful sitting must not hide a failed read on the next attempt.
+reject_read() {
+    if block 1 2 | on_pi > "$t/failed.out" 2>&1; then fail "$1 was accepted"; fi
+    grep -q 'STOP' "$t/failed.out" || fail "$1 had no stop message"
+    if grep -q 'step 1 done' "$t/failed.out"; then fail "$1 reported success"; fi
+}
+for fault in skipped empty lost missing swap stale; do
+    FAULT=$fault reject_read "$fault baseline data"
+done
+echo 'raise SystemExit(3)' > "$work/bus_probe.py"
+reject_read "a failed probe"
+cp "$t/stubs/bus_probe.py" "$work/"
+echo 'raise SystemExit(1)' > "$work/duck_capture.py"
+reject_read "a failed capture"
+cp "$t/stubs/duck_capture.py" "$work/"
+echo 'raise SystemExit(1)' > "$work/bench_pi.py"
+reject_read "a failed benchmark"
+cp "$t/stubs/bench_pi.py" "$work/"
 
 block 2 1 | on_pi > "$t/step2.out" 2>&1 || { cat "$t/step2.out"; fail "step 2 exited with an error"; }
 grep -q "the walking program runs" "$t/step2.out" || { cat "$t/step2.out"; fail "step 2 did not report the walk running"; }
