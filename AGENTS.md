@@ -9,7 +9,8 @@ Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requ
   - Base the PR on the one it builds on, and add files by name.
   - Push with `python scripts/push_branch.py`: the privacy check and the push in one command.
   - Before saying a PR is ready, run `python scripts/check_merge.py origin/<branch>`: a green branch can still fail on `main`.
-  - Never merge without the owner's word.
+  - Match review and checks to the current commit. Rehearse stacked PRs together in landing order. Regenerate a conflicting inventory from the resolved files, then verify it. A scratch merge changes no PR.
+  - Never merge without explicit authorization for those PRs. A readiness question calls for a recommendation. Keep both author and committer on a GitHub no-reply identity.
 - **Never add** the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`.
 - **Nothing goes onto the robot except by the owner's hand.** Robot commands are written as one ssh command each, never for an interactive login. The robot is never opened or wired while powered.
@@ -21,4 +22,6 @@ Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requ
 - **Make a new check fail once on purpose** before trusting it. **Check a document's instructions against the code** that carries them out.
 - **Before calling a list complete,** go through it item by item and name what is not done.
 
-Checks: `python scripts/check_owner_tasks.py`; `python scripts/test_git_tools.py`; `python -m pytest hollow/tests -q`; `python -m pytest robot/tests -q`; `python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check`. CI runs these and more on each pull request (`.github/workflows/`); [HANDOFF.md](HANDOFF.md#setting-up-on-another-pc) gives each workflow's running time. `hollow` is the long one, about half an hour. On Windows, MuJoCo cannot load a model under a path with non-ASCII characters; use WSL or CI for those tests.
+For progress reports, run `python scripts/check_handoff.py`. Report offline coverage separately from measured [stage results](docs/STAGE_REVIEW.md). State the tested revision, failed limits and what remains open. The [review workflow](.claude/skills/so-duck-review/SKILL.md) maps claims to checks. For the baseline use `bash spikes/ready-to-build/test_sitting.sh` with stand-ins only. If billing prevents hosted CI, run the relevant workflow steps locally and document any gaps.
+
+Run `python scripts/check_owner_tasks.py`, `python scripts/test_handoff.py`, `python scripts/test_git_tools.py`, `python -m pytest hollow/tests -q` and `python -m pytest robot/tests -q`. For the guard use `python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check`. See [setup and CI timings](HANDOFF.md#setting-up-on-another-pc). On Windows use WSL or CI for MuJoCo tests if the model path contains non-ASCII characters.

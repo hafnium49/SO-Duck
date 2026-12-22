@@ -1,6 +1,6 @@
 # Spikes for the ready-to-build design
 
-Throwaway scripts written on 2026-12-04 to find out what [DESIGN.md](../../DESIGN.md) had to cover. They are kept so that its findings can be run again. They are not part of the study, have no tests, and are not run in CI. Nothing here has touched a robot.
+Throwaway scripts written on 2026-12-04 to find out what [DESIGN.md](../../DESIGN.md) had to cover. The early design experiments below can be replayed separately. CI runs the [baseline stand-in](test_sitting.sh) for the later recording command. Nothing here has touched a robot.
 
 | File | What it answers | Result |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ It treats the arm as rigid and makes the Duck's head weightless. That repository
 The owner's one sitting with the Duck as it is ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), as one command run in Git Bash on this PC: `bash spikes/ready-to-build/sitting.sh`. It waits up to two minutes for the Duck to start, then runs three steps, stopping for Enter before steps 2 and 3. Each step can also be run alone, as `sitting.sh 1`, `2` or `3`.
 - **1**, on the box: stops the walking program, copies `duck_config.json` and the IMU's calibration file, runs the capture below without and with the servos, the bus probe twice ([bus_timing](../bus_timing/REPORT.md)) and the guard's timing ([ik_guard](../ik_guard/REPORT.md)).
 - **2**, on the floor: starts the seller's walking program again with `--save_obs`, and logs the Pi's temperature, throttling, under-voltage flag and load each second.
-- **3**, back on the box: stops the walk, which writes its observations, reads the servos again, copies everything and the SD card back, and requests Pi shutdown.
+- **3**, back on the box: stops the walk, which writes its observations, reads the servos again, copies everything and the card image or fallback pair back, and requests Pi shutdown.
 
 The Duck's addresses and key are read from `~/.so-duck/sitting.env`, outside the repository; the first address that answers is used. Results go to `~/so-duck-record/<date>`. The copy of the Duck's card there can hold passwords and keys, so on Linux and macOS the script makes the folder readable by its owner alone. In Git Bash on Windows that setting does nothing (tried on 2026-12-10: `chmod` reports success and the folder's permissions stay as they were); there a home folder is already closed to the PC's other users, administrators aside, and the record is in it unless `SODUCK_RECORD` says otherwise.
 

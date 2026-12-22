@@ -1,6 +1,13 @@
 # Handoff: getting the SO-Duck ready to build
 
-First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed on 2026-12-21 against `main` at `72a9335` after #76–90 merged.
+## Resume in Claude Code
+
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `87b3686` on 2026-12-22. PRs #91–96 are merged. No PR was open at that revision. No private training run or new walking policy is part of this handoff.
+
+1. Read the [shared rules](AGENTS.md). Run `git fetch origin`, `gh pr list`, `git status --short --branch` and `git log -1 --oneline origin/main`. Compare that revision with the snapshot. Recheck changed inputs before reusing a conclusion.
+2. Run `python scripts/check_handoff.py`. Use the [seven results](#what-comes-next-in-order) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions. The [review skill](.claude/skills/so-duck-review/SKILL.md) gives the commands for each kind of change.
+3. The next physical gate is the [original Duck baseline](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is). The stand-in test is the only rehearsal here. Keep actual records outside this public tree. A backup can succeed even if the walk record is incomplete.
+4. Independent engineering work can continue on the forearm stiffness discrepancy and neck screw load sharing. Compare the same links under both skin models, refine the grid and recheck mass, support and impact before changing the fabrication reference. Keep the existing stance limits and [walking prerequisites](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle). No new hardware, computing or merge decision was made.
 
 ## Where things stand
 
@@ -10,7 +17,8 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **Three [shelf band profiles](hollow/SHELF_BANDS.md) meet the nominal simulation targets with [full impact histories](hollow/FALL_HISTORY.md).** With 18% band9, the default historical fall factor is 1.09 and the minimum rounded path support is 5.118 mm. Stiffer impacts give 0.44. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. In the [print variation replay](hollow/PRINT_VARIATION.md), 18% band9 clears static checks with independent ±0.5 g mass changes at fixed centres. At ±1 g a path drops to 4.925 mm. With [revised links](hollow/LINK_PROFILES.md), 17-caps2 keeps 5.009 mm in rounded playback at ±1 g. The separate end-layer calculation predicts 0.777 mm tool movement against 0.71 mm. Actual material distribution and load sharing remain open. The 75.1 g comparison mount remains the fabrication reference.
+- **Fabrication reference** remains the 75.1 g three-wall mount. The [full impact histories](hollow/FALL_HISTORY.md), [independent mass sweep](hollow/PRINT_VARIATION.md) and [link study](hollow/LINK_PROFILES.md) compare candidates in simulation. None establishes physical strength or authorizes fabrication.
+- **Last integration** passed 26 PR checks and 10 post-merge workflows for #95–96. A local run on the combined files passed 209 robot tests with the pinned runtime, 32 focused print and stiffness tests, and the stand-in baseline sequence. The GitHub review summaries covered earlier commits. The final revisions were reviewed directly and checked against the resulting merge trees.
 
 ## The roadmap, gate by gate
 
@@ -18,17 +26,17 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
 
 | Gate | State | What it waits on |
 | --- | --- | --- |
-| §2 Record the Duck | Command tested against a stand-in. No baseline from the Duck recorded here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
+| §2 Record the Duck | [Capture, backup, retry and shutdown](spikes/ready-to-build/README.md) tested on a stand-in in #91, #92, #94 and #96. No physical record here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
 | §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [CAD estimates](hollow/LOCAL_CORE.md) pass the two simulation targets. [Shelf bands](hollow/SHELF_BANDS.md) pass the nominal checks on sliced masses | [Screw shear](hollow/SOCKET_LOADS.md), stiffer impacts, print variation and actual body fit remain open |
 | §5 Robot program | The wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Section 10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) for policy qualification and changes to match training |
 | DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
 | §3 and §6 Print and buy | No parts printed. The first wrist link doubles as the fit test | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
 | §7 Convert the body | [Guide](CONVERSION.md) written. Conversion has not started | §2, §6 and passing §5 simulated bus tests |
-| §8 Bring-up | [Checklist](BRINGUP.md) reviewed against the program in #83. Zero of six physical stages completed | §7, each preceding stage and §10's answers before stage 5 |
+| §8 Bring-up | [Checklist](BRINGUP.md) reviewed against the program in #83. See the [stage results](docs/STAGE_REVIEW.md) | §7, each preceding stage and §10's answers before stage 5 |
 
 ## The pull requests merged since 2026-12-11
 
-All changes landed in `main` at the owner's word. #65 and #66 were closed after their changes landed as single commits. From #17 on, merges are made locally with GitHub's no-reply address and `main` is pushed: GitHub's own merge button recorded the account's personal address on #46 and #47. Every figure is from simulation or CAD.
+All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. Since the address exposure in #46–47, explicit no-reply metadata has been used for merges. The #91–96 merges used verified two-parent commits via the GitHub API. Engineering figures come from CAD and simulation.
 
 | PR | What | Merged |
 | --- | --- | --- |
@@ -60,6 +68,12 @@ All changes landed in `main` at the owner's word. #65 and #66 were closed after 
 | #75 | Order of engineering checks for the build | 2026-12-18 |
 | #76–84 | Neck and support comparison, stance, wiring, assembly, faults, manufacturing, stage review and roadmap | 2026-12-21 |
 | #85–90 | Sliced mass replay, hub impacts, socket bearing, corrected meshes, shelf bands and full impact histories | 2026-12-21 |
+| #91 | Stop before the floor prompt on incomplete replies, calibration fields or timing | 2026-12-22 |
+| #92 | Preserve prior images and publish each fallback archive and system list together | 2026-12-22 |
+| #94 | Check fresh observations and retain the first post-walk temperatures on retry | 2026-12-22 |
+| #93 | Test independent print mass changes and keep close input values distinct | 2026-12-22 |
+| #95 | Compare seven profiles under nominal impacts, static variation and two stiffness models | 2026-12-22 |
+| #96 | Report refusal or loss of connection during shutdown without a switch-off prompt | 2026-12-22 |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
@@ -131,10 +145,10 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 - where the program must change to match training;
 - the as-built masses: the model's, with the cables and the Pi's place. Nothing is weighed: its SO-Duck training scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, assumed (not checked) to cover the Duck's body; stage 5 shows it if not.
 
-**The built robot:**
+**The physical checks:**
 - the comparison of the fork with the seller's program, both on the official policy;
 - the timing of a lost gamepad link;
-- the legs' calibration registers;
+- the original servo calibration registers before conversion, including all ten leg IDs;
 - the action delay;
 - every reading the checklist predicts.
 
@@ -144,17 +158,17 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-All seven items have offline evidence on `main` at `72a9335`. The nominal mount results in #90 are sensitive to [print variation](hollow/PRINT_VARIATION.md), joint loads and real contacts. The comparison mount remains the basis of the program and fabrication checks.
+These rows follow the work order. A completed review can expose a failed limit. The comparison mount remains the basis of the program and fabrication checks.
 
 | Priority | CAD, simulation or program result | Open evidence or decision |
 | --- | --- | --- |
-| 1. Neck and balance, #76, #82, #85–90 | The [local shelf variant](hollow/LOCAL_CORE.md) reaches 1.07 in default falls on the 0.75 mm mesh. The minimum unloaded support is 5.158 mm on stored rows and 5.041 mm in rounded playback across seven layouts. | [Sliced replay](hollow/PRINT_REPLAY.md) and [falls from three starting postures](hollow/PRINT_STRENGTH.md) gave at best 0.93 among the original slices passing targets and paths. On [corrected meshes](hollow/PRINT_MESHES.md), [band9 at 18%](hollow/SHELF_BANDS.md) retains all targets, minimum 5.086 mm, and gives 1.09 in historical default falls. Even with [frictionless bearing](hollow/SOCKET_LOADS.md), the reference requires at least 1.92 times the shear allowance in the historical default simulation. No profile promoted. |
-| 2. Walking stance, #77 | The simulated reference stance misses the hub by 21.0 mm and 6.8°. Walk to Arm refuses it and accepts the stationary walking hub. | The 10 mm and 5° limits remain. Policy stops and carry qualification depend on §10. A changed hub needs a new search, export and replay. |
-| 3. Wiring, #78 | Independent register tests cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
-| 4. Assembly, #79 | The model gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
+| 1. Neck and balance, #76, #82, #85–90, #93, #95 | [18% band9](hollow/PRINT_VARIATION.md) retains 5.022 mm of rounded static support at ±0.5 g per print. At ±1 g it drops to 4.925 mm. [17-caps2](hollow/LINK_PROFILES.md) retains 5.009 mm at ±1 g. Its nominal default historical fall factor is 1.061. | Separate end layers raise simulated forearm tool movement from 0.692 to 0.777 mm against 0.71 mm. The stiffer historical factor is 0.394 against 1.0 and the [bearing model](hollow/SOCKET_LOADS.md) gives screw demand 1.914 times the allowance for 17-caps2. |
+| 2. Walking stance, #77 | The [simulated reference stance](spikes/stored_motions/REPORT.md) misses the hub by 21.0 mm and 6.8°. Walk to Arm refuses it and accepts the stationary walking hub. | The 10 mm and 5° limits remain. Policy stops and carry qualification depend on §10. A changed hub needs a new search, export and replay. |
+| 3. Wiring, #78 | [Independent register tests](robot/tests/test_wiring.py) cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
+| 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
 | 5. Faults, #80 | Simulated tests reject a stale acknowledgement and preserve terminal shutdown in Park with the controller disconnected. All 64 fall cases rerun with [revised meshes](spikes/falls/REPORT.md). | Radio timing, independent cut of all servos and actual gear loads. |
 | 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the first wrist fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
-| 7. Physical verification, #83 | The [six-stage checklist](BRINGUP.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. |
+| 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. |
 
 The [baseline recording](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) can proceed independently. The builder prepares the [local settings](spikes/ready-to-build/README.md) for `spikes/ready-to-build/sitting.sh` outside the repository on each new PC. Nothing changes on the Duck before this recording.
 
@@ -230,6 +244,19 @@ These came up over many sessions and are easy to break without knowing them.
 
 ## Lessons from the work so far
 
+### What the last reviews changed
+
+- **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets. It reaches 91 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 78 study and 75 walking targets. Neither count measures physical grasps.
+
+- **Read the calibration fields.** Presence and a correct ID alone missed failed register reads. [Step 1](spikes/ready-to-build/check_baseline.py) needs an offset and two limits for all 14 original servos. Zero is a reading. Only the subsequent review can establish whether calibration is usable.
+- **Keep the first sample.** In the [stand-in](spikes/ready-to-build/test_sitting.sh), a retry once replaced a simulated 25 °C reading with 19 °C. A failed first reading now remains incomplete. A fresh file alone cannot establish two minutes of usable observations.
+- **Separate stop, transfer and shutdown.** The stand-in exercises failed stop, truncated streams, failed publication and a lost shutdown connection. Fallback files move as a pair. A successful shutdown request provides no direct observation of power state.
+- **Keep exact case identities.** The [mass regression](hollow/tests/test_print_variation.py) gives 119 cases for two close radii, including seven nominal layouts. Six significant digits collapsed these into 63. Use full precision for keys and decisions. Round only for display.
+- **Vary the modeling assumptions.** A nominal 5 mm pass or a default fall factor above 1 leaves separate questions about print centroids, screw bearing, impact stiffness and end layers. Report the limiting motion, load and model alongside a proposed improvement.
+- **Recheck the commit actually landing.** Review comments can name an older revision after a push. Compare the PR head, the live base and the tested tree. Rehearse stacked PRs in order. Resolve only generated inventory conflicts by regeneration and verify that the source files still match the reviewed changes.
+
+### Earlier lessons
+
 - **Tasks for the owner piled up silently.** Reports and table cells had given the owner a cable to weigh, a script to run on the Pi, a material to look at, an unplug test and a shell to try. The owner learned of them only by asking what waited on them, and said: never create silent human tasks; minimize them. Since 2026-12-10 `OWNER_TASKS.md` is the one list, most of those tasks are designed away, and CI checks the other documents against it. Its patterns cannot catch every phrasing: a new task written another way is still the writer's to list.
 - **Make every new check fail once on purpose before trusting it.** Examples:
   - The CI guard check, given a guard loosened by 20 mm, must fail. Its first version missed meshes that touch (a distance of exactly 0).
@@ -250,8 +277,8 @@ These came up over many sessions and are easy to break without knowing them.
 - **An older branch may still have the old `scripts/study_inventory.py`,** which lists a `.venv` inside the clone. Merge `main` into it, or run `main`'s copy against the clone: `python <temp>/inv.py .`.
 - **Fetch the walking repository before quoting it.** On 2026-12-10 a local copy seven commits behind gave this file a wrong statement about its training poses. Read the newest branch, and name the commit read.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
-- **Merge commits are built locally.** GitHub's merge button would author them with the account's primary email, so the merges of 2026-12-09, like #15's, were made with the noreply identity and pushed to `main`. GitHub marks a PR merged once its head is in its base.
-- **A green branch is not a green merge.** #38 passed every check on 2026-12-10, while `main` had gained a check that #38 failed. Before a merge: fetch `main`, merge it into the branch, and run `main`'s checks on the result.
+- **Keep merge identities private.** The normal merge command rejected explicit no-reply addresses for #91. Preserve no-reply author and committer metadata, verify the parents and resulting tree, and stop on a moved branch. Never fall back to an unchecked personal identity or force an update.
+
 - **A fix to the mode machine brings its own edge cases.** In #38, the third to the ninth reading of `robot/soduck/modes.py` each looked at the fixes of the one before. Each found something in them, down to two small faults in the last. What brought it to an end:
   - a fresh reader for each change, asked only about that change and to prove each fault with a run;
   - each fix broken on purpose: a break that no test noticed showed, several times, a test that never reached the code it was written for;
@@ -269,7 +296,9 @@ pip install -r crosswise/requirements.txt
 python scripts/restore_assets.py
 python collision/build_bvh.py
 export OPENBLAS_NUM_THREADS=1
-python -m pytest hollow/tests -q           # 147 tests
+python hollow/cad/build_parts.py --stock
+python hollow/cad/build_parts.py --check
+python -m pytest hollow/tests -q
 python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check   # about 4 min, 3.1 GB
 ```
 
@@ -284,7 +313,7 @@ The checks CI runs on a pull request are in `.github/workflows/`. Their running 
 | `centered-stow` | `stow/verify.py` and the diff with `stow/results` | 44 s | not recorded |
 | `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
 | `stock` | `stock/verify.py` | 33 s | not recorded |
-| `checks` | the repository and owner-task checks, the sitting's stand-in test, the Jacobian check | 13 s, 12 of them the sitting's test | not recorded |
+| `checks` | repository, handoff and owner-task checks, Git tooling, stand-in sitting and Jacobian | 13 s, 12 of them the sitting's test | not recorded |
 | `robot` | `robot/tests` with upstream's runtime cloned | 11 s | not recorded |
 | `smoke`, `study-integrity` | the structure check; restoring the assets and the inventory check | under 1 s each | not recorded |
 

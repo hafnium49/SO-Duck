@@ -1,6 +1,16 @@
 {
   "files": [
     {
+      "path": ".claude/agents/so-duck-evidence.md",
+      "bytes": 1155,
+      "sha256": "18f242601cd5293cfda594cc7537f64493d9c8354f7a75bb46936bbcdf276a8f"
+    },
+    {
+      "path": ".claude/skills/so-duck-review/SKILL.md",
+      "bytes": 3246,
+      "sha256": "f494e5a6e2813974d57278f102aad44ff1d1f4707c0b0bbf7bbcd14a537ee3b6"
+    },
+    {
       "path": ".gitattributes",
       "bytes": 182,
       "sha256": "4c52e1f62908a05900d73a716459fc8c928a49b7959d3238092c21404cbf65be"
@@ -12,8 +22,8 @@
     },
     {
       "path": ".github/workflows/checks.yml",
-      "bytes": 538,
-      "sha256": "589d6c948c9b505f8de553aed4671678c8a8cb3d807c6a68dc97c755534281bc"
+      "bytes": 582,
+      "sha256": "7f5cbc304cd514e7c1ed526c7b83a434762e133d60fb0862dc6c4d37041ac143"
     },
     {
       "path": ".github/workflows/coverage.yml",
@@ -57,23 +67,23 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2890,
-      "sha256": "97186a0f91f9aaee28c0f62a7646b434705be8a2a06561cbed5dac944689b1e1"
+      "bytes": 3604,
+      "sha256": "d4a618164af9f0d7ee477096cf99f0bc2d209e1aca02b622085518dccd824b64"
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 25114,
-      "sha256": "cb1ce3127e4c4e972836dc624087b3c9ea61c353e7e04ca241294eab78c2b2dd"
+      "bytes": 25644,
+      "sha256": "20a1a001bc88188a37c6777238d1616d9734abfc996f8ac0db7e08dafec75de0"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 50493,
-      "sha256": "de54e4e588a797aa099bf3170bcfe1c20ecbad2a80dfd3ae1b349ea29ed5509d"
+      "bytes": 50732,
+      "sha256": "7781441491c1704a41c0a80b8ab3b40a915f2f82e7fe7ead19ece8981505794f"
     },
     {
       "path": "CLAUDE.md",
-      "bytes": 11,
-      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+      "bytes": 915,
+      "sha256": "73662aa2caaac48a40f5cfd724ba7c3e59413ee0ed2bdf4e43819c98b7b772d2"
     },
     {
       "path": "CONVERSION.md",
@@ -87,8 +97,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 34993,
-      "sha256": "7d7989382ea2268e49f86ab8f2dcd89134e854224f8643a2e0e338c3dd78ed8c"
+      "bytes": 38644,
+      "sha256": "5f823bd13bb4475d05388a37636ce090c0443aa6fc36867dc0683bfd0a7c7d9f"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -107,13 +117,13 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 15379,
-      "sha256": "c2bf84ef9da75ce6e44326ae33baf7ef2cd111a56527fef1245e5ae382807a48"
+      "bytes": 15420,
+      "sha256": "7096a7418b8180b197a61679f48d5176732fdf80cb9e915b61afacbb6d05e58b"
     },
     {
       "path": "README.md",
-      "bytes": 6735,
-      "sha256": "8890555a5e2119728fdaa93203d346329a93b329995798bb265c0b024ba33437"
+      "bytes": 6707,
+      "sha256": "8874951633a082f92c3ed2ba47cb0c853fe0df22fdfe855803a4c25bd72e4439"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -662,8 +672,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 8398,
-      "sha256": "ae602abd7ecfeebc7c7261d66fcad91e0bf49ed8a84851ab7c2e08dde8592998"
+      "bytes": 9180,
+      "sha256": "bce5f5bf18805388647a0485e62ffc3c2d977237cc988749ac7680639e9a458d"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -687,8 +697,8 @@
     },
     {
       "path": "docs/STAGE_REVIEW.md",
-      "bytes": 3984,
-      "sha256": "a35d408759fb7bec94830923cc76ccfb5d4eeda0085a35228330c55e3dcc8ecf"
+      "bytes": 5166,
+      "sha256": "0be4d831af7f890a04d6c2fcb23a7b96cc0b6043d4c686b786d707de36b3b7d7"
     },
     {
       "path": "docs/STUDY_INDEX.md",
@@ -1696,6 +1706,11 @@
       "sha256": "2c599d212d2970aa1f60426975853d92aa5f9524280402a6710de452c23a5d6e"
     },
     {
+      "path": "scripts/check_handoff.py",
+      "bytes": 3414,
+      "sha256": "b0388f894338ca95f364887ceca494278ca5a812559af5c7d601d2763a3bed6a"
+    },
+    {
       "path": "scripts/check_merge.py",
       "bytes": 4974,
       "sha256": "0e3d29da22bb568cca59ed4a2b3258febded721f883be1922010944e7aace544"
@@ -1731,9 +1746,14 @@
       "sha256": "0dc9e49038e0e86ee4d9b57a5d8aedb64ac5d59829ea6f02044ac7ebbc5a8142"
     },
     {
+      "path": "scripts/test_handoff.py",
+      "bytes": 3288,
+      "sha256": "a288652e4c4329d022d02f0b37851d7f89434103dfe9daaf523cc274b065cb0a"
+    },
+    {
       "path": "scripts/verify_repository.py",
-      "bytes": 1013,
-      "sha256": "fed69a0e7371749c60e0f8b41e4a647992f06667dc0eabaca0fef140b5da80e5"
+      "bytes": 1091,
+      "sha256": "7447f782f286b0c4b2df682087bd5061f3a14c60ff93de890162bd18a7b62ea6"
     },
     {
       "path": "scripts/verify_structure.py",
@@ -2342,8 +2362,8 @@
     },
     {
       "path": "spikes/ready-to-build/README.md",
-      "bytes": 12905,
-      "sha256": "d60fd87ad2dc009a5752437528ffa91ad3f8011045a42bd2716a54450137d96f"
+      "bytes": 12947,
+      "sha256": "7f32b5a6945546ab1307d4bc997b1836f2800df62f1c76c5c7b01d2c16990e14"
     },
     {
       "path": "spikes/ready-to-build/carry.json",
@@ -2731,5 +2751,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104903672
+  "total_bytes": 104922954
 }
