@@ -32,14 +32,55 @@ print("TURNING OFF")
 PY
 cat > "$t/stubs/duck_capture.py" <<'PY'
 import json, os, sys
-json.dump({"bus": "--bus" in sys.argv}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
+ids = list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34))
+servos = {str(i): {"homing_offset": 0, "angle_limit": [-90, 90]} for i in ids}
+servos["22"] = {"offset": -2, "min_angle_limit": 0, "max_angle_limit": 180}
+fault = os.environ.get("FAULT")
+if fault == "no-offset":
+    del servos["22"]["offset"]
+if fault == "failed-limit":
+    servos["22"]["max_angle_limit"] = "error: TimeoutError"
+if fault == "missing-head":
+    del servos["33"]
+if fault == "partial-pair":
+    servos["10"]["angle_limit"] = [0]
+if fault == "bad-offset":
+    servos["11"]["homing_offset"] = False
+for row in servos.values():
+    row["present_temperature"] = int(os.environ.get("DEGREES", 25))
+if fault == "temperature":
+    servos["20"]["present_temperature"] = "error: failed read"
+bus = {"ids_answering": ids, "servos": servos} if "--bus" in sys.argv else None
+if os.environ.get("FAULT") == "skipped":
+    bus = {"skipped": "stand-in"}
+json.dump({"bus": bus}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
 PY
+# Exercise the real probe's two output formats with its simulated bus.
+for kind in timing registers; do
+    if [[ $kind == timing ]]; then args=(--seconds 0.1); else args=(--backend raw --registers --seconds 0); fi
+    python3 "$here/../bus_timing/bus_probe.py" --fake --preset duck14 "${args[@]}" --out "$t/$kind.json" > "$t/$kind.out"
+done
 cat > "$t/stubs/bus_probe.py" <<'PY'
-import json, sys
-open(sys.argv[sys.argv.index("--out") + 1], "w").write("{}")
+import json, os, sys
+kind = "registers" if "--registers" in sys.argv else "timing"
+with open(os.path.join(os.environ["HOME"], "..", kind + ".json")) as f:
+    record = json.load(f)
+if kind == "timing" and os.environ.get("FAULT") == "empty":
+    record["loops"] = []
+if kind == "registers":
+    if os.environ.get("FAULT") == "lost":
+        record["missing_at_end"] = [22]
+    if os.environ.get("FAULT") == "missing":
+        record["registers"]["22"] = "no answer"
+    if os.environ.get("FAULT") == "swap":
+        record["registers"]["22"]["id"] = 23
+    if os.environ.get("FAULT") == "stale":
+        sys.exit(0)
+with open(sys.argv[sys.argv.index("--out") + 1], "w") as f:
+    json.dump(record, f)
 PY
 echo 'print("timing stand-in")' > "$t/stubs/bench_pi.py"
-printf '#!/bin/sh\necho "$1=ok"\n' > "$t/bin/vcgencmd"
+printf '#!/bin/sh\nif [ "$1" = measure_temp ]; then echo temp=40; else echo throttled=0x0; fi\n' > "$t/bin/vcgencmd"
 chmod +x "$t/bin/vcgencmd"
 
 # The remote script of a step: the n-th block that a dry run prints.
@@ -57,13 +98,13 @@ sleep 1
 pgrep -f v2_rl_walk_mujoco.py >/dev/null || fail "the stand-in boot walk did not start"
 
 block 1 1 | on_pi
-cp "$t"/stubs/*.py "$work/"
+cp "$t"/stubs/*.py "$here/check_baseline.py" "$work/"
 block 1 2 | on_pi > "$t/step1.out" 2>&1 || { cat "$t/step1.out"; fail "step 1 exited with an error"; }
 pgrep -f v2_rl_walk_mujoco.py >/dev/null && fail "step 1 left the walk running"
 for f in duck_config.json imu_calib_data.pkl capture_system.json capture_bus.json probe_rustypot.json probe_registers.json bench_pi.txt; do
     [[ -s $work/$f ]] || { cat "$t/step1.out"; fail "step 1 did not write $f"; }
 done
-grep -q '"bus": true' "$work/capture_bus.json" || fail "the second capture was not run with --bus"
+grep -q 'ids_answering' "$work/capture_bus.json" || fail "the second capture was not run with --bus"
 # A Duck without an IMU calibration file: step 1 says so and goes on. Its copy back is the whole
 # folder, which always holds the scripts, so scp has no pattern that can match nothing.
 mv "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl" "$t/imu_calib_data.pkl"
@@ -74,6 +115,25 @@ grep -q "no IMU calibration file" "$t/step1b.out" || { cat "$t/step1b.out"; fail
 mv "$t/imu_calib_data.pkl" "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl"
 copies=$(SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh" 1 | grep '^### copy test@stand-in:')
 [[ $copies == "### copy test@stand-in:so_duck_sitting/* $t/record/" ]] || fail "step 1 copies back by a pattern the Duck may not match: $copies"
+
+# A previous successful sitting must not hide a failed read on the next attempt.
+reject_read() {
+    if block 1 2 | on_pi > "$t/failed.out" 2>&1; then fail "$1 was accepted"; fi
+    grep -q 'STOP' "$t/failed.out" || fail "$1 had no stop message"
+    if grep -q 'step 1 done' "$t/failed.out"; then fail "$1 reported success"; fi
+}
+for fault in no-offset failed-limit missing-head partial-pair bad-offset skipped empty lost missing swap stale; do
+    FAULT=$fault reject_read "$fault baseline data"
+done
+echo 'raise SystemExit(3)' > "$work/bus_probe.py"
+reject_read "a failed probe"
+cp "$t/stubs/bus_probe.py" "$work/"
+echo 'raise SystemExit(1)' > "$work/duck_capture.py"
+reject_read "a failed capture"
+cp "$t/stubs/duck_capture.py" "$work/"
+echo 'raise SystemExit(1)' > "$work/bench_pi.py"
+reject_read "a failed benchmark"
+cp "$t/stubs/bench_pi.py" "$work/"
 
 block 2 1 | on_pi > "$t/step2.out" 2>&1 || { cat "$t/step2.out"; fail "step 2 exited with an error"; }
 grep -q "the walking program runs" "$t/step2.out" || { cat "$t/step2.out"; fail "step 2 did not report the walk running"; }
@@ -88,15 +148,118 @@ pgrep -f so_duck_sitting/monitor.sh >/dev/null && fail "step 3 left the Pi's log
 [[ -s $work/robot_saved_obs.pkl ]] || { cat "$t/step3.out"; fail "the walk's observations were not saved"; }
 [[ -s $work/capture_after_walk.json ]] || fail "step 3 did not read the servos again"
 grep -q "loop overruns: 1" "$t/step3.out" || { cat "$t/step3.out"; fail "step 3 did not count the loop overruns"; }
+# Repeating step 3 after a transfer error can reuse this walk, never an earlier one.
+cp "$work/capture_after_walk.json" "$t/original.json"
+block 3 1 | DEGREES=19 on_pi > "$t/retry.out" 2>&1 || fail "could not retry the same record"
+cmp "$work/capture_after_walk.json" "$t/original.json" || fail "retry replaced the original temperatures"
+reject_walk() {
+    local code=0
+    block 3 1 | on_pi > "$t/incomplete.out" 2>&1 || code=$?
+    [[ $code == 42 ]] || fail "$1 returned $code instead of an incomplete record"
+}
+# Simulate a fresh request with the same observation data, then retry a failed read.
+touch "$work/.temperature-pending"
+FAULT=temperature reject_walk "a failed temperature read"
+reject_walk "a failed temperature read on retry"
+mv "$t/original.json" "$work/capture_after_walk.json"
+mv "$work/robot_saved_obs.pkl" "$t/current.pkl"
+reject_walk "a missing walk"
+obs="$fake/Open_Duck_Mini_Runtime/scripts/robot_saved_obs.pkl"
+echo old > "$obs"
+touch -t 200001010000 "$obs"
+reject_walk "an old observation file"
+[[ -s $obs ]] || fail "moved an unrelated observation file"
+mv "$t/current.pkl" "$work/robot_saved_obs.pkl"
+mv "$work/pi.log" "$t/current.log"
+reject_walk "a missing monitor log"
+mv "$t/current.log" "$work/pi.log"
+echo Traceback >> "$work/walk.log"
+reject_walk "a walk ending in a traceback"
+# Dry runs must never replace a real record or even change its permissions.
+mkdir -m 755 "$t/dry"
+for name in sd_card.img.gz step1.log step2.log step3.log; do echo original > "$t/dry/$name"; done
+printf '\n\n' | SODUCK_DRY=1 SODUCK_TARGET=stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/dry" \
+    bash "$here/sitting.sh" > "$t/dry.out" 2>&1 || fail "dry run failed"
+for f in "$t/dry"/*; do grep -qx original "$f" || fail "dry run changed $f"; done
+[[ $(stat -c %a "$t/dry") == 755 ]] || fail "dry run changed folder permissions"
+
+# Only the image pipeline runs in this stand-in. Its source emits a partial
+# stream even on failure. Compression alone would report success in both cases.
+cat > "$t/bin/ssh" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == -n ]] && exit 0
+message=$(cat)
+case "$message" in
+    'sudo -n true') [[ $CASE != fallback* ]] ;;
+    *'dd if='*)
+        sync() { :; }
+        sudo() { echo stand-in; [[ $CASE != broken ]]; }
+        export -f sync sudo
+        PATH="$STUB_PATH" /bin/bash -s <<<"$message" ;;
+    *'tar -czf'*) echo home | gzip ;;
+    *'dpkg --get-selections'*) echo system; [[ $CASE != fallback-broken ]] ;;
+    *'poweroff'*) echo shutdown ;;
+    *'--after-walk'*)
+        if [[ $CASE == incomplete ]]; then exit 42; fi
+        if [[ $CASE == failed-stop ]]; then exit 1; fi
+        echo stand-in ;;
+    *) echo stand-in ;;
+esac
+STUB
+printf '#!/bin/sh\nexit 0\n' > "$t/bin/scp"
+chmod +x "$t/bin/ssh" "$t/bin/scp"
+mkdir "$t/filter"
+ln -s "$(command -v gzip)" "$t/filter/gzip"
+backup_test() {
+    CASE=$1 STUB_PATH="$t/filter" PATH="$t/bin:$PATH" SODUCK_DRY= SODUCK_TARGET=stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$2" \
+        bash "$here/sitting.sh" 3 > "$t/private.out" 2>&1
+}
 # The record holds a copy of the Duck's card, with its passwords and keys: nobody else may read it,
 # also where a new file is readable by all, and in a folder that was there before.
 mkdir -m 755 "$t/open"
 for r in "$t/new/record" "$t/open"; do
-    (umask 022; SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$r" bash "$here/sitting.sh" 3 > "$t/private.out" 2>&1) || { cat "$t/private.out"; fail "step 3 exited with an error"; }
-    [[ -s $r/sd_card.img.gz ]] || fail "step 3 wrote no copy of the card in $r"
+    (umask 022; backup_test good "$r") || { cat "$t/private.out"; fail "step 3 failed"; }
+    [[ $(gzip -dc "$r/sd_card.img.gz") == stand-in ]] || fail "missing card image"
     others=$(find "$r" -perm /077 -printf '%m %P ')
     [[ -z $others ]] || fail "others may read the record in $r: $others"
 done
+backup_test incomplete "$t/partial" && fail "incomplete walk reported success"
+[[ -s $t/partial/sd_card.img.gz ]] || fail "lost card backup after incomplete walk"
+grep -q shutdown "$t/private.out" || fail "missing shutdown after incomplete walk"
+grep -q STOP "$t/private.out" || fail "missing incomplete record warning"
+backup_test failed-stop "$t/stopped" && fail "missed a failed stop"
+[[ ! -e $t/stopped/sd_card.img.gz ]] || fail "copied after a failed stop"
+if grep -q shutdown "$t/private.out"; then fail "continued after a failed stop"; fi
+echo previous > "$t/open/sd_card.img.gz"
+backup_test broken "$t/open" && fail "partial image passed"
+grep -qx previous "$t/open/sd_card.img.gz" || fail "failed read replaced a good image"
+grep -q STOP "$t/private.out" || { cat "$t/private.out"; fail "missing read error"; }
+if grep -Eq 'shutdown|copied as an image' "$t/private.out"; then fail "continued after a failed backup"; fi
+# Refuse publication of the directory, or the second rename in the old sequence.
+echo old-home > "$t/open/home.tar.gz"
+echo old-list > "$t/open/system.txt"
+cat > "$t/bin/mv" <<'STUB'
+#!/usr/bin/env bash
+if [[ $CASE == fallback-rename && ( $2 == */system.txt || $2 == */fallback-* ) ]]; then exit 1; fi
+exec /bin/mv "$1" "$2"
+STUB
+chmod +x "$t/bin/mv"
+for failure in fallback-broken fallback-rename; do
+    backup_test "$failure" "$t/open" && fail "partial backup passed"
+    grep -qx old-home "$t/open/home.tar.gz" || fail "failed backup replaced the home archive"
+    grep -qx old-list "$t/open/system.txt" || fail "failed backup replaced the package list"
+    [[ -z $(find "$t/open" -name 'fallback-*') ]] || fail "partial pair published"
+    if grep -q shutdown "$t/private.out"; then fail "continued after a failed backup"; fi
+done
+backup_test fallback "$t/open" || fail "fallback backup failed"
+backup_test fallback "$t/open" || fail "repeated backup failed"
+pairs=("$t/open"/fallback-*)
+[[ ${#pairs[*]} == 2 ]] || fail "expected two independent backups"
+for pair in "$t/open"/fallback-*; do
+    [[ $(gzip -dc "$pair/home.tar.gz") == home ]] || fail "missing home backup"
+    grep -qx system "$pair/system.txt" || fail "missing system list"
+done
+[[ -z $(find "$t/open" -name '.*.part.*') ]] || fail "left a partial backup"
 # The whole sitting as one command: the three steps in order, with a pause before steps 2 and 3,
 # and no step 2 without an Enter.
 whole() { SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh"; }

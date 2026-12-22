@@ -63,9 +63,11 @@ while [[ -z $target ]]; do
 done
 umask 077  # the copy of the card can hold passwords and keys: for this user alone
 rec=${SODUCK_RECORD:-$HOME/so-duck-record/$(date +%Y%m%d)}
-mkdir -p "$rec"
-rec=$(cd "$rec" && pwd)
-chmod 700 "$rec" || echo "note: $rec may be readable by others on this PC"
+if [[ -z ${SODUCK_DRY:-} ]]; then
+    mkdir -p "$rec"
+    rec=$(cd "$rec" && pwd)
+    chmod 700 "$rec" || echo "note: $rec may be readable by others on this PC"
+fi
 cd "$(dirname "$0")/../.."
 
 remote() {  # one non-interactive ssh command, the script on its stdin
@@ -95,22 +97,69 @@ stop_walk() {
     echo "STOP: the walking program did not stop within 30 s; nothing else is done"; exit 1
 }'
 
+step_log() {
+    if [[ -n ${SODUCK_DRY:-} ]]; then cat; else tee "$rec/$1.log"; fi
+}
+
+backup_card() (
+    local image='set -eo pipefail; sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1'
+    if [[ -n ${SODUCK_DRY:-} ]]; then remote <<<"$image"; exit 0; fi
+
+    # Only publish a completed stream. Publish each fallback pair in a single rename.
+    local stage
+    stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX")
+    trap '
+        if (( $? != 0 )); then echo "STOP: incomplete card backup. See the step 3 output." >&2; fi
+        rm -f "$stage/sd_card.img.gz" "$stage/home.tar.gz" "$stage/system.txt"
+        rmdir "$stage"
+    ' EXIT
+    if remote <<<"sudo -n true" 2>/dev/null; then
+        remote <<<"$image" > "$stage/sd_card.img.gz"
+        test -s "$stage/sd_card.img.gz"
+        mv "$stage/sd_card.img.gz" "$rec/sd_card.img.gz"
+        echo "copied as an image"
+    else
+        remote <<<"tar -czf - -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." > "$stage/home.tar.gz"
+        remote <<<"set -e; cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$stage/system.txt"
+        test -s "$stage/home.tar.gz"
+        test -s "$stage/system.txt"
+        local pair="$rec/fallback-${stage##*.}"
+        [[ ! -e $pair && ! -L $pair ]] || exit 1
+        mv "$stage" "$pair"
+        trap - EXIT
+        echo "copied the home folder, boot configuration and package lists to $pair"
+    fi
+)
+
 step1() {
     remote <<<"mkdir -p ~/so_duck_sitting"
-    copy spikes/ready-to-build/duck_capture.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
-    remote <<EOF 2>&1 | tee "$rec/step1.log"
+    copy spikes/ready-to-build/duck_capture.py spikes/ready-to-build/check_baseline.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
+    remote <<EOF 2>&1 | step_log step1
 $COMMON
+set -e
+trap 'echo "STOP: step 1 did not complete. See step1.log." >&2' ERR
 cd "\$WORK"
 echo "== 1. stop the walking program"; stop_walk
 echo "== 2. copies"; cp ~/duck_config.json .
 cp "\$RUNTIME/imu_calib_data.pkl" . 2>/dev/null || echo "no IMU calibration file on the Duck: recorded; nothing to do"
 echo "== 3. the capture, without and with the servos"
-python3 duck_capture.py && mv ~/so_duck_capture.json capture_system.json
-"\$PY" duck_capture.py --bus && mv ~/so_duck_capture.json capture_bus.json
+python3 duck_capture.py
+mv ~/so_duck_capture.json capture_system.json
+"\$PY" duck_capture.py --bus
+mv ~/so_duck_capture.json capture_bus.json
 echo "== 4. the bus probe, twice"
-"\$PY" bus_probe.py --preset duck14 --sweep --seconds 60 --onnx "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --out probe_rustypot.json
-"\$PY" bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0 --out probe_registers.json
-echo "== 5. the guard's timing"; "\$PY" bench_pi.py > bench_pi.txt 2>&1; tail -5 bench_pi.txt
+# Use fresh files even if a previous run left a complete pair behind.
+timing=\$(mktemp .timing.XXXXXXXX)
+registers=\$(mktemp .registers.XXXXXXXX)
+"\$PY" bus_probe.py --preset duck14 --sweep --seconds 60 --onnx "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --out "\$timing"
+"\$PY" bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0 --out "\$registers"
+mv "\$timing" probe_rustypot.json
+mv "\$registers" probe_registers.json
+python3 check_baseline.py
+echo "== 5. the guard's timing"
+"\$PY" bench_pi.py > bench_pi.txt 2>&1
+test -s bench_pi.txt
+tail -5 bench_pi.txt
 echo "== step 1 done"
 EOF
     # Everything in the folder: a pattern that matches nothing would make scp, and so the sitting, stop.
@@ -118,17 +167,19 @@ EOF
 }
 
 step2() {
-    remote <<EOF 2>&1 | tee "$rec/step2.log"
+    remote <<EOF 2>&1 | step_log step2
 $COMMON
+set -e
 walking && { echo "STOP: the walking program is already running"; exit 1; }
 mkdir -p "\$WORK"
+cd "\$RUNTIME/scripts"
+touch "\$WORK/.walk-start" "\$WORK/.temperature-pending"
 cat > "\$WORK/monitor.sh" <<'MON'
 while true; do echo "\$(date +%s) \$(vcgencmd measure_temp) \$(vcgencmd get_throttled) \$(cut -d' ' -f1-3 /proc/loadavg)"; sleep 1; done
 MON
 # Job control on: without it a background job ignores SIGINT, and step 3 could not stop the walk.
 set -m
 setsid nohup bash "\$WORK/monitor.sh" > "\$WORK/pi.log" 2>&1 < /dev/null &
-cd "\$RUNTIME/scripts"
 # No terminal here, so the gamepad's library is given SDL's display-less driver.
 SDL_VIDEODRIVER=dummy PYTHONUNBUFFERED=1 setsid nohup "\$PY" v2_rl_walk_mujoco.py --onnx_model_path "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --duck_config_path ~/duck_config.json --save_obs 1 > "\$WORK/walk.log" 2>&1 < /dev/null &
 sleep 8
@@ -141,28 +192,41 @@ EOF
 }
 
 step3() {
-    remote <<EOF 2>&1 | tee "$rec/step3.log"
+    local status=0
+    remote <<EOF 2>&1 | step_log step3 || status=$?
 $COMMON
-cd "\$WORK"
 echo "== 1. stop the walk; it writes the observations as it stops"; stop_walk
 pkill -f so_duck_sitting/monitor.sh || true
-mv "\$RUNTIME/scripts/robot_saved_obs.pkl" . 2>/dev/null || echo "no robot_saved_obs.pkl was written"
-echo "== 2. the servos' temperatures just after the walk"
-"\$PY" duck_capture.py --bus && mv ~/so_duck_capture.json capture_after_walk.json
+cd "\$WORK" || exit 1
+# Only accept observations from this walk. A retry can use the file already moved.
+obs="\$RUNTIME/scripts/robot_saved_obs.pkl"
+if [[ -f .walk-start && -f \$obs && \$obs -nt .walk-start ]]; then
+    mv "\$obs" . || exit 42
+fi
+# Consume the request before reading. A transfer retry cannot recreate a missed sample.
+if [[ -f .temperature-pending ]]; then
+    rm .temperature-pending || exit 42
+    echo "== 2. the servos' temperatures just after the walk"
+    "\$PY" duck_capture.py --bus || exit 42
+    mv ~/so_duck_capture.json capture_after_walk.json || exit 42
+else
+    echo "== 2. checking the original temperature record"
+fi
 echo "loop overruns: \$(grep -c 'budget exceeded' walk.log)"
+python3 check_baseline.py --after-walk || exit 42
 EOF
+    # Only the incomplete-record status after stop_walk allows a partial backup.
+    if ((status != 0 && status != 42)); then return "$status"; fi
     copy "$target:so_duck_sitting/*" "$rec/"
     echo "== 3. the SD card, to $rec (up to an hour; nothing to do meanwhile)"
-    if [[ -n ${SODUCK_DRY:-} ]] || remote <<<"sudo -n true" 2>/dev/null; then
-        remote <<<"sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1" > "$rec/sd_card.img.gz"
-        echo "copied as an image"
-    else
-        remote <<<"tar -czf - -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." > "$rec/home.tar.gz"
-        remote <<<"cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$rec/system.txt"
-        echo "sudo needs a password, so the card is copied as the files that rebuild it: the home folder, the boot configuration and the package lists"
-    fi
+    backup_card
     echo "== 4. shut the Pi down"
     remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null || echo 'could not shut the Pi down from here'" || true
+    if ((status == 42)); then
+        echo "STOP: walk record incomplete. The backup finished. See step3.log."
+        echo "Switch the Duck off once its green light has stopped flashing."
+        return 1
+    fi
     echo "== done: switch the Duck off once its green light has stopped flashing"
 }
 

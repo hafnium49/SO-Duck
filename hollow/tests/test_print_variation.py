@@ -62,3 +62,22 @@ def test_trial_mass_models_are_isolated(tmp_path, monkeypatch):
     assert calls == [False, True]
     assert playback.support.MODELS == original
     assert original.read_bytes() == saved
+
+
+def test_close_variations_have_separate_results(root, tmp_path, monkeypatch, capsys):
+    data = json.loads((root / "robot/soduck/data/guard_data.json").read_text())
+    parts = {name: (40., [10., 20., 30.]) for name in prints.PARTS}
+    monkeypatch.setattr(prints, "prepare", lambda work, parts: data)
+    monkeypatch.setattr(variation, "target_checks", lambda model, targets: [(6., 0)] * 3)
+
+    def replay(work, models):
+        assert len(models) == 7 + 2 * 56
+        # A failing first radius must still fail after the second is tested.
+        return [{key: [(4. if key.startswith("0.5000001 ") else 6., "study", "test", "out", 0, n, 0)]
+                 for key in models} for n in (41294, 51310)]
+
+    monkeypatch.setattr(variation, "paths", replay)
+    assert not variation.study(tmp_path, parts, [.5000001, .5000002])
+    report = capsys.readouterr().out
+    assert "0.5000001 g" in report and "0.5000002 g" in report
+    assert report.count("  FAIL") == 1
