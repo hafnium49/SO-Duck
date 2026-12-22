@@ -55,6 +55,11 @@ def paths(work, models):
         module.MODELS = original
 
 
+def mass_label(amount):
+    # Round-trip the input float so distinct radii cannot share a replay key.
+    return repr(float(amount)).removesuffix(".0")
+
+
 def study(work, parts, amounts):
     import postures
 
@@ -70,7 +75,7 @@ def study(work, parts, amounts):
         groups[amount] = []
         for signs, variant in cases:
             for layout, model in as_built.support_models(variant, equipment).items():
-                key = f"{amount:g} {signs} {layout}"
+                key = f"{mass_label(amount)} {signs} {layout}"
                 models[key] = model
                 installed = dict(variant, mass=dict(variant["mass"], **model))
                 results[key] = target_checks(installed, targets)
@@ -88,7 +93,7 @@ def study(work, parts, amounts):
     print("Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.")
     failed = False
     for amount, keys in groups.items():
-        print(f"Independent +/- {amount:g} g, {len(keys)} cases")
+        print(f"Independent +/- {mass_label(amount)} g, {len(keys)} cases")
         minima = []
         for index, label in enumerate(("target mm", "empty reserve mN m", "loaded reserve mN m")):
             (value, target), key = min((results[k][index], k) for k in keys)

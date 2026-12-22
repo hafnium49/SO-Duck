@@ -1072,8 +1072,8 @@
     },
     {
       "path": "hollow/print_variation.py",
-      "bytes": 5395,
-      "sha256": "3b2502a870dce8fc91fbd0dfeb5120fccb2ac2504e12d0b59db6c8365a5a8338"
+      "bytes": 5569,
+      "sha256": "195b5bececda3512c364a4b55659c5a0a794bb30f5d28b61c0d646d20f35b40a"
     },
     {
       "path": "hollow/print_variation.txt",
@@ -1267,8 +1267,8 @@
     },
     {
       "path": "hollow/tests/test_print_variation.py",
-      "bytes": 2405,
-      "sha256": "3085c5f761e86cf36d6703304dee4725cd65eebc117a91de0d4c2378a47d4c49"
+      "bytes": 3374,
+      "sha256": "971ad2338b5d653dea37d83c177defed5b302a986a508591750307f9e31b607e"
     },
     {
       "path": "hollow/tests/test_seat_review.py",
@@ -2711,5 +2711,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104833291
+  "total_bytes": 104834434
 }
