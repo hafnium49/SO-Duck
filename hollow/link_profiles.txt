@@ -1,0 +1,559 @@
+17-caps2
+neck_socket_mount 74.4449 g at [-24.2459   0.1293 125.4602] mm, support discarded 18.510 g
+elbow_to_forearm_roll 47.1480 g at [ 59.5962 -31.2308  16.9197] mm, support discarded 30.157 g
+forearm_roll_to_wrist 26.8669 g at [-6.4129 -1.2193 41.1602] mm, support discarded 11.026 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.0984369 at 75, 0 000 rear
+  empty reserve mN m: 5.4458833 at 65, 0 000 both forward
+  loaded reserve mN m: 109.5504562 at 66, 0 000 both forward
+  stored mm: 5.2330595 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1251031 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0129796 at 75, 1 +-- rear
+  empty reserve mN m: 2.0567749 at 65, 1 +++ both forward
+  loaded reserve mN m: 106.3277917 at 66, 1 +++ both forward
+  stored mm: 5.0396732 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 5.0092631 at study hub_to_90 out 350, 1 -++ six leads
+  PASS
+
+POSTURE REPLAY PASSED
+GUARD CHECK PASSED
+elbow_to_forearm_roll: 47.148021 g, worst 0.4167710 deg/Nm, tool 0.6916429 mm, PASS
+forearm_roll_to_wrist: 26.866913 g, worst 0.2889858 deg/Nm, tool 0.3738002 mm, PASS
+default historical 16 runs, 12032 samples
+  screws alone 2.7718 at walking forward hold_low 1.444 s, Fx Fz My -98.26 -21.07 -17411.37
+  pitch bound at bearing peak 1.9213
+  with bearing 1.9139 at walking forward hold_low 1.444 s, Fx Fz My -98.26 -21.07 -17411.37
+default carry 8 runs, 6016 samples
+  screws alone 1.7705 at carry backward limp 1.350 s, Fx Fz My 47.31 27.66 11073.97
+  pitch bound at bearing peak 0.8440
+  with bearing 0.8415 at carry backward limp 1.350 s, Fx Fz My 47.31 27.66 11073.97
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.0875 at walking backward limp 1.256 s, Fx Fz My 141.76 70.46 25516.76
+  pitch bound at bearing peak 1.9013
+  with bearing 1.8958 at walking backward limp 1.256 s, Fx Fz My 141.76 70.46 25516.76
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.7062 at carry backward limp 1.350 s, Fx Fz My 98.93 61.89 23164.58
+  pitch bound at bearing peak 1.7614
+  with bearing 1.7562 at carry backward limp 1.350 s, Fx Fz My 98.93 61.89 23164.58
+
+Neck socket mount, 74.4 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 17 %. Simulation; no part has been printed.
+Solid core modifier: band9, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sparse central strip between y = +-9 mm
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.8 (2.8) | 9.51 | 6.74 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.5 (5.6) | 4.76 | 3.37 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 21.1 (12.0) | 2.07 | 1.47 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | walking right limp, t 1.614 s | 36.8 (16.5) | 1.35913 | 1.06074 | [-26.1, 15.6, 123.9] |
+| falls, carry default contacts | carry backward limp, t 1.452 s | 23.5 (12.6) | 2.15857 | 1.32665 | [8.4, -12.1, 151.6] |
+| falls, stiffer contacts | walking right limp, t 1.604 s | 95.2 (39.7) | 0.53334 | 0.39358 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry forward limp, t 1.472 s | 42.3 (25.4) | 1.14542 | 0.69038 | [8.4, -12.1, 151.6] |
+
+default: 50 of 12032 loads evaluated for peak stress
+carry default: 95 of 6016 loads evaluated for peak stress
+stiffer: 49 of 12032 loads evaluated for peak stress
+carry stiffer: 48 of 6016 loads evaluated for peak stress
+
+Parked, the sustained load: von Mises at most 1.43 MPa (99.9th pct 0.69).
+Walking at park: a vertical bounce of +-3.0 g along the layers, +-2.5 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 167 | 461 | 546 |
+| falls, carry default contacts | 156 | 290 | 208 |
+| falls, stiffer contacts | 318 | 650 | 1219 |
+| falls, carry stiffer contacts | 332 | 607 | 433 |
+
+16-caps2
+neck_socket_mount 73.1906 g at [-2.423090e+01  8.410000e-02  1.255202e+02] mm, support discarded 18.510 g
+elbow_to_forearm_roll 47.1480 g at [ 59.5962 -31.2308  16.9197] mm, support discarded 30.157 g
+forearm_roll_to_wrist 26.8669 g at [-6.4129 -1.2193 41.1602] mm, support discarded 11.026 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.1337689 at 75, 0 000 rear
+  empty reserve mN m: 5.4458833 at 65, 0 000 both forward
+  loaded reserve mN m: 109.5504562 at 66, 0 000 both forward
+  stored mm: 5.2196025 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1312280 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0482667 at 75, 1 +-- rear
+  empty reserve mN m: 2.0567749 at 65, 1 +++ both forward
+  loaded reserve mN m: 106.3277917 at 66, 1 +++ both forward
+  stored mm: 5.0261278 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 4.9957590 at study hub_to_90 out 350, 1 -++ six leads
+  FAIL
+at least one print variation failed the static checks
+
+POSTURE REPLAY PASSED
+GUARD CHECK PASSED
+elbow_to_forearm_roll: 47.148021 g, worst 0.4167710 deg/Nm, tool 0.6916429 mm, PASS
+forearm_roll_to_wrist: 26.866913 g, worst 0.2889858 deg/Nm, tool 0.3738002 mm, PASS
+default historical 16 runs, 12032 samples
+  screws alone 2.7857 at walking forward hold_low 1.444 s, Fx Fz My -98.63 -21.34 -17498.21
+  pitch bound at bearing peak 1.9311
+  with bearing 1.9237 at walking forward hold_low 1.444 s, Fx Fz My -98.63 -21.34 -17498.21
+default carry 8 runs, 6016 samples
+  screws alone 1.7782 at carry backward limp 1.350 s, Fx Fz My 47.46 27.77 11121.77
+  pitch bound at bearing peak 0.8477
+  with bearing 0.8452 at carry backward limp 1.350 s, Fx Fz My 47.46 27.77 11121.77
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.1577 at walking backward limp 1.256 s, Fx Fz My 143.45 71.88 25954.66
+  pitch bound at bearing peak 2.1327
+  with bearing 2.1245 at walking forward limp 1.440 s, Fx Fz My -110.58 -23.34 -19321.47
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.7360 at carry backward limp 1.350 s, Fx Fz My 99.42 62.29 23351.33
+  pitch bound at bearing peak 1.7760
+  with bearing 1.7708 at carry backward limp 1.350 s, Fx Fz My 99.42 62.29 23351.33
+
+Neck socket mount, 73.2 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 16 %. Simulation; no part has been printed.
+Solid core modifier: band9, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sparse central strip between y = +-9 mm
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.9 (2.8) | 9.21 | 6.68 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.9 (5.6) | 4.60 | 3.34 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 22.0 (12.3) | 2.00 | 1.42 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | walking forward hold_low, t 1.444 s | 28.4 (20.0) | 1.30623 | 1.01657 | [-10.4, 17.1, 76.6] |
+| falls, carry default contacts | carry backward limp, t 1.452 s | 23.9 (12.9) | 2.12578 | 1.29638 | [8.4, -12.1, 150.9] |
+| falls, stiffer contacts | walking right limp, t 1.604 s | 100.0 (41.2) | 0.50787 | 0.37362 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry forward limp, t 1.472 s | 49.2 (27.1) | 1.03168 | 0.69413 | [-35.1, -13.6, 147.1] |
+
+default: 52 of 12032 loads evaluated for peak stress
+carry default: 101 of 6016 loads evaluated for peak stress
+stiffer: 43 of 12032 loads evaluated for peak stress
+carry stiffer: 51 of 6016 loads evaluated for peak stress
+
+Parked, the sustained load: von Mises at most 1.49 MPa (99.9th pct 0.72).
+Walking at park: a vertical bounce of +-2.9 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 167 | 463 | 562 |
+| falls, carry default contacts | 162 | 295 | 212 |
+| falls, stiffer contacts | 304 | 663 | 1231 |
+| falls, carry stiffer contacts | 321 | 670 | 565 |
+
+17-wrist15
+neck_socket_mount 74.4449 g at [-24.2459   0.1293 125.4602] mm, support discarded 18.510 g
+elbow_to_forearm_roll 47.0966 g at [ 59.4308 -31.4374  16.4475] mm, support discarded 30.157 g
+forearm_roll_to_wrist 26.8669 g at [-6.4129 -1.2193 41.1602] mm, support discarded 11.026 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.0915818 at 75, 0 000 rear
+  empty reserve mN m: 5.4711152 at 65, 0 000 both forward
+  loaded reserve mN m: 109.5672695 at 66, 0 000 both forward
+  stored mm: 5.2394939 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1257491 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0062497 at 75, 1 +-- rear
+  empty reserve mN m: 2.0808630 at 65, 1 +++ both forward
+  loaded reserve mN m: 106.3433347 at 66, 1 +++ both forward
+  stored mm: 5.0461532 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 5.0157445 at study hub_to_90 out 350, 1 -++ six leads
+  PASS
+
+POSTURE REPLAY PASSED
+GUARD CHECK PASSED
+elbow_to_forearm_roll: 47.096596 g, worst 0.4349033 deg/Nm, tool 0.7077222 mm, FAIL
+forearm_roll_to_wrist: 26.866913 g, worst 0.2889858 deg/Nm, tool 0.3738002 mm, PASS
+default historical 16 runs, 12032 samples
+  screws alone 2.7755 at walking forward hold_low 1.444 s, Fx Fz My -98.40 -21.13 -17434.18
+  pitch bound at bearing peak 1.9239
+  with bearing 1.9165 at walking forward hold_low 1.444 s, Fx Fz My -98.40 -21.13 -17434.18
+default carry 8 runs, 6016 samples
+  screws alone 1.7688 at carry backward limp 1.350 s, Fx Fz My 47.45 27.69 11062.85
+  pitch bound at bearing peak 0.8429
+  with bearing 0.8404 at carry backward limp 1.350 s, Fx Fz My 47.45 27.69 11062.85
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.1047 at walking backward limp 1.256 s, Fx Fz My 142.02 70.92 25623.50
+  pitch bound at bearing peak 1.9095
+  with bearing 1.9039 at walking backward limp 1.256 s, Fx Fz My 142.02 70.92 25623.50
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.7256 at carry backward limp 1.350 s, Fx Fz My 99.13 62.19 23285.57
+  pitch bound at bearing peak 1.7709
+  with bearing 1.7658 at carry backward limp 1.350 s, Fx Fz My 99.13 62.19 23285.57
+
+Neck socket mount, 74.4 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 17 %. Simulation; no part has been printed.
+Solid core modifier: band9, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sparse central strip between y = +-9 mm
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.8 (2.8) | 9.51 | 6.74 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.5 (5.6) | 4.76 | 3.37 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 21.1 (12.0) | 2.07 | 1.47 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | walking right limp, t 1.614 s | 37.0 (16.6) | 1.35674 | 1.05477 | [-26.1, 15.6, 123.9] |
+| falls, carry default contacts | carry forward hold_low, t 1.480 s | 17.4 (11.8) | 2.18159 | 1.32095 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.604 s | 95.4 (39.9) | 0.53276 | 0.39408 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry forward limp, t 1.472 s | 42.3 (25.4) | 1.13746 | 0.69086 | [8.4, -12.1, 151.6] |
+
+default: 45 of 12032 loads evaluated for peak stress
+carry default: 93 of 6016 loads evaluated for peak stress
+stiffer: 52 of 12032 loads evaluated for peak stress
+carry stiffer: 46 of 6016 loads evaluated for peak stress
+
+Parked, the sustained load: von Mises at most 1.43 MPa (99.9th pct 0.69).
+Walking at park: a vertical bounce of +-3.0 g along the layers, +-2.5 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 167 | 461 | 574 |
+| falls, carry default contacts | 145 | 296 | 213 |
+| falls, stiffer contacts | 316 | 655 | 1212 |
+| falls, carry stiffer contacts | 332 | 610 | 620 |
+
+16-wrist12
+neck_socket_mount 73.1906 g at [-2.423090e+01  8.410000e-02  1.255202e+02] mm, support discarded 18.510 g
+elbow_to_forearm_roll 47.0966 g at [ 59.4308 -31.4374  16.4475] mm, support discarded 30.157 g
+forearm_roll_to_wrist 25.8892 g at [-6.4493 -1.3459 41.2989] mm, support discarded 11.026 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.0874024 at 75, 0 000 rear
+  empty reserve mN m: 7.2598501 at 65, 0 000 both forward
+  loaded reserve mN m: 111.2588090 at 66, 0 000 both forward
+  stored mm: 5.2272705 at study hub_to_65 out 204, 0 000 rear
+  grid mm: 5.1087136 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0018933 at 75, 1 +-- rear
+  empty reserve mN m: 3.8687897 at 65, 1 +++ both forward
+  loaded reserve mN m: 108.0347906 at 66, 1 +++ both forward
+  stored mm: 5.1355084 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 5.0710379 at study hub_to_65 out 240, 1 +-- rear
+  PASS
+
+POSTURE REPLAY PASSED
+GUARD CHECK PASSED
+elbow_to_forearm_roll: 47.096596 g, worst 0.4349033 deg/Nm, tool 0.7074041 mm, FAIL
+forearm_roll_to_wrist: 25.889197 g, worst 0.3082371 deg/Nm, tool 0.3986512 mm, PASS
+default historical 16 runs, 12032 samples
+  screws alone 2.7073 at walking forward hold_low 1.444 s, Fx Fz My -95.80 -20.81 -17005.51
+  pitch bound at bearing peak 1.8768
+  with bearing 1.8696 at walking forward hold_low 1.444 s, Fx Fz My -95.80 -20.81 -17005.51
+default carry 8 runs, 6016 samples
+  screws alone 1.7910 at carry backward limp 1.350 s, Fx Fz My 47.92 27.96 11201.86
+  pitch bound at bearing peak 0.8537
+  with bearing 0.8512 at carry backward limp 1.350 s, Fx Fz My 47.92 27.96 11201.86
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.1530 at walking backward limp 1.256 s, Fx Fz My 143.67 71.56 25926.21
+  pitch bound at bearing peak 1.9323
+  with bearing 1.9266 at walking backward limp 1.256 s, Fx Fz My 143.67 71.56 25926.21
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.3874 at carry backward limp 1.348 s, Fx Fz My 89.98 56.10 21174.11
+  pitch bound at bearing peak 1.6110
+  with bearing 1.6063 at carry backward limp 1.348 s, Fx Fz My 89.98 56.10 21174.11
+
+Neck socket mount, 73.2 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 16 %. Simulation; no part has been printed.
+Solid core modifier: band9, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sparse central strip between y = +-9 mm
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.9 (2.8) | 9.22 | 6.69 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.8 (5.6) | 4.61 | 3.34 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 22.0 (12.3) | 2.01 | 1.42 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching right limp, t 2.020 s | 50.7 (29.0) | 1.00138 | 0.93161 | [-34.4, 13.4, 171.1] |
+| falls, carry default contacts | carry forward hold_low, t 1.480 s | 18.6 (12.4) | 2.15461 | 1.24762 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.602 s | 97.9 (40.2) | 0.51886 | 0.38091 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward hold_low, t 1.454 s | 43.8 (23.9) | 1.16033 | 0.72966 | [8.4, -12.1, 151.6] |
+
+default: 55 of 12032 loads evaluated for peak stress
+carry default: 107 of 6016 loads evaluated for peak stress
+stiffer: 48 of 12032 loads evaluated for peak stress
+carry stiffer: 52 of 6016 loads evaluated for peak stress
+
+Parked, the sustained load: von Mises at most 1.49 MPa (99.9th pct 0.71).
+Walking at park: a vertical bounce of +-2.9 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 145 | 450 | 642 |
+| falls, carry default contacts | 148 | 298 | 227 |
+| falls, stiffer contacts | 325 | 662 | 1211 |
+| falls, carry stiffer contacts | 279 | 568 | 472 |
+
+16-wrist15
+neck_socket_mount 73.1906 g at [-2.423090e+01  8.410000e-02  1.255202e+02] mm, support discarded 18.510 g
+elbow_to_forearm_roll 47.0966 g at [ 59.4308 -31.4374  16.4475] mm, support discarded 30.157 g
+forearm_roll_to_wrist 26.8669 g at [-6.4129 -1.2193 41.1602] mm, support discarded 11.026 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.1269107 at 75, 0 000 rear
+  empty reserve mN m: 5.4711152 at 65, 0 000 both forward
+  loaded reserve mN m: 109.5672695 at 66, 0 000 both forward
+  stored mm: 5.2260404 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1318744 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0415339 at 75, 1 +-- rear
+  empty reserve mN m: 2.0808630 at 65, 1 +++ both forward
+  loaded reserve mN m: 106.3433347 at 66, 1 +++ both forward
+  stored mm: 5.0326113 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 5.0022439 at study hub_to_90 out 350, 1 -++ six leads
+  PASS
+
+POSTURE REPLAY PASSED
+GUARD CHECK PASSED
+elbow_to_forearm_roll: 47.096596 g, worst 0.4349033 deg/Nm, tool 0.7077222 mm, FAIL
+forearm_roll_to_wrist: 26.866913 g, worst 0.2889858 deg/Nm, tool 0.3738002 mm, PASS
+default historical 16 runs, 12032 samples
+  screws alone 2.7799 at walking forward hold_low 1.444 s, Fx Fz My -98.43 -21.22 -17462.12
+  pitch bound at bearing peak 1.9270
+  with bearing 1.9196 at walking forward hold_low 1.444 s, Fx Fz My -98.43 -21.22 -17462.12
+default carry 8 runs, 6016 samples
+  screws alone 1.7752 at carry backward limp 1.350 s, Fx Fz My 47.38 27.69 11103.46
+  pitch bound at bearing peak 0.8463
+  with bearing 0.8439 at carry backward limp 1.350 s, Fx Fz My 47.38 27.69 11103.46
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.1470 at walking backward limp 1.256 s, Fx Fz My 143.49 71.43 25888.50
+  pitch bound at bearing peak 2.1251
+  with bearing 2.1168 at walking forward limp 1.440 s, Fx Fz My -110.17 -23.43 -19249.71
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6750 at carry backward hold_low 1.350 s, Fx Fz My 97.74 60.76 22972.16
+  pitch bound at bearing peak 1.7478
+  with bearing 1.7427 at carry backward hold_low 1.350 s, Fx Fz My 97.74 60.76 22972.16
+
+Neck socket mount, 73.2 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 16 %. Simulation; no part has been printed.
+Solid core modifier: band9, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sparse central strip between y = +-9 mm
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.9 (2.8) | 9.21 | 6.68 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.9 (5.6) | 4.60 | 3.34 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 22.0 (12.3) | 2.00 | 1.42 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | walking right limp, t 1.614 s | 38.1 (16.7) | 1.30217 | 1.01548 | [-26.1, 15.6, 123.9] |
+| falls, carry default contacts | carry forward limp, t 1.480 s | 17.9 (12.0) | 2.13046 | 1.29745 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.604 s | 100.7 (41.5) | 0.50426 | 0.37095 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry forward limp, t 1.472 s | 49.2 (27.1) | 1.03198 | 0.69449 | [-35.1, -13.6, 147.1] |
+
+default: 47 of 12032 loads evaluated for peak stress
+carry default: 99 of 6016 loads evaluated for peak stress
+stiffer: 41 of 12032 loads evaluated for peak stress
+carry stiffer: 54 of 6016 loads evaluated for peak stress
+
+Parked, the sustained load: von Mises at most 1.49 MPa (99.9th pct 0.72).
+Walking at park: a vertical bounce of +-2.9 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 167 | 462 | 574 |
+| falls, carry default contacts | 147 | 300 | 238 |
+| falls, stiffer contacts | 303 | 662 | 1240 |
+| falls, carry stiffer contacts | 321 | 669 | 428 |
+
+17-links41
+neck_socket_mount 74.4449 g at [-24.2459   0.1293 125.4602] mm, support discarded 18.510 g
+elbow_to_forearm_roll 46.2517 g at [ 59.5779 -31.6238  16.6175] mm, support discarded 27.167 g
+forearm_roll_to_wrist 27.3358 g at [-6.4446 -1.2399 41.3088] mm, support discarded 10.184 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.1070066 at 75, 0 000 rear
+  empty reserve mN m: 5.7828507 at 65, 0 000 both forward
+  loaded reserve mN m: 109.9050081 at 66, 0 000 both forward
+  stored mm: 5.2482253 at study hub_to_65 out 204, 0 000 rear
+  grid mm: 5.1297478 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0214832 at 75, 1 +-- rear
+  empty reserve mN m: 2.3896482 at 65, 1 +++ both forward
+  loaded reserve mN m: 106.6784525 at 66, 1 +++ both forward
+  stored mm: 5.0598781 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 5.0294868 at study hub_to_90 out 350, 1 -++ six leads
+  PASS
+
+POSTURE REPLAY PASSED
+GUARD CHECK PASSED
+elbow_to_forearm_roll: 46.251681 g, worst 0.5464504 deg/Nm, tool 0.9075097 mm, FAIL
+forearm_roll_to_wrist: 27.335825 g, worst 0.2889858 deg/Nm, tool 0.3738002 mm, PASS
+default historical 16 runs, 12032 samples
+  screws alone 2.7839 at walking forward hold_low 1.444 s, Fx Fz My -98.73 -21.19 -17486.85
+  pitch bound at bearing peak 1.9297
+  with bearing 1.9223 at walking forward hold_low 1.444 s, Fx Fz My -98.73 -21.19 -17486.85
+default carry 8 runs, 6016 samples
+  screws alone 1.7676 at carry backward limp 1.350 s, Fx Fz My 47.38 27.63 11055.62
+  pitch bound at bearing peak 0.8424
+  with bearing 0.8399 at carry backward limp 1.350 s, Fx Fz My 47.38 27.63 11055.62
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.1553 at walking backward limp 1.256 s, Fx Fz My 144.07 71.65 25940.13
+  pitch bound at bearing peak 2.1335
+  with bearing 2.1253 at walking forward limp 1.440 s, Fx Fz My -110.80 -23.40 -19327.39
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6699 at carry backward hold_low 1.350 s, Fx Fz My 97.78 60.75 22939.83
+  pitch bound at bearing peak 1.7450
+  with bearing 1.7400 at carry backward hold_low 1.350 s, Fx Fz My 97.78 60.75 22939.83
+
+Neck socket mount, 74.4 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 17 %. Simulation; no part has been printed.
+Solid core modifier: band9, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sparse central strip between y = +-9 mm
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.8 (2.8) | 9.52 | 6.74 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.5 (5.6) | 4.76 | 3.37 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 21.1 (12.0) | 2.07 | 1.47 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | reaching right limp, t 2.020 s | 46.9 (27.4) | 1.08279 | 0.98738 | [-34.4, 13.4, 171.1] |
+| falls, carry default contacts | carry forward limp, t 1.480 s | 17.5 (11.8) | 2.18289 | 1.31463 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.604 s | 96.5 (40.4) | 0.52645 | 0.38940 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry left hold_low, t 1.674 s | 50.3 (29.0) | 1.01041 | 0.68730 | [-26.1, -15.9, 123.1] |
+
+default: 49 of 12032 loads evaluated for peak stress
+carry default: 91 of 6016 loads evaluated for peak stress
+stiffer: 48 of 12032 loads evaluated for peak stress
+carry stiffer: 54 of 6016 loads evaluated for peak stress
+
+Parked, the sustained load: von Mises at most 1.43 MPa (99.9th pct 0.70).
+Walking at park: a vertical bounce of +-3.0 g along the layers, +-2.5 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 167 | 462 | 614 |
+| falls, carry default contacts | 146 | 300 | 243 |
+| falls, stiffer contacts | 304 | 663 | 1228 |
+| falls, carry stiffer contacts | 270 | 603 | 581 |
+
+16-links41
+neck_socket_mount 73.1906 g at [-2.423090e+01  8.410000e-02  1.255202e+02] mm, support discarded 18.510 g
+elbow_to_forearm_roll 46.2517 g at [ 59.5779 -31.6238  16.6175] mm, support discarded 27.167 g
+forearm_roll_to_wrist 27.3358 g at [-6.4446 -1.2399 41.3088] mm, support discarded 10.184 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.1423501 at 75, 0 000 rear
+  empty reserve mN m: 5.7828507 at 65, 0 000 both forward
+  loaded reserve mN m: 109.9050081 at 66, 0 000 both forward
+  stored mm: 5.2398465 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1358764 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0567819 at 75, 1 +-- rear
+  empty reserve mN m: 2.3896482 at 65, 1 +++ both forward
+  loaded reserve mN m: 106.6784525 at 66, 1 +++ both forward
+  stored mm: 5.0463418 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 5.0159917 at study hub_to_90 out 350, 1 -++ six leads
+  PASS
+
+POSTURE REPLAY PASSED
+GUARD CHECK PASSED
+elbow_to_forearm_roll: 46.251681 g, worst 0.5464504 deg/Nm, tool 0.9075097 mm, FAIL
+forearm_roll_to_wrist: 27.335825 g, worst 0.2889858 deg/Nm, tool 0.3738002 mm, PASS
+default historical 16 runs, 12032 samples
+  screws alone 2.7073 at walking forward hold_low 1.444 s, Fx Fz My -95.80 -20.71 -17005.99
+  pitch bound at bearing peak 1.8767
+  with bearing 1.8695 at walking forward hold_low 1.444 s, Fx Fz My -95.80 -20.71 -17005.99
+default carry 8 runs, 6016 samples
+  screws alone 1.7710 at carry backward limp 1.350 s, Fx Fz My 47.37 27.64 11077.04
+  pitch bound at bearing peak 0.8442
+  with bearing 0.8417 at carry backward limp 1.350 s, Fx Fz My 47.37 27.64 11077.04
+stiffer historical 16 runs, 12032 samples
+  screws alone 4.4822 at walking forward limp 1.440 s, Fx Fz My -162.08 -24.93 -28185.22
+  pitch bound at bearing peak 3.0974
+  with bearing 3.0855 at walking forward limp 1.440 s, Fx Fz My -162.08 -24.93 -28185.22
+stiffer carry 8 runs, 6016 samples
+  screws alone 3.6744 at carry backward hold_low 1.350 s, Fx Fz My 97.73 60.69 22968.46
+  pitch bound at bearing peak 1.7475
+  with bearing 1.7425 at carry backward hold_low 1.350 s, Fx Fz My 97.73 60.69 22968.46
+
+Neck socket mount, 73.2 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 16 %. Simulation; no part has been printed.
+Solid core modifier: band9, bounds x and z (mm) ((-42, -25, 141, 153),)
+Sparse central strip between y = +-9 mm
+Sliced mass and first moment, idealized stiffness. Equipment omitted.
+Seat centre (trunk frame, mm): [-11.14, 1.52, 154.42]
+Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
+
+| Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
+| --- | --- | --- | --- | --- | --- |
+| gravity | targets 66, 100 g | 4.9 (2.8) | 9.21 | 6.68 | [-35.1, -13.6, 147.1] |
+| gravity x 2 (motion) | targets 66, 100 g | 9.8 (5.6) | 4.61 | 3.34 | [-35.1, -13.6, 147.1] |
+| gravity + stalled push at the tool | target 32 | 22.0 (12.3) | 2.00 | 1.42 | [-26.1, -15.9, 123.1] |
+| falls, default contacts | walking right limp, t 1.612 s | 40.1 (17.5) | 1.26798 | 0.96702 | [-26.1, 15.6, 123.9] |
+| falls, carry default contacts | carry forward limp, t 1.480 s | 18.3 (12.2) | 2.14483 | 1.27362 | [-35.1, -13.6, 147.1] |
+| falls, stiffer contacts | walking right limp, t 1.602 s | 91.7 (37.8) | 0.55369 | 0.40716 | [-26.1, 15.6, 123.9] |
+| falls, carry stiffer contacts | carry backward limp, t 1.454 s | 44.8 (24.4) | 1.12748 | 0.71586 | [8.4, -12.1, 151.6] |
+
+default: 52 of 12032 loads evaluated for peak stress
+carry default: 88 of 6016 loads evaluated for peak stress
+stiffer: 37 of 12032 loads evaluated for peak stress
+carry stiffer: 50 of 6016 loads evaluated for peak stress
+
+Parked, the sustained load: von Mises at most 1.49 MPa (99.9th pct 0.72).
+Walking at park: a vertical bounce of +-2.9 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+
+Screws, the whole load on them alone (capacity: neck pull 240 N, neck shear 151 N, shelf 270 N):
+| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |
+| --- | --- | --- | --- |
+| gravity x 2 | 24 | 87 | 109 |
+| gravity + stalled push | 36 | 239 | 283 |
+| falls, default contacts | 153 | 448 | 506 |
+| falls, carry default contacts | 146 | 299 | 239 |
+| falls, stiffer contacts | 307 | 736 | 1131 |
+| falls, carry stiffer contacts | 271 | 603 | 459 |
+
+Uniform-wall mixed 18% band9 control
+elbow_to_forearm_roll: 47.286682 g, worst 0.4254076 deg/Nm, tool 0.7048834 mm, FAIL
+forearm_roll_to_wrist: 27.746452 g, worst 0.2308582 deg/Nm, tool 0.2983166 mm, PASS
+Reweighted control: False
+
+End layers separate from side perimeters
+caps2
+elbow_to_forearm_roll: 47.148021 g, worst 0.4958267 deg/Nm, tool 0.7769725 mm, FAIL
+forearm_roll_to_wrist: 26.866913 g, worst 0.3326880 deg/Nm, tool 0.4327727 mm, PASS
+layered result False
+wrist15
+elbow_to_forearm_roll: 47.096596 g, worst 0.4825004 deg/Nm, tool 0.7699947 mm, FAIL
+forearm_roll_to_wrist: 26.866913 g, worst 0.3326880 deg/Nm, tool 0.4327727 mm, PASS
+layered result False
+wrist12
+elbow_to_forearm_roll: 47.096596 g, worst 0.4825004 deg/Nm, tool 0.7696504 mm, FAIL
+forearm_roll_to_wrist: 25.889197 g, worst 0.3577166 deg/Nm, tool 0.4655122 mm, PASS
+layered result False
+links41
+elbow_to_forearm_roll: 46.251681 g, worst 0.5919373 deg/Nm, tool 0.9958017 mm, FAIL
+forearm_roll_to_wrist: 27.335825 g, worst 0.3326880 deg/Nm, tool 0.4327727 mm, PASS
+layered result False
+mixed
+elbow_to_forearm_roll: 47.286682 g, worst 0.4649243 deg/Nm, tool 0.7578256 mm, FAIL
+forearm_roll_to_wrist: 27.746452 g, worst 0.2754050 deg/Nm, tool 0.3584392 mm, PASS
+layered result False

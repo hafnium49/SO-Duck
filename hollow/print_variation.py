@@ -112,13 +112,14 @@ def study(work, parts, amounts):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--slicer", default="prusa-slicer")
+    parser.add_argument("--settings", choices=prints.LINKS, default="mixed")
     parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT", required=True)
     parser.add_argument("--modifier", choices=prints.strength.MODIFIERS, required=True)
     parser.add_argument("--grams", type=float, nargs="+", default=[.25, .5, 1.])
     args = parser.parse_args()
     if not all(np.isfinite(x) and x > 0 for x in args.grams) or len(set(args.grams)) != len(args.grams):
         parser.error("use distinct positive mass changes")
-    parts = prints.estimates(args.slicer, "mixed", args.fill, args.modifier)
+    parts = prints.estimates(args.slicer, args.settings, args.fill, args.modifier)
     with tempfile.TemporaryDirectory() as folder:
         if not study(Path(folder), parts, args.grams):
             raise SystemExit("at least one print variation failed the static checks")

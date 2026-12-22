@@ -4,6 +4,8 @@
 
 These are new simulations of the [three nominal passes](FALL_HISTORY.md) at SO-Duck 72a9335 with Physical Engineering 7df7a41. The variations are sensitivity cases. No actual print masses, centres or process tolerances are known. The [earlier sensitivity check](SHELF_BANDS.md) changed the mount alone.
 
+The [follow-up link comparison](LINK_PROFILES.md) changes the forearm and wrist settings, rechecks the neck under the new loads and tests whether the end layers change the stiffness verdict.
+
 ## Minimum support in mm
 
 Each row takes the minimum over seven layouts and, for nonzero changes, eight combinations of lighter and heavier prints. The three columns may have different limiting cases. The decision uses unrounded distances and both shoulder torque limits.

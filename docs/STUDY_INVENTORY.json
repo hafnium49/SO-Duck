@@ -87,8 +87,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 34815,
-      "sha256": "e7e2e5fbe5e7a79a4e5da58f74116031753759ca83d67b63d7d50ef01473d714"
+      "bytes": 34993,
+      "sha256": "7d7989382ea2268e49f86ab8f2dcd89134e854224f8643a2e0e338c3dd78ed8c"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -741,6 +741,11 @@
       "sha256": "cfb3c2d5d6c6fdce15094e959c488ac08c519a3455917d40d8de3704d68d5421"
     },
     {
+      "path": "hollow/LINK_PROFILES.md",
+      "bytes": 9269,
+      "sha256": "797b399bc5c5feed900f4ea5a98e22c227c220eec2ec20a01e8644a658e96b30"
+    },
+    {
       "path": "hollow/LOCAL_CORE.md",
       "bytes": 6304,
       "sha256": "72a79b5e7398199eb5c36d7daacf0bf94578c9523f3d368794c81281dd055a5e"
@@ -777,8 +782,8 @@
     },
     {
       "path": "hollow/PRINT_VARIATION.md",
-      "bytes": 4622,
-      "sha256": "917b73aa71c0d9183864509d565b988586f086730009a9ba57a88176d473d4a0"
+      "bytes": 4814,
+      "sha256": "2adabced6d16ae95635a743c0213e11468995f30595a4a12563aabdaf7bf834d"
     },
     {
       "path": "hollow/README.md",
@@ -921,6 +926,11 @@
       "sha256": "c80e6e8b138751debee9d73e17252a86a926f69ca64997d7ad838489d336423c"
     },
     {
+      "path": "hollow/link_profiles.txt",
+      "bytes": 33357,
+      "sha256": "8c994de9a146940d4f608e67f3d4615e94a3114ef8df74ff349d9843384cd806"
+    },
+    {
       "path": "hollow/loads.py",
       "bytes": 5228,
       "sha256": "e32fd55e5be3719e68028e6821570dd9ad5f188d1c63447ff0b82206d92c355b"
@@ -1057,8 +1067,8 @@
     },
     {
       "path": "hollow/print_replay.py",
-      "bytes": 8736,
-      "sha256": "d391f535268014924470a2583fdb56f9a824a6570319ef928e4cfbe6de1a1b4d"
+      "bytes": 12452,
+      "sha256": "1ffd4703400e71858c0cabc7851d75a3b40e871e09f2e12d3917d457beb8f1cc"
     },
     {
       "path": "hollow/print_replay.txt",
@@ -1072,8 +1082,8 @@
     },
     {
       "path": "hollow/print_variation.py",
-      "bytes": 5569,
-      "sha256": "195b5bececda3512c364a4b55659c5a0a794bb30f5d28b61c0d646d20f35b40a"
+      "bytes": 5652,
+      "sha256": "d42faab3863721edce998445be9e42ee1cf64673c2fee813e1b75725f710d5ef"
     },
     {
       "path": "hollow/print_variation.txt",
@@ -1142,8 +1152,8 @@
     },
     {
       "path": "hollow/stiffness.py",
-      "bytes": 15969,
-      "sha256": "393af41aa41be68920881f6594e54686053f29bf4e50c52269519b3f97b332e9"
+      "bytes": 15983,
+      "sha256": "f0a31b2ad6f84abab50ab0f959f3327acd48de8738ab57e12824d79ba245e4f0"
     },
     {
       "path": "hollow/strength.py",
@@ -1219,6 +1229,11 @@
       "path": "hollow/tests/test_lengths.py",
       "bytes": 3809,
       "sha256": "7fbc19dbed7d9baad9baea4c3b647cf86630a0211e37dfc25a7ce20ac18f421f"
+    },
+    {
+      "path": "hollow/tests/test_link_profiles.py",
+      "bytes": 3037,
+      "sha256": "480cbfd11eef67f1f3080fc99ca57162f95509be68e9f9194d6f0e6a94ed76d5"
     },
     {
       "path": "hollow/tests/test_loads.py",
@@ -2716,5 +2731,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104852023
+  "total_bytes": 104901869
 }

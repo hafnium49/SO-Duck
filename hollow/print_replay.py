@@ -22,6 +22,25 @@ BODIES = ("upper_mount", "forearm_pitch_linkage", "forearm_roll_linkage")
 SETTINGS = {"light": (3, .42), "standard": (4, .45)}
 
 
+# Each mixed setting keeps a three-wall mount and two walls per link.
+# Forearm then wrist, as (solid layers per face, extrusion width in mm, gyroid percent).
+LINKS = {
+    "mixed": ((3, .42, 15), (3, .42, 15)),
+    "links41": ((3, .41, 15), (3, .41, 15)),
+    "wrist12": ((3, .45, 12), (3, .40, 12)),
+    "wrist15": ((3, .45, 12), (3, .40, 15)),
+    "caps2": ((2, .45, 15), (3, .40, 15)),
+}
+
+
+def slice_settings(settings, name, fill):
+    if settings in LINKS:
+        if name != PARTS[0]:
+            return LINKS[settings][PARTS[1:].index(name)]
+        settings = "standard"
+    return (*SETTINGS[settings], fill if name == PARTS[0] else 15)
+
+
 def modifiers(mount, zone):
     """Use the trunk frame before transforming the entire assembly to +y up."""
     low, high = mount.bounds[:, 1]
@@ -34,11 +53,10 @@ def estimates(slicer, settings, fill, zone):
     for name in PARTS:
         mesh = trimesh.load(profiles.ROOT / "hollow/parts" / (name + ".stl"))
         mount = name == PARTS[0]
-        profile = ("standard" if mount else "light") if settings == "mixed" else settings
-        caps, width = SETTINGS[profile]
+        caps, width, density = slice_settings(settings, name, fill)
         boxes = modifiers(mesh, zone) if mount else []
         grams, centre = seat_slices.slice_part(slicer, mesh, name != PARTS[2], 3 if mount else 2,
-                                               fill if mount else 15, caps, width, boxes)
+                                               density, caps, width, boxes)
         if boxes:
             plain, _ = seat_slices.slice_part(slicer, mesh, True, 3, fill, caps, width)
             if sum(grams[:3]) <= sum(plain[:3]) + .1:
@@ -121,7 +139,7 @@ def installed_targets(data):
 
 
 def run_strength(work, prints, settings, fill, zone):
-    width = SETTINGS["standard" if settings == "mixed" else settings][1]
+    _, width, _ = slice_settings(settings, PARTS[0], fill)
     (work / "sliced.json").write_text(json.dumps(prints))
     command = [sys.executable, "hollow/strength.py", "--element", "0.75", "--sliced", "sliced.json",
                "--wall", str(width * 3), "--infill", str(fill / 100), "--carry", "--out", "fe.txt"]
@@ -138,6 +156,69 @@ def mount_sensitivity(data, centre_mm):
         installed_targets(as_built.with_masses(data, [trial]))
 
 
+def link_passes(name, grams, worst, tool, stock_worst):
+    """Use the same comparison limits as test_stiffness on unrounded results."""
+    if not all(np.isfinite(x) and x > 0 for x in (grams, worst, tool, stock_worst)):
+        return False
+    if worst >= 2 * stock_worst:
+        return False
+    if name == PARTS[1]:
+        return grams <= 48. and tool <= .71 and (.451 * 48) / (worst * grams) >= 1.08
+    return name == PARTS[2]
+
+
+def layer_skin(inside, pitch, wall, axis, caps):
+    """Solid side perimeters in each print plane plus 0.2 mm layers at both ends."""
+    from scipy.ndimage import minimum_filter1d
+    from stiffness import Voxels
+
+    radius = int(caps * .2 / pitch + .5)
+    skin = inside & ~minimum_filter1d(inside, 2 * radius + 1, axis=axis, mode="constant")
+    for plane, out in zip(np.moveaxis(inside, axis, 0), np.moveaxis(skin, axis, 0), strict=True):
+        if plane.any():
+            out |= Voxels.wall_cells(plane, pitch, wall)
+    return skin
+
+
+def layer_grid(axis, caps):
+    from stiffness import Voxels
+
+    class LayerGrid(Voxels):
+        def wall_cells(self, inside, pitch, wall):
+            return layer_skin(inside, pitch, wall, axis, caps)
+
+    return LayerGrid
+
+
+def check_links(work, prints, settings, *, layered=False):
+    """Screen the link seats using the reweighted model's zero-pose carried loads."""
+    from types import SimpleNamespace
+    import mujoco
+    import stiffness
+
+    model = mujoco.MjModel.from_xml_path(str(work / "hollow/robot.xml"))
+    robot = SimpleNamespace(model=model, data=mujoco.MjData(model))
+    stock = [float(row["deg_per_Nm_worst"]) for row in stiffness.read() if row["kind"] == "stock"]
+    if len(stock) != 3:
+        raise ValueError("review the stock comparison")
+    passed = []
+    for name, _, solid, clamp, seat, load in stiffness.cases(robot):
+        if name not in PARTS[1:]:
+            continue
+        grams = prints[name][0]
+        caps, width, fill = slice_settings(settings, name, None)
+        axis = 1 if name == PARTS[1] else 0
+        grid = layer_grid(axis, caps) if layered else stiffness.Voxels
+        _, worst, tool = stiffness.measure(solid, clamp, seat, load, 2 * width, fill / 100, grid=grid)
+        ok = link_passes(name, grams, worst, tool, max(stock))
+        print(f"{name}: {grams:.6f} g, worst {worst:.7f} deg/Nm, tool {tool:.7f} mm, "
+              f"{'PASS' if ok else 'FAIL'}", flush=True)
+        passed.append(ok)
+    if len(passed) != 2:
+        raise ValueError("review the link cases")
+    return all(passed)
+
+
 def verify_motion(work):
     """Rebuild collision assets from the modified model before checking the guard."""
     if not __debug__:
@@ -147,7 +228,7 @@ def verify_motion(work):
         subprocess.run([sys.executable, *command], cwd=work, check=True)
 
 
-def replay(prints, strength_settings=None, *, socket=False, verify=False):
+def replay(prints, strength_settings=None, *, socket=False, verify=False, link_settings=None, layered=False):
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         data = prepare(work, prints)
@@ -162,10 +243,13 @@ def replay(prints, strength_settings=None, *, socket=False, verify=False):
         if verify:
             verify_motion(work)
             mount_sensitivity(data, prints[PARTS[0]][1])
+        links_ok = link_settings is None or check_links(work, prints, link_settings, layered=layered)
         if socket:
             subprocess.run([sys.executable, "hollow/socket_loads.py"], cwd=work, check=True)
         if strength_settings is not None:
             run_strength(work, prints, *strength_settings)
+        if not links_ok:
+            raise SystemExit("link stiffness screen failed")
         if result.returncode or not passed:
             raise SystemExit("print profile failed the target or support check")
 
@@ -173,12 +257,16 @@ def replay(prints, strength_settings=None, *, socket=False, verify=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--slicer", default="prusa-slicer")
-    parser.add_argument("--settings", choices=[*SETTINGS, "mixed"], required=True)
+    parser.add_argument("--settings", choices=[*SETTINGS, *LINKS], required=True)
     parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT", default=19)
     parser.add_argument("--modifier", choices=strength.MODIFIERS)
     parser.add_argument("--strength", action="store_true", help="also calculate loads, including rejected controls")
     parser.add_argument("--socket", action="store_true", help="check shear with frictionless bearing")
     parser.add_argument("--verify", action="store_true", help="check postures, guard and target sensitivity to mount mass")
+    links = parser.add_mutually_exclusive_group()
+    links.add_argument("--check-links", action="store_true", help="screen link stiffness with uniform walls")
+    links.add_argument("--check-layers", action="store_true", help="screen link stiffness with separate end layers")
     args = parser.parse_args()
     settings = (args.settings, args.fill, args.modifier)
-    replay(estimates(args.slicer, *settings), settings if args.strength else None, socket=args.socket, verify=args.verify)
+    replay(estimates(args.slicer, *settings), settings if args.strength else None, socket=args.socket, verify=args.verify,
+           link_settings=args.settings if args.check_links or args.check_layers else None, layered=args.check_layers)
