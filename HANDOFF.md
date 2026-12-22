@@ -1,6 +1,6 @@
 # Handoff: getting the SO-Duck ready to build
 
-First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed on 2026-12-21 against `main` at `99b7ca6` and the two proposed PR stacks below.
+First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed on 2026-12-21 against `main` at `72a9335` after #76–90 merged.
 
 ## Where things stand
 
@@ -10,7 +10,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
   - the hollow arm's CAD and posture study;
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **Three [shelf band profiles](hollow/SHELF_BANDS.md) meet the nominal simulation targets with [full impact histories](hollow/FALL_HISTORY.md).** With 18% band9, the default historical fall factor is 1.09 and the minimum rounded path support is 5.118 mm. Stiffer impacts give 0.44. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. Physical load sharing and print variation remain open. The 75.1 g comparison mount remains the fabrication reference.
+- **Three [shelf band profiles](hollow/SHELF_BANDS.md) meet the nominal simulation targets with [full impact histories](hollow/FALL_HISTORY.md).** With 18% band9, the default historical fall factor is 1.09 and the minimum rounded path support is 5.118 mm. Stiffer impacts give 0.44. The [socket analysis](hollow/SOCKET_LOADS.md) still exceeds the assumed neck screw shear allowance with frictionless bearing. In the [print variation replay](hollow/PRINT_VARIATION.md), 18% band9 clears static checks with independent ±0.5 g mass changes at fixed centres. At ±1 g a path drops to 4.925 mm. Actual material distribution and load sharing remain open. The 75.1 g comparison mount remains the fabrication reference.
 
 ## The roadmap, gate by gate
 
@@ -20,7 +20,7 @@ First written on 2026-12-04, when the work moved to another PC. Roadmap reviewed
 | --- | --- | --- |
 | §2 Record the Duck | Command tested against a stand-in. No baseline from the Duck recorded here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
 | §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [CAD estimates](hollow/LOCAL_CORE.md) pass the two simulation targets. [Shelf bands](hollow/SHELF_BANDS.md) pass the nominal checks on sliced masses | [Screw shear](hollow/SOCKET_LOADS.md), stiffer impacts, print variation and actual body fit remain open |
-| §5 Robot program | The proposed wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Integration tests](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and §10 for changes to match training |
+| §5 Robot program | The wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Section 10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) for policy qualification and changes to match training |
 | DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
 | §3 and §6 Print and buy | No parts printed. The first wrist link doubles as the fit test | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
 | §7 Convert the body | [Guide](CONVERSION.md) written. Conversion has not started | §2, §6 and passing §5 simulated bus tests |
@@ -57,6 +57,9 @@ All changes landed in `main` at the owner's word. #65 and #66 were closed after 
 | #67–69 | Validate saved calibration, check wrist steps for interference and isolate the seven-servo stand test | 2026-12-17 |
 | #70–72 | Stop arm motion on lost feedback, include the gripper in the fall limit and record current and voltage per servo | 2026-12-17 |
 | #73–74 | Replay seven mass cases and revise five reaches and study park to keep at least 5 mm of unloaded static support in simulation | 2026-12-17 |
+| #75 | Order of engineering checks for the build | 2026-12-18 |
+| #76–84 | Neck and support comparison, stance, wiring, assembly, faults, manufacturing, stage review and roadmap | 2026-12-21 |
+| #85–90 | Sliced mass replay, hub impacts, socket bearing, corrected meshes, shelf bands and full impact histories | 2026-12-21 |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
@@ -141,11 +144,11 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-All seven items have offline evidence in proposed changes. The two lines are #76 → #82 → #84 → #85 → #86 → #87 → #88 → #89 (`65cf71f`) with the full impact history check, and #77 → #78 → #79 → #80 → #81 → #83 (`f5fc548`). These are review references. They do not imply a merge or a physical pass. The comparison mount remains the basis of the program and fabrication checks.
+All seven items have offline evidence on `main` at `72a9335`. The nominal mount passes in #90 still require [review for print variation](hollow/PRINT_VARIATION.md), joint loads and real contacts. The comparison mount remains the basis of the program and fabrication checks.
 
 | Priority | CAD, simulation or program result | Open evidence or decision |
 | --- | --- | --- |
-| 1. Neck and balance, #76, #82, #85 and #86 | The [local shelf variant](hollow/LOCAL_CORE.md) reaches 1.07 in default falls on the 0.75 mm mesh. The minimum unloaded support is 5.158 mm on stored rows and 5.041 mm in rounded playback across seven layouts. | [Sliced replay](hollow/PRINT_REPLAY.md) and [falls from three starting postures](hollow/PRINT_STRENGTH.md) gave at best 0.93 among the original slices passing targets and paths. On [corrected meshes](hollow/PRINT_MESHES.md), [band9 at 18%](hollow/SHELF_BANDS.md) retains all targets, minimum 5.086 mm, and gives 1.09 in historical default falls. Even with [frictionless bearing](hollow/SOCKET_LOADS.md), the reference requires at least 1.92 times the shear allowance in the historical default simulation. No profile promoted. |
+| 1. Neck and balance, #76, #82, #85–90 | The [local shelf variant](hollow/LOCAL_CORE.md) reaches 1.07 in default falls on the 0.75 mm mesh. The minimum unloaded support is 5.158 mm on stored rows and 5.041 mm in rounded playback across seven layouts. | [Sliced replay](hollow/PRINT_REPLAY.md) and [falls from three starting postures](hollow/PRINT_STRENGTH.md) gave at best 0.93 among the original slices passing targets and paths. On [corrected meshes](hollow/PRINT_MESHES.md), [band9 at 18%](hollow/SHELF_BANDS.md) retains all targets, minimum 5.086 mm, and gives 1.09 in historical default falls. Even with [frictionless bearing](hollow/SOCKET_LOADS.md), the reference requires at least 1.92 times the shear allowance in the historical default simulation. No profile promoted. |
 | 2. Walking stance, #77 | The simulated reference stance misses the hub by 21.0 mm and 6.8°. Walk to Arm refuses it and accepts the stationary walking hub. | The 10 mm and 5° limits remain. Policy stops and carry qualification depend on §10. A changed hub needs a new search, export and replay. |
 | 3. Wiring, #78 | Independent register tests cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
 | 4. Assembly, #79 | The model gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
@@ -214,7 +217,7 @@ These came up over many sessions and are easy to break without knowing them.
 **The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.
 - **Three custom printed parts, no fourth** without asking. Their servo seats are the stock SO-101 seats with all four screws.
-- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 8 g more together, or the mount about 30 g more (`hollow/BUILD.md`, worked out per part on 2026-12-07 and again on 2026-12-15). The mount's weight is held tighter by one stored walking motion, which allows about 1 g more ([hollow/STRENGTH.md](hollow/STRENGTH.md#why-not-1)).
+- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 8 g more together, or the mount about 30 g more (`hollow/BUILD.md`, worked out per part on 2026-12-07 and again on 2026-12-15). Those isolated estimates predate the revised motion export. Check targets and paths together with all seven equipment layouts and [vary the three masses independently](hollow/PRINT_VARIATION.md).
 - **Learn from the stock parts first:** measure how the stock SO-101 parts carry a load before proposing a shape of one's own.
 
 **How to work and report**
