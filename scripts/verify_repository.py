@@ -1,6 +1,9 @@
 """Source, documentation, and CAD smoke checks; NOT hardware validation."""
 import ast
 from pathlib import Path
+
+from check_handoff import check as check_handoff
+
 root = Path(__file__).resolve().parents[1]
 required = ["README.md", "SO_Duck_pose_explorer.html",
             "cad/Case_mounted_forearm.step", "search/arm_model.py",
@@ -15,4 +18,5 @@ for p in root.rglob("*.py"):
     ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
 step = (root / "cad/Case_mounted_forearm.step").read_text(encoding="utf-8")
 assert step.startswith("ISO-10303-21;") and "END-ISO-10303-21;" in step
+print(check_handoff(root))
 print(f"PASS: {len(required)} required files and Python syntax")

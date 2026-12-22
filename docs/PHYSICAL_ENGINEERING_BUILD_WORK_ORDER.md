@@ -6,7 +6,13 @@ Follow the [engineering priorities](../HANDOFF.md#what-comes-next-in-order) with
 
 A [stage-by-stage review](STAGE_REVIEW.md) records what the offline checks establish and where physical evidence is still missing.
 
+## Review status
+
+The [seven results and remaining limits](../HANDOFF.md#what-comes-next-in-order) cover the offline work through #96. The [baseline rehearsal](../spikes/ready-to-build/README.md) uses stand-ins. It provides no physical stage result. Keep each result tied to its tested inputs when continuing this work. Record changed inputs, affected outputs and evidence that can be reused.
+
 ## 1. Neck mount and balance
+
+The [mass sweep](../hollow/PRINT_VARIATION.md) and [link comparison](../hollow/LINK_PROFILES.md) extend the checks below. Use distinct cases at full input precision. Compare both uniform walls and separate end layers, and keep nominal impacts separate from the static mass sweep. A passing default impact result alone cannot settle screw loading, stiffer contacts or forearm compliance.
 
 The [fine-mesh simulation](../hollow/strength_075.txt) of the 75.1 g mount gives a strength factor across the layers of 0.72 in the default fall and 0.36 with stiffer contacts. A factor below 1 predicts local yielding. The [old mass limit](../hollow/STRENGTH.md#why-not-1) predates the revised paths in #74. Those paths give only 0.119 mm of spare static support in the worst rounded case. That distance does not establish an allowance in grams.
 

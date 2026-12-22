@@ -8,7 +8,7 @@ An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm g
 
 ## Where it stands
 
-The arm's parts, the wiring ([WIRING.md](WIRING.md)), the robot's program ([robot/](robot/)) and the stored motions between postures ([spikes/stored_motions](spikes/stored_motions/REPORT.md)) are designed and checked in simulation. The policy the robot walks with is trained in the owner's walking repository on the arm as built; apart from the render above, no result of that training is in this repository. The next step is the owner's: one sitting with the Duck as it is ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), then printing and buying.
+The [seven engineering reviews](HANDOFF.md#what-comes-next-in-order) cover CAD, simulation and code. All [six physical stages](docs/STAGE_REVIEW.md) remain open. The [original Duck baseline](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) precedes conversion. The [print studies](hollow/LINK_PROFILES.md) leave the 75.1 g mount as the comparison reference. Forearm stiffness and impact loads remain unresolved. Walking policy qualification stays with the [walking project](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle).
 
 [HANDOFF.md](HANDOFF.md) gives the roadmap gate by gate. [BUILD_PLAN.md](BUILD_PLAN.md) lists the steps from the owner's Duck and an SO-101 follower to a working robot, in order, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
 

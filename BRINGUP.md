@@ -50,12 +50,14 @@ BUILD_PLAN section 2. Nothing is changed before this record exists. The owner's 
 
 | Record | Pass |
 | --- | --- |
-| Copies of the SD card, `~/duck_config.json` and the IMU's calibration file, taken over ssh by the command of the owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) | All three copied and readable on another machine |
+| Copies of the SD card, `~/duck_config.json` and the IMU's calibration file, taken over ssh by the command of the owner's sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)) | All three copied and readable on another machine. A missing IMU file or fallback archive leaves recovery to be verified separately |
 | The capture of [`duck_capture.py`](spikes/ready-to-build/duck_capture.py), with and without `--bus` | Written and read before it is passed on |
 | The IMU: the BNO055 reports no system error (the capture with `--bus`) | True. Any reseating of the expansion board requires the power off and battery disconnected before the body is opened |
 | Walking as it is, two minutes on the gamepad: loop overruns, the observations (`--save_obs`), Pi temperature and throttling; the servos' temperatures read just after | Recorded. This is what stage 5 is compared with. The current and the bus voltage while walking are measured from stage 3 on |
-| The bus as it is: [`bus_probe.py`](spikes/bus_timing/bus_probe.py) with `--preset duck14 --sweep`, then with `--backend raw --registers`, the walking program stopped | Both files written; each leg servo's return delay read |
+| The bus as it is: [`bus_probe.py`](spikes/bus_timing/bus_probe.py) with `--preset duck14 --sweep`, then with `--backend raw --registers`, the walking program stopped | Both probes report all 14 IDs at start and finish, the timing log has samples and each return delay matches its servo ID |
 | Baseline calibration of all fourteen servos (ten legs and four head), including offset and limit registers, read before anything is written | Read and recorded. Calibrate only if nothing is there, and then record the walk again ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) |
+
+The [stand-in tests](spikes/ready-to-build/test_sitting.sh) cover the command sequence and failure handling. A missing IMU file can be reported without stopping the capture. Successful transfer alone cannot establish a restorable backup, a valid IMU, a complete walk or a powered-down Pi. The [existing stop procedure](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) applies.
 
 ## Stage 1: the Pi in the body
 
