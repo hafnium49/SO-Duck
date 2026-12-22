@@ -11,7 +11,7 @@ Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requ
   - Before saying a PR is ready, run `python scripts/check_merge.py origin/<branch>`: a green branch can still fail on `main`.
   - Match review and checks to the current commit. Rehearse stacked PRs together in landing order. Regenerate a conflicting inventory from the resolved files, then verify it. A scratch merge changes no PR.
   - Never merge without explicit authorization for those PRs. A readiness question calls for a recommendation. Keep both author and committer on a GitHub no-reply identity.
-- **Never add** the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.
+- **The CSV files** under `collision/`, `legs/`, `search/` and `study/` are kept byte for byte, so a change shown there is real. On an older branch they still show as changed by their line endings alone: never add them for that.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`.
 - **Nothing goes onto the robot except by the owner's hand.** Robot commands are written as one ssh command each, never for an interactive login. The robot is never opened or wired while powered.
 - **No silent human tasks, and as few as possible.** A person's task goes only into [OWNER_TASKS.md](OWNER_TASKS.md), after trying to design it away, and is told to the owner. `python scripts/check_owner_tasks.py` fails on any other line that gives the owner a task without linking the list.
