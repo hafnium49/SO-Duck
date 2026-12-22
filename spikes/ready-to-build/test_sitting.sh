@@ -33,7 +33,20 @@ PY
 cat > "$t/stubs/duck_capture.py" <<'PY'
 import json, os, sys
 ids = list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34))
-bus = {"ids_answering": ids} if "--bus" in sys.argv else None
+servos = {str(i): {"homing_offset": 0, "angle_limit": [-90, 90]} for i in ids}
+servos["22"] = {"offset": -2, "min_angle_limit": 0, "max_angle_limit": 180}
+fault = os.environ.get("FAULT")
+if fault == "no-offset":
+    del servos["22"]["offset"]
+if fault == "failed-limit":
+    servos["22"]["max_angle_limit"] = "error: TimeoutError"
+if fault == "missing-head":
+    del servos["33"]
+if fault == "partial-pair":
+    servos["10"]["angle_limit"] = [0]
+if fault == "bad-offset":
+    servos["11"]["homing_offset"] = False
+bus = {"ids_answering": ids, "servos": servos} if "--bus" in sys.argv else None
 if os.environ.get("FAULT") == "skipped":
     bus = {"skipped": "stand-in"}
 json.dump({"bus": bus}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
@@ -105,7 +118,7 @@ reject_read() {
     grep -q 'STOP' "$t/failed.out" || fail "$1 had no stop message"
     if grep -q 'step 1 done' "$t/failed.out"; then fail "$1 reported success"; fi
 }
-for fault in skipped empty lost missing swap stale; do
+for fault in no-offset failed-limit missing-head partial-pair bad-offset skipped empty lost missing swap stale; do
     FAULT=$fault reject_read "$fault baseline data"
 done
 echo 'raise SystemExit(3)' > "$work/bus_probe.py"
