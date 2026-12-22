@@ -63,9 +63,11 @@ while [[ -z $target ]]; do
 done
 umask 077  # the copy of the card can hold passwords and keys: for this user alone
 rec=${SODUCK_RECORD:-$HOME/so-duck-record/$(date +%Y%m%d)}
-mkdir -p "$rec"
-rec=$(cd "$rec" && pwd)
-chmod 700 "$rec" || echo "note: $rec may be readable by others on this PC"
+if [[ -z ${SODUCK_DRY:-} ]]; then
+    mkdir -p "$rec"
+    rec=$(cd "$rec" && pwd)
+    chmod 700 "$rec" || echo "note: $rec may be readable by others on this PC"
+fi
 cd "$(dirname "$0")/../.."
 
 remote() {  # one non-interactive ssh command, the script on its stdin
@@ -95,10 +97,44 @@ stop_walk() {
     echo "STOP: the walking program did not stop within 30 s; nothing else is done"; exit 1
 }'
 
+step_log() {
+    if [[ -n ${SODUCK_DRY:-} ]]; then cat; else tee "$rec/$1.log"; fi
+}
+
+backup_card() (
+    local image='set -eo pipefail; sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1'
+    if [[ -n ${SODUCK_DRY:-} ]]; then remote <<<"$image"; exit 0; fi
+
+    # Only publish a completed stream. Publish each fallback pair in a single rename.
+    local stage
+    stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX")
+    trap '
+        if (( $? != 0 )); then echo "STOP: incomplete card backup. See the step 3 output." >&2; fi
+        rm -f "$stage/sd_card.img.gz" "$stage/home.tar.gz" "$stage/system.txt"
+        rmdir "$stage"
+    ' EXIT
+    if remote <<<"sudo -n true" 2>/dev/null; then
+        remote <<<"$image" > "$stage/sd_card.img.gz"
+        test -s "$stage/sd_card.img.gz"
+        mv "$stage/sd_card.img.gz" "$rec/sd_card.img.gz"
+        echo "copied as an image"
+    else
+        remote <<<"tar -czf - -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." > "$stage/home.tar.gz"
+        remote <<<"set -e; cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$stage/system.txt"
+        test -s "$stage/home.tar.gz"
+        test -s "$stage/system.txt"
+        local pair="$rec/fallback-${stage##*.}"
+        [[ ! -e $pair && ! -L $pair ]] || exit 1
+        mv "$stage" "$pair"
+        trap - EXIT
+        echo "copied the home folder, boot configuration and package lists to $pair"
+    fi
+)
+
 step1() {
     remote <<<"mkdir -p ~/so_duck_sitting"
     copy spikes/ready-to-build/duck_capture.py spikes/ready-to-build/check_baseline.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
-    remote <<EOF 2>&1 | tee "$rec/step1.log"
+    remote <<EOF 2>&1 | step_log step1
 $COMMON
 set -e
 trap 'echo "STOP: step 1 did not complete. See step1.log." >&2' ERR
@@ -131,7 +167,7 @@ EOF
 }
 
 step2() {
-    remote <<EOF 2>&1 | tee "$rec/step2.log"
+    remote <<EOF 2>&1 | step_log step2
 $COMMON
 walking && { echo "STOP: the walking program is already running"; exit 1; }
 mkdir -p "\$WORK"
@@ -154,7 +190,7 @@ EOF
 }
 
 step3() {
-    remote <<EOF 2>&1 | tee "$rec/step3.log"
+    remote <<EOF 2>&1 | step_log step3
 $COMMON
 cd "\$WORK"
 echo "== 1. stop the walk; it writes the observations as it stops"; stop_walk
@@ -166,14 +202,7 @@ echo "loop overruns: \$(grep -c 'budget exceeded' walk.log)"
 EOF
     copy "$target:so_duck_sitting/*" "$rec/"
     echo "== 3. the SD card, to $rec (up to an hour; nothing to do meanwhile)"
-    if [[ -n ${SODUCK_DRY:-} ]] || remote <<<"sudo -n true" 2>/dev/null; then
-        remote <<<"sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1" > "$rec/sd_card.img.gz"
-        echo "copied as an image"
-    else
-        remote <<<"tar -czf - -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." > "$rec/home.tar.gz"
-        remote <<<"cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$rec/system.txt"
-        echo "sudo needs a password, so the card is copied as the files that rebuild it: the home folder, the boot configuration and the package lists"
-    fi
+    backup_card
     echo "== 4. shut the Pi down"
     remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null || echo 'could not shut the Pi down from here'" || true
     echo "== done: switch the Duck off once its green light has stopped flashing"

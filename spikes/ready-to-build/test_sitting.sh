@@ -144,15 +144,80 @@ pgrep -f so_duck_sitting/monitor.sh >/dev/null && fail "step 3 left the Pi's log
 [[ -s $work/robot_saved_obs.pkl ]] || { cat "$t/step3.out"; fail "the walk's observations were not saved"; }
 [[ -s $work/capture_after_walk.json ]] || fail "step 3 did not read the servos again"
 grep -q "loop overruns: 1" "$t/step3.out" || { cat "$t/step3.out"; fail "step 3 did not count the loop overruns"; }
+# Dry runs must never replace a real record or even change its permissions.
+mkdir -m 755 "$t/dry"
+for name in sd_card.img.gz step1.log step2.log step3.log; do echo original > "$t/dry/$name"; done
+printf '\n\n' | SODUCK_DRY=1 SODUCK_TARGET=stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/dry" \
+    bash "$here/sitting.sh" > "$t/dry.out" 2>&1 || fail "dry run failed"
+for f in "$t/dry"/*; do grep -qx original "$f" || fail "dry run changed $f"; done
+[[ $(stat -c %a "$t/dry") == 755 ]] || fail "dry run changed folder permissions"
+
+# Only the image pipeline runs in this stand-in. Its source emits a partial
+# stream even on failure. Compression alone would report success in both cases.
+cat > "$t/bin/ssh" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == -n ]] && exit 0
+message=$(cat)
+case "$message" in
+    'sudo -n true') [[ $CASE != fallback* ]] ;;
+    *'dd if='*)
+        sync() { :; }
+        sudo() { echo stand-in; [[ $CASE != broken ]]; }
+        export -f sync sudo
+        PATH="$STUB_PATH" /bin/bash -s <<<"$message" ;;
+    *'tar -czf'*) echo home | gzip ;;
+    *'dpkg --get-selections'*) echo system; [[ $CASE != fallback-broken ]] ;;
+    *'poweroff'*) echo shutdown ;;
+    *) echo stand-in ;;
+esac
+STUB
+printf '#!/bin/sh\nexit 0\n' > "$t/bin/scp"
+chmod +x "$t/bin/ssh" "$t/bin/scp"
+mkdir "$t/filter"
+ln -s "$(command -v gzip)" "$t/filter/gzip"
+backup_test() {
+    CASE=$1 STUB_PATH="$t/filter" PATH="$t/bin:$PATH" SODUCK_DRY= SODUCK_TARGET=stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$2" \
+        bash "$here/sitting.sh" 3 > "$t/private.out" 2>&1
+}
 # The record holds a copy of the Duck's card, with its passwords and keys: nobody else may read it,
 # also where a new file is readable by all, and in a folder that was there before.
 mkdir -m 755 "$t/open"
 for r in "$t/new/record" "$t/open"; do
-    (umask 022; SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$r" bash "$here/sitting.sh" 3 > "$t/private.out" 2>&1) || { cat "$t/private.out"; fail "step 3 exited with an error"; }
-    [[ -s $r/sd_card.img.gz ]] || fail "step 3 wrote no copy of the card in $r"
+    (umask 022; backup_test good "$r") || { cat "$t/private.out"; fail "step 3 failed"; }
+    [[ $(gzip -dc "$r/sd_card.img.gz") == stand-in ]] || fail "missing card image"
     others=$(find "$r" -perm /077 -printf '%m %P ')
     [[ -z $others ]] || fail "others may read the record in $r: $others"
 done
+echo previous > "$t/open/sd_card.img.gz"
+backup_test broken "$t/open" && fail "partial image passed"
+grep -qx previous "$t/open/sd_card.img.gz" || fail "failed read replaced a good image"
+grep -q STOP "$t/private.out" || { cat "$t/private.out"; fail "missing read error"; }
+if grep -Eq 'shutdown|copied as an image' "$t/private.out"; then fail "continued after a failed backup"; fi
+# Refuse publication of the directory, or the second rename in the old sequence.
+echo old-home > "$t/open/home.tar.gz"
+echo old-list > "$t/open/system.txt"
+cat > "$t/bin/mv" <<'STUB'
+#!/usr/bin/env bash
+if [[ $CASE == fallback-rename && ( $2 == */system.txt || $2 == */fallback-* ) ]]; then exit 1; fi
+exec /bin/mv "$1" "$2"
+STUB
+chmod +x "$t/bin/mv"
+for failure in fallback-broken fallback-rename; do
+    backup_test "$failure" "$t/open" && fail "partial backup passed"
+    grep -qx old-home "$t/open/home.tar.gz" || fail "failed backup replaced the home archive"
+    grep -qx old-list "$t/open/system.txt" || fail "failed backup replaced the package list"
+    [[ -z $(find "$t/open" -name 'fallback-*') ]] || fail "partial pair published"
+    if grep -q shutdown "$t/private.out"; then fail "continued after a failed backup"; fi
+done
+backup_test fallback "$t/open" || fail "fallback backup failed"
+backup_test fallback "$t/open" || fail "repeated backup failed"
+pairs=("$t/open"/fallback-*)
+[[ ${#pairs[*]} == 2 ]] || fail "expected two independent backups"
+for pair in "$t/open"/fallback-*; do
+    [[ $(gzip -dc "$pair/home.tar.gz") == home ]] || fail "missing home backup"
+    grep -qx system "$pair/system.txt" || fail "missing system list"
+done
+[[ -z $(find "$t/open" -name '.*.part.*') ]] || fail "left a partial backup"
 # The whole sitting as one command: the three steps in order, with a pause before steps 2 and 3,
 # and no step 2 without an Enter.
 whole() { SODUCK_DRY=1 SODUCK_TARGET=test@stand-in SODUCK_SETTINGS=/nonexistent SODUCK_RECORD="$t/record" bash "$here/sitting.sh"; }
