@@ -183,7 +183,7 @@ printf '\n\n' | SODUCK_DRY=1 SODUCK_TARGET=stand-in SODUCK_SETTINGS=/nonexistent
 for f in "$t/dry"/*; do grep -qx original "$f" || fail "dry run changed $f"; done
 [[ $(stat -c %a "$t/dry") == 755 ]] || fail "dry run changed folder permissions"
 
-# Only the image pipeline runs in this stand-in. Its source emits a partial
+# Run the image and shutdown scripts with stub commands on an isolated path. Its source emits a partial
 # stream even on failure. Compression alone would report success in both cases.
 cat > "$t/bin/ssh" <<'STUB'
 #!/usr/bin/env bash
@@ -198,7 +198,13 @@ case "$message" in
         PATH="$STUB_PATH" /bin/bash -s <<<"$message" ;;
     *'tar -czf'*) echo home | gzip ;;
     *'dpkg --get-selections'*) echo system; [[ $CASE != fallback-broken ]] ;;
-    *'poweroff'*) echo shutdown ;;
+    *'poweroff'*)
+        if [[ $CASE == disconnected ]]; then exit 255; fi
+        rm() { :; }
+        sudo() { echo shutdown; [[ $CASE == good || $CASE == incomplete ]]; }
+        systemctl() { echo fallback-shutdown; [[ $CASE == fallback ]]; }
+        export -f rm sudo systemctl
+        PATH="$STUB_PATH" /bin/bash -s <<<"$message" ;;
     *'--after-walk'*)
         if [[ $CASE == incomplete ]]; then exit 42; fi
         if [[ $CASE == failed-stop ]]; then exit 1; fi
@@ -220,13 +226,21 @@ mkdir -m 755 "$t/open"
 for r in "$t/new/record" "$t/open"; do
     (umask 022; backup_test good "$r") || { cat "$t/private.out"; fail "step 3 failed"; }
     [[ $(gzip -dc "$r/sd_card.img.gz") == stand-in ]] || fail "missing card image"
+    grep -q '== done' "$t/private.out" || fail "missing completion notice"
     others=$(find "$r" -perm /077 -printf '%m %P ')
     [[ -z $others ]] || fail "others may read the record in $r: $others"
+done
+for fault in refused disconnected; do
+    backup_test "$fault" "$t/$fault" && fail "$fault shutdown reported success"
+    [[ -s $t/$fault/sd_card.img.gz ]] || fail "lost backup on $fault shutdown"
+    grep -q STOP "$t/private.out" || fail "missing shutdown warning"
+    if grep -Eiq 'switch the Duck off|== done' "$t/private.out"; then fail "premature switch-off"; fi
 done
 backup_test incomplete "$t/partial" && fail "incomplete walk reported success"
 [[ -s $t/partial/sd_card.img.gz ]] || fail "lost card backup after incomplete walk"
 grep -q shutdown "$t/private.out" || fail "missing shutdown after incomplete walk"
 grep -q STOP "$t/private.out" || fail "missing incomplete record warning"
+if grep -Eiq 'switch the Duck off|== done' "$t/private.out"; then fail "conflicting instructions after STOP"; fi
 backup_test failed-stop "$t/stopped" && fail "missed a failed stop"
 [[ ! -e $t/stopped/sd_card.img.gz ]] || fail "copied after a failed stop"
 if grep -q shutdown "$t/private.out"; then fail "continued after a failed stop"; fi
@@ -252,6 +266,7 @@ for failure in fallback-broken fallback-rename; do
     if grep -q shutdown "$t/private.out"; then fail "continued after a failed backup"; fi
 done
 backup_test fallback "$t/open" || fail "fallback backup failed"
+grep -qx fallback-shutdown "$t/private.out" || fail "missing alternative shutdown request"
 backup_test fallback "$t/open" || fail "repeated backup failed"
 pairs=("$t/open"/fallback-*)
 [[ ${#pairs[*]} == 2 ]] || fail "expected two independent backups"
