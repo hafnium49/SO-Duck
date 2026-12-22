@@ -33,7 +33,20 @@ PY
 cat > "$t/stubs/duck_capture.py" <<'PY'
 import json, os, sys
 ids = list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34))
-bus = {"ids_answering": ids} if "--bus" in sys.argv else None
+servos = {str(i): {"homing_offset": 0, "angle_limit": [-90, 90]} for i in ids}
+servos["22"] = {"offset": -2, "min_angle_limit": 0, "max_angle_limit": 180}
+fault = os.environ.get("FAULT")
+if fault == "no-offset":
+    del servos["22"]["offset"]
+if fault == "failed-limit":
+    servos["22"]["max_angle_limit"] = "error: TimeoutError"
+if fault == "missing-head":
+    del servos["33"]
+if fault == "partial-pair":
+    servos["10"]["angle_limit"] = [0]
+if fault == "bad-offset":
+    servos["11"]["homing_offset"] = False
+bus = {"ids_answering": ids, "servos": servos} if "--bus" in sys.argv else None
 if os.environ.get("FAULT") == "skipped":
     bus = {"skipped": "stand-in"}
 json.dump({"bus": bus}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
@@ -105,7 +118,7 @@ reject_read() {
     grep -q 'STOP' "$t/failed.out" || fail "$1 had no stop message"
     if grep -q 'step 1 done' "$t/failed.out"; then fail "$1 reported success"; fi
 }
-for fault in skipped empty lost missing swap stale; do
+for fault in no-offset failed-limit missing-head partial-pair bad-offset skipped empty lost missing swap stale; do
     FAULT=$fault reject_read "$fault baseline data"
 done
 echo 'raise SystemExit(3)' > "$work/bus_probe.py"
@@ -180,11 +193,30 @@ backup_test broken "$t/open" && fail "partial image passed"
 grep -qx previous "$t/open/sd_card.img.gz" || fail "failed read replaced a good image"
 grep -q STOP "$t/private.out" || { cat "$t/private.out"; fail "missing read error"; }
 if grep -Eq 'shutdown|copied as an image' "$t/private.out"; then fail "continued after a failed backup"; fi
+# Refuse publication of the directory, or the second rename in the old sequence.
+echo old-home > "$t/open/home.tar.gz"
+echo old-list > "$t/open/system.txt"
+cat > "$t/bin/mv" <<'STUB'
+#!/usr/bin/env bash
+if [[ $CASE == fallback-rename && ( $2 == */system.txt || $2 == */fallback-* ) ]]; then exit 1; fi
+exec /bin/mv "$1" "$2"
+STUB
+chmod +x "$t/bin/mv"
+for failure in fallback-broken fallback-rename; do
+    backup_test "$failure" "$t/open" && fail "partial backup passed"
+    grep -qx old-home "$t/open/home.tar.gz" || fail "failed backup replaced the home archive"
+    grep -qx old-list "$t/open/system.txt" || fail "failed backup replaced the package list"
+    [[ -z $(find "$t/open" -name 'fallback-*') ]] || fail "partial pair published"
+    if grep -q shutdown "$t/private.out"; then fail "continued after a failed backup"; fi
+done
 backup_test fallback "$t/open" || fail "fallback backup failed"
-[[ $(gzip -dc "$t/open/home.tar.gz") == home ]] || fail "missing home backup"
-echo previous > "$t/open/system.txt"
-backup_test fallback-broken "$t/open" && fail "partial package list passed"
-grep -qx previous "$t/open/system.txt" || fail "failed read replaced the package list"
+backup_test fallback "$t/open" || fail "repeated backup failed"
+pairs=("$t/open"/fallback-*)
+[[ ${#pairs[*]} == 2 ]] || fail "expected two independent backups"
+for pair in "$t/open"/fallback-*; do
+    [[ $(gzip -dc "$pair/home.tar.gz") == home ]] || fail "missing home backup"
+    grep -qx system "$pair/system.txt" || fail "missing system list"
+done
 [[ -z $(find "$t/open" -name '.*.part.*') ]] || fail "left a partial backup"
 # The whole sitting as one command: the three steps in order, with a pause before steps 2 and 3,
 # and no step 2 without an Enter.

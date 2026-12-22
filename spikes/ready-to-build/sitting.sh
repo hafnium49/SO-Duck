@@ -105,7 +105,7 @@ backup_card() (
     local image='set -eo pipefail; sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1'
     if [[ -n ${SODUCK_DRY:-} ]]; then remote <<<"$image"; exit 0; fi
 
-    # Only publish a completed stream. Stage both fallback files before replacing either.
+    # Only publish a completed stream. Publish each fallback pair in a single rename.
     local stage
     stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX")
     trap '
@@ -123,9 +123,11 @@ backup_card() (
         remote <<<"set -e; cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$stage/system.txt"
         test -s "$stage/home.tar.gz"
         test -s "$stage/system.txt"
-        mv "$stage/home.tar.gz" "$rec/home.tar.gz"
-        mv "$stage/system.txt" "$rec/system.txt"
-        echo "copied the home folder, boot configuration and package lists"
+        local pair="$rec/fallback-${stage##*.}"
+        [[ ! -e $pair && ! -L $pair ]] || exit 1
+        mv "$stage" "$pair"
+        trap - EXIT
+        echo "copied the home folder, boot configuration and package lists to $pair"
     fi
 )
 
