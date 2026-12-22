@@ -77,8 +77,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 50732,
-      "sha256": "7781441491c1704a41c0a80b8ab3b40a915f2f82e7fe7ead19ece8981505794f"
+      "bytes": 50829,
+      "sha256": "944eec7b77e66d3b796f2becc55e956e97c3c5e6c9ce9f2382cb1bd9cda358fa"
     },
     {
       "path": "CLAUDE.md",
@@ -1957,13 +1957,13 @@
     },
     {
       "path": "spikes/bus_timing/REPORT.md",
-      "bytes": 27110,
-      "sha256": "daabe89708e0801b00fe41a412965073a10e03c100c6b6677b00541a9eedbef1"
+      "bytes": 27173,
+      "sha256": "1789b7094635929c8190706b810d6190ab5e64f8e5e8e6fe797028cc12f3da2f"
     },
     {
       "path": "spikes/bus_timing/bus_probe.py",
-      "bytes": 32895,
-      "sha256": "9676ffb27c3619f7f415164f96dcb742e10fcb89e6c55bc03aeac5cee88635ce"
+      "bytes": 34010,
+      "sha256": "3f6ba54b0f28e3464f9083e1a01d86ac7b1d46336ce603ea71fba8165291c631"
     },
     {
       "path": "spikes/bus_timing/model.py",
@@ -2362,8 +2362,8 @@
     },
     {
       "path": "spikes/ready-to-build/README.md",
-      "bytes": 12947,
-      "sha256": "7f32b5a6945546ab1307d4bc997b1836f2800df62f1c76c5c7b01d2c16990e14"
+      "bytes": 13731,
+      "sha256": "a4a916b931d92f6c709a4f65d473bfd010aef0a61b77642ef307da991f7859bc"
     },
     {
       "path": "spikes/ready-to-build/carry.json",
@@ -2377,13 +2377,13 @@
     },
     {
       "path": "spikes/ready-to-build/check_baseline.py",
-      "bytes": 3727,
-      "sha256": "7997f270655ecb2aec28f8b3934621d7fd940f7792faaf3e10f6e82e54fa2052"
+      "bytes": 4486,
+      "sha256": "a78a647a1562d61d000bac42318c746007621d78bbf4a9a066d1a0d2906c351f"
     },
     {
       "path": "spikes/ready-to-build/duck_capture.py",
-      "bytes": 19511,
-      "sha256": "f328de52ab79273481ff122c3d3af96020e2877cb034151e7ef6ea37a9736a09"
+      "bytes": 19809,
+      "sha256": "91afa8438156046aef863d9e68211925dd6855f53ed4d2bcc1f15e2995782e51"
     },
     {
       "path": "spikes/ready-to-build/passage.png",
@@ -2422,8 +2422,8 @@
     },
     {
       "path": "spikes/ready-to-build/test_sitting.sh",
-      "bytes": 16409,
-      "sha256": "748708d5c26121c7818d71ca8e622a75372863ea0f72b12aa49e8296c93b4ecc"
+      "bytes": 19692,
+      "sha256": "47c889f8648e6543dd0cf3c44c9f959943574c767a10515b694ab7f7c54e3837"
     },
     {
       "path": "spikes/ready-to-build/walk_arm.py",
@@ -2751,5 +2751,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104922954
+  "total_bytes": 104929353
 }

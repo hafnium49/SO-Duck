@@ -1,11 +1,13 @@
 """Check the records before and after the original Duck's walk. No device access."""
 import json
 import math
+import pickletools
 import sys
 from pathlib import Path
 
 # Two legs and the original four head servos. The conversion uses a different map.
 IDS = set(range(10, 15)) | set(range(20, 25)) | set(range(30, 34))
+STORED = ("homing_offset_raw", "min_angle_limit_raw", "max_angle_limit_raw")
 
 
 def read(path):
@@ -47,15 +49,26 @@ def check(folder):
                         or type(row.get("return_delay_raw")) is not int
                         or not 0 <= row["return_delay_raw"] <= 255):
                     raise ValueError("missing or mismatched register read for ID %d" % servo)
+                # The capture's angles pass through pypot's conversion. These are the calibration as stored.
+                if any(type(row.get(key)) is not int for key in STORED):
+                    raise ValueError("missing stored calibration for ID %d" % servo)
+
+
+def recorded(path):
+    # A pickled list, read as opcodes to its end: nothing in it is loaded or run. A cut file raises ValueError.
+    with path.open("rb") as stream:
+        return sum(code.name in ("APPEND", "APPENDS") for code, _, _ in pickletools.genops(stream)) > 0
 
 
 def check_walk(folder):
-    # The seller writes a pickle. Check its presence and freshness without loading it.
+    # The seller writes a pickle of a list, which is empty if the walk never left pause.
     start = (folder / ".walk-start").stat().st_mtime_ns
     for name in ("robot_saved_obs.pkl", "pi.log", "capture_after_walk.json"):
         saved = (folder / name).stat()
         if not saved.st_size or saved.st_mtime_ns <= start:
             raise ValueError("stale or empty " + name)
+    if not recorded(folder / "robot_saved_obs.pkl"):
+        raise ValueError("no observations in robot_saved_obs.pkl")
     with (folder / "walk.log").open(errors="replace") as stream:
         if any("Traceback" in line for line in stream):
             raise ValueError("walking program reported a traceback")
