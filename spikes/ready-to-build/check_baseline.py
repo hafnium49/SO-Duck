@@ -1,4 +1,4 @@
-"""Check step 1 records before the original Duck's walk. No device access."""
+"""Check the records before and after the original Duck's walk. No device access."""
 import json
 import math
 import sys
@@ -49,8 +49,33 @@ def check(folder):
                     raise ValueError("missing or mismatched register read for ID %d" % servo)
 
 
+def check_walk(folder):
+    # The seller writes a pickle. Check its presence and freshness without loading it.
+    start = (folder / ".walk-start").stat().st_mtime_ns
+    for name in ("robot_saved_obs.pkl", "pi.log", "capture_after_walk.json"):
+        saved = (folder / name).stat()
+        if not saved.st_size or saved.st_mtime_ns <= start:
+            raise ValueError("stale or empty " + name)
+    with (folder / "walk.log").open(errors="replace") as stream:
+        if any("Traceback" in line for line in stream):
+            raise ValueError("walking program reported a traceback")
+    with (folder / "pi.log").open(errors="replace") as stream:
+        if not any("temp=" in row and "throttled=" in row for row in stream):
+            raise ValueError("missing temperature or throttling log")
+    bus = read(folder / "capture_after_walk.json")["bus"]
+    for servo in sorted(IDS):
+        temperature = bus["servos"][str(servo)]["present_temperature"]
+        if isinstance(temperature, bool) or not math.isfinite(float(temperature)):
+            raise ValueError("invalid temperature for ID %d" % servo)
+
+
 if __name__ == "__main__":
     try:
-        check(Path.cwd())
+        if sys.argv[1:] == ["--after-walk"]:
+            check_walk(Path.cwd())
+        elif not sys.argv[1:]:
+            check(Path.cwd())
+        else:
+            sys.exit("expected no arguments or --after-walk")
     except (OSError, KeyError, TypeError, AttributeError, ValueError, OverflowError) as exc:
-        sys.exit("STOP: incomplete baseline reads (%s)" % exc)
+        sys.exit("Incomplete baseline reads (%s)" % exc)
