@@ -1,0 +1,104 @@
+Mixed 18% band9
+neck_socket_mount 76.2727 g at [-2.424480e+01  9.250000e-02  1.251632e+02] mm, support discarded 18.510 g
+elbow_to_forearm_roll 47.2867 g at [ 59.4558 -31.3729  16.4349] mm, support discarded 27.782 g
+forearm_roll_to_wrist 27.7465 g at [-6.4631 -1.2998 41.2504] mm, support discarded 10.349 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.0857820 at 75, 0 000 rear
+  empty reserve mN m: 3.5512732 at 65, 0 000 both forward
+  loaded reserve mN m: 107.7756363 at 66, 0 000 both forward
+  stored mm: 5.1488639 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1184017 at study hub_to_90 out 350, 0 000 six leads
+  PASS
+Independent +/- 0.25 g, 56 cases
+  target mm: 5.0644894 at 75, 0.25 +-- rear
+  empty reserve mN m: 2.7036363 at 65, 0.25 +++ both forward
+  loaded reserve mN m: 106.9697086 at 66, 0.25 +++ both forward
+  stored mm: 5.1005557 at study hub_to_90 end jaw 0, 0.25 -++ six leads
+  grid mm: 5.0700763 at study hub_to_90 out 350, 0.25 -++ six leads
+  PASS
+Independent +/- 0.5 g, 56 cases
+  target mm: 5.0431921 at 75, 0.5 +-- rear
+  empty reserve mN m: 1.8559993 at 65, 0.5 +++ both forward
+  loaded reserve mN m: 106.1637809 at 66, 0.5 +++ both forward
+  stored mm: 5.0522586 at study hub_to_90 end jaw 0, 0.5 -++ six leads
+  grid mm: 5.0217619 at study hub_to_90 out 350, 0.5 -++ six leads
+  PASS
+Independent +/- 1 g, 56 cases
+  target mm: 5.0005831 at 75, 1 +-- rear
+  empty reserve mN m: 0.1607255 at 65, 1 +++ both forward
+  loaded reserve mN m: 104.5519255 at 66, 1 +++ both forward
+  stored mm: 4.9556976 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 4.9251665 at study hub_to_90 out 350, 1 -++ six leads
+  FAIL
+at least one print variation failed the static checks
+
+Mixed 19% band6
+neck_socket_mount 78.4271 g at [-2.441460e+01  8.350000e-02  1.252622e+02] mm, support discarded 18.514 g
+elbow_to_forearm_roll 47.2867 g at [ 59.4558 -31.3729  16.4349] mm, support discarded 27.782 g
+forearm_roll_to_wrist 27.7465 g at [-6.4631 -1.2998 41.2504] mm, support discarded 10.349 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.0170288 at 75, 0 000 rear
+  empty reserve mN m: 3.5512732 at 65, 0 000 both forward
+  loaded reserve mN m: 107.7756363 at 66, 0 000 both forward
+  stored mm: 5.1745683 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1279855 at study hub_to_65 out 240, 0 000 rear
+  PASS
+Independent +/- 0.25 g, 56 cases
+  target mm: 4.9957273 at 75, 0.25 +-- rear
+  empty reserve mN m: 2.7036363 at 65, 0.25 +++ both forward
+  loaded reserve mN m: 106.9697086 at 66, 0.25 +++ both forward
+  stored mm: 5.1262902 at study hub_to_90 end jaw 0, 0.25 -++ six leads
+  grid mm: 5.0957360 at study hub_to_90 out 350, 0.25 -++ six leads
+  FAIL
+Independent +/- 0.5 g, 56 cases
+  target mm: 4.9744210 at 75, 0.5 +-- rear
+  empty reserve mN m: 1.8559993 at 65, 0.5 +++ both forward
+  loaded reserve mN m: 106.1637809 at 66, 0.5 +++ both forward
+  stored mm: 5.0780232 at study hub_to_90 end jaw 0, 0.5 -++ six leads
+  grid mm: 5.0474518 at study hub_to_90 out 350, 0.5 -++ six leads
+  FAIL
+Independent +/- 1 g, 56 cases
+  target mm: 4.9317941 at 75, 1 +-- rear
+  empty reserve mN m: 0.1607255 at 65, 1 +++ both forward
+  loaded reserve mN m: 104.5519255 at 66, 1 +++ both forward
+  stored mm: 4.9815223 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 4.9509165 at study hub_to_90 out 350, 1 -++ six leads
+  FAIL
+at least one print variation failed the static checks
+
+Mixed 19% band11
+neck_socket_mount 77.8102 g at [-2.429420e+01  8.580000e-02  1.250974e+02] mm, support discarded 18.510 g
+elbow_to_forearm_roll 47.2867 g at [ 59.4558 -31.3729  16.4349] mm, support discarded 27.782 g
+forearm_roll_to_wrist 27.7465 g at [-6.4631 -1.2998 41.2504] mm, support discarded 10.349 g
+Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
+Independent +/- 0 g, 7 cases
+  target mm: 5.0414923 at 75, 0 000 rear
+  empty reserve mN m: 3.5512732 at 65, 0 000 both forward
+  loaded reserve mN m: 107.7756363 at 66, 0 000 both forward
+  stored mm: 5.1663195 at study hub_to_90 end jaw 0, 0 000 six leads
+  grid mm: 5.1358037 at study hub_to_90 out 350, 0 000 six leads
+  PASS
+Independent +/- 0.25 g, 56 cases
+  target mm: 5.0202091 at 75, 0.25 +-- rear
+  empty reserve mN m: 2.7036363 at 65, 0.25 +++ both forward
+  loaded reserve mN m: 106.9697086 at 66, 0.25 +++ both forward
+  stored mm: 5.1180357 at study hub_to_90 end jaw 0, 0.25 -++ six leads
+  grid mm: 5.0875026 at study hub_to_90 out 350, 0.25 -++ six leads
+  PASS
+Independent +/- 0.5 g, 56 cases
+  target mm: 4.9989212 at 75, 0.5 +-- rear
+  empty reserve mN m: 1.8559993 at 65, 0.5 +++ both forward
+  loaded reserve mN m: 106.1637809 at 66, 0.5 +++ both forward
+  stored mm: 5.0697629 at study hub_to_90 end jaw 0, 0.5 -++ six leads
+  grid mm: 5.0392127 at study hub_to_90 out 350, 0.5 -++ six leads
+  FAIL
+Independent +/- 1 g, 56 cases
+  target mm: 4.9563311 at 75, 1 +-- rear
+  empty reserve mN m: 0.1607255 at 65, 1 +++ both forward
+  loaded reserve mN m: 104.5519255 at 66, 1 +++ both forward
+  stored mm: 4.9732506 at study hub_to_90 end jaw 0, 1 -++ six leads
+  grid mm: 4.9426660 at study hub_to_90 out 350, 1 -++ six leads
+  FAIL
+at least one print variation failed the static checks

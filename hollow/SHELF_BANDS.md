@@ -26,7 +26,7 @@ All support columns are minima in mm over seven layouts. The target column cover
 | 20% | 9 | 80.091 | 4.9710 | – | 5.1917 | 5.1207 | – | – | – | – |
 | 20% | 11 | 79.846 | 4.9808 | – | 5.1884 | 5.1239 | – | – | – | – |
 
-The 20% cases lost target 75 in the rear layout. Dashes mark checks omitted after that rejection. All six other settings passed posture replay, 5,000 random guard checks and 1,000 boundary checks each. The one-gram reduction retained all targets. The heavier perturbation lost target 75 for band6 at 19%. Its worst margin fell to 4.9882 mm. Even the other two 19% cases left less than 0.013 mm spare in that test. The one-gram change is illustrative and supplies no manufacturing tolerance.
+The 20% cases lost target 75 in the rear layout. Dashes mark checks omitted after that rejection. All six other settings passed posture replay, 5,000 random guard checks and 1,000 boundary checks each. The one-gram reduction retained all targets. The heavier perturbation lost target 75 for band6 at 19%. Its worst margin fell to 4.9882 mm. Even the other two 19% cases left less than 0.013 mm spare in that test. The [independent mass check](PRINT_VARIATION.md) also varies both links through the full replay. Neither study establishes a manufacturing tolerance.
 
 The other two clear passes are band6 and band11 at 19%. The 18% band11 factor displays as 1.00. The [full load history](FALL_HISTORY.md) resolves it to 0.99929, below the limit.
 

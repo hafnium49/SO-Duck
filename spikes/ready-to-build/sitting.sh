@@ -105,7 +105,7 @@ backup_card() (
     local image='set -eo pipefail; sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1'
     if [[ -n ${SODUCK_DRY:-} ]]; then remote <<<"$image"; exit 0; fi
 
-    # Only publish a completed stream. Stage both fallback files before replacing either.
+    # Only publish a completed stream. Publish each fallback pair in a single rename.
     local stage
     stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX")
     trap '
@@ -123,9 +123,11 @@ backup_card() (
         remote <<<"set -e; cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$stage/system.txt"
         test -s "$stage/home.tar.gz"
         test -s "$stage/system.txt"
-        mv "$stage/home.tar.gz" "$rec/home.tar.gz"
-        mv "$stage/system.txt" "$rec/system.txt"
-        echo "copied the home folder, boot configuration and package lists"
+        local pair="$rec/fallback-${stage##*.}"
+        [[ ! -e $pair && ! -L $pair ]] || exit 1
+        mv "$stage" "$pair"
+        trap - EXIT
+        echo "copied the home folder, boot configuration and package lists to $pair"
     fi
 )
 
@@ -171,7 +173,7 @@ set -e
 walking && { echo "STOP: the walking program is already running"; exit 1; }
 mkdir -p "\$WORK"
 cd "\$RUNTIME/scripts"
-touch "\$WORK/.walk-start"
+touch "\$WORK/.walk-start" "\$WORK/.temperature-pending"
 cat > "\$WORK/monitor.sh" <<'MON'
 while true; do echo "\$(date +%s) \$(vcgencmd measure_temp) \$(vcgencmd get_throttled) \$(cut -d' ' -f1-3 /proc/loadavg)"; sleep 1; done
 MON
@@ -201,9 +203,15 @@ obs="\$RUNTIME/scripts/robot_saved_obs.pkl"
 if [[ -f .walk-start && -f \$obs && \$obs -nt .walk-start ]]; then
     mv "\$obs" . || exit 42
 fi
-echo "== 2. the servos' temperatures just after the walk"
-"\$PY" duck_capture.py --bus || exit 42
-mv ~/so_duck_capture.json capture_after_walk.json || exit 42
+# Consume the request before reading. A transfer retry cannot recreate a missed sample.
+if [[ -f .temperature-pending ]]; then
+    rm .temperature-pending || exit 42
+    echo "== 2. the servos' temperatures just after the walk"
+    "\$PY" duck_capture.py --bus || exit 42
+    mv ~/so_duck_capture.json capture_after_walk.json || exit 42
+else
+    echo "== 2. checking the original temperature record"
+fi
 echo "loop overruns: \$(grep -c 'budget exceeded' walk.log)"
 python3 check_baseline.py --after-walk || exit 42
 EOF
