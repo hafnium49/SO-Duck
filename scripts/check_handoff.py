@@ -1,8 +1,10 @@
-"""Check links and coverage of the two SO-Duck review tables using only local files.
+"""Check the two SO-Duck review tables, and the local links of every Markdown file, using only local files.
 
-This counts documented reviews and recorded outcomes. It cannot validate measurements.
+This counts documented reviews and recorded outcomes. It cannot validate measurements. A review whose
+result starts with "Open", "Not started" or "In progress" is not counted as done.
 """
 from pathlib import Path
+from urllib.parse import unquote
 import re
 import sys
 
@@ -12,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ORDER = "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md"
 STAGES = "docs/STAGE_REVIEW.md"
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+UNFINISHED = re.compile(r"\W*(?:open|not started|in progress)\b", re.I)
+CODE = re.compile(r"^```.*?^```|`[^`\n]*`", re.M | re.S)
+NOT_OURS = {".git", ".venv", "venv", ".pytest_cache", ".superpowers", "node_modules"}
 
 
 def check(root=ROOT):
@@ -20,13 +25,15 @@ def check(root=ROOT):
     def read(name):
         return (root / name).read_text(encoding="utf-8")
 
-    def links(source, text):
-        for _, target in LINK.findall(text):
-            path, _, fragment = target.partition("#")
+    def links(source, text, evidence=False):
+        for _, target in LINK.findall(CODE.sub("code", text)):
+            path, _, fragment = unquote(target.split()[0]).partition("#")
+            if not evidence and re.match(r"[a-z][a-z0-9+.-]*:", path, re.I):
+                continue
             file = ((root / source).parent / path if path else root / source).resolve()
-            if not file.is_relative_to(root) or not file.is_file():
+            if not file.is_relative_to(root) or not (file.is_file() if evidence else file.exists()):
                 raise ValueError(f"{source} missing local evidence {target}")
-            if fragment and fragment not in anchors(file.read_text(encoding="utf-8")):
+            if fragment and file.suffix == ".md" and fragment not in anchors(file.read_text(encoding="utf-8")):
                 raise ValueError(f"{source} missing heading in {target}")
 
     def table(source, spec, prefix, columns):
@@ -38,9 +45,9 @@ def check(root=ROOT):
         for number, row in zip(headings, rows):
             if len(row) != columns or not row[0].startswith(number + ". ") or not all(row):
                 raise ValueError(f"{source} incomplete or misplaced row {number}")
-            if not LINK.search(row[1]):
+            if not LINK.search(row[1]) and not UNFINISHED.match(row[1]):
                 raise ValueError(f"{source} row {number} needs a source for its offline result")
-            links(source, " ".join(row))
+            links(source, " ".join(row), evidence=True)
         return rows
 
     handoff = read("HANDOFF.md")
@@ -60,13 +67,17 @@ def check(root=ROOT):
             raise ValueError(f"{STAGES} stage {index} needs its physical measurements section")
         passed += 1
 
-    summary = f"Offline reviews {len(reviews)}/{len(reviews)}. Physical stages passed {passed}/{len(stages)}."
+    done = sum(not UNFINISHED.match(row[1]) for row in reviews)
+    summary = f"Offline reviews {done}/{len(reviews)}. Physical stages passed {passed}/{len(stages)}."
     if summary not in handoff:
         raise ValueError(f"HANDOFF.md should report {summary}")
     if "@AGENTS.md" not in read("CLAUDE.md").splitlines():
         raise ValueError("CLAUDE.md must load AGENTS.md")
-    for name in ("CLAUDE.md", ".claude/skills/so-duck-review/SKILL.md"):
-        links(name, read(name))
+    read(".claude/skills/so-duck-review/SKILL.md")  # CLAUDE.md sends the reader there
+    for file in sorted(root.rglob("*.md")):
+        name = file.relative_to(root)
+        if NOT_OURS.isdisjoint(name.parts):
+            links(name.as_posix(), read(name))
     return summary
 
 

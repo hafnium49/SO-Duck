@@ -1,6 +1,10 @@
-cadquery==2.7.0
-cadquery-ocp==7.8.1.1.post1
-vtk==9.3.1
+cadquery==2.7.0 ; platform_machine != "aarch64"
+cadquery-ocp==7.8.1.1.post1 ; platform_machine != "aarch64"
+vtk==9.3.1 ; platform_machine != "aarch64"
+# The versions above have no wheels for 64-bit ARM Linux. HANDOFF.md says what these change.
+cadquery==2.8.0 ; platform_machine == "aarch64"
+cadquery-ocp==7.9.3.1.1 ; platform_machine == "aarch64"
+vtk==9.6.2 ; platform_machine == "aarch64"
 mujoco==3.3.7
 trimesh==5.2.2
 numpy>=2.1,<2.4

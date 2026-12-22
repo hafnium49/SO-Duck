@@ -8,7 +8,7 @@ This page records the earlier longitudinal-roll design. The [current crosswise a
 
 **Project:** Fuse the 10-DoF Open Duck Mini V2 lower body and 4-DoF neck with the last two SO-101 wrist axes and 1-DoF gripper using one custom case-mounted forearm. This gives 16 pose-changing DoFs plus 1 gripper DoF, excluding optional Duck antennas. The target is a lightweight mobile manipulator with forward/backward wrist bending.
 
-**Read first:** [Architecture](docs/ARCHITECTURE.md) · [Validation limits](docs/VALIDATION.md) · [Provenance & upstream licenses](docs/PROVENANCE.md) · [Design decisions](docs/DECISIONS.md)
+**Read first:** [Architecture](ARCHITECTURE.md) · [Validation limits](VALIDATION.md) · [Provenance & upstream licenses](PROVENANCE.md) · [Design decisions](DECISIONS.md)
 
 **Interactive viewer:** Open [the archived pose explorer](../study/legacy_pose_explorer.html) locally in a browser. It presents recorded poses, not live physics dynamics.
 
@@ -22,7 +22,7 @@ This page records the earlier longitudinal-roll design. The [current crosswise a
 
 Keep the ten Duck leg servos and all four neck axes in their factory orientations. Use the stock Duck yaw bracket, terminal servo, and rear roll bearing. A single replacement forearm connects the moving terminal-servo case and the rear bearing to the SO-101 wrist motor holder. At joint zero the forearm points forward horizontally, the terminal rolls about the forward axis, the wrist bends about the left–right axis, and the gripper rolls about its length. Positive wrist flex lowers the gripper. The jaw retains a separate actuator. The head shell carries no arm load. The design has one newly designed rigid part, and two additional ordinary M3 bearing-retention screws and washers. A compatible all-stock assembly with these axes was not established.
 
-The two bearings at the ends of the neck assembly support different functions. The driving horn of the original terminal servo stays attached to the native bracket. The servo case and opposite support bearing turn with the custom forearm. The CAD uses millimetres. The custom solid spans 244.45 × 52.08 × 66.91 mm. See [the assembly and fit notes](cad/Mount_fit.md).
+The two bearings at the ends of the neck assembly support different functions. The driving horn of the original terminal servo stays attached to the native bracket. The servo case and opposite support bearing turn with the custom forearm. The CAD uses millimetres. The custom solid spans 244.45 × 52.08 × 66.91 mm. See [the assembly and fit notes](../cad/Mount_fit.md).
 
 ## What the feet contribute
 
@@ -68,7 +68,7 @@ The reference unloaded biped mass of approximately 2.019 kg uses stock trunk and
 
 Using the native moving-case mass model with the heavier link and bearing, the greatest calculated upper-joint gravity demand across those 45 grasps occurs at head pitch, the second neck joint. Its peak is 0.756 N·m empty and 0.929 N·m with 50 g at the tool point. Wrist-flex peaks are 0.116 and 0.193 N·m respectively. These are static actuator-axis torques and exclude walking acceleration, gripper forces, friction, joint elasticity and thermal duty limits. They do not establish a payload rating.
 
-The collision check uses 19 rigid mesh groups with over 2.38 million source triangles, including both legs, trunk, neck and donor wrist. The local mating checks use the native CAD. Nominal endpoint checks omit cable harness, payload shape and intended joint interfaces. Additional limits are detailed in [the endpoint-screen notes](collision/README.md).
+The collision check uses 19 rigid mesh groups with over 2.38 million source triangles, including both legs, trunk, neck and donor wrist. The local mating checks use the native CAD. Nominal endpoint checks omit cable harness, payload shape and intended joint interfaces. Additional limits are detailed in [the endpoint-screen notes](../collision/README.md).
 
 ## Files and reproduction
 
