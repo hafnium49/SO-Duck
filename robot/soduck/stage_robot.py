@@ -25,7 +25,8 @@ from . import arm as armlib
 from . import feetech as ft
 from . import gamepad as gp
 from . import library as stored_motions
-from . import policy
+from . import policy, watches
+from . import settle as settling
 from .drive import Drive
 from .stage import BUILDER, Step, Stop
 from .stage_arm import JOGS, ON_TARGET_DEG, jog_until_refused, save_rows
@@ -71,6 +72,10 @@ def live(rig, drive):
     from .walk import upstream_rlwalk
     rig.close_bus()
     os.chdir(rig.scripts)
+    try:
+        policy.load_cleared(rig.policy, policy.load(rig.policy))
+    except policy.Refused as why:
+        raise Stop(str(why), POLICY_FILES.format((gate(rig) or {"policy_sha256": "not named yet"})["policy_sha256"][:12])) from None
     walker = upstream_rlwalk(rig.scripts)(str(rig.policy), duck_config_path=str(rig.config), action_scale=0.25, pid=[30, 0, 0], control_freq=50,
                                           pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say})
     walker.hwi.record_electrical = True
@@ -311,14 +316,17 @@ def play(rig, sheet, drive, stance, floor=False):
         sheet.reading(f"{stance} {name}: the legs off theirs", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
         drive.back()
         rows = list(drive.rows)
-        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}")
+        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm)
         save_rows(rig, drive, f"{stance}_{re.sub('[^0-9a-z_]', '', name)}.jsonl")
         rig.progress.add_part(rig.stage, key + name)
     sheet.check(f"every stored posture of the {stance} stance was reached", len(names) > 0, len(names))
 
 
-def floor_check(sheet, rows, floor, upright, what):
-    """What the feet and the trunk did over the rows: hanging, no sole touches; standing, none lifts and the trunk stays upright."""
+def floor_check(sheet, rows, floor, upright, what, arm):
+    """What the feet and the trunk did over the rows: hanging, no sole touches; standing, none lifts and the trunk stands as its
+    legs have it on flat soles. A far reach leans it on purpose, by up to 55 degrees: that is taken out. How far the legs are off
+    their goals is a check of its own. upright: (the world's up in the trunk as the IMU, and as the legs, have it) at the first of
+    these motions."""
     feet = [r["feet"] for r in rows if r.get("feet") is not None]
     if not feet:
         raise Stop(f"{what}: no foot switch was read", BUILDER)
@@ -328,13 +336,13 @@ def floor_check(sheet, rows, floor, upright, what):
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
     sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do="Hold the robot by its body, park, and set the soles into their outlines anew")
-    v = np.array([r["imu"][3:6] for r in rows if r.get("imu") is not None])
-    if not len(v):
-        raise Stop(f"{what}: no IMU reading", BUILDER)
-    k = max(1, min(len(v), 10))
-    smooth = np.array([v[i:i + k].mean(axis=0) for i in range(0, len(v) - k + 1, k)])
+    seen = [(r["imu"][3:6], settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
+    if not seen:
+        raise Stop(f"{what}: no IMU reading beside the legs'", BUILDER)
+    k = min(len(seen), 10)
+    smooth = [np.mean(seen[i:i + k], axis=0) for i in range(0, len(seen) - k + 1, k)]
     upright = smooth[0] if upright is None else upright
-    sheet.reading(f"{what}: the trunk leaned by", max(lean(s, upright) for s in smooth), "deg", high=LEAN_DEG, do="Park, and set the soles into their outlines anew")
+    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, watches.turned(upright[0], upright[1], legs)) for read, legs in smooth), "deg", high=LEAN_DEG, do="Park, and set the soles into their outlines anew")
     return upright
 
 
@@ -547,7 +555,7 @@ def feet_moved(rig, sheet):
 
 def park_low(rig, sheet):
     drive = finish(rig, sheet)
-    rig.ask("Lift the robot by the upper half of its sides, back onto its stand, and push the blocks under its feet. Then hands clear: on Enter everything lets go.")
+    rig.ask("Lift the robot by the upper half of its sides, back onto its stand, and push the blocks under its feet, which hang a little further forward than at the start. Then hands clear: on Enter everything lets go.")
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
     end(rig, drive)
     rig.on_floor = None
@@ -770,7 +778,7 @@ def pickups(rig, sheet):
         sheet.reading(f"pickup {n}: still held at the hub, the jaw open", jaw, "deg", low=CUBE_JAW_DEG, do="Set the cube into its square anew, turned as the square is")
         rows = list(drive.rows)
         save_rows(rig, drive, f"pickup_{n}.jsonl")
-        floor_check(sheet, rows, True, None, f"pickup {n}")
+        floor_check(sheet, rows, True, None, f"pickup {n}", drive.controller.arm)
         rig.yes("Is the cube in the gripper, and did the arm touch nothing but the cube on its way?", sheet, "Keep the record")
         rig.ask("Take hold of the cube. The jaw opens on Enter.")
         drive.type("jaw open", lambda: drive.controller.hwi.jaw() > 0.5, "the jaw", 10.0)

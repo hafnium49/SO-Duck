@@ -212,14 +212,14 @@ def saturation_data():
 
 
 def sim_bus(sets, load=False):
-    """The simulated bus with every servo where the first set's pad has it: legs at the hub's, arm on the pad, jaw closed.
+    """The simulated bus with every servo where the first set's pad has it: legs at the park's, arm on the pad, jaw closed.
     load: gravity on the arm."""
     from .bus import Bus
     from .hwi import HWI
     from .simbus import SimPort, SimServo
     stored = next(iter(sets.values()))
     probe = HWI(bus=Bus(SimPort([])))
-    positions = {config.LEG_IDS[n]: ft.rad_to_steps(a) for n, a in zip(config.STUDY_LEGS, stored.hub[:10])}
+    positions = {config.LEG_IDS[n]: ft.rad_to_steps(a) for n, a in zip(config.STUDY_LEGS, stored.park[:10])}
     positions |= {config.ARM_IDS[n]: probe._arm_steps(n, a) for n, a in zip(config.ARM, stored.park[10:])}
     positions[config.ARM_IDS[config.JAW]] = probe._arm_steps(config.JAW, 0.0)
     port = SimPort([SimServo(i, position=p, Return_Delay_Time=0) for i, p in positions.items()])

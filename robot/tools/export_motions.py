@@ -9,6 +9,7 @@ What it takes from the search, and how:
 - each motion from a hub: its postures; the jaw's range on the path and at its start, closed,
   as the path was checked; at its end, the end posture's range; or the pickup's jaw path, with
   the jaw it is held at on the way back where the search checked that;
+- the reaches' and the park's speed, below the program's own limit (REACH_DEG_S);
 - each set's hub, park, the jaw's range at the hub, and the targets without a path, with why;
 - each set's feet tolerance: the largest level of the search's table up to which standing with
   the feet that far off, the legs' move to the hub and the park from there all pass;
@@ -30,13 +31,17 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
+
 ROBOT = Path(__file__).resolve().parents[1]
 ROOT = ROBOT.parent
 sys.path.insert(0, str(ROBOT))
 
+from soduck import arm as armlib  # noqa: E402
 from soduck import config, library  # noqa: E402
 
 STORED = ROOT / "spikes" / "stored_motions" / "stored.json"
+REACH_DEG_S = 12.0                    # of the 30 that soduck/motions.py allows a joint: the trim of the legs that give way under the arm keeps up
 DIGITS = 5            # 1e-5 rad, a hundredth of a servo step
 
 
@@ -110,6 +115,9 @@ def export(stored):
         motions["hub_to_park"]["end_jaw"] = [closed, closed]   # closed on the pad (spikes/handoff)
         for name, m in entry["motions"].items():
             motions[f"hub_to_{name}"] = motion(m, closed)
+        for name, m in motions.items():
+            if name != "hub_to_pickup":
+                m["speed_deg_s"] = REACH_DEG_S
         feet = tolerance(entry["tolerance"])
         if feet is None:
             first = entry["tolerance"][0] if entry["tolerance"] else None
@@ -145,6 +153,30 @@ def export(stored):
     }
 
 
+def lean(rows, end):
+    """Bring the legs of a path, which stand at a hub, to `end` with zero slope at both ends and both soles where they are."""
+    hub, end = np.array(rows[0][:10]), np.array(end)
+    arm = armlib.load_arm()
+
+    def soles(legs):
+        left, right = armlib.sole_frames(arm, legs)
+        return np.linalg.inv(left) @ right
+    planted = soles(hub)
+
+    def off(legs):
+        now = soles(legs)
+        R = now[:3, :3] @ planted[:3, :3].T
+        return np.r_[(now - planted)[:3, 3] / 0.1, (R - R.T)[[2, 0, 1], [1, 2, 0]] / 2]
+    for i, row in enumerate(rows):
+        u = i / (len(rows) - 1)
+        legs = hub + (3 * u * u - 2 * u ** 3) * (end - hub)
+        for _ in range(4):
+            r = off(legs)
+            J = np.array([(off(legs + d) - r) / 1e-6 for d in 1e-6 * np.eye(10)]).T
+            legs = legs - np.linalg.pinv(J) @ r
+        row[:10] = [float(v) for v in legs]
+
+
 def refine(data, digest, fit=None):
     """Apply only the support corrections, and leave out only the reaches, found for this exact search output (spikes/stored_motions/fit_support.py)."""
     if fit is None:
@@ -157,15 +189,18 @@ def refine(data, digest, fit=None):
     rows = park["postures"]
     for i, row in enumerate(rows[1:-1], 1):
         row[10] += math.radians(fit["park_yaw_deg"]) * math.sin(math.pi * i / (len(rows) - 1))
+    if fit.get("park_legs_rad"):
+        lean(rows, fit["park_legs_rad"])
+        data["sets"]["study"]["park"] = rounded(rows[-1:])[0]
     park["postures"] = rounded(rows)
 
     # Blend each new endpoint into the last part of the approach with zero slope
     # at both ends. Keep the search's sampling density when a joint travels further.
+    count = fit["blend_steps"]
     for stance, targets in fit["ends_rad"].items():
         for name, end in targets.items():
             path = data["sets"][stance]["motions"]["hub_to_" + name]
             rows = path["postures"]
-            count = len(rows) - 1 if name in fit.get("whole_path", {}).get(stance, ()) else fit["blend_steps"]
             start = len(rows) - 1 - count
             if not 0 < count < len(rows) or len(end) != len(rows[-1]):
                 raise ValueError(f"invalid support fit for {stance} {name}")

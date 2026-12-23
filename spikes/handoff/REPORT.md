@@ -22,36 +22,38 @@ These are provisional group centres of mass. Package outlines, wire routes, cell
 
 ## Static support with the equipment
 
-The original export failed the 5 mm requirement with all 61 g of electronics in the rear pocket. Study park fell to 4.768 mm and walking target 75 to 4.801 mm. Opening the jaw also put study target 75 below the limit. With just the six servo leads, walking targets 83, 94 and 37 fell below 5 mm.
-
-The [revised export](../stored_motions/support_fit.json) changes those six motions. It advances shoulder yaw during study park by up to 5° toward the same pad posture. For the five reaches a bounded least-squares fit kept the tool near the target and both feet planted while increasing support. The export blends each correction over the last 80 steps, resampling as needed to stay within 0.5° per joint. In simulation the largest tool errors at the five ends were 0.203 mm and 0.133° or less. All five retained the full 98° opening. The search's mesh, sole, load and joint checks passed on the changed rows.
+The first export failed the 5 mm requirement with all 61 g of electronics in the rear pocket: study park fell to 4.768 mm. The [export of 2026-12-23](../stored_motions/REPORT.md) has a new walking hub, steadier postures for 54 far reaches and an added 45 g of connectors near the neck. A bounded least-squares fit raised the support where a case fell short, and the search's mesh, sole, load and joint checks passed on every exported posture. During study park the shoulder yaw advances by up to 5° toward the same pad posture, and the legs lean the trunk forward under the arm, by 7° at the hips: with 5 mm the robot tipped over on legs that give way.
 
 | Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
 | --- | ---: | ---: |
-| Bare model | 5.867 | 5.837 |
-| Six inter-servo leads | 5.149 | 5.119 |
-| Six leads and supply lead | 5.156 | 5.126 |
-| 72.1 g, all electronics at rear | 5.237 | 5.119 |
-| 72.1 g, only regulator forward | 5.688 | 5.570 |
-| 72.1 g, only lights forward | 5.448 | 5.330 |
-| 72.1 g, both forward | 5.899 | 5.781 |
+| Bare model | 6.291 | 6.324 |
+| Six inter-servo leads | 6.368 | 6.402 |
+| Six leads and supply lead | 6.386 | 6.420 |
+| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 5.344 | 5.378 |
+| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 6.919 | 6.954 |
+| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 5.781 | 5.816 |
+| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 7.356 | 7.391 |
+| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 5.563 | 5.597 |
+| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 7.138 | 7.173 |
+| 117.1 g, both forward; connectors 40 mm behind the neck socket | 6.000 | 6.035 |
+| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 7.575 | 7.610 |
 
-Study target 90 limits the first three cases. Study target 65 limits all four full loads. The full-load simulations cover intermediate locations along the two straight lines between the proposed centres. At fixed masses and posture the distance to each edge varies linearly with each position. At 2.240 kg total, moving the 61 g group's combined centre by 4 mm can cost at most 0.109 mm of margin (4 × 61 / 2240). That would leave only 0.010 mm in the worst rounded full-load case. This sensitivity calculation holds everything else fixed.
+LIMITEDBY At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
 
-The support check no longer depends on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
+The support check does not depend on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
 
 ### Reproduce the check
 
 From the repository root run `python robot/tools/export_motions.py`, then `python spikes/handoff/as_built.py`, then `python spikes/handoff/check_paths.py`. The last command runs in the robot workflow. It checks the XML, guard and export hashes and regenerates the eleven mass cases in memory to compare with the program's table.
 
-- The first pass covers 41,294 stored rows across 158 paths and the pickup return with its own jaw angle. On the six revised paths an independent reconstruction from XML inertials, the pad mesh and sole geometry agreed within 0.000001 mm.
-- The second pass covers 51,310 samples at the 20 ms program interval, rounded to 4,096 steps per turn assuming zero calibration offsets.
+- The first pass covers 32,129 stored rows of all paths, and the pickup return with its own jaw angle.
+- The second pass covers 95,907 samples at the 20 ms program interval, rounded to 4,096 steps per turn assuming zero calibration offsets.
 - Both passes include the allowed jaw intervals at hubs and reach endpoints. Each signed edge distance has the form `a + b cos(jaw) + c sin(jaw)`. The check takes both endpoints and any interior minimum.
-- When the program substitutes the measured leg angles into a park path it checks all eleven models at those angles before starting. If any sample falls below 5 mm it holds position. The nominal path is used when the start is already within the program's joint tolerance. The program's path selection passed 32 study and 96 walking offset cases from the search grid in simulation.
+- When the program substitutes the measured leg angles into a park path it checks all eleven models at those angles before starting. If any sample falls below 12 mm it refuses, and goes to the hub first where the feet allow it. The nominal path is used when the start is already within the program's joint tolerance.
 
 These are unloaded static calculations at sampled positions. They exclude lifted transfers, the walking policy, payload, dynamic balance, actual foot contact, tracking error and motion between samples. The historical search and the guard for free control retain their original mass assumptions.
 
-The separate study CSV check covers 91 passing targets and 81 pickup frames. None is lost. Support margin changes by at most −1.18 mm and shoulder torque by at most +14 mN·m. See [the replay output](handoff.txt).
+The separate study CSV check covers 91 passing targets and 81 pickup frames. None is lost. Support margin changes by at most −1.20 mm and shoulder torque by at most +14 mN·m. See [the replay output](handoff.txt).
 
 ## Carry postures *(decision 3)*
 
@@ -65,9 +67,9 @@ First the legs are swept wider than any walk: each leg over its model ranges, fi
 
 | Candidate | Legs | Body | At the reference stance |
 | --- | --- | --- | --- |
-| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 16.5 mm; shoulder 24 % of its limit; centre of mass 255 mm up |
-| `overhead` | 63.4 mm | 15.0 mm | margin 43.0 mm; shoulder 49 %; 266 mm up |
-| `park` | −10.2 mm | −29.5 mm | margin 6.0 mm; shoulder 60 %; 224 mm up |
+| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 17.0 mm; shoulder 24 % of its limit; centre of mass 253 mm up |
+| `overhead` | 63.4 mm | 15.0 mm | margin 43.1 mm; shoulder 49 %; 264 mm up |
+| `park` | −10.2 mm | −29.5 mm | margin 6.8 mm; shoulder 60 %; 222 mm up |
 
 Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of the first walk's policy with the arm parked ([`legs_parked.csv`](../walking/legs_parked.csv)), the jaw closed at park and swept elsewhere.
 
@@ -75,12 +77,12 @@ Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of t
 | --- | --- |
 | `fold_waypoint` | 77.0 mm |
 | `overhead` | 77.0 mm |
-| `park` | 74.8 mm |
+| `park` | 75.0 mm |
 
 - **`fold_waypoint` is the carry posture.** The first walk's policy did not fall in it. It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
 - **`overhead`** also clears the legs, but loads the shoulder twice as much, and its centre of mass is the highest, which leaves the walking policy less room.
 - **`park`** rests on the pad, so contact with the pad is intended.
-  - Its bound against the legs is negative somewhere in the wide sweep, at the ends of the leg ranges, which no walk comes near. Over the walks it clears them by 74.8 mm. `as_built.py --walk` is run again with stage 5's telemetry.
+  - Its bound against the legs is negative somewhere in the wide sweep, at the ends of the leg ranges, which no walk comes near. Over the walks it clears them by 75.0 mm. `as_built.py --walk` is run again with stage 5's telemetry.
   - With the jaw open it touches the mount, which the next section measures, so in Walk the arm is not parked.
 - Which of these the policy passed, and at what speed of change, is in the [walking report](../walking/REPORT.md).
 

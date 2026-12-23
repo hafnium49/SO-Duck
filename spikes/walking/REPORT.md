@@ -11,8 +11,8 @@ Written 2026-12-23 for package 7.7 of [DESIGN.md](../../DESIGN.md). **Simulation
 
 | 20 s forward at full stick, floor friction 0.6 | Owner's policy | Public policy |
 | --- | --- | --- |
-| Arm at `fold_waypoint` | 2.17 m, 0.13 m to the side, turned 13° | 1.70 m, 1.30 m to the side, turned 60° |
-| Arm parked | 2.04 m, 0.46 m to the side, turned 2° | 0.15 m, turned 115° on the spot |
+| Arm at `fold_waypoint` | 2.17 m, 0.13 m to the side, turned 13° | 1.87 m, 1.05 m to the side, turned 46° |
+| Arm parked | 2.04 m, 0.46 m to the side, turned 2° | 0.22 m, turned 109° on the spot |
 | Arm overhead | 1.88 m, 0.38 m to the side, turned 29° | falls before it walks |
 
 ## The robot in the simulation
@@ -29,17 +29,17 @@ Falls in trials, each family at its worst grouping. `python spikes/walking/repor
 | --- | --- | --- |
 | Standing, walking and stopping, arm folded, fourteen robots | 0 in 84 | 0 in 84 |
 | Stops from eleven kinds of command, both gaits | 0 in 306 | 0 in 306 |
-| Twenty directions at full stick, fourteen robots | 0 in 280; the faster gait 1 in 280 | 5 in 560, all with the stick and the turn together |
+| Twenty directions at full stick, fourteen robots | 0 in 280; the faster gait 1 in 280 | 2 in 280; the faster gait 2 in 280 |
 | The arm moving between fold, overhead and park during a walk or a stand | 0 in 48 | 24 in 48, every one with overhead in it |
 | One arm joint 5° off the carry posture | 0 in 72 | 0 in 72 |
 | 20, 50 or 100 g in the gripper, unknown to the program | 0 in 54 | 0 in 54 |
-| Goals and readings up to 60 ms late together; noise; an offset accelerometer | 0 in 108 | 0 |
+| Goals and readings up to 60 ms late together; noise; an offset accelerometer | 0 in 108 | 0 in 108 |
 | IMU 100 ms late | 5 in 6 | 2 in 6 |
-| Soft arm joints, flexing mount, battery down to 5.4 V | 0 in 54 | 0 |
-| Leg zeros 3° off, ankles or hips | 1 in 24, the ankles | 3 in 24 |
+| Soft arm joints, flexing mount, battery down to 5.4 V | 0 in 54 | 1 in 54, at 5.4 V |
+| Leg zeros 3° off, ankles or hips | 1 in 24, the ankles | 2 in 24, the ankles |
 | Ankle zeros 6° off | **11 in 12** | **12 in 12** |
 | A push of 2 N at the wrist for 0.1 s | 0 in 16 | 0 in 16 |
-| A push of 4 N; of 6 N | 4 in 16; 7 in 16 | 7 in 16; 14 in 16 |
+| A push of 4 N; of 6 N | 4 in 16; 7 in 16 | 6 in 16; 12 in 16 |
 
 - **The leg zeros matter most.** Both policies fall with the ankles set 6° off. At 3° the owner's fell once in 12. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) holds each ankle against its twin before any walk.
 - **What each command gives, on the nominal robot, the owner's policy:** 0.11 m/s forward, 0.13 m/s back and sideways, and a full turn in about 6 s. A turn wins over a walk: with both sticks full it turns on the spot. A small stick does not move it: tried by hand, nothing at 0.05 m/s, and it walks at 0.06.
@@ -65,7 +65,18 @@ After every stop the owner's policy stands the same way: the feet 163 mm apart a
 | Left, rad | −0.1948 | −0.2112 | −0.8617 | 1.5715 | −0.7426 |
 | Right, rad | 0.2357 | −0.2830 | 0.5088 | 1.1595 | −0.5664 |
 
-The arm can't work from a leaning trunk. So the [walking hub](../stored_motions/REPORT.md) is this stance with the trunk level, and the program moves the legs there before the arm does anything. In the simulation the feet slide by up to 6 mm in that move, and the policy starts again from the hub without a fall.
+The arm can't work from a leaning trunk. So the [walking hub](../stored_motions/REPORT.md) is this stance with the trunk level, and the program moves the legs there before the arm does anything. In the simulation the feet slide by up to 12 mm in that move, and the policy starts again from the hub without a fall.
+
+## Reaching
+
+The legs' servos give way under load, and the arm changes that load as it moves. [`reach.py`](reach.py) plays every stored motion on such legs, without the policy: out, two seconds there, and back.
+
+- **Without a correction** the trunk leans after the arm, which loads the legs more, and REACHPLAIN.
+- **So the held legs' goals are trimmed** until the readings are on the stored angles ([`settle.py`](../../robot/soduck/settle.py)).
+- **5 mm of support is still too little.** With the trim, 44 of 79 motions at the walking stance and 27 of 80 at the study's still tipped the robot over on one or more of seven slightly different robots.
+- **What helped:** 54 of these reaches got a posture with 9 to 24 mm of support, and every reach now plays at 12°/s instead of 30°/s, which gives the correction time ([stored motions](../stored_motions/REPORT.md#staying-on-its-feet)). Those that still tipped a robot over are left out.
+- **What is offered now** stays up on all seven and on two more with twisted ankles: @W@ targets at the walking stance and @S@ at the study's, with overhead at both and the pickup at the study's.
+- **Twisted soles are the weak point.** Those two have ankles that read 0.5° off in opposite directions. With twice that, @WORSE@. Stage 3 shows that twist from the readings, and stage 4 starts with the reaches that have the most support.
 
 ## What the program does differently now
 
@@ -82,11 +93,13 @@ Each of these came out of the trials or of the review of this work. The program 
    | The same on the four robots with every fault at once | 87 in 384 |
 
    So it helps, and it is not a cure: an IMU that dies while walking can still end in a fall. The tether is there for it. Afterwards the arm still parks, so the power can go off with the arm on its pad.
-3. **A servo that stops answering ends the walk** after 0.2 s, the same way. The policy's arm inputs keep the last whole reading instead of dropping to zero.
+3. **A servo that stops answering ends the walk** after 0.2 s, the same way: the policy steps to a stand on that servo's last reading. An arm servo costs nothing then. A leg servo that holds its last goal in mid-stride made the robot fall in 10 of 24 runs of the whole program (left hip pitch, knee and ankle at eight moments). The tether is there for that too.
 4. **The arm's centre of mass is an input only.** Upstream's script adds the four head inputs to the head's goals, which come back in the next observation. There is no head, and no policy was scored that way.
 5. **The centre of mass includes the mount** when the policy's contract says so. Leaving it out moved the input by centimetres.
 6. **A joint that sags is where its goal is.** In Walk the arm hangs up to some degrees below its goals. The program wanted 2° before it would start a motion. Walk itself starts only with every arm joint within 5° of the carry posture, which is what the trials covered.
-7. **A policy without its contract and its clearance is refused,** and so is one whose files belong to another checksum or that was scored with another contract. The gait stays between the two that were tried.
+7. **A deliberate lean is not a fall.** Far reaches lean the trunk on purpose, by up to 55°. The fall watch now moves its reference with the held legs' goals. Before, one of these reaches used up 28° of its 35°.
+8. **It rights itself slowly after a walk.** From the policy's lean to the level hub is 15°. At the other moves' 30°/s the trunk swung on, and with readings and goals 20 ms late the robot fell backward. The move now runs at 6°/s and takes about four seconds.
+9. **A policy without its contract and its clearance is refused,** and so is one whose files belong to another checksum or that was scored with another contract. The gait stays between the two that were tried.
 
 ## The whole program
 
@@ -107,7 +120,7 @@ Everything that depends on the file is in two small files beside it, `<policy>.c
    ```
 
    If it falls at full stick, try narrower ranges with `--limits x,y,yaw`; the clearance then carries those, and the program keeps to them.
-3. If it stops somewhere else, the program says so at its start and will not change from Walk to Arm. Then search the walking stance again from the ten leg angles in the clearance (`spikes/stored_motions/search.py --walking-legs=…`), correct its support (`fit_support.py`), export, replay, and run `program.py`.
+3. If it stops somewhere else, the program says so at its start and will not change from Walk to Arm. Then search the walking stance again from the ten leg angles in the clearance (`spikes/stored_motions/search.py --walking-legs=…`), keep its reaches on their feet (step 4 of its [order](../stored_motions/README.md#steps)), export, replay, run `program.py`, and write the file for stage 5 with `program.py --gate robot/soduck/data/walk_gate.json`.
 
 The same three steps follow a change of the printed parts or of the electronics' masses, with step 1 left out.
 

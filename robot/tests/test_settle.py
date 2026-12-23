@@ -24,6 +24,8 @@ class Run:
         self.port, bus = cli.sim_bus({"study": STUDY}, load=False)
         for name, angle in zip(config.ARM, STUDY.hub[10:]):
             self.put(config.ARM_IDS[name], angle)
+        for name, angle in zip(config.STUDY_LEGS, STUDY.hub[:10]):
+            self.put(config.LEG_IDS[name], angle)
         # As torque_limits.json, which the arm's preparation writes.
         from soduck import armprep
         for joint, i in config.ARM_IDS.items():
@@ -70,6 +72,51 @@ class Run:
                 where.append((np.linalg.inv(sole) @ np.r_[ARM.fk(q[10:])[1][7], 1.0])[:3])
             out.append(float(np.linalg.norm(where[0] - where[1])))
         return np.mean(out)
+
+
+def test_a_crouch_that_was_asked_for_is_no_fall_and_one_that_was_not_is():
+    """Target 27 is reached with the trunk 55 degrees over. The fall watch asks how far the trunk is from where the legs were told to hold it."""
+    name = max(STUDY.library, key=lambda n: -settle.up_in_trunk(ARM, STUDY.library[n].postures[-1][:10])[2])
+    lean = math.degrees(math.acos(settle.up_in_trunk(ARM, STUDY.library[name].postures[-1][:10])[2]))
+    assert lean > controller.FALL_TILT_DEG
+    for tips in (False, True):
+        run = Run()
+        last, read = [settle.up_in_trunk(ARM, run.joints()[:10])], []
+
+        def imu():
+            up = settle.up_in_trunk(ARM, run.joints()[:10])
+            if tips and run.c.machine.mode == "moving":                  # the whole robot goes over, its legs where they are
+                a = math.radians(min(60.0, 20.0 * (run.t - run.began)))
+                up = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]) @ up
+            read.append(run.c.fall.tilt_deg() or 0.0)
+            gyro, last[0] = np.cross(up, last[0]) / config.LOOP_S, up
+            return np.r_[gyro, 9.81 * up] + 1e-6 * np.random.default_rng(round(1000 * run.t)).normal(size=6)
+        run.c.imu = imu
+        run.go("start", seconds=4.0)
+        run.began = run.t
+        run.go(f"go {name.removeprefix('hub_to_')}", seconds=25.0)
+        assert run.c.machine.mode == ("fallen" if tips else "arm"), run.said
+        assert tips or max(read) < 10.0
+
+
+def test_an_imu_that_comes_back_on_the_way_back_from_a_crouch_is_no_fall():
+    run = Run()
+    live, last = [True], [settle.up_in_trunk(ARM, run.joints()[:10])]
+
+    def imu():
+        up = settle.up_in_trunk(ARM, run.joints()[:10])
+        gyro, last[0] = np.cross(up, last[0]) / config.LOOP_S, up
+        return np.r_[gyro, 9.81 * up] + 1e-6 * np.random.default_rng(round(1000 * run.t)).normal(size=6) if live[0] else np.zeros(6)
+    run.c.imu = imu
+    run.go("start", seconds=4.0)
+    run.go("go 27", seconds=18.0)
+    assert run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold, STUDY.library["hub_to_27"].postures[-1])
+    live[0] = False
+    run.go(seconds=1.0)
+    run.go("park", seconds=9.0)
+    live[0] = True
+    run.go(seconds=2.0)
+    assert run.c.machine.mode in ("moving", "arm", "park"), run.said[-5:]
 
 
 SAG = {"left_knee": 1.0, "right_knee": 1.0, "left_ankle": -0.6, "right_ankle": -0.6, "left_hip_pitch": 0.8, "right_hip_pitch": -0.8}

@@ -31,7 +31,7 @@ def test_stage_2_reference_loads():
     fixed = bench.arm_paths(sets["study"], model)
     loads = sorted((model.balance(*model.fk(m.postures[-1][10:], 0.))[1], name)
                    for name, m in fixed.library.items())
-    assert len(loads) == 27
+    assert len(loads) == 23
     for i in (0, len(loads) // 2, -1):
         torque, name = loads[i]
         assert f"{name.removeprefix('hub_to_')} ({torque:.3f} N m)" in CHECKLIST

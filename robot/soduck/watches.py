@@ -139,6 +139,14 @@ class ImuWatch:
         return "frozen" if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9 else None
 
 
+def turned(v, before, now):
+    """v by the smallest rotation that takes the direction `before` to `now`."""
+    a, b = (np.asarray(d, float) / np.linalg.norm(d) for d in (before, now))
+    axis, c = np.cross(a, b), float(a @ b)
+    v = np.asarray(v, float)
+    return v if c < -0.9 else v * c + np.cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
+
+
 class FallWatch:
     """A fall: the trunk turned more than tilt_deg from how it stood (BRINGUP.md's falls rule; spikes/falls).
 
@@ -156,7 +164,8 @@ class FallWatch:
 
     A walking policy may stand with the trunk leaning, by 15 degrees in the first walk's case. expect()
     moves the reference there as the policy is switched on, or nearly half the limit would be used up
-    before the first step."""
+    before the first step. turn() moves it with the trunk when the held legs are told to lean it: the far reaches do, by up
+    to 55 degrees."""
 
     G = 9.81
 
@@ -212,6 +221,11 @@ class FallWatch:
         A watch that never armed stays so."""
         if self.reference is not None:
             self.reference = np.asarray(up, float) / np.linalg.norm(up)
+
+    def turn(self, before, now):
+        """The held legs were just told to turn the trunk: the world's up in it goes from `before` to `now`, and so does how it stands."""
+        if self.reference is not None and not self.fallen:
+            self.reference = turned(self.reference, before, now)
 
     def tilt_deg(self):
         if self.reference is None or self.up is None:

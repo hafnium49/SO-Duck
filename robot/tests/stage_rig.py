@@ -3,6 +3,8 @@
 import json
 import math
 
+import numpy as np
+
 from soduck import arm as armlib
 from soduck import armprep, config, stage
 from soduck import feetech as ft
@@ -114,7 +116,11 @@ class Body:
     def imu(self):
         self.n += 1
         a = math.radians(self.tilt)
-        return [0.001 * math.sin(self.n), 0.0, 0.0, 9.81 * math.sin(a), 0.0, 9.81 * math.cos(a) + 0.001 * math.sin(self.n)]
+        x, y, z = self.up() if all(self.feet) else (0.0, 0.0, 1.0)            # standing, the legs say how the trunk is; else the stand or a hand
+        x, z = x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)
+        return [0.001 * math.sin(self.n), 0.0, 0.0, 9.81 * x, 9.81 * y, 9.81 * z + 0.001 * math.sin(self.n)]
+
+    up = staticmethod(lambda: (0.0, 0.0, 1.0))
 
 
 def robot_servos(sets, volts=78, legs_off=None, **registers):
@@ -165,6 +171,7 @@ class RobotRig(SimRig):
                                       feet=lambda: self.body.feet, pad=pad if self.pad_there else None)
         self.pad = pad
         self.controller = drive.controller
+        self.body.up = lambda: settle.up_in_trunk(arm, np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) for n in config.STUDY_LEGS]))
         for _, _, text in drive.controller.start_checks():
             self.say(text)
 

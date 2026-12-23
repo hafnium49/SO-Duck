@@ -198,6 +198,28 @@ def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksu
     assert "--policy" in (desk.pi / "asked").read_text()
 
 
+def test_the_contract_is_the_one_the_policy_was_scored_with(desk, tmp_path):
+    """An older contract of the same policy, found first or left in ~/.so-duck, is not taken: the program would refuse it."""
+    import hashlib
+    sha, right = hashlib.sha256(b"the cleared policy").hexdigest(), json.dumps({"policy_sha256": hashlib.sha256(b"the cleared policy").hexdigest(), "scored": 1})
+    write(tmp_path / f"cleared/{sha}.json", json.dumps({"contract_sha256": hashlib.sha256(right.encode()).hexdigest()}, indent=1))
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": sha}))
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    write(desk.pc / ".so-duck/policy.contract.json", json.dumps({"policy_sha256": "0" * 64}))
+    write(desk.pc / "a/walk.contract.json", json.dumps({"policy_sha256": sha, "scored": 0}))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    assert code == 1 and "contract file is not on this PC" in out and not (desk.pi / "asked").exists(), out
+    write(desk.pc / "z/walk.contract.json", right)
+    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    assert code == 0 and (desk.home / "so_duck/policy.contract.json").read_text() == right, out
+
+
+def test_from_stage_3_on_the_cleared_policy_has_to_be_on_this_pc(desk, tmp_path):
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": "ab" * 32}))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    assert code == 1 and "walking policy's file is not on this PC" in out and "OWNER_TASKS.md" in out and not (desk.pi / "asked").exists() and "Before anything" not in out, out
+
+
 def test_a_policy_put_there_by_hand_is_left_alone(desk, tmp_path):
     import hashlib
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": hashlib.sha256(b"the cleared policy").hexdigest()}))

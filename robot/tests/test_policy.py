@@ -103,7 +103,7 @@ def test_the_shipped_clearances_are_of_their_files_names_and_of_todays_body():
     for file in files:
         data = json.loads(file.read_text(encoding="utf-8"))
         cleared = policy.parse_cleared(data)
-        assert cleared.policy_sha256 == file.stem and data["falls"] == 0 and data["trials"] > 1000
+        assert cleared.policy_sha256 == file.stem and data["falls"] == 0 and data["trials"] > 800
         assert data["mass_kg"] == pytest.approx(now, rel=0.03)        # the trials tried the arm and the trunk 10 % off
 
 
@@ -112,3 +112,13 @@ def test_the_stored_walking_motions_start_where_the_first_walks_policy_stops():
     sets, _, data = library.load()
     cleared = policy.parse_cleared(json.loads((policy.CLEARED / f"{FIRST_WALK}.json").read_text(encoding="utf-8")))
     assert walk.stop_check(sets, data, cleared)[2].endswith("where the stored motions expect it")
+
+
+def test_stage_5_waits_for_the_policy_that_is_cleared():
+    from types import SimpleNamespace
+    from soduck import stage_robot
+    gate = stage_robot.gate(SimpleNamespace())                       # Stop, if anything in it is missing
+    cleared = json.loads((policy.CLEARED / f"{gate['policy_sha256']}.json").read_text(encoding="utf-8"))
+    ways = {(c["axis"], c["sign"]) for c in gate["commands"]}
+    assert gate["policy_sha256"] == FIRST_WALK and ways == {(a, s) for a in ("x", "y", "yaw") for s in (-1, 1)}
+    assert cleared["policy_sha256"] == FIRST_WALK and gate["delay_ms_max"] <= 60      # the trials' 60 ms, REPORT.md

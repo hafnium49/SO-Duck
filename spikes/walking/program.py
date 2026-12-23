@@ -15,13 +15,17 @@ Until the servos are stiff the robot is held where it stands, as a hand or the t
 
 Scenarios:
   session     out of Park, walk forward, turn, walk back and sideways, stop, change to Arm (the settle),
-              reach three stored targets and back, walk again, park from Walk, B held: torque off.
+              reach three stored targets and back, the last the one that leans the trunk most, walk again, park from Walk, B held: torque off.
+  settle      a stop after walking, then the change to Arm, a stand and one target; eight times.
   pause       A in mid-stride, eight moments of the stride, then on again.
   link        the gamepad gone in mid-stride, eight moments.
   imu         the IMU dead in mid-stride: zeros, frozen and raising, eight moments each; and dead soon
               after the first steps.
---worst runs them on the four robots with every fault of trials.py at once: late goals and readings, noise,
-wrong ankle zeros, a flexing mount, a low battery.
+  servo       a leg servo that no longer answers, in mid-stride: it holds its last goal. Three joints, eight
+              moments each. Not run unless named: some of these fall whatever the program does.
+--worst runs them on four robots with every fault of trials.py at once: late goals and readings, noise, wrong
+ankle zeros, a flexing mount, a low battery. --twisted: on the two whose ankles read 1 degree off in opposite
+directions; --worst has them at half a degree, since legs held on twisted soles have little to stand on.
 Each one fails when the robot falls, when it does not end where it should, or when the policy was on
 with a dead reading for longer than a frozen IMU takes to be noticed.
 
@@ -46,7 +50,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mujoco  # noqa: E402
 import sim  # noqa: E402
-from soduck import config  # noqa: E402
+from soduck import arm as armlib  # noqa: E402
+from soduck import config, settle  # noqa: E402
 from soduck import feetech as ft  # noqa: E402
 from soduck import gamepad as gp  # noqa: E402
 from soduck.simbus import SimPort, SimServo  # noqa: E402
@@ -203,7 +208,7 @@ class Hardware:
 class Run:
     """One start of the program. What a scenario may ask of it is below."""
 
-    def __init__(self, spec, robot, scenario, limit_s=120.0):
+    def __init__(self, spec, robot, scenario, limit_s=200.0):
         playground, runtime, policy, motions = spec
         from soduck import bus as buslib
         from soduck import library, walk
@@ -364,6 +369,29 @@ def stick(run, seconds, **sticks):
     return [round(float(v), 3) for v in (dx * c + dy * s, -dx * s + dy * c, turned)]
 
 
+def to_the_hub(run):
+    machine = run.machine
+    yield from run.hold(0.5)
+    feet = run.feet()
+    yield from run.tap("Y")
+    yield from run.until("Arm at the hub", lambda: machine.mode == "arm" and np.abs(machine.hold - machine.hub).max() < 1e-6)
+    yield from run.hold(0.5)
+    run.notes["feet slid in the settle, mm"] = round(1000 * float(np.linalg.norm(run.feet() - feet, axis=1).max()), 1)
+
+
+def reach(run, name):
+    """The selected stored target and back."""
+    machine = run.machine
+    end = machine.library["hub_to_" + name].postures[-1]
+    yield from run.tap("A")
+    yield from run.until(f"target {name}", lambda: machine.mode == "arm" and np.abs(machine.hold - end).max() < 1e-6)
+    yield from run.hold(0.3)
+    run.notes[f"target {name}, tilt deg"] = round(run.robot.tilt_deg(), 1)
+    yield from run.tap("A")
+    yield from run.until("the hub again", lambda: machine.mode == "arm" and np.abs(machine.hold - machine.hub).max() < 1e-6)
+    yield from run.hold(0.3)
+
+
 def session(run):
     machine, notes = run.machine, {}
     run.notes = notes
@@ -373,28 +401,17 @@ def session(run):
     notes["turn left"] = yield from stick(run, TURN, right_x=-1.0)
     notes["backward"] = yield from stick(run, SIDE, left_y=1.0)
     notes["right"] = yield from stick(run, SIDE, left_x=1.0)
-    yield from run.hold(0.5)
-    feet = run.feet()
-    yield from run.tap("Y")
-    yield from run.until("Arm at the hub", lambda: machine.mode == "arm" and np.abs(machine.hold - machine.hub).max() < 1e-6)
-    yield from run.hold(0.5)
-    notes["feet slid in the settle, mm"] = round(1000 * float(np.linalg.norm(run.feet() - feet, axis=1).max()), 1)
+    yield from to_the_hub(run)
     a = run.feet()
     notes["lean at the hub, deg"] = round(run.robot.tilt_deg(), 1)
     yield from run.tap("RB")                                   # stored motions
-    for _ in range(3):
-        name = machine.targets[machine.selected]
-        end = machine.library["hub_to_" + name].postures[-1]
-        yield from run.tap("A")
-        yield from run.until(f"target {name}", lambda: machine.mode == "arm" and np.abs(machine.hold - end).max() < 1e-6)
-        yield from run.hold(0.3)
-        notes[f"target {name}, tilt deg"] = round(run.robot.tilt_deg(), 1)
-        yield from run.tap("A")                                # back
-        yield from run.until("the hub again", lambda: machine.mode == "arm" and np.abs(machine.hold - machine.hub).max() < 1e-6)
-        yield from run.hold(0.3)
-        for _ in range(len(machine.targets) // 3):
+    arm = armlib.load_arm()
+    leans = [-settle.up_in_trunk(arm, machine.library["hub_to_" + n].postures[-1][:10])[2] for n in machine.targets]
+    for selected in (0, len(machine.targets) // 3, int(np.argmax(leans))):
+        while machine.selected != selected:
             yield {}
             machine.selected = (machine.selected + 1) % len(machine.targets)    # the d-pad, without its thirty presses
+        yield from reach(run, machine.targets[selected])
     notes["feet slid in Arm, mm"] = round(1000 * float(np.linalg.norm(run.feet() - a, axis=1).max()), 1)
     yield from run.tap("X")
     yield from run.until("the open jaw", lambda: run.walker.hwi.jaw() > 0.87)
@@ -438,6 +455,22 @@ def walks_on(run):
 STICKS = {"forward": dict(left_y=-1.0), "backward": dict(left_y=1.0), "left": dict(left_x=-1.0), "turn right": dict(right_x=1.0)}
 
 
+def settles(moment, kind):
+    """A stop after walking, then Arm: from where the policy stopped to the hub, three seconds there, and the first target."""
+    def scenario(run):
+        run.notes = {}
+        yield from in_stride(run, moment, **STICKS[kind])
+        yield from run.hold(0.2)
+        yield from standing(run)
+        yield from to_the_hub(run)
+        run.notes["lean at the hub, deg"] = round(run.robot.tilt_deg(), 1)
+        yield from run.hold(3.0)
+        run.notes["and three seconds later"] = round(run.robot.tilt_deg(), 1)
+        yield from run.tap("RB")
+        yield from reach(run, run.machine.targets[0])
+    return scenario
+
+
 def pause(moment, kind):
     def scenario(run):
         yield from in_stride(run, moment, **STICKS[kind])
@@ -475,6 +508,15 @@ def imu(moment, kind, fault, soon=False):
         yield from run.hold(0.5)
         if not run.machine.held:
             raise Failed("it walks with a dead IMU")
+    return scenario
+
+
+def servo(moment, kind, joint):
+    def scenario(run):
+        yield from in_stride(run, moment, **STICKS[kind])
+        run.port.servos[config.LEG_IDS[joint]].mute = True
+        yield from run.hold(0.5, **STICKS[kind])
+        yield from held_and_steady(run)
     return scenario
 
 
@@ -535,11 +577,14 @@ def scenarios(only):
     jobs = {"session": {"session": ("session", ())}}
     kinds = list(STICKS)
     jobs["pause"] = {f"pause, {kinds[k % 4]}, moment {k}": ("pause", (k, kinds[k % 4])) for k in range(8)}
+    jobs["settle"] = {f"settle, {kinds[k % 4]}, moment {k}": ("settles", (k, kinds[k % 4])) for k in range(8)}
     jobs["link"] = {f"link lost, {kinds[(k + 1) % 4]}, moment {k}": ("link", (k, kinds[(k + 1) % 4])) for k in range(8)}
     jobs["imu"] = {f"IMU {f}, {kinds[(k + j) % 4]}, moment {k}": ("imu", (k, kinds[(k + j) % 4], f))
                    for j, f in enumerate(("zero", "frozen", "raising")) for k in range(8)}
     jobs["imu"] |= {f"IMU {f} soon after the first steps, {kinds[k]}": ("imu", (2 * k, kinds[k], f, True))
                     for f in ("zero", "frozen") for k in range(4)}
+    jobs["servo"] = {f"{joint} silent, {kinds[(k + j) % 4]}, moment {k}": ("servo", (k, kinds[(k + j) % 4], joint))
+                     for j, joint in enumerate(("left_hip_pitch", "left_knee", "left_ankle")) for k in range(8)}
     return [(family, name, what) for family in only for name, what in jobs[family].items()]
 
 
@@ -555,8 +600,9 @@ def main():
     p.add_argument("runtime", type=Path)
     p.add_argument("policy", type=Path)
     p.add_argument("--motions", type=Path, default=sim.REPO / "robot/soduck/data/motions.json")
-    p.add_argument("--only", default="session,pause,link,imu")
-    p.add_argument("--worst", action="store_true", help="on the four robots with every fault at once (trials.py), not the nominal one")
+    p.add_argument("--only", default="session,settle,pause,link,imu")
+    p.add_argument("--worst", action="store_true", help="on four robots with every fault at once (reach.py's), not the nominal one")
+    p.add_argument("--twisted", action="store_true", help="on the two of them with twice the twist between the ankles")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     p.add_argument("--gate", type=Path)
@@ -566,9 +612,9 @@ def main():
         return stage_5(spec, args)
     from trials import SOFT_ARM
     robots = {"nominal": sim.Robot(accel_bias=0.0, arm_kp=SOFT_ARM)}
-    if args.worst:
-        from trials import WORST
-        robots = WORST
+    if args.worst or args.twisted:
+        import reach as reaches
+        robots = reaches.OFF if args.twisted else {n: r for n, r in reaches.ROBOTS.items() if n.startswith("all together")}
     todo = [(f, f"{name}; {r}", (spec, robot, what)) for r, robot in robots.items() for f, name, what in scenarios(args.only.split(","))]
     out = {}
     with get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:      # the program's modules are patched: a process each

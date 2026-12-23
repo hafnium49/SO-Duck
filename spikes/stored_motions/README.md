@@ -125,7 +125,7 @@ The search was run again in full on the corrected code. [REPORT.md](REPORT.md) h
 
 ### Steps
 
-From the repository root. They were carried out on 2026-12-09, and again on 2026-12-10, and stay as the order for running the search again:
+From the repository root. They were carried out on 2026-12-09, on 2026-12-10 and, with step 4, on 2026-12-23, and stay as the order for running the search again:
 
 1. Set up the model, as `hollow/README.md` "Checks" does:
 
@@ -138,17 +138,27 @@ From the repository root. They were carried out on 2026-12-09, and again on 2026
 
 2. Try it, and take it to its end: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/search.py --quick`. Four targets a stance; it writes `stored_quick.json`, which is not committed. Each stance should print the hub, the study's own count as stored (study: 85), the covered targets, paths, overhead, park, the pickup with its way back (study), the feet tolerance, where the policy stands (walking) and, at the end, the move between hubs. Fix what fails, in `search.py` only.
 3. Run it: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/search.py > spikes/stored_motions/search.txt 2>&1`. Leave `search.py` and its inputs as they are until it ends: the digests it records are read at the end, so a change during the run makes the result name code it did not run.
-4. Export with `python robot/tools/export_motions.py`. The exporter applies [support_fit.json](support_fit.json) only to the matching SHA-256 of `stored.json`. A different search uses its own postures. Refresh the mass tables and replay both sets with `python spikes/handoff/as_built.py` and `python spikes/handoff/check_paths.py` ([equipment replay](../handoff/REPORT.md)).
-5. In `robot/tests/test_motions_file.py`, set `WALKING_TARGETS` and `STUDY_TARGETS` to the counts of targets the export prints. Then `python -m pytest robot/tests` must pass. Then replay the file through the checks: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/replay.py`, 35 minutes. It gives every posture of the exported file, as rounded, the full check again, and must end with none failing.
-6. Write `REPORT.md` here:
+4. Keep the robot on its feet. The search asks for 5 mm of support on rigid legs, and the real ones give way ([walking report](../walking/REPORT.md#reaching)). With the setup of that report:
+
+   ```sh
+   python spikes/stored_motions/fit_support.py                       # 5 mm with the equipment on
+   python robot/tools/export_motions.py
+   python spikes/walking/reach.py <Open_Duck_Playground> --stance walking,study --out reach.json
+   python spikes/stored_motions/firmer.py reach.json                 # more support for the reaches that tip over
+   ```
+
+   Then the first three again, with `reach.py` on the new export, and `python spikes/stored_motions/fit_support.py --tips reach.json` leaves out what still tips over. `firmer.py` needs step 1's setup.
+5. Export with `python robot/tools/export_motions.py`. The exporter applies [support_fit.json](support_fit.json) only to the matching SHA-256 of `stored.json`. A different search uses its own postures. Refresh the mass tables and replay both sets with `python spikes/handoff/as_built.py` and `python spikes/handoff/check_paths.py` ([equipment replay](../handoff/REPORT.md)).
+6. In `robot/tests/test_motions_file.py`, set `WALKING_TARGETS` and `STUDY_TARGETS` to the counts of targets the export prints. Then `python -m pytest robot/tests` must pass. Then replay the file through the checks: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/replay.py`, 35 minutes. It gives every posture of the exported file, as rounded, the full check again, and must end with none failing.
+7. Write `REPORT.md` here:
    - the counts for each stance, and the targets without a path and why;
    - the feet tolerance table, and the level chosen;
    - the move between hubs;
    - time and memory.
 
    Update DESIGN 7.6's "The first search covered 79" with the walking count, and add a dated line under BUILD_PLAN's "Stored motions (7.6)".
-7. `python scripts/study_inventory.py`, then `python scripts/verify_study.py` must pass.
-8. Commit by name: `search.txt`, `stored.json`, `REPORT.md`, `robot/soduck/data/motions.json`, `spikes/handoff/handoff.json`, any changed mass tables, the test's counts, the DESIGN and BUILD_PLAN lines and the inventory. Push to the pull request's branch. Merging is the owner's word.
+8. `python scripts/study_inventory.py`, then `python scripts/verify_study.py` must pass.
+9. Commit by name: `search.txt`, `stored.json`, `support_fit.json`, `REPORT.md`, `robot/soduck/data/motions.json`, `spikes/handoff/handoff.json`, any changed mass tables, the test's counts, the DESIGN and BUILD_PLAN lines and the inventory. Push to the pull request's branch. Merging is the owner's word.
 
 ### Before changing the search
 

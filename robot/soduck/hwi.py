@@ -112,6 +112,7 @@ class HWI:
         self.record_electrical = False
         self.state = {}          # id -> decoded state of the last good read
         self.missing = []        # ids that did not answer the last read
+        self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
         self._fresh = False      # a read() not yet used by get_present_positions
@@ -183,7 +184,8 @@ class HWI:
         if not self._fresh:                  # the walking script's own read; after hwi.read() the same read is used once
             self.read()
         self._fresh = False
-        if any(self.joints[n] is not None and self.joints[n] in self.missing for n in self.joints):
+        gone = {i for i in self.joints.values() if i is not None and i in self.missing}
+        if gone and not (self.use_last and all(i in self.state for i in gone)):
             return None
         out = []
         for name, i in self.joints.items():
@@ -207,6 +209,8 @@ class HWI:
             if name in ignore:
                 continue
             if i is None:
+                out.append(0.0)
+            elif i in self.state and i in self.missing and self.use_last:
                 out.append(0.0)
             elif i in self.missing or i not in self.state:
                 return None

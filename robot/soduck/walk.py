@@ -268,6 +268,7 @@ def subclass(upstream):
             self.hwi.head_targets = dict.fromkeys(self.hwi.head_targets, 0.0)
             if self.action_filter is not None:
                 self.action_filter = copy.deepcopy(self.first_filter)
+                self.action_filter.last_action = self.motor_targets.copy()     # from the held goals too, not from zero
             self.imitation_i, self.imitation_phase = 0, np.array([0, 0])
 
         def events(self, step):
@@ -445,9 +446,9 @@ def main(rlwalk=None, argv=None, halt=None):
         print(f"run this from {scripts}: upstream's script reads its gait file and the IMU's calibration from there")
         return 2
     try:
-        policy.load(args.onnx_model_path, args.contract)
+        contract = policy.load(args.onnx_model_path, args.contract)
         if args.replay_obs is None:
-            policy.load_cleared(args.onnx_model_path)
+            policy.load_cleared(args.onnx_model_path, contract)
     except policy.Refused as exc:
         print(exc)
         return 2

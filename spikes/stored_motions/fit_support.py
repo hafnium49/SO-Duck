@@ -6,7 +6,8 @@ The search asks for 5 mm with the bare model. The robot also carries cables and 
 planned layouts (spikes/handoff), and the jaw may open at the end of a reach. For each reach that falls
 below 5 mm in any of them, this moves its end posture as little as it can: the tool stays within a
 fraction of a millimetre and the soles stay planted. robot/tools/export_motions.py blends the new end into
-the last 80 steps of the path. The study's park is helped by a turn of the shoulder yaw on its way down.
+the last 80 steps of the path. The study's park is helped by a turn of the shoulder yaw on its way down, and by
+the legs, which lean the trunk forward under the parked arm.
 
 It uses the guard's model, not the exact meshes: replay.py has to pass on the export afterwards.
 Simulation only.
@@ -18,7 +19,6 @@ import json
 import math
 import sys
 import tempfile
-from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -31,14 +31,17 @@ import as_built  # noqa: E402
 import check_paths  # noqa: E402
 import export_motions  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
-from soduck import library  # noqa: E402
+from soduck import config, library  # noqa: E402
 
 STORED, FIT = HERE / "stored.json", HERE / "support_fit.json"
 AIM_MM = 5.15                        # 5 mm and the servo grid's rounding
-AIMS = (24.0, 20.0, 16.0, 12.0, 9.0)   # mm of support tried for a reach that tipped over in the walking simulation
 BLEND = 80                           # samples of the path the correction is spread over
 LEG_RESERVE_DEG = 2.001              # inside each leg joint's range, as the search has it, and the rounding
 MOVED = (0.5, 0.5, 0.2, 0.2)         # what a refit may leave: the tool's mm and deg, the soles' mm and deg
+STOP_RAD = 0.003                     # two servo steps, kept from a build limit: there the servo's own limit stands too, and must cut no goal
+BUILD = {10 + config.ARM.index(name): (-math.inf if low is None else math.radians(low), math.inf if high is None else math.radians(high))
+         for name, (low, high) in config.BUILD_LIMITS_DEG.items()}
+PARK_AIM_MM = 16.0                   # the study's park, on the floor: with 5 mm the robot tipped over on legs that give way
 PARK_YAW_DEG = -5                    # the study's park: found on 2026-12-17, tried again on every new search
 
 
@@ -75,10 +78,25 @@ def fit(check, q0, jaw, aim=AIM_MM):
     low, high = np.full(16, -math.pi), np.full(16, math.pi)
     low[:10], high[:10] = as_built.leg_ranges().T + np.radians([[LEG_RESERVE_DEG], [-LEG_RESERVE_DEG]])
     for k, (a, b) in export_motions.ARM_LIMITS.items():
-        low[k], high[k] = a + 1e-4, b - 1e-4
+        c, d = BUILD.get(k, (-math.inf, math.inf))
+        low[k], high[k] = max(a + 1e-4, c + 1.1 * STOP_RAD), min(b - 1e-4, d - 1.1 * STOP_RAD)
     q = least_squares(residuals, np.clip(q0, low + 1e-6, high - 1e-6), bounds=(low, high), diff_step=1e-6, x_scale=0.01, max_nfev=200).x
     tool, sole = frames(arm, q)
     return q, [float(np.linalg.norm(v)) for v in (*off(tool, tool0), *off(sole, sole0))]
+
+
+def park_legs(check, park, jaw):
+    """The leg angles nearest to the hub's that give the parked arm PARK_AIM_MM of support in every layout, the soles where they are."""
+    arm, park = check.arm, np.asarray(park, float)
+    sole0 = frames(arm, park)[1]
+    low, high = as_built.leg_ranges().T + np.radians([[LEG_RESERVE_DEG], [-LEG_RESERVE_DEG]])
+
+    def residuals(legs):
+        q = np.r_[legs, park[10:]]
+        return np.r_[0.02 * np.degrees(legs - park[:10]), np.concatenate(off(frames(arm, q)[1], sole0)) / 0.05,
+                     100 * np.maximum(PARK_AIM_MM - check.margins(q, *jaw), 0.0)]
+    legs = least_squares(residuals, np.clip(park[:10], low + 1e-6, high - 1e-6), bounds=(low, high), diff_step=1e-6, x_scale=0.01, max_nfev=300).x
+    return [round(float(v), 5) for v in legs]
 
 
 def shoulder(arm, q):
@@ -106,43 +124,45 @@ def failing(data, only=None):
     return out
 
 
+def at_a_limit(data):
+    """The reaches that come within STOP_RAD of a build limit."""
+    return {(stance, name) for stance, group in data["sets"].items() for name, m in group["motions"].items()
+            for k, (a, b) in BUILD.items() if min(r[k] for r in m["postures"]) < a + STOP_RAD or max(r[k] for r in m["postures"]) > b - STOP_RAD}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=FIT)
-    parser.add_argument("--tips", type=Path, help="spikes/walking/reach.py's results: the reaches that tip over there get as much support as they can hold")
-    parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--drop", action="store_true", help="with --tips: those reaches are not offered instead")
+    parser.add_argument("--tips", type=Path, help="spikes/walking/reach.py's results, after firmer.py: the reaches that still tip over are not offered")
     args = parser.parse_args()
     raw = STORED.read_bytes()
     stored = json.loads(raw)
     digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
     found = dict({"stored.json": digest}, park_yaw_deg=0, blend_steps=BLEND, ends_rad={}, tips_over={})
-    check, short = check_paths.Replay(), None
+    check, short, close = check_paths.Replay(), None, set()
     if args.tips:
         found = json.loads(args.out.read_text(encoding="utf-8"))
         if found["stored.json"] != digest:
             raise SystemExit("the fit is of another search")
-        steady(stored, check, found, json.loads(args.tips.read_text(encoding="utf-8")), args.drop, args.jobs)
+        leave_out(found, json.loads(args.tips.read_text(encoding="utf-8")))
+    closed = stored["sets"]["study"]["hub_jaw"][0]
+    found["park_legs_rad"] = park_legs(check, stored["sets"]["study"]["park"], (closed, closed))
     for attempt in range(8):
         data = export_motions.export(stored)
         export_motions.refine(data, digest, found)
-        short = failing(data, short)
+        short = failing(data, None if short is None else {*short, *close})
         print(f"{len(short)} motions below 5 mm" + "".join(f"\n  {s} {n}: {m:.3f} mm" for (s, n), m in sorted(short.items())), flush=True)
-        if not short:
+        close = at_a_limit(data)
+        print(f"{len(close)} at a build limit: {', '.join(f'{s} {n}' for s, n in sorted(close)) or 'none'}", flush=True)
+        if not short and not close:
             break
-        for stance, name in short:
-            if name == "hub_to_park" and stance == "study" and not found["park_yaw_deg"]:
+        for stance, name in sorted({*short, *close}):
+            if (stance, name) in short and name == "hub_to_park" and stance == "study" and not found["park_yaw_deg"]:
                 found["park_yaw_deg"] = PARK_YAW_DEG
                 continue
             target = name.removeprefix("hub_to_")
             if not target.isdigit():
                 raise SystemExit(f"{stance} {name} is not a reach: it needs another way down")
-            whole = found.get("whole_path", {}).get(stance, [])
-            if target in whole:                          # bending the whole path cost support on the way: as it was before
-                whole.remove(target)
-                del found["ends_rad"][stance][target]
-                print(f"  {stance} {target}: its path stays as it was", flush=True)
-                continue
             motion = data["sets"][stance]["motions"][name]
             before = stored_end(stored, stance, target)
             q, error = fit(check, before, motion["end_jaw"], AIM_MM + 0.3 * attempt)
@@ -150,69 +170,25 @@ def main():
             print(f"  {stance} {target}: tool {error[0]:.3f} mm {error[1]:.3f} deg, soles {error[2]:.3f} mm {error[3]:.3f} deg, "
                   f"largest joint change {np.degrees(np.abs(q - before)).max():.1f} deg", flush=True)
     else:
-        raise SystemExit("still below 5 mm")
+        raise SystemExit("still below 5 mm, or at a build limit")
     args.out.write_text(json.dumps(found, indent=2) + "\n", encoding="utf-8")
     print(f"written: {args.out}")
 
 
-def firmer(job):
-    """The posture with the most of AIMS that one reach holds with the tool and the soles in place, and what it leaves; or None.
-    The whole path bends towards it, and every posture of it passes the guard."""
-    stance, name, stored, digest, park, q0, jaw = job
-    check = check_paths.Replay()
-    for aim in AIMS:
-        q, error = fit(check, q0, jaw, aim)
-        end = [round(float(v), 5) for v in q]
-        if float(check.margins(q, *jaw).min()) < aim - 0.2 or any(e > most for e, most in zip(error, MOVED)):
-            continue
-        data = export_motions.export(stored)
-        try:
-            export_motions.refine(data, digest, dict({"stored.json": digest}, park_yaw_deg=park, blend_steps=BLEND, ends_rad={stance: {name: end}},
-                                                     whole_path={stance: [name]}))
-        except ValueError:
-            continue
-        if all(passes(check.arm, np.array(row), jaw[0]) for row in data["sets"][stance]["motions"]["hub_to_" + name]["postures"]):
-            return aim, end, error, float(np.degrees(np.abs(q - q0)).max())
-    return None
+def leave_out(found, results):
+    """What tips the robot over in the walking simulation is left out of the export."""
+    for stance, names in tipped(results).items():
+        if other := [n for n in names if not n.isdigit()]:
+            raise SystemExit(f"{stance} {other} tips over and is not a reach: it needs another posture")
+        found["tips_over"][stance] = sorted({*found["tips_over"].get(stance, []), *names})
+        for name in names:
+            found["ends_rad"].get(stance, {}).pop(name, None)
+        print(f"  {stance}: {len(names)} left out: {', '.join(names) or 'none'}")
 
 
-def passes(arm, row, jaw):
-    arm.set_stance(row[:10])
-    return arm.check(row[10:], jaw, *arm.fk(row[10:], jaw))[0]
-
-
-def steady(stored, check, found, results, drop, jobs):
-    """More support for the reaches that tipped over in the walking simulation, or, with drop, their names for the export to leave out."""
-    todo = []
-    for stance, by_robot in results.items():
-        tipped = sorted({name for robot, reaches in by_robot.items() for name, r in reaches.items() if r["tipped"]})
-        for name in tipped:
-            if drop or not name.isdigit():
-                found["tips_over"].setdefault(stance, []).append(name)
-                found["ends_rad"].get(stance, {}).pop(name, None)
-                print(f"  {stance} {name}: left out")
-                continue
-            motion = stored["sets"][stance]["motions"][name]
-            before = stored_end(stored, stance, name)
-            jaw = motion.get("end_jaw") or [0.0, 0.0]
-            todo.append((stance, name, slim(stored, stance, name), found["stored.json"], found["park_yaw_deg"], before, jaw))
-    with Pool(jobs) as pool:
-        for (stance, name, *_), got in zip(todo, pool.imap(firmer, todo)):
-            if got is None:
-                print(f"  {stance} {name}: less than {AIMS[-1]:g} mm of support without moving the tool or meeting something", flush=True)
-                continue
-            aim, end, error, change = got
-            print(f"  {stance} {name}: {aim:g} mm of support; tool {error[0]:.2f} mm {error[1]:.2f} deg, soles {error[2]:.2f} mm {error[3]:.2f} deg, "
-                  f"largest joint change {change:.1f} deg", flush=True)
-            found["ends_rad"].setdefault(stance, {})[name] = end
-            whole = found.setdefault("whole_path", {}).setdefault(stance, [])
-            whole[:] = sorted({*whole, name})
-
-
-def slim(stored, stance, name):
-    """stored with this one motion, and the parks, which the export asks for."""
-    return dict(stored, sets={s: dict(group, motions={n: m for n, m in group["motions"].items() if n == "park" or (s, n) == (stance, name)})
-                              for s, group in stored["sets"].items()})
+def tipped(results):
+    """{stance: names of the reaches that tip over on any of the robots} in reach.py's results."""
+    return {stance: sorted({name for reaches in by_robot.values() for name, r in reaches.items() if r["tipped"]}) for stance, by_robot in results.items()}
 
 
 def stored_end(stored, stance, target):

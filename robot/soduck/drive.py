@@ -99,9 +99,10 @@ class Drive:
         if self.controller is None or self.halted or not self.powered or self.machine.mode != "walk" or self.machine.held:
             return
         self.watching = False
-        if not self.machine.paused:
-            self.lines.append("pause")
+        self.controller.walk_share = 0.0                 # whatever the sticks do meanwhile
         for _ in range(round(seconds * config.LOOP_HZ)):
+            if not self.machine.paused and "pause" not in self.lines:      # A on the gamepad would start the walk again
+                self.lines.append("pause")
             self.cycle()
             if self.machine.mode != "walk" or self.machine.held:
                 return
