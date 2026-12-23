@@ -126,11 +126,14 @@ class Settle:
         self.trim, self.bias = np.zeros(6), np.zeros(6)
         self.last, self.still_s, self.on_s = None, 0.0, 0.0
         self.volts = 7.4
-        self.stands = None
+        self.stands, self.on_the_stand = None, self.arm.up
 
     def stand(self, legs):
-        """The held legs' targets: they say how the trunk stands, and so how gravity pulls at the arm."""
-        if self.stands is None or not np.array_equal(legs, self.stands):
+        """How the trunk stands, and so how gravity pulls at the arm: by the held legs' targets, or, with both feet in the
+        air (None), as the stand or a hand holds it, near the study's stance."""
+        if legs is None:
+            self.stands, self.arm.up = None, self.on_the_stand
+        elif self.stands is None or not np.array_equal(legs, self.stands):
             self.stands, self.arm.up = np.array(legs, float), up_in_trunk(self.arm, legs)
 
     @classmethod

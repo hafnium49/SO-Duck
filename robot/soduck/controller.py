@@ -366,7 +366,7 @@ class Controller:
             self._tell(f"pickup stopped, not corrected: {detail}")
             self.inject.append(gp.Intent("stop", why="watch"))
 
-    def _send_legs(self, target, present):
+    def _send_legs(self, target, present, lifted=False):
         """The held legs' goals: the sag taken out (settle.Legs), but after a fall."""
         goals = target
         if self.legs is not None:
@@ -375,7 +375,7 @@ class Controller:
                 self.legs.take_over([self.hwi.goals.get(n, 0.0) for n in config.STUDY_LEGS] if self.hwi.goals else None, now)
             if self.machine.mode != "fallen":
                 goals = self.legs.goals(target, now, trim=self.low_p_until is None)
-            self.settle.stand(target)
+            self.settle.stand(None if lifted else target)
         self.legs_held = True
         self.hwi.set_legs(goals)
 
@@ -594,7 +594,7 @@ class Controller:
             self._power(t, out, reading)
             if out.pose is not None:
                 if not self.hwi.fixture:
-                    self._send_legs(out.pose[:10], reading)
+                    self._send_legs(out.pose[:10], reading, status.feet_off_ground)
                 self._correct(reading)
                 self._send_arm(out.pose[10:], out.jaw, reading, out.pose)
             elif out.arm is not None:

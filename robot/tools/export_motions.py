@@ -161,11 +161,11 @@ def refine(data, digest, fit=None):
 
     # Blend each new endpoint into the last part of the approach with zero slope
     # at both ends. Keep the search's sampling density when a joint travels further.
-    count = fit["blend_steps"]
     for stance, targets in fit["ends_rad"].items():
         for name, end in targets.items():
             path = data["sets"][stance]["motions"]["hub_to_" + name]
             rows = path["postures"]
+            count = len(rows) - 1 if name in fit.get("whole_path", {}).get(stance, ()) else fit["blend_steps"]
             start = len(rows) - 1 - count
             if not 0 < count < len(rows) or len(end) != len(rows[-1]):
                 raise ValueError(f"invalid support fit for {stance} {name}")
