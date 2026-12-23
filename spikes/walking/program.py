@@ -24,6 +24,10 @@ Scenarios:
 wrong ankle zeros, a flexing mount, a low battery.
 Each one fails when the robot falls, when it does not end where it should, or when the policy was on
 with a dead reading for longer than a frozen IMU takes to be noticed.
+
+--gate FILE runs stage 5 of the bring-up instead: each of its walks (GATE_WALKS), with the stick at its rim and
+at its least, on the nominal robot and the four worst. With no failure it writes the file that stage 5 waits for,
+robot/soduck/data/walk_gate.json: the policy by its checksum, the walks, and as limits the largest figures seen.
 """
 
 import argparse
@@ -51,6 +55,12 @@ LEG_P = 30                           # the P gain upstream's model stands for (i
 ARM_P = 16                           # the arm servos' P (robot/soduck/servotools.py)
 NOTICED = 6                          # cycles in which a frozen IMU may reach the policy before it is noticed (0.1 s)
 WALK, SIDE, TURN = 3.0, 2.0, 2.0     # s of stick
+GATE_SPEED = 0.6                     # the least share of the stick's full way that counts as one of stage 5's walks
+GATE_WALKS = [dict(say=say, axis=axis, sign=sign, speed=GATE_SPEED, seconds=seconds) for say, axis, sign, seconds in (
+    ("forward", "x", 1, 8), ("backward", "x", -1, 5), ("sideways to its left", "y", 1, 5), ("sideways to its right", "y", -1, 5),
+    ("round to its left", "yaw", 1, 5), ("round to its right", "yaw", -1, 5))]
+GATE_STICKS = {"x": "left_y", "y": "left_x", "yaw": "right_x"}      # gamepad.py: each pushed the negative way for the positive walk
+DELAY_MS = 60                        # readings and goals together: every trial with more than that had a fall (trials.py, sensor)
 
 
 class Servos(SimPort):
@@ -444,6 +454,9 @@ def link(moment, kind):
         for _ in range(100):
             yield None
         yield from held_and_steady(run)
+        yield from run.tap("A")                                # brings the link back, and nothing else
+        if not run.machine.held:
+            raise Failed("the press that restored the link started the policy")
         yield from walks_on(run)
     return scenario
 
@@ -463,6 +476,59 @@ def imu(moment, kind, fault, soon=False):
         if not run.machine.held:
             raise Failed("it walks with a dead IMU")
     return scenario
+
+
+def gate_walk(k, push):
+    """One of stage 5's walks and its stop, read as stage 5 reads them. push: how far the stick is over."""
+    from soduck.stage_robot import walk_figures
+    walk = GATE_WALKS[k]
+
+    def scenario(run):
+        controller = run.walker.controller
+        yield from to_walk(run)
+        yield from run.hold(2.0)                               # the stand
+        a = run.place()
+        yield from run.hold(walk["seconds"], **{GATE_STICKS[walk["axis"]]: -walk["sign"] * push})
+        yield from run.until("the command at zero", lambda: not any(controller.recorder.rows[-1]["walk"][:3]), 1.0)
+        start = run.clock.now
+        yield from run.until("a stand", lambda: controller.still.standing)
+        rows = [r for r in controller.recorder.rows if r.get("policy")]
+        run.notes = walk_figures(rows, controller.saturation.torque_limits) | {
+            "stop_s": round(run.clock.now - start, 2), "moved_m": [round(float(v), 2) for v in run.place() - a]}
+        yield from run.hold(1.0)
+    return scenario
+
+
+def stage_5(spec, args):
+    """GATE_WALKS on the nominal robot and the worst ones, and the file that stage 5 waits for."""
+    import hashlib
+    from trials import SOFT_ARM, WORST
+    robots = {"nominal": sim.Robot(accel_bias=0.0, arm_kp=SOFT_ARM)} | WORST
+    todo = [(f"{walk['say']}, the stick {push:g} over; {r}", (spec, robot, ("gate_walk", (k, push))))
+            for r, robot in robots.items() for k, walk in enumerate(GATE_WALKS) for push in (0.7, 1.0)]
+    with get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:
+        found = dict(zip([name for name, _ in todo], pool.imap(one, [job for _, job in todo])))
+    failed = [name for name, r in found.items() if r["failure"]]
+    for name, r in found.items():
+        print(f"{name}: {r['failure'] or 'passes'}; {json.dumps(r['notes'])}")
+    print(f"{len(found)} of stage 5's walks, {len(failed)} failures")
+    if args.out:
+        args.out.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
+    if failed:
+        return 1
+    seen = [r["notes"] for r in found.values()]
+
+    def up(values, step):
+        return round(math.ceil(max(values) / step - 1e-9) * step, 3)
+    data = dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(),
+                tilt_deg_max=up([s["tilt_deg"] for s in seen], 1.0),
+                arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) for j in config.ARM},
+                seconds_at_limit_max=max(0.1, up([t for s in seen for t in s["at_limit_s"].values()], 0.1)),
+                delay_ms_max=DELAY_MS, stop_s_max=up([s["stop_s"] for s in seen], 0.1), commands=GATE_WALKS,
+                source=f"spikes/walking/program.py --gate: the largest figures of {len(found)} walks. Simulation only")
+    args.gate.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    print(f"written: {args.gate}")
+    return 0
 
 
 def scenarios(only):
@@ -493,8 +559,11 @@ def main():
     p.add_argument("--worst", action="store_true", help="on the four robots with every fault at once (trials.py), not the nominal one")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
+    p.add_argument("--gate", type=Path)
     args = p.parse_args()
     spec = tuple(str(v.resolve()) for v in (args.playground, args.runtime, args.policy, args.motions))
+    if args.gate:
+        return stage_5(spec, args)
     from trials import SOFT_ARM
     robots = {"nominal": sim.Robot(accel_bias=0.0, arm_kp=SOFT_ARM)}
     if args.worst:

@@ -26,6 +26,8 @@ LOCKOUT_S = 0.2
 HOLD_S = 1.0
 STALE_S = 0.3
 CENTRED = 0.08
+STICKS = ("left_x", "left_y", "right_x", "right_y")
+FULL = 0.98                    # a stick against its rim reads its end value steadily, link or no link
 DEVICE_HZ = 20
 
 
@@ -36,6 +38,7 @@ class Sample:
     buttons: dict
     hat: tuple
     connected: bool = True
+    changed_t: float = None        # when a control last read differently; None: not kept
 
 
 # ------------------------------------------------------------------ layer 1: device
@@ -49,6 +52,7 @@ class Device:
         self._stop = threading.Event()
         self._thread = None
         self._rumble_s = 0.0
+        self._last, self._changed_t = None, None
         self.can_rumble = None        # unknown until tried: pygame 2.0.2+ and a pad and driver that rumble
 
     def rumble(self, seconds=0.25):
@@ -75,7 +79,9 @@ class Device:
         pad = None
         while not self._stop.is_set():
             pygame.event.pump()
-            if pad is None or not pad.get_init():
+            if pygame.joystick.get_count() <= self.index:
+                pad = None                       # a pad that went away may still answer, with its last values or zeros
+            elif pad is None or not pad.get_init():
                 pad = pygame.joystick.Joystick(self.index) if pygame.joystick.get_count() > self.index else None
                 if pad is not None:
                     pad.init()
@@ -89,10 +95,13 @@ class Device:
                         self.can_rumble = False
                     self._rumble_s = 0.0
                 m = self.mapping
-                self.latest = Sample(time.monotonic(),
-                                     {k: pad.get_axis(i) for k, i in m["axes"].items()},
-                                     {k: bool(pad.get_button(i)) for k, i in m["buttons"].items()},
-                                     tuple(pad.get_hat(m["hat"])))
+                now = time.monotonic()
+                axes = {k: pad.get_axis(i) for k, i in m["axes"].items()}
+                buttons = {k: bool(pad.get_button(i)) for k, i in m["buttons"].items()}
+                hat = tuple(pad.get_hat(m["hat"]))
+                if (axes, buttons, hat) != self._last:
+                    self._last, self._changed_t = (axes, buttons, hat), now
+                self.latest = Sample(now, axes, buttons, hat, changed_t=self._changed_t)
             time.sleep(1 / DEVICE_HZ)
 
 
@@ -204,19 +213,31 @@ class Conditioner:
 
 # ------------------------------------------------------------------ layer 4: link watch
 class LinkWatch:
-    """Lost when no fresh sample for STALE_S or the device is gone. Restored only by centred sticks and A."""
+    """Lost when no fresh sample for STALE_S or the device is gone. Restored only by centred sticks and A.
 
-    def __init__(self):
-        self.lost = False
+    frozen_s: a radio that is gone may go on giving the last values until the system notices. Where stage 1 found that a
+    thumb never holds a stick to exactly one value for so long, a stick held over with no change for frozen_s is lost too."""
 
-    @staticmethod
-    def fresh(sample, now):
-        return sample is not None and sample.connected and now - sample.t <= STALE_S
+    def __init__(self, frozen_s=None):
+        self.lost, self.frozen_s = False, frozen_s
+
+    def fresh(self, sample, now):
+        if sample is None or not sample.connected or not now - sample.t <= STALE_S:
+            return False
+        if self.frozen_s is None or sample.changed_t is None:
+            return True
+        over = any(CENTRED < abs(v) < FULL for k, v in sample.axes.items() if k in STICKS)
+        return not over or now - sample.changed_t <= self.frozen_s
 
     def update(self, sample, now):
         if not self.fresh(sample, now):
             self.lost = True
         return self.lost
+
+    @staticmethod
+    def at_rim(sample):
+        """A stick against its rim: it reads the same with the link and without, so a loss shows only when the system tells."""
+        return sample is not None and any(abs(v) >= FULL for k, v in sample.axes.items() if k in STICKS)
 
     def try_restore(self, controls):
         if self.lost and controls.connected and controls.sticks_centred() and "A" in controls.presses:

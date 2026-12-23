@@ -49,6 +49,10 @@ PI_PARTS = (  # grams, all assumed until weighed when the head comes off (DESIGN
     ("eye LEDs and projector LED with holders (decision 5)", 5.0),
     ("their wires", 5.0),
 )
+# The stop's and the arm lead's connectors: six lever connectors, one XT60 half and about 0.4 m of wire (WIRING.md: tied
+# within 40 mm fore and aft of the neck socket). The balance is linear in their place, so its two ends cover the rest.
+CONNECTORS = ("the stop's and the arm lead's connectors, with their wires", 45.0)
+CONNECTORS_MM = {"connectors back": (-40., 0., -20.), "connectors forward": (40., 0., -20.)}
 CARRY = ("park", "fold_waypoint", "overhead")  # stored single postures of hollow/, candidates for carrying
 
 
@@ -81,6 +85,8 @@ def additions():
                     source="assumed: the 111 mm route of spikes/mount_access at 6 g/m, and two plugs"))
     for what, grams in PI_PARTS:
         out.append(dict(body="trunk_assembly", grams=grams, pos_mm=list(FRONT_MM.get(what, PI_PLACE_MM)), what=what, source="assumed weight; provisional place"))
+    out.append(dict(body="trunk_assembly", grams=CONNECTORS[1], pos_mm=[0., 0., -20.], what=CONNECTORS[0],
+                    source="estimated weight (spikes/electrical); within 40 mm of the neck socket"))
     return out
 
 
@@ -101,10 +107,10 @@ def with_masses(data, adds):
 
 
 def layouts(masses):
-    """Include each possible combination of the two provisional forward groups."""
+    """Each combination of the two provisional forward groups, with the connectors at either end of their place."""
     trunk = [a for a in masses if a["body"] == "trunk_assembly"]
     leads = [a for a in masses if a["body"] != "trunk_assembly"]
-    if ([a["what"] for a in trunk] != [part for part, grams in PI_PARTS]
+    if ([a["what"] for a in trunk] != [part for part, grams in PI_PARTS + (CONNECTORS,)]
             or len(leads) != 13 or leads[-1]["body"] != "upper_mount"):
         raise ValueError("review the cable and equipment cases")
     yield "bare", []
@@ -113,11 +119,13 @@ def layouts(masses):
     regulator, lights = FRONT_MM
     for name, front in [("rear", ()), ("regulator forward", (regulator,)),
                         ("lights forward", (lights,)), ("both forward", (regulator, lights))]:
-        yield name, leads + [a if a["what"] in front else dict(a, pos_mm=list(PI_PLACE_MM)) for a in trunk]
+        parts = [a if a["what"] in front else dict(a, pos_mm=list(PI_PLACE_MM)) for a in trunk[:-1]]
+        for end, place in CONNECTORS_MM.items():
+            yield f"{name}, {end}", leads + parts + [dict(trunk[-1], pos_mm=list(place))]
 
 
 def support_models(data, masses):
-    """Masses changed by the equipment. All seven models share the same legs."""
+    """Masses changed by the equipment. All the models share the same legs."""
     keys = ("fixed_m", "fixed_c", "arm_m", "arm_c")
     models = {}
     for name, items in layouts(masses):

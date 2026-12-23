@@ -194,6 +194,9 @@ def step_test(bus, servo_id, step_deg=None, hold_s=1.0, now=time.monotonic, wait
     state, missing, _ = bus.read_state([servo_id])
     if missing:
         raise RuntimeError(f"servo {servo_id} does not answer")
+    problem = config.supply_problem([state[servo_id]["voltage"]])
+    if problem:
+        raise RuntimeError(f"no step test: {problem}")
     start = state[servo_id]["position"]
     if step_deg is None:
         step_deg = 5.0 if joint == config.JAW else 10.0

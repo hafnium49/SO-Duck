@@ -1,14 +1,19 @@
 # Installing the SO-Duck's program on the Duck's Pi
 
-No SO-Duck has been built, and none of this has been done on a Pi. It is the procedure for stage 1 of [BRINGUP.md](../BRINGUP.md), written from [DESIGN.md](../DESIGN.md) 7.5 and 7.12 and upstream's runtime (`Open_Duck_Mini_Runtime` at `c1876c5`). Each step says how to check it.
+No SO-Duck has been built, and none of this has been done on a Pi. It is what stage 1's command does ([BRINGUP.md](../BRINGUP.md#stage-1-the-pi-in-the-body)), written from [DESIGN.md](../DESIGN.md) 7.5 and 7.12 and upstream's runtime (`Open_Duck_Mini_Runtime` at `c1876c5`). Each step says how to check it.
+
+**Nobody follows this by hand.** `bash robot/stage.sh 1` on the owner's PC does all of it, with its checks ([OWNER_TASKS.md](../OWNER_TASKS.md#5-bring-up)), and every later stage's command brings the program on the Pi up to date first. The steps are here for whoever changes the command, and for the way back.
 
 ## What is installed, and what is left alone
 
-- **Left alone:** the seller's copy of the walking program, its `duck_config.json`, its policy files and the IMU's calibration file. Going back to the old robot means starting that copy again ([below](#going-back-to-the-sellers-program)).
+- **Left alone:** the seller's copy of the walking program, its policy files and the IMU's calibration file. Going back to the old robot means starting that copy again ([below](#going-back-to-the-sellers-program)).
+- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`) and changes none of the seller's. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
 - **Copied first:** the SD card, whole, before the first change (DESIGN 7.12).
 - **Installed beside it:**
   - this repository's `robot/` folder, as the Python package `soduck`;
   - the fork of upstream's runtime: upstream's at `c1876c5` with one file added, `scripts/soduck_walk.py` ([below](#4-the-fork-and-its-walking-script)). It lives in a folder of its own, not in the seller's copy.
+
+On the Pi these are `~/so_duck/robot` and `~/so_duck/runtime`, with pyserial in `~/so_duck_lib`: nothing is installed into the seller's Python environment. The bring-up's record is `~/so_duck_record`.
 
 The system on the Pi (Debian 12 on a Raspberry Pi Zero 2 W, DESIGN section 5) is not reinstalled, and its Python is used as it is.
 
@@ -16,20 +21,29 @@ The system on the Pi (Debian 12 on a Raspberry Pi Zero 2 W, DESIGN section 5) is
 
 On the owner's Duck the walking program starts from the console's automatic login and a line in `~/.bashrc` (DESIGN 7.12). It drives the head's servos, 30 to 33, which the conversion removes, and knows nothing of the arm, so it must not start once the arm is on.
 
-1. Note the line in `~/.bashrc` that starts the walking program, then put `#` in front of it. Keep a copy of the file as it was.
-2. Switch the automatic login off: `sudo raspi-config`, *System Options*, *Boot / Auto Login*, *Console* (login required).
-3. Reboot. **Check:** nothing moves and no program starts; `ps -ef | grep -i walk` shows nothing.
+1. `python3 -m soduck.boot off` puts a `:` in front of every line of the login files that starts it, so that the shell does nothing there. It keeps each file as it was beside it (`~/.bashrc.before-soduck`), and changes nothing if the file would no longer read as a shell file.
+2. The automatic login may stay: it then starts nothing.
+3. Restart. **Check:** `python3 -m soduck.boot check` waits until the console has logged in, sees that nothing walks, logs in once itself and looks again. Whatever else might start the program is found so, and stops stage 1.
+
+### A second network
+
+The Pi knows the network at home. With no other it cannot be reached anywhere else (DESIGN 7.5), so stage 1's command asks for a second one, such as a phone's hotspot. Pressing Enter goes on without. By hand it is one ssh command, with the network's own name and password in the two places:
+
+```
+ssh <the Duck> 'sudo nmcli connection add type wifi con-name so-duck-second ssid "<name>" connection.autoconnect yes connection.autoconnect-priority -10 wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<password>"'
+```
+
+The lower priority makes the Pi take the network at home when both are there. **Check:** `nmcli -g connection.autoconnect connection show so-duck-second` says `yes`. The name and the password go to the Pi and into no file of this repository or of the record. On a system without NetworkManager nothing is added, and the command says so.
 
 ## 2. The package
 
-From a copy of this repository on the Pi (only `robot/` is needed):
+Only `robot/` is needed. It runs from its folder, in the Python environment of the seller's runtime, which already has numpy, pygame and onnxruntime; pyserial is the one addition:
 
 ```
-python3 -m pip install -e robot[gamepad]
-python3 -m pytest robot/tests        # needs pytest; runs against the simulated bus, no hardware
+cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck --help
 ```
 
-Use the same Python environment as the runtime, which already has numpy, pygame and onnxruntime; pyserial is the one addition. **Check:** the tests pass, and `python3 -m soduck --help` lists the commands.
+Elsewhere, for work on the program: `python3 -m pip install -e robot[gamepad]` and `python3 -m pytest robot/tests`, against the simulated bus. **Check:** the tests pass.
 
 The program's own files are in `robot/soduck/data`:
 
@@ -99,7 +113,7 @@ python robot/tools/compare_legs.py --obs robot_saved_obs.pkl --policy <policy fi
     --script-for fork=soduck_walk.py
 ```
 
-At stage 1 the comparison runs on the Pi, where the seller's copy and the fork both are, with made-up observations, which stage 1's command supplies (B15, still to be written). Observations saved by the seller's program with `--save_obs` serve as well, if the optional check before the conversion was done. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=FILE` shows what a policy's own contract does to the legs.
+At stage 1 the comparison runs on the Pi, where the seller's copy and the fork both are, with made-up observations, which stage 1's command supplies. Observations saved by the seller's program with `--save_obs` serve as well, if the optional check before the conversion was done. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=FILE` shows what a policy's own contract does to the legs.
 
 On synthetic observations with the official policy (`BEST_WALK_ONNX_2.onnx`, SHA-256 `3c606f93…3a1067`), the fork gives upstream's goals within half a servo step, with and without the low-pass filter; `robot/tests/test_walk.py` checks the same with a small policy in CI.
 
@@ -110,6 +124,7 @@ Both live programs validate the saved JSON before opening the serial port. The d
 Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walking checks use the fork. The simulation option ignores the live configuration.
 
 - **On the robot:** from the fork's `scripts/` folder, `python3 soduck_walk.py --onnx_model_path <policy> [--record run.jsonl]`, with upstream's other options. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub. `--record` keeps the last two minutes of telemetry: every joint's goal against its reading, each servo's load and temperature, [voltage and raw current by ID](../WIRING.md#recording-under-load), the foot switches, the IMU, and the bus and cycle times. `python robot/tools/latency.py run.jsonl` gives each joint's delay and the loop's timing from it (BUILD_PLAN section 10, the action delay).
+- **A bring-up stage:** `python3 -m soduck stage N`, which `robot/stage.sh` runs, on the Pi for all but stage 2, which it runs on the PC. Everything below is what the stages are made of.
 - **Stage 2 on the follower board** uses `python3 -m soduck run --port PORT --bench-study-fixture` under the [fixture conditions](../OWNER_TASKS.md#5-bring-up). This mode requires the seven arm calibrations. It uses predicted saturation limits until measurements exist. The startup list contains just the closed-jaw study paths that pass the guard again with the legs fixed. The fixture supplies the first ten posture entries. The recording labels them `fixture=study` and leaves leg goals null. The program cannot sense fixture alignment. A rehearsal uses `python3 -m soduck run --sim --bench-study-fixture --no-pad`.
 - **The arm without the policy on the full bus** (supported tests only): `python3 -m soduck run --port /dev/ttyACM0 [--record run.jsonl]`. The legs are held; Walk mode does nothing.
 - **Trying the commands without hardware:** `python3 -m soduck run --sim --no-pad`, then type `help`.
@@ -119,8 +134,8 @@ Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walki
 
 ## Going back to the seller's program
 
-1. Remove the `#` from the line in `~/.bashrc`.
-2. Switch the automatic login back on (`raspi-config`, *Console Autologin*).
-3. Reboot.
+1. `cd ~/so_duck/robot && python3 -m soduck.boot on` puts the login files back as they were.
+2. `cp ~/duck_config.json.before_arm ~/duck_config.json` puts the calibration file back as it was. The seller's program ignores the added keys, so this is for tidiness.
+3. Restart the Pi.
 
-The seller's copy and its files were never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.
+The seller's copy of the program was never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.

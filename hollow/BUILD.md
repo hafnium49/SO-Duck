@@ -2,10 +2,10 @@
 
 **The three parts are not yet printed.** Every fit in this guide comes from the CAD and the checks in [`tests/`](tests/). Nothing here has been confirmed on a printer or on the robot. Try a servo in both links' seats before assembling anything.
 
-**Do not wire or power an arm from this guide alone.** [BRINGUP.md](../BRINGUP.md) gives the order and the stop rules: the arm is first powered on the robot on its stand, from the follower's supply with the Duck's battery disconnected (stage 2). Three things this guide once left open now have answers in [BUILD_PLAN.md](../BUILD_PLAN.md):
+**Do not wire or power an arm from this guide alone.** [BRINGUP.md](../BRINGUP.md) gives the order and the stop rules: the arm is first powered on the robot on its stand, from its own 7.5 V supply with the Duck switched off (stage 2). Three things this guide once left open now have answers in [BUILD_PLAN.md](../BUILD_PLAN.md):
 - **The servo IDs are 40 to 46** (below). They are clear of the legs' 10 to 24 and of the head's 30 to 33, which the Duck's program still names.
 - **The Raspberry Pi** leaves the head for the pocket behind the hips. That place is provisional ([WIRING.md](../WIRING.md)) until the Pi is tried there at the conversion's step 5.
-- **The arm's cable** enters the trunk in front of the mount's upright, down through the roof opening, with no cut in the mount ([mount spike](../spikes/mount_access/REPORT.md)). It runs on its own lead from the servo board ([WIRING.md](../WIRING.md)).
+- **The arm's cable** enters the trunk in front of the mount's upright, down through the roof opening, with no cut in the mount ([mount spike](../spikes/mount_access/REPORT.md)). It is the arm's own lead ([WIRING.md](../WIRING.md#the-arms-lead)), already in place since the conversion.
 
 ## Parts and fasteners
 
@@ -116,10 +116,10 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 | 44 → 45 | Wrist flex | 80 mm |
 | 45 → 46 | Wrist roll | 120 mm |
 
-- **What the lengths cover.** Each covers its joint at every angle, plus 30 mm for passing beside the horn and for the bends at the plugs. The 42 → 43 and 43 → 44 hops cross the new forearm roll stage and need cables of their own. The [parts list](../WIRING.md#purchase-list) specifies all six lengths at 26 AWG. Substituting a longer or heavier cable changes the balance model.
+- **What the lengths cover.** Each covers its joint at every angle, plus 30 mm for passing beside the horn and for the bends at the plugs. The 42 → 43 and 43 → 44 hops cross the new forearm roll stage and need cables of their own. These are the least lengths. The [parts list](../WIRING.md#purchase-list) has them as sold, in 26 AWG: 15 cm for all but the second, which takes 20 cm. What is over goes into the loop. Substituting a longer or heavier cable changes the balance model.
 - **Route.** Each cable leaves its plug downward, out of the idler-side cover, and runs along its link to the joint. It crosses beside the horn, on the side away from the next link's swing, so the joint pinches it at neither end of its range. The fold at the shortest distance is taken up as a loop beside the joint.
 - **Fixing.** A cable tie or printed clip holds each cable to its link 20 mm from the plug, so it bends in the free length over the joint and never at a plug.
-- **Into the trunk.** The lead from the yaw servo's free plug goes in front of the mount's upright and down through the roof opening, 111 mm from the plug to the opening. From there it goes to the servo board on its own, about 300 mm in all, not through a leg chain ([WIRING.md](../WIRING.md)).
+- **Into the trunk.** The lead from the yaw servo's free plug goes in front of the mount's upright and down through the roof opening, 111 mm from the plug to the opening. From there it goes to the servos' supply on its own, about 300 mm in all, not through a leg chain ([WIRING.md](../WIRING.md#the-arms-lead)). It is laid at the conversion.
 - **Weight.** The six weigh 9.6 g at an assumed 6 g a metre and 0.4 g a plug. Over 6.5 g a metre, targets 65 and 90 are at risk, so all six are bought at 26 AWG, about 5 g a metre ([WIRING.md](../WIRING.md)).
 
 1. **Trunk.** Take out the Duck's neck servo with its two horns. Keep its four screws only if they are thread-forming M2 × 10. Its two rear screws are reached only with the hip yaw servos out of the trunk: in the model, each hip yaw servo's case stands 0.7 to 2.3 mm from the socket wall on those screws' axes. Take each leg out with its hip yaw servo first, and put it back after step 3.
@@ -143,9 +143,9 @@ Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md
 4. **Seats.** Each servo slides into its seat tail first without force (steps 5 and 8).
 5. **Servos.** Each servo is at its ID from the table and at 2048 before it goes into a part.
 6. **The mount on the trunk.** The plug enters the neck socket, and the four M2 × 10 find their holes. The shell goes straight down over it (step 3).
-7. **Cables.** They are of the lengths above, fixed 20 mm from each plug, and looped beside each joint.
+7. **Cables.** They are the ones on the parts list, 15 and 20 cm, fixed 20 mm from each plug, and looped beside each joint.
 8. **Indexing.** Each horn passes the indexing checks below, from the trunk outward.
-9. **Joint limits and the first sweep.** Set the joint limits as the end of this guide says. Then move each joint slowly through its range by hand, with the cables fitted. Stop at any pull on a plug, any pinch, or any contact between parts. At shoulder yaw's two ends, watch the yaw servo's two plugs against `Rotation_Pitch_SO101`: if they touch, tell the builder, who limits shoulder yaw to ±100° ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)). The powered sweep is stage 2's.
+9. **Joint limits and the first sweep.** Move each joint slowly by hand through the range at the end of this guide, with the cables fitted and nothing powered. The servos' own limits are written at stage 2, by its command, once the zeros are known. Stop at any pull on a plug, any pinch, or any contact between parts. At shoulder yaw's two ends, watch the yaw servo's two plugs against `Rotation_Pitch_SO101`: if they touch, tell the builder, who limits shoulder yaw to ±100° ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)). The powered sweep is stage 2's.
 
 ### Indexing the horns
 
@@ -164,9 +164,9 @@ Fit each part as close to that pose as the teeth allow, then check it. The table
 | Elbow | The forearm roll axis is vertical; the tool point is 166 mm behind the origin. | 69 mm |
 | Forearm roll | The gripper points straight to the rear, the tool point on the centre line. | 50 mm |
 | Wrist flex | The gripper is level. | 40 mm |
-| Wrist roll | Open the jaw by 90°: its tip must be straight to one side of the gripper, level with it. | 26 mm |
+| Wrist roll | Open the jaw by 90°: it must hang straight down. The gripper's flat top then leans 2.8°, higher on the robot's right. | 26 mm |
 | Gripper | The jaws are closed, tip on tip. | 21 mm |
 
 Work from the trunk outward. An error at an earlier joint moves every later check.
 
-Before powering the arm on the robot, set the joint limits in the controller. Take them from `RANGES_DEG` in [`cad/params.py`](cad/params.py), but keep shoulder yaw between −105° and +104.5° and shoulder pitch below 98.75°: beyond those the stock meshes cross (see Limits in the [README](README.md)). No stored posture needs more. The angles count from the zero pose above, all servos at 2048, with the model's signs: positive shoulder yaw turns the arm counter-clockwise seen from above, positive shoulder pitch tips the upper arm forward, and positive wrist roll turns the gripper clockwise seen from its tip. A servo may count the other way. Check the direction of each joint before writing a limit that is not symmetric, or the limit lands on the wrong side. The hand sweep stays in the connected clear range from zero. Wrist roll must stay strictly above −115°. The meshes cross between −117.5° and −115°.
+The servos' angle limits are written by stage 2's command, once it knows each joint's zero and direction. Until then they are the ones for the hand sweep. They come from `RANGES_DEG` in [`cad/params.py`](cad/params.py), but keep shoulder yaw between −105° and +104.5° and shoulder pitch below 98.75°: beyond those the stock meshes cross (see Limits in the [README](README.md)). No stored posture needs more. The angles count from the zero pose above, all servos at 2048, with the model's signs: positive shoulder yaw turns the arm counter-clockwise seen from above, positive shoulder pitch tips the upper arm forward, and positive wrist roll turns the gripper clockwise seen from its tip. A servo may count the other way. Check the direction of each joint before writing a limit that is not symmetric, or the limit lands on the wrong side. The hand sweep stays in the connected clear range from zero. Wrist roll must stay strictly above −115°. The meshes cross between −117.5° and −115°.

@@ -1,0 +1,486 @@
+"""prepare, legs, offsets, limits and figures (soduck/armprep.py) and the supply's voltage, on the simulated bus."""
+
+import io
+import json
+import math
+
+import numpy as np
+import pytest
+
+from soduck import arm as armlib
+from soduck import armprep, cli, config, library
+from soduck import feetech as ft
+from soduck.bus import Bus
+from soduck.simbus import SimPort, SimServo, World
+
+
+def args(*argv):
+    return cli.parser().parse_args(list(argv))
+
+
+class Person:
+    """Hands that act: each prompt is noted, and `act` may change what is plugged in or where a joint stands."""
+
+    def __init__(self, port, act=lambda text: None, swing=lambda text: []):
+        self.port, self.act, self.swing, self.asked = port, act, swing, []
+
+    def ask(self, text):
+        self.asked.append(text)
+        return self.act(text) or ""
+
+    def watch(self, text, sample, wait=None, period_s=0.02):
+        self.asked.append(text)
+        out = [sample()]
+        for servo_id, steps in self.swing(text):
+            self.port.servos[servo_id].true_position = steps
+            self.port.servos[servo_id].set("Present_Position", steps)
+            out.append(sample())
+        return out
+
+
+class Recorder(SimPort):
+    """A bus that notes which servos were turning at once."""
+
+    def __init__(self, servos):
+        super().__init__(servos)
+        self.together = set()
+
+    def step(self, dt):
+        before = {i: s.true_position for i, s in self.servos.items()}
+        super().step(dt)
+        self.together.add(tuple(sorted(i for i, s in self.servos.items() if abs(s.true_position - before[i]) > 0.5)))
+
+
+def waiter(port):
+    def wait(seconds):
+        for _ in range(max(1, round(seconds / 0.02))):
+            port.step(0.02)
+    return wait
+
+
+# ------------------------------------------------------------------ prepare
+def plugs(port, chain, seventh, singles=None):
+    """What a person plugs in at each prompt of prepare."""
+    def act(text):
+        if "in one chain" in text:
+            port.servos = {s.id: s for s in chain}
+        elif "plug in only" in text:
+            if singles is not None:
+                joint = next(j for j in config.ARM_IDS if j in text or (j == armprep.NEW_JOINT and "new seventh" in text))
+                servo = singles[joint]
+            else:
+                servo = seventh
+            port.servos = {servo.id: servo}
+    return act
+
+
+def run_prepare(tmp_path, port, act, *more):
+    said, person = [], Person(port, act)
+    code = cli.cmd_prepare(args("prepare", "--port", "x", "--dir", str(tmp_path), *more), Bus(port), said.append, person, waiter(port))
+    return code, said, person
+
+
+def test_prepare_takes_the_followers_six_in_one_chain_and_the_seventh_alone(tmp_path):
+    chain = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Overload_Torque=25, Unloading_Condition=0,
+                      Homing_Offset=5 * i) for i in range(1, 7)]
+    seventh = SimServo(1, position=700)
+    port = Recorder([])
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    assert code == 0, said
+    assert sum("plug" in t.lower() for t in person.asked) == 2                     # two plug-ins for seven servos
+    got = {s.id: s for s in chain + [seventh]}
+    assert set(got) == set(config.ARM_IDS.values()) and chain[0].id == 40 and chain[3].id == 44 and seventh.id == 43
+    limits = armprep.torque_limits()
+    for joint, i in config.ARM_IDS.items():
+        servo = got[i]
+        servo.power_cycle()                                                        # saved, not only in effect
+        _, table = armprep.plan(joint, limits)
+        assert {n: servo.get(n) for n in table} == table, joint
+        assert servo.get("Present_Position") == ft.CENTRE and servo.get("Torque_Enable") == 0
+    assert got[41].get("Max_Temperature_Limit") == 70 and got[41].get("Unloading_Condition") == 44
+    assert got[46].get("Protection_Current") == 250 and got[41].get("Protection_Current") == 500
+    assert max(len(t) for t in port.together) == 1                                 # one servo turned at a time
+    assert len(list(tmp_path.glob("*_dump_*.json"))) == 7 and len(list(tmp_path.glob("*_after_*.json"))) == 7
+
+
+def test_prepare_goes_on_after_it_stopped_half_way(tmp_path):
+    chain = [SimServo(i) for i in (40, 41, 3, 4, 5, 6)]
+    seventh = SimServo(1)
+    port = Recorder([])
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    assert code == 0 and sorted(s.id for s in chain) == [40, 41, 42, 44, 45, 46]
+
+
+def test_prepare_takes_them_one_at_a_time_when_the_chain_hides_one(tmp_path):
+    singles = {j: SimServo(1) for j in config.ARM_IDS}
+    port = Recorder([])
+    code, said, person = run_prepare(tmp_path, port, plugs(port, [SimServo(i) for i in (1, 2, 3, 4, 5)], None, singles))
+    assert code == 0, said
+    assert any("one at a time" in s for s in said) and sum("plug in only" in t for t in person.asked) == 7
+    assert {j: s.id for j, s in singles.items()} == config.ARM_IDS
+
+
+@pytest.mark.parametrize("chain, seventh, why", [
+    ([SimServo(i) for i in range(1, 7)], SimServo(41), "already prepared as shoulder_pitch"),
+    ([SimServo(i, Present_Voltage=50) for i in range(1, 7)], SimServo(1), "5.0 V at the servos, below 6.6 V"),
+    ([SimServo(i, Present_Voltage=121) for i in range(1, 7)], SimServo(1), "a 12 V supply harms"),
+])
+def test_prepare_refuses(tmp_path, chain, seventh, why):
+    port = Recorder([])
+    before = [bytes(s.mem) for s in chain]
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    assert code == 1 and why in said[-1], said
+    if "supply" in why or "5.0" in why:
+        assert [bytes(s.mem) for s in chain] == before                             # nothing written
+
+
+def test_prepare_stops_at_a_servo_that_does_not_keep_a_setting(tmp_path):
+    chain = [SimServo(i) for i in range(1, 7)]
+    stuck = chain[2]
+    write = stuck.write_bytes
+
+    def keep(address, data):
+        return 0 if address == ft.REGISTERS["P_Coefficient"][0] else write(address, data)
+
+    stuck.write_bytes = keep
+    port = Recorder([])
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, SimServo(1)))
+    assert code == 1 and "forearm_pitch is not as the table" in said[-1]
+    assert any("P_Coefficient = 32, wanted 16" in s for s in said)
+    assert [s.id for s in chain[3:]] == [4, 5, 6]                                  # those after it untouched
+
+
+# ------------------------------------------------------------------ legs
+def test_legs_get_the_return_delay_and_nothing_else(tmp_path):
+    port = SimPort([SimServo(i, position=2000 + i, P_Coefficient=30, Homing_Offset=i) for i in config.LEG_IDS.values()])
+    before = {i: bytes(s.saved) for i, s in port.servos.items()}
+    said = []
+    assert cli.cmd_legs(args("legs", "--port", "x", "--dir", str(tmp_path)), Bus(port), said.append) == 0
+    assert said[-1] == "nothing written (add --write)" and {i: bytes(s.saved) for i, s in port.servos.items()} == before
+    assert cli.cmd_legs(args("legs", "--port", "x", "--dir", str(tmp_path), "--write"), Bus(port), said.append) == 0, said
+    address = ft.REGISTERS["Return_Delay_Time"][0]
+    for i, s in port.servos.items():
+        s.power_cycle()
+        assert s.get("Return_Delay_Time") == 0
+        differ = {k for k in range(ft.EEPROM_END) if s.saved[k] != before[i][k]}
+        assert differ == {address}
+    assert cli.cmd_legs(args("legs", "--port", "x", "--dir", str(tmp_path), "--write"), Bus(port), said.append) == 0
+    assert "nothing to write" in said[-1]
+
+
+@pytest.mark.parametrize("break_it, why", [
+    (lambda p: setattr(p.servos[13], "mute", True), "not answering: [13]"),
+    (lambda p: p.servos[21].set("Torque_Enable", 1), "torque is on at [21]")])
+def test_legs_refuses_before_writing(tmp_path, break_it, why):
+    port = SimPort([SimServo(i) for i in config.LEG_IDS.values()])
+    break_it(port)
+    said = []
+    assert cli.cmd_legs(args("legs", "--port", "x", "--dir", str(tmp_path), "--write"), Bus(port), said.append) == 1
+    assert why in said[-1] and all(s.get("Return_Delay_Time") == 250 for s in port.servos.values())
+
+
+# ------------------------------------------------------------------ offsets and limits
+TRUE_SIGNS = {"shoulder_yaw": 1, "shoulder_pitch": -1, "forearm_pitch": 1, "forearm_roll": -1, "wrist_flex": 1,
+              "wrist_roll": -1, "gripper": 1}
+TRUE_ZERO_DEG = {"shoulder_yaw": 3.0, "shoulder_pitch": -5.0, "forearm_pitch": 6.5, "forearm_roll": 0.5, "wrist_flex": -2.0,
+                 "wrist_roll": 7.0, "gripper": -1.0}
+
+
+def steps_at(joint, model_deg):
+    return ft.rad_to_steps(math.radians(TRUE_SIGNS[joint] * model_deg + TRUE_ZERO_DEG[joint]))
+
+
+def arm_port(**registers):
+    return SimPort([SimServo(i, position=ft.CENTRE + 20, P_Coefficient=16, **registers) for i in config.ARM_IDS.values()])
+
+
+def swinger(port, swing_deg=20.0, zero=TRUE_ZERO_DEG):
+    """A person who swings the joint the prompt is about `swing_deg` the asked way and sets it on its mark."""
+    order = iter(j for j, *_ in armprep.ZERO)
+    state = {}
+
+    def act(text):
+        if "take hold of" in text:
+            state["joint"] = text.split(":")[0].strip()
+
+    def swing(text):
+        joint = state["joint"]
+        end = ft.rad_to_steps(math.radians(zero[joint]))
+        out = ft.rad_to_steps(math.radians(TRUE_SIGNS[joint] * swing_deg + zero[joint]))
+        assert port.servos[config.ARM_IDS[joint]].get("Torque_Enable") == 0
+        assert all(s.get("Torque_Enable") == 1 for i, s in port.servos.items() if i != config.ARM_IDS[joint])
+        state["yaw_at"] = port.servos[42].get("Present_Position") if joint == "shoulder_yaw" else state.get("yaw_at")
+        return [(config.ARM_IDS[joint], round(out + (end - out) * k / 5)) for k in range(6)]
+
+    act.state, act.order = state, order
+    return act, swing
+
+
+def test_offsets_finds_each_zero_and_direction_and_keeps_the_file(tmp_path):
+    port = arm_port()
+    act, swing = swinger(port)
+    path = tmp_path / "duck_config.json"
+    path.write_text(json.dumps({"joints_offsets": {"left_knee": 0.03}, "start_paused": True}))
+    first = path.read_bytes()
+    said, person = [], Person(port, act, swing)
+    assert cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path)), Bus(port), said.append, person, waiter(port)) == 0, said
+    data = json.loads(path.read_text())
+    assert data["arm_signs"] == TRUE_SIGNS
+    for j, zero in TRUE_ZERO_DEG.items():
+        assert math.degrees(data["arm_offsets"][j]) == pytest.approx(zero, abs=0.05)
+    assert data["joints_offsets"] == {"left_knee": 0.03} and data["start_paused"] is True        # upstream's keys kept
+    assert (tmp_path / "duck_config.json.before_arm").read_bytes() == first
+    assert act.state["yaw_at"] == pytest.approx(steps_at("forearm_pitch", 90.0), abs=3)           # the yaw is sighted along it
+    assert all(s.get("Torque_Enable") == 1 for s in port.servos.values())                         # it still holds itself
+    assert port.servos[42].get("Present_Position") == pytest.approx(steps_at("forearm_pitch", 0.0), abs=3)
+    from soduck.hwi import validate_calibration
+    validate_calibration(data, bench=True)
+
+
+def test_the_yaw_is_sighted_in_a_pose_the_guard_accepts():
+    from soduck import bench
+    guard = armlib.load_arm()
+    guard.set_stance(library.load()[0]["study"].hub[:10])
+    for k in range(0, 91, 3):
+        q = np.zeros(6)
+        q[config.ARM.index("forearm_pitch")] = math.radians(k * armprep.YAW_POSE["forearm_pitch"] / 90)
+        ok, reasons = guard.check(q, 0.0, *guard.fk(q))
+        assert ok, (k, reasons)
+    assert bench.ArmOnly.fixture == "study"
+
+
+@pytest.mark.parametrize("swing_deg, zero, why", [
+    (20.0, dict(TRUE_ZERO_DEG, shoulder_pitch=14.4 - 5.0), "its horn is a tooth off"),
+])
+def test_offsets_refuses_a_horn_on_the_wrong_tooth(tmp_path, swing_deg, zero, why):
+    port = arm_port()
+    act, swing = swinger(port, swing_deg, zero)
+    path, said = tmp_path / "duck_config.json", []
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path)), Bus(port), said.append,
+                           Person(port, act, swing), waiter(port))
+    assert code == 1 and why in said[-1] and not path.exists()
+    assert port.servos[41].get("Torque_Enable") == 1                                              # held, not dropped
+
+
+def test_offsets_asks_again_when_the_swing_says_nothing(tmp_path):
+    port = arm_port()
+    act, swing = swinger(port, 20.0)
+    small, calls = swinger(port, 4.0)[1], []
+
+    def clumsy(text):
+        calls.append(text)
+        return swing(text) if len(calls) > 1 else [(41, ft.rad_to_steps(math.radians(a))) for a in (-5.0, -8.0, -5.0)]
+
+    said, person = [], Person(port, act, clumsy)
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(tmp_path / "c.json"), "--joint", "shoulder_pitch"),
+                           Bus(port), said.append, person, waiter(port))
+    assert code == 0 and "the swing was too small or went both ways: once more" in said and small
+
+
+@pytest.mark.parametrize("samples, want", [([2048, 2300, 2048], 1), ([2048, 1800, 2048], -1), ([2048, 2100, 2048], None),
+                                           ([2048, 2300, 1850, 2048], None)])
+def test_direction(samples, want):
+    assert armprep.direction(samples, 2048) == want
+
+
+def calibrated(tmp_path):
+    path = tmp_path / "duck_config.json"
+    path.write_text(json.dumps({"arm_signs": TRUE_SIGNS, "arm_offsets": {j: math.radians(d) for j, d in TRUE_ZERO_DEG.items()}}))
+    return path
+
+
+def test_limits_stand_at_the_ranges_ends_and_clear_every_stored_posture(tmp_path):
+    path = calibrated(tmp_path)
+    port = arm_port(Torque_Enable=1)
+    said, freed = [], []
+
+    def act(text):
+        freed.append([s.get("Torque_Enable") for s in port.servos.values()])
+
+    command = args("limits", "--port", "x", "--config", str(path), "--dir", str(tmp_path / "s"), "--write")
+    assert cli.cmd_limits(command, Bus(port), said.append, Person(port, act), waiter(port)) == 0, said
+    assert freed == [[1] * 7]                                                     # it lets go only after Enter
+    assert all(s.get("Torque_Enable") == 1 and s.get("P_Coefficient") == 16 for s in port.servos.values())
+    sets, _, _ = library.load()
+    for joint, i in config.ARM_IDS.items():
+        port.servos[i].power_cycle()
+        low, high = port.servos[i].get("Min_Position_Limit"), port.servos[i].get("Max_Position_Limit")
+        assert 0 <= low < high <= 4095
+        if joint == config.JAW:
+            continue
+        k = 10 + config.ARM.index(joint)
+        for stored in sets.values():
+            for motion in stored.library.values():
+                for angle in (motion.postures[:, k].min(), motion.postures[:, k].max()):
+                    assert low + 1 <= steps_at(joint, math.degrees(angle)) <= high - 1
+    yaw = port.servos[40]
+    assert yaw.get("Min_Position_Limit") == steps_at("shoulder_yaw", -105.0)      # the build limit, not the range's -108
+    pitch = port.servos[41]                                                       # turned round: the sign is -1
+    assert pitch.get("Min_Position_Limit") == steps_at("shoulder_pitch", 98.75)
+
+
+def test_limits_refuses_without_zeros_or_with_a_joint_outside(tmp_path):
+    port = arm_port()
+    said = []
+    path = tmp_path / "none.json"
+    assert cli.cmd_limits(args("limits", "--port", "x", "--config", str(path), "--write"), Bus(port), said.append, Person(port)) == 1
+    assert "run offsets first" in said[-1]
+    path = calibrated(tmp_path)
+    port.servos[41].set("Present_Position", steps_at("shoulder_pitch", -95.0))
+    assert cli.cmd_limits(args("limits", "--port", "x", "--config", str(path), "--write"), Bus(port), said.append, Person(port)) == 1
+    assert "outside its own limits now: shoulder_pitch" in said[-1]
+    assert all(s.get("Min_Position_Limit") == 0 for s in port.servos.values())
+
+
+# ------------------------------------------------------------------ the supply and stage 2
+def stage_2(tmp_path, decivolts, commands="start\ngo 02\n", cycles=500, record=None):
+    """cli run with the fixture, as at stage 2, the arm at the study hub on its own supply."""
+    from unittest.mock import patch
+    sets, _, _ = library.load()
+    hub = sets["study"].hub[10:]
+    path = calibrated(tmp_path)
+    port = SimPort([SimServo(config.ARM_IDS[n], position=steps_at(n, math.degrees(a)), Present_Voltage=decivolts, Return_Delay_Time=0,
+                             P_Coefficient=16, Torque_Limit=v, Max_Torque_Limit=v)
+                    for n, a, v in zip(config.ARM + ("gripper",), list(hub) + [0.0],
+                                       [armprep.plan(j, armprep.torque_limits())[1]["Torque_Limit"] for j in config.ARM_IDS])])
+    port.world = World(armlib.load_arm(), 1.1, 0.03, signs=TRUE_SIGNS, offsets={j: math.radians(d) for j, d in TRUE_ZERO_DEG.items()})
+    bus, said, now = Bus(port), [], [0.0]
+    read = bus.read_state
+
+    def read_and_step(*a, **k):
+        port.step(config.LOOP_S)
+        return read(*a, **k)
+
+    bus.read_state = read_and_step
+    more = ["--record", str(record)] if record else []
+    command = args("run", "--port", str(tmp_path), "--no-pad", "--bench-study-fixture", "--config", str(path), *more)
+
+    def clock():
+        now[0] += config.LOOP_S / 2
+        return now[0]
+
+    with patch.object(cli, "_bus", return_value=bus), patch.object(cli.time, "monotonic", clock):
+        code = cli.cmd_run(command, said.append, io.StringIO(commands), max_cycles=cycles)
+    return code, said, port
+
+
+@pytest.mark.parametrize("decivolts, starts, why", [
+    (75, True, "supply: 7.5 V at the servos"),
+    (50, False, "supply: 5.0 V at the servos, below 6.6 V"),
+    (121, False, "supply: 12.1 V at the servos, above 8.8 V")])
+def test_stage_2_runs_on_its_7v5_supply_and_says_what_is_wrong_with_another(tmp_path, decivolts, starts, why):
+    code, said, port = stage_2(tmp_path, decivolts, cycles=40 if not starts else 500)
+    assert code == 0 and any(s.startswith(why) for s in said), said
+    moved = abs(port.servos[41].get("Goal_Position") - steps_at("shoulder_pitch", math.degrees(library.load()[0]["study"].hub[11])))
+    assert ("started in Arm at the hub" in said) == starts and (moved > 20) == starts
+    if not starts:
+        assert all(s.get("Torque_Enable") == 0 for s in port.servos.values())
+    if decivolts == 50:
+        assert "supply below 6.6 V: the arm holds and nothing starts; check the supply" in said
+
+
+def test_a_12v_supply_is_refused_before_a_step_test():
+    from soduck import servotools
+    port = SimPort([SimServo(42, Present_Voltage=120)])
+    with pytest.raises(RuntimeError, match="12 V supply harms"):
+        servotools.step_test(Bus(port), 42, 5, wait=lambda _: None)
+    assert port.servos[42].get("Torque_Enable") == 0
+
+
+@pytest.mark.parametrize("volts, problem", [([7.5] * 7, None), ([8.4], None), ([6.5], "below"), ([float("nan")], "below"),
+                                            ([], "no voltage"), ([7.5, 7.5, 12.0], None), ([12.0], "above")])
+def test_supply_problem(volts, problem):
+    got = config.supply_problem(volts)
+    assert (got is None) if problem is None else problem in got
+
+
+# ------------------------------------------------------------------ figures
+PREDICTED = json.loads((cli.DATA / "saturation.json").read_text(encoding="utf-8"))
+FULL = {j: 1000 for j in config.ARM}
+
+
+PAYLOAD = armprep.payload_sag(armlib.load_arm(), library.load()[0])
+
+
+def recording(tmp_path, error_deg=2.0, volts=7.5, load=200, still=(), **change):
+    """A made recording: every joint swings 40 degrees, its reading behind by error_deg."""
+    path = tmp_path / "rec.jsonl"
+    with open(path, "w", encoding="utf-8") as stream:
+        for k in range(100):
+            goal = [0.0 if j in still else math.radians(40) * k / 99 for j in config.ARM]
+            row = {"mode": "moving", "arm": goal, "present": [0.0] * 10 + [g - math.radians(error_deg) for g in goal],
+                   "load": {str(i): load for i in config.ARM_IDS.values()}, "voltage": volts, "missing": [], "feedback_fault": None}
+            stream.write(json.dumps(row | change) + "\n")
+    return path
+
+
+def test_figures_scale_to_the_stop_voltage_and_are_stored(tmp_path):
+    path, config_path, said = recording(tmp_path, 3.0), calibrated(tmp_path), []
+    assert cli.cmd_figures(args("figures", str(path), "--config", str(config_path)), said.append) == 0
+    assert "saturation" not in json.loads(config_path.read_text())
+    assert cli.cmd_figures(args("figures", str(path), "--config", str(config_path), "--write"), said.append) == 0, said
+    stored = json.loads(config_path.read_text())["saturation"]
+    assert stored["max_time_s"] == 0.2 and stored["max_error_deg"]["shoulder_pitch"] == round(1.5 * (3.0 * 7.5 / 6.6 + PAYLOAD["shoulder_pitch"]), 1)
+    from soduck.hwi import validate_calibration
+    validate_calibration(json.loads(config_path.read_text()), bench=True)
+    out, _ = armprep.figures([recording(tmp_path, 0.5)], PREDICTED, FULL, dict.fromkeys(config.ARM, 0.0))
+    assert set(out["max_error_deg"].values()) == {3.0}                            # never below the floor
+
+
+@pytest.mark.parametrize("change, why", [
+    (dict(error_deg=20.0), "further behind than predicted"), (dict(load=960), "at its torque limit"),
+    (dict(still=("wrist_roll",)), "not moved by 10 deg in these recordings: wrist_roll"),
+    (dict(volts=None), "not a number"), (dict(mode="arm"), "no moving arm"), (dict(missing=[44]), "did not answer")])
+def test_figures_refuses(tmp_path, change, why):
+    config_path, said = calibrated(tmp_path), []
+    before = config_path.read_bytes()
+    code = cli.cmd_figures(args("figures", str(recording(tmp_path, **change)), "--config", str(config_path), "--write"), said.append)
+    assert code == 1 and why in said[-1], said
+    assert config_path.read_bytes() == before
+
+
+def test_figures_from_a_stage_2_run(tmp_path):
+    record = tmp_path / "run.jsonl"
+    code, said, _ = stage_2(tmp_path, 75, record=record, cycles=900)
+    rows = [json.loads(line) for line in record.read_text().splitlines()]
+    assert any(r["mode"] == "moving" for r in rows) and rows[0]["voltage"] == 7.5
+    try:
+        out, lines = armprep.figures([record], PREDICTED, {j: v["torque_limit"] for j, v in armprep.torque_limits()["joints"].items()}, PAYLOAD)
+    except armprep.Refused as exc:
+        assert "not moved by" in str(exc)                                         # one path alone does not move every joint
+    else:
+        assert out["max_error_deg"]["shoulder_pitch"] >= 3.0 and lines
+
+
+def test_hands_waits_for_enter_and_ignores_one_typed_early():
+    import os
+    import threading
+    import time
+    read, write = os.pipe()
+    said = []
+    hands = armprep.Hands(os.fdopen(read), said.append)
+    out = os.fdopen(write, "w", buffering=1)
+    hands._start()
+    out.write("too early\n")
+    time.sleep(0.2)
+    threading.Timer(0.3, lambda: out.write("ready\n")).start()
+    assert hands.ask("Plug it in.") == "ready" and said == ["Plug it in."]
+    threading.Timer(0.2, lambda: out.write("\n")).start()
+    count = iter(range(1000))
+    assert len(hands.watch("Swing it.", lambda: next(count))) > 3
+    out.close()
+    with pytest.raises(armprep.Refused, match="terminal closed"):
+        hands.ask("Again.")
+
+
+def test_the_servo_board_is_found_by_its_usb_chip(monkeypatch):
+    from types import SimpleNamespace as Port
+    from soduck import bus
+    board, other = Port(device="COM5", vid=0x1A86, pid=0x55D3), Port(device="COM3", vid=0x8087, pid=0x1)
+    assert bus.find_port([other, board]) == "COM5"
+    for ports, words in (([other], "no servo board"), ([board, Port(device="COM7", vid=0x1A86, pid=0x7523)], "2 servo boards")):
+        with pytest.raises(ValueError, match=words):
+            bus.find_port(ports)
+    said = []
+    monkeypatch.setattr(bus, "find_port", lambda: (_ for _ in ()).throw(ValueError("no servo board is plugged in")))
+    assert cli.cmd_prepare(cli.parser().parse_args(["prepare"]), say=said.append) == 1 and said == ["STOP: no servo board is plugged in"]

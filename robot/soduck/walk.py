@@ -168,9 +168,16 @@ def build_controller(walker, motions=DATA / "motions.json", no_pad=False, contra
     if terminal is None:
         terminal = Terminal(sys.stdin).start()
     arm = load_arm()
-    return Controller(walker.hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
+    from .cli import saturation_data
+    from .hwi import _from_config
+    from .settle import Settle
+    found = _from_config(getattr(walker, "duck_config", None), "stage_1") or {}      # what stage 1 found on this Pi and gamepad
+    return Controller(walker.hwi, sets, restance, arm=arm, free=None if found.get("free_control") is False else FreeControl(arm), pad=pad, terminal=terminal,
                       head_inputs=HeadInputs(None if contract is None else contract.head), say=say, recorder=recorder,
                       clock=clock or time.monotonic, feet_tolerance=tolerance, stands=library.stands(data), limits=cleared,
+                      settle=Settle.predicted(arm, saturation_data()),
+                      frozen_s=found.get("frozen_s"), walk_share=float(found.get("walk_share", 1.0)),
+                      rim_share=float(found.get("rim_share", 1.0)),
                       imu=lambda: imu_vector(getattr(walker.imu, "source", walker.imu).get_data()),
                       feet=lambda: tuple(bool(v) for v in walker.feet_contacts.get()))
 
@@ -277,101 +284,103 @@ def subclass(upstream):
         def wait(self, t):
             time.sleep(max(0, 1 / self.control_freq - (time.time() - t)))
 
-        def run(self):
+        def begin(self):
+            """Before the first cycle: the start checks and the hours walked, said."""
             if self.controller is not None:
                 self.start_checks(self.controller.say)
                 self.controller.say(self.hours.status()[1])
-            i = 0
-            walked_t = None                     # the time of the last cycle the policy ran, for the hours walked
-            told = self.hours.problem if self.hours is not None else None
+            self.i = 0
+            self.walked_t = None                # the time of the last cycle the policy ran, for the hours walked
+            self.told = self.hours.problem if self.hours is not None else None
+            self.start_t = time.time()
 
-            def tell_hours():                   # a count that cannot be written is said once; the walk goes on
-                nonlocal told
-                if self.hours.problem != told:
-                    told = self.hours.problem
-                    self.controller.say(self.hours.status()[1])
-            try:
-                print("Starting")
-                start_t = time.time()
-                while True:
-                    t = time.time()
-                    if self.controller is not None:
-                        self.hwi.read()
-                        step = self.controller.cycle(read=False)
-                        self.events(step)
-                        if self.controller.machine.mode == "fallen":
-                            self.hours.fell()
-                            tell_hours()
-                        if step.halt:
-                            self.halted = True
-                            break
-                        if not step.policy:
-                            walked_t = None
-                            self.wait(t)
-                            continue
-                        if walked_t is not None:
-                            self.hours.add(t - walked_t)
-                            tell_hours()
-                        else:
-                            self.restart_policy()
-                        self.imu.instead = step.imu
-                        walked_t = t
-                        self.last_commands = list(step.commands)
-                        self.phase_frequency_factor = FAST_GAIT if step.fast else 1.0
-                    elif self.paused:
-                        time.sleep(0.1)
-                        continue
+        def tell_hours(self):                   # a count that cannot be written is said once; the walk goes on
+            if self.hours.problem != self.told:
+                self.told = self.hours.problem
+                self.controller.say(self.hours.status()[1])
 
-                    if self.contract.phase_first:
-                        self.advance_phase()
-                    obs = self.get_obs()
-                    if obs is None:
-                        if self.controller is not None:
-                            self.wait(t)
-                        continue
-                    if not self.contract.phase_first:
-                        self.advance_phase()
+        def once(self):
+            """One pass of the loop, with its wait. False: the loop ends (halt, or the replay's end)."""
+            t = time.time()
+            if self.controller is not None:
+                self.hwi.read()
+                step = self.controller.cycle(read=False)
+                self.events(step)
+                self.hours.saw({i: s["temperature"] for i, s in self.hwi.state.items() if i not in self.hwi.missing},
+                               self.controller.trips, self.controller.battery.level == "critical")
+                if self.controller.machine.mode == "fallen":
+                    self.hours.fell()
+                    self.tell_hours()
+                if step.halt:
+                    self.halted = True
+                    return False
+                if not step.policy:
+                    self.walked_t = None
+                    self.wait(t)
+                    return True
+                if self.walked_t is not None:
+                    self.hours.add(t - self.walked_t)
+                    self.tell_hours()
+                else:
+                    self.restart_policy()
+                self.imu.instead = step.imu
+                self.walked_t = t
+                self.last_commands = list(step.commands)
+                self.phase_frequency_factor = FAST_GAIT if step.fast else 1.0
+            elif self.paused:
+                time.sleep(0.1)
+                return True
 
-                    if self.save_obs:
-                        self.saved_obs.append(obs)
-                    if self.replay_obs is not None:
-                        if i < len(self.replay_obs):
-                            obs = self.replay_obs[i]
-                        else:
-                            print("BREAKING ")
-                            break
+            if self.contract.phase_first:
+                self.advance_phase()
+            obs = self.get_obs()
+            if obs is None:
+                if self.controller is not None:
+                    self.wait(t)
+                return True
+            if not self.contract.phase_first:
+                self.advance_phase()
 
-                    action = self.policy.infer(obs)
-                    self.last_last_last_action = self.last_last_action.copy()
-                    self.last_last_action = self.last_action.copy()
-                    self.last_action = action.copy()
-                    self.motor_targets = self.init_pos + action * self.action_scale
-                    if self.contract.target_speed is not None:
-                        most = self.contract.target_speed * (1 / self.control_freq)
-                        self.motor_targets = np.clip(self.motor_targets, self.prev_motor_targets - most,
-                                                     self.prev_motor_targets + most)
-                    if self.action_filter is not None:
-                        self.action_filter.push(self.motor_targets)
-                        filtered_motor_targets = self.action_filter.get_filtered_action()
-                        if time.time() - start_t > 1:
-                            self.motor_targets = filtered_motor_targets
-                    self.prev_motor_targets = self.motor_targets.copy()
-                    if not self.live:
-                        self.motor_targets[5:9] = self.last_commands[3:] + self.motor_targets[5:9]
-                    action_dict = make_action_dict(self.motor_targets, list(self.hwi.joints.keys()))
-                    self.hwi.set_position_all(action_dict)
-                    if self.controller is not None:
-                        self.controller.recorder.note(legs=[float(action_dict[n]) for n in config.STUDY_LEGS],
-                                                      policy=True)
-                    i += 1
+            if self.save_obs:
+                self.saved_obs.append(obs)
+            if self.replay_obs is not None:
+                if self.i < len(self.replay_obs):
+                    obs = self.replay_obs[self.i]
+                else:
+                    print("BREAKING ")
+                    return False
 
-                    took = time.time() - t
-                    if (1 / self.control_freq - took) < 0:
-                        print("Policy control budget exceeded by", np.around(took - 1 / self.control_freq, 3))
-                    time.sleep(max(0, 1 / self.control_freq - took))
-            except KeyboardInterrupt:
-                if self.duck_config.antennas:
-                    self.antennas.stop()
+            action = self.policy.infer(obs)
+            self.last_last_last_action = self.last_last_action.copy()
+            self.last_last_action = self.last_action.copy()
+            self.last_action = action.copy()
+            self.motor_targets = self.init_pos + action * self.action_scale
+            if self.contract.target_speed is not None:
+                most = self.contract.target_speed * (1 / self.control_freq)
+                self.motor_targets = np.clip(self.motor_targets, self.prev_motor_targets - most,
+                                             self.prev_motor_targets + most)
+            if self.action_filter is not None:
+                self.action_filter.push(self.motor_targets)
+                filtered_motor_targets = self.action_filter.get_filtered_action()
+                if time.time() - self.start_t > 1:
+                    self.motor_targets = filtered_motor_targets
+            self.prev_motor_targets = self.motor_targets.copy()
+            if not self.live:
+                self.motor_targets[5:9] = self.last_commands[3:] + self.motor_targets[5:9]
+            action_dict = make_action_dict(self.motor_targets, list(self.hwi.joints.keys()))
+            self.hwi.set_position_all(action_dict)
+            if self.controller is not None:
+                self.controller.recorder.note(legs=[float(action_dict[n]) for n in config.STUDY_LEGS], policy=True)
+            self.i += 1
+
+            took = time.time() - t
+            if (1 / self.control_freq - took) < 0:
+                print("Policy control budget exceeded by", np.around(took - 1 / self.control_freq, 3))
+            time.sleep(max(0, 1 / self.control_freq - took))
+            return True
+
+        def finish(self):
+            """After the last cycle: what upstream's script saves, the recording and the hours."""
             if self.save_obs:
                 pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
             if self.controller is not None and self.record:
@@ -379,7 +388,18 @@ def subclass(upstream):
                 print(f"recorded: {self.record}")
             if self.hours is not None:
                 self.hours.save()
-                tell_hours()
+                self.tell_hours()
+
+        def run(self):
+            self.begin()
+            try:
+                print("Starting")
+                while self.once():
+                    pass
+            except KeyboardInterrupt:
+                if self.duck_config.antennas:
+                    self.antennas.stop()
+            self.finish()
             print("TURNING OFF")
 
     return SoDuckWalk

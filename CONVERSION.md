@@ -12,7 +12,9 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 - **The battery** is disconnected for the whole conversion.
 - **To hand:**
   - stand-offs and screws to hold the Pi's expansion board down;
-  - the independent stop of decision 9 with its lead;
+  - for the [independent stop](WIRING.md#the-independent-stop) of decision 9: its lead, already made for the servos' preparation, the XT60 pigtail with sockets, a WAGO 221-612, two 221-613 and the 16 AWG tails;
+  - for [the arm's lead](WIRING.md#the-arms-lead): the servo cables, three WAGO 221-413 and 18 AWG wire;
+  - an adhesive pad for the speaker (the stand's hook-and-loop tape does);
   - cable ties.
 
 ## What comes off
@@ -21,8 +23,8 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 | --- | --- | --- |
 | The head, with its servos | 31 to 33 | Kept whole, so the conversion can be undone. The arm's seventh servo is a new one (decision 6). One of the four servos freed here, 30 to 33, is the fallback for it. |
 | The neck servo, its two horns and the neck parts | 30 | Kept with the head. Its four screws are reused only if they are thread-forming M2 × 10. |
-| The antennas and their two 9 g servos | — | Retired (decision 5), kept with the head. |
-| The eyes, the projector and the speaker | — | Into the body (decision 5). |
+| The antennas with their two 9 g servos, the eyes and the projector | — | Stay in the head, unplugged at the Pi's expansion board (decision 5). |
+| The speaker with its amplifier | — | Into the body (decision 5). |
 | The Raspberry Pi with its expansion board, and the 5 V regulator | — | Into the body. |
 | The cables that ran up the neck | — | Rerouted to the Pi's new place, uncut, their slack tied: the USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed. They reach, since the new place is nearer than the head was. |
 
@@ -36,15 +38,16 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.698
 3. **The shell off.** The neck servo's front screws need it off, or lifted by at least 11.5 mm.
 4. **The head and the neck off.** Take out the neck servo and the neck parts, as `hollow/BUILD.md` step 1 says.
 5. **The Pi and the parts kept into the body.**
-   - The provisional place is the pocket behind the hips: 32 × 67 × 12 mm, centred at x −78 mm in the trunk frame ([WIRING.md](WIRING.md)). The [support replay](spikes/handoff/REPORT.md) passes with the electronics centred there. The alternative front locations for the regulator and lights are optional. See [the conversion gate](OWNER_TASKS.md#4-convert-the-body).
+   - The provisional place is the pocket behind the hips: 32 × 67 × 12 mm, centred at x −78 mm in the trunk frame ([WIRING.md](WIRING.md)). The [support replay](spikes/handoff/REPORT.md) passes with the electronics centred there. The alternative front location for the regulator is optional; the lights stay in the head. See [the conversion gate](OWNER_TASKS.md#4-convert-the-body).
    - Try the Pi with its expansion board in the pocket before anything is fixed. Only if it does not fit, send a photograph: the builder gives another place from it and step 1's ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
    - Hold the expansion board down with stand-offs and screws, never by its header alone: it once worked 5 mm loose and cut off the IMU.
-   - The regulator feeds the Pi and the kept parts, as before. Stage 1 reads the Pi's 5 V (WIRING.md).
+   - The speaker and its amplifier go beside the Pi on the adhesive pad, their own wires as they are ([WIRING.md](WIRING.md#the-speaker-the-eyes-and-the-projector)).
+   - The regulator feeds the Pi and the speaker, as before. Stage 1 loads it harder than the program does (WIRING.md).
 6. **The cables in the body.** Route the originals to the Pi's new place and tie their slack. Never cut one: the way back needs it. The IMU stays where it is in the body; only its wires change.
-7. **The independent stop.** Fit it in the servos' supply, where it cuts every servo and nothing else depends on it (decision 9, WIRING.md).
-8. **The mount, with its servo, into the neck socket** (`hollow/BUILD.md` step 3), while the legs and the shell are still out: four M2 × 10, the rear pair reached only with the hip yaw servos out. The rest of the arm is built on it later, on the robot (BUILD_PLAN section 8). The mount's holder wall was trimmed in CAD on 2026-12-11 so that the shell goes over it: 1.0 mm a side for a straight move, computed only ([BUILD_PLAN.md](BUILD_PLAN.md) section 4, [mount spike](spikes/mount_access/REPORT.md)). Lower the shell straight down. The [installation check](spikes/mount_access/INSTALLATION.md) gives the modelled tool, cable and Pi clearances for this sequence.
-9. **The legs back in**, as noted in step 2, and the shell back on.
-10. **Bring-up begins.** Nothing is powered during the conversion. The first power is stage 1 of [BRINGUP.md](BRINGUP.md): the Pi alone, the robot on its stand. Its IMU rows check the BNO055 after the move.
+7. **The independent stop and the arm's lead,** at the servo board. WIRING.md has both step by step: [the stop](WIRING.md#the-independent-stop) in the board's + wire, where it cuts every servo and nothing else, and [the arm's lead](WIRING.md#the-arms-lead) from the same connectors. No original wire is cut. Their connectors are tied near the neck socket, not in the Pi's pocket, and what is over of the arm's lead is tied down here. Leave the two ends that go outside loose.
+8. **The mount, with its servo, into the neck socket** (`hollow/BUILD.md` step 3), while the legs and the shell are still out: four M2 × 10, the rear pair reached only with the hip yaw servos out. The rest of the arm is built on it later, on the robot, after stage 1 has passed (BUILD_PLAN section 8). The mount's holder wall was trimmed in CAD on 2026-12-11 so that the shell goes over it: 1.0 mm a side for a straight move, computed only ([BUILD_PLAN.md](BUILD_PLAN.md) section 4, [mount spike](spikes/mount_access/REPORT.md)). Lower the shell straight down. The [installation check](spikes/mount_access/INSTALLATION.md) gives the modelled tool, cable and Pi clearances for this sequence.
+9. **The legs back in**, as noted in step 2, and the shell back on. As it comes down, feed the two loose ends through the roof opening: the arm's lead in front of the mount's upright, 111 mm of it outside, and the stop's plug behind the mount. Plug the stop's lead in, the stop pressed. From here on nothing inside the body is touched: every plug that bring-up moves is outside it.
+10. **Bring-up begins.** Nothing is powered during the conversion. The first power is stage 1 of [BRINGUP.md](BRINGUP.md): the Pi alone, the robot on its [stand](spikes/stand/REPORT.md), made before this. Its IMU rows check the BNO055 after the move.
 
 ## What stays
 
@@ -60,7 +63,7 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.698
 - **The arm:**
   - the mount in the neck socket;
   - the arm's seven servos, IDs 40 to 46 ([hollow/BUILD.md](hollow/BUILD.md));
-  - the arm's own lead from the servo board (WIRING.md).
+  - the arm's own lead, its power taken after the stop and its signal from the servo board (WIRING.md).
 - **The parking pad,** glued to the roof.
 - **The independent stop.**
 - **The SO-Duck's program**, a fork of upstream's runtime (decision 7).
@@ -70,10 +73,11 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.698
 - **The hardware, in reverse.**
   - The mount and the arm come off.
   - The head and the neck servo go back with their own IDs, 30 to 33, which the arm never used.
-  - The Pi and the kept parts go back into the head with their original cables, as the photograph of step 1 shows.
+  - The leg's original cable and the original + and − wires go back in their places at the servo board.
+  - The Pi and the speaker go back into the head with their original cables, as the photograph of step 1 shows.
   - If a head servo became the arm's seventh, it is set back to its old ID first.
-- **The program.** The robot program's install steps have the way back to the seller's program: its automatic start switched on again, and the SO-Duck's program left idle. Stage 1's copy of the SD card is the last resort.
-- **The legs' calibration** is unchanged by the conversion. Stage 3 files the leg servos' settings before it writes the return delay, so that can be set back too.
+- **The program.** The robot program's [install steps](robot/INSTALL.md) have the way back to the seller's program: its automatic start switched on again, and the SO-Duck's program left idle. Stage 1's copy of the SD card is the last resort.
+- **The legs' calibration** is unchanged by the conversion and by the bring-up. Stage 3 files the leg servos' settings before it writes the return delay, so that can be set back too.
 
 ## Not settled yet
 

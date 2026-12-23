@@ -67,6 +67,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #99 | Keep the evidence and give the right switch-off order when the command for the original Duck fails | 2026-12-23 |
 | #100 | Keep the study's CSV files byte for byte | 2026-12-23 |
 | #101 | Count only finished reviews, check every local link, and set up CAD on 64-bit ARM | 2026-12-23 |
+| #102 | [ROADMAP.md](ROADMAP.md) is the one roadmap, and nothing is left for the owner before the build | 2026-12-23 |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
@@ -136,13 +137,13 @@ These rows follow the work order. A completed review can expose a failed limit. 
 | --- | --- | --- |
 | 1. Neck and balance, #76, #82, #85–90, #93, #95 | [18% band9](hollow/PRINT_VARIATION.md) retains 5.022 mm of rounded static support at ±0.5 g per print. At ±1 g it drops to 4.925 mm. [17-caps2](hollow/LINK_PROFILES.md) retains 5.009 mm at ±1 g. Its nominal default historical fall factor is 1.061. | Separate end layers raise simulated forearm tool movement from 0.692 to 0.777 mm against 0.71 mm. The stiffer historical factor is 0.394 against 1.0 and the [bearing model](hollow/SOCKET_LOADS.md) gives screw demand 1.914 times the allowance for 17-caps2. B1, B2, B3. |
 | 2. Walking stance, #77 | The reference stance missed the hub by 21.0 mm and 6.8°. Settled on 2026-12-23: the hub is now where the first walk's policy stops ([walking report](spikes/walking/REPORT.md#where-it-stops)). | A changed policy or part needs a new search, export and replay. W7. |
-| 3. Wiring, #78 | [Independent register tests](robot/tests/test_wiring.py) cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. B4, B6, B9. |
-| 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. B7. |
+| 3. Wiring, #78 | [Independent register tests](robot/tests/test_wiring.py) cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
+| 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
 | 5. Faults, #80 | Simulated tests reject a stale acknowledgement and preserve terminal shutdown in Park with the controller disconnected. All 64 fall cases rerun with [revised meshes](spikes/falls/REPORT.md). | Radio timing, independent cut of all servos and actual gear loads. An IMU that dies while walking can still end in a fall ([report](spikes/walking/REPORT.md#what-the-program-does-differently-now)). |
-| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). B3, B8. |
-| 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. B5, B10, B11, B15, W7. |
+| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). B3. |
+| 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. W7. |
 
-The stage commands ([B15](ROADMAP.md#builder)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository, prepared on each new PC.
+The stage commands ([`robot/stage.sh`](robot/stage.sh)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository, prepared on each new PC.
 
 ## What the owner has decided
 
@@ -200,7 +201,7 @@ These came up over many sessions and are easy to break without knowing them.
 
 **The robot**
 - **Nothing an assistant produces goes onto the robot except by the owner's hand.** Commands for the robot are written as one ssh command each, never for an interactive login: the Duck starts its walking program at every interactive login.
-- **The robot is never opened or wired while powered.** All wiring and assembly happen with the battery disconnected.
+- **The robot is never opened or wired while powered.** All wiring and assembly happen with the battery disconnected. The only exceptions are the plugs outside the body that a stage's command names: the switch off, the stop pressed, the 7.5 V supply's mains plug pulled.
 
 **The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.

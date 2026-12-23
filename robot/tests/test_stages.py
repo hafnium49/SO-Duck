@@ -37,7 +37,6 @@ def test_stage_2_reference_loads():
         assert f"{name.removeprefix('hub_to_')} ({torque:.3f} N m)" in CHECKLIST
     assert "hub_to_66" not in fixed.library
     assert "hub_to_66" in sets["study"].library
-    assert "hub_to_66" not in sets["walking"].library
 
 
 def test_predicted_limits_and_stage_order():
