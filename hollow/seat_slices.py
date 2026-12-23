@@ -92,6 +92,21 @@ def write_amf(path, part, modifiers):
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
+def command(slicer, model, gcode, walls, fill, caps, width):
+    """PrusaSlicer's command line for one part with these walls, percent of gyroid, solid layers and line width."""
+    return [
+        slicer, "--export-gcode", "--output", gcode,
+        "--center", "100,100", "--skirts", "0", "--brim-width", "0", "--support-material", "--support-material-auto",
+        "--support-material-contact-distance", "0.2", "--nozzle-diameter", "0.4", "--layer-height", "0.2",
+        "--first-layer-height", "0.2", "--filament-density", "1.24", "--filament-diameter", "1.75",
+        "--perimeters", str(walls), "--top-solid-layers", str(caps), "--bottom-solid-layers", str(caps),
+        "--top-solid-min-thickness", "0", "--bottom-solid-min-thickness", "0", "--fill-density", f"{fill}%",
+        "--fill-pattern", "gyroid", "--extrusion-width", str(width), "--perimeter-extrusion-width", str(width),
+        "--external-perimeter-extrusion-width", str(width), "--first-layer-extrusion-width", str(width),
+        "--threads", "2", model,
+    ]
+
+
 def slice_part(slicer, mesh, y_up, walls=2, fill=15, caps=4, width=0.45, modifiers=()):
     with tempfile.TemporaryDirectory() as tmp:
         model, paths = Path(tmp) / "part.stl", Path(tmp) / "part.gcode"
@@ -107,17 +122,7 @@ def slice_part(slicer, mesh, y_up, walls=2, fill=15, caps=4, width=0.45, modifie
             write_amf(model, oriented, boxes)
         else:
             oriented.export(model)
-        options = [
-            "--center", "100,100", "--skirts", "0", "--brim-width", "0", "--support-material", "--support-material-auto",
-            "--support-material-contact-distance", "0.2", "--nozzle-diameter", "0.4", "--layer-height", "0.2",
-            "--first-layer-height", "0.2", "--filament-density", "1.24", "--filament-diameter", "1.75",
-            "--perimeters", str(walls), "--top-solid-layers", str(caps), "--bottom-solid-layers", str(caps),
-            "--top-solid-min-thickness", "0", "--bottom-solid-min-thickness", "0", "--fill-density", f"{fill}%",
-            "--fill-pattern", "gyroid", "--extrusion-width", str(width), "--perimeter-extrusion-width", str(width),
-            "--external-perimeter-extrusion-width", str(width), "--first-layer-extrusion-width", str(width),
-        ]
-        subprocess.run([slicer, "--export-gcode", "--output", paths, *options, "--threads", "2", model],
-                       check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(command(slicer, model, paths, walls, fill, caps, width), check=True, stdout=subprocess.DEVNULL)
         grams, centre = weights(paths)
         offset = centre - [100, 100, oriented.extents[2] / 2]
         return grams, mesh.bounds.mean(axis=0) + rotation[:3, :3].T @ offset
@@ -138,7 +143,7 @@ def balance(prints, cables):
     for index, file, (grams, centre) in zip((0, 3, 4), files, prints, strict=True):
         inertial = xml.find(f'.//body[@name="{names[index]}"]/inertial')
         old = float(inertial.get("mass")) - s.params.SERVO_KG
-        old_centre = trimesh.load(s.HERE / "parts" / (file + ".stl")).center_mass
+        old_centre = trimesh.load(s.HERE / "parts" / (file + ".stl")).center_mass + s.params.PRINT_SHIFT_MM[file]
         mass[index] += grams / 1000 - old
         moment[index] += (grams / 1000 * centre - old * old_centre) / 1000
     if cables:

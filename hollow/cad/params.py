@@ -72,17 +72,38 @@ PRINT_WALL_MM = 0.9
 PRINT_INFILL = 0.15
 # The stock masses do not pin the rule. These (wall mm, infill) pairs all reproduce them
 # within the same bounds. On the parts as drawn since the sectioned redraw, the heaviest,
-# 0.95 mm and 15 %, weighs the three custom parts about 5 g more than the first, and the
-# last about 1 g less (worked out 2026-12-11; the 15 g once written here was for the parts
-# before it). The coverage gate has to hold under every one of them (hollow/tests).
+# 1.15 mm and 5 %, weighs the three custom parts about 8 g more than the first (worked out
+# 2026-12-23). The coverage gate has to hold under every one of them (hollow/tests).
 FITTING_RULES = ((0.9, 0.15), (0.95, 0.15), (1.05, 0.10), (1.15, 0.05))
 
 
-# A part printed otherwise than the rule, by its file name: its walls and its infill as
-# multiples of the rule's. The neck socket mount has three perimeters where the rule has two,
-# so that a fall is less likely to crack it (STRENGTH.md). See MOUNT_PROFILES.md
-# for the replay with the revised paths. The multiples also apply to FITTING_RULES.
-PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.0)}
+# How each part is printed: the settings of the print project (print_project.py, BUILD.md).
+# Walls are perimeters, caps are the solid layers at each end of the print, and up is the body
+# axis that points up on the bed. All use a 0.4 mm nozzle, 0.2 mm layers, 0.45 mm lines, gyroid.
+LINE_MM = 0.45
+LAYER_MM = 0.2
+PRINT_PROFILE = {
+    "neck_socket_mount": {"walls": 3, "caps": 4, "infill": 0.12, "up": "+y"},
+    "elbow_to_forearm_roll": {"walls": 2, "caps": 3, "infill": 0.10, "up": "+y"},
+    "forearm_roll_to_wrist": {"walls": 2, "caps": 3, "infill": 0.13, "up": "+x"},
+}
+# The rule above does not weigh end layers, solid zones or the plastic the slicer adds under
+# sloping faces. These multiples of its walls and of its infill make it give what the slicer
+# lays down for each part: 76.3, 47.9 and 28.2 g (print_project.py --slice holds them to it).
+# They weigh the parts only; stiffness.py and strength.py use the infill above. The multiples
+# also apply to FITTING_RULES.
+PRINT_FACTOR = {"neck_socket_mount": (1.5, 0.895), "elbow_to_forearm_roll": (1.0, 0.803), "forearm_roll_to_wrist": (1.0, 1.045)}
+# Where the slicer's plastic has its centre of mass, from the centre of the part's solid volume,
+# mm in the part's frame: walls and solid zones weigh more than infill. Held by --slice as well.
+PRINT_SHIFT_MM = {"neck_socket_mount": (3.08, 0.08, 4.07), "elbow_to_forearm_roll": (-2.87, 0.82, -1.03), "forearm_roll_to_wrist": (-0.36, -0.77, 0.81)}
+# Solid zones inside the mount, (x0, x1, y0, y1, z0, z1) in mm in the trunk frame, each on both
+# sides of y = 0. A fall pulls its layers apart at four pairs of corners (STRENGTH.md).
+MOUNT_ZONES_MM = (
+    (-44.0, -24.0, 7.0, 25.0, 139.0, 153.0),  # beside the servo's tail and the shelf
+    (-13.0, -4.0, 11.0, 21.0, 70.0, 92.0),  # where the body leaves the socket, at the back
+    (3.0, 13.0, 11.0, 25.0, 148.0, 173.0),  # the front ends of the holder's walls
+    (-38.0, -20.0, 11.0, 25.0, 168.0, 173.0),  # the holder's upper edge where it meets the collar
+)
 
 
 def part_wall_mm(name):
@@ -92,7 +113,13 @@ def part_wall_mm(name):
 
 def part_infill(name):
     """Infill of a printed part, a fraction, by its file name."""
-    return PRINT_INFILL * PRINT_FACTOR.get(name, (1.0, 1.0))[1]
+    return PRINT_PROFILE[name]["infill"]
+
+
+def part_layers(name):
+    """The body axis across the layers (0, 1 or 2) and the thickness of the solid layers at each end, mm."""
+    profile = PRINT_PROFILE[name]
+    return "xyz".index(profile["up"][1]), profile["caps"] * LAYER_MM
 
 
 def printed_grams(volume_mm3, area_mm2, wall_mm=None, infill=None):
@@ -102,8 +129,14 @@ def printed_grams(volume_mm3, area_mm2, wall_mm=None, infill=None):
 
 
 def part_grams(name, solid):
-    """A printed part's mass, g, by its file name, with that part's walls and infill."""
-    return printed_grams(solid.Volume(), solid.Area(), part_wall_mm(name), part_infill(name))
+    """A printed part's mass, g, by its file name, with that part's multiples of the rule."""
+    return printed_grams(solid.Volume(), solid.Area(), part_wall_mm(name), PRINT_INFILL * PRINT_FACTOR.get(name, (1.0, 1.0))[1])
+
+
+def part_centre_mm(name, solid):
+    """Centre of mass of a printed part, mm in its own frame, by its file name."""
+    centre = solid.centerOfMass(solid)
+    return np.array([centre.x, centre.y, centre.z]) + PRINT_SHIFT_MM[name]
 
 
 SERVO_KG = 0.055

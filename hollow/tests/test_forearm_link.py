@@ -9,6 +9,8 @@ import stock
 
 ELBOW_SWING_DEG = range(-95, 96, 5)
 
+SEAT_TOUCH_MM = 0.01  # the band is opened by the stock holder's 0.40 mm overlap, so the servo may not cut into it
+
 
 @pytest.fixture(scope="module")
 def link():
@@ -41,7 +43,7 @@ def test_roll_servo_sits_at_the_chosen_length(mesh):
     frame = parts.roll_servo_frame()
     shortened = stock.placement("forearm_roll_case")[:3, 3] - [1000 * params.FOREARM_SHORTEN, 0, 0]
     assert np.allclose(frame[:3, 3], shortened)
-    assert checks.servo_penetration_mm(mesh, "forearm_roll_case", placement=frame) <= checks.SERVO_ALLOWANCE_MM
+    assert checks.servo_penetration_mm(mesh, "forearm_roll_case", placement=frame) <= SEAT_TOUCH_MM
     seated = stock.servo_mesh().copy()
     seated.apply_transform(frame)
     assert checks.clearance_mm(mesh, seated) < 0.3  # the pocket holds the servo, it does not float near it
@@ -50,7 +52,7 @@ def test_roll_servo_sits_at_the_chosen_length(mesh):
 def test_roll_servo_can_be_inserted(mesh):
     for out in range(4, 44, 4):  # pulled out along the servo's long axis, away from the pocket
         depth = checks.servo_penetration_mm(mesh, "forearm_roll_case", shift=(out, 0, 0), placement=parts.roll_servo_frame())
-        assert depth <= checks.SERVO_ALLOWANCE_MM, (out, depth)
+        assert depth <= SEAT_TOUCH_MM, (out, depth)
 
 
 def test_roll_servo_is_screwed_to_its_seat(link):

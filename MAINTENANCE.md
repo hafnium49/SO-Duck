@@ -41,7 +41,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.
 4. **Printed parts.** No crack and no white stress mark at these places:
-   - the mount's upright (its plug's tabs are inside, and looked at with its screws);
+   - the mount's upright, and the saddle with its hook behind the neck (its plug's tabs are inside, and looked at with its screws);
    - the round ends of `elbow_to_forearm_roll`;
    - the bridge and round end of `forearm_roll_to_wrist`.
 5. **The parking pad.** It is still glued, and still where the fixed finger meets it.
@@ -49,7 +49,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 **The program sums up its own runs** since the last inspection. `bash robot/stage.sh inspection` on the owner's PC shows it ([OWNER_TASKS.md](OWNER_TASKS.md#6-maintenance)), before the robot is opened: the hours, the warmest servo, each time a watch stopped the arm, and each time the battery's voltage did, beside what the inspection before had. It says `LOOK AT THIS FIRST` for a servo that ran 5 °C hotter than before (call), for a watch that stopped it more often, and for a voltage stop. The walking script keeps the figures as it runs, whether or not a run is recorded, and `inspected` files them and starts anew. It counts runs of the walking script only.
 
-**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stage 3 is run again. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its six screws, and the corners where the holder's walls and the neck meet the collar. In the strength check a fall can crack the mount there and overload its screws ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
+**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stage 3 is run again. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its six screws, the corners where the holder's walls and the neck meet the collar, and the saddle behind the socket with its hook. In the strength check a hard fall can crack the mount there and stretch its screw holes ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
 
 ## Inside the body
 
@@ -69,11 +69,11 @@ Only if a start or a stage says that the IMU's calibration is missing. It means 
 
 | Spare | Why |
 | --- | --- |
-| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 151 g of PLA in all. Printed with the same settings, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
+| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 152 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
 | The parking pad | Glued, so it is replaced rather than moved |
 | One STS3215 of the 7.4 V kind (1/345), with its horn | Any of the arm's seven joints, or a leg's, takes it: the Duck's fourteen are all of that kind (DESIGN, "The original Duck"). The servos freed from the head are spares already, unless one became the arm's seventh (decision 6). Set its ID and centre it before fitting ([hollow/BUILD.md](hollow/BUILD.md)). |
 | One cable of each length in `hollow/BUILD.md` | The two hops over the forearm roll stage need cables of their own |
 | The screws of the screw table | Small and easily lost |
 | The follower arm's five unused parts | Already kept, so the follower can be rebuilt (BUILD_PLAN section 6) |
 
-**Why spares at the joints.** In the falls simulated ([spikes/falls](spikes/falls/REPORT.md)), the largest torque through an arm servo's gears lies at a different joint from fall to fall. Over 64 falls it peaks at 23.9 N·m at the forearm pitch, about 12 times the stall torque. Shoulder pitch, forearm roll, forearm pitch, wrist flex and shoulder yaw are each the worst in some fall. No strength figure for the gears is known. So no single servo is singled out, and one spare covers any joint.
+**Why spares at the joints.** In the falls simulated ([spikes/falls](spikes/falls/REPORT.md)), the largest torque through an arm servo's gears lies at a different joint from fall to fall. Over 64 falls it peaks at 21.4 N·m at the forearm pitch, about 11 times the stall torque. Shoulder pitch, forearm roll, forearm pitch, wrist flex and shoulder yaw are each the worst in some fall. No strength figure for the gears is known. So no single servo is singled out, and one spare covers any joint.

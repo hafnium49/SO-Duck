@@ -2,12 +2,12 @@ Settings: {"arm_p": 16, "leg_p": 30, "servo": "bam-m6", "payload_g": 50.0, "offs
 | Term | Pickup (frame 30) | Target 66 |
 | --- | --- | --- |
 | Solver residual of the stored posture | 0.00 mm, 0.00 deg | 0.01 mm, 0.00 deg |
-| Mount flex | 1.35 / 1.48 mm, 0.23 / 0.26 deg | 1.87 / 2.19 mm, 0.28 / 0.32 deg |
-| Printed links' flex | 0.15 / 0.17 mm, 0.03 / 0.04 deg | 0.52 / 0.70 mm, 0.14 / 0.19 deg |
-| Arm joint sag | 23.55 / 26.20 mm, 3.60 / 4.00 deg | 37.25 / 45.22 mm, 7.38 / 9.09 deg |
-| Leg joint sag | 9.88 / 10.72 mm, 2.00 / 2.19 deg | 9.37 / 11.58 mm, 1.36 / 1.65 deg |
-| Arm gear friction band | 14.76 / 15.94 mm, 2.60 / 2.77 deg | 22.43 / 26.18 mm, 4.34 / 5.09 deg |
-| Leg gear friction band | 5.59 / 5.96 mm, 1.22 / 1.30 deg | 6.66 / 7.55 mm, 0.95 / 1.06 deg |
+| Mount flex | 1.76 / 1.94 mm, 0.31 / 0.34 deg | 2.46 / 2.89 mm, 0.37 / 0.43 deg |
+| Printed links' flex | 0.15 / 0.17 mm, 0.04 / 0.04 deg | 0.55 / 0.74 mm, 0.14 / 0.20 deg |
+| Arm joint sag | 23.56 / 26.22 mm, 3.60 / 4.00 deg | 37.23 / 45.19 mm, 7.37 / 9.09 deg |
+| Leg joint sag | 9.83 / 10.67 mm, 1.99 / 2.18 deg | 9.40 / 11.60 mm, 1.36 / 1.65 deg |
+| Arm gear friction band | 14.77 / 15.94 mm, 2.60 / 2.77 deg | 22.42 / 26.17 mm, 4.34 / 5.09 deg |
+| Leg gear friction band | 5.57 / 5.94 mm, 1.21 / 1.29 deg | 6.66 / 7.56 mm, 0.95 / 1.06 deg |
 | Arm dead band | 1.37 mm, 0.36 deg | 1.49 mm, 0.35 deg |
 | Leg dead band | 0.77 mm, 0.19 deg | 1.27 mm, 0.18 deg |
 | Arm backlash | 7.80 mm, 2.04 deg | 8.50 mm, 1.99 deg |
@@ -15,51 +15,50 @@ Settings: {"arm_p": 16, "leg_p": 30, "servo": "bam-m6", "payload_g": 50.0, "offs
 | Arm offset error | 2.74 mm, 0.72 deg | 2.99 mm, 0.70 deg |
 | Leg offset error | 1.53 mm, 0.38 deg | 2.55 mm, 0.37 deg |
 | Foot placement | 11.03 mm, 3.00 deg | 17.56 mm, 3.00 deg |
-| Sum, worst case, empty | 84.9 mm, 17.44 deg | 119.7 mm, 22.07 deg |
-| Sum, root-sum-square, empty | 33.4 mm, 6.36 deg | 49.8 mm, 9.54 deg |
-| Sum, worst case, loaded | 90.1 mm, 18.31 deg | 135.0 mm, 25.03 deg |
+| Sum, worst case, empty | 85.2 mm, 17.51 deg | 120.3 mm, 22.16 deg |
+| Sum, root-sum-square, empty | 33.4 mm, 6.36 deg | 49.8 mm, 9.53 deg |
+| Sum, worst case, loaded | 90.5 mm, 18.38 deg | 135.8 mm, 25.14 deg |
 | Sum, root-sum-square, loaded | 36.2 mm, 6.73 deg | 58.1 mm, 11.29 deg |
-| Corrected sum, worst case, empty | 30.3 mm, 7.89 deg | 42.8 mm, 7.83 deg |
+| Corrected sum, worst case, empty | 30.6 mm, 7.93 deg | 43.1 mm, 7.88 deg |
 | Corrected sum, root-sum-square, empty | 14.6 mm, 3.89 deg | 21.3 mm, 3.85 deg |
-| Corrected sum, worst case, loaded | 30.4 mm, 7.91 deg | 43.1 mm, 7.88 deg |
-| Corrected sum, root-sum-square, loaded | 14.6 mm, 3.89 deg | 21.3 mm, 3.85 deg |
-Pickup, sum, empty, per world axis x y z (mm): worst 63.38 35.75 33.62, root-sum-square 28.00 14.64 13.65
-Pickup, corrected, empty, per world axis x y z (mm): worst 19.85 22.21 8.36, root-sum-square 9.61 12.36 4.25
+| Corrected sum, worst case, loaded | 30.7 mm, 7.95 deg | 43.4 mm, 7.94 deg |
+| Corrected sum, root-sum-square, loaded | 14.7 mm, 3.89 deg | 21.3 mm, 3.86 deg |
+Pickup, sum, empty, per world axis x y z (mm): worst 63.69 35.77 33.81, root-sum-square 28.02 14.64 13.63
+Pickup, corrected, empty, per world axis x y z (mm): worst 20.02 22.23 8.48, root-sum-square 9.62 12.36 4.26
 Worst covered target by the loaded worst-case sum: 66; by the loaded root-sum-square: 66
 Feet, pickup: rigid placement 11.03 mm, 3.00 deg (re-solved 11.08 mm, legs change 0.241 deg); soles moved independently: linear 61.6 mm, re-solved 89.0 mm, 24.6 deg, legs change 16.2 deg; independent within 1 mm and 0.5 deg: 12.2 mm
 Feet, target 66: rigid placement 17.56 mm, 3.00 deg (re-solved 17.71 mm, legs change 0.181 deg); soles moved independently: linear 107.2 mm, re-solved 110.9 mm, 13.9 deg, legs change 8.4 deg; independent within 1 mm and 0.5 deg: 20.9 mm
-nominal [sum]: pickup worst 84.9/90.1 mm, rss 33.4/36.2 mm; target 66 worst 119.7/135.0 mm, rss 49.8/58.1 mm; pickup per axis x y z, worst [63.4, 35.7, 33.6] mm, rss [28.0, 14.6, 13.6] mm
-nominal [corrected]: pickup worst 30.3/30.4 mm, rss 14.6/14.6 mm; target 66 worst 42.8/43.1 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [19.9, 22.2, 8.4] mm, rss [9.6, 12.4, 4.3] mm
-servo datasheet (soft) [sum]: pickup worst 143.1/153.8 mm, rss 64.2/70.3 mm; target 66 worst 201.7/233.0 mm, rss 96.1/114.6 mm; pickup per axis x y z, worst [109.8, 50.4, 60.5] mm, rss [55.6, 20.5, 27.3] mm
-servo datasheet (soft) [corrected]: pickup worst 30.3/30.4 mm, rss 14.6/14.6 mm; target 66 worst 42.8/43.1 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [19.9, 22.2, 8.4] mm, rss [9.6, 12.4, 4.3] mm
-servo bam-m1 [sum]: pickup worst 91.7/97.6 mm, rss 36.9/40.0 mm; target 66 worst 129.3/146.5 mm, rss 55.0/64.6 mm; pickup per axis x y z, worst [68.8, 37.5, 36.8] mm, rss [31.1, 15.2, 15.2] mm
-servo bam-m1 [corrected]: pickup worst 30.3/30.4 mm, rss 14.6/14.6 mm; target 66 worst 42.8/43.1 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [19.9, 22.2, 8.4] mm, rss [9.6, 12.4, 4.3] mm
-servo stiff (dead band and stall bound) [sum]: pickup worst 32.2/32.5 mm, rss 14.7/14.7 mm; target 66 worst 45.5/46.3 mm, rss 21.4/21.4 mm; pickup per axis x y z, worst [21.3, 22.5, 9.4] mm, rss [9.7, 12.4, 4.3] mm
-servo stiff (dead band and stall bound) [corrected]: pickup worst 30.3/30.4 mm, rss 14.6/14.6 mm; target 66 worst 42.8/43.1 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [19.9, 22.2, 8.4] mm, rss [9.6, 12.4, 4.3] mm
-arm P 32 [sum]: pickup worst 65.7/69.0 mm, rss 23.2/24.5 mm; target 66 worst 89.9/99.3 mm, rss 32.6/36.5 mm; pickup per axis x y z, worst [45.6, 30.6, 28.0] mm, rss [17.0, 13.2, 11.6] mm
-arm P 32 [corrected]: pickup worst 30.3/30.4 mm, rss 14.6/14.6 mm; target 66 worst 42.8/43.1 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [19.9, 22.2, 8.4] mm, rss [9.6, 12.4, 4.3] mm
-no friction band [sum]: pickup worst 64.5/68.2 mm, rss 29.5/31.9 mm; target 66 worst 90.6/101.3 mm, rss 44.0/51.3 mm; pickup per axis x y z, worst [47.0, 28.1, 24.7] mm, rss [24.2, 13.5, 12.1] mm
-no friction band [corrected]: pickup worst 30.3/30.4 mm, rss 14.6/14.6 mm; target 66 worst 42.8/43.1 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [19.9, 22.2, 8.4] mm, rss [9.6, 12.4, 4.3] mm
-no backlash (encoder at the output) [sum]: pickup worst 72.7/77.9 mm, rss 32.2/35.0 mm; target 66 worst 104.0/119.3 mm, rss 48.5/57.0 mm; pickup per axis x y z, worst [54.1, 28.4, 28.4] mm, rss [26.9, 13.7, 13.1] mm
-no backlash (encoder at the output) [corrected]: pickup worst 18.2/18.3 mm, rss 11.6/11.6 mm; target 66 worst 27.1/27.3 mm, rss 18.1/18.1 mm; pickup per axis x y z, worst [10.5, 14.9, 3.2] mm, rss [5.9, 11.2, 1.6] mm
-backlash 1.0 deg [sum]: pickup worst 97.0/102.2 mm, rss 36.8/39.3 mm; target 66 worst 135.5/150.8 mm, rss 53.4/61.3 mm; pickup per axis x y z, worst [72.7, 43.1, 38.8] mm, rss [31.0, 17.2, 15.3] mm
-backlash 1.0 deg [corrected]: pickup worst 42.5/42.6 mm, rss 21.3/21.3 mm; target 66 worst 58.6/58.8 mm, rss 28.8/28.8 mm; pickup per axis x y z, worst [29.2, 29.5, 13.6] mm, rss [16.3, 15.3, 8.0] mm
-offset 1 step [sum]: pickup worst 82.7/87.9 mm, rss 33.3/36.1 mm; target 66 worst 117.0/132.3 mm, rss 49.7/58.0 mm; pickup per axis x y z, worst [61.7, 34.5, 32.7] mm, rss [27.9, 14.6, 13.6] mm
-offset 1 step [corrected]: pickup worst 28.2/28.3 mm, rss 14.4/14.4 mm; target 66 worst 40.0/40.3 mm, rss 21.0/21.0 mm; pickup per axis x y z, worst [18.2, 20.9, 7.4] mm, rss [9.3, 12.3, 4.1] mm
-offset 4 steps [sum]: pickup worst 89.2/94.4 mm, rss 33.9/36.6 mm; target 66 worst 125.3/140.6 mm, rss 50.3/58.5 mm; pickup per axis x y z, worst [66.7, 38.3, 35.5] mm, rss [28.4, 15.0, 13.9] mm
-offset 4 steps [corrected]: pickup worst 34.6/34.7 mm, rss 15.6/15.6 mm; target 66 worst 48.3/48.6 mm, rss 22.4/22.4 mm; pickup per axis x y z, worst [23.1, 24.8, 10.2] mm, rss [10.7, 12.8, 4.9] mm
-offset 8 steps [sum]: pickup worst 97.7/102.9 mm, rss 35.6/38.1 mm; target 66 worst 136.3/151.6 mm, rss 52.1/60.1 mm; pickup per axis x y z, worst [73.2, 43.5, 39.1] mm, rss [29.9, 16.3, 14.7] mm
-offset 8 steps [corrected]: pickup worst 43.2/43.3 mm, rss 19.0/19.0 mm; target 66 worst 59.4/59.7 mm, rss 26.2/26.2 mm; pickup per axis x y z, worst [29.7, 29.9, 13.8] mm, rss [14.1, 14.2, 6.8] mm
-feet 2 mm, 1 deg [sum]: pickup worst 78.1/83.3 mm, rss 31.8/34.7 mm; target 66 worst 108.7/124.0 mm, rss 47.0/55.8 mm; pickup per axis x y z, worst [60.4, 29.0, 33.6] mm, rss [27.6, 10.5, 13.6] mm
-feet 2 mm, 1 deg [corrected]: pickup worst 23.6/23.7 mm, rss 10.5/10.5 mm; target 66 worst 31.8/32.0 mm, rss 13.7/13.7 mm; pickup per axis x y z, worst [16.9, 15.5, 8.4] mm, rss [8.4, 7.0, 4.3] mm
-feet 1 mm, 0.5 deg [sum]: pickup worst 76.0/81.2 mm, rss 31.6/34.5 mm; target 66 worst 105.4/120.7 mm, rss 46.7/55.5 mm; pickup per axis x y z, worst [59.4, 26.9, 33.6] mm, rss [27.6, 9.9, 13.6] mm
-feet 1 mm, 0.5 deg [corrected]: pickup worst 21.5/21.5 mm, rss 9.9/9.9 mm; target 66 worst 28.5/28.8 mm, rss 12.5/12.5 mm; pickup per axis x y z, worst [15.9, 13.3, 8.4] mm, rss [8.3, 6.0, 4.3] mm
-feet exact [sum]: pickup worst 73.9/79.1 mm, rss 31.6/34.4 mm; target 66 worst 102.2/117.5 mm, rss 46.6/55.4 mm; pickup per axis x y z, worst [58.4, 24.7, 33.6] mm, rss [27.5, 9.6, 13.6] mm
-feet exact [corrected]: pickup worst 19.3/19.4 mm, rss 9.6/9.6 mm; target 66 worst 25.3/25.5 mm, rss 12.0/12.1 mm; pickup per axis x y z, worst [14.9, 11.2, 8.4] mm, rss [8.2, 5.6, 4.3] mm
-feet 1 mm, 0.5 deg, no backlash [sum]: pickup worst 63.8/69.0 mm, rss 30.3/33.3 mm; target 66 worst 89.7/105.0 mm, rss 45.4/54.4 mm; pickup per axis x y z, worst [50.1, 19.5, 28.4] mm, rss [26.5, 8.4, 13.1] mm
-feet 1 mm, 0.5 deg, no backlash [corrected]: pickup worst 9.3/9.4 mm, rss 4.2/4.2 mm; target 66 worst 12.8/13.0 mm, rss 5.6/5.6 mm; pickup per axis x y z, worst [6.5, 6.0, 3.2] mm, rss [3.2, 3.0, 1.6] mm
-arm joints only (legs ideal) [sum]: pickup worst 62.8/66.7 mm, rss 31.1/33.7 mm; target 66 worst 92.6/104.8 mm, rss 47.8/55.9 mm; pickup per axis x y z, worst [52.9, 27.5, 14.6] mm, rss [27.4, 13.9, 8.5] mm
-arm joints only (legs ideal) [corrected]: pickup worst 23.7/23.8 mm, rss 13.9/13.9 mm; target 66 worst 31.7/32.0 mm, rss 19.8/19.8 mm; pickup per axis x y z, worst [16.9, 17.2, 2.9] mm, rss [9.4, 11.8, 1.8] mm
-payload 100 g [sum]: pickup worst 84.9/95.3 mm, rss 33.4/38.9 mm; target 66 worst 119.7/150.4 mm, rss 49.8/66.7 mm; pickup per axis x y z, worst [63.4, 35.7, 33.6] mm, rss [28.0, 14.6, 13.6] mm
-payload 100 g [corrected]: pickup worst 30.3/30.5 mm, rss 14.6/14.6 mm; target 66 worst 42.8/43.3 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [19.9, 22.2, 8.4] mm, rss [9.6, 12.4, 4.3] mm
-exit 0
+nominal [sum]: pickup worst 85.2/90.5 mm, rss 33.4/36.2 mm; target 66 worst 120.3/135.8 mm, rss 49.8/58.1 mm; pickup per axis x y z, worst [63.7, 35.8, 33.8] mm, rss [28.0, 14.6, 13.6] mm
+nominal [corrected]: pickup worst 30.6/30.7 mm, rss 14.6/14.7 mm; target 66 worst 43.1/43.4 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [20.0, 22.2, 8.5] mm, rss [9.6, 12.4, 4.3] mm
+servo datasheet (soft) [sum]: pickup worst 143.4/154.1 mm, rss 64.2/70.3 mm; target 66 worst 202.3/233.7 mm, rss 96.0/114.5 mm; pickup per axis x y z, worst [110.1, 50.4, 60.7] mm, rss [55.6, 20.5, 27.2] mm
+servo datasheet (soft) [corrected]: pickup worst 30.6/30.7 mm, rss 14.6/14.7 mm; target 66 worst 43.1/43.4 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [20.0, 22.2, 8.5] mm, rss [9.6, 12.4, 4.3] mm
+servo bam-m1 [sum]: pickup worst 92.1/97.9 mm, rss 36.9/40.0 mm; target 66 worst 129.9/147.3 mm, rss 55.0/64.6 mm; pickup per axis x y z, worst [69.1, 37.5, 37.0] mm, rss [31.2, 15.2, 15.2] mm
+servo bam-m1 [corrected]: pickup worst 30.6/30.7 mm, rss 14.6/14.7 mm; target 66 worst 43.1/43.4 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [20.0, 22.2, 8.5] mm, rss [9.6, 12.4, 4.3] mm
+servo stiff (dead band and stall bound) [sum]: pickup worst 32.6/33.0 mm, rss 14.7/14.8 mm; target 66 worst 46.1/47.1 mm, rss 21.4/21.5 mm; pickup per axis x y z, worst [21.6, 22.5, 9.6] mm, rss [9.7, 12.4, 4.4] mm
+servo stiff (dead band and stall bound) [corrected]: pickup worst 30.6/30.7 mm, rss 14.6/14.7 mm; target 66 worst 43.1/43.4 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [20.0, 22.2, 8.5] mm, rss [9.6, 12.4, 4.3] mm
+arm P 32 [sum]: pickup worst 66.1/69.4 mm, rss 23.2/24.5 mm; target 66 worst 90.5/100.1 mm, rss 32.6/36.5 mm; pickup per axis x y z, worst [45.9, 30.6, 28.1] mm, rss [17.0, 13.2, 11.6] mm
+arm P 32 [corrected]: pickup worst 30.6/30.7 mm, rss 14.6/14.7 mm; target 66 worst 43.1/43.4 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [20.0, 22.2, 8.5] mm, rss [9.6, 12.4, 4.3] mm
+no friction band [sum]: pickup worst 64.9/68.6 mm, rss 29.5/31.9 mm; target 66 worst 91.3/102.0 mm, rss 44.0/51.4 mm; pickup per axis x y z, worst [47.3, 28.1, 24.9] mm, rss [24.3, 13.5, 12.1] mm
+no friction band [corrected]: pickup worst 30.6/30.7 mm, rss 14.6/14.7 mm; target 66 worst 43.1/43.4 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [20.0, 22.2, 8.5] mm, rss [9.6, 12.4, 4.3] mm
+no backlash (encoder at the output) [sum]: pickup worst 73.1/78.3 mm, rss 32.2/35.0 mm; target 66 worst 104.6/120.0 mm, rss 48.5/57.1 mm; pickup per axis x y z, worst [54.4, 28.5, 28.6] mm, rss [27.0, 13.7, 13.1] mm
+no backlash (encoder at the output) [corrected]: pickup worst 18.4/18.5 mm, rss 11.6/11.6 mm; target 66 worst 27.4/27.7 mm, rss 18.1/18.2 mm; pickup per axis x y z, worst [10.7, 14.9, 3.3] mm, rss [5.9, 11.2, 1.6] mm
+backlash 1.0 deg [sum]: pickup worst 97.4/102.6 mm, rss 36.8/39.3 mm; target 66 worst 136.1/151.5 mm, rss 53.4/61.3 mm; pickup per axis x y z, worst [73.0, 43.1, 39.0] mm, rss [31.0, 17.2, 15.2] mm
+backlash 1.0 deg [corrected]: pickup worst 42.7/42.8 mm, rss 21.3/21.3 mm; target 66 worst 58.9/59.2 mm, rss 28.8/28.8 mm; pickup per axis x y z, worst [29.3, 29.5, 13.7] mm, rss [16.3, 15.3, 8.0] mm
+offset 1 step [sum]: pickup worst 83.1/88.3 mm, rss 33.3/36.1 mm; target 66 worst 117.6/133.0 mm, rss 49.7/58.0 mm; pickup per axis x y z, worst [62.0, 34.5, 32.9] mm, rss [27.9, 14.6, 13.6] mm
+offset 1 step [corrected]: pickup worst 28.4/28.5 mm, rss 14.4/14.4 mm; target 66 worst 40.4/40.7 mm, rss 21.0/21.0 mm; pickup per axis x y z, worst [18.4, 20.9, 7.6] mm, rss [9.3, 12.3, 4.1] mm
+offset 4 steps [sum]: pickup worst 89.5/94.8 mm, rss 33.9/36.6 mm; target 66 worst 125.9/141.3 mm, rss 50.3/58.5 mm; pickup per axis x y z, worst [67.0, 38.3, 35.6] mm, rss [28.4, 15.0, 13.8] mm
+offset 4 steps [corrected]: pickup worst 34.8/34.9 mm, rss 15.6/15.6 mm; target 66 worst 48.7/49.0 mm, rss 22.4/22.4 mm; pickup per axis x y z, worst [23.3, 24.8, 10.3] mm, rss [10.7, 12.8, 4.9] mm
+offset 8 steps [sum]: pickup worst 98.1/103.3 mm, rss 35.6/38.2 mm; target 66 worst 136.9/152.4 mm, rss 52.1/60.1 mm; pickup per axis x y z, worst [73.5, 43.5, 39.3] mm, rss [29.9, 16.3, 14.7] mm
+offset 8 steps [corrected]: pickup worst 43.4/43.5 mm, rss 19.0/19.0 mm; target 66 worst 59.7/60.0 mm, rss 26.2/26.2 mm; pickup per axis x y z, worst [29.8, 29.9, 14.0] mm, rss [14.2, 14.2, 6.9] mm
+feet 2 mm, 1 deg [sum]: pickup worst 78.5/83.7 mm, rss 31.9/34.7 mm; target 66 worst 109.3/124.7 mm, rss 47.1/55.8 mm; pickup per axis x y z, worst [60.7, 29.0, 33.8] mm, rss [27.6, 10.5, 13.6] mm
+feet 2 mm, 1 deg [corrected]: pickup worst 23.8/23.9 mm, rss 10.6/10.6 mm; target 66 worst 32.1/32.4 mm, rss 13.7/13.7 mm; pickup per axis x y z, worst [17.0, 15.5, 8.5] mm, rss [8.5, 7.0, 4.3] mm
+feet 1 mm, 0.5 deg [sum]: pickup worst 76.4/81.6 mm, rss 31.6/34.5 mm; target 66 worst 106.0/121.5 mm, rss 46.7/55.5 mm; pickup per axis x y z, worst [59.7, 26.9, 33.8] mm, rss [27.6, 9.9, 13.6] mm
+feet 1 mm, 0.5 deg [corrected]: pickup worst 21.7/21.8 mm, rss 9.9/9.9 mm; target 66 worst 28.8/29.1 mm, rss 12.5/12.5 mm; pickup per axis x y z, worst [16.0, 13.3, 8.5] mm, rss [8.3, 6.0, 4.3] mm
+feet exact [sum]: pickup worst 74.2/79.5 mm, rss 31.6/34.4 mm; target 66 worst 102.8/118.2 mm, rss 46.6/55.4 mm; pickup per axis x y z, worst [58.7, 24.7, 33.8] mm, rss [27.6, 9.6, 13.6] mm
+feet exact [corrected]: pickup worst 19.5/19.6 mm, rss 9.6/9.7 mm; target 66 worst 25.6/25.9 mm, rss 12.1/12.1 mm; pickup per axis x y z, worst [15.0, 11.2, 8.5] mm, rss [8.2, 5.6, 4.3] mm
+feet 1 mm, 0.5 deg, no backlash [sum]: pickup worst 64.2/69.4 mm, rss 30.3/33.3 mm; target 66 worst 90.3/105.7 mm, rss 45.4/54.4 mm; pickup per axis x y z, worst [50.4, 19.6, 28.6] mm, rss [26.5, 8.4, 13.1] mm
+feet 1 mm, 0.5 deg, no backlash [corrected]: pickup worst 9.5/9.6 mm, rss 4.2/4.2 mm; target 66 worst 13.1/13.4 mm, rss 5.6/5.7 mm; pickup per axis x y z, worst [6.7, 6.0, 3.3] mm, rss [3.2, 3.0, 1.6] mm
+arm joints only (legs ideal) [sum]: pickup worst 63.2/67.2 mm, rss 31.1/33.7 mm; target 66 worst 93.2/105.5 mm, rss 47.8/55.9 mm; pickup per axis x y z, worst [53.3, 27.5, 14.9] mm, rss [27.4, 13.9, 8.6] mm
+arm joints only (legs ideal) [corrected]: pickup worst 23.9/24.0 mm, rss 13.9/13.9 mm; target 66 worst 32.1/32.4 mm, rss 19.8/19.8 mm; pickup per axis x y z, worst [17.0, 17.2, 3.0] mm, rss [9.4, 11.8, 1.8] mm
+payload 100 g [sum]: pickup worst 85.2/95.8 mm, rss 33.4/39.0 mm; target 66 worst 120.3/151.3 mm, rss 49.8/66.7 mm; pickup per axis x y z, worst [63.7, 35.8, 33.8] mm, rss [28.0, 14.6, 13.6] mm
+payload 100 g [corrected]: pickup worst 30.6/30.8 mm, rss 14.6/14.7 mm; target 66 worst 43.1/43.7 mm, rss 21.3/21.3 mm; pickup per axis x y z, worst [20.0, 22.2, 8.5] mm, rss [9.6, 12.4, 4.3] mm

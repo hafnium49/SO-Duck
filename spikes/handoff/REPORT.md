@@ -4,7 +4,7 @@ BUILD_PLAN section 4 asks two things here:
 - hand the weights, the cables, the Pi and the kept parts to the owner's walking repository, so that its policy is checked against the robot as it will be built;
 - choose carry postures *(decision 3)* and check them against the legs over a walking motion.
 
-This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17.
+This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23 with the new printed parts.
 
 ## What is handed over
 
@@ -92,7 +92,7 @@ The study checks every stored posture and path with the jaw closed; only the pic
 
 - **At park, the jaw must stay closed.**
   - Closed, the gripper rests on the pad and clears everything else by 3.9 mm.
-  - Opened by anything from 5° to 75°, the jaw runs into the shoulder mount, and at 75° into the yaw link too. Only past 90° is it clear again.
+  - Opened by anything from 10° to 75°, the jaw runs into the shoulder mount, and at 75° into the yaw link too. Only past 90° is it clear again.
   - So the jaw cannot open while parked, and it must be closed before the arm comes down onto the pad.
 - **`fold_waypoint` and `overhead` are clear at every opening.** The nearest part of the body is 178 mm away, and the nearest link of the arm 9.6 mm.
 - **What this asks of the program.** The program on the open program PR sends the jaw it last had with every step. After Walk that is `jaw_open`, 0.9 rad (52°), so parking from Walk would bring the open jaw down onto the mount. Its fix:

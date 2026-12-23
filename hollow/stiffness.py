@@ -10,12 +10,15 @@ of everything it carries, with 100 g in the gripper and the arm in its zero pose
 also applied along each axis in turn, and the largest movement of the tool point is kept.
 
 The model is a finite-element model on a grid of 1 mm cubes, each averaged from 27 cells.
-Cells within the print wall of the surface are solid PLA; deeper cells are infill, whose
-modulus falls with the square of its density. Walls thinner than about 3 mm come out up
-to 30 % too stiff on this grid, so the thin-walled stock links look stiffer here than
-they are. Servos, horns, screws and the play of the gears are left out, and nothing has
-been measured on a printed part. Compare the rows with each other; do not read them as
-forecasts.
+Solid PLA lies near the surface; deeper cells are infill, whose modulus falls with the
+square of its density. For the three printed parts the perimeters and the solid end layers
+are counted apart, each at its real thickness (layered_skin): that is the cautious one of
+two models; on this grid what the slicer lays down falls between them (LINK_STIFFNESS.md). For the stock
+links, whose settings are not known, the skin is as thick as the print wall on every face.
+Walls thinner than about 3 mm come out up to 30 % too stiff on this grid, so the
+thin-walled stock links look stiffer here than they are. Servos, horns, screws and the
+play of the gears are left out, and nothing has been measured on a printed part. Compare
+the rows with each other; do not read them as forecasts.
 
 It needs pyamg. Run from the repository root after hollow/cad/build_parts.py --stock.
 """
@@ -120,18 +123,48 @@ def rigid_columns(points):
     return out
 
 
-class Voxels:
-    """A printed part as cubic elements: plastic near the surface, infill inside."""
+def layered_skin(inside, pitch, wall, axis, ends):
+    """Share of each cell that is solid when the perimeters and the end layers are counted apart.
 
-    def __init__(self, mesh, wall=None, infill=None, h=ELEMENT_MM):
+    The perimeters are wall thick in the plane of the layers. Along axis, across the layers,
+    only ends mm at either face are solid. A cell that a boundary cuts counts by its share, so
+    neither thickness is rounded to the grid. Where the skins of two faces meet in one cell, the
+    larger share counts and not their sum, so a section under twice the skin comes out a little soft.
+    """
+    out = np.zeros(inside.shape, np.float32)
+    for plane, share in zip(np.moveaxis(inside, axis, 0), np.moveaxis(out, axis, 0), strict=True):
+        if plane.any():
+            near = ndimage.distance_transform_edt(plane) - 1  # cells between this one and the surface
+            share[...] = np.clip(wall / pitch - near, 0, 1)
+    along, solid = np.moveaxis(inside, axis, 0), np.moveaxis(out, axis, 0)
+    for step in range(int(np.ceil(ends / pitch - 1e-9))):
+        share = min(1.0, ends / pitch - step)
+        open_above, open_below = np.ones_like(along), np.ones_like(along)
+        open_above[: -step - 1], open_below[step + 1 :] = ~along[step + 1 :], ~along[: -step - 1]
+        np.maximum(solid, share * (open_above | open_below), out=solid)
+    return out * inside
+
+
+class Voxels:
+    """A printed part as cubic elements: plastic near the surface, infill inside.
+
+    layers, if given, is (axis, mm): see layered_skin. Otherwise the skin is as thick as the
+    wall on every face.
+    """
+
+    def __init__(self, mesh, wall=None, infill=None, h=ELEMENT_MM, layers=None):
         wall = params.PRINT_WALL_MM if wall is None else wall
         infill = params.PRINT_INFILL if infill is None else infill
         pitch = h / CELLS
         low = np.floor(mesh.bounds[0] - 2 * h)
         count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
         inside = cells_inside(mesh, pitch, low, count * CELLS)
-        skin = self.wall_cells(inside, pitch, wall)
-        core = inside & ~skin
+        if layers is None:
+            skin = self.wall_cells(inside, pitch, wall)
+            core = inside & ~skin
+        else:
+            skin = layered_skin(inside, pitch, wall, *layers)
+            core = inside - skin
         blocks = (count[0], CELLS, count[1], CELLS, count[2], CELLS)
         skin, core = skin.reshape(blocks).mean(axis=(1, 3, 5)), core.reshape(blocks).mean(axis=(1, 3, 5))
         active = skin + core >= 0.2
@@ -184,10 +217,10 @@ class Voxels:
         out[region] = force / len(arm) + np.cross(turn, arm)
         return out
 
-    def solve(self, forces):
+    def solve(self, forces, tol=1e-9):
         """Displacements of all nodes in mm."""
         out = np.zeros(3 * len(self.nodes))
-        out[self.free] = self.solver.solve(forces.ravel()[self.free], tol=1e-9, accel="cg", maxiter=600)
+        out[self.free] = self.solver.solve(forces.ravel()[self.free], tol=tol, accel="cg", maxiter=600)
         return out.reshape(-1, 3)
 
     def carried(self, region, moved, point=None):
@@ -198,13 +231,14 @@ class Voxels:
         return np.degrees(fit[3:]), shift
 
 
-def measure(solid, clamped, seat, load=None, wall=None, infill=None, *, grid=Voxels):
+def measure(solid, clamped, seat, load=None, wall=None, infill=None, *, grid=Voxels, layers=None):
     """Seat rotation in degrees per N m about x, y and z, the largest for any axis, and the tool's movement in mm under a load.
 
     clamped(nodes) marks the held nodes. seat is the box (low, high) whose plastic holds
     the servo. load is (kg, centre of mass, tool point), both points in the part's frame.
+    layers is as for Voxels.
     """
-    body = grid(stock.tessellate(solid, 0.05, 0.2), wall, infill)
+    body = grid(stock.tessellate(solid, 0.05, 0.2), wall, infill, **({} if layers is None else {"layers": layers}))
     fixed = clamped(body.nodes)
     region = np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1) & ~fixed
     body.clamp(fixed)
@@ -290,7 +324,8 @@ def table(robot, only=None):
     for name, kind, solid, clamped, seat, load in cases(robot):
         if only and name not in only:
             continue
-        turns, worst, tool = measure(solid, clamped, seat, load, params.part_wall_mm(name), params.part_infill(name))
+        settings = (params.part_wall_mm(name), params.part_infill(name)) if kind == "printed" else (None, None)
+        turns, worst, tool = measure(solid, clamped, seat, load, *settings, layers=params.part_layers(name) if kind == "printed" else None)
         row = [name, kind, f"{params.part_grams(name, solid):.1f}", *(f"{abs(t):.3f}" for t in turns), f"{worst:.3f}", "" if tool is None else f"{tool:.2f}"]
         rows.append(dict(zip(FIELDS, row)))
         print("  ".join(row), flush=True)

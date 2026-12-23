@@ -1,5 +1,7 @@
 # Neck mount strength and static support
 
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md).
+
 Simulation and CAD review, 2026-12-18. No SO-Duck has been built.
 
 **Keep the three-wall, 15% profile as the comparison baseline. See the [local reinforcement results](LOCAL_CORE.md) for the follow-up.** All seven alternatives cleared 5 mm of unloaded static support, but none reached the default fall strength target. The closest was four walls and 17% infill. It raised the simulated factor across the layers from 0.72 to 0.97 and left only 0.029 mm of support above the limit in rounded playback.

@@ -39,6 +39,28 @@ def test_infill_is_softer_than_plastic():
     assert 1.2 * sag[0] < sag[1] < 4 * sag[0]
 
 
+def test_layered_skin_counts_perimeters_and_end_layers_apart():
+    """A block of 9 x 10 x 12 cells: the solid share is that of perimeters in the layer planes and end layers across them."""
+    pitch, wall, ends = 0.5, 0.9, 0.6  # both cut a cell
+    for axis in (0, 1):
+        inside = np.zeros((11, 12, 14), bool)
+        inside[1:-1, 1:-1, 1:-1] = True
+        skin = stiffness.layered_skin(inside, pitch, wall, axis, ends)
+        size = np.array([9, 10, 12])
+        assert not skin[~inside].any()
+        line = np.moveaxis(skin, axis, 0)[1:-1]  # from end to end, in the middle of the layers and away from the walls
+        middle = line[:, line.shape[1] // 2, line.shape[2] // 2]
+        assert middle.sum() * pitch == pytest.approx(2 * ends, abs=1e-5) and middle[0] == middle[-1] == 1
+        plane = line[size[axis] // 2]  # one layer, half way up
+        across = plane[1:-1, plane.shape[1] // 2]
+        assert across.sum() * pitch == pytest.approx(2 * wall, abs=1e-5) and across[0] == across[-1] == 1
+    # a plate thinner than both end skins together is solid nearly throughout, and never more than solid
+    plate = np.zeros((20, 20, 5), bool)
+    plate[1:-1, 1:-1, 1:4] = True
+    skin = stiffness.layered_skin(plate, 1 / 3, 0.9, 2, 0.6)
+    assert skin.max() <= 1 and 2.7 < skin[10, 10].sum() <= 3
+
+
 def test_table_is_of_the_committed_parts(rows):
     import cadquery as cq
 
