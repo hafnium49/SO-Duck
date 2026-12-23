@@ -343,6 +343,8 @@ def bus():
     except Exception as e:
         b["skipped"] = "could not open the bus through pypot: %r" % e
         return b
+    b["units"] = ("as this pypot converts them: it gives offsets and angle limits in degrees about step 2048, so a stored "
+                  "offset of 0 reads -180. probe_registers.json has the registers as stored")
     b["pypot_readers_available"] = sorted(n for n in dir(io) if n.startswith("get_"))
     found = []
     for i in IDS:
@@ -382,10 +384,10 @@ def bus():
 
 
 def main():
-    record = {"made": time.strftime("%Y-%m-%d %H:%M"), "tool": "so-duck capture, read-only",
-              "system": system(), "autostart": autostart(), "software": software(), "imu": imu()}
+    record = {"made": time.strftime("%Y-%m-%d %H:%M"), "tool": "so-duck capture, read-only"}
     if "--bus" in sys.argv:
-        record["bus"] = bus()
+        record["bus"] = bus()  # first: after a walk the servos cool while the software below is listed
+    record.update({"system": system(), "autostart": autostart(), "software": software(), "imu": imu()})
     with open(OUT, "w") as f:
         json.dump(record, f, indent=1, default=str)
     print("written:", shorten(OUT))

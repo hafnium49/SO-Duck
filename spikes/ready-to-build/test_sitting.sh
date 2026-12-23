@@ -30,30 +30,80 @@ if "--save_obs" in sys.argv:
     pickle.dump([[0.0]], open("robot_saved_obs.pkl", "wb"))
 print("TURNING OFF")
 PY
+# The real capture runs, on a stand-in for the servo library. pypot (pollen-robotics, f6d305e) turns steps
+# into degrees about step 2048, so a stored offset of 0 reads -180.
+mkdir -p "$t/lib/pypot/feetech"
+cp "$here/duck_capture.py" "$t/lib/real_capture.py"
+touch "$t/lib/pypot/__init__.py"
+cat > "$t/lib/pypot/feetech/__init__.py" <<'PY'
+import os
+IDS = list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34))
+OFFSET = {20: 100, 21: 2048 + 100}
+
+
+def degrees(steps):
+    return round(steps * 360 / 4095 - 180, 2)
+
+
+class FeetechSTS3215IO:
+    def __init__(self, port, baudrate, use_sync_read):
+        print("order: servos")
+
+    def get_present_position(self, ids):
+        if ids[0] not in IDS:
+            raise TimeoutError
+        return (0.0,)
+
+    def get_offset(self, ids):
+        return (degrees(OFFSET.get(ids[0], 0)),)
+
+    def get_min_angle_limit(self, ids):
+        return (degrees(0),)
+
+    def get_max_angle_limit(self, ids):
+        return (degrees(4095),)
+
+    def get_present_temperature(self, ids):
+        return (int(os.environ.get("DEGREES", 25)),)
+
+    def close(self):
+        pass
+PY
 cat > "$t/stubs/duck_capture.py" <<'PY'
 import json, os, sys
-ids = list(range(10, 15)) + list(range(20, 25)) + list(range(30, 34))
-servos = {str(i): {"homing_offset": 0, "angle_limit": [-90, 90]} for i in ids}
-servos["22"] = {"offset": -2, "min_angle_limit": 0, "max_angle_limit": 180}
+sys.path.insert(0, os.path.join(os.environ["HOME"], "..", "lib"))
+import real_capture as capture
+# This machine is not the Duck: nothing of it is listed or read, and no port of it is opened.
+capture.PORT = "/nonexistent/stand-in"
+capture.busy = lambda: []
+capture.system = lambda: {"board": "stand-in", "in_the_way": []}
+capture.autostart = lambda: {"login_files": {}, "console_autologin": []}
+capture.software = lambda: print("order: software") or {"runtime_copies": []}
+capture.imu = lambda: {"skipped": "stand-in"}
+capture.main()
 fault = os.environ.get("FAULT")
-if fault == "no-offset":
-    del servos["22"]["offset"]
-if fault == "failed-limit":
-    servos["22"]["max_angle_limit"] = "error: TimeoutError"
-if fault == "missing-head":
-    del servos["33"]
-if fault == "partial-pair":
-    servos["10"]["angle_limit"] = [0]
-if fault == "bad-offset":
-    servos["11"]["homing_offset"] = False
-for row in servos.values():
-    row["present_temperature"] = int(os.environ.get("DEGREES", 25))
-if fault == "temperature":
-    servos["20"]["present_temperature"] = "error: failed read"
-bus = {"ids_answering": ids, "servos": servos} if "--bus" in sys.argv else None
-if os.environ.get("FAULT") == "skipped":
-    bus = {"skipped": "stand-in"}
-json.dump({"bus": bus}, open(os.path.expanduser("~/so_duck_capture.json"), "w"))
+if "--bus" in sys.argv:
+    with open(capture.OUT) as f:
+        record = json.load(f)
+    servos = record["bus"]["servos"]
+    # Other pypot versions name these readers differently.
+    servos["10"] = {"homing_offset": 0, "angle_limit": [-90, 90], "present_temperature": servos["10"]["present_temperature"]}
+    if fault == "no-offset":
+        del servos["22"]["offset"]
+    if fault == "failed-limit":
+        servos["22"]["max_angle_limit"] = "error: TimeoutError"
+    if fault == "missing-head":
+        del servos["33"]
+    if fault == "partial-pair":
+        servos["10"]["angle_limit"] = [0]
+    if fault == "bad-offset":
+        servos["11"]["offset"] = False
+    if fault == "temperature":
+        servos["20"]["present_temperature"] = "error: failed read"
+    if fault == "skipped":
+        record["bus"] = {"skipped": "stand-in"}
+    with open(capture.OUT, "w") as f:
+        json.dump(record, f)
 PY
 # Exercise the real probe's two output formats with its simulated bus.
 for kind in timing registers; do
@@ -74,6 +124,10 @@ if kind == "registers":
         record["registers"]["22"] = "no answer"
     if os.environ.get("FAULT") == "swap":
         record["registers"]["22"]["id"] = 23
+    if os.environ.get("FAULT") == "no-stored-offset":
+        del record["registers"]["22"]["homing_offset_raw"]
+    if os.environ.get("FAULT") == "no-stored-limit":
+        record["registers"]["22"]["max_angle_limit_raw"] = None
     if os.environ.get("FAULT") == "stale":
         sys.exit(0)
 with open(sys.argv[sys.argv.index("--out") + 1], "w") as f:
@@ -105,6 +159,17 @@ for f in duck_config.json imu_calib_data.pkl capture_system.json capture_bus.jso
     [[ -s $work/$f ]] || { cat "$t/step1.out"; fail "step 1 did not write $f"; }
 done
 grep -q 'ids_answering' "$work/capture_bus.json" || fail "the second capture was not run with --bus"
+# The calibration as the servos store it. pypot's degrees alone would show every untouched servo at -180.
+python3 - "$work" <<'PY' || fail "the stored calibration was not recorded"
+import json, sys
+stored = json.load(open(sys.argv[1] + "/probe_registers.json"))["registers"]
+bus = json.load(open(sys.argv[1] + "/capture_bus.json"))["bus"]
+assert bus["servos"]["22"]["offset"] == -180 and "probe_registers.json" in bus["units"], bus
+for servo, raw, steps in (("20", 100, 100), ("21", 2148, -100), ("22", 0, 0), ("33", 0, 0)):
+    row = stored[servo]
+    assert (row["homing_offset_raw"], row["homing_offset_steps"]) == (raw, steps), (servo, row)
+    assert (row["min_angle_limit_raw"], row["max_angle_limit_raw"]) == (0, 4095), (servo, row)
+PY
 # A Duck without an IMU calibration file: step 1 says so and goes on. Its copy back is the whole
 # folder, which always holds the scripts, so scp has no pattern that can match nothing.
 mv "$fake/Open_Duck_Mini_Runtime/imu_calib_data.pkl" "$t/imu_calib_data.pkl"
@@ -122,7 +187,7 @@ reject_read() {
     grep -q 'STOP' "$t/failed.out" || fail "$1 had no stop message"
     if grep -q 'step 1 done' "$t/failed.out"; then fail "$1 reported success"; fi
 }
-for fault in no-offset failed-limit missing-head partial-pair bad-offset skipped empty lost missing swap stale; do
+for fault in no-offset failed-limit missing-head partial-pair bad-offset skipped empty lost missing swap no-stored-offset no-stored-limit stale; do
     FAULT=$fault reject_read "$fault baseline data"
 done
 echo 'raise SystemExit(3)' > "$work/bus_probe.py"
@@ -147,6 +212,8 @@ pgrep -f v2_rl_walk_mujoco.py >/dev/null && fail "step 3 left the walk running"
 pgrep -f so_duck_sitting/monitor.sh >/dev/null && fail "step 3 left the Pi's log running"
 [[ -s $work/robot_saved_obs.pkl ]] || { cat "$t/step3.out"; fail "the walk's observations were not saved"; }
 [[ -s $work/capture_after_walk.json ]] || fail "step 3 did not read the servos again"
+# The servos cool while the software is listed, so they are read first.
+[[ $(grep -m1 '^order: ' "$t/step3.out") == "order: servos" ]] || fail "step 3 read the servos after listing the software"
 grep -q "loop overruns: 1" "$t/step3.out" || { cat "$t/step3.out"; fail "step 3 did not count the loop overruns"; }
 # Repeating step 3 after a transfer error can reuse this walk, never an earlier one.
 cp "$work/capture_after_walk.json" "$t/original.json"
@@ -169,6 +236,12 @@ echo old > "$obs"
 touch -t 200001010000 "$obs"
 reject_walk "an old observation file"
 [[ -s $obs ]] || fail "moved an unrelated observation file"
+# A walk that never leaves pause saves an empty list, and a write that is cut off saves half of one. Neither file is empty.
+python3 -c 'import pickle, sys; pickle.dump([], open(sys.argv[1], "wb"))' "$work/robot_saved_obs.pkl"
+reject_walk "an empty observation list"
+grep -q "no observations" "$t/incomplete.out" || { cat "$t/incomplete.out"; fail "an empty observation list was not named"; }
+head -c -1 "$t/current.pkl" > "$work/robot_saved_obs.pkl"
+reject_walk "an observation file cut short"
 mv "$t/current.pkl" "$work/robot_saved_obs.pkl"
 mv "$work/pi.log" "$t/current.log"
 reject_walk "a missing monitor log"
