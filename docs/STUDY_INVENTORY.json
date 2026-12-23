@@ -12,8 +12,8 @@
     },
     {
       "path": ".gitattributes",
-      "bytes": 182,
-      "sha256": "4c52e1f62908a05900d73a716459fc8c928a49b7959d3238092c21404cbf65be"
+      "bytes": 331,
+      "sha256": "b6aa7dca2c6e7242037d3c01b3694dd7ea0b6394e7a7c3a8f308017e6e3a6f16"
     },
     {
       "path": ".github/workflows/centered-stow.yml",
@@ -67,8 +67,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 3604,
-      "sha256": "d4a618164af9f0d7ee477096cf99f0bc2d209e1aca02b622085518dccd824b64"
+      "bytes": 3702,
+      "sha256": "8774e2ca24f53daa889751c1610cde10cca6278a7d2b61cc9df6c022f5c1b322"
     },
     {
       "path": "BRINGUP.md",
@@ -97,8 +97,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 38644,
-      "sha256": "5f823bd13bb4475d05388a37636ce090c0443aa6fc36867dc0683bfd0a7c7d9f"
+      "bytes": 38839,
+      "sha256": "70c54b2b742d01d9fea011a479ed464176a712dff22e22784e83e2c50e0b8e9f"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1752,8 +1752,8 @@
     },
     {
       "path": "scripts/verify_repository.py",
-      "bytes": 1091,
-      "sha256": "7447f782f286b0c4b2df682087bd5061f3a14c60ff93de890162bd18a7b62ea6"
+      "bytes": 1588,
+      "sha256": "4c7ff517bdf4126354771d3fb50160ec3b24c66149d62239e10f42fd643631f5"
     },
     {
       "path": "scripts/verify_structure.py",
@@ -2751,5 +2751,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104939040
+  "total_bytes": 104939979
 }
