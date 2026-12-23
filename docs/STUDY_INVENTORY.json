@@ -7,8 +7,8 @@
     },
     {
       "path": ".claude/skills/so-duck-review/SKILL.md",
-      "bytes": 3246,
-      "sha256": "f494e5a6e2813974d57278f102aad44ff1d1f4707c0b0bbf7bbcd14a537ee3b6"
+      "bytes": 3240,
+      "sha256": "1619bcde00cc77a615e59a8f7ab1f73644c6e9649056198223528500fbd97d3c"
     },
     {
       "path": ".gitattributes",
@@ -67,38 +67,38 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 3702,
-      "sha256": "8774e2ca24f53daa889751c1610cde10cca6278a7d2b61cc9df6c022f5c1b322"
+      "bytes": 3925,
+      "sha256": "009a30e3a1690a6249b01faf518bf80f6d092ea108d2b92194c32aff2429e3f4"
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 27417,
-      "sha256": "ed4f5d755018828b8334e3a043a389aabaef0cedfd50040f42ab8eddfd064d6f"
+      "bytes": 27414,
+      "sha256": "56a4b8457eb63d42910082c27e725f1508a1c6ea54f92e3d64b1380fd41ddb5a"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 65117,
-      "sha256": "32a51cee148097130bae47745d381807111a518fa6c3fc07b23d11bcbddabc97"
+      "bytes": 52259,
+      "sha256": "02b7af6d9ead2b4bf27491ced8b9b9b92ddc55bd88fea6c98dade828fcf97a61"
     },
     {
       "path": "CLAUDE.md",
-      "bytes": 915,
-      "sha256": "73662aa2caaac48a40f5cfd724ba7c3e59413ee0ed2bdf4e43819c98b7b772d2"
+      "bytes": 946,
+      "sha256": "bc8f7a93cd55273e34afc6f57b006e68c55206128177d42a58fcf10444965664"
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 7877,
-      "sha256": "cc821b23567238fa0c513d12ee891bb0b3e69feb960fa89cdbab877cff88c1de"
+      "bytes": 7738,
+      "sha256": "53a241dde65d230792e641841a00fca0fcf489e2a32b66569251e08c561fa967"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 82245,
-      "sha256": "5d303e17e2e9189161df958404b5d5afd82993e7fc79be1e487f99aeb726f018"
+      "bytes": 81730,
+      "sha256": "45fdb89f67472803c9761d09201ea0c4075a9b8cf119a487e552637e77ab39a6"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 39778,
-      "sha256": "088bd8719d3b32a61db06c895dae18d3bd969b3c530a86011380733c0e4e6c14"
+      "bytes": 37476,
+      "sha256": "316da544551941803a8bfe9760fae4f3eda7daa19b14e16b2cbec8eafcff29e6"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -112,18 +112,23 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 6736,
-      "sha256": "865ae3cb9cc780a4328cdc888ad5e2a17fa76535a19c77e7ae1764bb1cd9ba8d"
+      "bytes": 6733,
+      "sha256": "3fa115e43be7bc4e9d98393250c7c4857dd92372f61bba5bf167c7ab2705ef9b"
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 17154,
-      "sha256": "3fbb34a42a2830922891910d576e4e2b730d10b9eb5d236ec8b721a4f92f619b"
+      "bytes": 17122,
+      "sha256": "60ffd10eb8389d1f789f0ee4883dd494ddc18dfac78c59260a8b524fb74b68a8"
     },
     {
       "path": "README.md",
-      "bytes": 6669,
-      "sha256": "0c1ee7d05401a2f4ff5fdf61f4fe4f2286b7e1944b22d4952c988c7abcf8b240"
+      "bytes": 6479,
+      "sha256": "eb5239c5261c6ebcb299ad89583e2761b9be1713e8483f1ff53a8144ff34af54"
+    },
+    {
+      "path": "ROADMAP.md",
+      "bytes": 15179,
+      "sha256": "95e15435deb2f7b4c9954babe307891fd9058efffda6db947bcb3031ee362967"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -672,8 +677,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 9184,
-      "sha256": "c86678d9af9b3eac46fc60c59ad42ad0146d79f67bd439dfa4f9920a01dde824"
+      "bytes": 9153,
+      "sha256": "35d7b8af784f57a5cc32eeaf98a90e21f00c4b771189e8c52109eb47ff43ca78"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -697,8 +702,8 @@
     },
     {
       "path": "docs/STAGE_REVIEW.md",
-      "bytes": 5216,
-      "sha256": "383a8164268972573786445c7d06ccd86d7d213509234c5dfd51d8a000f5c5dd"
+      "bytes": 5197,
+      "sha256": "efb4e554773dabe074a3a19fb2f012117169ff6db7e3e8af4e65eb2a933195e3"
     },
     {
       "path": "docs/STUDY_INDEX.md",
@@ -1432,8 +1437,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 24393,
-      "sha256": "c738fef5fe5654435d07ec41edacedb9f5610e8f9f4155cdd4f991339d21867a"
+      "bytes": 24386,
+      "sha256": "1602b2af067d15cf8183240f2154f647eb84d1cd5acf2502a2bc59c2639170cf"
     },
     {
       "path": "robot/fork/soduck_walk.py",
@@ -1707,8 +1712,8 @@
     },
     {
       "path": "scripts/check_handoff.py",
-      "bytes": 4255,
-      "sha256": "5ea0cee519c237244989c76c949d80fb35589843ba12ddaf065492e390d4a724"
+      "bytes": 7201,
+      "sha256": "f5d3c5375e5a1db29722e1462b715e10a097896e55af5e57794c826b352d1ec1"
     },
     {
       "path": "scripts/check_merge.py",
@@ -1747,8 +1752,8 @@
     },
     {
       "path": "scripts/test_handoff.py",
-      "bytes": 5042,
-      "sha256": "01f27ffe4b87c25a32b596ac21544df241d17cf0af26d6d5fba6041d13f24050"
+      "bytes": 7222,
+      "sha256": "5941107c7318fc3542e8c5628440d248ca73556c214378f4068234f6a1c5bb80"
     },
     {
       "path": "scripts/verify_repository.py",
@@ -1957,8 +1962,8 @@
     },
     {
       "path": "spikes/bus_timing/REPORT.md",
-      "bytes": 27327,
-      "sha256": "770d3af1eed2ccbfcb4c6f79ae5ac6b7fe97268d2afb7edd53245923dfd51758"
+      "bytes": 27437,
+      "sha256": "1842b070fe8545f5f98d3271f29a91c3786176afeac22c74a9a6a3fc8db00e21"
     },
     {
       "path": "spikes/bus_timing/bus_probe.py",
@@ -2247,8 +2252,8 @@
     },
     {
       "path": "spikes/mount_access/REPORT.md",
-      "bytes": 21946,
-      "sha256": "aa047afe7b4ea4d56fde351d02c72495af446f3fa6e3eb05e04551adcd3bbd57"
+      "bytes": 22056,
+      "sha256": "562dc830bd5dd07a654a5978e23a26f888a584a2a290c3bc77ff91dfc2eb7e40"
     },
     {
       "path": "spikes/mount_access/common.py",
@@ -2437,8 +2442,8 @@
     },
     {
       "path": "spikes/stored_motions/README.md",
-      "bytes": 25683,
-      "sha256": "91d8602645e536db345417431b116d709002005dfe424ef8030c1756360a55cf"
+      "bytes": 25762,
+      "sha256": "32d7165081bb741556ccce8869e58c1ce782202d3438433d178c6642a158710b"
     },
     {
       "path": "spikes/stored_motions/REPORT.md",
@@ -2751,5 +2756,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104962125
+  "total_bytes": 104966878
 }

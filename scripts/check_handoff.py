@@ -1,7 +1,11 @@
-"""Check the two SO-Duck review tables, and the local links of every Markdown file, using only local files.
+"""Check the two SO-Duck review tables, the one roadmap, and the local links of every Markdown file, using only local files.
 
 This counts documented reviews and recorded outcomes. It cannot validate measurements. A review whose
 result starts with "Open", "Not started" or "In progress" is not counted as done.
+
+ROADMAP.md is the only roadmap. Its item tables, its order of work, its gates and its count must agree, and
+no other document may hold a table of its items or a section that reads as a roadmap of its own: such a
+heading may only point to ROADMAP.md. A list under a heading worded another way is still the writer's to move.
 """
 from pathlib import Path
 from urllib.parse import unquote
@@ -16,7 +20,50 @@ STAGES = "docs/STAGE_REVIEW.md"
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 UNFINISHED = re.compile(r"\W*(?:open|not started|in progress)\b", re.I)
 CODE = re.compile(r"^```.*?^```|`[^`\n]*`", re.M | re.S)
+ROADMAP = "ROADMAP.md"
+ITEM = re.compile(r"^\| \**([BWO]\d+)\** \|", re.M)
+PLAN = re.compile(r"\b(?:roadmap|what is left(?! alone)|what comes next|what waits|next steps|order of work|order and gates"
+                  r"|open items|open work|not settled yet|to-?do)\b", re.I)
+DATED = ("docs/superpowers/", "archives/")
 NOT_OURS = {".git", ".venv", "venv", ".pytest_cache", ".superpowers", "node_modules"}
+
+
+def sections(text):
+    """(heading, body) of each section, down to the next heading of any level."""
+    parts = re.split(r"^#{1,6} (.+)$", CODE.sub("code", text), flags=re.M)
+    return list(zip(parts[1::2], parts[2::2]))
+
+
+def codes(text):
+    """The item codes in a text; "B4 to B7" stands for all four."""
+    text = re.sub(r"\b([BW])(\d+) to \1(\d+)\b", lambda m: " ".join(
+        f"{m[1]}{i}" for i in range(int(m[2]), int(m[3]) + 1)), text)
+    return set(re.findall(r"\b[BW]\d+\b", text))
+
+
+def check_roadmap(text, others):
+    """ROADMAP.md agrees with itself, and no other document (name, text) has a roadmap of its own."""
+    body = dict(sections(text))
+    listed = ITEM.findall(body.get("Builder", "")) + ITEM.findall(body.get("Walking repository", ""))
+    items = set(listed)
+    if not items or len(listed) != len(items):
+        raise ValueError(f"{ROADMAP} needs each open item once, under Builder or Walking repository")
+    for part in ("Order of work", "Gates"):
+        used = codes(body.get(part, ""))
+        if used != items:
+            raise ValueError(f"{ROADMAP} {part} and the item tables differ on {', '.join(sorted(used ^ items))}")
+    if reused := items & codes(body.get("Codes taken off", "")):
+        raise ValueError(f"{ROADMAP} lists {', '.join(sorted(reused))} as open and as taken off")
+    b, w = (sum(code[0] == kind for code in items) for kind in "BW")
+    count = f"{b + w} items are left before building starts: {b} for the builder (B) and {w} for the walking repository (W)."
+    if count not in text:
+        raise ValueError(f"{ROADMAP} should say: {count}")
+    for name, other in others:
+        if found := ITEM.search(other):
+            raise ValueError(f"{name} has its own row for {found[1]}. Open items belong in {ROADMAP} only")
+        for heading, section in sections(other):
+            if PLAN.search(heading) and (ROADMAP not in section or re.search(r"^\s*(?:\||[-*+] |\d+\. )", section, re.M)):
+                raise ValueError(f"{name} has its own roadmap under '{heading}'. Move it to {ROADMAP} and link there")
 
 
 def check(root=ROOT):
@@ -74,10 +121,14 @@ def check(root=ROOT):
     if "@AGENTS.md" not in read("CLAUDE.md").splitlines():
         raise ValueError("CLAUDE.md must load AGENTS.md")
     read(".claude/skills/so-duck-review/SKILL.md")  # CLAUDE.md sends the reader there
+    others = []
     for file in sorted(root.rglob("*.md")):
         name = file.relative_to(root)
         if NOT_OURS.isdisjoint(name.parts):
             links(name.as_posix(), read(name))
+            if name.as_posix() != ROADMAP and not name.as_posix().startswith(DATED):
+                others.append((name.as_posix(), read(name)))
+    check_roadmap(read(ROADMAP), others)
     return summary
 
 

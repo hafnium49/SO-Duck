@@ -18,6 +18,23 @@ class HandoffTests(unittest.TestCase):
         self.write(check_handoff.ORDER, "## 1. Fit")
         self.write("model.md", "## Result")
         self.write("record.md", "## Stage 1 measurements")
+        self.write("ROADMAP.md", """# Roadmap
+4 items are left before building starts: 3 for the builder (B) and 1 for the walking repository (W).
+## Order of work
+B1 to B3, then W1.
+## Open items
+### Builder
+| B1 | Fit |
+| B2 | Print |
+| B3 | Buy |
+### Walking repository
+| W1 | Policy |
+## Gates
+| Print | B1, B2, B3 |
+| Walk | W1 |
+## Codes taken off
+| B9 | Dropped |
+""")
         self.write("HANDOFF.md", """## Resume
 Offline reviews 1/1. Physical stages passed 0/2.
 | 1. Fit | [CAD](model.md#result) | Measure on assembly |
@@ -104,6 +121,34 @@ Offline reviews 1/1. Physical stages passed 0/2.
         self.change("HANDOFF.md", "0/2", "1/2")
         with self.assertRaisesRegex(ValueError, "physical"):
             check_handoff.check(self.root)
+
+    def test_roadmap_disagrees_with_itself(self):
+        for before, after, message in (("| B2 | Print |\n", "", "differ on B2"),
+                                       ("| Walk | W1 |", "| Walk | |", "Gates and the item tables differ on W1"),
+                                       ("B1 to B3, then W1.", "B1, B2, then W1.", "Order of work .* differ on B3"),
+                                       ("| W1 | Policy |", "| W1 | Policy |\n| W1 | Again |", "once"),
+                                       ("4 items", "5 items", "should say: 4 items"),
+                                       ("| B9 | Dropped |", "| B1 | Dropped |", "B1 as open and as taken off")):
+            with self.subTest(message):
+                self.setUp()
+                self.change("ROADMAP.md", before, after)
+                with self.assertRaisesRegex(ValueError, message):
+                    check_handoff.check(self.root)
+
+    def test_second_roadmap(self):
+        for text in ("## The roadmap, gate by gate\n| Gate | State |\n", "### What is left\n- The forearm\n",
+                     "## What comes next, in order\nSee [it](../ROADMAP.md).\n1. The forearm\n",
+                     "## Order and gates\nFirst the forearm.\n", "Text\n| B1 | Fit |\n", "| **W1** | Policy |\n"):
+            with self.subTest(text):
+                self.setUp()
+                self.write("docs/plan.md", text)
+                with self.assertRaisesRegex(ValueError, "docs/plan.md has its own"):
+                    check_handoff.check(self.root)
+
+    def test_pointer_to_the_roadmap(self):
+        self.write("docs/plan.md", "## Order and gates\nIn the [roadmap](../ROADMAP.md#gates).\n## Parts\n- Mount (B1)\n")
+        self.write("docs/superpowers/old.md", "## What is left\n- An old plan\n")
+        check_handoff.check(self.root)
 
     def test_missing_rules(self):
         self.write("CLAUDE.md", "No imports")

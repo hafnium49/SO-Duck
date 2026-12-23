@@ -2,12 +2,14 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `87b3686` on 2026-12-22. PRs #91–96 are merged. No PR was open at that revision. No private training run or new walking policy is part of this handoff.
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `23aea4a` on 2026-12-23. PRs #97–101 are merged. No other PR was open when this update (#102) was written. No private training run or new walking policy is part of this handoff.
+
+**What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** This file has where the work stands, the merged pull requests, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Run `git fetch origin`, `gh pr list`, `git status --short --branch` and `git log -1 --oneline origin/main`. Compare that revision with the snapshot. Recheck changed inputs before reusing a conclusion.
-2. Run `python scripts/check_handoff.py`. Use the [seven results](#what-comes-next-in-order) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions. The [review skill](.claude/skills/so-duck-review/SKILL.md) gives the commands for each kind of change.
+2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions. The [review skill](.claude/skills/so-duck-review/SKILL.md) gives the commands for each kind of change.
 3. No physical step comes before the build ([OWNER_TASKS.md](OWNER_TASKS.md)). The check of the original Duck is [optional](BRINGUP.md#before-the-conversion-the-duck-as-it-is) since 2026-12-23. Keep any actual records outside this public tree.
-4. Independent engineering work can continue on the forearm stiffness discrepancy and neck screw load sharing. Compare the same links under both skin models, refine the grid and recheck mass, support and impact before changing the fabrication reference. Keep the existing stance limits and [walking prerequisites](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle). No new hardware, computing or merge decision was made.
+4. Start with the first open items of the [order of work](ROADMAP.md#order-of-work). For the forearm stiffness (B1) and the neck screws (B2), compare the same links under both skin models, refine the grid and recheck mass, support and impact before changing the fabrication reference. Keep the existing stance limits and [walking prerequisites](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle). No new hardware, computing or merge decision was made.
 
 ## Where things stand
 
@@ -18,21 +20,7 @@
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
 - **Fabrication reference** remains the 75.1 g three-wall mount. The [full impact histories](hollow/FALL_HISTORY.md), [independent mass sweep](hollow/PRINT_VARIATION.md) and [link study](hollow/LINK_PROFILES.md) compare candidates in simulation. None establishes physical strength or authorizes fabrication.
-- **Last integration** passed 26 PR checks and 10 post-merge workflows for #95–96. A local run on the combined files passed 209 robot tests with the pinned runtime, 32 focused print and stiffness tests, and the stand-in baseline sequence. The GitHub review summaries covered earlier commits. The final revisions were reviewed directly and checked against the resulting merge trees.
-
-## The roadmap, gate by gate
-
-[BUILD_PLAN §1](BUILD_PLAN.md#1-order-and-gates) sets the build order. CAD and simulation (§4) can proceed in parallel with program work (§5). All results so far come from CAD, simulation or code.
-
-| Gate | State | What it waits on |
-| --- | --- | --- |
-| §2 Record the Duck | [Capture, backup, retry and shutdown](spikes/ready-to-build/README.md) tested on a stand-in in #91, #92, #94 and #96. No physical record here | Optional since 2026-12-23. Its readings are part of [stages 1, 3 and 4](BRINGUP.md#before-the-conversion-the-duck-as-it-is) |
-| §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [CAD estimates](hollow/LOCAL_CORE.md) pass the two simulation targets. [Shelf bands](hollow/SHELF_BANDS.md) pass the nominal checks on sliced masses | [Screw shear](hollow/SOCKET_LOADS.md), stiffer impacts, print variation and actual body fit remain open |
-| §5 Robot program | The wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Section 10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) for policy qualification and changes to match training |
-| DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
-| §3 and §6 Print and buy | No parts printed. One print job, the seats tried before assembly | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
-| §7 Convert the body | [Guide](CONVERSION.md) written. Conversion has not started | §2, §6 and passing §5 simulated bus tests |
-| §8 Bring-up | [Checklist](BRINGUP.md) reviewed against the program in #83. See the [stage results](docs/STAGE_REVIEW.md) | §7, each preceding stage and §10's answers before stage 5 |
+- **Last integration:** the hosted checks on `23aea4a` passed. #97–101 changed the handoff checks, the command for the original Duck, the line endings of the CSV files and the setup on ARM. They changed no part, motion, limit or robot program. The last run with the pinned runtime was on #95–96: 209 robot tests, 32 focused print and stiffness tests and the stand-in sequence.
 
 ## The pull requests merged since 2026-12-11
 
@@ -74,6 +62,11 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #93 | Test independent print mass changes and keep close input values distinct | 2026-12-22 |
 | #95 | Compare seven profiles under nominal impacts, static variation and two stiffness models | 2026-12-22 |
 | #96 | Report refusal or loss of connection during shutdown without a switch-off prompt | 2026-12-22 |
+| #97 | Save this handoff for Claude Code, with a check of the review and stage tables | 2026-12-22 |
+| #98 | Read the Duck's servo calibration as stored, and reject an empty walk record | 2026-12-23 |
+| #99 | Keep the evidence and give the right switch-off order when the command for the original Duck fails | 2026-12-23 |
+| #100 | Keep the study's CSV files byte for byte | 2026-12-23 |
+| #101 | Count only finished reviews, check every local link, and set up CAD on 64-bit ARM | 2026-12-23 |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
@@ -131,60 +124,38 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 **CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40. Every workflow's running time is under [Setting up on another PC](#setting-up-on-another-pc).
 
-## What waits, and on whom
+## The seven offline reviews
 
-**The owner:** [OWNER_TASKS.md](OWNER_TASKS.md), the one list of what a person must do. Since 2026-12-23 it holds four tasks (one print job and one order, the conversion, bring-up, maintenance), a few that happen only if something is found, and decisions that wait on no one. No other document gives the owner a task; `scripts/check_owner_tasks.py` holds them to it in CI.
-  - Decision 7, publishing the program as a fork of upstream's runtime and asking upstream for a licence, is the owner's alone. Nothing waits on it.
-  - The builder never pushes a fork of upstream and never contacts upstream.
-
-**The owner's walking repository** (BUILD_PLAN §10):
-- which policy file is the candidate;
-- the carry postures it has passed;
-- what it does with a dead IMU;
-- the figures for bring-up stage 5;
-- where the program must change to match training;
-- the as-built masses: the model's, with the cables and the Pi's place. Nothing is weighed: its SO-Duck training scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, assumed (not checked) to cover the Duck's body; stage 5 shows it if not.
-
-**The physical checks:**
-- the comparison of the fork with the seller's program, both on the official policy;
-- the timing of a lost gamepad link;
-- the calibration registers of all ten leg servos, read at stage 3 before anything is written;
-- the action delay;
-- every reading the checklist predicts.
-
-**The stored motions** were searched in #26 and #38 and revised in #74. The [walking stance mismatch](#stored-motions-where-the-search-stands) remains open.
-
-## What comes next, in order
-
-**The whole list of what is left before building starts is [BUILD_PLAN.md](BUILD_PLAN.md#what-is-left),** checked item by item on 2026-12-23: each item with its state, what it waits on and when it is finished. The table below is the record of the seven offline reviews.
+The record of the reviews behind the [roadmap](ROADMAP.md). The codes name the items there that carry each open point.
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
 These rows follow the work order. A completed review can expose a failed limit. Until a review is done, start its result with **Open**, and `scripts/check_handoff.py` leaves it out of the count. The comparison mount remains the basis of the program and fabrication checks.
 
-| Priority | CAD, simulation or program result | Open evidence or decision |
+| Review | CAD, simulation or program result | Limits found, and the items that carry them |
 | --- | --- | --- |
-| 1. Neck and balance, #76, #82, #85–90, #93, #95 | [18% band9](hollow/PRINT_VARIATION.md) retains 5.022 mm of rounded static support at ±0.5 g per print. At ±1 g it drops to 4.925 mm. [17-caps2](hollow/LINK_PROFILES.md) retains 5.009 mm at ±1 g. Its nominal default historical fall factor is 1.061. | Separate end layers raise simulated forearm tool movement from 0.692 to 0.777 mm against 0.71 mm. The stiffer historical factor is 0.394 against 1.0 and the [bearing model](hollow/SOCKET_LOADS.md) gives screw demand 1.914 times the allowance for 17-caps2. |
-| 2. Walking stance, #77 | The [simulated reference stance](spikes/stored_motions/REPORT.md) misses the hub by 21.0 mm and 6.8°. Walk to Arm refuses it and accepts the stationary walking hub. | The 10 mm and 5° limits remain. Policy stops and carry qualification depend on §10. A changed hub needs a new search, export and replay. |
-| 3. Wiring, #78 | [Independent register tests](robot/tests/test_wiring.py) cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
-| 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
-| 5. Faults, #80 | Simulated tests reject a stale acknowledgement and preserve terminal shutdown in Park with the controller disconnected. All 64 fall cases rerun with [revised meshes](spikes/falls/REPORT.md). | Radio timing, independent cut of all servos and actual gear loads. |
-| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
-| 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. |
+| 1. Neck and balance, #76, #82, #85–90, #93, #95 | [18% band9](hollow/PRINT_VARIATION.md) retains 5.022 mm of rounded static support at ±0.5 g per print. At ±1 g it drops to 4.925 mm. [17-caps2](hollow/LINK_PROFILES.md) retains 5.009 mm at ±1 g. Its nominal default historical fall factor is 1.061. | Separate end layers raise simulated forearm tool movement from 0.692 to 0.777 mm against 0.71 mm. The stiffer historical factor is 0.394 against 1.0 and the [bearing model](hollow/SOCKET_LOADS.md) gives screw demand 1.914 times the allowance for 17-caps2. B1, B2, B3. |
+| 2. Walking stance, #77 | The [simulated reference stance](spikes/stored_motions/REPORT.md) misses the hub by 21.0 mm and 6.8°. Walk to Arm refuses it and accepts the stationary walking hub. | The 10 mm and 5° limits remain. Policy stops and carry qualification depend on §10. A changed hub needs a new search, export and replay. W2 to W4, B13. |
+| 3. Wiring, #78 | [Independent register tests](robot/tests/test_wiring.py) cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. B4, B6, B9. |
+| 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. B7. |
+| 5. Faults, #80 | Simulated tests reject a stale acknowledgement and preserve terminal shutdown in Park with the controller disconnected. All 64 fall cases rerun with [revised meshes](spikes/falls/REPORT.md). | Radio timing, independent cut of all servos and actual gear loads. An IMU that dies while walking: W5, B14. |
+| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). B3, B8. |
+| 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. B5, B10, B11, B15, W1, W6. |
 
-The stage commands ([B15](BUILD_PLAN.md#builder)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository, prepared on each new PC.
+The stage commands ([B15](ROADMAP.md#builder)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository, prepared on each new PC.
 
 ## What the owner has decided
 
 In the owner's words or by an explicit choice:
 
 1. The goal above.
-2. The design is written in `DESIGN.md`. The build list in `BUILD_PLAN.md` was merged on 2026-12-07.
+2. The design is written in `DESIGN.md`. The build list in `BUILD_PLAN.md` was merged on 2026-12-07. Since 2026-12-23 there is one roadmap, `ROADMAP.md`, at the owner's word.
 3. The robot keeps two sets of stored postures: the 85 targets at the study's stance, used on a floor template, and a second set at the walking stance.
 4. The design covers the Raspberry Pi's specification, a gamepad driver, and parity of function with the original Duck.
 5. The build is an update of the owner's existing Duck.
 6. **Work orders go into this repository.** Heavy computing that the builder hands off (searches, simulation sweeps) is written up here, not in the walking repository.
 7. **Where heavy computing runs** is the owner's choice. An assistant does not weigh in on it. Until the owner says otherwise, each run stays where it already runs, and nothing waits ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+8. **Publishing the program** as a fork of upstream's runtime, and asking upstream for a licence, is the owner's alone (decision 7). Nothing waits on it. The builder never pushes a fork of upstream and never contacts upstream.
 
 ## Findings behind the design
 
@@ -218,6 +189,7 @@ These came up over many sessions and are easy to break without knowing them.
   - **Never merge without the owner's word.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis.
 - **Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.** Since `.gitattributes` keeps them byte for byte, that happens only on an older branch. Elsewhere a change shown there is real, and `scripts/verify_repository.py` fails if the two disagree again.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Both now run the same on Windows as on Linux.
+- **One roadmap** (2026-12-23): open work, its order and its gates are in [ROADMAP.md](ROADMAP.md) and nowhere else.
 - **To push:** `python scripts/push_branch.py`. It runs the privacy check and pushes only if that passes, and stops if another session has pushed to the branch.
 - **Before saying that a pull request is ready:** `python scripts/check_merge.py origin/<branch>`, with several branches in the order they would land. It merges them into the newest `main` in a scratch copy and runs `main`'s checks there.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository.

@@ -173,6 +173,8 @@ What the first runs taught, for whoever changes `search.py` next:
 
 ## Inputs still open
 
+The [roadmap](../../ROADMAP.md) carries these as B13, W3 and W4. The reasons:
+
 - **The walking hub is not where upstream's posture stands.** Flattening `init_pos` moves the right sole 21.0 mm and 6.8° against the left, as the program reads the feet. The largest tolerance level tried is 10 mm and 5°, so the program does not take the policy's standing posture for the walking stance.
   - What follows, tried on the program's mode machine: from Walk it refuses to go to the arm. Started on the pad there, it comes up with the study's set and refuses Walk, the stored targets and the move between the stances.
   - The standing posture itself passes every check here, with 17.9 mm of margin.

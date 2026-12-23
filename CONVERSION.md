@@ -77,5 +77,4 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.698
 
 ## Not settled yet
 
-- **The Pi's final place:** tried at step 5.
-- **The ratings:** the stop is bought for the worst case; the cells', protection board's and regulator's are shown by stages 1 and 3, not read off a label (WIRING.md).
+See the [roadmap](ROADMAP.md#gates), under what only hardware can settle.

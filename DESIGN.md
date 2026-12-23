@@ -175,7 +175,7 @@ Twelve work packages. Each says what it settles, what it produces, and when it i
 
 Settles whether the printed parts fit and can be printed as drawn.
 
-- The seats of both links are opened in `hollow/cad/parts.py` by the overlap with the servo's model before anything is printed ([B3](BUILD_PLAN.md#fewer-steps-by-hand)). All parts are then printed in one job and the seats tried with a servo before assembly ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)). The parts are not weighed.
+- The seats of both links are opened in `hollow/cad/parts.py` by the overlap with the servo's model before anything is printed ([B3](ROADMAP.md#fewer-steps-by-hand)). All parts are then printed in one job and the seats tried with a servo before assembly ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)). The parts are not weighed.
 - If a seat still does not take the servo after filing, its clearance is changed again for both links and both are printed again. The stock seat stays the reference; only the closed band's fit changes.
 - A print and fit checklist for all three parts and for the parking pad, in `hollow/BUILD.md`. The pad is the small printed piece of the earlier designs, glued to the roof; Park depends on it.
 - **The body shell.** On the Duck, `body_middle_top` goes on over the neck during assembly. Checked in CAD on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)):
@@ -469,13 +469,7 @@ Done when the page exists and each package that named an unknown about the Duck 
 
 ## 8. Order
 
-1. Start at once, in parallel: the capture of the owner's Duck (7.12), which the others read from once it exists and none waits for; cable passage, IDs and the Pi's place (7.2, 7.3), because each can change a printed part or the first power-on.
-2. Then: the 17-joint simulation and the carry posture (7.7), because the carry posture is part of both hubs and the simulation gives the walking set its foot positions.
-3. Then: the search of the walking set and the motion paths of both sets (7.6), and the Pi software with the gamepad driver (7.5, 7.10), which use the hubs.
-4. Then: servo setup (7.4) and bring-up (7.8), which collect what the others left for hardware.
-5. Documents (7.9) are written as each package closes, not at the end.
-
-A change to a printed part from 7.1 or 7.2 is finished, with its checks, before 7.6 computes paths.
+In the [roadmap](ROADMAP.md#order-of-work). The packages above were carried out from 2026-12-07 on, and [BUILD_PLAN.md](BUILD_PLAN.md#12-where-each-item-of-this-list-went) section 12 records what became of each. One rule stays: a change to a printed part from 7.1 or 7.2 is finished, with its checks, before 7.6 computes paths.
 
 ## 9. What people do, and why
 

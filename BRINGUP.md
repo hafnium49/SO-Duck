@@ -89,7 +89,7 @@ Nothing is powered but the Pi. The robot is on its stand. The independent stop i
 
 ## The arm, prepared off the robot
 
-On the follower arm's own bus board and supply, never on the Duck's bus. Its switch is within reach. All seven servos are prepared in one go before the conversion, out of any arm. Until [B9](BUILD_PLAN.md#fewer-steps-by-hand) gives the command that does the follower's six in one chain, `setup` takes them one at a time, and it refuses a second servo on the bus. In either case only one servo moves at once.
+On the follower arm's own bus board and supply, never on the Duck's bus. Its switch is within reach. All seven servos are prepared in one go before the conversion, out of any arm. Until [B9](ROADMAP.md#fewer-steps-by-hand) gives the command that does the follower's six in one chain, `setup` takes them one at a time, and it refuses a second servo on the bus. In either case only one servo moves at once.
 
 | Step | Reading | Pass |
 | --- | --- | --- |

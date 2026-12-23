@@ -11,7 +11,7 @@ This is the whole list of what a person must do for the SO-Duck. Everything else
 
 ## 3. Print and buy
 
-One print job and one order. The builder says when the files and the list are final ([What is left](BUILD_PLAN.md#what-is-left)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
+One print job and one order. The builder says when the files and the list are final ([the roadmap](ROADMAP.md)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
 1. **Print in one job** `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` and the parking pad, from the files and settings the builder gives. If the bed is too small for all four, it is the same job on two plates.
 2. **Buy** the purchase list of [WIRING.md](WIRING.md), in one order where the shops allow it. The A3 sheet of the [floor template](hollow/README.md) is on the list, for stage 4.
 
@@ -29,7 +29,7 @@ At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md
 
 ## 5. Bring-up
 
-[BRINGUP.md](BRINGUP.md), stage by stage, as the operator. For each stage the builder prepares one command ([B15](BUILD_PLAN.md#builder)): paste it on your PC, do what it says and press Enter. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
+[BRINGUP.md](BRINGUP.md), stage by stage, as the operator. For each stage the builder prepares one command ([B15](ROADMAP.md#builder)): paste it on your PC, do what it says and press Enter. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
 
 Stage 1's command first copies the Pi's card to your PC, before it changes anything. That takes up to an hour with nothing to do.
 
@@ -86,10 +86,10 @@ The work goes on with these as they stand. Say if you want one changed.
 | Was the owner's | Now |
 | --- | --- |
 | The check of the Duck before the conversion ("the sitting"): switch it on, paste a command, walk it for two minutes, switch it off | Not needed. Each thing it collected comes from a build step that you take anyway ([the table](BRINGUP.md#before-the-conversion-the-duck-as-it-is)). What is lost is under [decisions](#decisions-that-wait-on-no-one) |
-| Print `forearm_roll_to_wrist` first, try it on a servo, report, then print the rest | One print job, once the print profile is final. The first print would probably have been thrown away: the print profile of all three parts is still open ([B3](BUILD_PLAN.md#builder)). The builder opens the seats in CAD first, by the up to 0.40 mm that the servo overlaps them in the model ([fewer steps by hand](BUILD_PLAN.md#fewer-steps-by-hand)). What remains is the printer's own tolerance. A seat that is still tight is filed. At worst the two links are printed a second time, 76 g together |
+| Print `forearm_roll_to_wrist` first, try it on a servo, report, then print the rest | One print job, once the print profile is final. The first print would probably have been thrown away: the print profile of all three parts is still open ([B3](ROADMAP.md#builder)). The builder opens the seats in CAD first, by the up to 0.40 mm that the servo overlaps them in the model ([fewer steps by hand](ROADMAP.md#fewer-steps-by-hand)). What remains is the printer's own tolerance. A seat that is still tight is filed. At worst the two links are printed a second time, 76 g together |
 | Say where heavy computing runs | A [default](#decisions-that-wait-on-no-one) that you can change. Nothing waits on it |
-| Run the commands of each bring-up stage one by one and note the readings | One command for each stage, which asks for each step by hand and files the readings. The builder still has to write it ([B15](BUILD_PLAN.md#builder)) |
-| Prepare the arm's servos one at a time, plugging in seven in turn | One command and two connections: the six of the follower arm in one chain, if each answers on its own ID, and the new seventh alone. All of it is done once, before the conversion. The builder still has to write the command ([B9](BUILD_PLAN.md#fewer-steps-by-hand)) |
+| Run the commands of each bring-up stage one by one and note the readings | One command for each stage, which asks for each step by hand and files the readings. The builder still has to write it ([B15](ROADMAP.md#builder)) |
+| Prepare the arm's servos one at a time, plugging in seven in turn | One command and two connections: the six of the follower arm in one chain, if each answers on its own ID, and the new seventh alone. All of it is done once, before the conversion. The builder still has to write the command ([B9](ROADMAP.md#fewer-steps-by-hand)) |
 | Four readings from a meter: the Pi's 5 V, the current into it, the servo board under load, the battery watch | Two. One reading at the board serves the cable drop and the battery watch. The current is dropped: the regulator's rating is not known, so it could not be judged, and the voltage under load shows whether the regulator holds |
 | Photographs of where the hands, the sling and the tether go | The places are still tried on the body at stage 1. Say only if one cannot be held |
 | The floor template, printed or drawn by hand and measured. It was in the build plan and missing here | On the purchase list, as an A3 print at 100 %. The two scale bars are still measured at stage 4 |

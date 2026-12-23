@@ -1,6 +1,6 @@
 # Six-stage offline review
 
-Original offline review at SO-Duck `c7e2d28`, Physical Engineering `7df7a41`, public runtime `c1876c5`. The reviewed configuration uses the 75.1 g comparison mount, the separate arm lead, the 17-servo map and the shipped simulation motions. The [roadmap](../HANDOFF.md#the-roadmap-gate-by-gate) tracks subsequent changes. The physical column records hardware outcomes only. The [owner sequence](../OWNER_TASKS.md) governs physical work. The [checklist](../BRINGUP.md) retains the entry conditions and stop rules.
+Original offline review at SO-Duck `c7e2d28`, Physical Engineering `7df7a41`, public runtime `c1876c5`. The reviewed configuration uses the 75.1 g comparison mount, the separate arm lead, the 17-servo map and the shipped simulation motions. The [roadmap](../ROADMAP.md#gates) tracks subsequent changes. The physical column records hardware outcomes only. The [owner sequence](../OWNER_TASKS.md) governs physical work. The [checklist](../BRINGUP.md) retains the entry conditions and stop rules.
 
 | Stage | Offline evidence | What remains unverified | Physical result |
 | --- | --- | --- | --- |

@@ -246,6 +246,8 @@ The rustypot 0.1.0 source was read from its PyPI source distribution, `rustypot-
 
 ## What the design should do next
 
+The spike's advice of 2026-12-07, kept as written. What is still open is in the [roadmap](../../ROADMAP.md).
+
 1. **Add address 7 (return delay) to 7.4's settings table for all 17 servos**, read first and then written to the minimum. That one setting is the difference between a 10 ms loop and a 26 ms loop. `duck_capture.py --bus` already reads `return_delay_time` through pypot, so 7.12's capture gives the Duck's value before anything is written.
 2. **Use the Duck's own record first** (BUILD_PLAN §2). Overrun messages while walking, and `bus_probe.py` run before the conversion, settle the gap on the real bus.
 3. **In the fork's hardware layer (7.5)**:

@@ -1,7 +1,8 @@
 # For assistants working on this repository
 
-Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requests and what each covers, who each open item waits on (for the owner, [OWNER_TASKS.md](OWNER_TASKS.md)), the owner's rules and the lessons so far. The short version:
+Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the pull requests and what each covers, the owner's rules and the lessons so far. What is open, in what order and on whom it waits is in [ROADMAP.md](ROADMAP.md). The short version:
 
+- **One roadmap.** Open work, its order and its gates go into [ROADMAP.md](ROADMAP.md) and nowhere else, and a finished item is taken off there in the same pull request. `python scripts/check_handoff.py` fails otherwise.
 - **The SO-Duck does not exist yet.** Every figure about it is from simulation, CAD or reading code; say which.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts, personal data, or anything private from the owner's walking repository.
 - **One finished item, one pull request.**
