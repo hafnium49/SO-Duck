@@ -179,7 +179,7 @@ class RobotRig(SimRig):
 
         drive.once = once
 
-    pad_there = True
+    pad_there, pad_gone = True, False
 
     def press(self):
         """The gamepad: self.body.presses holds (button or None, axes, seconds) one after the other."""
@@ -194,7 +194,8 @@ class RobotRig(SimRig):
             self.body.presses[0] = (name, more, left)
             if left <= 0:
                 self.body.presses.pop(0)
-        self.pad.latest = gp.Sample(self.now, axes, buttons, (0, 0))
+        if not self.pad_gone:
+            self.pad.latest = gp.Sample(self.now, axes, buttons, (0, 0))
 
 
 def switch(port, on):

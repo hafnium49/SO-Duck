@@ -235,8 +235,8 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         else:
             say(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}).")
 
-    hands.ask("Servos out of any arm, nothing on their shafts, the supply switched off. Plug the follower's six servos in one "
-              "chain into its board, switch the supply on, then press Enter.")
+    hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed. Plug the follower's "
+              "six servos in one chain into the board, set the stop again, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     chain = chain_of(found)
     if chain:
@@ -251,13 +251,13 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         rest = list(config.ARM_IDS)
     for k, joint in enumerate(rest):
         which = "the new seventh servo" if joint == NEW_JOINT else f"the servo that will be {joint}"
-        hands.ask(f"Switch the supply off, plug in only {which}, switch it on, then press Enter.")
+        hands.ask(f"Press the stop, plug in only {which}, set the stop again, then press Enter.")
         if reconnect is not None:
             reconnect()
         servo_id = _alone(bus, joint, scan(bus))
         _supply(bus, [servo_id])
         one(joint, servo_id, last=k == len(rest) - 1)
-    say(f"\nall {len(done)} arm servos are ready: switch the supply off")
+    say(f"\nall {len(done)} arm servos are ready: press the stop, and pull the supply's mains plug")
     return done
 
 

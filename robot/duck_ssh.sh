@@ -4,7 +4,7 @@
 #   SODUCK_TARGET="<user>@<address> <user>@<name>.local"    SODUCK_KEY=<path of the ssh key>
 # The first target that answers is used, so the Duck's name on the network still finds it if its address has changed.
 # Every command is one ssh command: an interactive login on the owner's Duck starts the seller's walking program.
-# SODUCK_DRY=1 prints what would run, and runs nothing.
+# SODUCK_DRY=1, for sitting.sh alone, prints what would run, and runs nothing.
 
 env_file=${SODUCK_SETTINGS:-$HOME/.so-duck/sitting.env}
 # shellcheck disable=SC1090
@@ -13,7 +13,8 @@ if [[ -z ${SODUCK_TARGET:-} ]]; then
     echo "No Duck address: $env_file should set SODUCK_TARGET. Ask the builder." >&2
     exit 2
 fi
-opts=(-o BatchMode=yes -o ConnectTimeout=10)
+# a link that goes away shows within 20 s, also while nothing is typed or printed
+opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3)
 [[ -n ${SODUCK_KEY:-} ]] && opts+=(-i "$SODUCK_KEY" -o IdentitiesOnly=yes)
 
 reach() {  # sets target: the first address that answers, within two minutes

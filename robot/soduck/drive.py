@@ -12,11 +12,12 @@ import numpy as np
 from . import config
 from .stage import Stop
 
-TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped)")
+TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped|IMU not working)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"too hot", "Let it cool for ten minutes with the power off"),
     (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
-    (r"IMU", "With the battery disconnected, press the Pi's expansion board onto its header"),
+    (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
+    (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
     (r"battery critical", "Charge the battery"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", "Press the stop, then check the arm as BRINGUP.md's rule after any fall says"),
@@ -40,7 +41,7 @@ class Drive:
         self.controller, self.once = None, None
         self.lines, self.heard = [], []
         self.halted, self.finish = False, None
-        self.watching = True
+        self.watching, self.told = True, None
 
     # what the Controller calls
     def pending(self):
@@ -49,7 +50,9 @@ class Drive:
 
     def say(self, text):
         self.heard.append(text)
-        self.rig.say(f"   . {text}")
+        if text != self.told:                            # said every cycle while it lasts: printed once
+            self.told = text
+            self.rig.say(f"   . {text}")
 
     # ---------------------------------------------------------------- cycles
     @property
@@ -70,6 +73,7 @@ class Drive:
         self.heard.clear()
         if self.halted:
             return self.rows[-1] if self.rows else None
+        moving = self.moving()
         if self.once is not None:
             if self.once() is False:
                 self.halted = True
@@ -79,9 +83,43 @@ class Drive:
                 self.halted = True
             self.rig.wait(max(0.0, config.LOOP_S - (self.rig.clock() - t)))
         for text in self.heard:
-            if self.watching and TRIPS.match(text):
+            if self.watching and (TRIPS.match(text) or moving and text.startswith("link lost")):
                 raise Stop(named(text), next((do for pattern, do in WHAT_TO_DO if re.search(pattern, text)), "See that nothing touches the arm"))
         return self.rows[-1] if self.rows else None
+
+    def moving(self):
+        """Whether the arm is on a motion or the policy walks: when a lost gamepad stops the stage."""
+        if not self.powered:
+            return False
+        m = self.machine
+        return m.mode == "moving" or m.leg_goal is not None or (m.mode == "walk" and not m.paused)
+
+    def stand_still(self, seconds=3.0):
+        """However a stage ends while the policy walks: the command goes to zero, and the policy is paused once the legs rest."""
+        if self.controller is None or self.halted or not self.powered or self.machine.mode != "walk" or self.machine.paused:
+            return
+        self.watching, self.controller.walk_share = False, 0.0
+        for _ in range(round(seconds * config.LOOP_HZ)):
+            self.cycle()
+            if self.machine.mode != "walk" or self.machine.paused:
+                return
+            if self.controller.still.since is not None and self.rig.clock() - self.controller.still.since >= 0.3:
+                break
+        self.lines.append("pause")
+        for _ in range(5):
+            self.cycle()
+
+    def linked(self):
+        """A gamepad that went to sleep between two steps is woken before anything is asked of the arm."""
+        c = self.controller
+        if c.pad is None or not c.link.lost:
+            return
+        self.rig.say("\n>>> The gamepad's link is lost. Switch it on, leave its sticks alone and press A. No Enter needed.")
+        for _ in range(round(120 * config.LOOP_HZ)):
+            self.cycle()
+            if not c.link.lost:
+                return
+        raise Stop("the gamepad's link did not come back", "Put fresh batteries in the gamepad")
 
     def run(self, seconds, sample=None):
         """Cycles for a time. Returns sample() of each, or the recorder's rows."""
@@ -93,6 +131,7 @@ class Drive:
 
     def ask(self, text):
         """What to do by hand, the loop going on until Enter. Returns the line typed."""
+        self.told = None
         hands = self.rig.hands
         hands.watch(text, self.cycle, wait=lambda s: None)
         return getattr(hands, "line", "")
@@ -100,15 +139,24 @@ class Drive:
     # ---------------------------------------------------------------- commands
     def type(self, line, until, what, timeout_s=MOTION_TIMEOUT_S, refusals=True):
         """Type a line, then cycle until until() holds. A refusal, or the time running out, raises Stop."""
+        self.linked()
         self.lines.append(line)
-        for n in range(round(timeout_s * config.LOOP_HZ)):
+        left = round(timeout_s * config.LOOP_HZ)
+        while left > 0:
+            left -= 1
+            n = round(timeout_s * config.LOOP_HZ) - left
             self.cycle()
+            if self.controller.link.lost and not self.halted:   # nothing moved, or cycle() had raised: once more when it is back
+                self.linked()
+                self.lines.append(line)
+                left = round(timeout_s * config.LOOP_HZ)
+                continue
             for text in list(self.heard):
                 if refusals and text.startswith("stopped: holding"):
                     self.run(0.2)                    # the watch that stopped it says why within a cycle or two
                 if refusals and re.search(r"refused|^no (stored|checked)|not a command|^stopped: holding|cancelled", text):
                     raise Stop(f"{what}: {text}")
-            if (n or self.halted) and until():
+            if (n > 1 or self.halted) and until():
                 return
         raise Stop(f"{what}: not done after {timeout_s:.0f} s")
 

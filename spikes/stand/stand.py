@@ -236,6 +236,21 @@ OFF_PLACE = (("5 mm high", {"dz": 5}), ("5 mm low", {"dz": -5}), ("5 mm forward"
              ("5 mm high, 5 forward, 5 left, 2 deg down and 2 deg right", dict(dz=5, dx=5, dy=5, pitch=2, roll=2)))
 
 
+# how a trunk off its place looks to stage 3's check of the legs' zeros (soduck/stage_robot.py)
+ZEROS = (("5 mm high", {"dz": 5}), ("5 mm forward", {"dx": 5}), ("nose down 2 deg", {"pitch": 2}), ("3 mm left", {"dy": 3}), ("leaning 2 deg", {"roll": 2}),
+         ("3 mm high, 5 back, 3 left, 1 deg up and 1 deg right", dict(dz=3, dx=-5, dy=3, pitch=-1, roll=1)),
+         OFF_PLACE[-1])
+
+
+def zeros(case):
+    label, kw = case
+    from soduck.stage_robot import MIRROR
+    arm, legs = armlib.load_arm(), library.load()[0]["study"].hub[:10]
+    arm.set_stance(legs)
+    off = np.degrees(legs_for(arm, legs, tilted(**kw)) - legs)
+    return f"  {label:58s} {np.abs(off).max():4.1f} deg   {np.abs(off[:5] - MIRROR * off[5:]).max():4.1f} deg"
+
+
 def off_place(case):
     label, kw = case
     arm, stored = armlib.load_arm(), library.load()[0]["study"]
@@ -334,6 +349,10 @@ def main():
     with multiprocessing.Pool(args.jobs) as pool:
         for line in pool.imap(off_place, OFF_PLACE):
             print(line)
+
+    print("\nStage 3, the legs' zeros with the trunk off its place: a leg joint against the model, and against its twin in the other leg")
+    for case in ZEROS:
+        print(zeros(case))
 
     print("\nStages 4 and 5, the tether. Nearest approach, mm")
     for k in lanes:

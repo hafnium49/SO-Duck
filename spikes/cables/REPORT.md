@@ -36,7 +36,7 @@ BUILD_PLAN section 4 asks for each of the six hops between the arm's servos: its
 - It crosses the joint beside the horn, on the side away from the next link's swing, so the joint does not pinch it at either end of its range.
 - A cable tie or printed clip holds it to each link 20 mm from the plug. The bend then happens in the free length over the joint and never at a plug.
 - The fold at the shortest distance is taken up as a loop beside the joint.
-- The cable into the trunk, from the yaw servo's free plug, is the [mount spike](../mount_access/REPORT.md)'s route: 111 mm from the plug, in front of the mount's upright and down through the roof opening, with no cut in the mount. In the trunk it goes on a three-way lead at any port of the servo board ([WIRING.md](../../WIRING.md)), so where the leg chains end does not matter. Its 300 mm is assumed, and the slack is tied in the body when the arm goes on ([OWNER_TASKS.md](../../OWNER_TASKS.md#5-bring-up)).
+- The cable into the trunk, from the yaw servo's free plug, is the [mount spike](../mount_access/REPORT.md)'s route: 111 mm from the plug, in front of the mount's upright and down through the roof opening, with no cut in the mount. In the trunk its power comes from the servos' supply and its signal is joined in at any port of the servo board ([WIRING.md](../../WIRING.md)), so where the leg chains end does not matter. Its 300 mm is assumed, and the slack is tied in the body at the conversion, step 7 ([CONVERSION.md](../../CONVERSION.md)).
 
 ## Not done
 

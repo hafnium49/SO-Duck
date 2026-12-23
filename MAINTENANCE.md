@@ -34,15 +34,14 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 1. **Screws.**
    - Every paint mark is unbroken.
-   - Check first the mount's four M2 × 10 in the neck socket, which hold the whole arm, and the screws of the six arm joints.
+   - Check the screws of the six arm joints. The mount's four M2 × 10 in the neck socket hold the whole arm but sit inside the body: they are looked at after a fall, and whenever the body is open.
    - Tighten any screw that turned, and find out why before walking again.
 2. **Looseness at each horn.** With each servo off, rock its link gently by hand and look where it meets the horn. The link must not move against its horn, nor the horn on its shaft: that is a loose screw, a worn spline or a cracked horn. The small play that turns the horn with the link is the gears' own. Stage 2 looks at the same for the first time ([BRINGUP.md](BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand)).
 3. **Cables where they bend.**
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.
-   - Check the cables in the body where they were rerouted ([CONVERSION.md](CONVERSION.md)).
 4. **Printed parts.** No crack and no white stress mark at these places:
-   - the mount's upright and its plug's tabs;
+   - the mount's upright (its plug's tabs are inside, and looked at with its screws);
    - the round ends of `elbow_to_forearm_roll`;
    - the bridge and round end of `forearm_roll_to_wrist`.
 5. **The parking pad.** It is still glued, and still where the fixed finger meets it.
@@ -50,7 +49,21 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 **The program sums up its own runs** since the last inspection. `bash robot/stage.sh inspection` on the owner's PC shows it ([OWNER_TASKS.md](OWNER_TASKS.md#6-maintenance)), before the robot is opened: the hours, the warmest servo, each time a watch stopped the arm, and each time the battery's voltage did, beside what the inspection before had. It says `LOOK AT THIS FIRST` for a servo that ran 5 °C hotter than before (call), for a watch that stopped it more often, and for a voltage stop. The walking script keeps the figures as it runs, whether or not a run is recorded, and `inspected` files them and starts anew. It counts runs of the walking script only.
 
-**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stage 3 is run again. In the inspection, the mount comes first: its six screws, and the corners where the holder's walls and the neck meet the collar. In the strength check a fall can crack the mount there and overload its screws ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
+**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stage 3 is run again. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its six screws, and the corners where the holder's walls and the neck meet the collar. In the strength check a fall can crack the mount there and overload its screws ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
+
+## Inside the body
+
+The shell cannot pass the built arm, so whatever is inside is reached in this order. A stage's STOP that names a part inside sends you here.
+
+1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo's horn, its cable unplugged there. The mount with that servo stays on the trunk.
+2. Lift the shell off, straight up. Disconnect the battery before anything else is touched.
+3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 2): only after a fall.
+4. Shell on, the two leads fed through, and the arm back on its horn, indexed as [hollow/BUILD.md](hollow/BUILD.md) says.
+5. Run stage 1 if the Pi, the IMU or the foot switches were touched, then stages 2 and 3, because the shoulder yaw's zero is a new one.
+
+## Calibrating the IMU again
+
+Only if a start or a stage says that the IMU's calibration is missing. It means turning the robot over every side, which the built arm forbids. Take the arm off as [above](#inside-the-body), the shell staying on, and run stage 1. Then the arm goes back on, and stages 2 and 3 follow.
 
 ## Spares worth keeping
 

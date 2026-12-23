@@ -138,6 +138,7 @@ def build_controller(walker, motions=DATA / "motions.json", no_pad=False, com_co
                       clock=clock or time.monotonic, feet_tolerance=tolerance,
                       settle=Settle.predicted(arm, saturation_data()),
                       frozen_s=found.get("frozen_s"), walk_share=float(found.get("walk_share", 1.0)),
+                      rim_share=float(found.get("rim_share", 1.0)),
                       imu=lambda: imu_vector(walker.imu.get_data()),
                       feet=lambda: tuple(bool(v) for v in walker.feet_contacts.get()))
 

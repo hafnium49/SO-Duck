@@ -57,8 +57,8 @@ VENV = """#!/bin/bash
 case $* in
     *"-m soduck stage"*) echo "$*" > "$PI/asked"; n=$(sed 's/.*soduck stage \\([0-9]\\).*/\\1/' <<<"$*")
         cp "$HOME/so_duck_record/stage1/pc.json" "$PI/pc.json" 2>/dev/null
-        mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; echo '{}' > ~/so_duck_record/stages.json
-        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || exit 1;;
+        mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
+        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || exit 1; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
     *"-m soduck inspected"*) echo "$*";;
     *"import serial"*) exit 0;;
@@ -148,6 +148,7 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     ("no-restart", "the Pi did not come back after its restart"),
     ("stopped", "the program's own words"),
     ("lost", "the connection to the Duck was lost"),
+    ("killed", "the program on the Duck ended by itself (137)"),
 ])
 def test_stage_1_stops(desk, fault, words):
     code, out = desk("1", "\n\n\n\n", fault)
@@ -174,18 +175,65 @@ def test_a_later_stage_brings_the_program_up_to_date_and_takes_the_cleared_polic
     write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
     (desk.home / "so_duck").mkdir()
     code, out = desk("3", "\nn\n")
-    assert code == 0 and "voltmeter" in out and "Before anything is plugged" in out, out
+    assert code == 0 and "stop's lead back into the Duck" in out and "Before anything is plugged" in out, out
     assert (desk.home / "so_duck/policy.onnx").read_text() == "the cleared policy"
     assert "stage 3" in (desk.pi / "asked").read_text() and "--policy" in (desk.pi / "asked").read_text()
     assert (desk.pc / "so-duck-record/stages/stage3/reading.json").exists() and not (desk.home / ".bashrc.before-soduck").exists()
 
 
+PC_PYTHON = """#!/bin/bash
+[[ $* == *"soduck stage 2"* ]] || exit 0
+while (($#)); do [[ $1 != --record ]] || record=$2; [[ $1 != --fetched ]] || fetched=$2; shift; done
+[[ -s $fetched/stages.json && -s $fetched/duck_config.json ]] || { echo "nothing fetched"; exit 1; }
+[[ $FAULT != stopped ]] || { echo "STOP: stage 2, made up"; exit 1; }
+[[ $FAULT != killed ]] || exit 137
+mkdir -p "$record/stage2"; echo found > "$record/stage2/for_the_duck.json"; echo '{}' > "$record/stage2/bus_arm.json"; echo "PASS: stage 2"
+"""
+
+
+def test_stage_2_runs_on_this_pc_with_the_duck_off_and_stage_3_takes_it_over(desk):
+    write(desk.pc / ".so-duck/venv/bin/python", PC_PYTHON)
+    assert desk("1", "\n\n\n")[0] == 0
+    (desk.pi / "down").touch()                                          # switched off
+    code, out = desk("2", "\n", "stopped")
+    assert code == 1 and "made up" in out and "did not get to its end" not in out, out
+    code, out = desk("2", "\n", "killed")
+    assert code == 1 and "ended by itself (137)" in out and "Support the arm" in out, out
+    code, out = desk("2", "\n")
+    assert code == 0 and "PASS: stage 2" in out and "The Duck stays off" in out and "mains plug" in out, out
+    (desk.pi / "down").unlink()
+    code, out = desk("3", "\nn\n")
+    assert code == 0 and (desk.pi / "handed").read_text() == "found\n", out
+
+
+def test_results_left_on_the_duck_are_fetched_before_stage_2(desk):
+    write(desk.pc / ".so-duck/venv/bin/python", PC_PYTHON)
+    record = desk.pc / "so-duck-record/stages"
+    write(record / "not_fetched", "1\n")
+    for name in ("so_duck_record/stage1/reading.json", "so_duck_record/stages.json"):
+        write(desk.home / name, "{}")
+    code, out = desk("2", "\n\n")
+    assert code == 0 and "still on the Duck" in out and (record / "duck_config.json").exists() and not (record / "not_fetched").exists(), out
+
+
+def test_a_half_made_python_folder_is_made_anew(desk, tmp_path):
+    """What a broken-off `python -m venv` leaves: the folder, without a python that runs."""
+    (desk.pc / ".so-duck/venv/bin").mkdir(parents=True)
+    write(tmp_path / "bin" / "python3", f"""#!/bin/bash
+if [[ $* == *"-m venv --clear"* ]]; then mkdir -p "${{@: -1}}/bin"; cp "$HERE/stub" "${{@: -1}}/bin/python"; exit 0; fi
+exec {sys.executable} "$@"
+""")
+    write(tmp_path / "stub", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || echo "$*"\n')
+    code, out = desk("prepare", HERE=str(tmp_path))
+    assert code == 0 and "PASS" in out, out
+
+
 def test_a_silent_duck_and_a_missing_address(desk):
     (desk.pi / "down").touch()
-    code, out = desk("2", "\n")
+    code, out = desk("3", "\n")
     assert code == 1 and "does not answer" in out
     (desk.pc / ".so-duck/sitting.env").unlink()
-    code, out = desk("2")
+    code, out = desk("3")
     assert code == 2 and "No Duck address" in out
 
 
@@ -206,3 +254,22 @@ def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
     assert code == 0 and "PASS" in out and "so-duck-record/servos" in out
     code, out = desk("prepare", fault="servo")
     assert code == 1 and "STOP" in out and "PASS" not in out
+
+
+def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
+    import signal
+    import time
+    (tmp_path / "record").mkdir()
+    (tmp_path / "record" / "stages.json").write_text(json.dumps({"steps": {}, "passed": {"3": {"at": "x", "digest": "x"}}}))
+    code = ("import sys, time; from soduck import cli, stage; "
+            "stage.run.__globals__['BusError']; "
+            "cli.stage_steps = lambda n: (stage.Step('wait', 'Waiting', lambda rig, sheet: (rig.say('here'), time.sleep(30))),); "
+            f"sys.exit(cli.main(['stage', '4', '--record', {str(tmp_path / 'record')!r}, '--config', {str(tmp_path / 'c.json')!r}]))")
+    run = subprocess.Popen([sys.executable, "-u", "-c", code], cwd=ROBOT, stdout=subprocess.PIPE, text=True)
+    while "here" not in run.stdout.readline():
+        pass
+    run.stdout.close()                                                  # nobody hears it any more
+    run.send_signal(signal.SIGHUP)
+    assert run.wait(10) == 1
+    record = json.loads(next((tmp_path / "record/stage4").glob("stage4_*.json")).read_text())
+    assert record["verdict"] == "STOP" and record["what"] == "ended by hand"

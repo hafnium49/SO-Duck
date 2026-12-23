@@ -13,8 +13,6 @@ from soduck.simbus import SimServo
 from stage_rig import Person, Port, SimRig
 from test_stage_arm import stopped
 
-LIVE_VOLTS = "4.92"
-
 
 class Duck:
     """The Pi's devices and the person who uses them: each prompt that needs no Enter sets what the devices read next."""
@@ -101,7 +99,7 @@ class Duck:
 
 def pi(tmp_path, **pc):
     duck, port = Duck(), Port([])
-    person = Person(port, {"5 V while it is busy": LIVE_VOLTS})
+    person = Person(port)
     scripts = tmp_path / "fork" / "scripts"
     scripts.mkdir(parents=True)
     for name in ("polynomial_coefficients.pkl", "imu_calib_data.pkl", "policy.onnx"):
@@ -117,6 +115,7 @@ def pi(tmp_path, **pc):
                    "pad": type("P", (), {"read": staticmethod(duck.pad), "rumble": staticmethod(lambda: True)})}
     rig.guard_ms = lambda: [4.0] * 99 + [8.0]
     rig.busy = lambda: lambda: {"error": None, "ran": 3000, "free_mb": [150.0, 140.0], "temperature": [61.0, 66.0]}
+    rig.strain = lambda seconds: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}
     rig.answers = {"compare_legs.py": (0, "seller: 200 writes\nfork: the same within 0.001534 rad\n"), "vcgencmd": (0, "throttled=0x0\n")}
     rig.shell = lambda *command, **kw: next(v for k, v in rig.answers.items() if any(k in str(c) for c in command))
     rig.config.write_text(json.dumps({"joints_offsets": {}, "imu_upside_down": False}))
@@ -132,7 +131,7 @@ def test_stage_1_passes(tmp_path):
     last, record = rig.verdict(1)
     assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"
     found = json.loads(rig.config.read_text())
-    assert found["stage_1"] == {"frozen_s": 0.3, "walk_share": 1.0, "free_control": True}
+    assert found["stage_1"] == {"frozen_s": 0.3, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
     assert found["joints_offsets"] == {} and not rig.mapping.exists()              # the usual numbering: no file of its own
     assert not any("servo" in str(k) for k in rig.sim.log)
     assert sum(t.count("press Enter") for t in rig.hands.asked) <= 6               # the rest goes on by itself
@@ -186,7 +185,10 @@ def silence(rig):
     fails("the pad never gone", lambda r: setattr(r.duck, "late_s", 1e9), "still taken for connected"),
     fails("other leg goals", lambda r: r.answers.update({"compare_legs.py": (1, "fork: DIFFERENT within 0.001534 rad\n")}), "seller's goals", "DIFFERENT"),
     fails("no answer from the comparison", lambda r: r.answers.update({"compare_legs.py": (0, "")}), "seller's goals"),
-    fails("5 V sags", lambda r: r.hands.answers.update({"5 V while it is busy": "4.61"}), "5 V", "regulator"),
+    fails("the supply sags", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 900, "missed": 3, "status": (True, "")}), "IMU answered", "regulator"),
+    fails("the IMU was reset", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (False, "IMU status: system status 0")}), "works as before", "regulator"),
+    fails("not strained", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": False, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}), "every core"),
+    fails("nothing read under strain", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 0, "missed": 0, "status": (True, "")}), "IMU answered"),
     fails("no memory", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [20.0], "temperature": [60.0]}), "free memory"),
     fails("too hot", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [90.0], "temperature": [84.0]}), "warmest"),
     fails("nothing measured", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [], "temperature": []}), "free memory", "nan"),
@@ -214,11 +216,11 @@ def test_the_program_heeds_what_stage_1_found(tmp_path):
     from soduck.bus import Bus
     from soduck.hwi import HWI
     from soduck.simbus import duck
-    found = {"stage_1": {"frozen_s": 0.3, "walk_share": 0.6, "free_control": False}}
+    found = {"stage_1": {"frozen_s": 0.3, "walk_share": 0.6, "rim_share": 0.2, "free_control": False}}
     walker = types.SimpleNamespace(hwi=HWI(bus=Bus(duck(list(config.ALL_IDS.values())))), imu=None, feet_contacts=None,
                                    duck_config=types.SimpleNamespace(json_config=found))
     controller = walk.build_controller(walker, no_pad=True, terminal=types.SimpleNamespace())
-    assert controller.machine.free is None and controller.link.frozen_s == 0.3 and controller.walk_share == 0.6
+    assert controller.machine.free is None and controller.link.frozen_s == 0.3 and controller.walk_share == 0.6 and controller.rim_share == 0.2
 
 
 def test_a_stick_that_freezes_half_way_is_a_lost_link_only_where_a_thumb_never_does_that():
@@ -228,3 +230,31 @@ def test_a_stick_that_freezes_half_way_is_a_lost_link_only_where_a_thumb_never_d
     assert gp.LinkWatch(0.3).fresh(gp.Sample(10.0, held, {}, (0, 0), changed_t=9.8), 10.0)
     assert gp.LinkWatch(0.3).fresh(gp.Sample(10.0, dict(held, left_y=-1.0), {}, (0, 0), changed_t=5.0), 10.0)     # against its rim
     assert gp.LinkWatch(0.3).fresh(gp.Sample(10.0, dict(held, left_y=0.01), {}, (0, 0), changed_t=5.0), 10.0)     # let go
+
+
+def test_the_strain_keeps_every_core_busy_and_counts_what_the_imu_misses(tmp_path):
+    import os
+    import subprocess
+    import time
+    rig = pi(tmp_path)
+    rig.clock, rig.wait = time.monotonic, time.sleep
+    calls = []
+
+    def imu():
+        calls.append(1)
+        if len(calls) == 3:
+            raise OSError("no answer on the bus")
+        return np.ones(6) * len(calls) * (len(calls) != 5)
+    rig.devices["imu"] = imu
+    seen = stage_pi.strain(rig, 0.5)
+    assert seen["cores"] == os.cpu_count() and seen["ran"] is True and seen["missed"] == 2 and seen["reads"] == len(calls) > 5
+    assert not subprocess.run(["pgrep", "-f", "while True: pass"], capture_output=True, text=True).stdout.split()
+
+
+def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
+    """Upstream's reader hides an error on the bus and gives the last reading again, for ever."""
+    import time
+    rig = pi(tmp_path)
+    rig.clock, rig.wait = time.monotonic, time.sleep
+    rig.devices["imu"] = lambda: np.array([0.1, 0.0, 0.0, 0.0, 0.0, 9.8])
+    assert stage_pi.strain(rig, 0.9)["missed"] > 0

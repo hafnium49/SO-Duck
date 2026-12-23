@@ -234,6 +234,11 @@ class LinkWatch:
             self.lost = True
         return self.lost
 
+    @staticmethod
+    def at_rim(sample):
+        """A stick against its rim: it reads the same with the link and without, so a loss shows only when the system tells."""
+        return sample is not None and any(abs(v) >= FULL for k, v in sample.axes.items() if k in STICKS)
+
     def try_restore(self, controls):
         if self.lost and controls.connected and controls.sticks_centred() and "A" in controls.presses:
             self.lost = False

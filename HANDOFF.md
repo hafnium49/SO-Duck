@@ -201,7 +201,7 @@ These came up over many sessions and are easy to break without knowing them.
 
 **The robot**
 - **Nothing an assistant produces goes onto the robot except by the owner's hand.** Commands for the robot are written as one ssh command each, never for an interactive login: the Duck starts its walking program at every interactive login.
-- **The robot is never opened or wired while powered.** All wiring and assembly happen with the battery disconnected.
+- **The robot is never opened or wired while powered.** All wiring and assembly happen with the battery disconnected. The only exceptions are the plugs outside the body that a stage's command names: the switch off, the stop pressed, the 7.5 V supply's mains plug pulled.
 
 **The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.

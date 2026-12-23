@@ -2,7 +2,7 @@
 # The SO-Duck's bring-up, one command for each stage, run on the owner's PC (BRINGUP.md, robot/INSTALL.md):
 #
 #   bash robot/stage.sh prepare      the arm's seven servos, off the robot, on their own board at this PC's USB
-#   bash robot/stage.sh 1            stage 1; then 2, 3, 4, 5 and 6
+#   bash robot/stage.sh 1            stage 1; then 2, 3, 4, 5 and 6. Stage 2 runs on this PC, the others on the Duck
 #   bash robot/stage.sh inspection   what the robot's runs since the last inspection showed (MAINTENANCE.md)
 #   bash robot/stage.sh inspected    the inspection is done; with a number, the hours of walking to the next one
 #
@@ -18,25 +18,29 @@ case $what in
     *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
+unset SODUCK_DRY                # sitting.sh's: here every command is a real one
 own=$HOME/.so-duck
 UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime
 BASE=c1876c5                    # make_fork.py's
 
 stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
 
-# ------------------------------------------------------------------ the arm's servos, on this PC
-prepare() {
-    local python="" p
+# ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
+pc_python() {  # sets py: a Python of this program's own, with pyserial and numpy
+    local python="" p venv=$own/venv
     for p in python3 python py; do
         if "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then python=$p; break; fi
     done
     [[ -n $python ]] || stop "no Python 3.10 or newer on this PC" "Install Python from python.org, then run it again."
-    local venv=$own/venv
-    [[ -d $venv ]] || "$python" -m venv "$venv" || stop "Python cannot make its folder $venv"
-    local py=$venv/bin/python
-    [[ -x $py ]] || py=$venv/Scripts/python.exe
+    find_py() { py=$venv/bin/python; [[ -x $py ]] || py=$venv/Scripts/python.exe; "$py" -c 'import pip' 2>/dev/null; }
+    # one that a broken-off command left half made is made anew
+    find_py || { "$python" -m venv --clear "$venv" && find_py; } || stop "Python cannot make its folder $venv" "See that this PC has room for it, then run it again."
     "$py" -c 'import serial, numpy' 2>/dev/null || "$py" -m pip install --quiet pyserial numpy ||
         stop "pyserial and numpy could not be fetched" "Check this PC's internet connection, then run it again."
+}
+
+prepare() {
+    pc_python
     mkdir -p "$HOME/so-duck-record/servos"
     cd "$here"
     "$py" -u -m soduck prepare --dir "$HOME/so-duck-record/servos" || stop "the servos are not all prepared (see above)" "Do what the line above says, then run it again."
@@ -188,15 +192,53 @@ EOF
 }
 
 # ------------------------------------------------------------------ a stage
+fetch() {  # the stage's results, and what stage 2 needs on this PC
+    local try
+    for try in 1 2 3; do
+        if copy -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
+            rm -f "$rec/not_fetched"
+            return 0
+        fi
+        sleep 5
+    done
+    echo "$1" > "$rec/not_fetched"
+    return 1
+}
+
+switch_off() {
+    if shut_down; then echo "Switch the power off now."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off."; fi
+}
+
+arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC's USB
+    pc_python
+    if [[ -e $rec/not_fetched ]]; then
+        pause "Stage $(cat "$rec/not_fetched")'s results are still on the Duck. Switch it on, the stop pressed."
+        reach
+        fetch "$(cat "$rec/not_fetched")" || stop "the results could not be fetched from the Duck"
+        switch_off
+    fi
+    pause "$before"
+    local mine=$HOME/so-duck-record/arm code=0
+    mkdir -p "$mine"
+    cd "$here"
+    "$py" -u -m soduck stage 2 --record "$mine" --config "$mine/duck_config.json" --fetched "$rec" || code=$?
+    ended=yes
+    ((code <= 1)) || printf '\nSTOP: the program ended by itself (%s).\nWhat to do: Support the arm with one hand and press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
+    echo "Results: $mine/stage2"
+    ((code == 0)) || exit 1
+    printf '\n>>> Press the stop, and pull the supply'\''s mains plug. The Duck takes over what was found when stage 3 starts.\n'
+    exit 0
+}
+
 ON_STAND="set the robot on its stand, the front bar's hook tape pressed on, both soles in their outlines on the blocks"
-OFF="Before anything is plugged: the stop pressed, the Duck's power switch off. Then"
+OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
-    1) before="$OFF set the robot on its stand and put the voltmeter's two leads on the Pi's 5 V and ground. Switch the Duck on with its battery charged and the stop still pressed: no servo has power." ;;
-    2) before="$OFF $ON_STAND. The arm's chain goes into the follower's board, that board's USB cable into the Pi, and its 7.5 V supply through the stop. The stop's own lead stays unplugged from the Duck, so that the legs have no power. Switch the Duck on: only the Pi starts." ;;
-    3) before="$OFF $ON_STAND. The Duck's own servo board goes back on the Pi's USB, the arm's chain onto it, and the stop's lead back into the Duck. Put the voltmeter's two leads on the servo board's supply screws. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
+    1) before="Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
+    2) before="$OFF $ON_STAND, the arm built on its mount (hollow/BUILD.md). Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo with one of the 40 cm servo cables, and by USB to this PC. Then the mains plug in again. The Duck stays off for this whole stage." ;;
+    3) before="$OFF $ON_STAND. At the shoulder yaw servo, unplug the cable from the arm's own board and plug in the arm's lead that comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
     [4-6]) before="The stop pressed, $ON_STAND. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
 esac
-[[ $what == inspect* ]] || pause "$before"
+[[ $what == inspect* || $what == 2 ]] || pause "$before"
 if [[ $what == inspect* ]]; then
     asked="soduck hours"
     if [[ $what == inspected ]]; then
@@ -212,12 +254,20 @@ fi
 record_folder "$HOME/so-duck-record/stages"
 ended=
 trap '[[ -n $ended ]] || printf "\nSTOP: the command did not get to its end (see above).\nWhat to do: Press the stop, then run the same command again.\n" >&2' EXIT
-if [[ $what == 1 ]]; then
+if [[ $what == 2 ]]; then
+    arm_on_pc
+elif [[ $what == 1 ]]; then
     stage1_pc
 else
     reach
     echo "== bringing the program on the Duck up to date"
     send_program
+    mine=$HOME/so-duck-record/arm/stage2
+    if [[ -s $mine/for_the_duck.json ]]; then
+        remote <<<'mkdir -p ~/so_duck_record/stage2'
+        copy "$mine/for_the_duck.json" "$target:so_duck_record/stage2/"
+        [[ ! -s $mine/bus_arm.json ]] || copy "$mine/bus_arm.json" "$target:so_duck_record/stage2/"
+    fi
 fi
 options="--record ~/so_duck_record"
 [[ ! -f $own/policy.onnx ]] || options+=" --policy ~/so_duck/policy.onnx"
@@ -225,14 +275,12 @@ code=0
 on_pi soduck stage "$what" "$options" || code=$?
 if ((code == 255)); then
     printf '\nSTOP: the connection to the Duck was lost.\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' >&2
+elif ((code > 1)); then
+    printf '\nSTOP: the program on the Duck ended by itself (%s).\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
 fi
-fetched=yes
-copy -r "$target:so_duck_record/stage$what" "$target:so_duck_record/stages.json" "$rec/" 2>/dev/null || fetched=
-if [[ -n $fetched ]]; then echo "Results: $rec/stage$what"; else echo "The results are still on the Duck; the next command on this PC fetches its own."; fi
+if fetch "$what"; then echo "Results: $rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
 ended=yes
 ((code == 0)) || exit 1
 printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
 read -r answer || answer=n
-if [[ $answer != n* ]]; then
-    if shut_down; then echo "Switch the power off now."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off."; fi
-fi
+if [[ $answer != n* ]]; then switch_off; fi

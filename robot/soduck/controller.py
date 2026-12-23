@@ -125,7 +125,7 @@ class Controller:
     def __init__(self, hwi, sets, restance=None, arm=None, free=None, pad=None, terminal=None, head_inputs=None,
                  imu=None, feet=None, clock=time.monotonic, say=print, jaw_open=0.9, jaw_closed=0.0,
                  temperature_limits=None, torque_limits=None, feet_tolerance=FEET_TOLERANCE, recorder=None,
-                 settle=None, frozen_s=None, walk_share=1.0):
+                 settle=None, frozen_s=None, walk_share=1.0, rim_share=1.0):
         self.hwi, self.pad, self.terminal = hwi, pad, terminal
         self.arm = arm if arm is not None else armlib.load_arm()
         self.free = free
@@ -144,6 +144,7 @@ class Controller:
         self.conditioner = gp.Conditioner()
         self.link = gp.LinkWatch(frozen_s)
         self.walk_share = walk_share     # of the walking speeds: below 1 where a lost link shows late (stage 1)
+        self.rim_share = rim_share       # the same with a stick against its rim, where a frozen value tells nothing
         self.pad_seen = False
         self.still = StillWatch()
         self.battery = BatteryWatch()
@@ -245,8 +246,8 @@ class Controller:
             return [], gp.Controls(t=t, connected=False), True
         controls = self.conditioner(sample)
         if lost and self.link.try_restore(controls):
-            lost = False
             self._tell("link restored")
+            return [], gp.Controls(t=t), False           # that press only brings the link back: nothing starts by it
         if lost:
             return [], controls, True
         mode = {"moving": "arm"}.get(self.machine.mode, self.machine.mode)
@@ -505,14 +506,17 @@ class Controller:
                 head = self.head_inputs.values(self.arm, reading[10:], jaw or 0.0)
             step.policy = not out.paused
             step.paused = out.paused
-            step.commands = [self.walk_share * float(v) for v in out.walk[:3]] + [float(v) for v in head]
+            share = self.walk_share
+            if self.pad is not None and self.link.at_rim(self.pad.latest):
+                share = min(share, self.rim_share)
+            step.commands = [share * float(v) for v in out.walk[:3]] + [float(v) for v in head]
             step.fast = bool(out.walk[3])
         self.trips = {}
         if self.powered:
             self._watches(t, out)
         answered = {i: s for i, s in self.hwi.state.items() if i not in self.hwi.missing}
         volts = [s["voltage"] for s in answered.values()]
-        self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, pose=out.pose,
+        self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, command=step.commands and step.commands[:3], pose=out.pose,
                           fixture=self.hwi.fixture, legs=None if out.pose is None or self.hwi.fixture else [float(v) for v in out.pose[:10]], policy=False,
                           arm=self.arm_targets, arm_goal=self.goals, jaw=out.jaw, present=reading, jaw_read=jaw,
                           load={i: s["load"] for i, s in answered.items()},

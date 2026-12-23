@@ -344,10 +344,48 @@ def stage_steps(number):
 def cmd_stage(args, say=print):
     from . import stage
     scripts = Path(args.scripts).expanduser()
-    rig = stage.Rig(port=args.port, config=args.config, record=args.record, say=lambda text: say(text, flush=True) if say is print else say(text),
+    rig = stage.Rig(port=args.port, config=args.config, record=args.record, say=_heard if say is print else say,
                     policy=Path(args.policy).expanduser() if args.policy else scripts / "BEST_WALK_ONNX_2.onnx", scripts=scripts,
                     seller=Path(args.seller).expanduser())
-    return stage.run(args.stage, stage_steps(args.stage), rig, again=args.again)
+    from . import handover
+    progress = stage.Progress(rig.record, stage.program_digest())
+    if args.fetched:
+        handover.to_pc(args.fetched, rig.config, progress)
+        handover.begun(progress, rig.record / f"stage{args.stage}")
+    elif args.stage > 2:
+        handover.to_pi(rig.record, rig.config, progress, rig.say)
+    _fine_waits()
+    _end_as_by_hand()
+    code = stage.run(args.stage, stage_steps(args.stage), rig, again=args.again)
+    if code == 0 and args.fetched:
+        handover.pack(rig.config, stage.Progress(rig.record, progress.digest), rig.record / f"stage{args.stage}")
+    return code
+
+
+def _end_as_by_hand():
+    """A terminal that goes away (ssh lost, a window closed) ends the stage as Ctrl-C does, and what it still says goes nowhere."""
+    import signal
+
+    def end(number, frame):
+        signal.signal(number, signal.SIG_IGN)
+        raise KeyboardInterrupt
+    for name in ("SIGHUP", "SIGTERM"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), end)
+
+
+def _heard(text):
+    try:
+        print(text, flush=True)
+    except OSError:                         # the terminal is gone
+        pass
+
+
+def _fine_waits():
+    """Windows rounds a wait up to 16 ms unless a program asks for finer ones; the loop's period is 20 ms."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.winmm.timeBeginPeriod(1)
 
 
 # ------------------------------------------------------------------ status, on, off, step (soduck/servotools.py)
@@ -474,7 +512,8 @@ def parser():
     s.add_argument("--write", action="store_true")
     s = sub.add_parser("stage")
     s.add_argument("stage", type=int, choices=range(1, 7))
-    s.add_argument("--port", default="/dev/ttyACM0")
+    s.add_argument("--port", help="the servo board's, default the one that is plugged in")
+    s.add_argument("--fetched", help="stage 2 on the PC: the folder with the Pi's stages.json and duck_config.json")
     s.add_argument("--config", help="calibration file, default ~/duck_config.json")
     s.add_argument("--record", help="the record's folder, default ~/so_duck_record")
     s.add_argument("--policy", help="the walking policy, default BEST_WALK_ONNX_2.onnx in the scripts folder")

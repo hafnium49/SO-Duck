@@ -1,7 +1,7 @@
 """Stage 2: the arm on the robot, on its stand, from its own 7.5 V supply (BRINGUP.md).
 
-The legs stand on the stand's blocks with no power, and the arm's servos hang on the follower's own board, whose USB goes to
-the Pi. After the seven zeros, which a hand sets on their marks, the arm moves by itself, and the readings are the program's.
+The Duck is switched off and its legs stand on the stand's blocks. The arm's servos hang on the follower's own board, whose USB
+goes to the owner's PC, where this stage runs (handover.py takes what it found to the Pi). After the seven zeros, which a hand sets on their marks, the arm moves by itself, and the readings are the program's.
 """
 
 import json
@@ -25,11 +25,12 @@ LOAD_TARGETS = ("20", "29", "34")       # the lowest, middle and highest shoulde
 NUDGE_DEG = 3.0                         # past the posture and back, so that it is reached from below and from above
 SWEEP_DEG_S = 15.0
 STEP_RISE_S, STEP_OVERSHOOT_PCT = 0.6, 25.0      # (call) a joint that is slower, or swings further, has the wrong gains or load
+SUPPLY_V = (7.0, 8.0)                   # the 7.5 V supply within its 5 %, and the servos' own reading
 ON_TARGET_DEG = 1.0                     # (call) with the sag corrected, the arm's own reading against its target
 LOAD_SLACK = 0.02                       # duty: the load register's steps, and the masses' error of a few per cent
 FRICTION = (0.0533560548, 0.4308818992, 0.0109990306)     # N m, and per N m, and per N m squared: tools/saturation.py
 HOLD_S, HOLD_RISE_C = 60.0, 15.0
-TOOTH = "Support the arm, switch off, and index that horn again (hollow/BUILD.md)"
+TOOTH = "Support the arm, press the stop, and index that horn again (hollow/BUILD.md)"
 
 
 def friction_nm(torque):
@@ -147,7 +148,13 @@ def arm_drive(rig):
     probe = SimpleNamespace(json_config=saved)
     from .bench import ArmOnly
     hwi = ArmOnly(rig.bus(), probe, legs)
+    ids = list(config.ARM_IDS.values())
+    upright = ("\n>>> Stand the arm upright by hand: upper arm and forearm straight up, the gripper level over the tail, the jaw closed. "
+               "Press Enter with the other hand, and keep holding until this says to let go.")
     for tries in range(4):
+        limp = not all(rig.bus().read_register(i, "Torque_Enable") for i in ids)
+        if limp:
+            rig.hands.ask(upright)
         hwi.read()
         here, jaw = hwi.posture16(), hwi.jaw()
         if here is None:
@@ -156,19 +163,19 @@ def arm_drive(rig):
         low, high = np.array([config.arm_limits_rad()[n] for n in config.ARM]).T
         if abs(jaw) <= math.radians(3) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
             break
-        rig.live = False
-        rig.hands.ask("\n>>> Stand the arm upright by hand: upper arm and forearm straight up, the gripper level over the tail, "
-                      "the jaw closed. Hold it there.\n    Then press Enter. If it holds itself, switch its supply off and on first.")
+        if not limp:                                     # it holds itself where no checked way begins
+            rig.live = False
+            rig.hands.ask("\n>>> Support the arm with one hand, press the stop and set it again: the arm goes limp in your hand.\n    Then press Enter.")
     else:
         raise Stop("no checked way from where the arm stands to its start", "Stand the arm upright, the jaw closed")
     first = Drive(rig)
     start = StoredSet({"hub_to_start": closed_motion(way, legs, "the way to the start")}, np.r_[legs, here[10:]], study.park, (0.0, 0.0))
     first.controller = controller(rig, first, start, saved, arm)
     rig.held = first
-    rig.ask("Hands off, and clear of the arm: it now goes to its start by itself, and through this stage's motions after that. "
-            "One hand stays at the stop.")
     first.type("start", lambda: first.resting() and first.powered, "the start")
     first.run(0.5)
+    rig.ask("Let go: the arm holds itself. Hands clear of it: on Enter it goes to its start by itself, and through this stage's motions after that. "
+            "One hand stays at the stop.")
     first.go("start")
     drive = Drive(rig)
     drive.controller = controller(rig, drive, bench_set(arm, study, getattr(rig, "targets", None), getattr(rig, "sweeps", config.ARM)), saved, arm)
@@ -190,16 +197,16 @@ def save_rows(rig, drive, name):
 
 # ------------------------------------------------------------------ the steps
 def set_up(rig, sheet):
-    rig.ask("Release the stop: the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh, before the Duck is on
+    rig.ask("Release the stop (its lever back in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
     bus = rig.bus()
     arm = [i for i in config.ARM_IDS.values() if bus.ping(i)]
     sheet.check("the seven arm servos answer", arm == list(config.ARM_IDS.values()), f"{len(arm)} of 7: {arm}",
                 "Check the plugs along the arm with the power off")
     legs = [i for i in config.LEG_IDS.values() if bus.ping(i)]
     sheet.check("no leg servo answers on this board", not legs, legs or "none", "Only the arm's chain belongs on the follower's board")
-    volts = [bus.read_register(i, "Present_Voltage") / 10 for i in arm]
-    sheet.reading("the arm's supply at its servos", float(np.median(volts)), "V", *config.SUPPLY_RANGE_V, digits=1,
-                  do="Switch it off at once. The 7.5 V supply of WIRING.md belongs here")
+    volts = [bus.read_register(i, "Present_Voltage") / 10 for i in arm]             # a regulated supply: it also tests these seven readings
+    sheet.reading("the arm's supply at its servos", float(np.median(volts)), "V", *SUPPLY_V, digits=1,
+                  do="Press the stop at once. The 7.5 V supply of WIRING.md belongs here")
 
 
 def settings(rig, sheet):
@@ -231,7 +238,7 @@ def own_limits(rig, sheet):
 def loose(rig, sheet):
     arm_drive(rig)
     rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Does every link stay tight "
-            "on its horn, with no click and nothing sliding?", sheet, "Support the arm, switch off, and tighten that horn's screws")
+            "on its horn, with no click and nothing sliding?", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 
 def step_tests(rig, sheet):
@@ -396,7 +403,7 @@ def lower(rig, sheet):
     drive.controller.hwi.torque(False)
     drive.controller.powered = False
     sheet.check("the arm's torque is off", not any(rig.bus().read_register(i, "Torque_Enable") for i in config.ARM_IDS.values()))
-    rig.say("   lower the arm by hand onto the roof, then switch its supply off")
+    rig.say("   lower the arm by hand onto the roof, then press the stop")
 
 
 STEPS = (

@@ -5,7 +5,7 @@ copied and the copy read to its end, the program put beside the seller's, the ol
 network. It leaves what it found in pc.json, and `pc` below holds it against its criteria. The rest runs here, on the Pi.
 
 What a person does: tip the robot three ways, press each sole, use each control of the gamepad once, take its batteries out
-and put them back, and read one voltage.
+and put them back.
 """
 
 import json
@@ -25,10 +25,11 @@ from .stage import Step, Stop
 
 CLOSED = "Press the stop, so that no servo has power"
 IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header"
-CELLS_5V = (4.75, 5.30)                 # V at the Pi: WIRING.md's budget, and the Pi's own highest
 MEMORY_MB = 60.0                        # (call) free with everything loaded, on a 512 MB Pi
 HOTTEST_C = 80.0                        # the Pi slows itself down from here
 BUSY_S = 60.0
+WEAK = "Fit the 5 V regulator of the next rating that WIRING.md names"
+STRAIN_S = 20.0                         # (call) every core busy: more than the program ever asks of the 5 V regulator
 GUARD_MS = 10.0                         # what a 20 ms loop leaves the guard beside the longest read and the write (spikes/bus_timing)
 LOST_S = 0.3                            # DESIGN 7.10
 SLOWEST_SHARE = 0.25                    # walking slower than this is no walking
@@ -311,7 +312,10 @@ def pad_link(rig, sheet):
     told = min(late, frozen_s or math.inf)
     share = 1.0 if told <= LOST_S else LOST_S / told
     sheet.reading("walking speed allowed by how soon a lost link shows", share, "of full speed", low=SLOWEST_SHARE)
-    stage_1(rig, frozen_s=frozen_s, walk_share=round(share, 2))
+    # A stick against its rim reads one value with the link and without: there only the system's own report counts.
+    rim = min(1.0, LOST_S / late)
+    sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed")
+    stage_1(rig, frozen_s=frozen_s, walk_share=round(share, 2), rim_share=round(rim, 2))
 
 
 def changes(rig, pad, seconds, held):
@@ -427,10 +431,9 @@ def busy(rig):
 
 
 def load(rig, sheet):
-    began = rig.clock()
+    rig.say("   a minute, nothing to do")
     end = rig.busy()
-    rig.typed("the Pi's 5 V while it is busy", "V", sheet, *CELLS_5V, do="Fit the 5 V regulator of the next rating that WIRING.md names")
-    rig.wait(max(0.0, BUSY_S - (rig.clock() - began)))
+    rig.wait(BUSY_S)
     seen = end()
     sheet.check("the policy ran meanwhile", seen["error"] is None and seen["ran"] > 0, seen["error"] or f"{seen['ran']} times")
     sheet.reading("free memory at least", min(seen["free_mb"], default=math.nan), "MB", low=MEMORY_MB, digits=0, do="Switch the robot off and on, then run it again")
@@ -439,6 +442,44 @@ def load(rig, sheet):
     flags = re.search(r"0x([0-9a-fA-F]+)", text)
     sheet.check("the Pi did not slow itself down", code == 0 and flags is not None and not int(flags[1], 16) & NO_THROTTLE, text.strip(),
                 "Stick the heatsink of WIRING.md's list on the Pi, switch it off and on, and run it again")
+
+
+def supply(rig, sheet):
+    """The 5 V regulator, by what a weak one does: a Pi of the Zero range has no circuit that reports a low voltage, but one whose
+    supply sags drops off the network, or loses the IMU on its bus. Every core works at once, which the program never asks."""
+    seen = rig.strain(STRAIN_S)
+    sheet.check("every core was busy", seen["cores"] >= 4 and seen["ran"] is True, f"{seen['cores']} cores")
+    sheet.check("the IMU answered all the while", seen["reads"] > 0 and seen["missed"] == 0, f"{seen['missed']} of {seen['reads']} readings missed",
+                WEAK)
+    sheet.check("and works as before", seen["status"][0], seen["status"][1], WEAK)
+
+
+def strain(rig, seconds):
+    """Every core busy for a time, the IMU read meanwhile."""
+    import os
+    import subprocess
+    cores = os.cpu_count() or 0
+    working = [subprocess.Popen([*rig.python, "-c", "while True: pass"]) for _ in range(cores)]
+    from .watches import ImuWatch
+    watch, last = ImuWatch(), rig.clock()                # upstream's reader hides an error and gives its last reading again
+    read, seen, end = devices(rig)["imu"], {"cores": cores, "reads": 0, "missed": 0}, rig.clock() + seconds
+    try:
+        while rig.clock() < end:
+            seen["reads"] += 1
+            try:
+                now = rig.clock()
+                seen["missed"] += watch.update(now - last, read()) is not None
+                last = now
+            except Exception:                            # what the bus and its driver raise when the chip does not answer
+                seen["missed"] += 1
+            rig.wait(config.LOOP_S)
+        seen["ran"] = all(p.poll() is None for p in working)
+        seen["status"] = devices(rig)["status"]()        # the chip's own registers: a reset shows there
+    finally:
+        for p in working:
+            p.kill()
+            p.wait()
+    return seen
 
 
 def free_mb():
@@ -464,4 +505,5 @@ STEPS = (
     Step("legs", "The legs' goals against the seller's program", legs),
     Step("guard", "Free control's speed on this Pi", guard_time),
     Step("load", "The Pi under load", load),
+    Step("supply", "The Pi's own supply", supply),
 )

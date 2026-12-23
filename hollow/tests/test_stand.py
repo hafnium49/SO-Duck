@@ -41,6 +41,19 @@ def test_the_clearances_in_the_report_are_the_runs(stand):
         assert float(arm) > 15 or int(up) > 30
 
 
+def test_what_the_stand_can_say_of_a_legs_zero(stand):
+    """The limits of stage 3's check lie above what a trunk off its place does by itself, and below one ankle that is 6 degrees off."""
+    sys.path.insert(0, str(stand.parents[1] / "robot"))
+    from soduck.stage_robot import PAIR_DEG, STAND_DEG
+    report, text = ((stand / n).read_text(encoding="utf-8") for n in ("REPORT.md", "stand.txt"))
+    part = text[text.index("Stage 3, the legs' zeros"):text.index("Stages 4 and 5")]
+    found = [(label.strip(), float(a), float(b)) for label, a, b in re.findall(r"^  (.*?) +([\d.]+) deg +([\d.]+) deg$", part, re.M)]
+    assert len(found) == 7
+    for label, model, twin in found[:-1]:
+        assert twin <= PAIR_DEG and f"| {model}° | {twin}° |" in report, label
+    assert max(model for _, model, _ in found) <= STAND_DEG and PAIR_DEG < 6 - 1.5
+
+
 def test_the_pdf_is_the_two_sheets_at_full_size(stand):
     sys.path.insert(0, str(stand))
     import print_pdf

@@ -40,6 +40,15 @@ Stage 2, a trunk not quite in place, the soles still on their outlines: largest 
   leaning left 2 deg                                          2.0 deg   0 of 27
   5 mm high, 5 forward, 5 left, 2 deg down and 2 deg right    7.4 deg   0 of 27
 
+Stage 3, the legs' zeros with the trunk off its place: a leg joint against the model, and against its twin in the other leg
+  5 mm high                                                   6.3 deg    0.0 deg
+  5 mm forward                                                2.7 deg    0.0 deg
+  nose down 2 deg                                             2.6 deg    0.0 deg
+  3 mm left                                                   1.1 deg    2.1 deg
+  leaning 2 deg                                               2.0 deg    3.9 deg
+  3 mm high, 5 back, 3 left, 1 deg up and 1 deg right         4.6 deg    3.5 deg
+  5 mm high, 5 forward, 5 left, 2 deg down and 2 deg right    7.4 deg    6.4 deg
+
 Stages 4 and 5, the tether. Nearest approach, mm
   cord round the mount's foot                          arm   11.2   legs   61.2
   cord lying on the roof's right rear                  arm   41.2   legs   58.9

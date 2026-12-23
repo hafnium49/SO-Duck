@@ -686,13 +686,42 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
 def test_leaving_park_after_a_restart_with_the_legs_at_neither_stance_is_refused():
     sets, restance, study_hub = half_way_setup()
     m = ModeMachine(sets=sets, restance=restance)
-    on_pad = np.r_[((study_hub + HUB) / 2)[:10], PARK[10:]]
-    st = Status(present=on_pad.copy(), jaw=0.0, stance="none", feet_in_tolerance=False)
+    on_pad = np.r_[study_hub[:10] + math.radians(20), PARK[10:]]
+    st = Status(present=on_pad.copy(), jaw=0.0, stance="none", feet_in_tolerance=False, feet_off_ground=True)
     run(m, st, [gp.Intent("start")])
     assert m.mode == "park"
     out = run(m, st, [gp.Intent("unpark")])
     assert "the legs stand at neither stance" in out.messages[-1] and m.mode == "park" and np.allclose(st.present, on_pad)
     st.stance, st.feet_in_tolerance = m.stance, True    # the feet read the set's stance, as after a park from Walk
+    run(m, st, [gp.Intent("unpark")])
+    assert m.mode == "moving"
+
+
+def test_legs_a_few_degrees_off_their_stance_go_there_first_with_the_feet_in_the_air():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    study = m.sets["study"].hub[:10]
+    on_pad = np.r_[study + math.radians(6) * np.array([1, -1] * 5), PARK[10:]]
+    st = Status(present=on_pad.copy(), jaw=0.0, stance="none", feet_in_tolerance=False)
+    run(m, st, [gp.Intent("start")])
+    out = run(m, st, [gp.Intent("unpark")])
+    assert "both feet in the air" in out.messages[-1] and np.allclose(st.present, on_pad)
+    st.feet_off_ground = True
+    legs = []
+    run(m, st, [gp.Intent("unpark")])
+    for _ in range(30):                                 # B on the way: they hold where they are
+        run(m, st)
+    out = run(m, st, [gp.Intent("stop")])
+    held = st.present.copy()
+    run(m, st, cycles=20)
+    assert "the legs hold" in out.messages[-1] and np.allclose(st.present, held) and not np.allclose(held[:10], study, atol=0.01)
+    run(m, st, [gp.Intent("unpark")])
+    for _ in range(100):
+        legs.append(st.present[:10].copy())
+        run(m, st)
+    assert np.allclose(st.present, np.r_[study, PARK[10:]]) and m.mode == "park" and m.stance == "study"
+    assert np.abs(np.diff(legs, axis=0)).max() <= math.radians(5) / 50 + 1e-9                 # 5 degrees a second
+    st.stance = "study"
     run(m, st, [gp.Intent("unpark")])
     assert m.mode == "moving"
 

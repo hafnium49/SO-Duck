@@ -66,7 +66,7 @@ def stopped(rig, number, *words):
     return record
 
 
-@pytest.mark.parametrize("volts, words", [(50, "5.0 V"), (121, "12.1 V")])
+@pytest.mark.parametrize("volts, words", [(50, "5.0 V"), (66, "6.6 V"), (121, "12.1 V")])
 def test_a_wrong_supply(tmp_path, volts, words):
     rig, _ = bench(tmp_path, volts=volts)
     assert stage.run(2, stage_arm.STEPS, rig) == 1
@@ -133,14 +133,15 @@ def test_the_motor_against_the_model(tmp_path, factor, code):
                                           ("low supply", "supply below"), ("held", "")])
 def test_a_fault_while_it_moves(tmp_path, fault, words):
     rig, port = at(tmp_path, "postures", targets=("02",))
-    servo, count, step = port.servos[42], [0], port.step
+    servo, count, broken, step = port.servos[42], [0], [], port.step
 
     def break_it(dt):
         if rig.held is not None and "posture" in rig.said[-1] or count[0]:
             count[0] += 1
         if rig.held is not None and rig.held.machine.mode == "moving" and len(rig.held.machine.sets["study"].library) > 1:
             count[0] += 1
-        if count[0] == 40:
+        if count[0] >= 40 and not broken:
+            broken.append(1)
             if fault == "hot":
                 servo.set("Present_Temperature", 65)
             elif fault == "silent":
@@ -159,6 +160,23 @@ def test_a_fault_while_it_moves(tmp_path, fault, words):
     assert stage.run(2, only("postures", "lower"), rig) == 1, "\n".join(rig.said[-20:])
     stopped(rig, 2, words)
     assert any("support it with one hand" in t for t in rig.said)
+
+
+def test_a_limp_arm_is_held_until_it_holds_itself_and_only_then_let_go(tmp_path):
+    """Begun again after a stop, the arm has no torque: nobody is told to let go before it has."""
+    rig, port = at(tmp_path, "postures", targets=("02",))
+    on, act = {}, rig.hands.act
+    arm = [port.servos[i] for i in config.ARM_IDS.values()]
+
+    def seen(text):
+        on.setdefault(text, [bool(s.get("Torque_Enable")) for s in arm])
+        act(text)
+    rig.hands.act = seen
+    assert stage.run(2, only("postures", "lower"), rig) == 0, "\n".join(rig.said[-20:])
+    words = list(on)
+    hold, let_go = next(t for t in words if "keep holding until" in t), next(t for t in words if "Let go: the arm holds itself" in t)
+    assert words.index(hold) < words.index(let_go) and not any(on[hold]) and all(on[let_go])
+    assert not any("ands off" in t for t in words[:words.index(let_go)])
 
 
 def test_it_goes_on_from_where_it_stopped_but_checks_the_supply_again(tmp_path):

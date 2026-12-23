@@ -120,8 +120,17 @@ class Progress:
         kept = self.data["steps"].get(str(stage), {})
         return list(kept.get("done", [])) if kept.get("digest") == self.digest else []
 
-    def set_steps(self, stage, done):
-        self.data["steps"][str(stage)] = {"digest": self.digest, "done": done}
+    def set_steps(self, stage, done, parts=()):
+        self.data["steps"][str(stage)] = {"digest": self.digest, "done": done, "parts": list(parts)}
+        self.save()
+
+    def parts(self, stage):
+        """What a long step has done of itself: the postures reached. Forgotten with the next step taken."""
+        kept = self.data["steps"].get(str(stage), {})
+        return list(kept.get("parts", [])) if kept.get("digest") == self.digest else []
+
+    def add_part(self, stage, part):
+        self.data["steps"][str(stage)] = {"digest": self.digest, "done": self.steps(stage), "parts": self.parts(stage) + [part]}
         self.save()
 
     def passed(self, stage):
@@ -129,18 +138,31 @@ class Progress:
 
     def set_passed(self, stage, when):
         self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
-        for later in [n for n in self.data["passed"] if int(n) > stage]:     # what came after rested on the earlier pass
-            del self.data["passed"][later]
+        self._forget(stage)                 # what came after rested on the earlier pass
         self.save()
+
+    def withdraw(self, stage, steps_too=False):
+        """A stage begun again has not passed, nor has any after it, until it passes anew. Its own steps stay, unless asked."""
+        self.data["passed"].pop(str(stage), None)
+        if steps_too:
+            self.data["steps"].pop(str(stage), None)
+        self._forget(stage)
+        self.save()
+
+    def _forget(self, stage):
+        """Every later stage: its pass, and the steps of one that stopped half way."""
+        for kept in (self.data["passed"], self.data["steps"]):
+            for later in [n for n in kept if int(n) > stage]:
+                del kept[later]
 
 
 # ------------------------------------------------------------------ the robot, as the steps reach it
 class Rig:
     """Everything a step touches outside the program, in one place, so that a test can replace it."""
 
-    def __init__(self, port="/dev/ttyACM0", config=None, record=None, hands=None, say=print, wait=time.sleep, clock=time.monotonic,
+    def __init__(self, port=None, config=None, record=None, hands=None, say=print, wait=time.sleep, clock=time.monotonic,
                  policy=None, scripts=None, seller=None, mapping=None):
-        self.port, self.say, self.wait, self.clock = port, say, wait, clock
+        self._port, self.say, self.wait, self.clock = port, say, wait, clock
         self.config = Path(config or HOME / "duck_config.json").expanduser()
         self.record = Path(record or RECORD)
         self.hands = hands or Hands(say=say)
@@ -154,6 +176,21 @@ class Rig:
         self.gate = {}                      # what the walking repository cleared (stage_robot.gate), once read
         self.devices = None                 # stage 1's: the IMU, the foot switches, the raw gamepad
 
+    @property
+    def port(self):
+        """The servo board's: the one given, else the one that is plugged in."""
+        if self._port is None:
+            from .bus import find_port
+            try:
+                self._port = find_port()
+            except (ValueError, ImportError) as exc:
+                raise Stop(str(exc), "Check the servo board's USB plug") from None
+        return self._port
+
+    @port.setter
+    def port(self, value):
+        self._port = value
+
     # stage 1's measurements of this Pi (stage_pi.py), here so that a test can replace them
     def guard_ms(self):
         from .stage_pi import guard_ms
@@ -162,6 +199,10 @@ class Rig:
     def busy(self):
         from .stage_pi import busy
         return busy(self)
+
+    def strain(self, seconds):
+        from .stage_pi import strain
+        return strain(self, seconds)
 
     def free_mb(self):
         from .stage_pi import free_mb
@@ -178,7 +219,7 @@ class Rig:
                 self._bus = Bus(open_serial(self.port))
             except Exception as exc:        # pyserial's, and the system's
                 raise Stop(f"the servo board does not open at {self.port} ({exc})",
-                           "Check the board's USB plug at the Pi") from None
+                           "Check the servo board's USB plug, and that no other program uses it") from None
         return self._bus
 
     def close_bus(self):
@@ -222,27 +263,12 @@ class Rig:
             return self.held.ask(text)
         return self.hands.ask(text)
 
-    def typed(self, name, unit, sheet, low=None, high=None, do=BUILDER, digits=2, sane=(0.0, 100.0)):
-        """A number read off an instrument and typed in. Asked again until it is one; then compared."""
-        while True:
-            line = self.hold_ask(f"\n>>> {name}: type the reading in {unit}, then press Enter.")
-            try:
-                value = float(line.replace(",", ".").rstrip("vV ").strip())
-            except ValueError:
-                self.say("   not a number: once more")
-                continue
-            if not (sane[0] <= value <= sane[1]):
-                self.say(f"   {value:g} {unit} cannot be right here: look at the meter's range, once more")
-                continue
-            sheet.reading(name, value, unit, low, high, do, digits)
-            return value
-
-    def yes(self, question, sheet, do=BUILDER):
+    def yes(self, question, sheet, do=BUILDER, redo=None):
         """A question that a look or a touch answers. Asked until it is y or n; n is a stop."""
         while True:
             line = self.hold_ask(f"\n>>> {question}\n    Type y or n, then press Enter.").lower()
             if line in ("y", "yes", "n", "no"):
-                return sheet.check(question, line[0] == "y", do=do)
+                return sheet.check(question, line[0] == "y", do=do, redo=redo)
 
     def hold_ask(self, text):
         return self.held.ask(text) if self.held is not None else self.hands.ask(text)
@@ -271,7 +297,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     progress = Progress(rig.record, digest or program_digest())
     rig.folder = rig.record / f"stage{stage}"
     rig.folder.mkdir(parents=True, exist_ok=True)
-    rig.progress = progress
+    rig.progress, rig.stage = progress, stage
     sheet = Sheet(say)
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
     began = now()
@@ -279,6 +305,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     try:
         if stage > 1 and not progress.passed(stage - 1):
             raise Stop(f"stage {stage - 1} has not passed", f"Run stage {stage - 1} first")
+        progress.withdraw(stage)
         for n, step in enumerate(steps, 1):
             if step.key in done and not step.every:
                 say(f"[{n}/{len(steps)}] {step.title}: passed before")
@@ -286,9 +313,10 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             say(f"\n[{n}/{len(steps)}] {step.title}")
             sheet.step = step.key
             step.run(rig, sheet)
+            parts = progress.parts(stage) if step.key in done else ()       # of the step that is still to come
             if step.key not in done:
                 done.append(step.key)
-            progress.set_steps(stage, done)
+            progress.set_steps(stage, done, parts)
         if {s.key for s in steps} <= set(done):
             verdict = "PASS"
     except Stop as exc:
@@ -309,8 +337,13 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     held = rig.live or (rig.held is not None and rig.held.powered)
     try:
         if rig.held is not None:
+            rig.held.stand_still()          # a walk is not cut off in mid-stride
+    except (Exception, KeyboardInterrupt) as exc:
+        say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")
+    try:
+        if rig.held is not None:
             rig.held.close()
-    except Exception as exc:
+    except (Exception, KeyboardInterrupt) as exc:
         say(f"the recording was not saved ({exc})")
     rig.held = None
     record = {"stage": stage, "verdict": verdict, "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}

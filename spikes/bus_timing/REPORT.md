@@ -178,12 +178,12 @@ With `--sweep` it times reads of 1, 2, … N servos and fits t(k) = a + b·k. He
    ssh <duck> '<runtime venv>/bin/python bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0'
    ```
    The second line needs pyserial in that environment. Whether it is installed is not known; `pypot` normally brings it. Add `--onnx <path to BEST_WALK_ONNX_2.onnx>` to the first line to time inference under bus load.
-2. **Stage 1 (DESIGN 7.8: the Pi in the body, then one servo on the bench).** Plug the bench board into the Pi, not the PC, with one servo on the follower's supply:
+2. **Not asked any more** (since 2026-12-23: no plug inside the closed body is moved). It was: one servo on the follower's board, plugged into the Pi:
    ```bash
    ssh <duck> '<runtime venv>/bin/python bus_probe.py --ids <id> --backend raw --registers --sweep --seconds 30'
    ```
    This gives the fixed cost of one read on the Pi's own USB path, and that servo's return delay register.
-3. **Stage 2 (the arm alone on the bench, the follower's board and supply, plugged into the Pi):**
+3. **Stage 2** takes the same reading by its own command, on the owner's PC since 2026-12-23, so the PC's USB takes the Pi's place in it, and stage 3 measures the real loop. By hand it would be:
    ```bash
    ssh <duck> '<runtime venv>/bin/python bus_probe.py --port /dev/ttyACM0 --preset arm7 --sweep --seconds 60'
    ssh <duck> '<runtime venv>/bin/python bus_probe.py --preset arm7 --backend raw --registers --sweep --seconds 0'

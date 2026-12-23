@@ -82,7 +82,7 @@ A finished or dropped item keeps its code here, and codes are never used again.
 
 | Code | What it was | Off since |
 | --- | --- | --- |
-| B4 | Power for stage 2. A 7.5 V supply for the arm, the Duck's battery for the Pi, and the stage run at it ([WIRING.md](WIRING.md#power-for-stage-2)) | 2026-12-23, #103 |
+| B4 | Power for stage 2. A 7.5 V supply for the arm, the stage run at it on the owner's PC, and the Duck switched off ([WIRING.md](WIRING.md#power-for-stage-2)) | 2026-12-23, #103 |
 | B5 | The [stand](spikes/stand/REPORT.md), the feet's blocks and the tether | 2026-12-23, #103 |
 | B6 | [The independent stop's wiring](WIRING.md#the-independent-stop) | 2026-12-23, #103 |
 | B7 | A place for the speaker; the eyes and the projector [stay in the head](WIRING.md#the-speaker-the-eyes-and-the-projector) | 2026-12-23, #103 |

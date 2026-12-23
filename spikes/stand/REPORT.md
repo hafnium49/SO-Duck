@@ -29,9 +29,9 @@ Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and 
 1. Glue the sheet on the board, the robot's front to the board's front edge. Cut out its two rectangles first, and stick each on a pair of blocks, one block on the other.
 2. Drill the board at the four crosses. Two screws from below hold each post.
 3. Two screws from above hold the bar, and two the shelf, their heads below the surface.
-4. Hook tape over the bar's top. Loop tape on the belly above it, and on the shelf as a cushion. Four rubber feet under the board.
+4. Hook tape over the bar's top, loop tape on the belly above it. On the shelf both, the loop strip pressed onto the hook strip, so that the tail lies at the height the model has (4 mm); nothing sticks to the tail. Four rubber feet under the board.
 
-A cut that is 1 to 2 mm off does no harm (below). The two posts matter most: both long or both short is better than one of each.
+A cut that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear, and before the arm moves at stage 3 the legs go the last degrees by themselves. The two posts matter most: both long or both short is better than one of each.
 
 ## Clear of the legs and the arm
 
@@ -51,9 +51,25 @@ The figures come from points at most 3 mm apart on every mesh, so a true gap can
 
 **Not quite in place.** With the soles on their outlines and the trunk 5 mm high, or 2° nose down, or both with 5 mm forward and left, all 27 of stage 2's paths stay clear, and a leg joint is at most 7.4° from where the program has it. Too low or nose up costs up to five paths. So the pads go on the bar and the shelf, never into the wood, and a short post is packed up rather than left.
 
+### The legs' zeros
+
+Stage 3 checks the ten zeros on this stand. How far the trunk's place spoils that check ([`stand.txt`](stand.txt)):
+
+| The trunk off its place by | A leg joint against the model | Against its twin in the other leg |
+| --- | ---: | ---: |
+| 5 mm high | 6.3° | 0.0° |
+| 5 mm forward | 2.7° | 0.0° |
+| 2° nose down | 2.6° | 0.0° |
+| 3 mm to the left | 1.1° | 2.1° |
+| 2° leaning | 2.0° | 3.9° |
+| 3 mm high, 5 back, 3 left, 1° up and 1° right | 4.6° | 3.5° |
+| 5 mm high, 5 forward, 5 left, 2° down and 2° right | 7.4° | 6.4° |
+
+So the stand cannot give a zero better than some degrees, and the stage stores none. It holds each joint against its twin, within 4°, and against the model within 8°. A trunk as crooked as the last row is stopped by that too: then the robot is set down once more. One joint that is 6° off shows; two that are off alike by less than 8° do not.
+
 ## The tether of stages 4 and 5
 
-A 4 to 5 mm cord, doubled and looped round the foot of the arm's mount where it leaves the roof, led over the roof's right rear corner, and held behind the robot to its right.
+A 5 mm cord, doubled and looped round the foot of the arm's mount where it leaves the roof, led over the roof's right rear corner, and held behind the robot to its right.
 
 | The taut cord, 30° to the right of straight back | Nearest arm posture | Nearest leg |
 | --- | ---: | ---: |

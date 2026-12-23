@@ -6,7 +6,8 @@ No SO-Duck has been built, and none of this has been done on a Pi. It is what st
 
 ## What is installed, and what is left alone
 
-- **Left alone:** the seller's copy of the walking program, its `duck_config.json`, its policy files and the IMU's calibration file. Going back to the old robot means starting that copy again ([below](#going-back-to-the-sellers-program)).
+- **Left alone:** the seller's copy of the walking program, its policy files and the IMU's calibration file. Going back to the old robot means starting that copy again ([below](#going-back-to-the-sellers-program)).
+- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`) and changes none of the seller's. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
 - **Copied first:** the SD card, whole, before the first change (DESIGN 7.12).
 - **Installed beside it:**
   - this repository's `robot/` folder, as the Python package `soduck`;
@@ -119,7 +120,7 @@ Both live programs validate the saved JSON before opening the serial port. The d
 Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walking checks use the fork. The simulation option ignores the live configuration.
 
 - **On the robot:** from the fork's `scripts/` folder, `python3 soduck_walk.py --onnx_model_path <policy> [--record run.jsonl]`, with upstream's other options. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub. `--record` keeps the last two minutes of telemetry: every joint's goal against its reading, each servo's load and temperature, [voltage and raw current by ID](../WIRING.md#recording-under-load), the foot switches, the IMU, and the bus and cycle times. `python robot/tools/latency.py run.jsonl` gives each joint's delay and the loop's timing from it (BUILD_PLAN section 10, the action delay).
-- **A bring-up stage:** `python3 -m soduck stage N`, which `robot/stage.sh` runs. Everything below is what the stages are made of.
+- **A bring-up stage:** `python3 -m soduck stage N`, which `robot/stage.sh` runs, on the Pi for all but stage 2, which it runs on the PC. Everything below is what the stages are made of.
 - **Stage 2 on the follower board** uses `python3 -m soduck run --port PORT --bench-study-fixture` under the [fixture conditions](../OWNER_TASKS.md#5-bring-up). This mode requires the seven arm calibrations. It uses predicted saturation limits until measurements exist. The startup list contains just the closed-jaw study paths that pass the guard again with the legs fixed. The fixture supplies the first ten posture entries. The recording labels them `fixture=study` and leaves leg goals null. The program cannot sense fixture alignment. A rehearsal uses `python3 -m soduck run --sim --bench-study-fixture --no-pad`.
 - **The arm without the policy on the full bus** (supported tests only): `python3 -m soduck run --port /dev/ttyACM0 [--record run.jsonl]`. The legs are held; Walk mode does nothing.
 - **Trying the commands without hardware:** `python3 -m soduck run --sim --no-pad`, then type `help`.
@@ -130,6 +131,7 @@ Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walki
 ## Going back to the seller's program
 
 1. `cd ~/so_duck/robot && python3 -m soduck.boot on` puts the login files back as they were.
-2. Restart the Pi.
+2. `cp ~/duck_config.json.before_arm ~/duck_config.json` puts the calibration file back as it was. The seller's program ignores the added keys, so this is for tidiness.
+3. Restart the Pi.
 
-The seller's copy and its files were never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.
+The seller's copy of the program was never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.
