@@ -62,8 +62,9 @@ def stages(c, rows, pad=(), lifted=False):
     return sorted(failed), float(margin.min()), float(clearance.min())
 
 
-def replay(c, data):
-    """(postures checked, postures failing)."""
+def replay(c, data, before=None, names=None):
+    """(postures checked, postures failing). before: a file whose motions passed already; those that are the same in it are left out.
+    names: only these motions, written stance:motion."""
     checked = failing = 0
 
     def check(tag, rows, pad=(), lifted=False):
@@ -85,6 +86,10 @@ def replay(c, data):
         check(f"{stance} hub", hub[None])
         step = gap = 0.0
         for name, m in s["motions"].items():
+            if names is not None and f"{stance}:{name}" not in names:
+                continue
+            if before is not None and s["hub"] == before["sets"][stance]["hub"] and m == before["sets"][stance]["motions"].get(name):
+                continue
             rows = np.array(m["postures"], float)
             step = max(step, float(np.abs(np.diff(rows, axis=0)).max()))
             gap = max(gap, float(np.abs(rows[0] - hub).max()))
@@ -100,6 +105,8 @@ def replay(c, data):
                 check(f"{stance} {name}, jaw {np.rad2deg(jaw):.0f} deg", np.c_[rows, np.full(len(rows), jaw)], pad=pad)
         say(f"  widest step {np.rad2deg(step):.3f} deg; first postures at most {np.rad2deg(gap):.4f} deg from the hub")
     for key, m in data["restance"].items():
+        if names is not None or before is not None and m == before["restance"].get(key):
+            continue
         rows = np.array(m["postures"], float)
         a, b = key.split(">")
         ends = max(np.abs(rows[0] - np.array(data["sets"][a]["hub"])).max(), np.abs(rows[-1] - np.array(data["sets"][b]["hub"])).max())
@@ -111,10 +118,12 @@ def replay(c, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--motions", default=str(ROOT / "robot" / "soduck" / "data" / "motions.json"))
+    parser.add_argument("--only", help="motions to check, as walking:hub_to_17,study:hub_to_park")
+    parser.add_argument("--since", help="a motions file replayed before: only what has changed since is checked")
     args = parser.parse_args()
     data = json.loads(Path(args.motions).read_text(encoding="utf-8"))
     t0 = time.time()
-    checked, failing = replay(search.Checker(), data)
+    checked, failing = replay(search.Checker(), data, args.since and json.loads(Path(args.since).read_text(encoding="utf-8")), args.only and args.only.split(","))
     say(f"replay: {checked} postures checked, {failing} failing; {time.time() - t0:.0f} s")
     return 1 if failing else 0
 

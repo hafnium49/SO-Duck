@@ -31,7 +31,7 @@ A hold is 1 s.
 | Right stick, sideways | Turn | Gripper turns | — | — | — |
 | D-pad up, down | Gait trim | Gripper tilts | — | — | — |
 | D-pad left, right | Previous or next carry posture, if cleared | Gripper rolls | Pick a target | — | — |
-| LB held | Faster gait | Fine speed (0.3) | — | — | — |
+| LB held | Faster gait, if the policy is cleared for it. The first walk's is not | Fine speed (0.3) | — | — | — |
 | RB | Projector | To stored motions | To free control | Nothing | — |
 | X | Nothing: the jaw stays open in Walk | Jaw open or close | Jaw open or close | Nothing | — |
 | Triggers | — | Jaw: right closes, left opens, by the pull | The same | — | — |

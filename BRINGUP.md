@@ -34,10 +34,10 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 
     | Move while walking | Takes | Longest at the limit | Largest error |
     | --- | --- | --- | --- |
-    | `fold_waypoint` to `overhead` | 2.83 s | 1.10 s | 5.4° |
-    | `overhead` to `fold_waypoint` | 2.83 s | 1.86 s | 3.5° |
-    | `fold_waypoint` to `park` | 1.95 s | 1.28 s | 2.6° |
-    | `park` to `fold_waypoint` | 1.95 s | 0.52 s | 6.3° |
+    | `fold_waypoint` to `overhead` | 2.83 s | 1.14 s | 5.4° |
+    | `overhead` to `fold_waypoint` | 2.83 s | 1.84 s | 3.6° |
+    | `fold_waypoint` to `park` | 1.95 s | 1.30 s | 2.6° |
+    | `park` to `fold_waypoint` | 1.95 s | 0.56 s | 6.3° |
 
     The program offers none of these in Walk yet (decision 3): it holds `fold_waypoint`.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
@@ -202,7 +202,7 @@ What the arm does when the robot falls is option 1 of the rules above, unless th
 
 The tether is stage 4's, held short behind the robot as it walks.
 
-**It does not start until the walking repository has cleared a policy for this robot.** Its answer arrives as one file, `robot/soduck/data/walk_gate.json`: the policy by its checksum, the training contract, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file is written only when every entry condition of BUILD_PLAN stage 5 holds: section 10's items settled; the transfer tests repeated with the measured values, stage 3's delay among them; recorded inputs replayed offline with stale-data handling and the stop path verified; the arm's centre of mass on the robot agreeing with the simulation's.
+**It does not start until the walking repository has cleared a policy for this robot.** Its answer arrives as one file, `robot/soduck/data/walk_gate.json`: the policy by its checksum, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file is written only when every entry condition of BUILD_PLAN stage 5 holds: section 10's items settled; the transfer tests repeated with the measured values, stage 3's delay among them; recorded inputs replayed offline with stale-data handling and the stop path verified; the arm's centre of mass on the robot agreeing with the simulation's.
 
 Then, in order:
 

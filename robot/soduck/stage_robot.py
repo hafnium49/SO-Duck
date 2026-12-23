@@ -218,6 +218,11 @@ def leg_zeros(rig, sheet):
             break
     for n, d in zip(config.STUDY_LEGS, off):
         sheet.note(n, round(float(d), 2), f"{d:+.2f} deg from the stand's posture")
+    # Both blocks are level. What tilt the readings show between the soles is what the held legs would twist them by on a floor;
+    # the reaches were tried in simulation with 1 degree (spikes/walking/reach.py).
+    left, right = armlib.sole_frames(armlib.load_arm(), hub + np.radians(off))
+    twist = lean(left[:3, 2], right[:3, 2])
+    sheet.note("the soles against each other", round(twist, 2), f"{twist:.2f} deg, by the readings; tried with 1 in simulation")
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
     odd = config.STUDY_LEGS[k if abs(off[k]) >= abs(off[k + 5]) else k + 5]
     again = "If both feet and the trunk were in their places, that joint's zero is off. " + BUILDER
