@@ -697,10 +697,10 @@ def walks(rig, sheet):
         stopped = drive.rows[-1]["t"] - zero if zero is not None and drive.controller.still.since is not None else math.nan
         sheet.reading(f"{command['say']}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop")
         rows = list(drive.rows)
+        if drive.machine.paused is False:                # nothing runs while the next one is read, and its A starts the policy
+            drive.type("pause", lambda: drive.machine.paused is True, "the pause", 5.0)
         save_rows(rig, drive, f"walk_{n}.jsonl")
         judge_walk(rig, sheet, rows, command["say"])
-    if drive.machine.paused is False:
-        drive.type("pause", lambda: drive.machine.paused is True, "the pause", 5.0)
     sheet.note("moving between carry postures while walking", None, "none is cleared (decision 3): nothing to test")
 
 

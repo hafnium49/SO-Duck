@@ -137,6 +137,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | already in the … stance | Nothing to do |
 | stopping, stopped: holding | B or a watch: slowing, then holding |
 | link lost: holding; centre both sticks and press A | The gamepad link is lost. Recovery requires a fresh centred A press and release. In Park the terminal still accepts `shutdown` while disconnected. |
+| link lost: what was waiting is cancelled, and nothing goes on by itself | A motion or a park that waited for the jaw, or the legs on their way to a stance, is dropped. Ask for it again once the link is back. |
 | link restored | It is back. Nothing goes on by itself: press A once more to go on |
 | the legs go to the … stance | Parked, both feet in the air: the legs move slowly to that stance's place |
 | the legs stand at their stance: hold Y again for the way off the pad | They are there; hold Y to take the arm off its pad |

@@ -10,6 +10,7 @@ and put them back.
 
 import json
 import math
+import os
 import pickle
 import re
 import statistics
@@ -446,8 +447,28 @@ def load(rig, sheet):
 
 def supply(rig, sheet):
     """The 5 V regulator, by what a weak one does: a Pi of the Zero range has no circuit that reports a low voltage, but one whose
-    supply sags drops off the network, or loses the IMU on its bus. Every core works at once, which the program never asks."""
-    seen = rig.strain(STRAIN_S)
+    supply sags drops off the network or starts again, or loses the IMU on its bus. Every core works at once, which the program
+    never asks. A Pi that goes down cannot say so: a file made before the load, and taken away after it, says it at the next start."""
+    begun = rig.record / "stage1" / "supply_begun"
+    if begun.exists():
+        begun.unlink()
+        raise Stop("the Pi went down when every core was busy: its 5 V supply is too weak", WEAK)
+    rig.say("   20 seconds, nothing to do. If the connection to the Duck is lost now, the 5 V regulator is too weak: switch the Duck off and on, and run the same command again")
+    begun.parent.mkdir(parents=True, exist_ok=True)
+    with open(begun, "w", encoding="utf-8") as f:
+        f.write("every core busy\n")
+        f.flush()
+        os.fsync(f.fileno())
+    if hasattr(os, "O_DIRECTORY"):                       # the folder's entry too
+        folder = os.open(begun.parent, os.O_RDONLY | os.O_DIRECTORY)
+        os.fsync(folder)
+        os.close(folder)
+    try:
+        seen = rig.strain(STRAIN_S)
+    except (Exception, KeyboardInterrupt):
+        begun.unlink()
+        raise
+    begun.unlink()
     sheet.check("every core was busy", seen["cores"] >= 4 and seen["ran"] is True, f"{seen['cores']} cores")
     sheet.check("the IMU answered all the while", seen["reads"] > 0 and seen["missed"] == 0, f"{seen['missed']} of {seen['reads']} readings missed",
                 WEAK)
@@ -456,7 +477,6 @@ def supply(rig, sheet):
 
 def strain(rig, seconds):
     """Every core busy for a time, the IMU read meanwhile."""
-    import os
     import subprocess
     cores = os.cpu_count() or 0
     working = [subprocess.Popen([*rig.python, "-c", "while True: pass"]) for _ in range(cores)]

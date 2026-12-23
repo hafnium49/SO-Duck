@@ -256,6 +256,24 @@ def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
     assert code == 1 and "STOP" in out and "PASS" not in out
 
 
+@pytest.mark.skipif(not Path("/proc/self/cwd").exists(), reason="reads /proc")
+@pytest.mark.parametrize("obeys", [True, False])
+def test_a_stage_that_still_runs_on_the_duck_is_ended_before_its_program_is_replaced(desk, obeys):
+    folder = desk.home / "so_duck/robot"
+    folder.mkdir(parents=True)
+    wait = "import signal, sys, time; " + ("" if obeys else "signal.signal(signal.SIGINT, signal.SIG_IGN); ") + "print('here', flush=True); time.sleep(60)"
+    old = subprocess.Popen([sys.executable, "-c", wait, "soduck", "stage", "5"], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        assert "here" in old.stdout.readline()
+        code, out = desk("4", "\nn\n")
+        if obeys:
+            assert old.wait(5) != 0 and "ending the stage that still ran" in out and (desk.pi / "asked").exists(), out
+        else:
+            assert old.poll() is None and code == 1 and "still running on the Duck" in out and not (desk.pi / "asked").exists(), out
+    finally:
+        old.kill()
+
+
 def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     import signal
     import time

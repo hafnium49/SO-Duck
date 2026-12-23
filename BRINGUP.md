@@ -74,7 +74,7 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 - Stage 2 runs on the PC itself, with the arm's own board at its USB. The others run on the Duck, over ssh. What stage 2 found goes onto the Duck when stage 3 starts.
 - The steps that make the robot safe or put it in its place are taken again at every start. The others are not repeated once they have passed, unless the program has changed since.
 - A stage starts only when the one before it has passed. A stage that is begun again has not passed until it passes anew, and neither has any stage after it.
-- When the stage itself stops a walk, or Ctrl-C or a lost connection does, the walking command goes to zero and the robot comes to a stand before the program ends. A lost gamepad or a dead IMU pauses the policy at once, as the program always does: what the robot should do then is [B14](ROADMAP.md#builder).
+- When the stage itself stops a walk, or Ctrl-C does, the walking command goes to zero and the robot comes to a stand before the program ends. When the connection to the PC is lost, the PC says so within about 20 seconds, but the program on the Duck can go on for minutes and keeps obeying the gamepad: press the stop. The next command ends whatever still runs there. A lost gamepad or a dead IMU pauses the policy at once, as the program always does: what the robot should do then is [B14](ROADMAP.md#builder).
 - An answer that is missing, not a number, or of the wrong kind is a STOP, never a pass.
 - The results are on the PC, in `~/so-duck-record`, readable by its user alone.
 

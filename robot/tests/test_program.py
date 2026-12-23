@@ -1113,3 +1113,30 @@ def test_walk_to_arm_with_shipped_feet_and_stationary_bus(pose, expected):
     c.cycle(now=STILL_S + config.LOOP_S)
     assert c.machine.mode == expected, messages
     assert ("not standing still with the feet in place: staying in Walk" in messages) == (expected == "walk")
+
+
+def test_the_press_that_restores_the_link_starts_nothing_that_was_waiting_for_the_jaw_or_the_legs():
+    def lost_and_back(m, st):
+        st.link_lost = True
+        out = run(m, st)
+        assert m.pending is None and not m.parking and m.leg_goal is None and "nothing goes on by itself" in " ".join(out.messages)
+        st.link_lost, held = False, st.present.copy()
+        run(m, st, cycles=300)
+        assert np.allclose(st.present, held)
+
+    library = {"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True), "hub_to_1": Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1))}
+    for kind in (gp.Intent("go"), gp.Intent("park")):
+        m = ModeMachine(library, HUB, PARK)
+        st = Status(present=HUB.copy(), jaw=0.0)
+        m.mode, m.arm_mode, m.jaw = "arm", "stored", 1.0
+        st.jaw = 1.0                                    # something in the gripper
+        run(m, st, [kind], cycles=3, jaw_follows=False)
+        assert m.pending is not None or m.parking
+        st.jaw = 0.0                                    # taken out, the link gone meanwhile
+        lost_and_back(m, st)
+    m = ModeMachine(library, HUB, PARK)
+    st = Status(present=PARK.copy(), jaw=0.0)
+    run(m, st, [gp.Intent("start")])
+    st.feet_off_ground = True
+    m.leg_goal = m.hold[:10] + 0.1
+    lost_and_back(m, st)

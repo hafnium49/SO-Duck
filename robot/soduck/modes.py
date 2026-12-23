@@ -40,7 +40,8 @@ Rules, each from the design:
   each within the acceleration limit (a dead stop would be far beyond it, and the limit is there
   for balance). A watch's trip holds the arm where it is at once. A lost link: walking command
   zero and paused, a moving arm slows to a stop and holds, nothing new starts. The link is restored by centred sticks and A (gamepad.LinkWatch). That A does nothing
-  else: what was paused goes on with the next one.
+  else: what was paused goes on with the next one, and what was waiting for the jaw, or the legs on
+  their way to a stance, has to be asked for again.
 - After any mode switch the sticks do nothing until both have been centred.
 - Battery: below the first threshold no new reach starts; below the second, in Arm the robot
   returns to the hub and parks; in Walk the program warns.
@@ -502,6 +503,9 @@ class ModeMachine:
             return out
 
         if status.link_lost:
+            if self.leg_goal is not None or self.player.motion is None and (self.pending is not None or self.parking):
+                self.leg_goal, self.pending, self.parking = None, None, False     # the press that restores the link must not start it
+                self._say(out, "link lost: what was waiting is cancelled, and nothing goes on by itself")
             if self.mode == "walk":
                 self.paused = True
                 out.walk, out.paused, out.arm = STILL, True, self.hub[ARM].copy()

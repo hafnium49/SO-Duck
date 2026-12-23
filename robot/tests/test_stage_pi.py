@@ -258,3 +258,37 @@ def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
     rig.clock, rig.wait = time.monotonic, time.sleep
     rig.devices["imu"] = lambda: np.array([0.1, 0.0, 0.0, 0.0, 0.0, 9.8])
     assert stage_pi.strain(rig, 0.9)["missed"] > 0
+
+
+def test_a_pi_that_went_down_under_the_load_is_told_so_at_the_next_start_and_once(tmp_path):
+    rig = pi(tmp_path)
+
+    class Down(BaseException):
+        pass
+
+    def down(seconds):
+        assert "regulator" in rig.said[-1]                  # said before the load, for nothing can be said after it
+        raise Down
+    works, rig.strain = rig.strain, down
+    sheet = stage.Sheet(rig.say)
+    with pytest.raises(Down):
+        stage_pi.supply(rig, sheet)
+    rig.strain = works
+    with pytest.raises(stage.Stop) as stop:
+        stage_pi.supply(rig, sheet)
+    assert "regulator" in stop.value.do
+    stage_pi.supply(rig, sheet)                              # the next regulator fitted
+
+
+def test_a_load_ended_by_hand_says_nothing_of_the_regulator(tmp_path):
+    rig = pi(tmp_path)
+    works = rig.strain
+
+    def ended(seconds):
+        raise KeyboardInterrupt
+    rig.strain = ended
+    sheet = stage.Sheet(rig.say)
+    with pytest.raises(KeyboardInterrupt):
+        stage_pi.supply(rig, sheet)
+    rig.strain = works
+    stage_pi.supply(rig, sheet)

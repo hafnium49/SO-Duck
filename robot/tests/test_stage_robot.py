@@ -287,6 +287,15 @@ def test_stage_5_passes_with_a_cleared_policy(tmp_path):
     assert rig.verdict(5)[0].startswith("PASS: stage 5")
 
 
+def test_stage_5_walks_every_cleared_command_the_policy_paused_in_between(tmp_path):
+    rig, port = duck(tmp_path, 5)
+    cleared(rig, commands=[{"say": "forward, slowly", "axis": "x", "sign": 1, "seconds": 2}, {"say": "forward again", "axis": "x", "sign": 1, "seconds": 2}])
+    paused, walk = [], rig.hands.answers["press A on the gamepad and walk it"]
+    rig.hands.answers["press A on the gamepad and walk it"] = lambda p: (paused.append(rig.held.machine.paused), walk(p))[1]
+    assert take(rig, 5) == 0, tail(rig)
+    assert paused == [True, True]
+
+
 def walking(rig, axes, seconds=2.2):
     rig.hands.answers["press A on the gamepad and walk it"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, 0.1), (None, axes, seconds), (None, {}, 60.0)])
@@ -469,3 +478,21 @@ def test_a_stage_drives_the_walking_script_itself(tmp_path, monkeypatch):
     walked = [json.loads(line) for line in (rig.folder / "stand.jsonl").read_text().splitlines()]
     assert sum(r["policy"] for r in walked) >= 45 and set(seen) == {OBS_SIZE}
     assert any("walked 0.0 h since the last inspection" in t for t in rig.said)
+
+
+def test_a_pause_that_took_effect_before_the_link_went_is_not_typed_again(tmp_path):
+    from soduck.drive import Drive
+    from types import SimpleNamespace as NS
+    machine, link = NS(paused=False), NS(lost=False)
+    drive = Drive.__new__(Drive)
+    drive.lines, drive.heard, drive.controller, drive.halted = [], [], NS(machine=machine, link=link, powered=True, pad=object()), False
+    drive.linked = lambda: setattr(link, "lost", False)
+    typed = []
+
+    def cycle():
+        while drive.lines:
+            typed.append(drive.lines.pop(0))
+            machine.paused, link.lost = not machine.paused, True
+    drive.cycle = cycle
+    drive.type("pause", lambda: machine.paused is True, "the pause", 1.0)
+    assert machine.paused is True and typed == ["pause"]

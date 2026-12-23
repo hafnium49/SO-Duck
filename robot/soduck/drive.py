@@ -88,11 +88,11 @@ class Drive:
         return self.rows[-1] if self.rows else None
 
     def moving(self):
-        """Whether the arm is on a motion or the policy walks: when a lost gamepad stops the stage."""
+        """Whether anything is on its way, or waits only for the jaw, or the policy walks: when a lost gamepad stops the stage."""
         if not self.powered:
             return False
         m = self.machine
-        return m.mode == "moving" or m.leg_goal is not None or (m.mode == "walk" and not m.paused)
+        return m.mode == "moving" or m.leg_goal is not None or m.pending is not None or m.parking or (m.mode == "walk" and not m.paused)
 
     def stand_still(self, seconds=3.0):
         """However a stage ends while the policy walks: the command goes to zero, and the policy is paused once the legs rest."""
@@ -140,6 +140,7 @@ class Drive:
     def type(self, line, until, what, timeout_s=MOTION_TIMEOUT_S, refusals=True):
         """Type a line, then cycle until until() holds. A refusal, or the time running out, raises Stop."""
         self.linked()
+        done = until()                               # already so: then its being so says nothing of the line
         self.lines.append(line)
         left = round(timeout_s * config.LOOP_HZ)
         while left > 0:
@@ -148,6 +149,8 @@ class Drive:
             self.cycle()
             if self.controller.link.lost and not self.halted:   # nothing moved, or cycle() had raised: once more when it is back
                 self.linked()
+                if not done and until():             # the line had taken effect before the link went, and "pause" is a toggle
+                    return
                 self.lines.append(line)
                 left = round(timeout_s * config.LOOP_HZ)
                 continue

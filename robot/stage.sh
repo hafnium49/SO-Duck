@@ -54,6 +54,21 @@ source "$here/duck_ssh.sh"
 # ------------------------------------------------------------------ the program, onto the Pi
 send_program() {
     local make=$own/upstream part
+    remote <<'EOF'
+# A stage whose connection was lost can still be running there, on the same servos. It ends as by Ctrl-C.
+stages() {
+    local p
+    for p in /proc/[0-9]*; do
+        if [[ $(readlink "$p/cwd" 2>/dev/null) == "$(cd && pwd -P)"/so_duck* ]] && grep -qzx soduck "$p/cmdline" 2>/dev/null; then echo "${p#/proc/}"; fi
+    done
+}
+end=$((SECONDS + 20))
+for p in $(stages); do echo "   ending the stage that still ran on the Duck"; kill -INT "$p" 2>/dev/null || true; done
+while [[ -n $(stages) ]]; do
+    ((SECONDS < end)) || { echo "STOP: an earlier stage is still running on the Duck. Switch the Duck off and on again."; exit 1; }
+    sleep 1
+done
+EOF
     if [[ ! -d $make ]]; then
         rm -rf "$make.part"
         git clone --quiet "${SODUCK_UPSTREAM:-$UPSTREAM}" "$make.part" || stop "upstream's runtime could not be fetched" "Check this PC's internet connection, then run it again."

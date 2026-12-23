@@ -58,8 +58,8 @@ The shell cannot pass the built arm, so whatever is inside is reached in this or
 1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo's horn, its cable unplugged there. The mount with that servo stays on the trunk.
 2. Lift the shell off, straight up. Disconnect the battery before anything else is touched.
 3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 2): only after a fall.
-4. Shell on, the two leads fed through, and the arm back on its horn, indexed as [hollow/BUILD.md](hollow/BUILD.md) says.
-5. Run stage 1 if the Pi, the IMU or the foot switches were touched, then stages 2 and 3, because the shoulder yaw's zero is a new one.
+4. Shell on, the two leads fed through. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
+5. The arm back on its horn, indexed as [hollow/BUILD.md](hollow/BUILD.md) says. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
 
 ## Calibrating the IMU again
 

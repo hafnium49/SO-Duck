@@ -332,7 +332,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         stop = Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
     if stop is not None and stop.redo is not None:
         keys = [s.key for s in steps]
-        done = [k for k in done if keys.index(k) < keys.index(stop.redo)]
+        again = keys.index(stop.redo) if stop.redo in keys else 0
+        done = [k for k in done if keys.index(k) < again]
         progress.set_steps(stage, done)
     held = rig.live or (rig.held is not None and rig.held.powered)
     try:
