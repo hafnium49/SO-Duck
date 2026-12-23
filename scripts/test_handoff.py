@@ -19,7 +19,7 @@ class HandoffTests(unittest.TestCase):
         self.write("model.md", "## Result")
         self.write("record.md", "## Stage 1 measurements")
         self.write("ROADMAP.md", """# Roadmap
-4 items are left before building starts: 3 for the builder (B) and 1 for the walking repository (W).
+4 items are left before the SO-Duck is ready to build: 3 for the builder (B) and 1 for the walking repository (W).
 ## Order of work
 B1 to B3, then W1.
 ## Open items
@@ -32,6 +32,7 @@ B1 to B3, then W1.
 ## Gates
 | Print | B1, B2, B3 |
 | Walk | W1 |
+B2 is made in parts.
 ## Codes taken off
 | B9 | Dropped |
 """)
@@ -125,6 +126,7 @@ Offline reviews 1/1. Physical stages passed 0/2.
     def test_roadmap_disagrees_with_itself(self):
         for before, after, message in (("| B2 | Print |\n", "", "differ on B2"),
                                        ("| Walk | W1 |", "| Walk | |", "Gates and the item tables differ on W1"),
+                                       ("| Print | B1, B2, B3 |", "| Print | B1, B3 |", "Gates and the item tables differ on B2"),
                                        ("B1 to B3, then W1.", "B1, B2, then W1.", "Order of work .* differ on B3"),
                                        ("| W1 | Policy |", "| W1 | Policy |\n| W1 | Again |", "once"),
                                        ("4 items", "5 items", "should say: 4 items"),
@@ -138,7 +140,11 @@ Offline reviews 1/1. Physical stages passed 0/2.
     def test_second_roadmap(self):
         for text in ("## The roadmap, gate by gate\n| Gate | State |\n", "### What is left\n- The forearm\n",
                      "## What comes next, in order\nSee [it](../ROADMAP.md).\n1. The forearm\n",
-                     "## Order and gates\nFirst the forearm.\n", "Text\n| B1 | Fit |\n", "| **W1** | Policy |\n"):
+                     "## Order and gates\nFirst the forearm.\n", "Text\n| B1 | Fit |\n", "| **W1** | Policy |\n",
+                     "|B1|Fit|\n", "| [B1](../ROADMAP.md) | Fit |\n", "- **B1** Fit\n", "1) B1\n",
+                     "## What comes next\nSee [it](../ROADMAP.md).\n### Now\n1. The forearm\n",
+                     "## 8. Order\n1. The forearm\n", "## Remaining work\nThe forearm.\n",
+                     "## The roadmap\nIn [it](../ROADMAP.md). " + "Then the forearm. " * 30 + "\n"):
             with self.subTest(text):
                 self.setUp()
                 self.write("docs/plan.md", text)
@@ -146,7 +152,7 @@ Offline reviews 1/1. Physical stages passed 0/2.
                     check_handoff.check(self.root)
 
     def test_pointer_to_the_roadmap(self):
-        self.write("docs/plan.md", "## Order and gates\nIn the [roadmap](../ROADMAP.md#gates).\n## Parts\n- Mount (B1)\n")
+        self.write("docs/plan.md", "## Order and gates\nIn the [roadmap](../ROADMAP.md#gates).\n## Parts\n- Mount (B1)\n```\n| B1 | An example |\n```\n")
         self.write("docs/superpowers/old.md", "## What is left\n- An old plan\n")
         check_handoff.check(self.root)
 

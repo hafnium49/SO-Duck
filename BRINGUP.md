@@ -56,10 +56,10 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 | The guard's timing on the Pi | Free jogging | Stage 1. No part depends on it |
 | The new program's leg goals against the seller's | The legs' path unchanged before stage 5 | Stage 1, on the Pi, where both programs are, with made-up observations |
 | The Pi's supply | Stage 1 | Stage 1's voltage. The load does not rise with the conversion |
-| Offsets, limits and return delay of the ten leg servos | The legs' zeros and the bus timing | Stage 3, read and filed before anything is written. Stage 4 checks the zeros on the standing robot |
+| Offsets, limits and return delay of the ten leg servos | The legs' zeros and the bus timing | Stage 3, read and filed before the return delay is written. The zeros are checked there too, before the arm moves |
 | The same of the four head servos | Only a head servo used in the arm | The arm's preparation reads every servo before writing |
 | Bus timing | Whether 17 servos fit one bus | Predicted from the arm's seven at stage 2, measured with all 17 at stage 3 before anything moves |
-| Loop overruns and temperatures while walking | Stage 5 | Measured at stage 5 against their own limits |
+| Loop overruns and temperatures while walking | Stage 5 | Measured at stage 5: the loop against stage 3's 15 ms at the 99th percentile, the temperatures against the stop rules |
 | A walk of the Duck as it was | A comparison at stage 5 | **Not recoverable, and optional** ([what is lost](OWNER_TASKS.md#decisions-that-wait-on-no-one)) |
 
 Commands on the Duck are single ssh commands, never an interactive login, which starts the walking program.
@@ -70,7 +70,7 @@ Nothing is powered but the Pi. The robot is on its stand. The independent stop i
 
 | Step | Reading | Pass |
 | --- | --- | --- |
-| **First, before any change:** copy the Pi's card, `~/duck_config.json` and the IMU's calibration file to the owner's PC, and run [`duck_capture.py`](spikes/ready-to-build/duck_capture.py) without `--bus` | Files | The copy completed and its archive reads to the end. Otherwise nothing on the card is changed. A missing IMU file is reported and the IMU calibrated below |
+| **First, before any change:** stop the seller's walking program with one ssh command, which changes nothing on the card; then copy the Pi's card, `~/duck_config.json` and the IMU's calibration file to the owner's PC, and run [`duck_capture.py`](spikes/ready-to-build/duck_capture.py) without `--bus` | Files | The copy completed and its archive reads to the end. Otherwise nothing on the card is changed. Without the right to read the whole card, the copy is an archive of the home folder with the system's settings and package lists: it holds the seller's program, configuration and calibration, which going back needs, but it is not an image of the card. Restoring from either is unverified. A missing IMU file is reported and the IMU calibrated below |
 | Install the program beside the seller's copy; switch off the automatic login and the line in `~/.bashrc` that starts the old program | What starts at boot | Nothing moves at boot; the program starts idle |
 | The program's start checks: policy file, gait file, the IMU's calibration file where the program loads it, I2C on, servo board present | One message per check | Every check reports. With servo power off, missing replies give a nonzero exit from `check`. This is expected at this stage only. No powered start is cleared by that result. |
 | Peak memory of the program, idle and replaying made-up observations | MB | Fits in 512 MB with margin |
@@ -126,7 +126,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 
 ## Mounting the arm on the robot
 
-The battery is disconnected. The mount went into the neck socket at the conversion (`hollow/BUILD.md` step 3). Now `hollow/BUILD.md` step 10: the pad glued to the roof, and the arm's chain on its own lead from the servo board, not hung off a leg's chain ([WIRING.md](WIRING.md): through a leg's chain, the drop at the gripper servo is two to three times larger). Nothing walks until the legs' offsets are read and filed at stage 3 and their zeros pass stage 4.
+The battery is disconnected. The mount went into the neck socket at the conversion (`hollow/BUILD.md` step 3). Now `hollow/BUILD.md` step 10: the pad glued to the roof, and the arm's chain on its own lead from the servo board, not hung off a leg's chain ([WIRING.md](WIRING.md): through a leg's chain, the drop at the gripper servo is two to three times larger). The arm does not move at stage 3, and nothing walks, until the legs' settings are read and filed and their zeros pass there.
 
 ## Stage 3: the robot hanging, feet off the floor
 
@@ -139,7 +139,8 @@ The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), plac
 | Step | Reading | Pass |
 | --- | --- | --- |
 | **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
-| The ten leg servos, read before anything is written to them: offset, angle limits, return delay (`bus_probe.py --backend raw --registers`) | Registers | All ten read and filed on the owner's PC. Then the return delay is written to its minimum. The conversion writes to no leg servo, so these are the values the Duck walked with |
+| The ten leg servos, read before the return delay is written: offset, angle limits, return delay (`bus_probe.py --preset legs10 --backend raw --registers --seconds 0`) | Registers | All ten read and filed on the owner's PC. The conversion writes to no leg servo, so these are the values the Duck walked with. A servo that gives no offset or limits stops the stage. Then the return delay is written to its minimum ([B9](ROADMAP.md#builder) has the command) |
+| **The legs' zeros, before the arm moves.** The arm stays low. The legs take the study's stance, and the sling lowers the robot until its soles rest on the [floor template](hollow/template/floor_template.svg), its scale bars measured, with the sling still holding it | Sole outlines; both soles' contact; the trunk's tilt from the IMU | Each sole inside its outline to 1 mm and 0.5°, flat with no gap at toe or heel, both foot switches closed, and the trunk within 2° of the model's tilt **(call)**. In simulation an ankle that is 6° off makes the stock Duck fall. Outside it, the zeros are found again with the robot hanging, and this row is repeated |
 | Bus timing: `bus_probe.py --backend raw --electrical --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe with the 15-byte recording pattern at 50 Hz. The sweep still uses two bytes | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
 | [Gripper voltage against an independent meter at the board](WIRING.md#recording-under-load), with the arm holding study target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
 | Stored postures, from the hub and back | Position error, load | Within the limits; no contact |
@@ -155,7 +156,6 @@ The tether is one line from the top of the tail, leading up and back at 45° to 
 
 | Step | Reading | Pass |
 | --- | --- | --- |
-| The legs' zeros, before any reaching and before anything walks: the robot stands in the study's stance on the floor template (next row) | Sole outlines; the trunk's tilt from the IMU | Each sole inside its outline to 1 mm and 0.5°, and the trunk within 2° of the model's tilt **(call)**. In simulation an ankle that is 6° off makes the stock Duck fall. Outside it, the zeros are found again with the robot hanging |
 | Set down on the floor template ([`hollow/template`](hollow/template/floor_template.svg), its scale bars measured) in the study's stance, each sole inside its outline to 1 mm and 0.5°; reaching, starting with the postures with the largest support margin | Position error, foot switches, load | Both feet stay planted; no contact; errors within the limits |
 | The walking set from its hub, the robot placed by hand at the walking stance | The same | The same |
 | The feet's tolerance for reaching after walking (7.6) | How far the feet sit from the walking set's anchors | The program refuses to reach beyond the walking limits of 10 mm or 5°. The study limits are 2 mm and 1° |
@@ -194,13 +194,13 @@ Walking with a load is a separate gate. It waits until the walking repository ha
 
 | Package | Confirmed on hardware | Where |
 | --- | --- | --- |
-| 7.1 Mechanics | The seat's fit; the order of shell, mount and arm | BUILD_PLAN section 3; mounting the arm |
+| 7.1 Mechanics | The seat's fit; the order of shell, mount and arm | `hollow/BUILD.md`, print and fit checklist; mounting the arm |
 | 7.2 Cables | Where the head's cables entered the trunk; the cable route | The conversion's photograph; mounting the arm |
 | 7.3 Electrical | Bus timing; voltage drop along the arm; the Pi's place and temperature; the 5 V supply | Stages 3 and 1 |
-| 7.4 Servos | The settings table, offsets, limits, gains, protection registers, torque limits; the legs' calibration read first | The arm's preparation; stages 2, 3 and 4 |
+| 7.4 Servos | The settings table, offsets, limits, gains, protection registers, torque limits; the legs' calibration read first | The arm's preparation; stages 2 and 3 |
 | 7.5 Pi software | Start checks, memory, time per cycle, feedback channels, the IMU check, idle at boot, park before power-off, the battery watch | Stages 1 and 3 |
 | 7.6 Motion | The feet's tolerance; the park; stored motions and their speeds | Stages 3 and 4 |
 | 7.7 Walking | Whether simulation carries over | Stage 5 |
 | 7.10 Gamepad | `identify`; rumble; the lost link; centred sticks | Stage 1 |
 | 7.11 Parity | The IMU's frame and the foot switches by upstream's scripts | Stage 1 |
-| 7.12 The Duck as it is | The capture; the legs' registers; the legs' zeros | Stages 1, 3 and 4 |
+| 7.12 The Duck as it is | The capture; the legs' registers; the legs' zeros | Stages 1 and 3 |

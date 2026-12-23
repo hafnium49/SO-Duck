@@ -5,7 +5,8 @@ result starts with "Open", "Not started" or "In progress" is not counted as done
 
 ROADMAP.md is the only roadmap. Its item tables, its order of work, its gates and its count must agree, and
 no other document may hold a table of its items or a section that reads as a roadmap of its own: such a
-heading may only point to ROADMAP.md. A list under a heading worded another way is still the writer's to move.
+heading may only point to ROADMAP.md. A list under a heading worded another way is still the writer's to move,
+and so is an order of work that names every item in the wrong order.
 """
 from pathlib import Path
 from urllib.parse import unquote
@@ -21,17 +22,23 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 UNFINISHED = re.compile(r"\W*(?:open|not started|in progress)\b", re.I)
 CODE = re.compile(r"^```.*?^```|`[^`\n]*`", re.M | re.S)
 ROADMAP = "ROADMAP.md"
-ITEM = re.compile(r"^\| \**([BWO]\d+)\** \|", re.M)
+ITEM = re.compile(r"^\s*(?:\||[-*+]|\d+[.)])\s*\**\[?([BW]\d+)\b", re.M)  # a table row or a list entry
 PLAN = re.compile(r"\b(?:roadmap|what is left(?! alone)|what comes next|what waits|next steps|order of work|order and gates"
-                  r"|open items|open work|not settled yet|to-?do)\b", re.I)
+                  r"|open items|open work|remaining work|still to do|not settled yet|to-?do)\b|^(?:\d+\. )?(?:order|gates)$", re.I)
 DATED = ("docs/superpowers/", "archives/")
 NOT_OURS = {".git", ".venv", "venv", ".pytest_cache", ".superpowers", "node_modules"}
 
 
 def sections(text):
-    """(heading, body) of each section, down to the next heading of any level."""
-    parts = re.split(r"^#{1,6} (.+)$", CODE.sub("code", text), flags=re.M)
-    return list(zip(parts[1::2], parts[2::2]))
+    """(heading, body) of each section, its sub-sections included."""
+    parts = re.split(r"^(#{1,6}) (.+)$", CODE.sub("code", text), flags=re.M)[1:]
+    found = list(zip(parts[::3], parts[1::3], parts[2::3]))
+    for i, (level, heading, body) in enumerate(found):
+        for deeper, title, more in found[i + 1:]:
+            if len(deeper) <= len(level):
+                break
+            body += f"{deeper} {title}{more}"
+        yield heading, body
 
 
 def codes(text):
@@ -48,21 +55,23 @@ def check_roadmap(text, others):
     items = set(listed)
     if not items or len(listed) != len(items):
         raise ValueError(f"{ROADMAP} needs each open item once, under Builder or Walking repository")
-    for part in ("Order of work", "Gates"):
-        used = codes(body.get(part, ""))
+    gates = "\n".join(re.findall(r"^\|.*", body.get("Gates", ""), re.M))  # the table, not the notes under it
+    for part, words in (("Order of work", body.get("Order of work", "")), ("Gates", gates)):
+        used = codes(words)
         if used != items:
             raise ValueError(f"{ROADMAP} {part} and the item tables differ on {', '.join(sorted(used ^ items))}")
     if reused := items & codes(body.get("Codes taken off", "")):
         raise ValueError(f"{ROADMAP} lists {', '.join(sorted(reused))} as open and as taken off")
     b, w = (sum(code[0] == kind for code in items) for kind in "BW")
-    count = f"{b + w} items are left before building starts: {b} for the builder (B) and {w} for the walking repository (W)."
+    count = f"{b + w} items are left before the SO-Duck is ready to build: {b} for the builder (B) and {w} for the walking repository (W)."
     if count not in text:
         raise ValueError(f"{ROADMAP} should say: {count}")
     for name, other in others:
-        if found := ITEM.search(other):
+        if found := ITEM.search(CODE.sub("code", other)):
             raise ValueError(f"{name} has its own row for {found[1]}. Open items belong in {ROADMAP} only")
         for heading, section in sections(other):
-            if PLAN.search(heading) and (ROADMAP not in section or re.search(r"^\s*(?:\||[-*+] |\d+\. )", section, re.M)):
+            if PLAN.search(heading) and (ROADMAP not in section or len(section.split()) > 70
+                                         or re.search(r"^\s*(?:\||[-*+] |\d+[.)] )", section, re.M)):
                 raise ValueError(f"{name} has its own roadmap under '{heading}'. Move it to {ROADMAP} and link there")
 
 

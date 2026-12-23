@@ -148,7 +148,7 @@ The same for 14 servos, the Duck as it is: 9.06 / 11.58 / 22.78 ms (nominal, for
 | A second board behind a hub, with the reads overlapped | 9.14 | 18.94 | This needs a library that releases the GIL, or two processes. Small gain for extra hardware. |
 | The gap paid once per sync read, not per answer | | 10.41 | This is a property of the firmware, not a change one can make. It is listed because it would remove the 500 µs problem by itself. |
 
-**A cheap first reading from the Duck as it is.** At a 500 µs gap, the 14-servo Duck would itself overrun in the nominal case (22.8 ms). It would then print "Policy control budget exceeded" on most loops. BUILD_PLAN §2 already records loop overruns before the conversion. If the walking log shows none, the Duck's gap is below about 400 µs (190 to 520 µs), or the delay is paid once per read.
+**A cheap first reading from the Duck as it is.** At a 500 µs gap, the 14-servo Duck would itself overrun in the nominal case (22.8 ms). It would then print "Policy control budget exceeded" on most loops. The optional check before the conversion records loop overruns. If its walking log shows none, the Duck's gap is below about 400 µs (190 to 520 µs), or the delay is paid once per read.
 
 ## 5. The bench test: `bus_probe.py`
 

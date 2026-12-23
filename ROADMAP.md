@@ -2,7 +2,7 @@
 
 This is the only roadmap: every open item, the order of work, and the gates from the first print to the first pickup. Other documents link here and keep the detail, the evidence and the history. **Nothing has been built.** The SO-Duck does not exist yet, and every figure about it comes from simulation, CAD or reading code.
 
-**20 items are left before building starts: 14 for the builder (B) and 6 for the walking repository (W). None is the owner's.** They were checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`.
+**20 items are left before the SO-Duck is ready to build: 14 for the builder (B) and 6 for the walking repository (W). None is the owner's.** They were checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`.
 
 **Ready to build** means what [DESIGN.md](DESIGN.md#2-what-ready-to-build-means) section 2 says. Everything that can be settled without the SO-Duck's hardware is settled and checked, and everything else is on the [bring-up checklist](BRINGUP.md) with a pass criterion and a stop rule. No step by hand counts as preparation.
 
@@ -13,7 +13,7 @@ This is the only roadmap: every open item, the order of work, and the gates from
 3. **Then:** W4 and W5 after W3, and B13 after W4.
 4. **Last:** W6 after W1 to W5, and B14 as those answers arrive.
 
-Printing, buying and the conversion do not wait for steps 3 and 4.
+The build can start in parts: printing, buying and the conversion do not wait for steps 3 and 4. The [gates](#gates) say what each waits for.
 
 ## Open items
 
@@ -48,7 +48,7 @@ That repository is private and was not read for this check. The states are what 
 | W2 | **Check the proposed policy on today's arm.** What this list says of it dates from 2026-12-09. Since 2026-12-15 the arm and mount weigh 0.697 kg, 15 g more, and [`handoff.json`](spikes/handoff/handoff.json) adds 72.1 g of cables and electronics. | Open | The policy is scored on the current model with those masses |
 | W3 | **Clear a carry posture for walking.** `fold_waypoint` is proposed. | Waiting: W2 | The policy passes the walk with it, and each cleared move has its time at the torque limit and its largest error for [BRINGUP.md](BRINGUP.md) |
 | W4 | **Measure where the policy stands after a stop,** for each kind of command. | Waiting: W2, W3 | The ten leg angles and their spread are handed over |
-| W5 | **Run the missing trials:** a dead and a frozen IMU; backward, sideways and turning walks and the faster gait; the arm touching the body; joint sag, sensor lag and battery sag. | Waiting: W2, W3 | Each has a result, and each command has a range the policy survives |
+| W5 | **Run the missing trials:** a dead and a frozen IMU; backward, sideways and turning walks and the faster gait; the arm touching the body; joint sag, flex of the printed parts, sensor lag and battery sag. Record the leg angles, which also settle whether the parked arm is clear of the moving legs ([report](spikes/handoff/REPORT.md)). | Waiting: W2, W3 | Each has a result, and each command has a range the policy survives |
 | W6 | **Name the policy file to use.** | Waiting: W1 to W5 | One file, by its checksum, is approved for the tethered walk |
 
 ### Fewer steps by hand
@@ -61,7 +61,7 @@ What the builder's items must also deliver, so that the build asks less of the o
 | B8 | One list that can go out as one order | Separate errands |
 | B9 | One command that prepares all seven servos. The follower arm's six are done in one chain when a scan finds each on its own ID; otherwise, and for the new seventh, one servo at a time as now. Only one servo moves at once. | Five of seven connections |
 | B7 | Where two places are equal, the one with fewer steps at the conversion | Steps at the conversion |
-| B15 | A prompt for each step by hand, a verdict without the owner noting anything but two voltages, and new leg zeros found by command if stage 4 finds them off | Pasting and noting each reading |
+| B15 | A prompt for each step by hand, a verdict without the owner noting anything but two voltages, and new leg zeros found by command if stage 3 finds them off | Pasting and noting each reading |
 
 ## Gates
 
@@ -76,10 +76,10 @@ Each gate is a step of the build. It opens when its items are finished and the g
 | [Stage 2](BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand), the arm built and run on its stand | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 1, B4, B9, B15 | The program runs it on the simulated bus at 7.4 V, not at 5 V | Stage 2 passes; offsets, limits, gains and stop figures are measured |
 | [Stage 3](BRINGUP.md#stage-3-the-robot-hanging-feet-off-the-floor), hanging | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 2, W2, W3, W4, B13, B15 | The policy's standing pose misses the walking hub, so the program refuses to go from Walk to Arm | Stage 3 passes: the stop cuts all 17 servos, and the supply holds |
 | [Stage 4](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether), standing on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 3, B15 | Static replay only | Stage 4 passes |
-| [Stage 5](BRINGUP.md#stage-5-walking-on-a-tether), walking on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 4, W1, W5, W6, B14, B15, and the walking checks repeated with the measured latency and masses | No policy file is approved for this robot | Stage 5 passes |
+| [Stage 5](BRINGUP.md#stage-5-walking-on-a-tether), walking on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 4, W1, W5, W6, B14, B15. Also: the walking checks repeated with the measured latency and masses, recorded inputs replayed offline with stale-data handling and the stop path verified, and the arm's centre of mass on the robot agreeing with the simulation's | No policy file is approved for this robot | Stage 5 passes |
 | [Stage 6](BRINGUP.md#stage-6-the-floor-pickup), the floor pickup | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 5, B10, B15 | The stored motion passes in simulation. The program does not yet correct for sag | Stage 6 passes |
 
-B15 is one command for each stage, so it is finished stage by stage. [STAGE_REVIEW.md](docs/STAGE_REVIEW.md) records which stages have passed on hardware: none so far. Walking with a load is a later gate of its own.
+That command is made for one stage at a time, so its item is finished stage by stage. [STAGE_REVIEW.md](docs/STAGE_REVIEW.md) records which stages have passed on hardware: none so far. Walking with a load is a later gate of its own.
 
 **Only hardware can settle these,** so they are on the checklist and not among the items:
 - the Pi's fit in the body, and its supply;

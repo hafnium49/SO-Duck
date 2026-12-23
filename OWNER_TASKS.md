@@ -13,7 +13,7 @@ This is the whole list of what a person must do for the SO-Duck. Everything else
 
 One print job and one order. The builder says when the files and the list are final ([the roadmap](ROADMAP.md)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
 1. **Print in one job** `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` and the parking pad, from the files and settings the builder gives. If the bed is too small for all four, it is the same job on two plates.
-2. **Buy** the purchase list of [WIRING.md](WIRING.md), in one order where the shops allow it. The A3 sheet of the [floor template](hollow/README.md) is on the list, for stage 4.
+2. **Buy** the purchase list of [WIRING.md](WIRING.md), in one order where the shops allow it. The A3 sheet of the [floor template](hollow/README.md) is on the list, for stages 3 and 4.
 
 Slide a servo into both links' seats before anything is assembled. A tight seat is eased with a file, never forced. Only if one cracks, or still does not take the servo, see [below](#only-if-something-is-found).
 
@@ -52,7 +52,7 @@ For stage 2 guarded motion only, with both supplies disconnected, secure the unp
 Each happens only if the builder finds the condition, and the builder says so at once.
 
 - **The IMU reports an error** at stage 1: push the Pi's expansion board back onto its header, with the battery disconnected, and run the stage again.
-- **The legs' zeros are off** at stage 3 or 4: the stage's command finds new ones with the robot hanging, and the stage is run again.
+- **The legs' zeros are off** at stage 3: the stage's command finds new ones with the robot hanging, and the stage is run again.
 - **A part of the supply is short:** the protection board trips or the battery sags past [WIRING.md](WIRING.md)'s thresholds at bring-up stage 3 or 4, with the robot hanging, or the Pi's 5 V reads below 4.75 V at stage 1. Fit the board, cells or regulator of the next rating that the builder names.
 - **A servo does not go into a printed link after filing, or the seat cracks:** tell the builder, who opens the seat in CAD. Then print both links again, 76 g together.
 - **The Pi with its board does not fit the pocket** at the conversion's step 5: send a photograph. The builder gives another place from it and the step 1 photograph.
@@ -73,9 +73,10 @@ The work goes on with these as they stand. Say if you want one changed.
 - **A park while a servo watch's trip lasts:** refused. With a servo that stays too hot, the program can then neither park nor shut down; the independent stop ends it, and the arm drops. The other way lets the park go on, moving a servo that the watch has just stopped.
 - **RB in the middle of a jog:** the stick jogs no more, the arm brakes to a stop within the limit that keeps the balance, and then goes to stored motions. The other way stops it dead, past that limit.
 - **The stored targets:** 78 of the study's 85 at the study's stance, and 75 at the walking stance ([spikes/stored_motions](spikes/stored_motions/README.md)). The other seven, 3, 12, 63, 81, 83, 91 and 95, have no posture there that passes every rule of the search, such as 5 mm between the arm's own bodies and a checked path from the hub. Four of them, 3, 12, 81 and 83, are stored at the walking stance. The other way relaxes a rule for those seven and runs the search again.
-- **The Duck as it is, before the conversion:** nothing is asked, and the conversion does not wait for it. If you want a before-and-after comparison, [one command](spikes/ready-to-build/README.md#sittingsh-the-optional-check-before-the-conversion) still does it. Two things are lost without it, and neither is a safety check:
+- **The Duck as it is, before the conversion:** nothing is asked, and the conversion does not wait for it. If you want a before-and-after comparison, [one command](spikes/ready-to-build/README.md#sittingsh-the-optional-check-before-the-conversion) still does it. Three things are lost without it, and none is a safety check:
   - **No walk to compare with.** If the finished robot walks badly, stage 5 compares it with simulation only. A leg that was already worn is then harder to tell from a fault of the new program.
   - **A gap in the backup.** The card is copied at stage 1, before anything on it changes. If it breaks during the conversion itself, the seller's exact installation is lost. The program can be rebuilt from upstream's version and the known differences ([DESIGN.md](DESIGN.md#the-owners-duck)), and the IMU is calibrated again.
+  - **Surprises come later.** If your Duck differs from upstream's design in its servos' settings or its supply, that shows at stage 1 or 3, after the parts are bought and the body is converted. The stage then stops, and the fix is made there.
 - **Who prints the three parts and the parking pad:** you. Ordering them from a printing service with the purchase list takes the printing off. The service must print PLA at the settings the builder names or the weight margin no longer holds, and a tight seat shows only at assembly.
 - **Who runs commands on the Duck:** you, always. Settled on 2026-12-11: the builder gets no access to the Duck.
 - **Where heavy computing runs:** yours alone to choose, and no place is recommended here. Until you say otherwise, nothing moves: the search of the stored motions runs where it ran on 2026-12-10 (1 hour 21 minutes on one thread, 2.8 GB, no GPU; work order in [spikes/stored_motions](spikes/stored_motions/README.md)), and the walking repository's runs stay where that repository already runs them.
@@ -92,7 +93,7 @@ The work goes on with these as they stand. Say if you want one changed.
 | Prepare the arm's servos one at a time, plugging in seven in turn | One command and two connections: the six of the follower arm in one chain, if each answers on its own ID, and the new seventh alone. All of it is done once, before the conversion. The builder still has to write the command ([B9](ROADMAP.md#fewer-steps-by-hand)) |
 | Four readings from a meter: the Pi's 5 V, the current into it, the servo board under load, the battery watch | Two. One reading at the board serves the cable drop and the battery watch. The current is dropped: the regulator's rating is not known, so it could not be judged, and the voltage under load shows whether the regulator holds |
 | Photographs of where the hands, the sling and the tether go | The places are still tried on the body at stage 1. Say only if one cannot be held |
-| The floor template, printed or drawn by hand and measured. It was in the build plan and missing here | On the purchase list, as an A3 print at 100 %. The two scale bars are still measured at stage 4 |
+| The floor template, printed or drawn by hand and measured. It was in the build plan and missing here | On the purchase list, as an A3 print at 100 %. The two scale bars are still measured at stage 3, before its first use |
 
 ## Taken off on 2026-12-10
 
@@ -103,7 +104,7 @@ The work goes on with these as they stand. Say if you want one changed.
 | Paste three commands in turn | One command, which waits for the Duck to start and says when to press Enter |
 | Read the legs' calibration registers | Read by stage 3's command, before anything is written |
 | Hold the expansion board down before the conversion; check the BNO055 | The capture reads the IMU's status. The board is held down at the conversion's step 5, as it already was |
-| Time the guard on the Pi (`bench_pi.py`) | Read by the commands of stages 1 and 3 |
+| Time the guard on the Pi (`bench_pi.py`) | Run by stage 1's command |
 | Drift over a measured distance in the walk record | Dropped. Stage 5 compares what the program records |
 | Weigh the Duck; weigh the head and neck once off | Not needed. The SO-Duck walking training scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk ([BUILD_PLAN.md](BUILD_PLAN.md) section 10), so it takes the model's masses; the head is not in that model. If the Duck is outside those ranges, stage 5 shows it and the policy is trained again with wider ones. The seller's offer was not needed either |
 | Weigh the three printed parts | Not needed. Printed with the guide's settings they stay within the margin of [hollow/BUILD.md](hollow/BUILD.md). A link heavier than it shows at stage 2 as a reach that stops on its position error, and the builder drops that posture |

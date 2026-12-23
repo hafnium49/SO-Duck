@@ -78,7 +78,7 @@ Rows follow the stored posture order, then the jaw. The policy inserts the four 
 | Arm | 45 | `wrist_roll` |
 | Arm | 46 | `gripper` |
 
-[HWI](robot/soduck/hwi.py) commands sign × model angle + offset in radians. For both legs the sign is +1 in software. Leg zeros come from the existing `joints_offset` or `joints_offsets` calibration. Stage 3 reads and files them before anything is written, and stage 4 checks them on the standing robot. For every arm row including the jaw, +1 and zero are provisional [simulation defaults](robot/soduck/config.py). Stage 2 measures `arm_signs` and `arm_offsets` for each, separately from the servos' register settings. There are no measured values here.
+[HWI](robot/soduck/hwi.py) commands sign × model angle + offset in radians. For both legs the sign is +1 in software. Leg zeros come from the existing `joints_offset` or `joints_offsets` calibration. Stage 3 reads and files them before the return delay is written, and checks them before the arm moves. For every arm row including the jaw, +1 and zero are provisional [simulation defaults](robot/soduck/config.py). Stage 2 measures `arm_signs` and `arm_offsets` for each, separately from the servos' register settings. There are no measured values here.
 
 Run `python -m pytest robot/tests/test_wiring.py -q` for simulated writes, independent reads, a deliberate 42/43 swap and three missing replies. With `SODUCK_UPSTREAM_RUNTIME` pointing to the pinned checkout it also compares the upstream assignments.
 
@@ -191,7 +191,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)). |
 | Screws for the three parts | 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm. Stock joints and horn centre screws are separate. |
 | Voltmeter (a multimeter does) | 1, unless one is at hand | The Pi's 5 V at stage 1 and the servo board at stage 3. |
-| Floor template, printed on A3 at 100 % | 1 | [`floor_template.svg`](hollow/template/floor_template.svg), for stage 4. |
+| Floor template, printed on A3 at 100 % | 1 | [`floor_template.svg`](hollow/template/floor_template.svg), for stages 3 and 4. |
 | Pi heatsink and cable ties | As needed | [Conversion](CONVERSION.md) keeps the original leads intact. |
 
 The [build list](BUILD_PLAN.md) also covers spares, the stand, tether and follower supply switch. The purchase sequence and any supply shortfall stay under the existing gate ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).

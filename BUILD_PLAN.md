@@ -183,7 +183,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
 | Both links' seats | Tried with a servo before assembly, and eased with a file if tight ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)). |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
 | A holder for the Pi | Only if section 4 finds no way to hold the board without one, and the owner says yes: it is a fourth printed part ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). |
-| The floor template, on paper | For the study's stance (7.9): [`hollow/template/floor_template.svg`](hollow/template/floor_template.svg) printed on A3 at 100 %, ordered with the purchase list. Both scale bars are measured at stage 4. One piece: the budget counts on soles placed to 1 mm and 0.5°. |
+| The floor template, on paper | For the study's stance (7.9): [`hollow/template/floor_template.svg`](hollow/template/floor_template.svg) printed on A3 at 100 %, ordered with the purchase list. Both scale bars are measured at stage 3, before its first use. One piece: the budget counts on soles placed to 1 mm and 0.5°. |
 
 The follower arm supplies six stock parts: `Rotation_Pitch_SO101`, `Motor_holder_SO101_Base`, `Upper_arm_SO101`, `Wrist_Roll_Pitch_SO101`, `Wrist_Roll_Follower_SO101` and `Moving_Jaw_SO101`. Five of its parts are not used: the base, the base motor holder, the under arm, the wrist motor holder and the mounting plate. Keep them, so the follower can be rebuilt.
 
@@ -223,7 +223,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - Gamepad: pairing, `identify`, rumble, how a lost link shows (which sets the watch), and the rules for centred sticks.
    - The IMU and its frame. Calibrate it now if it needs it, with the head off and the arm not yet on: calibration means turning the robot through several orientations.
    - The foot switches, and the temperature in the closed body.
-2. **The arm, prepared off the robot** (the owner with the builder: [OWNER_TASKS.md](OWNER_TASKS.md#5-bring-up)).
+2. **The arm, prepared off the robot,** which is done before the conversion (the owner with the builder: [OWNER_TASKS.md](OWNER_TASKS.md#5-bring-up)).
    - Work on the follower's own bus board and supply, never on the Duck's bus. All seven are prepared in one go before the conversion, and only one servo moves at a time ([B9](ROADMAP.md#fewer-steps-by-hand)).
    - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. `hollow/BUILD.md` numbers them so since 2026-12-09. Its warning stands: the arm is wired and powered only in the order of BRINGUP.md.
    - Clear old offsets and limits and centre the servo at 2048. Write the settings table and read it back: P 16, I 0, D 32, LeRobot's three gripper limits, and the protection registers set explicitly (7.4).
@@ -241,6 +241,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - the arm's chain on its own lead, a three-way lead at a port of the servo board ([WIRING.md](WIRING.md)).
 5. **Stage 3: the robot hanging, feet off the floor.**
    - First the independent stop: with the arm low and hands clear, the switch must cut every servo.
+   - The legs' settings read and filed, and their zeros checked, before the arm moves.
    - Stored postures.
    - Free jogging near the body: the guard must refuse before any contact.
    - The mode switches.

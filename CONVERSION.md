@@ -8,7 +8,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 
 - **No record is needed first.** The Pi's card, the leg servos' settings and the IMU are read afterwards, at stages 1 and 3 ([BRINGUP.md](BRINGUP.md#before-the-conversion-the-duck-as-it-is)). Take the Pi out with its card in it, and keep the card in. A check of the Duck as it walks now is optional ([what is lost without it](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **The mount, with its servo.** All seven of the arm's servos are prepared now, in one go, as [BRINGUP.md](BRINGUP.md)'s "The arm, prepared off the robot" gives. The shoulder yaw servo (ID 40, its settings, 2048) then goes into the mount (`hollow/BUILD.md` step 2): the two screws under it are reached only while the mount is off the robot.
-- **The program.** The SO-Duck's program passes its tests against the simulated bus (BUILD_PLAN section 1). Once the head is off, the Duck no longer walks on its old program.
+- **The program.** The SO-Duck's program passes its tests against the simulated bus ([gates](ROADMAP.md#gates)). Once the head is off, the Duck no longer walks on its old program.
 - **The battery** is disconnected for the whole conversion.
 - **To hand:**
   - stand-offs and screws to hold the Pi's expansion board down;
