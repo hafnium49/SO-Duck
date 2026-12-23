@@ -8,9 +8,9 @@ An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm g
 
 ## Where it stands
 
-The [seven engineering reviews](HANDOFF.md#what-comes-next-in-order) cover CAD, simulation and code. All [six physical stages](docs/STAGE_REVIEW.md) remain open. The [original Duck baseline](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) precedes conversion. The [print studies](hollow/LINK_PROFILES.md) leave the 75.1 g mount as the comparison reference. Forearm stiffness and impact loads remain unresolved. Walking policy qualification stays with the [walking project](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle).
+**[ROADMAP.md](ROADMAP.md) is the one roadmap:** what is still open, in what order, and the gates up to the first pickup. The [seven engineering reviews](HANDOFF.md#the-seven-offline-reviews) cover CAD, simulation and code. None of the [six physical stages](docs/STAGE_REVIEW.md) has been run.
 
-[HANDOFF.md](HANDOFF.md) gives the roadmap gate by gate. [BUILD_PLAN.md](BUILD_PLAN.md) lists the steps from the owner's Duck and an SO-101 follower to a working robot, in order, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
+[HANDOFF.md](HANDOFF.md) says where the work stands and what has been merged. [BUILD_PLAN.md](BUILD_PLAN.md) has the detail of each step from the owner's Duck and an SO-101 follower to a working robot, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
 
 ## The current design: a hollow three-part arm at the original neck socket
 

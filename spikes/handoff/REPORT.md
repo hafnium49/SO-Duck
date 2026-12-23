@@ -72,7 +72,7 @@ With no recorded walk yet, the legs are swept wider than any walk: each leg over
 - **`fold_waypoint` is the proposed carry posture.** It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
 - **`overhead`** also clears the legs, but loads the shoulder twice as much, and its centre of mass is the highest, which leaves the walking policy less room.
 - **`park`** rests on the pad, so contact with the pad is intended.
-  - Its bound against the legs is negative somewhere in the wide sweep: the guard cannot prove it clear of a leg at the ends of the leg ranges. A recorded walk settles that: run `as_built.py --walk walk.csv` with the walk recorded before the conversion.
+  - Its bound against the legs is negative somewhere in the wide sweep: the guard cannot prove it clear of a leg at the ends of the leg ranges. A recorded walk settles that: run `as_built.py --walk walk.csv` with the leg angles of a simulated walk of the chosen policy ([W5](../../ROADMAP.md#walking-repository)), and again with stage 5's telemetry.
   - With the jaw open it is worse, which the next section measures. Until both are settled, park is for standing still.
 - Which of these the policy file has passed, at what speed of change, is for the walking repository to answer. The answer is recorded here, not assumed.
 

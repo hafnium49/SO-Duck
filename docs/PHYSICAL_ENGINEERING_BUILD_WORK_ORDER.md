@@ -2,13 +2,13 @@
 
 Use [Codex Physical Engineering](https://github.com/openai/community-plugins/blob/main/plugins/physical-engineering/README.md) to implement and verify work from the [build plan](../BUILD_PLAN.md). Each package should deliver a tested change. This document describes the planned work. The SO-Duck has yet to be built.
 
-Follow the [engineering priorities](../HANDOFF.md#what-comes-next-in-order) within the existing [build gates](../BUILD_PLAN.md#1-order-and-gates). For each PR, identify the source and plugin revisions, use the Physical Engineering verification skill to trace changed inputs to affected reports, and include the native checks, limits, results and unresolved risks. Distinguish a replay or review of saved data from a new simulation. Keep independent work moving while a walking decision is pending.
+Follow the order and the gates of the [roadmap](../ROADMAP.md). The numbered sections below are checks for each kind of work, not an order. For each PR, identify the source and plugin revisions, use the Physical Engineering verification skill to trace changed inputs to affected reports, and include the native checks, limits, results and unresolved risks. Distinguish a replay or review of saved data from a new simulation. Keep independent work moving while a walking decision is pending.
 
 A [stage-by-stage review](STAGE_REVIEW.md) records what the offline checks establish and where physical evidence is still missing.
 
 ## Review status
 
-The [seven results and remaining limits](../HANDOFF.md#what-comes-next-in-order) cover the offline work through #96. The [baseline rehearsal](../spikes/ready-to-build/README.md) uses stand-ins. It provides no physical stage result. Keep each result tied to its tested inputs when continuing this work. Record changed inputs, affected outputs and evidence that can be reused.
+The [seven results and remaining limits](../HANDOFF.md#the-seven-offline-reviews) cover the offline work through #96. The [baseline rehearsal](../spikes/ready-to-build/README.md) uses stand-ins. It provides no physical stage result. Keep each result tied to its tested inputs when continuing this work. Record changed inputs, affected outputs and evidence that can be reused.
 
 ## 1. Neck mount and balance
 
@@ -29,7 +29,7 @@ Keep the limits in force. A hub change depends on [the walking decision](../BUIL
 
 ## 3. Wiring and driver integration
 
-Check the [planned wiring](../WIRING.md#diagram) against the [robot program](../robot/README.md). Reuse its 17-servo interface, simulated bus and gamepad driver. Work on the development computer only. The build plan places conversion wiring in §7 after §2 and §6, and staged bring-up in §8.
+Check the [planned wiring](../WIRING.md#diagram) against the [robot program](../robot/README.md). Reuse its 17-servo interface, simulated bus and gamepad driver. Work on the development computer only. The [gates](../ROADMAP.md#gates) place the wiring at the conversion.
 
 1. **Map the connections.** Pin the repository and plugin revisions and verify the plugin runtime on the development computer. Produce an editable, versioned map of the bus branches, servo IDs, joint names and order, and the separate Pi and servo power paths. Cite the source for each assignment, direction and offset. Mark provisional values and cite any planned [measurements](../BRINGUP.md), including those before conversion. Keep native design files authoritative and reuse the existing adapter and harness if they suffice.
 2. **Check the drivers.** Compare the map with [config.py](../robot/soduck/config.py), [the hardware interface](../robot/soduck/hwi.py), [bus code](../robot/soduck/bus.py) and [simulated bus tests](../robot/tests/test_bus.py). Add a repeatable comparison even if everything agrees. Change driver behavior only where the design establishes a mismatch. Preserve startup, stop and mode protections. Changes to the independent stop or walking contract require a separate work order.
@@ -52,7 +52,7 @@ Run the [robot tests](../robot/tests) and review the [fall simulations](../spike
 
 ## 6. Manufacturing readiness
 
-Check that CAD, fabrication exports, [print settings](../hollow/BUILD.md), the [parts list](../WIRING.md) and assembly instructions agree. Record which revision passed each check and any unresolved fit or strength issue. Preserve the first wrist link fit test in [the §6 sequence](../OWNER_TASKS.md#3-print-and-buy).
+Check that CAD, fabrication exports, [print settings](../hollow/BUILD.md), the [parts list](../WIRING.md) and assembly instructions agree. Record which revision passed each check and any unresolved fit or strength issue. Preserve the seats' fit test before assembly in [the print step](../OWNER_TASKS.md#3-print-and-buy).
 
 ## 7. Physical system verification
 

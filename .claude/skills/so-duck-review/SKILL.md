@@ -24,4 +24,4 @@ For an engineering change, follow the [work order](../../../docs/PHYSICAL_ENGINE
 
 - Try a failing example before trusting a new check. Repeat after a fix. Verify the final commit against the diff, the current base and actual check runs. An earlier automated summary may describe another commit.
 - If hosted CI cannot run because of billing, reproduce the affected workflow locally and list runs, skips and gaps. Keep the hosted status accurate.
-- Report each finding with location, reproducer, expected result, observed result and consequence. Separate readiness to merge from readiness to fabricate or walk. Keep physical and policy prerequisites in [the build plan](../../../BUILD_PLAN.md) and existing [owner sequence](../../../OWNER_TASKS.md). Review alone grants no merge authority.
+- Report each finding with location, reproducer, expected result, observed result and consequence. Separate readiness to merge from readiness to fabricate or walk. Keep physical and policy prerequisites in [the roadmap](../../../ROADMAP.md) and existing [owner sequence](../../../OWNER_TASKS.md). Review alone grants no merge authority.

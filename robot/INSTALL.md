@@ -36,7 +36,7 @@ The program's own files are in `robot/soduck/data`:
 - `guard_data.json`: the guard's model, from `spikes/ik_guard`.
 - `torque_limits.json`: the torque limit for each arm servo, from `robot/tools/torque_limits.py`.
 - `saturation.json`: the saturation stop's predicted figures, from `robot/tools/saturation.py`, used until stage 2's own go into `~/duck_config.json` as `"saturation"`.
-- `motions.json`: the stored motions of both stances, from `robot/tools/export_motions.py` (DESIGN 7.6). It is written from the stored-motion search's result, and this version holds the one of 2026-12-09.
+- `motions.json`: the stored motions of both stances, from `robot/tools/export_motions.py` (DESIGN 7.6). It is written from the stored-motion search's result, and this version holds the search of 2026-12-10 with the six motions revised on 2026-12-17.
 
 ## 3. The start checks
 
@@ -87,7 +87,7 @@ What the walking script does, against upstream's:
 5. **Unchanged:** `--save_obs`, `--replay_obs` and `--cutoff_frequency`. With `--replay_obs` the script runs the policy on the recorded observations and creates no controller, so replay compares the legs' path alone.
 6. **`--contract training`**, off by default: BUILD_PLAN section 10's two changes for a policy trained in the walking repository, the phase advanced before the observation is read and each motor target kept within 5.24 rad/s of the one before. The official policy runs without it. The order of the past actions stays upstream's.
 
-**Check, on a PC before the Pi** ([DESIGN 7.5](../DESIGN.md), "same output as the program on the robot"):
+**Check, on a PC or on the Pi at stage 1** ([DESIGN 7.5](../DESIGN.md), "same output as the program on the robot"):
 
 ```
 python robot/tools/compare_legs.py --obs robot_saved_obs.pkl --policy <policy file> --duck-config duck_config.json \
@@ -95,7 +95,7 @@ python robot/tools/compare_legs.py --obs robot_saved_obs.pkl --policy <policy fi
     --script-for fork=soduck_walk.py
 ```
 
-The observations are recorded on the robot with the seller's program and `--save_obs`, before the conversion. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=training` shows what section 10's changes do to the legs.
+At stage 1 the comparison runs on the Pi, where the seller's copy and the fork both are, with made-up observations, which stage 1's command supplies (B15, still to be written). Observations saved by the seller's program with `--save_obs` serve as well, if the optional check before the conversion was done. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=training` shows what section 10's changes do to the legs.
 
 On synthetic observations with the official policy (`BEST_WALK_ONNX_2.onnx`, SHA-256 `3c606f93…3a1067`), the fork gives upstream's goals within half a servo step, with and without the low-pass filter; `robot/tests/test_walk.py` checks the same with a small policy in CI.
 

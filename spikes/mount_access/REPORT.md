@@ -212,6 +212,8 @@ $PY -W ignore spikes/mount_access/sections.py                                   
 
 ## What the design should do next
 
+The spike's advice of 2026-12-07, kept as written. What is still open is in the [roadmap](../../ROADMAP.md).
+
 1. **Settle the assembly order.** With the CAD as it is, the steps are:
    - shell off;
    - mount, with the yaw servo, into the socket;

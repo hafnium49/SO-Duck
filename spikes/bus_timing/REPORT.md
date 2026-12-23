@@ -148,7 +148,7 @@ The same for 14 servos, the Duck as it is: 9.06 / 11.58 / 22.78 ms (nominal, for
 | A second board behind a hub, with the reads overlapped | 9.14 | 18.94 | This needs a library that releases the GIL, or two processes. Small gain for extra hardware. |
 | The gap paid once per sync read, not per answer | | 10.41 | This is a property of the firmware, not a change one can make. It is listed because it would remove the 500 µs problem by itself. |
 
-**A cheap first reading from the Duck as it is.** At a 500 µs gap, the 14-servo Duck would itself overrun in the nominal case (22.8 ms). It would then print "Policy control budget exceeded" on most loops. BUILD_PLAN §2 already records loop overruns before the conversion. If the walking log shows none, the Duck's gap is below about 400 µs (190 to 520 µs), or the delay is paid once per read.
+**A cheap first reading from the Duck as it is.** At a 500 µs gap, the 14-servo Duck would itself overrun in the nominal case (22.8 ms). It would then print "Policy control budget exceeded" on most loops. The optional check before the conversion records loop overruns. If its walking log shows none, the Duck's gap is below about 400 µs (190 to 520 µs), or the delay is paid once per read.
 
 ## 5. The bench test: `bus_probe.py`
 
@@ -169,9 +169,9 @@ With `--sweep` it times reads of 1, 2, … N servos and fits t(k) = a + b·k. He
 - The probe refuses to start, on Linux, while the walking program runs or another process holds the port.
 - It records no host name. It masks `/dev/serial/by-id` paths, which carry serial numbers.
 
-**How it is run.** In step 1 of the owner's sitting ([OWNER_TASKS.md](../../OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)): one ssh command with the runtime's virtualenv python, never from an interactive login. On the owner's Duck an interactive login starts the walking program (DESIGN §5). The JSON files come back to this PC, and the builder runs `python spikes/bus_timing/model.py --from-probe <file>`.
+**How it is run.** At stages 2 and 3 of [BRINGUP.md](../../BRINGUP.md), and in the [optional check](../../BRINGUP.md#before-the-conversion-the-duck-as-it-is) before the conversion: one ssh command with the runtime's virtualenv python, never from an interactive login. On the owner's Duck an interactive login starts the walking program (DESIGN §5). The JSON files come back to this PC, and the builder runs `python spikes/bus_timing/model.py --from-probe <file>`.
 
-1. **Before the conversion, during the record of BUILD_PLAN §2.** This is the only time the real bus can be measured with 14 servos, the robot's own board, cable and Pi. Put the robot on its stand and stop the walking program with one ssh command; the servos keep holding the pose. Then:
+1. **Before the conversion, optional since 2026-12-23.** Without it, step 3 alone predicts the seventeen, since the servos are of the same kind, and step 4 measures them. This is the only time the real bus can be measured with 14 servos, the robot's own board, cable and Pi. Put the robot on its stand and stop the walking program with one ssh command; the servos keep holding the pose. Then:
    ```bash
    scp spikes/bus_timing/bus_probe.py <duck>:
    ssh <duck> '<runtime venv>/bin/python bus_probe.py --preset duck14 --sweep --seconds 60'
@@ -245,6 +245,8 @@ The rustypot 0.1.0 source was read from its PyPI source distribution, `rustypot-
 - The claims about rustypot are from source, not from running it.
 
 ## What the design should do next
+
+The spike's advice of 2026-12-07, kept as written. What is still open is in the [roadmap](../../ROADMAP.md).
 
 1. **Add address 7 (return delay) to 7.4's settings table for all 17 servos**, read first and then written to the minimum. That one setting is the difference between a 10 ms loop and a 26 ms loop. `duck_capture.py --bus` already reads `return_delay_time` through pypot, so 7.12's capture gives the Duck's value before anything is written.
 2. **Use the Duck's own record first** (BUILD_PLAN §2). Overrun messages while walking, and `bus_probe.py` run before the conversion, settle the gap on the real bus.

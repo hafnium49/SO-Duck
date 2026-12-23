@@ -4,20 +4,20 @@ The wiring document of [DESIGN.md](DESIGN.md) 7.3 and BUILD_PLAN section 4 ("Pow
 
 Each figure is marked as one of:
 - **computed**, from the model, with its script in [spikes/electrical](spikes/electrical);
-- **assumed**, from a datasheet or upstream's parts list, until a measurement in the sitting or in bring-up confirms it. Nothing is read off a label ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10));
+- **assumed**, from a datasheet or upstream's parts list, until a measurement in bring-up confirms it. Nothing is read off a label ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10));
 - **measured**, in bring-up, with the stage named.
 
 Where BUILD_PLAN section 0 leaves a decision open, its recommended option is used and marked *(decision n)*.
 
 ## Parts
 
-As upstream's parts list gives them (DESIGN section 5). Their ratings are not read: the sitting and bring-up measure whether each carries its load (below).
+As upstream's parts list gives them (DESIGN section 5). Their ratings are not read: bring-up measures whether each carries its load (below).
 
 | Part | Count | Role |
 | --- | --- | --- |
 | 18650 Li-ion cell | 2, in series (2S, 7.4 V nominal, 8.4 V full) | Battery. Its continuous rating is not read: stage 3's recording shows whether it holds the load. |
 | 2S protection board, USB-C charger, power switch | 1 each | Cuts the battery off on over-current and under-voltage. Its ratings are not read: a trip at stage 3 or 4 would show it short. |
-| 5 V regulator | 1 | Feeds the Pi and the kept expression parts. Its rating is not read: the sitting's log of the Pi's under-voltage flag, and stage 1, show whether it holds the Pi. |
+| 5 V regulator | 1 | Feeds the Pi and the kept expression parts. Its rating is not read: stage 1's voltage shows whether it holds. |
 | Waveshare bus servo adapter (A) | 1 | USB to the servo bus; passes the battery to the servos. |
 | STS3215, 7.4 V, 1/345 | 10 legs + 7 arm | The four head servos come off (DESIGN 7.3). |
 | Raspberry Pi Zero 2 W with the seller's expansion board | 1 | Moves from the head into the body (below). |
@@ -78,7 +78,7 @@ Rows follow the stored posture order, then the jaw. The policy inserts the four 
 | Arm | 45 | `wrist_roll` |
 | Arm | 46 | `gripper` |
 
-[HWI](robot/soduck/hwi.py) commands sign × model angle + offset in radians. For both legs the sign is +1 in software. Leg zeros come from the existing `joints_offset` or `joints_offsets` calibration. The pre-conversion record and stage 3 check protect those zeros. For every arm row including the jaw, +1 and zero are provisional [simulation defaults](robot/soduck/config.py). Stage 2 measures `arm_signs` and `arm_offsets` for each, separately from the servos' register settings. There are no measured values here.
+[HWI](robot/soduck/hwi.py) commands sign × model angle + offset in radians. For both legs the sign is +1 in software. Leg zeros come from the existing `joints_offset` or `joints_offsets` calibration. Stage 3 reads and files them before the return delay is written, and checks them before the arm moves. For every arm row including the jaw, +1 and zero are provisional [simulation defaults](robot/soduck/config.py). Stage 2 measures `arm_signs` and `arm_offsets` for each, separately from the servos' register settings. There are no measured values here.
 
 Run `python -m pytest robot/tests/test_wiring.py -q` for simulated writes, independent reads, a deliberate 42/43 swap and three missing replies. With `SODUCK_UPSTREAM_RUNTIME` pointing to the pinned checkout it also compares the upstream assignments.
 
@@ -96,7 +96,7 @@ The servos run straight from the battery through the servo board, so their curre
 | Arm moving at the program's 30°/s | up to 0.9 A more | No-load 150 mA a servo at 52 rpm (specification), six servos. At these speeds the dynamic torque is 2.4 % of the shoulder's limit (robot/README.md). |
 | Legs walking | **I_walk: 8.6 A, estimated in simulation** (99th percentile 15.8 A, largest 17.4 A) | **Computed:** [`walk_current.py`](spikes/electrical/walk_current.py) ([output](spikes/electrical/walk_current.txt)). The official walking policy drives upstream's model with the SO-Duck's trunk and its arm held in the carry posture, for 20 s at each of upstream's commands. The ten leg servos' torques, less the damping that stands for back-EMF, are divided by the specification's Kt, as for the arm above. The figure is the mean of the worst command, turning at 1.0 rad/s. The stock Duck's worst is 7.9 A for its ten leg servos. Through the measured motor model (BAM, kt 1.28 N m/A) the same walk takes 5.3 A of motor current and 2.0 A from the supply, so 8.6 A is an upper bound. The policy was not trained for this body: forward, the SO-Duck drifts 1.6 m sideways in 20 s. Stages 3 to 5 measure I_walk with Present_Current (address 69, 6.5 mA a count). Before the conversion the walking program holds the bus, so it cannot be read then. |
 | Legs standing | **I_stand: 2.5 A, estimated in simulation** | The same way, standing with no command (0.2 A from the supply through the motor model); measured from stage 3 on |
-| 5 V regulator input | up to 0.6 A | About 3 W at 5 V for the Pi and the expression parts, through a regulator of at least 70 % from 7.4 V. *Assumed* until stage 1 measures it. |
+| 5 V regulator input | up to 0.6 A | About 3 W at 5 V for the Pi and the expression parts, through a regulator of at least 70 % from 7.4 V. *Assumed*. The regulator's own current is not measured: stage 1 reads its voltage under load. |
 
 **These servo figures are motor currents.** At standstill they are an upper bound on what the battery gives. The servo's H-bridge drives the motor at a duty d, and the supply carries d times the motor current. Holding still needs d = I·R/V, so the supply gives I²·R/V:
 - 0.58 A for the heaviest posture empty, and 1.09 A with 100 g (R 2.5 Ω);
@@ -146,10 +146,10 @@ At 1 Mbaud the extra 119 response bytes for 17 devices cost 1.19 ms on the wire.
 | Load | Current at 5 V |
 | --- | --- |
 | Pi Zero 2 W, busy, Wi-Fi on | up to 0.6 A, *assumed*; its recommended supply is 2.5 A |
-| Eye LEDs, projector LED, speaker amplifier *(decision 5)* | measured at stage 1 |
+| Eye LEDs, projector LED, speaker amplifier *(decision 5)* | *assumed* to fit; stage 1 reads the voltage with them on |
 | BNO055, foot switches | under 0.02 A |
 
-The regulator's rating is not read. It feeds the same Pi as now, less the antennas' load, so the sitting's log of the Pi's under-voltage flag while the Duck walks shows whether it holds it, and stage 1 checks again. Retiring the antennas *(decision 5)* takes their two 9 g servos off the 5 V supply. Stage 1 passes if the Pi's 5 V stays at or above 4.75 V under load and its under-voltage flag is never set.
+The regulator's rating is not read. It feeds the same Pi as now, less the antennas' load, so its load does not rise. The Pi's under-voltage flag shows nothing here: [no Pi of the Zero range has the circuit](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/raspberry-pi/power-supplies.adoc). Retiring the antennas *(decision 5)* takes their two 9 g servos off the 5 V supply. Stage 1 passes if the Pi's 5 V stays at or above 4.75 V under load, read on a voltmeter.
 
 ## Battery thresholds
 
@@ -190,13 +190,15 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 | Stand-offs and screws for the Pi's expansion board | as the place needs | |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)). |
 | Screws for the three parts | 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm. Stock joints and horn centre screws are separate. |
+| Voltmeter (a multimeter does) | 1, unless one is at hand | The Pi's 5 V at stage 1 and the servo board at stage 3. |
+| Floor template, printed on A3 at 100 % | 1 | [`floor_template.svg`](hollow/template/floor_template.svg), for stages 3 and 4. |
 | Pi heatsink and cable ties | As needed | [Conversion](CONVERSION.md) keeps the original leads intact. |
 
 The [build list](BUILD_PLAN.md) also covers spares, the stand, tether and follower supply switch. The purchase sequence and any supply shortfall stay under the existing gate ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 
 ## What the first records settle
 
-- **The sitting's log:** whether the regulator holds the Pi while the Duck walks (its under-voltage flag).
+- **Stage 1:** whether the regulator holds the Pi (its 5 V under load).
 - **The records of stages 3 to 5:** I_walk and I_stand, the bus voltage's sag under load, and so whether the protection board and the cells hold it.
 - **The conversion's step 5:** the Pi's place.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The owner's sitting with the Duck as it is (OWNER_TASKS.md, task 1), as one command:
+# Optional: a check of the Duck as it is before the conversion (BRINGUP.md), as one command:
 #
 #   bash spikes/ready-to-build/sitting.sh       # the whole sitting; it says when to press Enter
 #
