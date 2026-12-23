@@ -103,6 +103,7 @@ class HWI:
         self.bus = bus
         self.ids = list(config.ALL_IDS.values())
         self.head_targets = {name: 0.0 for name in config.HEAD}
+        self.goals = {}                  # the legs' goals as last sent, rad; none before the first
         self.arm_offsets = {name: 0.0 for name in config.ARM_IDS}
         self.arm_offsets.update(_from_config(duck_config, "arm_offsets") or arm_offsets or {})
         self.arm_signs = dict(config.ARM_SIGNS)
@@ -158,6 +159,7 @@ class HWI:
 
     def set_position_all(self, joints_positions):
         goals = {}
+        self.goals.update((n, float(p)) for n, p in joints_positions.items() if n in self.joints and n not in self.head_targets)
         for name, pos in joints_positions.items():
             if name in self.head_targets:
                 self.head_targets[name] = float(pos)

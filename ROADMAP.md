@@ -2,18 +2,17 @@
 
 This is the only roadmap: every open item, the order of work, and the gates from the first print to the first pickup. Other documents link here and keep the detail, the evidence and the history. **Nothing has been built.** The SO-Duck does not exist yet, and every figure about it comes from simulation, CAD or reading code.
 
-**20 items are left before the SO-Duck is ready to build: 14 for the builder (B) and 6 for the walking repository (W). None is the owner's.** They were checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`.
+**13 items are left before the SO-Duck is ready to build: 12 for the builder (B) and 1 for the walking repository (W). None is the owner's.** They were checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`, and the walking items again when they were settled the same day.
 
 **Ready to build** means what [DESIGN.md](DESIGN.md#2-what-ready-to-build-means) section 2 says. Everything that can be settled without the SO-Duck's hardware is settled and checked, and everything else is on the [bring-up checklist](BRINGUP.md) with a pass criterion and a stop rule. No step by hand counts as preparation.
 
 ## Order of work
 
-1. **Now, side by side:** B1, B2, B4, B5, B6, B7, B9, B10, B11, and B15 for stage 1. In the walking repository, W1 and W2.
-2. **Then:** B3 after B1 and B2. B8 after B4 to B7. W3 after W2. B15 for each later stage, once the items that its stage runs are finished.
-3. **Then:** W4 and W5 after W3, and B13 after W4.
-4. **Last:** W6 after W1 to W5, and B14 as those answers arrive.
+1. **Now, side by side:** B1, B2, B4, B5, B6, B7, B9, B10, B11, and B15 for stage 1.
+2. **Then:** B3 after B1 and B2. B8 after B4 to B7. B15 for each later stage, once the items that its stage runs are finished.
+3. **Last:** W7 after B1, B2 and B3.
 
-The build can start in parts: printing, buying and the conversion do not wait for steps 3 and 4. The [gates](#gates) say what each waits for.
+The build can start in parts: printing, buying and the conversion do not wait for step 3. The [gates](#gates) say what each waits for.
 
 ## Open items
 
@@ -34,22 +33,15 @@ The build can start in parts: printing, buying and the conversion do not wait fo
 | B9 | **The missing servo commands.** The program has none that finds the arm's offsets and directions, writes the angle limits, or stores stage 2's stop figures. None sets the legs' return delay, without which 17 servos may not fit the 20 ms loop. Apart from two on the gripper, the protection registers are read and kept, where the [checklist](BRINGUP.md#the-arm-prepared-off-the-robot) wants them set. | Open | Each has a command, tested on the simulated bus, and BRINGUP.md names it. The protection values are in the settings table with their source. |
 | B10 | **The pickup's correction.** The [accuracy budget](spikes/accuracy/REPORT.md) covers the pickup only if the program reads the joints once settled and solves the arm again. The program does not do this. Without it the pickup misses by up to 84.9 mm. | Open | The program corrects the pickup, each corrected posture passes the guard, and it is tested with simulated sag |
 | B11 | **A second known network on the Pi.** DESIGN 7.5 asks for it, and the [install steps](robot/INSTALL.md) lack it. | Open | The step and its check are written |
-| B13 | **The walking hub.** Upstream's standing pose reads 21.0 mm and 6.8° from the hub, against limits of 10 mm and 5°, so the program refuses to go from Walk to Arm ([report](spikes/stored_motions/REPORT.md#where-the-policy-stands)). | Waiting: W3, W4 | The hub is where the chosen policy stops. The motions are searched, exported and replayed in all seven mass cases, and the torque limits and stop figures are checked against them. |
-| B14 | **The program follows the walking repository's answers.** The training contract is an option and the arm's centre of mass is computed. Still missing: that repository's contract file, a refusal to start its policy without the file, the narrowed gamepad ranges, and what the robot does if the IMU dies while walking (today the policy pauses and the legs hold). | Waiting: W1 to W6 | Each answer is in the program with a test, and the whole program walks, stops, reaches and parks in the walking simulation |
-| B15 | **One guided command for each bring-up stage.** Today the [checklist](BRINGUP.md) has over 40 rows for the stages, each with its own command, reading or look. | Open for stage 1. The later stages wait for the program parts they run: B4, B9, B10, B13, B14 | Each stage has one command that says what to do by hand, waits for Enter, runs the readings, compares them with the pass criteria and ends in PASS or STOP on the owner's PC, so nobody has to read a record. Stages 1 and 3 include the [readings moved from before the conversion](BRINGUP.md#before-the-conversion-the-duck-as-it-is), built from the tested parts of `sitting.sh`. The inspection's summary of the recordings is included. Each has run on the simulated bus, with a failure of each kind. |
+| B15 | **One guided command for each bring-up stage.** Today the [checklist](BRINGUP.md) has over 40 rows for the stages, each with its own command, reading or look. | Open for stage 1. The later stages wait for the program parts they run: B4, B9, B10 | Each stage has one command that says what to do by hand, waits for Enter, runs the readings, compares them with the pass criteria and ends in PASS or STOP on the owner's PC, so nobody has to read a record. Stages 1 and 3 include the [readings moved from before the conversion](BRINGUP.md#before-the-conversion-the-duck-as-it-is), built from the tested parts of `sitting.sh`. The inspection's summary of the recordings is included. Each has run on the simulated bus, with a failure of each kind. |
 
 ### Walking repository
 
-That repository is private and was not read for this check. The states are what this repository records. [BUILD_PLAN.md](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) section 10 has the reasons.
+Its questions were settled in simulation on 2026-12-23 ([report](spikes/walking/REPORT.md)). That repository is private, and nothing of it is copied here. One item came out of the work:
 
 | # | What has to be done | State and waits on | Finished when |
 | --- | --- | --- | --- |
-| W1 | **Define the policy's inputs:** how the arm's centre of mass goes into the four head inputs, and the order of the past actions. | Open | The contract file is written in the form [`com.py`](robot/soduck/com.py) reads, and the order is stated |
-| W2 | **Check the proposed policy on today's arm.** What this list says of it dates from 2026-12-09. Since 2026-12-15 the arm and mount weigh 0.697 kg, 15 g more, and [`handoff.json`](spikes/handoff/handoff.json) adds 72.1 g of cables and electronics. | Open | The policy is scored on the current model with those masses |
-| W3 | **Clear a carry posture for walking.** `fold_waypoint` is proposed. | Waiting: W2 | The policy passes the walk with it, and each cleared move has its time at the torque limit and its largest error for [BRINGUP.md](BRINGUP.md) |
-| W4 | **Measure where the policy stands after a stop,** for each kind of command. | Waiting: W2, W3 | The ten leg angles and their spread are handed over |
-| W5 | **Run the missing trials:** a dead and a frozen IMU; backward, sideways and turning walks and the faster gait; the arm touching the body; joint sag, flex of the printed parts, sensor lag and battery sag. Record the leg angles, which also settle whether the parked arm is clear of the moving legs ([report](spikes/handoff/REPORT.md)). | Waiting: W2, W3 | Each has a result, and each command has a range the policy survives |
-| W6 | **Name the policy file to use.** | Waiting: W1 to W5 | One file, by its checksum, is approved for the tethered walk |
+| W7 | **Repeat the walking trials and the search of the stored motions on the final parts.** Both ran on the 75.1 g mount and today's links. The trials covered an arm and a trunk 10 % lighter and heavier. The search checks the exact shapes, so it has to see the final ones. | Waiting: B1, B2, B3 | The [three steps](spikes/walking/REPORT.md#another-policy-file) have run on the final parts: no fall in the trials a clearance asks for, every stored motion passes in all seven mass cases, and the whole program walks, stops, reaches and parks |
 
 ### Fewer steps by hand
 
@@ -74,9 +66,9 @@ Each gate is a step of the build. It opens when its items are finished and the g
 | Prepare the arm's seven servos, then [convert the body](CONVERSION.md) | [owner](OWNER_TASKS.md#4-convert-the-body) | Print, buy, B7, B9 | The guide is written and checked in CAD. The program passes its tests on the simulated bus, which must hold before the head comes off: after that the Duck no longer walks on its old program | CONVERSION.md steps 1 to 9 are done, and the Pi fits its place, which is provisional until then |
 | [Stage 1](BRINGUP.md#stage-1-the-pi-in-the-body), the Pi in the body | [owner](OWNER_TASKS.md#5-bring-up) with the builder | The conversion, B5, B11, B15 | Reviewed against the program in #83. Its one guided command does not exist yet | Stage 1 passes |
 | [Stage 2](BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand), the arm built and run on its stand | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 1, B4, B9, B15 | The program runs it on the simulated bus at 7.4 V, not at 5 V | Stage 2 passes; offsets, limits, gains and stop figures are measured |
-| [Stage 3](BRINGUP.md#stage-3-the-robot-hanging-feet-off-the-floor), hanging | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 2, W2, W3, W4, B13, B15 | The policy's standing pose misses the walking hub, so the program refuses to go from Walk to Arm | Stage 3 passes: the stop cuts all 17 servos, and the supply holds |
+| [Stage 3](BRINGUP.md#stage-3-the-robot-hanging-feet-off-the-floor), hanging | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 2, W7, B15 | The walking hub is where the first walk's policy stops, and the whole program changes from Walk to Arm in simulation | Stage 3 passes: the stop cuts all 17 servos, and the supply holds |
 | [Stage 4](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether), standing on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 3, B15 | Static replay only | Stage 4 passes |
-| [Stage 5](BRINGUP.md#stage-5-walking-on-a-tether), walking on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 4, W1, W5, W6, B14, B15. Also: the walking checks repeated with the measured latency and masses, recorded inputs replayed offline with stale-data handling and the stop path verified, and the arm's centre of mass on the robot agreeing with the simulation's | No policy file is approved for this robot | Stage 5 passes |
+| [Stage 5](BRINGUP.md#stage-5-walking-on-a-tether), walking on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 4, W7, B15. Also: the walking checks repeated with the measured latency and masses, recorded inputs replayed offline with stale-data handling and the stop path verified, and the arm's centre of mass on the robot agreeing with the simulation's | One policy file is [named by its checksum](spikes/walking/REPORT.md#the-answer), cleared in simulation on today's parts | Stage 5 passes |
 | [Stage 6](BRINGUP.md#stage-6-the-floor-pickup), the floor pickup | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 5, B10, B15 | The stored motion passes in simulation. The program does not yet correct for sag | Stage 6 passes |
 
 That command is made for one stage at a time, so its item is finished stage by stage. [STAGE_REVIEW.md](docs/STAGE_REVIEW.md) records which stages have passed on hardware: none so far. Walking with a load is a later gate of its own.
@@ -95,6 +87,9 @@ A finished or dropped item keeps its code here, and codes are never used again.
 
 | Code | What it was | Off since |
 | --- | --- | --- |
+| B13 | The walking hub: it is where the first walk's policy stops, with the motions [searched and replayed](spikes/stored_motions/REPORT.md) from there. #PRNUM | 2026-12-23 |
+| B14 | The program follows the walking answers: a policy is refused without its contract and clearance, the legs are never frozen in stride, and [the whole program](spikes/walking/REPORT.md#the-whole-program) runs in the walking simulation. #PRNUM | 2026-12-23 |
+| W1 to W6 | The policy's inputs, its score on today's body, the carry posture, where it stops, the missing trials, and [the file for the first walk](spikes/walking/REPORT.md#the-answer). #PRNUM | 2026-12-23 |
 | O1 and B12 | A check of the Duck before the conversion, and the reading of its record. Its readings moved into [steps that the build has anyway](BRINGUP.md#before-the-conversion-the-duck-as-it-is) | 2026-12-23 |
 | O2 | A first printed part tried on a servo. One print job instead | 2026-12-23 |
 | O3 | Where heavy runs go. Each stays where it already runs | 2026-12-23 |

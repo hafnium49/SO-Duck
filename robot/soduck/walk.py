@@ -24,16 +24,23 @@ What the subclass changes, each one stated:
     (soduck/upkeep.py, MAINTENANCE.md); at start-up the script says whether an inspection is due.
   When a read misses a leg servo, upstream's loop tries again at once; a live run waits for the
   next cycle instead, since the controller runs every cycle. No leg goal changes by it.
-- contract="training": BUILD_PLAN section 10's two differences between upstream's program and
-  the walking repository's training, for a policy trained there: the phase advanced before the
-  observation is read, and each motor target kept within 5.24 rad/s of the one before (the limit
-  upstream's script has, commented out). Off by default: the official policy runs upstream's way.
-  The order of the past actions stays upstream's until that repository settles it.
+  Three more things follow from the walking simulation (spikes/walking):
+  - the policy starts afresh whenever it is switched on: no past actions, the phase as at start-up,
+    and goals that move from where the legs are held. While it was off the controller may have moved
+    the legs;
+  - while the IMU is dead the policy gets the reading of the last time the robot stood (Step.imu);
+  - the four head-command inputs are inputs only. Upstream adds them to the four head goals, which
+    come back in the next observation; there is no head here, and the policy was cleared without that.
+- The policy's contract (soduck/policy.py): when the gait phase is advanced, how fast a goal may move
+  and what the four head inputs carry. A live run is refused for a policy file without its contract
+  or without a clearance from the walking simulation, and walks no faster than that clearance: the d-pad's trim and LB together stay
+  between the two gaits that were tried.
 
-With --replay_obs no controller is made and nothing else differs from upstream's script, which is
-what robot/tools/compare_legs.py relies on.
+With --replay_obs no controller is made and, without a contract file, nothing differs from
+upstream's script, which is what robot/tools/compare_legs.py relies on.
 """
 
+import copy
 import hashlib
 import json
 import importlib.util
@@ -46,13 +53,14 @@ from pathlib import Path
 import numpy as np
 
 from . import config
+from . import policy
 from . import upkeep
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
 # removed: the seller's copy differs from upstream's only in its last line ending (DESIGN section 5).
 UPSTREAM_SHA256 = "43bc123368aa3d8e2295ad9de6807d7f6b465486b5679dee40984f889b301392"
-CONTRACTS = ("upstream", "training")
+FAST_GAIT = 1.3                   # upstream's factor for LB, and the fastest gait in the walking trials
 HEAD_KP = 8                       # upstream's start() lowers the head's four P gains; they go to no servo here
 DATA = Path(__file__).resolve().parent / "data"
 BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
@@ -108,9 +116,40 @@ def imu_status(imu):
     return ok, f"IMU status: system status {status}, system error {error}" + ("" if ok else " (fusion running and no error wanted)")
 
 
-def build_controller(walker, motions=DATA / "motions.json", no_pad=False, com_contract=None, pad=None,
+class StandInImu:
+    """Upstream's IMU for upstream's get_obs, which gets `instead` while that is set (Step.imu).
+    The controller reads the source itself, so it sees when a dead IMU comes back."""
+
+    def __init__(self, source):
+        self.source, self.instead = source, None
+
+    def get_data(self):
+        if self.instead is None:
+            return self.source.get_data()
+        return {"gyro": np.array(self.instead[:3], float), "accelero": np.array(self.instead[3:], float)}
+
+    def __getattr__(self, name):
+        return getattr(self.source, name)
+
+
+def stop_check(sets, data, cleared):
+    """A line for the start: whether the stored walking motions start where this policy stops. Never a refusal:
+    a policy that stops elsewhere walks as it was cleared to, and Walk to Arm refuses by itself."""
+    from . import library
+    from .arm import load_arm, stance_of
+    if cleared.stand is None or "walking" not in sets:
+        return "walking stance", True, "walking stance: where this policy stops is not known"
+    hubs = {name: stored.hub[:10] for name, stored in sets.items()}
+    if stance_of(load_arm(), cleared.stand, hubs, library.feet_tolerance(data), library.stands(data)) == "walking":
+        return "walking stance", True, "walking stance: the policy stops where the stored motions expect it"
+    return ("walking stance", True, "walking stance: this policy stops elsewhere than the stored motions expect; after a walk the "
+            "robot will not change to Arm (spikes/stored_motions/search.py --walking-legs)")
+
+
+def build_controller(walker, motions=DATA / "motions.json", no_pad=False, contract=None, cleared=None, pad=None,
                      terminal=None, say=print, recorder=None, clock=None):
-    """The controller of a live run, wired to the walker's own HWI, IMU and foot switches."""
+    """The controller of a live run, wired to the walker's own HWI, IMU and foot switches.
+    contract, cleared: what soduck.policy says of the policy file."""
     from . import library
     from .arm import FreeControl, load_arm
     from .com import HeadInputs
@@ -130,9 +169,9 @@ def build_controller(walker, motions=DATA / "motions.json", no_pad=False, com_co
         terminal = Terminal(sys.stdin).start()
     arm = load_arm()
     return Controller(walker.hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
-                      head_inputs=HeadInputs.load(com_contract), say=say, recorder=recorder,
-                      clock=clock or time.monotonic, feet_tolerance=tolerance,
-                      imu=lambda: imu_vector(walker.imu.get_data()),
+                      head_inputs=HeadInputs(None if contract is None else contract.head), say=say, recorder=recorder,
+                      clock=clock or time.monotonic, feet_tolerance=tolerance, stands=library.stands(data), limits=cleared,
+                      imu=lambda: imu_vector(getattr(walker.imu, "source", walker.imu).get_data()),
                       feet=lambda: tuple(bool(v) for v in walker.feet_contacts.get()))
 
 
@@ -141,12 +180,16 @@ def subclass(upstream):
     make_action_dict = upstream.make_action_dict
 
     class SoDuckWalk(upstream.RLWalk):
-        def __init__(self, onnx_model_path, contract="upstream", soduck=None, serial_port="/dev/ttyACM0", **kwargs):
-            if contract not in CONTRACTS:
-                raise ValueError(f"contract: one of {CONTRACTS}")
-            self.contract = contract
+        def __init__(self, onnx_model_path, contract=None, soduck=None, serial_port="/dev/ttyACM0", **kwargs):
+            """contract: the policy's contract file; without one, the one beside the policy file or the program's own."""
             self.live = kwargs.get("replay_obs") is None
+            self.cleared = None
+            if self.live or contract is not None:
+                self.contract = policy.load(onnx_model_path, contract)
+            else:
+                self.contract = policy.UPSTREAM
             if self.live:
+                self.cleared = policy.load_cleared(onnx_model_path, self.contract)
                 from .hwi import validate_calibration
                 path = Path(kwargs.get("duck_config_path", Path.home() / "duck_config.json"))
                 validate_calibration(json.loads(path.read_text(encoding="utf-8")))
@@ -158,13 +201,15 @@ def subclass(upstream):
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
             super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
+            self.first_filter = copy.deepcopy(self.action_filter)
             if self.live:
                 options = dict(soduck or {})
                 self.record = options.pop("record", None)
                 self.hwi.record_electrical = bool(self.record)
                 self.hours = upkeep.Hours(options.pop("hours", None))
                 self.motions = Path(options.get("motions") or self.motions)
-                self.controller = build_controller(self, **options)
+                self.imu = StandInImu(self.imu)
+                self.controller = build_controller(self, contract=self.contract, cleared=self.cleared, **options)
 
         # ------------------------------------------------------------ start
         def start(self):
@@ -188,6 +233,9 @@ def subclass(upstream):
             used = Path(sys.modules[type(self.duck_config).__module__].__file__).resolve()
             beside = runtime in used.parents
             results.append(("runtime", beside, f"runtime: {used.parent}" + ("" if beside else f", not the one beside the script ({runtime})")))
+            from . import library
+            sets, _, data = library.load(self.motions)
+            results.append(stop_check(sets, data, self.cleared))
             self.controller.start_checks_ok = all(r[1] for r in results)
             for _, _, line in results:
                 say(line)
@@ -195,15 +243,31 @@ def subclass(upstream):
 
         # ------------------------------------------------------------ the loop
         def advance_phase(self):
-            self.imitation_i += 1 * (self.phase_frequency_factor + self.phase_frequency_factor_offset)
+            factor = self.phase_frequency_factor + self.phase_frequency_factor_offset
+            if self.cleared is not None:             # LB and the d-pad's trim together: no faster, or slower, than the trials
+                factor = min(max(factor, 1.0), FAST_GAIT if self.cleared.fast_gait else 1.0)
+            self.imitation_i += factor
             self.imitation_i = self.imitation_i % self.PRM.nb_steps_in_period
             angle = self.imitation_i / self.PRM.nb_steps_in_period * 2 * np.pi
             self.imitation_phase = np.array([np.cos(angle), np.sin(angle)])
 
+        def restart_policy(self):
+            """The policy as at start-up, what upstream's __init__ sets, but for the legs: their goals start from those
+            they are held at, so the limit on how fast a goal moves holds for the first step too."""
+            self.last_action, self.last_last_action, self.last_last_last_action = (np.zeros(self.num_dofs) for _ in range(3))
+            held = dict(zip(self.hwi.joints, self.init_pos)) | self.hwi.goals
+            self.motor_targets = np.array([held[name] for name in self.hwi.joints])
+            self.prev_motor_targets = self.motor_targets.copy()
+            self.hwi.head_targets = dict.fromkeys(self.hwi.head_targets, 0.0)
+            if self.action_filter is not None:
+                self.action_filter = copy.deepcopy(self.first_filter)
+            self.imitation_i, self.imitation_phase = 0, np.array([0, 0])
+
         def events(self, step):
             for event in step.events:
                 if event[0] == "gait_trim":
-                    self.phase_frequency_factor_offset += 0.05 * event[1]
+                    most = FAST_GAIT - 1.0 if self.cleared is None or self.cleared.fast_gait else 0.0
+                    self.phase_frequency_factor_offset = min(max(self.phase_frequency_factor_offset + 0.05 * event[1], 0.0), most)
                     print(f"Phase frequency factor offset {round(self.phase_frequency_factor_offset, 3)}")
                 elif event[0] == "projector" and self.duck_config.projector:
                     self.projector.switch()
@@ -248,21 +312,24 @@ def subclass(upstream):
                         if walked_t is not None:
                             self.hours.add(t - walked_t)
                             tell_hours()
+                        else:
+                            self.restart_policy()
+                        self.imu.instead = step.imu
                         walked_t = t
                         self.last_commands = list(step.commands)
-                        self.phase_frequency_factor = 1.3 if step.fast else 1.0
+                        self.phase_frequency_factor = FAST_GAIT if step.fast else 1.0
                     elif self.paused:
                         time.sleep(0.1)
                         continue
 
-                    if self.contract == "training":
+                    if self.contract.phase_first:
                         self.advance_phase()
                     obs = self.get_obs()
                     if obs is None:
                         if self.controller is not None:
                             self.wait(t)
                         continue
-                    if self.contract == "upstream":
+                    if not self.contract.phase_first:
                         self.advance_phase()
 
                     if self.save_obs:
@@ -279,8 +346,8 @@ def subclass(upstream):
                     self.last_last_action = self.last_action.copy()
                     self.last_action = action.copy()
                     self.motor_targets = self.init_pos + action * self.action_scale
-                    if self.contract == "training":
-                        most = self.max_motor_velocity * (1 / self.control_freq)
+                    if self.contract.target_speed is not None:
+                        most = self.contract.target_speed * (1 / self.control_freq)
                         self.motor_targets = np.clip(self.motor_targets, self.prev_motor_targets - most,
                                                      self.prev_motor_targets + most)
                     if self.action_filter is not None:
@@ -289,8 +356,8 @@ def subclass(upstream):
                         if time.time() - start_t > 1:
                             self.motor_targets = filtered_motor_targets
                     self.prev_motor_targets = self.motor_targets.copy()
-                    head_motor_targets = self.last_commands[3:] + self.motor_targets[5:9]
-                    self.motor_targets[5:9] = head_motor_targets
+                    if not self.live:
+                        self.motor_targets[5:9] = self.last_commands[3:] + self.motor_targets[5:9]
                     action_dict = make_action_dict(self.motor_targets, list(self.hwi.joints.keys()))
                     self.hwi.set_position_all(action_dict)
                     if self.controller is not None:
@@ -340,14 +407,13 @@ def parser():
     p.add_argument("--replay_obs", type=str, default=None, help="replay recorded observations; no controller")
     p.add_argument("--cutoff_frequency", type=float, default=None)
     p.add_argument("--serial_port", default="/dev/ttyACM0")
-    p.add_argument("--contract", choices=CONTRACTS, default="upstream",
-                   help="training: the two changes of BUILD_PLAN section 10, for a policy trained in the walking repository")
+    p.add_argument("--contract", help="the policy's contract file (soduck/policy.py); without one, <policy>.contract.json "
+                                      "beside the policy file, or the program's own for the public policy")
     p.add_argument("--motions", default=str(DATA / "motions.json"))
     p.add_argument("--no-pad", action="store_true")
     p.add_argument("--record", help="save the controller's telemetry (JSON lines) at the end")
     p.add_argument("--hours", help="the count of hours walked between inspections (MAINTENANCE.md); "
                                     "~/soduck_hours.json without one")
-    p.add_argument("--com-contract", help="the head-command inputs' contract file (decision 1); zeros without one")
     return p
 
 
@@ -358,11 +424,18 @@ def main(rlwalk=None, argv=None, halt=None):
     if Path.cwd().resolve() != scripts:
         print(f"run this from {scripts}: upstream's script reads its gait file and the IMU's calibration from there")
         return 2
+    try:
+        policy.load(args.onnx_model_path, args.contract)
+        if args.replay_obs is None:
+            policy.load_cleared(args.onnx_model_path)
+    except policy.Refused as exc:
+        print(exc)
+        return 2
     walker = rlwalk(args.onnx_model_path, duck_config_path=args.duck_config_path, action_scale=args.action_scale,
                     pid=[args.p, args.i, args.d], control_freq=args.control_freq, pitch_bias=args.pitch_bias,
                     save_obs=args.save_obs, replay_obs=args.replay_obs, cutoff_frequency=args.cutoff_frequency,
                     serial_port=args.serial_port, contract=args.contract,
-                    soduck={"motions": args.motions, "no_pad": args.no_pad, "com_contract": args.com_contract,
+                    soduck={"motions": args.motions, "no_pad": args.no_pad,
                             "record": args.record, "hours": args.hours})
     walker.run()
     if walker.halted:

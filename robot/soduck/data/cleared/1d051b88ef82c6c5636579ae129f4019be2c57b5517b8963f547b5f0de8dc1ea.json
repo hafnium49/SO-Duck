@@ -1,0 +1,42 @@
+{
+ "policy_sha256": "1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea",
+ "source": "spikes/walking",
+ "simulation_only": true,
+ "x": [
+  -0.15,
+  0.15
+ ],
+ "y": [
+  -0.2,
+  0.2
+ ],
+ "yaw": [
+  -1.0,
+  1.0
+ ],
+ "fast_gait": true,
+ "carry": "fold_waypoint",
+ "trials": 1640,
+ "falls": 0,
+ "mass_kg": 2.2396,
+ "model_sha256": "a6d8217d9377b3bb4ad38e4f59e0e0ff59d35b86e9538f3073626a1c138f3a73",
+ "additions_sha256": "ce956b3ad3902b15f773990d0a4df51001e56ee209ace1065401c07c608fc58c",
+ "stand": {
+  "legs": [
+   -0.19481,
+   -0.21022,
+   -0.86263,
+   1.5715,
+   -0.74277,
+   0.23567,
+   -0.28386,
+   0.50885,
+   1.15869,
+   -0.56665
+  ],
+  "spread_deg": 0.41,
+  "feet_mm": 2.6,
+  "feet_deg": 0.8,
+  "lean_deg": 15.0
+ }
+}

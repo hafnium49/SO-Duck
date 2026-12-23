@@ -8,6 +8,8 @@ checked it over (for the path, and at its two ends), or the jaw's angle at every
 the whole path; without it the motion has no way back). Each set also states its feet tolerance:
 how far from the hub's the feet may read, as the program reads them from the leg angles, with
 standing there, the legs' move to the hub and the park from there passing the search's tests.
+A set may also say where the walking policy stops ("stand": the ten leg angles there and a tolerance
+of their own), when that is not at the hub: the program reads the stance there too, and settles to the hub.
 The program requires an explicit feet tolerance for each set. A park with substituted
 leg angles must also pass the equipment support check.
 Motions between the two hubs, with the robot lifted, are kept apart ("restance"). Targets with
@@ -18,7 +20,8 @@ no checked path are listed with the reason, not dropped (DESIGN 7.6).
                         "motions": {"hub_to_park": {"postures": [[...]], "jaw": [lo, hi],
                                                     "start_jaw": [lo, hi], "end_jaw": [lo, hi]}, ...},
                         "without_path": {"64": "no posture passes"},
-                        "feet_tolerance": {"mm": 3.0, "deg": 2.0}}, ...},
+                        "feet_tolerance": {"mm": 3.0, "deg": 2.0},
+                        "stand": {"legs": [...10...], "mm": 5.0, "deg": 3.0}}, ...},
      "restance": {"study>walking": {...motion...}}, "source": {...}}
 """
 
@@ -52,6 +55,17 @@ def feet_tolerance(data):
     for stance, entry in data["sets"].items():
         value = entry.get("feet_tolerance")
         out[stance] = None if value is None else (float(value["mm"]), float(value["deg"]))
+    return out
+
+
+def stands(data):
+    """stance -> (ten leg angles, (mm, deg)): where the walking policy stops, when that is not at the hub, and
+    how far from there the feet may read. The search checked standing there and the settle to the hub."""
+    out = {}
+    for stance, entry in data["sets"].items():
+        value = entry.get("stand")
+        if value is not None:
+            out[stance] = (tuple(float(v) for v in value["legs"]), (float(value["mm"]), float(value["deg"])))
     return out
 
 

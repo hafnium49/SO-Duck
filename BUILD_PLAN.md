@@ -15,7 +15,7 @@ The work goes on with the recommendations below. None waits on the owner's confi
 
 | # | Decision | Recommended | Why | What it changes |
 | --- | --- | --- | --- | --- |
-| 1 | Which walking policy | A policy from the owner's walking repository, trained on the arm as it will be built | Training there moves the arm while the robot walks. The official policy walks only in some carry postures, and with the arm parked it falls when the IMU is dead (DESIGN §5, finding 2). The current candidate there was trained on an earlier revision of the hollow arm, about 40 g lighter than the revision of 2026-12-09 (0.68 kg with its mount). A file trained on that revision has been proposed; the decision waits on a robustness package. Since 2026-12-15 the arm and mount weigh 0.70 kg ([W2](ROADMAP.md#walking-repository)). | DESIGN 7.5 and 7.11 keep the head-command inputs at zero. This policy needs the arm's centre of mass there at every step, and fails with zeros. 7.5's rule that the legs' path is untouched no longer holds, because the program must match training (section 10). 7.7 and appendix A test the official policy. 7.5's comparison with the program on the robot therefore runs with the official policy file: it shows the legs' path unchanged before the contract changes. The trained policy is checked by replay against the walking repository's simulation. |
+| 1 | Which walking policy | A policy from the owner's walking repository, trained on the arm as it will be built | Training there moves the arm while the robot walks. The official policy walks only in some carry postures, and with the arm parked it falls when the IMU is dead (DESIGN §5, finding 2). **Settled for the first walk on 2026-12-23:** the owner's file with SHA-256 `1d051b88…8dc1ea` did not fall in 1,640 simulated walks, stops and pauses on today's body, and it is the one the [walking report](spikes/walking/REPORT.md) names. The owner can put another in its place; the report says what is then run again. | DESIGN 7.5 and 7.11 keep the head-command inputs at zero. This policy needs the arm's centre of mass there at every step, and fails with zeros. 7.5's rule that the legs' path is untouched no longer holds, because the program must match training (section 10). 7.7 and appendix A test the official policy. 7.5's comparison with the program on the robot therefore runs with the official policy file: it shows the legs' path unchanged before the contract changes. The trained policy runs in the whole program against a walking simulation ([spikes/walking](spikes/walking/REPORT.md#the-whole-program)). |
 | 2 | Moving the arm freely from the gamepad | Yes. The sticks jog the gripper in space, and a guard on the Pi checks every step. | You asked for arm control from the gamepad. The design so far gives three wrist joints inside a box, plus stored motions. | DESIGN §5's table for the Pi says no solver runs on it. This adds a small inverse-kinematics solver and the guard (sections 4 and 5). It also changes DESIGN 7.10's Reach mode, called Arm here (section 9): the sticks jog the gripper instead of posing the last three joints inside 7.6's look box, RB switches between free control and stored motions and A goes to a stored motion, where 7.10 has RB go to one and back, and the projector moves from X to RB in Walk. Holding A to start comes from DESIGN 7.5. |
 | 3 | The arm while walking | While walking, the arm holds one carry posture. It moves between carry postures while walking only where the policy file in use has passed those exact moves, at those speeds, in the walking simulation. Free jogging only while the legs are held. In Walk the jaw stays open until the walking repository has cleared a load. | In that simulation, the current candidate fell often when the arm moved between reach postures while walking, with moves of 2 to 12 s; the newer, proposed file did not fall in those runs. In the test of folding the arm while walking, nearly all falls came at the fastest moves, of 1 s. For the proposed file, in each of the 24 cases of its final test set, walking or standing, the arm's servos sat at their torque limit for 43 to 78 % of the moving steps, and 91 % at worst in an earlier selection set, against a limit of 5 %. A first payload test found falls with 50 g held overhead. No payload test has passed, and no load limit exists. | Adds carry postures to DESIGN 7.6; these are not its "walking set", which is the reach postures at the walking stance. Changes DESIGN 7.10, where the jaw keeps its state across modes and the d-pad's left and right do nothing in Walk. |
 | 4 | What the triggers do | The jaw, in Arm mode | The gripper is the part used most. Upstream gives the triggers to the antennas, which sat in the head. | DESIGN 7.10 and 7.11 |
@@ -130,7 +130,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
   - The head joints are reported at their target with zero speed, as in training.
   - Where the program differs from training's contract, it is changed to match as section 10 says.
   - Before those changes, the program's leg targets are compared with the program on the robot, both running the official policy.
-  - *Done on 2026-12-09 for upstream's program:* on synthetic observations with the official policy, the fork's leg goals equal upstream's within half a servo step, with and without the low-pass filter. Section 10's first two changes are `--contract training`, off by default. The comparison with the seller's copy waits on observations recorded on the robot (section 2).
+  - *Done on 2026-12-09 for upstream's program:* on synthetic observations with the official policy, the fork's leg goals equal upstream's within half a servo step, with and without the low-pass filter. Section 10's two timing changes come with a policy's contract file, and upstream's own policy has none of them. The comparison with the seller's copy waits on observations recorded on the robot (section 2).
 - **The arm program.**
   - Stored postures and their checked paths. Jaw open, close and hold.
   - The arm starts from wherever it is and ramps; it never jumps. Speed and acceleration are limited per move.
@@ -294,24 +294,17 @@ What phosphobot (MIT licence, read at `a5de051`) shows:
 
 ## 10. What the walking repository still has to settle
 
-The owner's walking repository decides these questions, and the robot's program follows its answers. The open items are W1 to W6 of the [roadmap](ROADMAP.md#walking-repository). This section has the reasons behind them.
+These questions were the owner's walking repository's. They were settled in simulation on 2026-12-23, with that repository read and nothing of it copied here. The figures are in [spikes/walking](spikes/walking/REPORT.md), and what comes again with the final parts is W7 of the [roadmap](ROADMAP.md#walking-repository).
 
-- **Which file is the candidate.** Promotion waits on the robustness package. The newer file was trained on the arm as it was on 2026-12-09, before the heavier mount ([W2](ROADMAP.md#walking-repository)).
-- **Where the robot's program differs from training's contract.** For the first two, the program is changed to match, each change proven by replay against that repository's simulation:
+- **Which file is the candidate.** The one the report names by its checksum. It passes that repository's own gate on today's body too.
+- **Where the robot's program differs from training's contract.** The policy's contract file says how, and the program follows it:
   - the phase is advanced before the observation is read, where upstream's program reads first;
-  - training limits target speed to 5.24 rad/s, a limit that is commented out in upstream's program;
-  - the order of the past actions in the input. Here that repository's own simulation uses upstream's order and its training differs. The question is open with the owner there, and the program keeps upstream's order until it is settled.
-- **The carry posture.** Which of the candidates the file in use has passed, walking. `fold_waypoint` is the one proposed ([spikes/handoff](spikes/handoff/REPORT.md)), and that repository trains on it and scores it. Stage 5's first walk uses it.
-- **The action delay.** Recent training runs leave it out, and a built robot's delay is not known. It is measured from the telemetry of stages 3 and 4 and fed back.
-- **The arm's servos at their torque limit.** For the proposed file, in each of the 24 cases of its final test set, walking or standing, they sit at their limit for 43 to 78 % of the moving steps (91 % at worst in an earlier selection set), against a limit of 5 %. The owner there has ruled this reported but not blocking. On the robot, the load and position-error watch of section 5 and the saturation stop defined in section 4's checklist apply, in Arm mode as well as in Walk.
-- **Not yet tried on the SO-Duck with that repository's policy** (the official policy has been tried with a dead IMU; DESIGN §5):
-  - a dead or frozen IMU;
-  - sideways walking and turning (the benchmarks walk straight ahead);
-  - a load in the gripper beyond a first look;
-  - the arm touching the body;
-  - joint sag and flex of the printed parts;
-  - sensor lag;
-  - battery sag.
+  - a goal moves by at most 5.24 rad/s, a limit that is commented out in upstream's program;
+  - the past actions are given newest first, as upstream does. The file was scored that way, so that is how it runs, whatever order its training used.
+- **The carry posture.** `fold_waypoint`.
+- **The action delay.** A built robot's delay is not known. It is measured from the telemetry of stages 3 and 4 and fed back. The policy did not fall while readings and goals together were up to 60 ms late, and fell at 80 ms.
+- **The arm's servos at their torque limit.** LIMITTEXT The figures are in [BRINGUP.md](BRINGUP.md)'s rules. On the robot, the load and position-error watch of section 5 and the saturation stop defined in section 4's checklist apply, in Arm mode as well as in Walk.
+- **Tried since:** a dead and a frozen IMU, sideways walking and turning, joint sag and flex of the printed parts, sensor lag and battery sag. **Not tried:** a load in the gripper beyond a first look, and contact of the arm with the body, which stayed at least 15 mm away.
 - **As-built masses.** The model's masses of the printed parts, the cables and the Pi's place are fed back to it, and its checks are run again. Nothing is weighed. Its SO-Duck training (`training/soduck_randomize.py`) scales every body's mass by 0.9 to 1.1, the arm's included, and adds −0.05 to +0.1 kg to the trunk, and moves the arm's centre of mass by up to 10 mm on each axis. That covers the printed parts many times over: ±10 % of the arm and mount is about ±68 g. That the Duck's own body falls inside its ranges is assumed, not checked. If it does not, stage 5's tethered walk shows it, and the ranges are widened and the policy trained again, with no weighing then either.
 
 ## 11. Parity and upgrades
@@ -320,9 +313,9 @@ Checked against the program on `main` on 2026-12-11. The third column says where
 
 | The Duck now | The SO-Duck | In the program |
 | --- | --- | --- |
-| Walking by gamepad, pause, gait trim, faster gait | The same bindings: left stick and right stick to walk, A to pause, D-pad up and down to trim the gait, LB held for 1.3 times faster. The ranges are upstream's until the walking simulation with the arm narrows them; the faster gait is narrowed the same way. | `soduck/gamepad.py` (`intents`, upstream's ranges for now), `soduck/walk.py` (trim and 1.3 as upstream) |
+| Walking by gamepad, pause, gait trim, faster gait | The same bindings: left stick and right stick to walk, A to pause, D-pad up and down to trim the gait, LB held for 1.3 times faster. The ranges are upstream's, or narrower ones if the policy file was cleared for less; the faster gait the same way. | `soduck/gamepad.py` (`intents`), `soduck/policy.py` (the clearance), `soduck/walk.py` (trim and 1.3 as upstream) |
 | Head mode: the sticks pose the head | Arm mode: the sticks move the gripper in space, with a guard. Stored motions, park and pickup. **Upgrade.** | `soduck/arm.py`, `soduck/guard.py`, `soduck/motions.py`, `soduck/library.py`, `soduck/modes.py` |
-| Four head joints and the head | Gone. The arm takes their place: six joints and a jaw. The policy's four head inputs stay, from a contract file or zero. | `soduck/hwi.py` (head joints report their targets), `soduck/com.py` |
+| Four head joints and the head | Gone. The arm takes their place: six joints and a jaw. The policy's four head inputs stay, as the policy's contract says. | `soduck/hwi.py` (head joints report their targets), `soduck/com.py` |
 | Eyes, projector, antennas, speaker | As decision 5: eyes, projector and speaker in the body, the antennas retired. In Walk the projector moves from X to RB, B still plays a sound, and the triggers move the jaw in Arm instead of the antennas. | `soduck/gamepad.py`, `soduck/walk.py` |
 | IMU, foot switches, `duck_config.json` | The same; the configuration is extended for the arm: its offsets, its signs and the saturation stop's figures. | `soduck/hwi.py`, `soduck/config.py` |
 | Servo tools, soft start, recording and replay, low-pass | Counterparts for seventeen servos, with telemetry for latency. Replay and the low-pass are upstream's, on the legs. | `soduck/servotools.py` (`status`, `on`, `off`, `step`), `soduck/controller.py` (stiffness 2 for 1 s at start, `Recorder`), `soduck/walk.py`, `tools/latency.py` |
@@ -346,23 +339,23 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What is still 
 | Order of shell, mount and arm | Done in CAD | #48, #79 |
 | The Pi's place (DESIGN 7.3) | Done in the model with 61 g; the fit is tried at the conversion | #23, #74, #79. B7 for the lights and speaker |
 | Power budget, voltage limits, diagram, stop rating | Done by calculation | #23, #49, #78. B4, B6 and B8 for the rest |
-| Weights for the walking model | Done here: the hand-off file matches today's model | #24, #74. W2 |
+| Weights for the walking model | Done: the hand-off file matches today's model, and the walking trials use it | #24, #74, [report](spikes/walking/REPORT.md). W7 repeats them on the final parts |
 | Stored motions (DESIGN 7.6) | Done in simulation: 78 and 75 targets | #26, #38, #74. B13 for the walking hub |
-| Carry postures | Candidates checked against the legs | #24. W3 |
+| Carry postures | Done in simulation: `fold_waypoint` | #24, [report](spikes/walking/REPORT.md) |
 | The guard | Done in simulation; the Pi is timed at stage 1 | #21, #35. B15 |
 | Accuracy budget | Done | #20. B10 for the program's part |
 | Bring-up checklist, falls, lifting (DESIGN 7.8) | Written and reviewed | #16, #30, #32, #33, #83. B5 for the stand |
 | Strength of the printed parts, added since | Studied, not settled | #62, #64, #76, #85 to #90, #93, #95. B1 to B3 |
 | Hardware layer, arm program, free control (section 5, DESIGN 7.5) | Done on the simulated bus | #19, #25, #27, #51, #57, #78 |
-| The policy's inputs | Done for the official policy | #27. W1, B14 |
-| Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. B14 for an IMU that dies while walking |
-| Gamepad driver and bindings (section 9, DESIGN 7.10) | Done with simulated controls | #19, #25, #39, #80. W5 may narrow the ranges |
+| The policy's inputs | Done: each policy file brings its contract | #27, [report](spikes/walking/REPORT.md) |
+| Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. An IMU that dies while walking: [report](spikes/walking/REPORT.md#what-the-program-does-differently-now) |
+| Gamepad driver and bindings (section 9, DESIGN 7.10) | Done with simulated controls | #19, #25, #39, #80. The full ranges are cleared for the first walk's policy |
 | Servo tools (DESIGN 7.4) | Partly done | #28, #67, #69. B9 |
-| Tests in CI | Done | #27, #35. The walking simulation is B14's |
+| Tests in CI | Done | #27, #35. The walking simulation is run by hand: it needs the policy file, which is not public |
 | Install steps and the fork | Written; the fork is made and not published | #25, #27. B11 |
 | Print and buy (section 6) | Not started | The [gates](ROADMAP.md#gates) |
 | The conversion (section 7) | [Guide](CONVERSION.md) written, not started | The [gates](ROADMAP.md#gates) |
 | Bring-up (section 8) | 0 of 6 [stages](docs/STAGE_REVIEW.md) passed | The [gates](ROADMAP.md#gates) |
-| Section 10 | Open | W1 to W6. The action delay and the as-built check come from stages 3 and 4 |
+| Section 10 | Settled in simulation | W7 for the final parts. The action delay and the as-built check come from stages 3 and 4 |
 | Parity (section 11, DESIGN 7.11) | Done against the program | #55. B7 for the parts from the head |
 | Documents (DESIGN 7.9) | Written | #34, #36, #37, #39, #40, #50, #53 |

@@ -59,9 +59,9 @@ The rule is BUILD_PLAN's:
 - carry only in postures, and move between them only with moves and at speeds, that the policy file in use has passed in the walking simulation;
 - check the posture against the legs over a walking motion, because the study's checks hold the legs fixed.
 
-This repository cannot see which postures the walking repository's tests passed, so it offers the stored single postures as candidates. It checks the part it can: clearance to the legs while they move.
+The stored single postures are the candidates. Their clearance to the moving legs is checked here in two ways, and the [walking trials](../walking/REPORT.md) say in which of them the policy stays up.
 
-With no recorded walk yet, the legs are swept wider than any walk: each leg over its model ranges, five values a joint, with the other leg at the reference stance (6250 leg postures). In Walk the jaw stays open *(decision 3)* by an amount the decision does not fix, so the jaw is swept too, from closed to fully open (0, 30, 60, 90 and 98°), and each figure is the worst. The figures are the guard's bounds, which lie below the true distance.
+First the legs are swept wider than any walk: each leg over its model ranges, five values a joint, with the other leg at the reference stance (6250 leg postures). In Walk the jaw stays open *(decision 3)* by an amount the decision does not fix, so the jaw is swept too, from closed to fully open (0, 30, 60, 90 and 98°), and each figure is the worst. The figures are the guard's bounds, which lie below the true distance.
 
 | Candidate | Legs | Body | At the reference stance |
 | --- | --- | --- | --- |
@@ -69,12 +69,20 @@ With no recorded walk yet, the legs are swept wider than any walk: each leg over
 | `overhead` | 63.4 mm | 15.0 mm | margin 43.0 mm; shoulder 49 %; 266 mm up |
 | `park` | −10.2 mm | −29.5 mm | margin 6.0 mm; shoulder 60 %; 224 mm up |
 
-- **`fold_waypoint` is the proposed carry posture.** It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
+Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of the first walk's policy with the arm parked ([`legs_parked.csv`](../walking/legs_parked.csv)), the jaw closed at park and swept elsewhere.
+
+| Candidate | Legs, over the walks |
+| --- | --- |
+| `fold_waypoint` | 77.0 mm |
+| `overhead` | 77.0 mm |
+| `park` | 74.8 mm |
+
+- **`fold_waypoint` is the carry posture.** The first walk's policy did not fall in it. It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
 - **`overhead`** also clears the legs, but loads the shoulder twice as much, and its centre of mass is the highest, which leaves the walking policy less room.
 - **`park`** rests on the pad, so contact with the pad is intended.
-  - Its bound against the legs is negative somewhere in the wide sweep: the guard cannot prove it clear of a leg at the ends of the leg ranges. A recorded walk settles that: run `as_built.py --walk walk.csv` with the leg angles of a simulated walk of the chosen policy ([W5](../../ROADMAP.md#walking-repository)), and again with stage 5's telemetry.
-  - With the jaw open it is worse, which the next section measures. Until both are settled, park is for standing still.
-- Which of these the policy file has passed, at what speed of change, is for the walking repository to answer. The answer is recorded here, not assumed.
+  - Its bound against the legs is negative somewhere in the wide sweep, at the ends of the leg ranges, which no walk comes near. Over the walks it clears them by 74.8 mm. `as_built.py --walk` is run again with stage 5's telemetry.
+  - With the jaw open it touches the mount, which the next section measures, so in Walk the arm is not parked.
+- Which of these the policy passed, and at what speed of change, is in the [walking report](../walking/REPORT.md).
 
 ## The jaw at park
 

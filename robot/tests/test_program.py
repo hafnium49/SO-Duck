@@ -877,7 +877,7 @@ def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
 def test_the_controller_reads_the_stance_with_the_tolerance_it_was_given(monkeypatch):
     from soduck import arm as armlib
     seen = []
-    monkeypatch.setattr(armlib, "stance_of", lambda arm, legs, hubs, tolerance: seen.append(tolerance) or "walking")
+    monkeypatch.setattr(armlib, "stance_of", lambda arm, legs, hubs, tolerance, stands=None: seen.append(tolerance) or "walking")
     port = duck(config.ALL_IDS.values())
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
     c = Controller(HWI(bus=Bus(port)), sets, arm=armlib.load_arm(), terminal=Lines(), say=lambda text: None,
@@ -959,9 +959,13 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
     lines, said = Lines(), []
     port.servos[46].set("Torque_Limit", jaw_limit)
-    accel = [np.array([0.0, 0.0, 9.81])]
-    c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append,
-                   imu=lambda: np.r_[0.01 * np.random.default_rng().standard_normal(3), accel[0]], feet=lambda: (True, True))
+    accel, turn = [np.array([0.0, 0.0, 9.81])], [0.0]               # turn: rad about y, in the next cycle
+
+    def imu():
+        gyro = 0.01 * np.random.default_rng().standard_normal(3) - [0.0, turn[0] / config.LOOP_S, 0.0]
+        turn[0] = 0.0
+        return np.r_[gyro, accel[0]]
+    c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append, imu=imu, feet=lambda: (True, True))
     assert all(ok for _, ok, _ in c.start_checks())
     t = 0.0
 
@@ -980,11 +984,12 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw
     cycle("walk")
     step = cycle("pause")
     assert c.machine.mode == "walk" and step.policy and c.fall.reference is not None
-    tilt = math.radians(30)
+    turn[0] = tilt = math.radians(30)
     accel[0] = 9.81 * np.array([math.sin(tilt), 0.0, math.cos(tilt)])
     step = cycle(n=20)
     assert c.machine.mode == "walk" and step.policy                    # 30 degrees: still walking
     tilt = math.radians(50)
+    turn[0] = math.radians(20)
     accel[0] = 9.81 * np.array([math.sin(tilt), 0.0, math.cos(tilt)])
     step = cycle(n=20)
     assert c.machine.mode == "fallen" and not step.policy
@@ -1079,7 +1084,8 @@ def test_walk_to_arm_with_shipped_feet_and_stationary_bus(pose, expected):
     c = Controller(hwi, sets, restance, arm=model, terminal=lines, say=messages.append, feet_tolerance=feet)
     c.machine._use_set(sets["walking"])
     c.machine.stance, c.machine.mode, c.machine.paused = "walking", "walk", True
-    c.cycle(now=0.)
+    for k in range(round(STILL_S * config.LOOP_HZ) + 1):
+        c.cycle(now=k * config.LOOP_S)
     lines.queue.append("arm")
     c.cycle(now=STILL_S + config.LOOP_S)
     assert c.machine.mode == expected, messages

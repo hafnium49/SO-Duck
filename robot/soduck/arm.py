@@ -148,13 +148,15 @@ def feet_offset(arm, legs, reference_legs):
     return mm, deg
 
 
-def stance_of(arm, legs, hubs, tolerance):
+def stance_of(arm, legs, hubs, tolerance, stands=None):
     """The name of the hub whose feet the legs match within tolerance (mm, deg), nearest first; or None.
-    tolerance: one (mm, deg) for every hub, or a dict of them by hub."""
+    tolerance: one (mm, deg) for every hub, or a dict of them by hub. stands: name -> (legs, (mm, deg)),
+    a second place to read that stance at: where the walking policy stops (library.stands)."""
     best = None
-    for name, hub_legs in hubs.items():
-        mm, deg = feet_offset(arm, legs, hub_legs)
-        limit = tolerance[name] if isinstance(tolerance, dict) else tolerance
+    places = [(name, legs_there, tolerance[name] if isinstance(tolerance, dict) else tolerance) for name, legs_there in hubs.items()]
+    places += [(name, there, limit) for name, (there, limit) in (stands or {}).items()]
+    for name, there, limit in places:
+        mm, deg = feet_offset(arm, legs, there)
         if mm <= limit[0] and deg <= limit[1] and (best is None or mm < best[1]):
             best = (name, mm)
     return None if best is None else best[0]

@@ -408,6 +408,50 @@ def test_the_fall_watch_arms_on_standing_and_trips_past_its_tilt():
     assert side.fallen
 
 
+def test_the_fall_watch_reads_a_walks_jolts_as_no_tilt_and_a_fall_as_one():
+    def up(rad):
+        return np.array([math.sin(rad), 0.0, math.cos(rad)])
+
+    def watch(tilt, jolt, seconds=1.0):
+        """The trunk turns about y by tilt(t) and is shaken along x by jolt(t), m/s^2: (seconds to the trip, largest tilt read)."""
+        w, most = FallWatch(35.0), 0.0
+        for _ in range(50):
+            w.update(0.02, 9.81 * up(0.0), standing=True, gyro=np.zeros(3))
+        for k in range(1, round(seconds / 0.02) + 1):
+            t = k * 0.02
+            rate = (tilt(t) - tilt(t - 0.02)) / 0.02
+            accel = 9.81 * up(tilt(t)) + np.array([jolt(t), 0.0, 0.0])
+            if w.update(0.02, accel, standing=False, gyro=np.array([0.0, -rate, 0.0])):
+                return t, most
+            most = max(most, w.tilt_deg())
+        return None, most
+    stride = lambda t: 8.0 * math.sin(2 * math.pi * t / 0.27)  # noqa: E731
+    tripped, most = watch(lambda t: 0.0, stride, 5.0)
+    assert tripped is None and most < 10
+    alone = FallWatch(35.0)                                     # the accelerometer alone reads far more of it
+    alone.update(0.02, 9.81 * up(0.0), standing=True)
+    read = [alone.update(0.02, 9.81 * up(0.0) + [stride(k * 0.02), 0, 0], standing=False) or alone.tilt_deg() for k in range(100)]
+    assert max(read) > 20
+    fall = lambda t: math.radians(90) * min(t / 0.5, 1.0) ** 2  # noqa: E731
+    for jolt in (lambda t: 0.0, stride):
+        tripped, _ = watch(fall, jolt)
+        assert tripped < 0.40                                   # 35 degrees are passed at 0.31 s
+
+
+def test_the_fall_watch_expects_the_policys_lean():
+    lean = np.array([0.0, math.sin(math.radians(15)), math.cos(math.radians(15))])
+    w = FallWatch(35.0)
+    w.expect(lean)
+    assert w.reference is None                                  # never stood: not armed by it
+    for _ in range(30):
+        w.update(0.02, [0, 0, 9.81], standing=True)
+    w.expect(9.81 * lean)
+    assert w.tilt_deg() == pytest.approx(15)
+    for _ in range(50):
+        w.update(0.02, 9.81 * lean, standing=False)
+    assert w.tilt_deg() < 0.1
+
+
 def test_let_go_and_imu_watches():
     assert "overload" in LetGoWatch.check({41: 0}, [41], {41: 1 << 5})[41]
     w = ImuWatch(frozen_s=0.1)

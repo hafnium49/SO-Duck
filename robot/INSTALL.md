@@ -69,7 +69,7 @@ What the walking script does, against upstream's:
    - with the HWI;
    - with the stored sets from `soduck.library.load()`;
    - with `soduck.arm.FreeControl`, the gamepad (`soduck.gamepad.Device`) and the terminal (`soduck.commands.Terminal(sys.stdin)`);
-   - with the head inputs of `soduck.com.HeadInputs` (zeros unless a contract file is given, decision 1);
+   - with the head inputs of `soduck.com.HeadInputs` from the policy's contract file (zeros for the public policy, decision 1);
    - with upstream's IMU reader and foot switches.
 
    Its start checks run once: those of step 3, the BNO055's system status and error registers (fusion running and no error, or the robot does not start), and which `mini_bdx_runtime` is in use.
@@ -77,7 +77,7 @@ What the walking script does, against upstream's:
    - `self.hwi.read()`, once: all seventeen servos in one transaction.
    - Then `step = controller.cycle(read=False)`, on that read. Upstream's script sleeps 0.1 s while paused; this one does not, because the arm and the watches run every cycle.
    - `step.policy` False: no inference and no leg targets this cycle. The controller holds the legs, or they are off in Idle.
-   - `step.policy` True: `self.last_commands = step.commands` (walking x, y, yaw, then the four head inputs), then `get_obs()`, which uses the same read, as upstream sets the commands before the observation. Then inference and the leg targets exactly as upstream, written with `set_position_all`. The head's targets go nowhere. The leg goals go into the telemetry.
+   - `step.policy` True: `self.last_commands = step.commands` (walking x, y, yaw, then the four head inputs), then `get_obs()`, which uses the same read, as upstream sets the commands before the observation. Then inference and the leg targets as upstream, written with `set_position_all`. The head's targets go nowhere, and the four head inputs are not added to them: they are inputs only. Each time the policy is switched on it starts afresh, as at start-up. While the IMU is dead, `step.imu` replaces its reading. The leg goals go into the telemetry.
    - `step.fast` sets the phase frequency factor to 1.3, as LB does in upstream's script.
    - `step.events`:
      - `("gait_trim", +1 or -1)` changes `phase_frequency_factor_offset` by ±0.05, as upstream's d-pad up and down;
@@ -85,7 +85,11 @@ What the walking script does, against upstream's:
    - `step.halt`: torque is already off. Leave the loop and halt the Pi (`sudo shutdown -h now`).
    - A read that misses a leg servo: upstream's loop tries again at once; this one waits for the next cycle. No leg goal changes by it.
 5. **Unchanged:** `--save_obs`, `--replay_obs` and `--cutoff_frequency`. With `--replay_obs` the script runs the policy on the recorded observations and creates no controller, so replay compares the legs' path alone.
-6. **`--contract training`**, off by default: BUILD_PLAN section 10's two changes for a policy trained in the walking repository, the phase advanced before the observation is read and each motor target kept within 5.24 rad/s of the one before. The official policy runs without it. The order of the past actions stays upstream's.
+6. **The policy's two files** ([`soduck/policy.py`](soduck/policy.py)). A live run is refused for a policy file without them, or with those of another checksum:
+   - **its contract**, `<policy>.contract.json` beside the policy file, or the file `--contract FILE` names: when the gait phase is advanced, how fast a goal may move, and how the arm's centre of mass goes into the four head inputs. The past actions are given newest first, as upstream does. The program knows the public policy's contract by itself;
+   - **its clearance**, `<policy>.cleared.json` beside it, or the program's own in `soduck/data/cleared`: how fast it may walk, whether with the faster gait, and with which arm posture, as the [walking simulation](../spikes/walking/REPORT.md) found.
+
+   The policy file for the first walk is named there by its checksum. It and its contract are the owner's and are not in this public repository. They go into one folder on the Pi, the two names alike up to the ending. The public policy has no clearance, so it does not walk the SO-Duck.
 
 **Check, on a PC or on the Pi at stage 1** ([DESIGN 7.5](../DESIGN.md), "same output as the program on the robot"):
 
@@ -95,7 +99,7 @@ python robot/tools/compare_legs.py --obs robot_saved_obs.pkl --policy <policy fi
     --script-for fork=soduck_walk.py
 ```
 
-At stage 1 the comparison runs on the Pi, where the seller's copy and the fork both are, with made-up observations, which stage 1's command supplies (B15, still to be written). Observations saved by the seller's program with `--save_obs` serve as well, if the optional check before the conversion was done. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=training` shows what section 10's changes do to the legs.
+At stage 1 the comparison runs on the Pi, where the seller's copy and the fork both are, with made-up observations, which stage 1's command supplies (B15, still to be written). Observations saved by the seller's program with `--save_obs` serve as well, if the optional check before the conversion was done. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=FILE` shows what a policy's own contract does to the legs.
 
 On synthetic observations with the official policy (`BEST_WALK_ONNX_2.onnx`, SHA-256 `3c606f93…3a1067`), the fork gives upstream's goals within half a servo step, with and without the low-pass filter; `robot/tests/test_walk.py` checks the same with a small policy in CI.
 
