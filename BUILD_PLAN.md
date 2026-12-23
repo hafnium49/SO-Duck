@@ -2,12 +2,112 @@
 
 **Nothing on this list has been built.** The SO-Duck does not exist yet. Figures about the SO-Duck come from simulation, CAD or reading code. Figures about the owner's Duck come from reading the robot as it is (DESIGN §5).
 
-This list gives the steps from the owner's Open Duck Mini v2 plus one SO-101 follower arm to a working SO-Duck. The finished robot has the hollow arm of [`hollow/`](hollow/) on the Duck's neck socket. It walks on a policy from the owner's walking repository, and the Duck's Bluetooth gamepad drives both the walking and the arm. [DESIGN.md](DESIGN.md) gives the reasons, the pass criteria and the packages (7.1 to 7.12) cited below. Each step is taken by one of two people:
+This list gives the steps from the owner's Open Duck Mini v2 plus one SO-101 follower arm to a working SO-Duck. The finished robot has the hollow arm of [`hollow/`](hollow/) on the Duck's neck socket. It walks on a policy from the owner's walking repository, and the Duck's Bluetooth gamepad drives both the walking and the arm. [DESIGN.md](DESIGN.md) gives the reasons, the pass criteria and the packages (7.1 to 7.12) cited below. What is left, item by item, is in [What is left](#what-is-left). Each step is taken by one of two people:
 
 - **owner**: only what [OWNER_TASKS.md](OWNER_TASKS.md) lists: the hands-on work, being there whenever something is powered, and the decisions nothing else settles;
 - **builder**: software, CAD, simulation, documents, and every command the robot runs. Nothing an assistant produces goes onto the robot except by the owner's hand, so the owner pastes those commands.
 
 Wiring and assembly on the Duck are done with its battery disconnected. The Duck as it is runs powered only for the record of section 2. After the conversion, powered work happens only in the bring-up stages of section 8. Each stage starts only after the one before has passed, and its pass criteria, readings and stop rules are written down before it starts (section 4).
+
+## What is left
+
+Every item of this list was checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`. This section holds the result. Sections 0 to 11 keep the detail of each item.
+
+**Ready to build** means what [DESIGN.md](DESIGN.md#2-what-ready-to-build-means) section 2 says. Everything that can be settled without the SO-Duck's hardware is settled and checked, and everything else is on the bring-up checklist with a pass criterion and a stop rule. The design counts two hands-on steps as preparation: the record of the Duck as it is, and the first printed part.
+
+**23 items are left before building starts: 14 for the builder, 6 for the walking repository and 3 in [OWNER_TASKS.md](OWNER_TASKS.md).** They do not all hold up the same step. The last column names the first step of the build that cannot go without the item, so the build can start in parts.
+
+In each table the items stand in the order to do them. *Open* can be worked on now. *Waiting* needs the items named first.
+
+### Builder
+
+| # | What has to be done | State and waits on | Finished when | Holds up |
+| --- | --- | --- | --- | --- |
+| B1 | **Forearm stiffness.** Two models of the printed skin disagree. With end layers counted separately, no forearm profile tried passes its checks: the best by the first model moves the tool 0.777 mm against a limit of 0.71 mm ([study](hollow/LINK_PROFILES.md#sensitivity-to-end-layers)). | Open | Both models agree on a finer grid, or the cautious one is adopted, and a forearm passes it | Printing the forearm link |
+| B2 | **The neck screws in a fall.** The four neck screws need about 1.9 times their assumed allowance in default simulated falls, even with the socket's faces helping ([study](hollow/SOCKET_LOADS.md)). | Open | The demand is within the allowance with friction and preload counted, or the joint is changed, or the risk is stated with the rule that covers it | Printing the mount |
+| B3 | **One print profile for the three parts.** The reference mount still yields in a default fall (factor 0.72 across the layers, target 1.0). Candidates that reach 1.0 fail B1 or B2, and need solid zones that no print file carries yet ([bands](hollow/SHELF_BANDS.md)). | Waiting: B1, B2 | The [work order's targets](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md#1-neck-mount-and-balance) are met for all three parts together, and [hollow/BUILD.md](hollow/BUILD.md#printing) has the files and settings to print. The stiffer falls stay a reported risk, as the work order has them. | Printing the mount and the forearm link |
+| B4 | **Power for stage 2.** Two faults, on no list before. The program stops the arm below 6.6 V, and the [SO-101's documents](https://github.com/TheRobotStudio/SO-ARM100) imply a 5 V supply for the 7.4 V arm: at 5.0 V on the simulated bus the stage 2 runner never leaves idle. And the Pi that runs the stage has no supply while the Duck's battery is disconnected. | Open | The supplies for the arm and the Pi are named, the voltage limit and the predicted figures are set for that voltage, and a test runs the stage at it | Buying; stage 2 |
+| B5 | **The stand.** Only the lines' angles exist ([spike](spikes/handling/REPORT.md)). Nothing says what holds the robot, or how the unpowered legs are held at stage 2's ten angles. On no list before. | Open | A drawing and a parts list for the stand, the leg fixture, the sling's frame and the tether, clear of the arm in the model | Buying; stage 1 |
+| B6 | **The independent stop's wiring.** The rating is set. The switch, the wire size, the plugs and how it goes in without cutting an original lead are not. | Open | [WIRING.md](WIRING.md) gives each, for the 18.7 A budget and the 40 A switch | Buying |
+| B7 | **A place for the eyes, projector and speaker.** The model gives them weight inside the closed shell. How they are held, how the light gets out and how long their wires are is not worked out. | Open | Each has a place, a fixing and a wire length without a fourth printed part, or stays unplugged with the head | Buying; the conversion |
+| B8 | **A purchase list that can be ordered from.** It has no part numbers. It also lacks things the checklist uses: a 100 g weight, a 20 mm cube, a voltmeter for the servo board, glue for the parking pad, and what B4 to B7 add. | Waiting: B4 to B7 | Every item has a part number or an exact specification, and [WIRING.md](WIRING.md#purchase-list) and section 6 agree | Buying |
+| B9 | **The missing servo commands.** The program has none that finds the arm's offsets and directions, writes the angle limits, or stores stage 2's stop figures. None sets the legs' return delay, without which 17 servos may not fit the 20 ms loop. Apart from two on the gripper, the protection registers are read and kept, where the [checklist](BRINGUP.md#the-arm-prepared-off-the-robot) wants them set. | Open | Each has a command, tested on the simulated bus, and BRINGUP.md names it. The protection values are in the settings table with their source. | The conversion, for the yaw servo; stage 2 |
+| B10 | **The pickup's correction.** The [accuracy budget](spikes/accuracy/REPORT.md) covers the pickup only if the program reads the joints once settled and solves the arm again. The program does not do this. Without it the pickup misses by up to 84.9 mm. | Open | The program corrects the pickup, each corrected posture passes the guard, and it is tested with simulated sag | Stage 6 |
+| B11 | **A second known network on the Pi.** DESIGN 7.5 asks for it, and the [install steps](robot/INSTALL.md) lack it. | Open | The step and its check are written | Stage 1 |
+| B12 | **Read the record of the Duck.** The commands exist and have run only on a stand-in. | Waiting: O1 | A page without private details gives the leg calibration, the IMU, the bus and guard timing on the Pi and the supply flag. The backup opens. The fork gives the seller's leg goals on the recorded walk. The page says whether 17 servos fit one bus, and if not, the second bus is designed. | The conversion |
+| B13 | **The walking hub.** Upstream's standing pose reads 21.0 mm and 6.8° from the hub, against limits of 10 mm and 5°, so the program refuses to go from Walk to Arm ([report](spikes/stored_motions/REPORT.md#where-the-policy-stands)). | Waiting: W3, W4, O3 | The hub is where the chosen policy stops. The motions are searched, exported and replayed in all seven mass cases, and the torque limits and stop figures are checked against them. | Stage 3's mode switches |
+| B14 | **The program follows the walking repository's answers.** The training contract is an option and the arm's centre of mass is computed. Still missing: that repository's contract file, a refusal to start its policy without the file, the narrowed gamepad ranges, and what the robot does if the IMU dies while walking (today the policy pauses and the legs hold). | Waiting: W1 to W6 | Each answer is in the program with a test, and the whole program walks, stops, reaches and parks in the walking simulation | Stage 5 |
+
+### Walking repository
+
+That repository is private and was not read for this check. The states are what this repository records ([section 10](#10-what-the-walking-repository-still-has-to-settle)).
+
+| # | What has to be done | State and waits on | Finished when | Holds up |
+| --- | --- | --- | --- | --- |
+| W1 | **Define the policy's inputs:** how the arm's centre of mass goes into the four head inputs, and the order of the past actions. | Open | The contract file is written in the form [`com.py`](robot/soduck/com.py) reads, and the order is stated | Stage 5 |
+| W2 | **Check the proposed policy on today's arm.** What this list says of it dates from 2026-12-09. Since 2026-12-15 the arm and mount weigh 0.697 kg, 15 g more, and [`handoff.json`](spikes/handoff/handoff.json) adds 72.1 g of cables and electronics. | Open; the runs need O3 | The policy is scored on the current model with those masses | Stage 5 |
+| W3 | **Clear a carry posture for walking.** `fold_waypoint` is proposed. | Waiting: W2 | The policy passes the walk with it, and each cleared move has its time at the torque limit and its largest error for [BRINGUP.md](BRINGUP.md) | Stage 3, through B13 |
+| W4 | **Measure where the policy stands after a stop,** for each kind of command. | Waiting: W2, W3 | The ten leg angles and their spread are handed over | Stage 3, through B13 |
+| W5 | **Run the missing trials:** a dead and a frozen IMU; backward, sideways and turning walks and the faster gait; the arm touching the body; joint sag, sensor lag and battery sag. | Waiting: W2, W3 | Each has a result, and each command has a range the policy survives | Stage 5 |
+| W6 | **Name the policy file to use.** | Waiting: W1 to W5 | One file, by its checksum, is approved for the tethered walk | Stage 5 |
+
+### Owner
+
+| # | What has to be done | State and waits on | Finished when | Holds up |
+| --- | --- | --- | --- | --- |
+| O1 | **[The sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is):** the record of the Duck as it is. | Open | The command says that the record is complete and that the Duck can be switched off | Any change to the Duck |
+| O2 | **[The first printed part](OWNER_TASKS.md#3-print-and-buy),** `forearm_roll_to_wrist`, tried on a servo. It is printed again if B3 changes its settings. | Open | A servo slides in with at most light filing. If it does not, the builder changes the seat in both links and it is tried again. | Printing the forearm link |
+| O3 | **[Where the next heavy runs go](OWNER_TASKS.md#2-where-heavy-computing-runs).** | Open; needed first by W2 | A place is named | W2, then B13 |
+
+### What belongs to the build and the bring-up
+
+These steps come after the items above and do not count as preparation.
+
+| Step | Who | Waits on | Finished when |
+| --- | --- | --- | --- |
+| Print the mount, the forearm link and the parking pad (section 6) | [owner](OWNER_TASKS.md#3-print-and-buy) | B1 to B3, O2 | The parts pass the [print and fit checklist](hollow/BUILD.md#print-and-fit-checklist) |
+| Buy the parts (section 6) | [owner](OWNER_TASKS.md#3-print-and-buy) | B8 | Everything on the purchase list is there |
+| Convert the body, with the shoulder yaw servo prepared first (section 7) | [owner](OWNER_TASKS.md#4-convert-the-body) | O1, B7, B9, B12, the two steps above | [CONVERSION.md](CONVERSION.md) steps 1 to 9 are done, and the Pi fits its place |
+| Stage 1, the Pi in the body | [owner](OWNER_TASKS.md#5-bring-up) with the builder | The conversion, B5, B11 | [BRINGUP.md](BRINGUP.md) stage 1 passes |
+| Prepare and build the arm, then stage 2 | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 1, B4, B9 | Stage 2 passes; offsets, limits, gains and stop figures are measured |
+| Stage 3, hanging | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 2, B13 | Stage 3 passes: the stop cuts all 17 servos, and the supply holds |
+| Stage 4, standing on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 3 | Stage 4 passes |
+| Stage 5, walking on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 4, B14, W6, and the walking checks repeated with the measured latency and masses | Stage 5 passes |
+| Stage 6, the floor pickup | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 5, B10 | Stage 6 passes |
+
+Only hardware can settle these, so they are on the checklist and not above: the Pi's fit, the servo directions, offsets and gains, the action delay, the real current, whether the battery, its protection board and the regulator hold, the radio link, and how the printed parts really behave. Walking with a load is a later gate of its own.
+
+### The old items, one by one
+
+| Item | State on 2026-12-23 | Evidence, or what is left |
+| --- | --- | --- |
+| Decisions 1 to 9 (section 0) | Done: the recommendations stand | [Defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one). Publishing the fork holds up nothing. |
+| The record of the Duck (section 2, DESIGN 7.12) | Prepared, not run | #91, #92, #94, #96, #98, #99. O1, then B12 |
+| The test print (section 3, DESIGN 7.1) | Not printed | O2 |
+| Cable route and lengths (DESIGN 7.2) | Done in CAD | #18, #22 |
+| Order of shell, mount and arm | Done in CAD | #48, #79 |
+| The Pi's place (DESIGN 7.3) | Done in the model with 61 g; the fit is tried at the conversion | #23, #74, #79. B7 for the lights and speaker |
+| Power budget, voltage limits, diagram, stop rating | Done by calculation | #23, #49, #78. B4, B6 and B8 for the rest |
+| Weights for the walking model | Done here: the hand-off file matches today's model | #24, #74. W2 |
+| Stored motions (DESIGN 7.6) | Done in simulation: 78 and 75 targets | #26, #38, #74. B13 for the walking hub |
+| Carry postures | Candidates checked against the legs | #24. W3 |
+| The guard | Done in simulation; the Pi is timed in the sitting | #21, #35. O1, B12 |
+| Accuracy budget | Done | #20. B10 for the program's part |
+| Bring-up checklist, falls, lifting (DESIGN 7.8) | Written and reviewed | #16, #30, #32, #33, #83. B5 for the stand |
+| Strength of the printed parts, added since | Studied, not settled | #62, #64, #76, #85 to #90, #93, #95. B1 to B3 |
+| Hardware layer, arm program, free control (section 5, DESIGN 7.5) | Done on the simulated bus | #19, #25, #27, #51, #57, #78 |
+| The policy's inputs | Done for the official policy | #27. W1, B14 |
+| Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. B14 for an IMU that dies while walking |
+| Gamepad driver and bindings (section 9, DESIGN 7.10) | Done with simulated controls | #19, #25, #39, #80. W5 may narrow the ranges |
+| Servo tools (DESIGN 7.4) | Partly done | #28, #67, #69. B9 |
+| Tests in CI | Done | #27, #35. The walking simulation is B14's |
+| Install steps and the fork | Written; the fork is made and not published | #25, #27. B11 |
+| Print and buy (section 6) | Not started | The table above |
+| The conversion (section 7) | [Guide](CONVERSION.md) written, not started | The table above |
+| Bring-up (section 8) | 0 of 6 [stages](docs/STAGE_REVIEW.md) passed | The table above |
+| Section 10 | Open | W1 to W6. The action delay and the as-built check come from stages 3 and 4 |
+| Parity (section 11, DESIGN 7.11) | Done against the program | #55. B7 for the parts from the head |
+| Documents (DESIGN 7.9) | Written | #34, #36, #37, #39, #40, #50, #53 |
 
 ## 0. Decisions before work starts
 
@@ -15,7 +115,7 @@ The work goes on with the recommendations below. None waits on the owner's confi
 
 | # | Decision | Recommended | Why | What it changes |
 | --- | --- | --- | --- | --- |
-| 1 | Which walking policy | A policy from the owner's walking repository, trained on the arm as it will be built | Training there moves the arm while the robot walks. The official policy walks only in some carry postures, and with the arm parked it falls when the IMU is dead (DESIGN §5, finding 2). The current candidate there was trained on an earlier revision of the hollow arm, about 40 g lighter than this one (0.68 kg with its mount). A file trained on this revision has been proposed; the decision waits on a robustness package. | DESIGN 7.5 and 7.11 keep the head-command inputs at zero. This policy needs the arm's centre of mass there at every step, and fails with zeros. 7.5's rule that the legs' path is untouched no longer holds, because the program must match training (section 10). 7.7 and appendix A test the official policy. 7.5's comparison with the program on the robot therefore runs with the official policy file: it shows the legs' path unchanged before the contract changes. The trained policy is checked by replay against the walking repository's simulation. |
+| 1 | Which walking policy | A policy from the owner's walking repository, trained on the arm as it will be built | Training there moves the arm while the robot walks. The official policy walks only in some carry postures, and with the arm parked it falls when the IMU is dead (DESIGN §5, finding 2). The current candidate there was trained on an earlier revision of the hollow arm, about 40 g lighter than the revision of 2026-12-09 (0.68 kg with its mount). A file trained on that revision has been proposed; the decision waits on a robustness package. Since 2026-12-15 the arm and mount weigh 0.70 kg ([W2](#walking-repository)). | DESIGN 7.5 and 7.11 keep the head-command inputs at zero. This policy needs the arm's centre of mass there at every step, and fails with zeros. 7.5's rule that the legs' path is untouched no longer holds, because the program must match training (section 10). 7.7 and appendix A test the official policy. 7.5's comparison with the program on the robot therefore runs with the official policy file: it shows the legs' path unchanged before the contract changes. The trained policy is checked by replay against the walking repository's simulation. |
 | 2 | Moving the arm freely from the gamepad | Yes. The sticks jog the gripper in space, and a guard on the Pi checks every step. | You asked for arm control from the gamepad. The design so far gives three wrist joints inside a box, plus stored motions. | DESIGN §5's table for the Pi says no solver runs on it. This adds a small inverse-kinematics solver and the guard (sections 4 and 5). It also changes DESIGN 7.10's Reach mode, called Arm here (section 9): the sticks jog the gripper instead of posing the last three joints inside 7.6's look box, RB switches between free control and stored motions and A goes to a stored motion, where 7.10 has RB go to one and back, and the projector moves from X to RB in Walk. Holding A to start comes from DESIGN 7.5. |
 | 3 | The arm while walking | While walking, the arm holds one carry posture. It moves between carry postures while walking only where the policy file in use has passed those exact moves, at those speeds, in the walking simulation. Free jogging only while the legs are held. In Walk the jaw stays open until the walking repository has cleared a load. | In that simulation, the current candidate fell often when the arm moved between reach postures while walking, with moves of 2 to 12 s; the newer, proposed file did not fall in those runs. In the test of folding the arm while walking, nearly all falls came at the fastest moves, of 1 s. For the proposed file, in each of the 24 cases of its final test set, walking or standing, the arm's servos sat at their torque limit for 43 to 78 % of the moving steps, and 91 % at worst in an earlier selection set, against a limit of 5 %. A first payload test found falls with 50 g held overhead. No payload test has passed, and no load limit exists. | Adds carry postures to DESIGN 7.6; these are not its "walking set", which is the reach postures at the walking stance. Changes DESIGN 7.10, where the jaw keeps its state across modes and the d-pad's left and right do nothing in Walk. |
 | 4 | What the triggers do | The jaw, in Arm mode | The gripper is the part used most. Upstream gives the triggers to the antennas, which sat in the head. | DESIGN 7.10 and 7.11 |
@@ -29,7 +129,7 @@ The work goes on with the recommendations below. None waits on the owner's confi
 
 1. **Record the Duck as it is** (section 2): the owner's one sitting ([OWNER_TASKS.md](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is)), pasting one command the builder has prepared. Nothing is changed before this is done.
 2. **At once and in parallel:** CAD and simulation (section 4), and the robot's program (section 5).
-3. **Print and buy** (section 6). Wait until section 4 has settled the mount, the cable lengths and the Pi's place.
+3. **Print and buy** (section 6). Wait for the items that [What is left](#what-is-left) names for printing and for buying. The first wrist link does not wait. The Pi's place stays provisional until the conversion.
 4. **Convert the body** (section 7). Wait until the program passes its tests against the simulated bus: once the head is off, the Duck no longer walks on its old program.
 5. **Bring-up**, stage by stage (section 8): the Pi in the body, then the arm on the bench, then the arm on the robot.
 
@@ -69,7 +169,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
   - So the arm could be built on the bench only if the shell lifts 12 mm in place with the mount through it, and only a look at the Duck could tell that.
   - *Done by the builder on 2026-12-11, so that no look is needed:* the mount's holder wall is trimmed by 1.3 mm, to y 24.0 where its other side already was (`hollow/cad/parts.py`), and the mount's checks were run again. The shell now passes straight down over the fitted mount with 1.0 mm a side ([spike](spikes/mount_access/REPORT.md)). The mount goes on the trunk during the conversion, while the legs are out, so they come out once instead of twice. The shell goes over it, and the arm is built there. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.
 - **The Pi's place (7.3).** Settle a place for the Pi, its expansion board, the regulator and the eyes, projector and speaker. Give the cable lengths and the weights at those places.
-  - The [provisional pocket](WIRING.md) behind the hips retains all 172 simulated postures with 61 g. At 90 g it loses target 75. Further back at x −135 mm even 30 g loses target 75. It is confirmed at the conversion's step 5 with the body open, and the cables in the body are measured along their routes there ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)).
+  - The [provisional pocket](WIRING.md) behind the hips retains all 172 simulated postures with 61 g. At 90 g it loses target 75. Further back at x −135 mm even 30 g loses target 75. It is confirmed at the conversion's step 5 with the body open, and the original cables are routed there uncut ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)).
 - **Power (7.3).**
   - Draw up the power budget for 17 servos from the 2S battery and its protection board, and the 5 V budget.
   - Set the voltage watch's thresholds, and the independent stop's current rating.
@@ -111,7 +211,7 @@ Folded into section 6 on 2026-12-10: `forearm_roll_to_wrist` is printed first th
   - *Added up on 2026-12-09 ([spike](spikes/accuracy/REPORT.md); figures in DESIGN 7.6):*
     - Holding the stored joint targets, the pickup misses by up to 84.9 mm (33.4 mm root-sum-square), mostly from sag and gear friction. Reading the joints back once settled and solving the arm again leaves 30.3 mm (14.6 mm). These are the figures rerun on 2026-12-15 with the revised mount.
     - A pickup with the fixed jaw on the cube's far face, backed off 21 mm, covers that worst case in x, and the root-sum-square in x and z, but not y. It replaces the stored clip, and #26's search uses it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
-    - With the soles on the floor template to 1 mm and 0.5° ([`hollow/template`](hollow/template/floor_template.svg)) and backlash read back in stage 2, the budget falls to 9.3 mm (4.2 mm) and is covered.
+    - With the soles on the floor template to 1 mm and 0.5° ([`hollow/template`](hollow/template/floor_template.svg)) and backlash read back in stage 2, the budget falls to 9.3 mm (4.2 mm) and is covered. Both reduced figures need the program to read the joints and solve again, which it does not do yet ([B10](#builder)).
 - **The bring-up checklist (7.8)**, drafted in [BRINGUP.md](BRINGUP.md). For each stage of section 8:
   - its pass criteria, the readings to record, and its stop rules;
   - the walking repository's stop rules for stage 5: a slip, an unexpected contact, a servo at its limit, a dropout of telemetry or a loss of balance stops progression, and a result with the robot supported does not count as free walking;
@@ -214,7 +314,7 @@ To buy:
 
 1. Take off the head, with its servos 31 to 33, the eyes, the projector, the antennas, the speaker, the Pi and the regulator. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes out with its hip yaw servo first, the reverse of upstream's "Assemble the hips"; note how each went in. Nothing is weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)).
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.
-3. Shorten or reroute the cables that ran up the neck: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
+3. Reroute the cables that ran up the neck, uncut, and tie their slack: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
 4. Fit the independent stop of decision 9 in the servos' supply.
 
 The arm goes on after stage 2.
@@ -300,7 +400,7 @@ What phosphobot (MIT licence, read at `a5de051`) shows:
 
 The owner's walking repository decides these questions. The robot's program follows its answers.
 
-- **Which file is the candidate.** Promotion waits on the robustness package. The newer file was trained on this revision of the arm.
+- **Which file is the candidate.** Promotion waits on the robustness package. The newer file was trained on the arm as it was on 2026-12-09, before the heavier mount ([W2](#walking-repository)).
 - **Where the robot's program differs from training's contract.** For the first two, the program is changed to match, each change proven by replay against that repository's simulation:
   - the phase is advanced before the observation is read, where upstream's program reads first;
   - training limits target speed to 5.24 rad/s, a limit that is commented out in upstream's program;

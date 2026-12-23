@@ -30,16 +30,16 @@ If it prints **STOP**, tell the builder, and leave the Duck as it is unless it a
 ## 2. Where heavy computing runs
 
 The owner's choice alone (HANDOFF.md, "What the owner has decided", item 7). The builder does not suggest a place.
-- **#26's search of the stored motions** for both stances. It ran in full on 2026-12-10, on the code as reviewed in #38, in 1 hour 21 minutes on one thread and 2.8 GB at its peak, so nothing waits on this choice for it now. A change to the search, or another walking hub, would need it again. Its work order is `spikes/stored_motions/README.md`: Linux or WSL2, about 3 GB of free memory, no GPU.
+- **#26's search of the stored motions** for both stances. It ran in full on 2026-12-10, on the code as reviewed in #38, in 1 hour 21 minutes on one thread and 2.8 GB at its peak, so nothing waited on this choice for it then. A change to the search, or another walking hub, needs it again, and the walking hub may move ([B13](BUILD_PLAN.md#builder)). Its work order is `spikes/stored_motions/README.md`: Linux or WSL2, about 3 GB of free memory, no GPU.
 - **The walking repository's runs** ([BUILD_PLAN.md](BUILD_PLAN.md) section 10).
 
 **Why it cannot be removed.** It is the owner's rule that only the owner chooses this.
 
 ## 3. Print and buy
 
-After the builder's CAD work ([BUILD_PLAN.md](BUILD_PLAN.md) section 4). The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
-1. **Print `forearm_roll_to_wrist` first** and slide a servo into its seat. This one can be printed now. Tell the builder only if the seat needs more than light filing: the builder then changes the clearance in CAD before the rest is printed.
-2. **Print the other two parts and the parking pad,** with the same settings. The [roadmap](HANDOFF.md#what-comes-next-in-order) reopens the neck mount design for strength and balance checks under §4. The three-wall mount (#64) is the current CAD baseline.
+Step 1 can be done now. Steps 2 and 3 come after the builder's work that [What is left](BUILD_PLAN.md#what-is-left) names for each, and the builder says when. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
+1. **Print `forearm_roll_to_wrist` first** and slide a servo into its seat. This one can be printed now, and is printed again only if its settings change. Tell the builder only if the seat needs more than light filing: the builder then changes the clearance in CAD before the rest is printed.
+2. **Print the other two parts and the parking pad,** with the settings the builder then names. The [roadmap](HANDOFF.md#what-comes-next-in-order) reopens the neck mount design for strength and balance checks under §4. The three-wall mount (#64) is the current CAD baseline.
 3. **Buy** the purchase list of [WIRING.md](WIRING.md).
 
 **Why it cannot be removed.** Printing and buying need hands. Nothing printed is weighed: see [the end](#taken-off-on-2026-12-10).

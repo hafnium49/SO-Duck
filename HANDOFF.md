@@ -156,6 +156,8 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 ## What comes next, in order
 
+**The whole list of what is left before building starts is [BUILD_PLAN.md](BUILD_PLAN.md#what-is-left),** checked item by item on 2026-12-23: each item with its state, what it waits on and when it is finished. The table below is the record of the seven offline reviews.
+
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
 These rows follow the work order. A completed review can expose a failed limit. Until a review is done, start its result with **Open**, and `scripts/check_handoff.py` leaves it out of the count. The comparison mount remains the basis of the program and fabrication checks.
