@@ -4,7 +4,7 @@ Computed on 2026-12-23 for the mount as it is now printed ([settings](BUILD.md#p
 
 ## The answer
 
-**The 76.3 g mount just meets the target in every default fall: its factor across the layers is 1.05, and 1.03 in the more cautious model.** The target was 1. Before, it was 0.72. In a stalled push it is 1.68. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part stays at 1.07 or more, but for the spots where the hook's two ribs press, which read 0.95 and may flatten a little.
+**The 76.3 g mount just meets the target in every default fall: its factor across the layers is 1.05, and 1.03 in the more cautious model.** The target was 1. Before, it was 0.72. In a stalled push it is 1.68. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part reads 1.07 on 1 mm cubes and 0.97 on 0.75 mm cubes, at the hook's inner corner, and less right under the hook's two ribs. Those edges can yield a little in a default fall; the hook itself is far from breaking.
 
 **A harder fall can still crack it.** With the stiffer contacts the factor is 0.54, or 0.44 in the cautious model (before: 0.36).
 

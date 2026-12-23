@@ -1,6 +1,6 @@
 """What the saddle does for the four neck screws in the simulated falls: the record is SOCKET_LOADS.md, the figures saddle_loads.txt.
 
-    python hollow/saddle_loads.py                 # about 45 minutes on four cores; writes saddle_loads.txt
+    python hollow/saddle_loads.py                 # about 75 minutes on four cores; writes saddle_loads.txt
     python hollow/saddle_loads.py --quick         # the limit loads alone, about a minute, not written
 
 The mount touches the Duck's trunk on the socket's back wall, floor and side walls, on top of

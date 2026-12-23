@@ -677,8 +677,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 9178,
-      "sha256": "ee303b67b72475fd8a4a2b72451a56adb0c2e04f54281da1edbf383420dce403"
+      "bytes": 9260,
+      "sha256": "f451e2c15301b00f776bdb99e6fd2dbd664e482d61f9f7b0233c9091d1e0f25b"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -817,13 +817,13 @@
     },
     {
       "path": "hollow/SOCKET_LOADS.md",
-      "bytes": 10431,
-      "sha256": "142617a71f99ff6fd331ffb09034fa5f734abfb5c1b0a1aad1c7b01f037e46ad"
+      "bytes": 10934,
+      "sha256": "6606f101bd7a5049d4752dd81e1d3053da2bb6f439a0bdeb35d99aa0de80ad1e"
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 20372,
-      "sha256": "bf76183d072c16d52258a9c75989a320948ece825d16707f709351817289696f"
+      "bytes": 20466,
+      "sha256": "252d2ebf954363b574866de7e4819dfc67a293e2a717c5afd6318bbd8c05c7c4"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1178,12 +1178,12 @@
     {
       "path": "hollow/saddle_loads.py",
       "bytes": 17583,
-      "sha256": "fb7a035904921fac435c7e8b313310731d6f73aca0b4f51bedd490c5d6d5cf1e"
+      "sha256": "b4c712fbc17c8195292d6a7e80382afb7a8ab81416cda7e94844da8e8d336c45"
     },
     {
       "path": "hollow/saddle_loads.txt",
-      "bytes": 3693,
-      "sha256": "6e5ede26c11207ac46b52d3dfe52617a634318a3d8a2b2a093d321c70a646045"
+      "bytes": 6515,
+      "sha256": "eadee99265bc2b73cda92551a168983b886355e5988a3308996631490e886bf7"
     },
     {
       "path": "hollow/seat_review.py",
@@ -2821,5 +2821,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 106371757
+  "total_bytes": 106375258
 }
