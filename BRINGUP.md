@@ -69,7 +69,7 @@ Nothing is powered but the Pi. The robot is on its stand.
 | The program's start checks: policy file, gait file, the IMU's calibration file where the program loads it, I2C on, servo board present | One message per check | Every check reports. With servo power off, missing replies give a nonzero exit from `check`. This is expected at this stage only. No powered start is cleared by that result. |
 | Peak memory of the program, idle and replaying recorded observations | MB | Fits in 512 MB with margin |
 | The Pi's temperature in the closed body, idle and during replay, and the throttling flag | °C, flag | No throttling (the Pi has reached 82 °C in the Duck as it is) |
-| The 5 V supply at the Pi under load, and the current drawn from it | V, A | At or above 4.75 V, the under-voltage flag never set, and the current within the regulator's rating ([WIRING.md](WIRING.md)'s 5 V budget) |
+| The 5 V supply at the Pi under load, on a voltmeter ([OWNER_TASKS.md](OWNER_TASKS.md#5-bring-up)) | V | At or above 4.75 V ([WIRING.md](WIRING.md)'s 5 V budget). The Pi's under-voltage flag cannot replace the meter: [no Pi of the Zero range has the circuit](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/raspberry-pi/power-supplies.adoc) |
 | Gamepad: pairing and `identify` | Every control's index | Matches the mapping table, or the table is corrected |
 | Rumble and, if a speaker is fitted, sound | Which channels exist | Written on the operator's card |
 | **The lost link**: switch the controller off; take it out of range; and hold a stick still, to see whether a frozen link can be told from a steady stick | How each shows through pygame, and the time to detect it | Detected within 0.3 s (DESIGN 7.10), or the measured time is stated and the walking speed limited to suit it |
@@ -77,11 +77,11 @@ Nothing is powered but the Pi. The robot is on its stand.
 | The IMU: status at start, its frame (upstream's `imu_server.py` and `imu_client.py`), and the watch for all-zero or frozen readings, tested by injecting such readings in software (not by unplugging anything) | Frame signs; watch output | Frame correct; the watch fires; with a dead IMU the program refuses to walk |
 | Calibrate the IMU if it needs it, now, with the head off and the arm not yet on | Calibration status | Calibrated, or kept as it was |
 | The foot switches (`fc_test.py`) | Each switch | Both read correctly |
-| Where the hands go to lift the converted robot, and where the sling and the tether hold it: the rules' places from the model, checked on the body (a grip, an edge for each line) | Photographs | Confirmed or corrected in the rules above and in stages 3 to 5 |
+| Where the hands go to lift the converted robot, and where the sling and the tether hold it: the rules' places from the model, checked on the body (a grip, an edge for each line) | Each place can be held, or cannot | Confirmed, or corrected in the rules above and in stages 3 to 5 |
 
 ## The arm, prepared off the robot
 
-On the follower arm's own bus board and supply, never on the Duck's bus, one servo at a time. Its switch is within reach.
+On the follower arm's own bus board and supply, never on the Duck's bus. Its switch is within reach. All seven servos are prepared in one go before the conversion, out of any arm. Until [B9](BUILD_PLAN.md#fewer-steps-by-hand) gives the command that does the follower's six in one chain, `setup` takes them one at a time, and it refuses a second servo on the bus. In either case only one servo moves at once.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ On the follower arm's own bus board and supply, never on the Duck's bus, one ser
 | Set the ID: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46 | ID | Answers on its new ID only |
 | Clear old offsets and limits, centre at 2048 | Position | 2048 |
 | Write the settings table (7.4): P 16, I 0, D 32, LeRobot's three gripper limits, the protection registers set explicitly, the return delay at its minimum, the torque limit from the study's largest static torque for that joint with margin | Read-back | Read-back equals the table, every register |
-| Build the arm on the mount, on the trunk since the conversion, the robot on its stand and the Duck's battery disconnected: `hollow/BUILD.md` steps 4 to 9, indexing each horn. The shoulder yaw servo was prepared before the conversion ([CONVERSION.md](CONVERSION.md)) | — | Every step done |
+| Build the arm on the mount, on the trunk since the conversion, the robot on its stand and the Duck's battery disconnected: `hollow/BUILD.md` steps 4 to 9, indexing each horn | — | Every step done |
 
 The temperature limit for the stop rules is set here, from the protection limit just read.
 
@@ -137,7 +137,7 @@ The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), plac
 | Free jogging near the body | Refusals | The guard refuses before any contact |
 | Mode switches: Walk, Arm, Park and back, with the legs unloaded | Program log | Each switch only where its conditions hold |
 | Park and shutdown from the gamepad | — | Parks first, then releases torque with the finger on the pad, then halts |
-| The battery watch reads the voltage once a second | Readings | Matches a meter |
+| The battery watch reads the voltage once a second | Readings | Matches the board meter's reading taken for the gripper's voltage above, within the modelled cable drop. No second reading is needed |
 | Record what stage 5 needs: zeros and signs of every joint as built, timestamped telemetry with command against actual, foot contacts, the servos' limits, and the loop's latency | Files | Filed |
 
 ## Stage 4: standing on the floor, on a tether

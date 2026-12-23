@@ -1,6 +1,6 @@
 # Building the hollow arm
 
-**The three parts are not yet printed.** Every fit in this guide comes from the CAD and the checks in [`tests/`](tests/). Nothing here has been confirmed on a printer or on the robot. Print one part and try it on a servo before printing the rest.
+**The three parts are not yet printed.** Every fit in this guide comes from the CAD and the checks in [`tests/`](tests/). Nothing here has been confirmed on a printer or on the robot. Try a servo in both links' seats before assembling anything.
 
 **Do not wire or power an arm from this guide alone.** [BRINGUP.md](../BRINGUP.md) gives the order and the stop rules: the arm is first powered on the robot on its stand, from the follower's supply with the Duck's battery disconnected (stage 2). Three things this guide once left open now have answers in [BUILD_PLAN.md](../BUILD_PLAN.md):
 - **The servo IDs are 40 to 46** (below). They are clear of the legs' 10 to 24 and of the head's 30 to 33, which the Duck's program still names.
@@ -91,7 +91,7 @@ The mount could also lie on the back of its holder (+x up) with 21.5 cm² of ove
 
 ## Assembly
 
-Set the ID of every servo and move it to its middle position, 2048, before it goes into a part. New servos all answer to the same default ID, so set them one at a time, each alone on the bus. The IDs run from the trunk outward, as the robot's program and [BUILD_PLAN.md](../BUILD_PLAN.md) section 8 have them:
+Set the ID of every servo and move it to its middle position, 2048, before it goes into a part. New servos all answer to the same default ID, so a new one is set alone on the bus. The IDs run from the trunk outward, as the robot's program and [BUILD_PLAN.md](../BUILD_PLAN.md) section 8 have them:
 
 | ID | Joint |
 | ---: | --- |
@@ -137,8 +137,8 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 
 Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md) sections 3 and 6 and the stage 2 rows of [BRINGUP.md](../BRINGUP.md).
 
-1. **The first part.** Print `forearm_roll_to_wrist` first, in the orientation above, and try it on a servo, with the four M3 × 6 down their bores on the driver. If the seat needs more than light filing, stop and tell the builder: its clearance is changed in CAD for both links, and the part is printed again before anything else ([OWNER_TASKS.md](../OWNER_TASKS.md#3-print-and-buy)).
-2. **The other two parts.** The links use two walls and the comparison mount uses three. The [print sequence](../OWNER_TASKS.md#3-print-and-buy) also includes the parking pad. They are not weighed (above).
+1. **The print.** All three parts and the parking pad, in the orientations above, in one job ([OWNER_TASKS.md](../OWNER_TASKS.md#3-print-and-buy)). The links use two walls and the comparison mount uses three. They are not weighed (above).
+2. **The seats, before any assembly.** Slide a servo into the seat of each link, and pass the four M3 × 6 down the wrist link's bores on the driver. Ease a tight seat with a file and never force the servo. If a seat cracks, or still does not take the servo, stop: the builder opens it in CAD and both links are printed again ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)).
 3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill.
 4. **Seats.** Each servo slides into its seat tail first without force (steps 5 and 8).
 5. **Servos.** Each servo is at its ID from the table and at 2048 before it goes into a part.

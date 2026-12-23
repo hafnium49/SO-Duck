@@ -52,7 +52,7 @@ Run the [robot tests](../robot/tests) and review the [fall simulations](../spike
 
 ## 6. Manufacturing readiness
 
-Check that CAD, fabrication exports, [print settings](../hollow/BUILD.md), the [parts list](../WIRING.md) and assembly instructions agree. Record which revision passed each check and any unresolved fit or strength issue. Preserve the first wrist link fit test in [the §6 sequence](../OWNER_TASKS.md#3-print-and-buy).
+Check that CAD, fabrication exports, [print settings](../hollow/BUILD.md), the [parts list](../WIRING.md) and assembly instructions agree. Record which revision passed each check and any unresolved fit or strength issue. Preserve the seats' fit test before assembly in [the print step](../OWNER_TASKS.md#3-print-and-buy).
 
 ## 7. Physical system verification
 

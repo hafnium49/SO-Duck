@@ -72,13 +72,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 25644,
-      "sha256": "20a1a001bc88188a37c6777238d1616d9734abfc996f8ac0db7e08dafec75de0"
+      "bytes": 26146,
+      "sha256": "28f6ae176ac036275014f96c366121746131f63cc669769fb4336a270dde0c27"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 65667,
-      "sha256": "c6d13306747d0a8254e620489e797a7f4ce995b083fca7810524aa714e31c2a7"
+      "bytes": 67587,
+      "sha256": "5c9c61d2d27ec52a4d4adf30d88a7d2e9372a4294f8e24fc2f9df27ead8a9ece"
     },
     {
       "path": "CLAUDE.md",
@@ -87,18 +87,18 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 7936,
-      "sha256": "4a41903d096f05a3d57906a8c414271ee46e3ae9be4e53a67b2c4ccba60a990b"
+      "bytes": 7996,
+      "sha256": "ea8b2dfea944c034e105b6654da6c4cff0e0bd38ff4cbf56f592efee5896e7d1"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 83723,
-      "sha256": "15e70ca05183f57bd56bf2ffefe5fc924d588f675f4ea195710c20a5a31aa8a8"
+      "bytes": 83648,
+      "sha256": "743f1db1d28f76f52a5a2c22f2214562cabbaf475e7f10d449bdf351f837a421"
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 39817,
-      "sha256": "3c7f889527c94340b311c74ffad0f4bb38b26f93eeeb37b080da62221f41144b"
+      "bytes": 39885,
+      "sha256": "f236338e17b967a4b67fbbd4eaec0c1fecfc56d2694cfde4c166f00956ea5787"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -117,8 +117,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 15750,
-      "sha256": "c5ae91a0efb9fcea86fe4405ccc136406a71a85df28dbf3fe739c1fb6a0d282b"
+      "bytes": 18566,
+      "sha256": "a6de982a6f182d1affb5b0652624eb20f79289a39ad39a00b73aeb8b180df55b"
     },
     {
       "path": "README.md",
@@ -132,8 +132,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 20099,
-      "sha256": "3c2f5afcb7ad53c93734c60824b21aa6b520f08b4ac0a68a0c043fd1cb7bec42"
+      "bytes": 20685,
+      "sha256": "a2f9821f6d9eaad6daa32afcbc89bdf21985c9120fd90538d0b2566558db83af"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 9180,
-      "sha256": "bce5f5bf18805388647a0485e62ffc3c2d977237cc988749ac7680639e9a458d"
+      "bytes": 9184,
+      "sha256": "c86678d9af9b3eac46fc60c59ad42ad0146d79f67bd439dfa4f9920a01dde824"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -737,13 +737,13 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 20897,
-      "sha256": "97ee62914163c524369d7e3bd708f472bc9e4d1a9ee176d171a444228d6084b0"
+      "bytes": 20922,
+      "sha256": "d0b21841655cb194680063c676e6c3065e620ca1351e58d6adf493a0a742d16f"
     },
     {
       "path": "hollow/FABRICATION.md",
-      "bytes": 2004,
-      "sha256": "078d192315815d332893d9806fd07ea36f63ebafb304b8ab963ccce933f752a1"
+      "bytes": 1996,
+      "sha256": "0332995a231e00718f1636d3405972d52f9a880a049bf6758fa7a77d8cbf4c42"
     },
     {
       "path": "hollow/FALL_HISTORY.md",
@@ -797,8 +797,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 29945,
-      "sha256": "308e06bb7a30c5bcd61b83fa851cc251c8690705840050f9b6c9e7984bbc5de6"
+      "bytes": 30022,
+      "sha256": "87268ecdb340aa2cd26058a33cc3f8e11faee0139a911bf766d5ed780926fb9e"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -1272,8 +1272,8 @@
     },
     {
       "path": "hollow/tests/test_parts_list.py",
-      "bytes": 2297,
-      "sha256": "a948dd772f3d53cf9d0903dbcd7d38742d3725c162181d9a03a4d66374b018db"
+      "bytes": 2751,
+      "sha256": "954613240d5dd9c4b03576011b52854a8b79e9daad1aec5d5f632d47faa5f1c9"
     },
     {
       "path": "hollow/tests/test_print_mesh.py",
@@ -2362,8 +2362,8 @@
     },
     {
       "path": "spikes/ready-to-build/README.md",
-      "bytes": 14834,
-      "sha256": "a6f0b10c4081b0a475848ca703fed69280465edd62703b648e985383648fb46e"
+      "bytes": 14914,
+      "sha256": "0526686257fbd76a43febcd263f072edad8ec8bced5b677fc1a070587a3683b6"
     },
     {
       "path": "spikes/ready-to-build/carry.json",
@@ -2751,5 +2751,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104959751
+  "total_bytes": 104966260
 }

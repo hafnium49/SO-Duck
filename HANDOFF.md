@@ -30,7 +30,7 @@
 | §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [CAD estimates](hollow/LOCAL_CORE.md) pass the two simulation targets. [Shelf bands](hollow/SHELF_BANDS.md) pass the nominal checks on sliced masses | [Screw shear](hollow/SOCKET_LOADS.md), stiffer impacts, print variation and actual body fit remain open |
 | §5 Robot program | The wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Section 10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) for policy qualification and changes to match training |
 | DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
-| §3 and §6 Print and buy | No parts printed. The first wrist link doubles as the fit test | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
+| §3 and §6 Print and buy | No parts printed. One print job, the seats tried before assembly | §4 and the [print and buy sequence](OWNER_TASKS.md#3-print-and-buy) |
 | §7 Convert the body | [Guide](CONVERSION.md) written. Conversion has not started | §2, §6 and passing §5 simulated bus tests |
 | §8 Bring-up | [Checklist](BRINGUP.md) reviewed against the program in #83. See the [stage results](docs/STAGE_REVIEW.md) | §7, each preceding stage and §10's answers before stage 5 |
 
@@ -133,7 +133,7 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 ## What waits, and on whom
 
-**The owner:** [OWNER_TASKS.md](OWNER_TASKS.md), the one list of what a person must do. Since 2026-12-10 it holds six tasks (one sitting with the Duck, where heavy computing runs, printing and buying, the conversion, bring-up, maintenance), a few that happen only if something is found, and decisions that wait on no one. No other document gives the owner a task; `scripts/check_owner_tasks.py` holds them to it in CI.
+**The owner:** [OWNER_TASKS.md](OWNER_TASKS.md), the one list of what a person must do. Since 2026-12-23 it holds five tasks (one sitting with the Duck, one print job and one order, the conversion, bring-up, maintenance), a few that happen only if something is found, and decisions that wait on no one. No other document gives the owner a task; `scripts/check_owner_tasks.py` holds them to it in CI.
   - Decision 7, publishing the program as a fork of upstream's runtime and asking upstream for a licence, is the owner's alone. Nothing waits on it.
   - The builder never pushes a fork of upstream and never contacts upstream.
 
@@ -169,7 +169,7 @@ These rows follow the work order. A completed review can expose a failed limit. 
 | 3. Wiring, #78 | [Independent register tests](robot/tests/test_wiring.py) cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
 | 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures. At 90 g target 75 fails. | Board stack, wire reach and actual fit at conversion. |
 | 5. Faults, #80 | Simulated tests reject a stale acknowledgement and preserve terminal shutdown in Park with the controller disconnected. All 64 fall cases rerun with [revised meshes](spikes/falls/REPORT.md). | Radio timing, independent cut of all servos and actual gear loads. |
-| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the first wrist fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
+| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
 | 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. |
 
 The [baseline recording](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) can proceed independently. The builder prepares the [local settings](spikes/ready-to-build/README.md) for `spikes/ready-to-build/sitting.sh` outside the repository on each new PC. Nothing changes on the Duck before this recording.
@@ -184,7 +184,7 @@ In the owner's words or by an explicit choice:
 4. The design covers the Raspberry Pi's specification, a gamepad driver, and parity of function with the original Duck.
 5. The build is an update of the owner's existing Duck.
 6. **Work orders go into this repository.** Heavy computing that the builder hands off (searches, simulation sweeps) is written up here, not in the walking repository.
-7. **Where heavy computing runs** is the owner's choice. An assistant does not weigh in on it ([OWNER_TASKS.md](OWNER_TASKS.md#2-where-heavy-computing-runs)).
+7. **Where heavy computing runs** is the owner's choice. An assistant does not weigh in on it. Until the owner says otherwise, each run stays where it already runs, and nothing waits ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
 ## Findings behind the design
 

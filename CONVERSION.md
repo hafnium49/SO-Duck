@@ -13,7 +13,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
   - the BNO055 reporting no system error;
   - the legs' calibration registers read, which the way back relies on;
   - its walk recorded.
-- **The mount, with its servo.** The shoulder yaw servo is prepared off the robot, as [BRINGUP.md](BRINGUP.md)'s "The arm, prepared off the robot" gives for each servo: ID 40, its settings, 2048. It then goes into the mount (`hollow/BUILD.md` step 2): the two screws under it are reached only while the mount is off the robot.
+- **The mount, with its servo.** All seven of the arm's servos are prepared now, in one go, as [BRINGUP.md](BRINGUP.md)'s "The arm, prepared off the robot" gives. The shoulder yaw servo (ID 40, its settings, 2048) then goes into the mount (`hollow/BUILD.md` step 2): the two screws under it are reached only while the mount is off the robot.
 - **The program.** The SO-Duck's program passes its tests against the simulated bus (BUILD_PLAN section 1). Once the head is off, the Duck no longer walks on its old program.
 - **The battery** is disconnected for the whole conversion.
 - **To hand:**
@@ -45,7 +45,7 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.698
    - The provisional place is the pocket behind the hips: 32 × 67 × 12 mm, centred at x −78 mm in the trunk frame ([WIRING.md](WIRING.md)). The [support replay](spikes/handoff/REPORT.md) passes with the electronics centred there. The alternative front locations for the regulator and lights are optional. See [the conversion gate](OWNER_TASKS.md#4-convert-the-body).
    - Try the Pi with its expansion board in the pocket before anything is fixed. Only if it does not fit, send a photograph: the builder gives another place from it and step 1's ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
    - Hold the expansion board down with stand-offs and screws, never by its header alone: it once worked 5 mm loose and cut off the IMU.
-   - The regulator feeds the Pi and the kept parts, as before. The sitting's log showed whether it holds the Pi (WIRING.md).
+   - The regulator feeds the Pi and the kept parts, as before. The sitting's walk showed that it holds the Pi, and stage 1 reads its 5 V (WIRING.md).
 6. **The cables in the body.** Route the originals to the Pi's new place and tie their slack. Never cut one: the way back needs it. The IMU stays where it is in the body; only its wires change.
 7. **The independent stop.** Fit it in the servos' supply, where it cuts every servo and nothing else depends on it (decision 9, WIRING.md).
 8. **The mount, with its servo, into the neck socket** (`hollow/BUILD.md` step 3), while the legs and the shell are still out: four M2 × 10, the rear pair reached only with the hip yaw servos out. The rest of the arm is built on it later, on the robot (BUILD_PLAN section 8). The mount's holder wall was trimmed in CAD on 2026-12-11 so that the shell goes over it: 1.0 mm a side for a straight move, computed only ([BUILD_PLAN.md](BUILD_PLAN.md) section 4, [mount spike](spikes/mount_access/REPORT.md)). Lower the shell straight down. The [installation check](spikes/mount_access/INSTALLATION.md) gives the modelled tool, cable and Pi clearances for this sequence.
@@ -84,4 +84,4 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.698
 ## Not settled yet
 
 - **The Pi's final place:** tried at step 5.
-- **The ratings:** the stop is bought for the worst case; the cells', protection board's and regulator's are shown by the sitting's log and stage 3, not read (WIRING.md).
+- **The ratings:** the stop is bought for the worst case; the cells', protection board's and regulator's are shown by the sitting's walk and stages 1 and 3, not read off a label (WIRING.md).

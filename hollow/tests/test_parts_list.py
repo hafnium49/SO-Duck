@@ -41,7 +41,13 @@ def test_print_settings(root, part, walls):
     assert trimesh.load(root / f"hollow/parts/{part}.stl").is_volume
 
 
-def test_pad_and_first_fit(root):
+def test_one_print_job_and_seat_trial(root):
     assert trimesh.load(root / "crosswise/park_pad.stl").is_volume
-    sequence = (root / "OWNER_TASKS.md").read_text(encoding="utf-8").split("## 3. Print and buy")[1]
-    assert sequence.index("Print `forearm_roll_to_wrist` first") < sequence.index("Print the other two parts")
+    job = (root / "OWNER_TASKS.md").read_text(encoding="utf-8").split("## 3. Print and buy")[1].split("## 4.")[0]
+    line = next(x for x in job.splitlines() if "Print in one job" in x)
+    for part in ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist"):
+        assert f"`{part}`" in line
+    assert "parking pad" in line
+    assert "Slide a servo into both links' seats before anything is assembled" in job
+    checklist = (root / "hollow/BUILD.md").read_text(encoding="utf-8").split("### Print and fit checklist")[1]
+    assert checklist.index("**The seats, before any assembly.**") < checklist.index("**The mount on the trunk.**")
