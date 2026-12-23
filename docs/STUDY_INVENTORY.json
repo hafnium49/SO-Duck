@@ -97,8 +97,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 38839,
-      "sha256": "70c54b2b742d01d9fea011a479ed464176a712dff22e22784e83e2c50e0b8e9f"
+      "bytes": 39546,
+      "sha256": "a4df3bea3e0b38b6ab7fc148f28405f28c37549af2bf980807fadb65c43542b2"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -192,8 +192,8 @@
     },
     {
       "path": "collision/build_bvh.py",
-      "bytes": 611,
-      "sha256": "3e2d76b5b5503b525d288b7252bd1e7c0431ebbed485cfd9ae745d13482a60df"
+      "bytes": 794,
+      "sha256": "29256a4cadc33f0ddad13a06f565e3224b5d37d58d8d70308e4d46411c76d517"
     },
     {
       "path": "collision/bvh.cpp",
@@ -632,8 +632,8 @@
     },
     {
       "path": "crosswise/requirements.txt",
-      "bytes": 137,
-      "sha256": "ae28fda1555796c16f6eebc7932de8109e782e25cce346af14283a1e99ba0510"
+      "bytes": 473,
+      "sha256": "b692a99fb08640a41c0898bcb1ba3de05961dfcc6c6a5bc62ffed5488e642541"
     },
     {
       "path": "crosswise/robot.xml",
@@ -712,8 +712,8 @@
     },
     {
       "path": "docs/WHOLE_BODY_STUDY.md",
-      "bytes": 13679,
-      "sha256": "b9158acb044801eaa0c0097d734ec096e4a126464d9bb509578449c617d39cbf"
+      "bytes": 13665,
+      "sha256": "9bb4c11ccc4c6506700c95edae0b63ab8ac71e90c52ea0cfee5f0bab46e126af"
     },
     {
       "path": "docs/precision-manipulation-benchmark-landscape.md",
@@ -1707,8 +1707,8 @@
     },
     {
       "path": "scripts/check_handoff.py",
-      "bytes": 3414,
-      "sha256": "b0388f894338ca95f364887ceca494278ca5a812559af5c7d601d2763a3bed6a"
+      "bytes": 4255,
+      "sha256": "5ea0cee519c237244989c76c949d80fb35589843ba12ddaf065492e390d4a724"
     },
     {
       "path": "scripts/check_merge.py",
@@ -1747,8 +1747,8 @@
     },
     {
       "path": "scripts/test_handoff.py",
-      "bytes": 3288,
-      "sha256": "a288652e4c4329d022d02f0b37851d7f89434103dfe9daaf523cc274b065cb0a"
+      "bytes": 5042,
+      "sha256": "01f27ffe4b87c25a32b596ac21544df241d17cf0af26d6d5fba6041d13f24050"
     },
     {
       "path": "scripts/verify_repository.py",
@@ -2587,8 +2587,8 @@
     },
     {
       "path": "stock/requirements.txt",
-      "bytes": 145,
-      "sha256": "7da5073e0ebaa2483c8c9dd6b73d1c597cb9ababea20cf83409b54884a1fd366"
+      "bytes": 481,
+      "sha256": "674174368057243e7ced4c49e9175bf3bfd70865fed4d552868a285cd7f0b274"
     },
     {
       "path": "stock/robot.xml",
@@ -2751,5 +2751,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 104939979
+  "total_bytes": 104944122
 }

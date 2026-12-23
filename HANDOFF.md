@@ -158,7 +158,7 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-These rows follow the work order. A completed review can expose a failed limit. The comparison mount remains the basis of the program and fabrication checks.
+These rows follow the work order. A completed review can expose a failed limit. Until a review is done, start its result with **Open**, and `scripts/check_handoff.py` leaves it out of the count. The comparison mount remains the basis of the program and fabrication checks.
 
 | Priority | CAD, simulation or program result | Open evidence or decision |
 | --- | --- | --- |
@@ -301,6 +301,8 @@ python hollow/cad/build_parts.py --check
 python -m pytest hollow/tests -q
 python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check   # about 4 min, 3.1 GB
 ```
+
+**On 64-bit ARM Linux** the same commands work. The usual CAD versions have no wheels there, so the requirements choose newer ones, and CI keeps the usual ones. On 2026-12-22 on such a PC the three parts rebuilt the same, the checks of `crosswise`, `coverage`, `stow` and `stock` and the guard check passed, and `hollow/tests` gave 206 passed and 4 failed in 16 minutes. The four are `test_stock_part_matches_its_display_mesh` for the four stock links: with these versions the fitted placements differ from the stored ones by up to 1.4 µm, and the test allows 0.1 µm. CI decides on these.
 
 `python -m pytest robot/tests -q` needs only numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run.
 

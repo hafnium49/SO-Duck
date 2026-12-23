@@ -54,6 +54,41 @@ Offline reviews 1/1. Physical stages passed 0/2.
         with self.assertRaisesRegex(ValueError, "missing heading"):
             check_handoff.check(self.root)
 
+    def test_unfinished_review(self):
+        for result in ("Open", "**Not started.** See the [CAD](model.md#result)", "In progress"):
+            with self.subTest(result):
+                self.setUp()
+                self.change("HANDOFF.md", "[CAD](model.md#result)", result)
+                with self.assertRaisesRegex(ValueError, "should report Offline reviews 0/1"):
+                    check_handoff.check(self.root)
+                self.change("HANDOFF.md", "1/1", "0/1")
+                self.assertIn("0/1", check_handoff.check(self.root))
+
+    def test_review_without_evidence(self):
+        self.change("HANDOFF.md", "[CAD](model.md#result)", "Reviewed")
+        with self.assertRaisesRegex(ValueError, "needs a source"):
+            check_handoff.check(self.root)
+
+    def test_broken_link_in_any_document(self):
+        for name, text in (("AGENTS.md", "[Start](MISSING.md)"), ("docs/study.md", "[Fit](docs/model.md)"),
+                           ("docs/study.md", "[Fit](../model.md#wrong)"),
+                           ("HANDOFF.md", (self.root / "HANDOFF.md").read_text(encoding="utf-8") + "[Old](gone.md)")):
+            with self.subTest(name=name, text=text[-30:]):
+                self.setUp()
+                self.write(name, text)
+                with self.assertRaisesRegex(ValueError, name + " missing"):
+                    check_handoff.check(self.root)
+
+    def test_links_that_are_not_local_files(self):
+        self.write("docs/study.md", """[Web](https://example.com/a#b), [folder](../docs), [title](../model.md "Result"),
+`[code](nowhere.md)` and [`model.md`](../model.md#result)
+```
+[example](nowhere.md)
+```
+""")
+        self.write(".venv/lib/package.md", "[Broken](nowhere.md)")
+        check_handoff.check(self.root)
+
     def test_swapped_stage(self):
         self.change(check_handoff.STAGES, "#stage-1-pi", "#stage-2-arm")
         with self.assertRaisesRegex(ValueError, "checklist"):
