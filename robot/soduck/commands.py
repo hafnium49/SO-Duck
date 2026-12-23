@@ -6,6 +6,7 @@ goes through the same mode machine, with the same refusals. One line, one comman
     start                 as holding A when idle
     stop                  as B in Arm: stop and hold
     park | unpark         as holding Y (into Park, or out of it)
+    legs                  parked, both feet in the air: the legs go the last degrees to their stance
     shutdown              as holding B in Park: torque off with the finger on the pad, then halt
     walk | arm            switch mode, as Y
     pause                 as A: pause or resume
@@ -41,7 +42,7 @@ def parse(line, jaw_open, jaw_closed):
     if not words:
         raise ValueError("empty")
     head, rest = words[0].lower(), words[1:]
-    simple = {"start": "start", "stop": "stop", "park": "park", "unpark": "unpark", "shutdown": "shutdown", "pause": "pause"}
+    simple = {"start": "start", "stop": "stop", "park": "park", "unpark": "unpark", "shutdown": "shutdown", "pause": "pause", "legs": "legs"}
     if head in simple and not rest:
         return Command([Intent(simple[head], why="command line")])
     if head in ("walk", "arm") and not rest:

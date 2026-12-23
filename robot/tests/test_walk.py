@@ -238,15 +238,12 @@ class Script:
         return out
 
 
-def live_upstream(tmp_path, monkeypatch, contract=None, cleared=None):
-    """A checkout of upstream's runtime ready for a live run, with a small policy and its files in tmp_path."""
-    upstream = checkout(tmp_path, "upstream")
-    np.save(tmp_path / "policy.npy", np.random.default_rng(2).normal(0, 0.2, (14, OBS_SIZE)))
-    policy_files(tmp_path / "policy.npy", contract, cleared)
+def stand_ins(monkeypatch, upstream, feet=Hardware):
+    """Upstream's runtime at `upstream` without its hardware: the IMU, the soles, the policy's runtime and the expression features."""
     stub = lambda name, **attributes: monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(**attributes))  # noqa: E731
     stub("rustypot", feetech=Hardware)
     stub("mini_bdx_runtime.raw_imu", Imu=FakeImu)
-    stub("mini_bdx_runtime.feet_contacts", FeetContacts=Hardware)
+    stub("mini_bdx_runtime.feet_contacts", FeetContacts=feet)
     stub("mini_bdx_runtime.onnx_infer", OnnxInfer=lambda path, **kw: types.SimpleNamespace(
         infer=lambda obs, w=np.load(path): np.tanh(w @ np.asarray(obs, float))))
     for name, cls in (("xbox_controller", "XBoxController"), ("eyes", "Eyes"), ("sounds", "Sounds"),
@@ -257,6 +254,14 @@ def live_upstream(tmp_path, monkeypatch, contract=None, cleared=None):
             monkeypatch.delitem(sys.modules, name)
     monkeypatch.syspath_prepend(str(upstream / "mini_bdx_runtime"))
     monkeypatch.chdir(upstream / "scripts")
+
+
+def live_upstream(tmp_path, monkeypatch, contract=None, cleared=None):
+    """A checkout of upstream's runtime ready for a live run, with a small policy and its files in tmp_path."""
+    upstream = checkout(tmp_path, "upstream")
+    np.save(tmp_path / "policy.npy", np.random.default_rng(2).normal(0, 0.2, (14, OBS_SIZE)))
+    policy_files(tmp_path / "policy.npy", contract, cleared)
+    stand_ins(monkeypatch, upstream)
     (upstream / "scripts" / "imu_calib_data.pkl").write_bytes(b"")     # the start checks look for the file only
     return upstream
 
@@ -273,7 +278,7 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     upstream = live_upstream(tmp_path, monkeypatch)
     motions = motions_file(tmp_path)
     sets, _, _ = library.load(motions)
-    port, _ = cli.sim_bus(sets)
+    port, _ = cli.sim_bus(sets, load=True)              # the program takes the arm's sag out, so the arm must have its weight
     monkeypatch.setattr(buslib, "open_serial", lambda *args, **kwargs: port)
     clock = Clock(port, cycles=260)
     monkeypatch.setattr(walk, "time", clock)
@@ -330,7 +335,7 @@ def live_walker(tmp_path, monkeypatch, cycles, typed, imu=FakeImu, clock_class=C
     (upstream / "scripts" / "imu_calib_data.pkl").write_bytes(b"")
     motions = motions_file(tmp_path)
     sets, _, _ = library.load(motions)
-    port, _ = cli.sim_bus(sets)
+    port, _ = cli.sim_bus(sets, load=True)
     monkeypatch.setattr(buslib, "open_serial", lambda *args, **kwargs: port)
     clock = clock_class(port, cycles)
     monkeypatch.setattr(walk, "time", clock)
@@ -357,7 +362,8 @@ def test_the_head_inputs_reach_the_policy_and_no_goal(tmp_path, monkeypatch):
     walker, _ = live_walker(tmp_path, monkeypatch, 200, START)
     walker.run()
     from soduck.com import arm_centre
-    centre, _ = arm_centre(walker.controller.arm, np.zeros(6), 0.9, "mount and arm")
+    row = [r for r in walker.controller.recorder.rows if r["policy"]][-1]      # the arm as it reads, sagging
+    centre, _ = arm_centre(walker.controller.arm, row["present"][10:], row["jaw_read"], "mount and arm")
     init = np.array(walker.init_pos)
     told = np.array([obs[9:13] for _, obs, _ in walker.seen])
     assert np.allclose(told[-1], [2 * centre[0] - 0.1, 3 * centre[1], 4 * centre[2] - 0.5, 0], atol=2e-3)   # the contract's

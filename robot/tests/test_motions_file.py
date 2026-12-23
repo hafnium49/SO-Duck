@@ -148,7 +148,7 @@ def test_support_finds_a_minimum_inside_the_jaw_range(loaded, monkeypatch):
     assert np.all(worst < np.minimum(replay.margins(pose, lo), replay.margins(pose, hi)) - .01)
     data = json.loads((ROBOT / "soduck/data/guard_data.json").read_text())
     layouts = dict(as_built.layouts(as_built.additions()))
-    assert len(layouts) == 7
+    assert len(layouts) == 11
     for name, margin in zip(replay.names, worst):
         model = guard.Arm(as_built.with_masses(data, layouts[name]))
         model.set_stance(pose[:10])

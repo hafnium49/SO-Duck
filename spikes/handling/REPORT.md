@@ -1,5 +1,7 @@
 # Where the robot is held: lifted, hung and tethered
 
+**Since 2026-12-23 only the places for the hands are in use.** The sling and its frame gave way to a wooden stand, and the tether goes from the foot of the arm's mount ([spikes/stand](../stand/REPORT.md)).
+
 BUILD_PLAN section 4's checklist asks where the robot is held when it is lifted. Section 8 also has the robot hanging with its feet off the floor in stage 3, and on a tether in stages 4 and 5. BRINGUP.md leaves the places to stage 1, "from the body as converted".
 
 This spike finds, from the model, places that stay clear of the arm and the legs in every stored posture. Stage 3 runs all of those postures with the robot hung, and stages 4 and 5 run them with the robot tethered. Simulation and model only, 2026-12-09. Stage 1 confirms the places on the body.

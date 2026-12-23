@@ -1,0 +1,424 @@
+"""Stage 2: the arm on the robot, on its stand, from its own 7.5 V supply (BRINGUP.md).
+
+The Duck is switched off and its legs stand on the stand's blocks. The arm's servos hang on the follower's own board, whose USB
+goes to the owner's PC, where this stage runs (handover.py takes what it found to the Pi). After the seven zeros, which a hand sets on their marks, the arm moves by itself, and the readings are the program's.
+"""
+
+import json
+import math
+import time
+from types import SimpleNamespace
+
+import numpy as np
+
+from . import armprep, config, servotools
+from . import library as stored_motions
+from . import feetech as ft
+from .arm import load_arm
+from .drive import Drive
+from .modes import StoredSet
+from .motions import Motion
+from .settle import KT, R_OHM, Settle, gravity, stiffness
+from .stage import Step, Stop
+
+LOAD_TARGETS = ("20", "29", "34")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
+NUDGE_DEG = 3.0                         # past the posture and back, so that it is reached from below and from above
+SWEEP_DEG_S = 15.0
+STEP_RISE_S, STEP_OVERSHOOT_PCT = 0.6, 25.0      # (call) a joint that is slower, or swings further, has the wrong gains or load
+SUPPLY_V = (7.0, 8.0)                   # the 7.5 V supply within its 5 %, and the servos' own reading
+ON_TARGET_DEG = 1.0                     # (call) with the sag corrected, the arm's own reading against its target
+LOAD_SLACK = 0.02                       # duty: the load register's steps, and the masses' error of a few per cent
+FRICTION = (0.0533560548, 0.4308818992, 0.0109990306)     # N m, and per N m, and per N m squared: tools/saturation.py
+HOLD_S, HOLD_RISE_C = 60.0, 15.0
+TOOTH = "Support the arm, press the stop, and index that horn again (hollow/BUILD.md)"
+
+
+def friction_nm(torque):
+    """The gears' friction at rest (robot/tools/saturation.py's friction(), from Rhoban's BAM m6)."""
+    t = abs(torque)
+    return FRICTION[0] + FRICTION[1] * t + FRICTION[2] * t * t
+
+
+def duty_band(torque, volts):
+    """(lowest, highest) share of full duty that holds `torque` (N m) at rest, reached from either side."""
+    per_nm = R_OHM / (KT * volts)
+    f = friction_nm(torque)
+    return max(0.0, (abs(torque) - f) * per_nm - LOAD_SLACK), (abs(torque) + f) * per_nm + LOAD_SLACK
+
+
+# ------------------------------------------------------------------ what the arm may do here
+def checked(arm, path, legs):
+    """Whether the guard passes a path of arm postures with the jaw closed."""
+    arm.set_stance(legs)
+    before = path[0]
+    for q in path:
+        if not arm.check(q, 0.0, *arm.fk(q), dq=np.r_[q - before, 0.0])[0]:
+            return False
+        before = q
+    return True
+
+
+def line(a, b, step_deg=1.0):
+    n = max(2, math.ceil(np.degrees(np.abs(np.asarray(b) - a).max()) / step_deg) + 1)
+    return np.linspace(a, b, n)
+
+
+def closed_motion(path, legs, name, speed=None):
+    kwargs = {} if speed is None else {"speed": speed}
+    return Motion(np.column_stack([np.tile(legs, (len(path), 1)), path]), name=name, through=True, jaw=(0.0, 0.0),
+                  start_jaw=(0.0, 0.0), end_jaw=(0.0, 0.0), **kwargs)
+
+
+def sweep_ends(arm, hub, legs, joint):
+    """How far one joint may turn from the hub each way, in whole degrees, before the guard or its range ends it."""
+    arm.set_stance(legs)
+    k, (low, high) = config.ARM.index(joint), config.arm_limits_rad()[joint]
+    ends = []
+    for way in (-1, 1):
+        q = hub.copy()
+        while True:
+            ahead = q.copy()
+            ahead[k] += way * math.radians(1.0)
+            if not low <= ahead[k] <= high or not arm.check(ahead, 0.0, *arm.fk(ahead))[0]:
+                break
+            q = ahead
+        ends.append(q)
+    return ends
+
+
+def bench_set(arm, stored, targets=None, sweeps=config.ARM):
+    """The fixture's stored motions (bench.arm_paths), with this stage's own beside them: each joint's sweep, and the three
+    load postures reached from below and from above. Every added path passes the same guard first."""
+    from .bench import arm_paths
+    fixed = arm_paths(stored, arm)
+    legs, hub = fixed.hub[:10], fixed.hub[10:]
+    library = {k: m for k, m in fixed.library.items() if targets is None or k.removeprefix("hub_to_") in targets}
+    for joint in sweeps:
+        for end, q in zip(("low", "high"), sweep_ends(arm, hub, legs, joint)):
+            library[f"hub_to_sweep_{joint}_{end}"] = closed_motion(line(hub, q), legs, f"sweep {joint} {end}", math.radians(SWEEP_DEG_S))
+    for target in LOAD_TARGETS:
+        motion = fixed.library[f"hub_to_{target}"]
+        path = motion.postures[:, 10:]
+        for name, way in (("below", 1), ("above", -1)):
+            past = path[-1].copy()
+            past[config.ARM.index("shoulder_pitch")] += way * math.radians(NUDGE_DEG)
+            whole = np.vstack([path, line(path[-1], past)[1:], line(past, path[-1])[1:]])
+            if not checked(arm, whole, legs):
+                raise Stop(f"posture {target} cannot be reached from {name} in the model")
+            library[f"hub_to_load_{target}_{name}"] = closed_motion(whole, legs, f"load {target} from {name}")
+    return StoredSet(library, fixed.hub, fixed.park, (0.0, 0.0))
+
+
+# ------------------------------------------------------------------ the drive
+def calibration(rig):
+    from .hwi import validate_calibration
+    data = armprep.load_config(rig.config)
+    try:
+        validate_calibration(data, bench=True)
+    except ValueError as exc:
+        raise Stop(f"the arm's zeros in {rig.config.name}: {exc}", "Run stage 2 again from its start", redo="offsets") from None
+    return data
+
+
+def controller(rig, drive, stored, saved, arm, hub_name="study"):
+    """The stage 2 controller of `python -m soduck run --bench-study-fixture`, with `drive` as its terminal."""
+    from .arm import FreeControl
+    from .bench import ArmOnly
+    from .cli import saturation_data
+    from .controller import Controller
+    hwi = ArmOnly(rig.bus(), SimpleNamespace(json_config=saved), stored.hub[:10])
+    hwi.record_electrical = True
+    settle = Settle.predicted(arm, saturation_data())
+    made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm), terminal=drive, say=drive.say, settle=settle,
+                      clock=rig.clock, feet_tolerance={hub_name: (2.0, 1.0)})
+    failed = [text for _, ok, text in made.start_checks() if not ok]
+    if failed:
+        raise Stop("; ".join(failed), "Check the arm's supply and plugs")
+    return made
+
+
+def arm_drive(rig):
+    """The arm under the program at the study hub, brought there on the way that the guard passed."""
+    if rig.held is not None:
+        return rig.held
+    saved = calibration(rig)
+    arm = load_arm()
+    study = stored_motions.load()[0]["study"]
+    legs, hub = study.hub[:10], study.hub[10:]
+    probe = SimpleNamespace(json_config=saved)
+    from .bench import ArmOnly
+    hwi = ArmOnly(rig.bus(), probe, legs)
+    ids = list(config.ARM_IDS.values())
+    upright = ("\n>>> Stand the arm upright by hand: upper arm and forearm straight up, the gripper level over the tail, the jaw closed. "
+               "Press Enter with the other hand, and keep holding until this says to let go.")
+    for tries in range(4):
+        limp = not all(rig.bus().read_register(i, "Torque_Enable") for i in ids)
+        if limp:
+            rig.hands.ask(upright)
+        hwi.read()
+        here, jaw = hwi.posture16(), hwi.jaw()
+        if here is None:
+            raise Stop(f"servos not answering: {hwi.missing}", "Check their plugs with the power off")
+        way = line(here[10:], hub)
+        low, high = np.array([config.arm_limits_rad()[n] for n in config.ARM]).T
+        if abs(jaw) <= math.radians(3) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
+            break
+        if not limp:                                     # it holds itself where no checked way begins
+            rig.live = False
+            rig.hands.ask("\n>>> Support the arm with one hand, press the stop and set it again: the arm goes limp in your hand.\n    Then press Enter.")
+    else:
+        raise Stop("no checked way from where the arm stands to its start", "Stand the arm upright, the jaw closed")
+    first = Drive(rig)
+    start = StoredSet({"hub_to_start": closed_motion(way, legs, "the way to the start")}, np.r_[legs, here[10:]], study.park, (0.0, 0.0))
+    first.controller = controller(rig, first, start, saved, arm)
+    rig.held = first
+    first.type("start", lambda: first.resting() and first.powered, "the start")
+    first.run(0.5)
+    rig.ask("Let go: the arm holds itself. Hands clear of it: on Enter it goes to its start by itself, and through this stage's motions after that. "
+            "One hand stays at the stop.")
+    first.go("start")
+    drive = Drive(rig)
+    drive.controller = controller(rig, drive, bench_set(arm, study, getattr(rig, "targets", None), getattr(rig, "sweeps", config.ARM)), saved, arm)
+    rig.held = drive
+    rig.live = False
+    drive.type("start", lambda: drive.resting() and drive.powered, "the start at the hub")
+    drive.settle("the hub")
+    return drive
+
+
+def save_rows(rig, drive, name):
+    """This motion's rows to a file of their own, and out of memory."""
+    rig.folder.mkdir(parents=True, exist_ok=True)
+    path = rig.folder / name
+    drive.controller.recorder.save(path)
+    drive.rows.clear()
+    return path
+
+
+# ------------------------------------------------------------------ the steps
+def set_up(rig, sheet):
+    rig.ask("Release the stop (its lever back in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
+    bus = rig.bus()
+    arm = [i for i in config.ARM_IDS.values() if bus.ping(i)]
+    sheet.check("the seven arm servos answer", arm == list(config.ARM_IDS.values()), f"{len(arm)} of 7: {arm}",
+                "Check the plugs along the arm with the power off")
+    legs = [i for i in config.LEG_IDS.values() if bus.ping(i)]
+    sheet.check("no leg servo answers on this board", not legs, legs or "none", "Only the arm's chain belongs on the follower's board")
+    volts = [bus.read_register(i, "Present_Voltage") / 10 for i in arm]             # a regulated supply: it also tests these seven readings
+    sheet.reading("the arm's supply at its servos", float(np.median(volts)), "V", *SUPPLY_V, digits=1,
+                  do="Press the stop at once. The 7.5 V supply of WIRING.md belongs here")
+
+
+def settings(rig, sheet):
+    bus, limits, wrong = rig.bus(), armprep.torque_limits(), []
+    ranges = ("Min_Position_Limit", "Max_Position_Limit")        # written later in this stage
+    for joint, i in config.ARM_IDS.items():
+        now = armprep.dump(bus, i)
+        armprep.file_registers(rig.folder, i, now, "settings")
+        _, want = armprep.plan(joint, limits)
+        wrong += [f"{joint} {n} {now.get(n)} (not {v})" for n, v in want.items() if n not in ranges and now.get(n) != v]
+    sheet.check("every servo holds the settings table", not wrong, "; ".join(wrong) or "7 of 7",
+                "Take that servo out and run the preparation again (bash robot/stage.sh prepare)")
+
+
+def zeros(rig, sheet):
+    rig.live = True
+    signs, offsets = armprep.offsets(rig.bus(), rig.config, rig.hands, None, rig.say, rig.wait)
+    for joint in config.ARM_IDS:
+        sheet.note(joint, {"sign": signs[joint], "offset_rad": offsets[joint]}, f"{math.degrees(offsets[joint]):+.2f} deg, direction {signs[joint]:+d}")
+
+
+def own_limits(rig, sheet):
+    calibration(rig)
+    rig.live = True
+    ok = armprep.limits(rig.bus(), rig.config, rig.folder, rig.hands, rig.say, rig.wait)
+    sheet.check("each servo's own angle limits read back as written", ok, do="Run the same command once more", redo="offsets")
+
+
+def loose(rig, sheet):
+    arm_drive(rig)
+    rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Does every link stay tight "
+            "on its horn, with no click and nothing sliding?", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
+
+
+def step_tests(rig, sheet):
+    drive = arm_drive(rig)
+    saved, bus = calibration(rig), rig.bus()
+    arm, hub = drive.controller.arm, drive.machine.hub[10:]
+    sag = np.degrees(np.abs(gravity(arm, hub)) / stiffness(drive.controller.settle.volts))
+    for joint, i in config.ARM_IDS.items():
+        drive.settle("the hub")
+        result = servotools.step_test(bus, i, None, 1.0, rig.clock, rig.wait, 0.005, calibration=saved)
+        servotools.file_record(rig.folder, i, result)
+        rise, over, rest = shape(result)
+        allowed = 1.0 + (sag[config.ARM.index(joint)] if joint in config.ARM else 0.0) * 1.5
+        sheet.reading(f"{joint}: time to rise", rise, "s", high=STEP_RISE_S, do="Feel that joint by hand with the power off: it binds, or its load is wrong")
+        sheet.reading(f"{joint}: overshoot", over, "%", high=STEP_OVERSHOOT_PCT, digits=0)
+        sheet.reading(f"{joint}: rests off its goal by", rest, "deg", high=allowed)
+        drive.controller.settle.reset()
+        drive.controller.hwi.hold_present()
+        drive.run(0.3)
+
+
+def shape(result):
+    """(rise s, overshoot %, error at rest deg) of the step out, against where the joint came to rest."""
+    out = [s for s in result["samples"] if s["goal"] == result["goal"]]
+    steps, times = np.array([s["position"] for s in out], float), np.array([s["t"] for s in out], float)
+    start, goal = result["start"], result["goal"]
+    if len(steps) < 10 or goal == start:
+        return float("nan"), float("nan"), float("nan")
+    rest = float(np.median(steps[-max(5, len(steps) // 5):]))
+    moved = (steps - start) / (rest - start) if abs(rest - start) > 5 else np.zeros(len(steps))
+    if not (moved >= 0.9).any():
+        return float("nan"), float("nan"), float("nan")
+    rise = times[np.argmax(moved >= 0.9)] - times[np.argmax(moved >= 0.1)]
+    return float(rise), float(max(0.0, 100 * (moved.max() - 1))), abs(rest - goal) * 360 / ft.STEPS_PER_TURN
+
+
+def loads(rig, sheet):
+    """The motor model against the shoulder pitch's load, in three postures, each reached from below and from above.
+
+    At rest friction may hold a part of the load either way, so each reading has a band. All of them outside is another motor,
+    another supply, or an arm heavier than the model's: the torque limits and the sag's correction rest on that model."""
+    drive = arm_drive(rig)
+    joint = config.ARM_IDS["shoulder_pitch"]
+    for target in LOAD_TARGETS:
+        for side in ("below", "above"):
+            drive.back()
+            drive.go(f"load_{target}_{side}")
+            rows = drive.run(0.5)
+            reading = float(np.median([abs(r["load"][joint]) for r in rows])) / 10
+            volts = float(np.median([r["voltage"] for r in rows]))
+            torque = float(gravity(drive.controller.arm, drive.controller.arm_targets)[config.ARM.index("shoulder_pitch")])
+            save_rows(rig, drive, f"load_{target}_{side}.jsonl")
+            low, high = duty_band(torque, volts)
+            sheet.reading(f"posture {target} from {side}, {abs(torque):.3f} N m: shoulder's load", reading, "%", round(100 * low, 1), round(100 * high, 1), digits=1,
+                          do="See that nothing touches the arm and that the supply is the 7.5 V one")
+    drive.back()
+
+
+def sweeps(rig, sheet):
+    drive = arm_drive(rig)
+    for name in [t for t in drive.machine.targets if t.startswith("sweep_")]:
+        drive.go(name)
+        sheet.reading(f"{name[6:].replace('_', ' ')}: off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do="See that nothing touches the arm")
+        drive.back()
+        save_rows(rig, drive, f"{name}.jsonl")
+
+
+def postures(rig, sheet):
+    drive = arm_drive(rig)
+    names = [t for t in drive.machine.targets if not t.startswith(("sweep_", "load_"))]
+    for name in names:
+        drive.go(name)
+        sheet.reading(f"posture {name}: off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do="See that nothing touches the arm")
+        drive.back()
+        save_rows(rig, drive, f"posture_{name}.jsonl")
+    sheet.check("every stored posture of this stage was reached", len(names) > 0, f"{len(names)}")
+
+
+def holding(rig, sheet):
+    drive = arm_drive(rig)
+    drive.go(f"load_{LOAD_TARGETS[-1]}_below")
+    before = max(drive.cycle()["temperature"].values())
+    rows = drive.run(getattr(rig, "hold_s", HOLD_S))
+    warmest = max(rows[-1]["temperature"].values())
+    sheet.reading("the warmest servo after a minute's hold", float(warmest), "C", high=min(drive.controller.temperature.limits.values()) - 10, digits=0,
+                  do="Let it cool, then run it again. If it repeats, keep the record")
+    sheet.reading("its rise", float(warmest - before), "C", high=HOLD_RISE_C, digits=0)
+    drive.back()
+    drive.rows.clear()
+
+
+def stop_figures(rig, sheet):
+    from .cli import saturation_data
+    files = sorted(rig.folder.glob("sweep_*.jsonl")) + sorted(rig.folder.glob("posture_*.jsonl"))
+    limits = {j: v["torque_limit"] for j, v in armprep.torque_limits()["joints"].items()}
+    out, lines = armprep.figures(files, saturation_data(), limits, armprep.payload_sag(load_arm(), stored_motions.load()[0]))
+    for text in lines:
+        rig.say(text)
+    armprep.merge_config(rig.config, saturation=out)
+    sheet.note("the saturation stop's figures", out, f"stored in {rig.config.name}")
+
+
+def timing(rig, sheet):
+    a, b = bus_cost(rig, list(config.ARM_IDS.values()))
+    seventeen = a + 17 * b
+    sheet.note("one read of the seven", {"fixed_ms": a, "per_servo_ms": b}, f"{a:.2f} ms and {b:.3f} ms a servo")
+    rig.file("bus_arm.json", {"fixed_ms": a, "per_servo_ms": b, "seventeen_ms": seventeen})
+    sheet.reading("the same for seventeen, worked out", seventeen, "ms", high=15.0, do="See that every arm servo has return delay 0: run stage 2 again from its start")
+
+
+def bus_cost(rig, ids, repeats=50):
+    """(fixed, per servo) time in ms of the loop's own read, from reads of 1 to all of `ids`. A missed answer is a stop."""
+    bus, points = rig.bus(), []
+    for k in range(1, len(ids) + 1):
+        took = []
+        for _ in range(repeats):
+            t0 = time.perf_counter()
+            _, missing, _ = bus.read_state(ids[:k], electrical=True)
+            took.append(1e3 * (time.perf_counter() - t0))
+            if missing:
+                raise Stop(f"missed answers from {missing}", "Check those servos' plugs with the power off")
+        points.append((k, float(np.median(took))))
+    b, a = np.polyfit(*np.array(points).T, 1)
+    return float(a), float(b)
+
+
+JOGS = (("forward", (1, 0, 0)), ("back", (-1, 0, 0)), ("left", (0, 1, 0)), ("right", (0, -1, 0)), ("up", (0, 0, 1)), ("down", (0, 0, -1)))
+
+
+def jog_until_refused(drive, direction, speed_mm_s=50, timeout_s=15.0):
+    """Free control one way until the guard refuses. Returns its reason; back at the hub afterwards."""
+    x, y, z = (speed_mm_s * v for v in direction)
+    drive.lines.append(f"move {x:g} {y:g} {z:g} {round(timeout_s * config.LOOP_HZ)}")
+    reason = None
+    for _ in range(round(timeout_s * config.LOOP_HZ) + 5):
+        drive.cycle()
+        reason = next((t for t in drive.heard if t.startswith("refused: ")), None)
+        if reason:
+            break
+    drive.controller.repeat.clear()
+    drive.run(0.5)
+    drive.type("stored", lambda: drive.machine.arm_mode == "stored" and drive.resting(), "stored motions")
+    drive.back()
+    return reason
+
+
+def refusals(rig, sheet):
+    drive = arm_drive(rig)
+    if drive.machine.free is None or (armprep.load_config(rig.config).get("stage_1") or {}).get("free_control") is False:
+        sheet.note("free jogging", None, "off on this Pi (stage 1): nothing to test")
+        return
+    for name, direction in JOGS:
+        reason = jog_until_refused(drive, direction)
+        sheet.check(f"jogging {name} is refused before any contact", reason is not None, reason or "never refused")
+        drive.rows.clear()
+
+
+def lower(rig, sheet):
+    drive = arm_drive(rig)
+    drive.back()
+    rig.ask("The arm is done. Support it with one hand under the forearm.")
+    drive.controller.hwi.torque(False)
+    drive.controller.powered = False
+    sheet.check("the arm's torque is off", not any(rig.bus().read_register(i, "Torque_Enable") for i in config.ARM_IDS.values()))
+    rig.say("   lower the arm by hand onto the roof, then press the stop")
+
+
+STEPS = (
+    Step("set_up", "The stand, the supply and the arm's servos", set_up, every=True),
+    Step("settings", "The servos' settings", settings),
+    Step("offsets", "Each joint's zero and direction, set by hand", zeros),
+    Step("limits", "Each servo's own angle limits", own_limits),
+    Step("loose", "Nothing loose", loose),
+    Step("steps", "One small step of each joint", step_tests),
+    Step("loads", "The load reading against the motor model", loads),
+    Step("sweeps", "A slow sweep of each joint", sweeps),
+    Step("postures", "The stored postures", postures),
+    Step("holding", "The heaviest posture held for a minute", holding),
+    Step("figures", "The saturation stop's own figures", stop_figures),
+    Step("timing", "The bus", timing),
+    Step("refusals", "The guard at its limits", refusals),
+    Step("lower", "The arm down and off", lower, every=True),
+)

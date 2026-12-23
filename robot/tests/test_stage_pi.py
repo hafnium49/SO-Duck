@@ -1,0 +1,294 @@
+"""Stage 1's command with a made-up Pi: a whole pass, and a STOP for each kind of failure."""
+
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from soduck import config, stage, stage_pi
+from soduck import gamepad as gp
+from soduck.simbus import SimServo
+from stage_rig import Person, Port, SimRig
+from test_stage_arm import stopped
+
+
+class Duck:
+    """The Pi's devices and the person who uses them: each prompt that needs no Enter sets what the devices read next."""
+
+    def __init__(self):
+        self.now = lambda: 0.0
+        self.g = np.array([0.0, 0.0, 9.8])
+        self.turn, self.feet, self.dead_imu, self.status = 0.0, (False, False), False, (True, "IMU status: system status 5, system error 0")
+        self.axes, self.buttons, self.hat, self.there = [0.0] * 4 + [-1.0, -1.0], [False] * 8, (0, 0), True
+        self.jitter, self.circles, self.off_at, self.late_s = 0.02, False, None, 2.0
+        self.act = dict(self.ACTS)
+        self.n, self.press_at = 0, None
+
+    def tip(self, x, y):
+        self.g = np.array([x, y, math.sqrt(9.8 ** 2 - x * x - y * y)])
+
+    def press(self, name=None, **axes):
+        self.buttons, self.axes, self.hat = [False] * 8, [0.0] * 4 + [-1.0, -1.0], (0, 0)
+        if name:
+            self.buttons[gp.DEFAULT_MAP["buttons"][name]] = True
+        for k, v in axes.items():
+            self.axes[gp.DEFAULT_MAP["axes"][k]] = v
+
+    ACTS = {
+        "Tip the robot nose down": lambda d: d.tip(-3.4, 0.2), "Tip it onto its left side": lambda d: d.tip(0.1, -3.4),
+        "Back to level": lambda d: d.tip(0, 0), "Turn the robot to its left": lambda d: setattr(d, "turn", 1.5),
+        "Press the left foot's": lambda d: setattr(d, "feet", (True, False)), "Press the right foot's": lambda d: setattr(d, "feet", (False, True)),
+        ">>> Press A.": lambda d: d.press("A"), "Press B": lambda d: d.press("B"), "Press X": lambda d: d.press("X"), "Press Y": lambda d: d.press("Y"),
+        "LB": lambda d: d.press("LB"), "RB": lambda d: d.press("RB"),
+        "left stick forward, all": lambda d: d.press(left_y=-1.0), "left stick to the left": lambda d: d.press(left_x=-1.0),
+        "right stick forward": lambda d: d.press(right_y=-1.0), "right stick to the left": lambda d: d.press(right_x=-1.0),
+        "left trigger": lambda d: d.press(left_trigger=1.0), "right trigger": lambda d: d.press(right_trigger=1.0),
+        "d-pad up": lambda d: (d.press(), setattr(d, "hat", (0, 1))),
+        "about half way forward": lambda d: d.press(left_y=-0.5),
+        "round in circles": lambda d: (setattr(d, "circles", True), setattr(d, "off_at", d.now() + 1.0)),
+        "Put the batteries back": lambda d: (setattr(d, "circles", False), setattr(d, "off_at", None), d.press("A", left_y=-1.0)),
+        "Let go of the stick": lambda d: (d.press(), setattr(d, "press_at", d.now() + 0.5)),
+    }
+
+    def heard(self, text):
+        for part, act in self.act.items():
+            if part in text:
+                act(self)
+
+    # the devices
+    def imu(self):
+        self.n += 1
+        if self.dead_imu:
+            return np.zeros(6)
+        noise = 0.02 * math.sin(self.n * 1.7)
+        return np.r_[noise, 0.0, self.turn + noise, self.g + noise]
+
+    def soles(self):
+        now, self.feet = self.feet, (False, False)
+        return now
+
+    def pad(self):
+        self.n += 1
+        t = self.now()
+        if self.press_at is not None and t >= self.press_at:
+            self.press_at = None
+            self.press("A")
+        if self.off_at is not None and t > self.off_at + self.late_s:
+            return None
+        axes = list(self.axes)
+        if self.circles:
+            at = min(t, self.off_at)
+            axes[0], axes[1] = 0.8 * math.sin(3 * at), 0.8 * math.cos(3 * at)
+        elif 0.1 < abs(axes[1]) < 0.9:
+            axes[1] += self.jitter * math.sin(self.n)
+        state = axes, list(self.buttons), [self.hat]
+        if any(self.buttons) or self.hat != (0, 0):              # let go again a moment later
+            self.held = getattr(self, "held", 0) + 1
+            if self.held > 3:
+                self.held = 0
+                self.buttons, self.hat = [False] * 8, (0, 0)
+        elif max(abs(v) for v in axes[:4]) > 0.95 or max(axes[4:]) > 0.5:
+            self.held = getattr(self, "held", 0) + 1
+            if self.held > 3:
+                self.held = 0
+                self.axes = [0.0] * 4 + [-1.0, -1.0]
+        return state
+
+
+def pi(tmp_path, **pc):
+    duck, port = Duck(), Port([])
+    person = Person(port)
+    scripts = tmp_path / "fork" / "scripts"
+    scripts.mkdir(parents=True)
+    for name in ("polynomial_coefficients.pkl", "imu_calib_data.pkl", "policy.onnx"):
+        (scripts / name).write_bytes(b"x")
+    rig = SimRig(tmp_path, port, person, policy=scripts / "policy.onnx", scripts=scripts, seller=tmp_path / "seller", mapping=tmp_path / "pad.json")
+    rig.duck, duck.now = duck, lambda: rig.now
+    rig.port = rig.i2c = str(tmp_path)
+    rig.say = lambda text: (rig.said.append(text), duck.heard(text))
+    ask = person.ask
+    person.ask = lambda text: (duck.heard(text), ask(text))[1]
+    person.watch = None
+    rig.devices = {"imu": duck.imu, "status": lambda: duck.status, "feet": duck.soles,
+                   "pad": type("P", (), {"read": staticmethod(duck.pad), "rumble": staticmethod(lambda: True)})}
+    rig.guard_ms = lambda: [4.0] * 99 + [8.0]
+    rig.busy = lambda: lambda: {"error": None, "ran": 3000, "free_mb": [150.0, 140.0], "temperature": [61.0, 66.0]}
+    rig.strain = lambda seconds: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}
+    rig.answers = {"compare_legs.py": (0, "seller: 200 writes\nfork: the same within 0.001534 rad\n"), "vcgencmd": (0, "throttled=0x0\n")}
+    rig.shell = lambda *command, **kw: next(v for k, v in rig.answers.items() if any(k in str(c) for c in command))
+    rig.config.write_text(json.dumps({"joints_offsets": {}, "imu_upside_down": False}))
+    folder = rig.record / "stage1"
+    folder.mkdir(parents=True)
+    (folder / "pc.json").write_text(json.dumps({"copy": "ok", "copied": "sd_card.img.gz", "boot": "ok", "network": "stored"} | pc))
+    return rig
+
+
+def test_stage_1_passes(tmp_path):
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-30:])
+    last, record = rig.verdict(1)
+    assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"
+    found = json.loads(rig.config.read_text())
+    assert found["stage_1"] == {"frozen_s": 0.3, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
+    assert found["joints_offsets"] == {} and not rig.mapping.exists()              # the usual numbering: no file of its own
+    assert not any("servo" in str(k) for k in rig.sim.log)
+    assert sum(t.count("press Enter") for t in rig.hands.asked) <= 6               # the rest goes on by itself
+
+
+def test_a_steady_thumb_and_a_late_radio_make_it_walk_slower_and_a_later_one_stops(tmp_path):
+    rig = pi(tmp_path)
+    rig.duck.jitter, rig.duck.late_s = 0.0, 0.5
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    found = json.loads(rig.config.read_text())["stage_1"]
+    assert found["frozen_s"] is None and 0.4 < found["walk_share"] < 0.7
+    slow = pi(tmp_path / "slow")
+    slow.duck.jitter, slow.duck.late_s = 0.0, 3.0
+    assert stage.run(1, stage_pi.STEPS, slow) == 1
+    stopped(slow, 1, "walking speed allowed")
+
+
+def test_a_gamepad_with_other_numbers_gets_its_own_mapping(tmp_path):
+    rig = pi(tmp_path)
+    swap = {"X": "Y", "Y": "X"}
+    rig.duck.act["Press X"] = lambda d: d.press(swap["X"])
+    rig.duck.act["Press Y"] = lambda d: d.press(swap["Y"])
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    stored = gp.Device.load_map(rig.mapping)
+    assert stored["buttons"]["X"] == gp.DEFAULT_MAP["buttons"]["Y"] and stored["axes"] == gp.DEFAULT_MAP["axes"]
+
+
+def fails(name, change, *words, **pc):
+    return pytest.param(change, words, pc, id=name)
+
+
+def silence(rig):
+    rig.sim.servos[12] = SimServo(12)
+
+
+@pytest.mark.parametrize("change, words, pc", [
+    fails("no card copy", lambda r: None, "card is copied", copy="failed"),
+    fails("starts at boot", lambda r: None, "nothing starts by itself", boot="still starts"),
+    fails("servos powered", silence, "no servo has power", "[12]"),
+    fails("no gait file", lambda r: (Path(r.scripts) / "polynomial_coefficients.pkl").unlink(), "gait file"),
+    fails("no I2C", lambda r: setattr(r, "i2c", "/nonexistent"), "I2C"),
+    fails("IMU error", lambda r: setattr(r.duck, "status", (False, "IMU status: system status 1, system error 3")), "IMU works", "expansion board"),
+    fails("IMU dead", lambda r: setattr(r.duck, "dead_imu", True), "gravity"),
+    fails("IMU turned round", lambda r: r.duck.act.update({"Tip the robot nose down": lambda d: d.tip(3.4, 0)}), "nose down"),
+    fails("IMU not tipped", lambda r: r.duck.act.update({"Tip the robot nose down": lambda d: None}), "no tilt"),
+    fails("turn the other way", lambda r: r.duck.act.update({"Turn the robot to its left": lambda d: setattr(d, "turn", -1.5)}), "turn to the left"),
+    fails("feet swapped", lambda r: r.duck.act.update({"Press the left foot's": lambda d: setattr(d, "feet", (False, True))}), "left foot switch"),
+    fails("a foot switch open", lambda r: r.duck.act.update({"Press the right foot's": lambda d: None}), "right foot switch", "no switch closed"),
+    fails("a control that is not there", lambda r: r.duck.act.update({"RB": lambda d: None}), "right bumper", "nothing read"),
+    fails("a stick the wrong way", lambda r: r.duck.act.update({"right stick forward": lambda d: d.press(right_y=1.0)}), "right stick forward"),
+    fails("the pad never gone", lambda r: setattr(r.duck, "late_s", 1e9), "still taken for connected"),
+    fails("other leg goals", lambda r: r.answers.update({"compare_legs.py": (1, "fork: DIFFERENT within 0.001534 rad\n")}), "seller's goals", "DIFFERENT"),
+    fails("no answer from the comparison", lambda r: r.answers.update({"compare_legs.py": (0, "")}), "seller's goals"),
+    fails("the supply sags", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 900, "missed": 3, "status": (True, "")}), "IMU answered", "regulator"),
+    fails("the IMU was reset", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (False, "IMU status: system status 0")}), "works as before", "regulator"),
+    fails("not strained", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": False, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}), "every core"),
+    fails("nothing read under strain", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 0, "missed": 0, "status": (True, "")}), "IMU answered"),
+    fails("no memory", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [20.0], "temperature": [60.0]}), "free memory"),
+    fails("too hot", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [90.0], "temperature": [84.0]}), "warmest"),
+    fails("nothing measured", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [], "temperature": []}), "free memory", "nan"),
+    fails("policy does not run", lambda r: setattr(r, "busy", lambda: lambda: {"error": "NoModel", "ran": 0, "free_mb": [], "temperature": []}), "policy ran"),
+    fails("slowed down", lambda r: r.answers.update({"vcgencmd": (0, "throttled=0xe0000\n")}), "slow itself down"),
+    fails("no vcgencmd", lambda r: r.answers.update({"vcgencmd": (127, "not found")}), "slow itself down"),
+])
+def test_stage_1_stops(tmp_path, change, words, pc):
+    rig = pi(tmp_path, **pc)
+    change(rig)
+    assert stage.run(1, stage_pi.STEPS, rig) == 1
+    stopped(rig, 1, *words)
+
+
+def test_a_slow_guard_only_switches_free_control_off(tmp_path):
+    rig = pi(tmp_path)
+    rig.guard_ms = lambda: [12.0] * 100
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    assert json.loads(rig.config.read_text())["stage_1"]["free_control"] is False
+
+
+def test_the_program_heeds_what_stage_1_found(tmp_path):
+    import types
+    from soduck import walk
+    from soduck.bus import Bus
+    from soduck.hwi import HWI
+    from soduck.simbus import duck
+    found = {"stage_1": {"frozen_s": 0.3, "walk_share": 0.6, "rim_share": 0.2, "free_control": False}}
+    walker = types.SimpleNamespace(hwi=HWI(bus=Bus(duck(list(config.ALL_IDS.values())))), imu=None, feet_contacts=None,
+                                   duck_config=types.SimpleNamespace(json_config=found))
+    controller = walk.build_controller(walker, no_pad=True, terminal=types.SimpleNamespace())
+    assert controller.machine.free is None and controller.link.frozen_s == 0.3 and controller.walk_share == 0.6 and controller.rim_share == 0.2
+
+
+def test_a_stick_that_freezes_half_way_is_a_lost_link_only_where_a_thumb_never_does_that():
+    held = {"left_x": 0.0, "left_y": -0.5, "right_x": 0.0, "right_y": 0.0}
+    frozen = gp.Sample(10.0, held, {}, (0, 0), changed_t=9.6)
+    assert gp.LinkWatch().fresh(frozen, 10.0) and not gp.LinkWatch(0.3).fresh(frozen, 10.0)
+    assert gp.LinkWatch(0.3).fresh(gp.Sample(10.0, held, {}, (0, 0), changed_t=9.8), 10.0)
+    assert gp.LinkWatch(0.3).fresh(gp.Sample(10.0, dict(held, left_y=-1.0), {}, (0, 0), changed_t=5.0), 10.0)     # against its rim
+    assert gp.LinkWatch(0.3).fresh(gp.Sample(10.0, dict(held, left_y=0.01), {}, (0, 0), changed_t=5.0), 10.0)     # let go
+
+
+def test_the_strain_keeps_every_core_busy_and_counts_what_the_imu_misses(tmp_path):
+    import os
+    import subprocess
+    import time
+    rig = pi(tmp_path)
+    rig.clock, rig.wait = time.monotonic, time.sleep
+    calls = []
+
+    def imu():
+        calls.append(1)
+        if len(calls) == 3:
+            raise OSError("no answer on the bus")
+        return np.ones(6) * len(calls) * (len(calls) != 5)
+    rig.devices["imu"] = imu
+    seen = stage_pi.strain(rig, 0.5)
+    assert seen["cores"] == os.cpu_count() and seen["ran"] is True and seen["missed"] == 2 and seen["reads"] == len(calls) > 5
+    assert not subprocess.run(["pgrep", "-f", "while True: pass"], capture_output=True, text=True).stdout.split()
+
+
+def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
+    """Upstream's reader hides an error on the bus and gives the last reading again, for ever."""
+    import time
+    rig = pi(tmp_path)
+    rig.clock, rig.wait = time.monotonic, time.sleep
+    rig.devices["imu"] = lambda: np.array([0.1, 0.0, 0.0, 0.0, 0.0, 9.8])
+    assert stage_pi.strain(rig, 0.9)["missed"] > 0
+
+
+def test_a_pi_that_went_down_under_the_load_is_told_so_at_the_next_start_and_once(tmp_path):
+    rig = pi(tmp_path)
+
+    class Down(BaseException):
+        pass
+
+    def down(seconds):
+        assert "regulator" in rig.said[-1]                  # said before the load, for nothing can be said after it
+        raise Down
+    works, rig.strain = rig.strain, down
+    sheet = stage.Sheet(rig.say)
+    with pytest.raises(Down):
+        stage_pi.supply(rig, sheet)
+    rig.strain = works
+    with pytest.raises(stage.Stop) as stop:
+        stage_pi.supply(rig, sheet)
+    assert "regulator" in stop.value.do
+    stage_pi.supply(rig, sheet)                              # the next regulator fitted
+
+
+def test_a_load_ended_by_hand_says_nothing_of_the_regulator(tmp_path):
+    rig = pi(tmp_path)
+    works = rig.strain
+
+    def ended(seconds):
+        raise KeyboardInterrupt
+    rig.strain = ended
+    sheet = stage.Sheet(rig.say)
+    with pytest.raises(KeyboardInterrupt):
+        stage_pi.supply(rig, sheet)
+    rig.strain = works
+    stage_pi.supply(rig, sheet)

@@ -99,6 +99,8 @@ The accuracy budget of DESIGN 7.6 now exists, and the clip is changed to approac
 
 **Recommendation:** items 1 and 2 first, because they cost nothing in the program and settle the largest terms. Item 3 if stage 6 shows sideways misses. The stored pickup clip in the viewer and the study is replaced by the 21 mm far-face clip, which covers the worst case in x where the 10 mm clip does not; it is the default since 2026-12-10, and the owner may change it, since it moves the stored motion ([OWNER_TASKS.md](../../OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
+**Since 2026-12-23** the program reads the joints and solves the pickup again ([robot/README.md](../../robot/README.md#the-pickups-correction)). Item 2 is left open: stage 2 checks for looseness by hand and does not tell where the encoder sits, so stage 6's five pickups show whether the whole budget holds. The arm's zeros are set by hand on marks, to 0.1° to 0.5° by estimate, coarser than the 2 steps (0.18°) assumed above. Half a degree at one shoulder joint moves the tool by about 3 mm.
+
 ## Limits
 
 - Servo stiffness, friction and dead band are Rhoban's BAM identification of the 7.4 V STS3215 (model m6), not a measurement of these servos. The servo-model rows show how much that matters before correction; after correction it does not.

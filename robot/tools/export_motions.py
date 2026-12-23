@@ -146,7 +146,7 @@ def export(stored):
 
 
 def refine(data, digest, fit=None):
-    """Apply only the support corrections solved for this exact search output (spikes/stored_motions/fit_support.py)."""
+    """Apply only the support corrections, and leave out only the reaches, found for this exact search output (spikes/stored_motions/fit_support.py)."""
     if fit is None:
         raw = (STORED.parent / "support_fit.json").read_bytes().replace(b"\r\n", b"\n")
         fit = json.loads(raw)
@@ -186,6 +186,13 @@ def refine(data, digest, fit=None):
                 if steps > 2 * count:
                     raise ValueError(f"cannot resample {stance} {name} within half a degree")
             path["postures"] = rows[:start] + tail
+
+    # Reaches on which the robot tips over in the walking simulation (spikes/walking/reach.py) are not offered.
+    for stance, names in fit.get("tips_over", {}).items():
+        for name in names:
+            if data["sets"][stance]["motions"].pop("hub_to_" + name, None) is None:
+                raise ValueError(f"no motion {stance} {name} to leave out")
+            data["sets"][stance]["without_path"][name] = "tips over in the walking simulation"
 
 
 def main():
