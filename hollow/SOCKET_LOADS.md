@@ -1,4 +1,63 @@
-# Can the socket take enough load off the screws?
+# What holds the neck mount in a fall
+
+**Since 2026-12-23 a saddle does, and the four neck screws only keep the mount in place.** With it, the screws need at most 0.29 of their assumed shear allowance in the default simulated falls and 0.91 in the stiffer ones. The socket alone would leave them 2.60 and 3.70 times the allowance. For that the plastic round a screw has to give a little, up to 0.84 mm in the default falls, so the screws are checked after any fall. Simulation only: no joint has been built or tested.
+
+## The saddle
+
+Behind the neck socket the Duck's trunk has one solid block, flat on top at z = 85.8 mm in the trunk frame, with an upright rear face. The mount now reaches back over that block and hooks down behind it. In a fall the arm tips the mount in its socket. Forward, the hook pulls on the block's rear face. Backward, the saddle's heel presses on its top. Both are about 60 mm from the neck screws, which stand only 20 mm apart, so the block takes the moment. The mount still goes on straight down, and nothing was added to buy or to do. The geometry is in [`cad/parts.py`](cad/parts.py) (`_saddle`).
+
+The drawn gaps are 0.17 mm over and behind the block, and 0.07 mm at two narrow ribs on the hook, which can be filed ([BUILD.md](BUILD.md#assembly) step 3). The driver bores to the two shelf screws run through the saddle.
+
+## The screws' share
+
+[`saddle_loads.py`](saddle_loads.py) asks for the smallest share of the [151 N allowance](STRENGTH.md) with which the screws and the contacts together can balance every load of every fall, in all six components. The contacts can only push, each up to half the yield strength of the plastic, and only where the trunk's mesh has a face: more than half of each side wall is recessed and left out. Friction and the screws' preload are left out: with them the screws need less. [Full output](saddle_loads.txt).
+
+| Falls | Socket alone | With the saddle, the hook's ribs alone | With the saddle, the hook's whole face |
+| --- | ---: | ---: | ---: |
+| Default contacts, parked or reaching | 2.60 | 0.29 | 0.29 |
+| Default contacts, from the walking posture | 1.06 | 0.26 | 0.26 |
+| Stiffer contacts, parked or reaching | 3.70 | 0.91 | 0.80 |
+| Stiffer contacts, from the walking posture | 2.24 | 0.54 | 0.54 |
+
+The hook first touches with its two ribs. In the hardest falls they are loaded to their limit, and once they have pressed flat by 0.10 mm the hook's whole face bears. The table gives both.
+
+This holds if the plastic round a screw gives a little before it breaks, which printed PLA does in bearing. How much it has to give is the next question.
+
+## How far the screw holes stretch
+
+A mount that bends, gaps that have to close first and stiff screws would load the screws before the block. So a second calculation takes the mount as a finite-element model, lets every screw yield at its allowance, and measures how far its hole is stretched beyond the elastic part when the block has taken the load.
+
+| Falls | No gaps | Gaps as drawn | Gaps 0.15 mm wider |
+| --- | ---: | ---: | ---: |
+| Default contacts, parked or reaching | 0.38 mm | 0.84 mm | 1.43 mm |
+| Default contacts, from the walking posture | 0.00 mm | 0.03 mm | 0.08 mm |
+| Stiffer contacts, parked or reaching | 1.00 mm | 2.00 mm | 2.72 mm |
+| Stiffer contacts, from the walking posture | 0.11 mm | 0.90 mm | 1.50 mm |
+
+These are the largest of any screw in any fall, with the end layers counted apart. The other model of the print gives the same to 0.06 mm.
+
+- **In a default fall while parked or reaching,** the worst screw's hole stretches by up to 0.84 mm before the block has the load. The screw can be loose afterwards. The two rear holes have only 1.05 mm of plastic behind them, so that edge can tear. The hook and the saddle still hold the mount. Falls from the walking posture leave the screws as they were.
+- **In a stiffer fall** it is up to 2 mm, the width of the screw. Then the screws and their holes are to be taken as spent, and the mount may have to be printed again.
+- **Without the saddle** some of the same falls find no balance at all: the screws yield and nothing else holds the mount.
+
+## What this leaves open
+
+- **The trunk's own strength is not judged.** Its material and infill are not known. In the falls the hook pulls on the block's rear face with up to 470 N with the default contacts and 750 N with the stiffer ones, and the heel presses on its top with up to 160 N and 390 N.
+- **The mount's own stress below the shelf** is computed with these contacts, on 1 mm cubes. In the default falls the lowest factor across the layers is 0.95, right under a rib of the hook, where a rib is meant to press flat. Everywhere else it is 1.07 or more. In the stiffer falls it is 0.40, at the foot of the plug, so a hard fall can crack the mount there too.
+- **The trunk is taken to be upstream's file,** with the block where the file has it. Printed parts differ by a few tenths of a millimetre. If the saddle does not lie on the block, the joint is the socket alone, at 2.60 times the allowance in the default falls; the assembly guide checks for it.
+- **The two screws under the yaw servo** are not relieved by the saddle. If they alone held the servo, they would see 574 N in the default falls and 1217 N in the stiffer ones, against an allowance of 270 N ([STRENGTH.md](STRENGTH.md)). The holder's walls take part of that, by an amount not worked out.
+- **The allowance is computed**, not measured ([STRENGTH.md](STRENGTH.md)), and so is the stiffness of a screw in its hole.
+- **A hard fall** can still crack the mount elsewhere ([STRENGTH.md](STRENGTH.md)). After any fall the six screws, the hook and the saddle are looked at first ([MAINTENANCE.md](../MAINTENANCE.md)).
+
+```sh
+python hollow/saddle_loads.py            # about 15 minutes
+python hollow/saddle_loads.py --quick    # the shares alone, a minute
+python -m pytest hollow/tests/test_saddle_loads.py -q
+```
+
+# The earlier study: the socket alone
+
+This is the record of the joint before the saddle, on the 75.1 g mount and its print variants.
 
 **Frictionless bearing alone falls short in the historical default falls.** Even with unlimited pressure on the floor and back of the socket, the projected equilibrium requires at least 1.92 times the assumed shear allowance at a screw on the reference mount. In the stationary walking hub cases the same lower bound drops below one for default contacts. That leaves feasibility unresolved. Stiffer impacts exceed one in both groups.
 

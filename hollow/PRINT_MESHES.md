@@ -1,5 +1,7 @@
 # Print mesh verification
 
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md).
+
 **The revised mount, forearm and wrist STLs passed the 0.05 mm sampled surface limit.** The original files failed an independent comparison against their own STEP surfaces. No STEP solid, part dimension, stock mesh, printing decision, joint limit, posture or mass parameter changed. These checks use CAD and simulation. Physical fit, layer adhesion and strength remain unverified.
 
 ## Why the original check missed this
@@ -25,8 +27,8 @@ Both checks rejected the original prints. An 80 mm radius cylinder after a coars
 ## Consequences for the study
 
 - The CAD mass model retains 5.149 mm on stored rows and 5.119 mm on rounded playback across seven equipment layouts. Target, pickup, fold and viewer replay passed. The guard passed 5,000 random and 1,000 boundary cases. The nearest accepted boundary posture had 5.30 mm of mesh clearance. The stiffness check agreed with the stored table.
-- The [64 simulated falls](../spikes/falls/REPORT.md) still show the largest gear load with a limp arm. The peak for low hold rose from 5.52 to 5.58 times stall with default contact and from 9.65 to 9.77 with stiffer contact. The reference [socket calculation](SOCKET_LOADS.md) reproduced its reported values.
-- The [reference strength run](strength_075.txt) retains the default and stiffer fall factors of 0.72 and 0.36. The 0.75 mm mesh predicts yielding in both cases.
+- The 64 simulated falls, run then with the mount of that day ([current figures](../spikes/falls/REPORT.md)), still showed the largest gear load with a limp arm. The peak for low hold rose from 5.52 to 5.58 times stall with default contact and from 9.65 to 9.77 with stiffer contact. The reference [socket calculation](SOCKET_LOADS.md) reproduced its reported values.
+- The [reference strength run](https://github.com/hafnium49/SO-Duck/blob/96ac6f1fcaec02f7504920aafdf6e8dfca240013/hollow/strength_075.txt) retains the default and stiffer fall factors of 0.72 and 0.36. The 0.75 mm mesh predicts yielding in both cases.
 - Assembly checks with #83 still give 1.00 mm roof clearance for the mount before installing the shoulder stage, 1.875 mm shaft clearance after hip removal and 2.851 mm Pi envelope clearance. The 111 mm feed route retains 2.34 mm clearance to fixed parts. The six cable estimates reproduced exactly.
 
 ### Slicer sensitivity

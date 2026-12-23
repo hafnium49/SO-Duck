@@ -132,7 +132,7 @@ def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypat
     mass, centre = m.body_mass.copy(), m.body_ipos.copy()
     for name, value in HEAVIER_PRINT.items():
         monkeypatch.setattr(params, name, value)
-    monkeypatch.setattr(params, "PRINT_FACTOR", {})  # all three parts at that setting, the mount too
+    monkeypatch.setattr(params, "PRINT_FACTOR", {})  # all three parts at that setting by the bare rule: a slicer lays down more
     try:
         for body, (kg, at) in build_parts.masses(solids).items():
             if body in carriers:
@@ -145,10 +145,10 @@ def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypat
     finally:  # the model is shared by the whole session
         m.body_mass[:], m.body_ipos[:] = mass, centre
         mujoco.mj_setConst(m, robot.data)
-    assert lost == [90] and kept < covered
+    assert lost == [34, 54, 90] and kept < covered
     claim = (
         f"with three walls (1.35 mm) and 20 % infill the robot is {extra} g heavier, the stored postures keep {kept} "
-        f"targets within the limit instead of {covered}, and target 90 loses its 5 mm support margin"
+        f"targets within the limit instead of {covered}, and targets 34, 54 and 90 lose their 5 mm support margin"
     )
     assert claim in build, claim
     assert claim[0].upper() + claim[1:] in readme, claim

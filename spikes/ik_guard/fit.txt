@@ -1,14 +1,14 @@
 Capsules (radius, length, mm), fitted to triangles split to edges of at most 4 mm; enclosure and overshoot:
   shoulder_yaw_linkage     r 22.1 L 16.2; r 17.1 L 12.1; r 30.7 L 51.9; r 27.0 L 73.2 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 25.5 mm, mean 8.6 mm | union volume 369 cm3 vs convex hull 225 cm3
   shoulder_pitch_linkage   r 27.9 L 19.5; r 31.3 L 53.2; r 12.9 L 28.8; r 23.5 L 94.8 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 24.7 mm, mean 8.3 mm | union volume 494 cm3 vs convex hull 299 cm3
-  forearm_pitch_linkage    r 22.5 L 7.6; r 36.2 L 63.4; r 33.6 L 48.6; r 29.8 L 19.8 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 35.3 mm, mean 11.6 mm | union volume 666 cm3 vs convex hull 380 cm3
-  forearm_roll_linkage     r 19.2 L 29.4; r 23.9 L 27.9; r 16.2 L 10.4; r 22.0 L 16.3 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 16.6 mm, mean 6.1 mm | union volume 201 cm3 vs convex hull 138 cm3
-  wrist_flex_linkage       r 18.5 L 22.9; r 16.9 L 25.2; r 25.2 L 15.2; r 26.3 L 1.8 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 16.8 mm, mean 7.1 mm | union volume 197 cm3 vs convex hull 120 cm3
+  forearm_pitch_linkage    r 22.3 L 7.6; r 36.2 L 63.4; r 33.6 L 48.6; r 29.8 L 19.8 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 35.3 mm, mean 11.5 mm | union volume 671 cm3 vs convex hull 388 cm3
+  forearm_roll_linkage     r 18.8 L 29.6; r 23.6 L 28.3; r 16.0 L 13.1; r 21.7 L 18.4 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 15.8 mm, mean 5.6 mm | union volume 191 cm3 vs convex hull 138 cm3
+  wrist_flex_linkage       r 18.5 L 22.9; r 16.8 L 23.1; r 23.4 L 16.8; r 26.3 L 1.1 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 17.6 mm, mean 6.1 mm | union volume 177 cm3 vs convex hull 120 cm3
   gripper                  r 30.6 L 25.8; r 9.1 L 18.8; r 11.1 L 11.5; r 12.4 L 11.9 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 15.3 mm, mean 4.6 mm | union volume 214 cm3 vs convex hull 162 cm3
   moving_jaw_so101_v1      r 12.0 L 26.3; r 8.1 L 41.5; r 14.7 L 25.9; r 10.5 L 36.2 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 15.5 mm, mean 4.1 mm | union volume 63 cm3 vs convex hull 48 cm3
 Polytopes (26 faces), enclosure and overshoot:
   trunk                        1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 28.9 mm, mean 2.9 mm | volume 2740 cm3 vs convex hull 2615 cm3
-  shoulder_mount               1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 21.9 mm, mean 6.4 mm | volume 405 cm3 vs convex hull 337 cm3
+  shoulder_mount               1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 29.5 mm, mean 7.4 mm | volume 456 cm3 vs convex hull 371 cm3
   shoulder_yaw_case            1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 3.5 mm, mean 0.7 mm | volume 42 cm3 vs convex hull 40 cm3
   park_pad                     1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 0.4 mm, mean 0.1 mm | volume 0 cm3 vs convex hull 0 cm3
   hip_roll_assembly            1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 5.6 mm, mean 1.4 mm | volume 72 cm3 vs convex hull 68 cm3

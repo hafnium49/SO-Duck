@@ -30,13 +30,13 @@ def test_assembly_hardware(root):
     assert "6, and 2 spares" in purchase and "26 AWG" in plan
 
 
-@pytest.mark.parametrize("part,walls", [("neck_socket_mount", 3), ("elbow_to_forearm_roll", 2),
-                                        ("forearm_roll_to_wrist", 2)])
-def test_print_settings(root, part, walls):
+@pytest.mark.parametrize("part", params.PRINT_PROFILE)
+def test_print_settings(root, part):
+    """The guide's table is the profile. test_print_project.py holds the project file to it as well."""
     build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
-    assert params.part_wall_mm(part) == pytest.approx(.45 * walls)
-    assert params.part_infill(part) == .15
-    assert "two walls and 15 % infill" in build and "**three walls**" in build
+    profile = params.PRINT_PROFILE[part]
+    assert params.part_wall_mm(part) == pytest.approx(params.LINE_MM * profile["walls"])
+    assert f"| `{part}` | {profile['walls']} | {profile['caps']} | {100 * profile['infill']:.0f} % | {profile['up']} |" in build
     assert (root / f"hollow/parts/{part}.step").is_file()
     assert trimesh.load(root / f"hollow/parts/{part}.stl").is_volume
 

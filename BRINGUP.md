@@ -25,7 +25,7 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
   Either way no new motion starts, and the operator uses the stop. The simulated falls favour option 1 ([spikes/falls](spikes/falls/REPORT.md)); the arm's servo settings found in stage 2 are checked against it.
 
   **Working assumption until then: option 1**, from simulation ([spike](spikes/falls/REPORT.md)):
-  - **Limp is the worst option.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to twice as fast before it lands. It puts the largest torque through the gears in 7 of 8 falls with the default contacts and 6 of 8 with stiffer contacts.
+  - **Limp is the worst option with the default contacts, and no better than the others with stiffer ones.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to 1.7 times as fast before it lands. It puts the largest torque through the gears in 7 of 8 falls with the default contacts and 3 of 8 with stiffer contacts.
   - **The lowered limit barely changes the impact.** Most of the impact is the rotor being stopped, which no motor setting changes. The lowered limit stops the arm pushing at full torque while the robot lies on it.
   - **The program's side.** When the trunk has tilted 35°, the walking policy stops, the legs and the arm hold where they are, and all seven arm servos including the gripper have `Torque_Limit` capped at 15 % of full duty or their lower startup limit. The 35° and 15 % are assumed figures.
 - **After any fall.** Every option puts several times the stall torque through the arm's gears, and no figure for their strength is known. So a fall stops the stage. The robot is lifted, and each arm servo then gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. Only then does the stage go on.
@@ -107,7 +107,7 @@ The mount is on the trunk since the conversion, and the robot is on its stand wi
 
 Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). Only the targets listed at startup are available. The study trajectories are rechecked with the legs fixed. In simulation 27 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and remains a full-bus check. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
 
-For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.003 N m), 29 (0.270 N m) and 34 (0.490 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
+For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.002 N m), 29 (0.269 N m) and 34 (0.490 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
 
 | Step | Reading | Pass |
 | --- | --- | --- |

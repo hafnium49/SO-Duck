@@ -40,8 +40,8 @@ Two things cannot be recovered afterwards: a walk of the Duck as it was, and the
 ## 3. The test print
 
 Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)), for these reasons:
-- **The stock seat does not settle the fit by itself.** The stock holder is a separate clip that can flex. Here it is one closed band, and in the model the servo overlaps it by up to 0.40 mm over the first 16 mm. So the builder opens the seats by that overlap first ([B3](ROADMAP.md#fewer-steps-by-hand)).
-- **The test print would not have been the final part.** The print profile of all three parts is still open (B1 to B3), so the wrist link would probably have been printed twice in any case.
+- **The stock seat does not settle the fit by itself.** The stock holder is a separate clip that can flex. Here it is one closed band, and in the model the servo overlaps it by up to 0.40 mm over the first 16 mm. Both links' seats are now opened by that overlap ([`cad/parts.py`](hollow/cad/parts.py)).
+- **The test print would not have been the final part.** The print profile of all three parts was still open, and it changed, so the wrist link would have been printed twice in any case.
 - **The risk left is small and can be repaired.** Only the printer's own tolerance remains. A tight seat is filed. At worst both links, 76 g together, are printed again, and the build waits for that print.
 
 ## 4. CAD, simulation and the checklist (builder, at once)
@@ -62,7 +62,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
   - So the arm could be built on the bench only if the shell lifts 12 mm in place with the mount through it, and only a look at the Duck could tell that.
   - *Done by the builder on 2026-12-11, so that no look is needed:* the mount's holder wall is trimmed by 1.3 mm, to y 24.0 where its other side already was (`hollow/cad/parts.py`), and the mount's checks were run again. The shell now passes straight down over the fitted mount with 1.0 mm a side ([spike](spikes/mount_access/REPORT.md)). The mount goes on the trunk during the conversion, while the legs are out, so they come out once instead of twice. The shell goes over it, and the arm is built there. Stage 2 then runs on the robot, held on its stand with the Duck's battery disconnected and the arm powered from the follower's supply through its own board. Its sweeps then stay within the ranges the study's collision checks clear for the body. A switch within reach on the follower's supply is the stop for that stage: decision 9's stop sits in the Duck's supply and does not cut it.
 - **The Pi's place (7.3).** Settle a place for the Pi, its expansion board, the regulator and the eyes, projector and speaker. Give the cable lengths and the weights at those places.
-  - The [provisional pocket](WIRING.md) behind the hips retains all 172 simulated postures with 61 g. At 90 g it loses target 75. Further back at x −135 mm even 30 g loses target 75. It is confirmed at the conversion's step 5 with the body open, and the original cables are routed there uncut ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)).
+  - The [provisional pocket](WIRING.md) behind the hips retains all 172 simulated postures with 61 g and the arm's cables, by 0.06 mm at target 75. Without the cables' weight, or with 90 g, target 75 falls just short. Further back, at x −105 mm, even 30 g loses it. It is confirmed at the conversion's step 5 with the body open, and the original cables are routed there uncut ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)).
 - **Power (7.3).**
   - Draw up the power budget for 17 servos from the 2S battery and its protection board, and the 5 V budget.
   - Set the voltage watch's thresholds, and the independent stop's current rating.
@@ -76,7 +76,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
     - The cells', protection board's and regulator's ratings are not read: stage 3's recording shows whether the first two hold, and stage 1's reading of the Pi's 5 V shows it for the regulator ([WIRING.md](WIRING.md)).
     - *Estimated in simulation on 2026-12-11 ([`walk_current.py`](spikes/electrical/walk_current.py), [WIRING.md](WIRING.md)):* I_walk 8.6 A for the ten leg servos at the specification's Kt, an upper bound, with the arm in the carry posture; I_stand 2.5 A. The budget is then 14.9 A, the board and cells at least 18.7 A, and the stop's 40 A covers it. Stages 3 to 5 measure it.
 - **The walking model.** Hand the weights (the model's: nothing is weighed, since the SO-Duck training varies the masses, section 10), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
-  - *Replayed on 2026-12-17* in the [equipment study](spikes/handoff/REPORT.md). The revised motions pass the 5 mm unloaded static support check in seven simulated mass cases. The smallest margin was 5.149 mm over stored rows and jaw ranges, and 5.119 mm in simulated playback rounded to servo steps.
+  - *Replayed on 2026-12-17* in the [equipment study](spikes/handoff/REPORT.md). The revised motions pass the 5 mm unloaded static support check in seven simulated mass cases. The smallest margin was 5.149 mm over stored rows and jaw ranges, and 5.119 mm in simulated playback rounded to servo steps. With the printed parts of 2026-12-23 they are 5.17 mm and 5.05 mm.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
   - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
   - Check each path with the jaw at the angle the program holds on it, and each target over the jaw opening allowed there; the exported motions carry that jaw angle. The study checked them all with the jaw closed, and at park the open jaw runs into the mount ([hand-off spike](spikes/handoff/REPORT.md)).
@@ -99,19 +99,19 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
     - The jog solver holds limits and the wrist band.
     - On a PC a cycle takes 0.6 ms at the median; the Pi is not yet timed. Stage 1 times it (`bench_pi.py`). If it is too slow, free jogging gets a lower rate or stays off, and stored motions work without it.
     - The guard accepts 36 of the 91 stored postures. Most of the others put the gripper within 5 mm of the forearm, two of them touching, so the next search of the stored postures asks for clearance between the arm's own links.
-    - *Checked on 2026-12-09:* against exact meshes, over 5000 random postures and 1000 just inside its boundary, the guard accepted no posture closer than its 5 mm clearance (nearest 5.30 mm). It refuses 5.7 % of the random postures that are clear by 5 mm, mostly for the arm against itself.
+    - *Checked on 2026-12-09:* against exact meshes, over 5000 random postures and 1000 just inside its boundary, the guard accepted no posture closer than its 5 mm clearance (nearest 5.30 mm). It refuses 5.6 % of the random postures that are clear by 5 mm, mostly for the arm against itself.
 - **Accuracy budget (7.6).** Add up the mount's flex, joint sag, backlash, offset error and foot placement, for the pickup and for the worst target.
   - *Added up on 2026-12-09 ([spike](spikes/accuracy/REPORT.md); figures in DESIGN 7.6):*
-    - Holding the stored joint targets, the pickup misses by up to 84.9 mm (33.4 mm root-sum-square), mostly from sag and gear friction. Reading the joints back once settled and solving the arm again leaves 30.3 mm (14.6 mm). These are the figures rerun on 2026-12-15 with the revised mount.
+    - Holding the stored joint targets, the pickup misses by up to 85.2 mm (33.4 mm root-sum-square), mostly from sag and gear friction. Reading the joints back once settled and solving the arm again leaves 30.6 mm (14.6 mm). These are the figures rerun on 2026-12-23 with the parts as they are printed.
     - A pickup with the fixed jaw on the cube's far face, backed off 21 mm, covers that worst case in x, and the root-sum-square in x and z, but not y. It replaces the stored clip, and #26's search uses it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
-    - With the soles on the floor template to 1 mm and 0.5° ([`hollow/template`](hollow/template/floor_template.svg)) and backlash read back in stage 2, the budget falls to 9.3 mm (4.2 mm) and is covered. Both reduced figures need the program to read the joints and solve again, which it does not do yet ([B10](ROADMAP.md#builder)).
+    - With the soles on the floor template to 1 mm and 0.5° ([`hollow/template`](hollow/template/floor_template.svg)) and backlash read back in stage 2, the budget falls to 9.5 mm (4.2 mm) and is covered. Both reduced figures need the program to read the joints and solve again, which it does not do yet ([B10](ROADMAP.md#builder)).
 - **The bring-up checklist (7.8)**, drafted in [BRINGUP.md](BRINGUP.md). For each stage of section 8:
   - its pass criteria, the readings to record, and its stop rules;
   - the walking repository's stop rules for stage 5: a slip, an unexpected contact, a servo at its limit, a dropout of telemetry or a loss of balance stops progression, and a result with the robot supported does not count as free walking;
   - what "a servo at its limit" means, in numbers: how long an arm servo may stay at its torque limit, and how large its position error may grow, before a move stops. In simulation every allowed move sits at the limit for much of its steps, so the figures come from the simulation's figures for those moves: a move that behaves as in simulation passes, and one that saturates longer or lags further stops. The simulation scores only moves with the walking policy running, walking or standing. For the bench and for Arm mode, the figures come from what stage 2 measures, read against the torque limits written into each servo (7.4), and they are written in before stage 3. In stage 2 itself, a move stops on any sustained time at the torque limit. The checklist also says how a real servo's load reading is compared with the simulation's torque limit;
     - *Written on 2026-12-09* ([BRINGUP.md](BRINGUP.md), the rules): a load reading is the motor's duty and compares with the servo's own `Torque_Limit` directly; a simulation's torque converts to a reading through the BAM motor model. Predicted figures for Arm mode come from the robot program's `saturation.py`, and Walk mode's come from the walking simulation's figures per move.
   - what the arm does when the robot falls;
-    - *Simulated on 2026-12-09* ([spikes/falls](spikes/falls/REPORT.md)): a limp arm puts the most torque through its gears; lowering the torque limit barely changes the impact, which is mostly the rotor being stopped. The rule: option 1, with a check of the arm after any fall ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+    - *Simulated on 2026-12-09* ([spikes/falls](spikes/falls/REPORT.md)): a limp arm puts the most torque through its gears with the default contacts (with stiffer ones the options differ little); lowering the torque limit barely changes the impact, which is mostly the rotor being stopped. The rule: option 1, with a check of the arm after any fall ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
   - where the robot is held when it is lifted.
     - *Worked out on 2026-12-09 from the model* ([spikes/handling](spikes/handling/REPORT.md)): hands on the sides' upper half over the centre of mass to carry it, at the tail when the legs move; a two-line sling at 60° from the sides for stage 3; a tether from the tail at 45° to 60° back for stages 4 and 5. Stage 1 confirms them on the body.
 
@@ -179,7 +179,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
 
 | Part | Notes |
 | --- | --- |
-| `neck_socket_mount` (75.1 g), `elbow_to_forearm_roll` (47.8 g) and `forearm_roll_to_wrist` (28.0 g), as section 4 leaves them, in one job | PLA, 0.4 mm nozzle, 0.2 mm layers, two walls (three on the mount), 15 % infill, in the orientations of `hollow/BUILD.md`. They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 8 g more than the table, or the mount about 30 g more; the [revised paths](spikes/handoff/REPORT.md) supersede the old 1 g estimate. A changed profile needs its own balance and strength checks. |
+| `neck_socket_mount` (76.3 g), `elbow_to_forearm_roll` (47.9 g) and `forearm_roll_to_wrist` (28.2 g), with the parking pad in one job | PLA, 0.4 mm nozzle. [`hollow/parts/print_project.3mf`](hollow/parts/print_project.3mf) holds all four with their settings ([hollow/BUILD.md](hollow/BUILD.md#printing)). They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 8 g more than the table, or the mount about 24 g more. That is without cables and electronics; with all of them aboard it holds to 0.5 g a part ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)), and the project file settles the weight to within that. A changed profile needs its own balance and strength checks. |
 | Both links' seats | Tried with a servo before assembly, and eased with a file if tight ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)). |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
 | A holder for the Pi | Only if section 4 finds no way to hold the board without one, and the owner says yes: it is a fourth printed part ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). |
@@ -341,10 +341,10 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What is still 
 | --- | --- | --- |
 | Decisions 1 to 9 (section 0) | Done: the recommendations stand | [Defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one). Publishing the fork holds up nothing. |
 | The record of the Duck (section 2, DESIGN 7.12) | Not needed first since 2026-12-23: its readings moved to stages 1, 3 and 4 | #91, #92, #94, #96, #98, #99 for the tested parts. B15 |
-| The test print (section 3, DESIGN 7.1) | Dropped on 2026-12-23: one print job | B3 opens the seats first |
+| The test print (section 3, DESIGN 7.1) | Dropped on 2026-12-23: one print job | The seats are opened in CAD, #PRNUM |
 | Cable route and lengths (DESIGN 7.2) | Done in CAD | #18, #22 |
 | Order of shell, mount and arm | Done in CAD | #48, #79 |
-| The Pi's place (DESIGN 7.3) | Done in the model with 61 g; the fit is tried at the conversion | #23, #74, #79. B7 for the lights and speaker |
+| The Pi's place (DESIGN 7.3) | Done in the model with 61 g and the cables; the fit is tried at the conversion | #23, #74, #79. B7 for the lights and speaker |
 | Power budget, voltage limits, diagram, stop rating | Done by calculation | #23, #49, #78. B4, B6 and B8 for the rest |
 | Weights for the walking model | Done here: the hand-off file matches today's model | #24, #74. W2 |
 | Stored motions (DESIGN 7.6) | Done in simulation: 78 and 75 targets | #26, #38, #74. B13 for the walking hub |
@@ -352,7 +352,7 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What is still 
 | The guard | Done in simulation; the Pi is timed at stage 1 | #21, #35. B15 |
 | Accuracy budget | Done | #20. B10 for the program's part |
 | Bring-up checklist, falls, lifting (DESIGN 7.8) | Written and reviewed | #16, #30, #32, #33, #83. B5 for the stand |
-| Strength of the printed parts, added since | Studied, not settled | #62, #64, #76, #85 to #90, #93, #95. B1 to B3 |
+| Strength of the printed parts, added since | Settled in simulation on 2026-12-23: the mount and its neck screws pass the default falls; stiffer falls, and the two screws under the yaw servo in any fall, stay a risk | #62, #64, #76, #85 to #90, #93, #95, #PRNUM |
 | Hardware layer, arm program, free control (section 5, DESIGN 7.5) | Done on the simulated bus | #19, #25, #27, #51, #57, #78 |
 | The policy's inputs | Done for the official policy | #27. W1, B14 |
 | Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. B14 for an IMU that dies while walking |

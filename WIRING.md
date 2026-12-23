@@ -108,7 +108,7 @@ The budget keeps the bound.
 
   I_walk × 1.05 + 3.19 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**, which is **14.9 A** with the simulated 8.6 A.
 
-The 5 % was an allowance for the SO-Duck's extra 2.9 % of mass (2.168 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
+The 5 % was an allowance for the SO-Duck's extra 2.9 % of mass (2.169 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
 
 This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
 
@@ -173,8 +173,8 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
   - The Duck's own boards and cells are not in that model, and the pocket is 12 mm tall.
   - Whether the Pi with the expansion board on its header fits there, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) checks a point mass at the pocket and at slab centres along the body. This sensitivity study covers 91 targets and 81 pickup frames without the extra cables.
-  - At the pocket centre (−78, 1, −11) mm, the planned 61 g leaves 5.063 mm at target 75. With 90 g this falls to 4.696 mm, below the 5 mm requirement.
-  - Further back at x −105 mm, 60 g loses target 75. At x −135 mm even 30 g loses it. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
+  - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves 4.92 mm at target 75, just under the 5 mm requirement, and 90 g leaves 4.55 mm. With the arm's cables aboard as well, which are always there, all 172 postures and every path keep at least 5.05 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
+  - Further back, at x −105 mm, even 30 g loses target 75. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
   - **Exported paths.** The [support simulations](spikes/handoff/REPORT.md) pass with all 61 g of electronics at the pocket and with either or both of the regulator and lighting group forward. The optional front centres are (22, 31, −11) mm for the regulator and (22, −31, −11) mm for the lights. Each point is at least 12.88 mm from the nearest model mesh surface on the sampled outbound paths. Board dimensions, clearance to unmodelled equipment, fastening and cable reach remain unknown ([conversion gate](OWNER_TASKS.md#4-convert-the-body)).
 - **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Step 6 of the conversion keeps the originals uncut, with slack tied. Reach to the optional front locations has not been verified.
 - **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone.
@@ -189,6 +189,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 | Independent stop: a DC-rated latching switch on a lead *(decision 9)* | 1 | Rated as above. |
 | Stand-offs and screws for the Pi's expansion board | as the place needs | |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)). |
+| Screwdriver for M2 heads, shaft at least 60 mm long and at most 4 mm thick | 1 | For the two screws under the yaw servo: they sit at the end of 54 mm bores ([Assembly](hollow/BUILD.md#screws-for-the-three-printed-parts)). |
 | Screws for the three parts | 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm. Stock joints and horn centre screws are separate. |
 | Voltmeter (a multimeter does) | 1, unless one is at hand | The Pi's 5 V at stage 1 and the servo board at stage 3. |
 | Floor template, printed on A3 at 100 % | 1 | [`floor_template.svg`](hollow/template/floor_template.svg), for stages 3 and 4. |

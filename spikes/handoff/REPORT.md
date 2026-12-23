@@ -4,7 +4,7 @@ BUILD_PLAN section 4 asks two things here:
 - hand the weights, the cables, the Pi and the kept parts to the owner's walking repository, so that its policy is checked against the robot as it will be built;
 - choose carry postures *(decision 3)* and check them against the legs over a walking motion.
 
-This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17.
+This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23 with the new printed parts.
 
 ## What is handed over
 
@@ -26,17 +26,19 @@ The original export failed the 5 mm requirement with all 61 g of electronics in 
 
 The [revised export](../stored_motions/support_fit.json) changes those six motions. It advances shoulder yaw during study park by up to 5° toward the same pad posture. For the five reaches a bounded least-squares fit kept the tool near the target and both feet planted while increasing support. The export blends each correction over the last 80 steps, resampling as needed to stay within 0.5° per joint. In simulation the largest tool errors at the five ends were 0.203 mm and 0.133° or less. All five retained the full 98° opening. The search's mesh, sole, load and joint checks passed on the changed rows.
 
-| Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
-| --- | ---: | ---: |
-| Bare model | 5.867 | 5.837 |
-| Six inter-servo leads | 5.149 | 5.119 |
-| Six leads and supply lead | 5.156 | 5.126 |
-| 72.1 g, all electronics at rear | 5.237 | 5.119 |
-| 72.1 g, only regulator forward | 5.688 | 5.570 |
-| 72.1 g, only lights forward | 5.448 | 5.330 |
-| 72.1 g, both forward | 5.899 | 5.781 |
+With the parts of 2026-12-23 ([profile](../../hollow/PRINT_REPLAY.md#the-chosen-profile)):
 
-Study target 90 limits the first three cases. Study target 65 limits all four full loads. The full-load simulations cover intermediate locations along the two straight lines between the proposed centres. At fixed masses and posture the distance to each edge varies linearly with each position. At 2.240 kg total, moving the 61 g group's combined centre by 4 mm can cost at most 0.109 mm of margin (4 × 61 / 2240). That would leave only 0.010 mm in the worst rounded full-load case. This sensitivity calculation holds everything else fixed.
+| Minimum unloaded support | Stored rows and jaw ranges | Playback rounded to servo steps |
+| --- | ---: | ---: |
+| Bare model | 5.94 mm | 5.91 mm |
+| Six inter-servo leads | 5.22 mm | 5.19 mm |
+| Six leads and supply lead | 5.22 mm | 5.19 mm |
+| 72.1 g, all electronics at rear | 5.17 mm | 5.05 mm |
+| 72.1 g, only regulator forward | 5.62 mm | 5.50 mm |
+| 72.1 g, only lights forward | 5.38 mm | 5.26 mm |
+| 72.1 g, both forward | 5.83 mm | 5.72 mm |
+
+Study target 90 limits the first three cases. Study target 65 limits all four full loads. The full-load simulations cover intermediate locations along the two straight lines between the proposed centres. At fixed masses and posture the distance to each edge varies linearly with each position. At 2.241 kg total, moving the 61 g group's combined centre by 1 mm can cost at most 0.027 mm of margin (61 / 2241). The worst rounded full-load case has 0.05 mm to spare, so the group may sit up to about 2 mm further back than assumed. This sensitivity calculation holds everything else fixed.
 
 The support check no longer depends on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
 
@@ -51,7 +53,7 @@ From the repository root run `python robot/tools/export_motions.py`, then `pytho
 
 These are unloaded static calculations at sampled positions. They exclude lifted transfers, the walking policy, payload, dynamic balance, actual foot contact, tracking error and motion between samples. The historical search and the guard for free control retain their original mass assumptions.
 
-The separate study CSV check covers 91 passing targets and 81 pickup frames. None is lost. Support margin changes by at most −1.18 mm and shoulder torque by at most +14 mN·m. See [the replay output](handoff.txt).
+The separate study CSV check covers 91 passing targets and 81 pickup frames. None is lost. Support margin changes by at most −1.17 mm and shoulder torque by at most +14 mN·m. See [the replay output](handoff.txt).
 
 ## Carry postures *(decision 3)*
 
@@ -65,9 +67,9 @@ With no recorded walk yet, the legs are swept wider than any walk: each leg over
 
 | Candidate | Legs | Body | At the reference stance |
 | --- | --- | --- | --- |
-| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 16.5 mm; shoulder 24 % of its limit; centre of mass 255 mm up |
-| `overhead` | 63.4 mm | 15.0 mm | margin 43.0 mm; shoulder 49 %; 266 mm up |
-| `park` | −10.2 mm | −29.5 mm | margin 6.0 mm; shoulder 60 %; 224 mm up |
+| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 16.4 mm; shoulder 24 % of its limit; centre of mass 255 mm up |
+| `overhead` | 63.4 mm | 15.0 mm | margin 42.9 mm; shoulder 48 %; 266 mm up |
+| `park` | −10.2 mm | −29.5 mm | margin 6.0 mm; shoulder 59 %; 224 mm up |
 
 - **`fold_waypoint` is the proposed carry posture.** It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
 - **`overhead`** also clears the legs, but loads the shoulder twice as much, and its centre of mass is the highest, which leaves the walking policy less room.
@@ -82,7 +84,7 @@ The study checks every stored posture and path with the jaw closed; only the pic
 
 - **At park, the jaw must stay closed.**
   - Closed, the gripper rests on the pad and clears everything else by 3.9 mm.
-  - Opened by anything from 5° to 75°, the jaw runs into the shoulder mount, and at 75° into the yaw link too. Only past 90° is it clear again.
+  - Opened by anything from 10° to 75°, the jaw runs into the shoulder mount, and at 75° into the yaw link too. Only past 90° is it clear again.
   - So the jaw cannot open while parked, and it must be closed before the arm comes down onto the pad.
 - **`fold_waypoint` and `overhead` are clear at every opening.** The nearest part of the body is 178 mm away, and the nearest link of the arm 9.6 mm.
 - **What this asks of the program.** The program on the open program PR sends the jaw it last had with every step. After Walk that is `jaw_open`, 0.9 rad (52°), so parking from Walk would bring the open jaw down onto the mount. Its fix:

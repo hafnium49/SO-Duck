@@ -1,0 +1,37 @@
+The neck screws in the simulated falls. Allowance 151 N of shear a screw. Friction and preload left out.
+
+Screw shear as a share of the allowance. The hook first touches with its two ribs. If they press flat by 0.10 mm, its whole face bears.
+| Contacts | Falls | Corner loads | Socket alone | With the saddle, the hook's ribs alone | With the saddle, the hook's whole face |
+| --- | --- | ---: | ---: | ---: | ---: |
+| default | parked or reaching | 50 | 2.60 | 0.29 | 0.29 |
+| default | walking hub | 118 | 1.06 | 0.26 | 0.26 |
+| stiffer | parked or reaching | 48 | 3.70 | 0.91 | 0.80 |
+| stiffer | walking hub | 57 | 2.24 | 0.54 | 0.54 |
+
+A flexible mount, screws that yield at the allowance:
+| Model | Gaps | Contacts | Falls | Largest stretch of a screw hole, mm | Hook N | Heel N | Back wall N | Factor along layers | Factor across layers | Place of the lowest (x, y, z mm) |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| layers apart | no gaps | default | parked or reaching | 0.38 | 440 | 199 | 288 | 1.12 | 1.08 | [-19.5, -17.5, 87.5] |
+| layers apart | no gaps | default | walking hub | 0.00 | 75 | 187 | 131 | 3.27 | 2.47 | [-11.5, -4.5, 69.5] |
+| layers apart | no gaps | stiffer | parked or reaching | 1.00 | 722 | 417 | 525 | 0.70 | 0.37 | [14.5, -14.5, 69.5] |
+| layers apart | no gaps | stiffer | walking hub | 0.11 | 137 | 379 | 278 | 1.58 | 1.17 | [-11.5, -4.5, 69.5] |
+| layers apart | as drawn | default | parked or reaching | 0.84 | 467 | 164 | 49 | 1.10 | 0.95 | [-59.5, 9.5, 81.5] |
+| layers apart | as drawn | default | walking hub | 0.03 | 43 | 154 | 0 | 2.62 | 2.44 | [-59.5, 13.5, 85.5] |
+| layers apart | as drawn | stiffer | parked or reaching | 2.00 | 749 | 387 | 350 | 0.70 | 0.40 | [-10.5, -14.5, 67.5] |
+| layers apart | as drawn | stiffer | walking hub | 0.90 | 151 | 347 | 170 | 1.40 | 1.37 | [-59.5, -13.5, 85.5] |
+| layers apart | wide | default | parked or reaching | 1.43 | 498 | 151 | 15 | 1.05 | 0.92 | [-59.5, 9.5, 81.5] |
+| layers apart | wide | default | walking hub | 0.08 | 0 | 142 | 0 | 2.59 | 2.41 | [-59.5, 13.5, 85.5] |
+| layers apart | wide | stiffer | parked or reaching | 2.72 | 761 | 384 | 319 | 0.69 | 0.40 | [-10.5, -14.5, 67.5] |
+| layers apart | wide | stiffer | walking hub | 1.50 | 196 | 334 | 154 | 1.21 | 1.13 | [-59.5, 13.5, 85.5] |
+| uniform skin | no gaps | default | parked or reaching | 0.32 | 441 | 202 | 282 | 1.17 | 1.40 | [-11.5, 17.5, 81.5] |
+| uniform skin | no gaps | default | walking hub | 0.00 | 73 | 188 | 129 | 4.08 | 2.63 | [-11.5, -3.5, 69.5] |
+| uniform skin | no gaps | stiffer | parked or reaching | 0.95 | 724 | 422 | 515 | 0.71 | 0.45 | [12.5, -13.5, 63.5] |
+| uniform skin | no gaps | stiffer | walking hub | 0.09 | 133 | 382 | 278 | 1.76 | 1.22 | [-11.5, -3.5, 69.5] |
+| uniform skin | as drawn | default | parked or reaching | 0.87 | 475 | 162 | 32 | 1.12 | 0.94 | [-59.5, 9.5, 81.5] |
+| uniform skin | as drawn | default | walking hub | 0.05 | 40 | 153 | 0 | 2.85 | 2.41 | [-59.5, 13.5, 85.5] |
+| uniform skin | as drawn | stiffer | parked or reaching | 1.96 | 749 | 385 | 350 | 0.71 | 0.50 | [-10.5, -14.5, 67.5] |
+| uniform skin | as drawn | stiffer | walking hub | 0.89 | 160 | 344 | 160 | 1.57 | 1.35 | [-59.5, -13.5, 85.5] |
+| uniform skin | wide | default | parked or reaching | 1.45 | 501 | 148 | 8 | 1.07 | 0.90 | [-59.5, 9.5, 81.5] |
+| uniform skin | wide | default | walking hub | 0.10 | 0 | 138 | 0 | 2.89 | 2.45 | [-59.5, 13.5, 85.5] |
+| uniform skin | wide | stiffer | parked or reaching | 2.69 | 765 | 383 | 311 | 0.71 | 0.49 | [-10.5, -14.5, 67.5] |
+| uniform skin | wide | stiffer | walking hub | 1.50 | 210 | 331 | 152 | 1.26 | 1.07 | [-59.5, 13.5, 85.5] |
