@@ -1,0 +1,537 @@
+"""The arm's servos made ready: prepare, legs, offsets, limits and figures (BRINGUP.md).
+
+    prepare   All seven arm servos, out of any arm, on the follower arm's board: identity, settings table, centre.
+              The follower's six in one chain when each answers on its own ID, and the new seventh alone.
+    legs      The ten legs' return delay to its minimum. Nothing else of theirs is changed.
+    offsets   Stage 2: each joint's zero and direction, set by hand on its mark, into duck_config.json.
+    limits    Stage 2: each arm servo's own angle limits, from those offsets.
+    figures   Stage 2: the saturation stop's figures, from recordings of the arm's stored motions.
+
+What a person does is only what a program cannot: plug, hold, set a joint on its mark. Everything else is read, worked
+out, written, read back and filed here. Every command refuses before it writes when something is not as expected.
+
+One servo moves at a time, in prepare and in offsets.
+"""
+
+import copy
+import json
+import math
+import os
+import queue
+import sys
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import config
+from . import feetech as ft
+from .bus import BusError
+
+FOLLOWER_IDS = dict(zip(("shoulder_yaw", "shoulder_pitch", "forearm_pitch", "wrist_flex", "wrist_roll", config.JAW),
+                        range(1, 7)))       # an SO-101 follower's IDs, 1 at the base to 6 at the gripper
+NEW_JOINT = "forearm_roll"                  # the joint a follower does not have
+WIGGLE_DEG = 15.0                           # what a prepared servo does to show which one it is
+TOOTH_DEG = 360 / 25                        # the output shaft's 25 teeth
+OFFSET_MAX_DEG = TOOTH_DEG / 2 + 1.0        # more than half a tooth from zero: the horn is a tooth off
+STILL_DEG = 0.3                             # a joint held on its mark moves less than this over the samples
+SWING_MIN_DEG = 10.0                        # the swing by hand that shows a joint's direction
+
+# Where a hand sets each joint, and which way is positive in the model. The robot is on its stand, its trunk level. "The
+# gauge" is the purchase list's angle gauge, zeroed on the flat roof; "the thread" is a thread with the 100 g weight on it.
+# The faces and their angles are the model's in its zero pose (hollow/tests/test_zero_marks.py). The order: the two joints
+# that the gauge reads first, then the yaw, sighted along the forearm laid forward.
+ZERO = (
+    ("shoulder_pitch", "the upper arm", "forward", "its flat rear face upright (gauge: 90)"),
+    ("forearm_pitch", "the forearm", "forward", "its flat rear face, beside the roll servo, upright (gauge: 90)"),
+    ("shoulder_yaw", "the forearm, now lying forward", "to the robot's left",
+     "straight ahead: the thread over its middle hangs on the sheet's centre line at the board's front edge"),
+    ("forearm_roll", "the gripper", "to the robot's right",
+     "straight back: the thread over the jaws' tips hangs on the centre line of the stand's rear shelf"),
+    ("wrist_flex", "the gripper", "so that its tip rises", "the flat top of the wrist level (gauge: 0)"),
+    ("wrist_roll", "the gripper", "clockwise, seen from its tip",
+     "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
+    (config.JAW, "the moving jaw", "open", "closed, tip on tip"),
+)
+YAW_POSE = {"forearm_pitch": 90.0}          # deg: the forearm laid forward, so that the yaw is sighted over 0.2 m
+
+
+class Refused(RuntimeError):
+    """A step that does not go on. Its text says why and what to do."""
+
+
+# ------------------------------------------------------------------ what a hand does
+class Hands:
+    """Says what to do by hand and waits for Enter. Tests replace it with a scripted one."""
+
+    def __init__(self, stream=None, say=print):
+        self.stream, self.say = stream or sys.stdin, say
+        self.lines, self.thread, self.line = queue.Queue(), None, ""
+
+    def _start(self):
+        if self.thread is None:
+            self.thread = threading.Thread(target=self._read, daemon=True)
+            self.thread.start()
+
+    def _read(self):
+        for line in self.stream:
+            self.lines.put(line)
+        self.lines.put(None)
+
+    def _take(self, block):
+        try:
+            line = self.lines.get(block=block)
+        except queue.Empty:
+            return False
+        if line is None:
+            self.lines.put(None)
+            raise Refused("the terminal closed: start the command again with ssh -t")
+        return line.strip()
+
+    def ask(self, text):
+        """Say what to do, wait for Enter and return what was typed before it."""
+        self._start()
+        while not self.lines.empty():           # an Enter typed before the question is not its answer
+            self._take(False)
+        self.say(text)
+        return self._take(True)
+
+    def watch(self, text, sample, wait=time.sleep, period_s=0.02):
+        """As ask, calling sample() until Enter comes. Returns the samples."""
+        self._start()
+        while not self.lines.empty():
+            self._take(False)
+        self.say(text)
+        out = [sample()]
+        while True:
+            self.line = self._take(False)       # what was typed before the Enter
+            if self.line is not False:
+                break
+            wait(period_s)
+            out.append(sample())
+        out.append(sample())
+        return out
+
+
+# ------------------------------------------------------------------ prepare
+def scan(bus):
+    return [i for i in range(0, 253) if bus.ping(i)]
+
+
+def file_registers(directory, servo_id, registers, what="dump"):
+    from .servotools import file_record
+    return file_record(directory, servo_id, {"id": servo_id, "registers": registers}, what)
+
+
+def dump(bus, servo_id):
+    """Every register of one servo, read one by one."""
+    return {name: bus.read_register(servo_id, name) for name in ft.REGISTERS}
+
+
+def torque_limits():
+    path = Path(__file__).resolve().parent / "data" / "torque_limits.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def plan(joint, limits):
+    """(new ID, registers in the order they are written) for one arm servo's preparation."""
+    limit = (limits["gripper"] if joint == config.JAW else limits["joints"][joint])["torque_limit"]
+    table = config.arm_settings(joint, limit, 0, (0, 4095))
+    ordered = {"Homing_Offset": 0, "Min_Position_Limit": 0, "Max_Position_Limit": 4095}
+    ordered.update({k: v for k, v in table.items() if not k.startswith("_") and k not in ordered})
+    return config.ARM_IDS[joint], ordered
+
+
+def write_checked(bus, servo_id, registers):
+    """Write registers so that they last, read each back. Returns {name: (wanted, read)} for those that differ."""
+    bus.write_register(servo_id, "Torque_Enable", 0)
+    bus.unlock(servo_id)
+    try:
+        status = {name: bus.write_register(servo_id, name, value) for name, value in registers.items()}
+    finally:
+        bus.lock(servo_id)
+    after = bus.read_registers(servo_id, registers)
+    return {n: (v, after[n]) for n, v in registers.items() if after[n] != v or status[n]}
+
+
+def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, settle_s=2.0, before=None, wiggle=True):
+    """One servo, known to be the only one with this ID: file, ID, table, centre, read back. True when all of it holds."""
+    before = dump(bus, servo_id) if before is None else before
+    new_id, registers = plan(joint, torque_limits())
+    bus.write_register(servo_id, "Torque_Enable", 0)
+    if new_id != servo_id:
+        bus.unlock(servo_id)
+        try:                                   # the answer may come from either ID: confirmed by pings instead
+            bus.write_register(servo_id, "ID", new_id)
+        except BusError:
+            pass
+        if not bus.ping(new_id) or bus.ping(servo_id):
+            say(f"the ID did not change to {new_id}")
+            return False
+    wrong = write_checked(bus, new_id, registers)
+    bus.write_register(new_id, "Goal_Position", ft.CENTRE)
+    bus.write_register(new_id, "Torque_Enable", 1)
+    wait(settle_s)
+    if wiggle:
+        for offset in (WIGGLE_DEG, -WIGGLE_DEG, 0.0):
+            bus.write_register(new_id, "Goal_Position", ft.rad_to_steps(math.radians(offset)))
+            wait(0.6)
+    position = bus.read_register(new_id, "Present_Position")
+    bus.write_register(new_id, "Torque_Enable", 0)
+    after = dump(bus, new_id)
+    file_registers(directory, new_id, after, "after")
+    for name, (want, got) in wrong.items():
+        say(f"  read back {name} = {got}, wanted {want}")
+    say(f"centred: position {position} (2048 wanted); torque off")
+    ok = not wrong and abs(position - ft.CENTRE) <= 2 and after.get("ID") == new_id
+    say("read-back equals the table" if ok else "NOT as the table: see above")
+    return ok
+
+
+def chain_of(found):
+    """{joint: ID answering} when `found` is the follower's six, each once, on its old or its new ID; else None."""
+    chain = {}
+    for joint, old in FOLLOWER_IDS.items():
+        at = [i for i in (old, config.ARM_IDS[joint]) if i in found]
+        if len(at) != 1:
+            return None
+        chain[joint] = at[0]
+    return chain if len(found) == len(chain) else None
+
+
+def _supply(bus, ids):
+    problem = config.supply_problem([bus.read_register(i, "Present_Voltage") / 10 for i in ids])
+    if problem:
+        raise Refused(problem)
+
+
+def _alone(bus, joint, found):
+    """The one servo on the bus, if it may become `joint`."""
+    if len(found) != 1:
+        raise Refused(f"one servo wanted, {len(found)} IDs answer: {found}. Two servos on one ID also look like none or "
+                      "a wrong one: leave only one plugged in")
+    taken = {i: n for n, i in config.ARM_IDS.items() if n != joint}
+    if found[0] in taken:
+        raise Refused(f"this servo is already prepared as {taken[found[0]]} (ID {found[0]}): plug in the one for {joint}")
+    return found[0]
+
+
+def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
+    """All seven. Returns the joints prepared, in order. Raises Refused at the first that is not as the table.
+
+    reconnect: called after each change of plugs, for a board whose serial port went away with its supply."""
+    done = []
+
+    def one(joint, servo_id, last):
+        say(f"\n{joint}: ID {servo_id} -> {config.ARM_IDS[joint]}. One servo turns now, to its middle and a little both ways.")
+        before = dump(bus, servo_id)
+        say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
+        if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
+            raise Refused(f"{joint} is not as the table: see above. Start prepare again; what is done stays done")
+        done.append(joint)
+        if not last:
+            hands.ask(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}). Then press Enter.")
+        else:
+            say(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}).")
+
+    hands.ask("Servos out of any arm, nothing on their shafts, the supply switched off. Plug the follower's six servos in one "
+              "chain into its board, switch the supply on, then press Enter.")
+    found = scan(bus) if reconnect is None else scan(reconnect())
+    chain = chain_of(found)
+    if chain:
+        _supply(bus, chain.values())
+        say("the follower's six answer, each on its own ID")
+        for joint, servo_id in chain.items():
+            one(joint, servo_id, last=False)
+        rest = [NEW_JOINT]
+    else:
+        say(f"answering: {found or 'none'}. The follower's six should answer on 1 to 6, each on its own: two servos with one "
+            "ID hide each other. So one at a time.")
+        rest = list(config.ARM_IDS)
+    for k, joint in enumerate(rest):
+        which = "the new seventh servo" if joint == NEW_JOINT else f"the servo that will be {joint}"
+        hands.ask(f"Switch the supply off, plug in only {which}, switch it on, then press Enter.")
+        if reconnect is not None:
+            reconnect()
+        servo_id = _alone(bus, joint, scan(bus))
+        _supply(bus, [servo_id])
+        one(joint, servo_id, last=k == len(rest) - 1)
+    say(f"\nall {len(done)} arm servos are ready: switch the supply off")
+    return done
+
+
+# ------------------------------------------------------------------ legs
+def legs(bus, directory, write, say=print):
+    """The legs' return delay (config.leg_settings), everything else left as it is. True when read back so."""
+    ids = list(config.LEG_IDS.values())
+    silent = [i for i in ids if not bus.ping(i)]
+    if silent:
+        raise Refused(f"leg servos not answering: {silent}; nothing written")
+    before = {i: dump(bus, i) for i in ids}
+    on = [i for i in ids if before[i]["Torque_Enable"]]
+    if on:
+        raise Refused(f"torque is on at {on}: nothing written. Switch it off first (off --servos legs --supported)")
+    for i in ids:
+        file_registers(directory, i, before[i])
+    say(f"filed: every register of the ten leg servos, in {directory}")
+    todo = {i: {n: v for n, v in config.leg_settings().items() if before[i][n] != v} for i in ids}
+    todo = {i: v for i, v in todo.items() if v}
+    for i, registers in todo.items():
+        say(f"  {i}: " + ", ".join(f"{n} {before[i][n]} -> {v}" for n, v in registers.items()))
+    if not todo:
+        say("the legs already hold these settings; nothing to write")
+        return True
+    if not write:
+        say("nothing written (add --write)")
+        return True
+    ok = True
+    live = {"Present_Position", "Present_Velocity", "Present_Load", "Present_Voltage", "Present_Temperature",
+            "Present_Current", "Status", "Moving"}
+    for i, registers in todo.items():
+        wrong = write_checked(bus, i, registers)
+        after = dump(bus, i)
+        file_registers(directory, i, after, "after")
+        changed = {n for n in after if after[n] != before[i][n]} - set(registers) - live - {"Lock"}
+        if wrong or changed:
+            ok = False
+            say(f"  {i}: NOT as asked: {wrong or ''} {('changed too: ' + ', '.join(sorted(changed))) if changed else ''}")
+    say("read back: the return delay as asked, every other setting as it was" if ok else "stop: see above")
+    return ok
+
+
+# ------------------------------------------------------------------ duck_config.json
+def load_config(path):
+    path = Path(path).expanduser()
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise Refused(f"{path} does not hold a settings object; nothing written")
+    return data
+
+
+def merge_config(path, **keys):
+    """Put keys into the file, keeping all others. The file as first found is kept beside it; the write is whole or not at all."""
+    path = Path(path).expanduser()
+    data = load_config(path)
+    first = path.with_name(path.name + ".before_arm")
+    if path.exists() and not first.exists():
+        first.write_bytes(path.read_bytes())
+    data.update(keys)
+    draft = path.with_name(path.name + ".new")
+    with open(draft, "w", encoding="utf-8") as stream:
+        stream.write(json.dumps(data, indent=2, allow_nan=False) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(draft, path)
+    return data
+
+
+# ------------------------------------------------------------------ offsets
+def _all_seven(bus):
+    ids = list(config.ARM_IDS.values())
+    state, missing, _ = bus.read_state(ids)
+    if missing:
+        raise Refused(f"arm servos not answering: {missing}")
+    problem = config.supply_problem([s["voltage"] for s in state.values()])
+    if problem:
+        raise Refused(problem)
+    return state
+
+
+def _glide(bus, servo_id, start, goal, wait, speed_deg_s=30.0):
+    """Move one servo's goal evenly from start to goal, both in steps."""
+    n = max(1, math.ceil(abs(goal - start) * 360 / ft.STEPS_PER_TURN / speed_deg_s / config.LOOP_S))
+    for k in range(1, n + 1):
+        bus.write_register(servo_id, "Goal_Position", round(start + (goal - start) * k / n))
+        wait(config.LOOP_S)
+    wait(0.5)
+
+
+def direction(samples, final):
+    """+1 or -1: the way (in servo steps) the hand swung the joint before it set it on `final`; None if not clear."""
+    deg = [(s - final) * 360 / ft.STEPS_PER_TURN for s in samples]
+    up, down = max(0.0, max(deg)), max(0.0, -min(deg))
+    if max(up, down) < SWING_MIN_DEG or min(up, down) > max(up, down) / 2:
+        return None
+    return 1 if up > down else -1
+
+
+def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
+    """Each joint's zero and direction. The arm holds itself; only the joint in hand is free. Returns (signs, offsets)."""
+    from .servotools import turn_on
+    if joints and set(joints) - set(config.ARM_IDS):
+        raise Refused(f"no arm joint {sorted(set(joints) - set(config.ARM_IDS))}")
+    _all_seven(bus)
+    saved = load_config(path)
+    signs, offs = dict(saved.get("arm_signs") or {}), dict(saved.get("arm_offsets") or {})
+    hands.ask("Stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm upright, the gripper level and "
+              "pointing back over the tail, the jaw closed. Hold it, press Enter, and keep holding until this says hands off.")
+    turn_on(bus, list(config.ARM_IDS.values()), wait=wait)
+    wait(0.5)
+    say("the arm holds itself: hands off")
+    for joint, part, positive, mark in ZERO:
+        if joints and joint not in joints:
+            continue
+        i = config.ARM_IDS[joint]
+        posed = []
+        for other, degrees in (YAW_POSE if joint == "shoulder_yaw" else {}).items():
+            if other not in signs or other not in offs:
+                raise Refused(f"{joint} needs {other}'s zero first")
+            hands.ask(f"Hands off: {other.replace('_', ' ')} lays the forearm forward now. Press Enter.")
+            home = ft.rad_to_steps(offs[other])
+            there = ft.rad_to_steps(signs[other] * math.radians(degrees) + offs[other])
+            _glide(bus, config.ARM_IDS[other], home, there, wait)
+            posed.append((config.ARM_IDS[other], there, home))
+        while True:
+            hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
+            bus.write_register(i, "Torque_Enable", 0)
+            path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. Hold it still and "
+                                     "press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
+            held = [bus.read_register(i, "Present_Position") for _ in range(10)]
+            zero = int(np.median(held))
+            bus.write_register(i, "Goal_Position", zero)
+            bus.write_register(i, "Torque_Enable", 1)
+            shake = (max(held) - min(held)) * 360 / ft.STEPS_PER_TURN
+            sign, offset = direction(path_steps, zero), ft.steps_to_rad(zero)
+            if shake > STILL_DEG:
+                say(f"it moved {shake:.1f} deg while it was read: once more")
+            elif sign is None:
+                say("the swing was too small or went both ways: once more")
+            else:
+                break
+        if abs(math.degrees(offset)) > OFFSET_MAX_DEG:
+            raise Refused(f"{joint} sits {math.degrees(offset):+.1f} deg from its servo's middle, more than half a tooth "
+                          f"({TOOTH_DEG / 2:.1f}): its horn is a tooth off. Support the arm, switch off, index that horn again "
+                          "(hollow/BUILD.md), then run offsets again")
+        signs[joint], offs[joint] = sign, round(offset, 6)
+        merge_config(path, arm_signs=signs, arm_offsets=offs)
+        say(f"{joint}: zero {math.degrees(offset):+.2f} deg, direction {'+' if sign > 0 else '-'}; stored")
+        for other, there, home in posed:
+            hands.ask("Hands off: the forearm goes back up. Press Enter.")
+            _glide(bus, other, there, home, wait)
+    say(f"stored in {Path(path).expanduser()}. The arm still holds itself")
+    return signs, offs
+
+
+# ------------------------------------------------------------------ limits
+def limit_steps(joint, sign, offset):
+    """(lowest, highest) servo position of one joint: the study's ranges and the build limits, through its zero and direction."""
+    if joint == config.JAW:
+        low, high = config.JAW_RANGE_DEG
+    else:
+        low, high = config.ARM_RANGES_DEG[joint]
+        b_low, b_high = config.BUILD_LIMITS_DEG.get(joint, (None, None))
+        low, high = low if b_low is None else max(low, b_low), high if b_high is None else min(high, b_high)
+    ends = sorted(ft.rad_to_steps(sign * math.radians(a) + offset) for a in (low, high))
+    if ends[0] < 0 or ends[1] >= ft.STEPS_PER_TURN:
+        raise Refused(f"{joint}: its range runs past the servo's turn ({ends}); index its horn again")
+    return tuple(ends)
+
+
+def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
+    """Each arm servo's own angle limits, written when hands is given. True when each is read back as written."""
+    from .hwi import validate_calibration
+    saved = load_config(path)
+    try:
+        validate_calibration({k: v for k, v in saved.items() if k != "saturation"}, bench=True)
+    except ValueError as exc:
+        raise Refused(f"no usable zeros and directions in {path} ({exc}): run offsets first") from None
+    state = _all_seven(bus)
+    table = {j: limit_steps(j, saved["arm_signs"][j], saved["arm_offsets"][j]) for j in config.ARM_IDS}
+    outside = [j for j, (low, high) in table.items() if not low <= state[config.ARM_IDS[j]]["position"] <= high]
+    for joint, ends in table.items():
+        say(f"  {config.ARM_IDS[joint]} {joint}: {ends[0]} to {ends[1]}, now at {state[config.ARM_IDS[joint]]['position']}")
+    if outside:
+        raise Refused(f"outside its own limits now: {', '.join(outside)}. A servo would drive itself back in: set the arm in "
+                      "its zero pose first")
+    if hands is None:
+        say("nothing written (add --write)")
+        return True
+    ids = list(config.ARM_IDS.values())
+    if any(bus.read_register(i, "Torque_Enable") for i in ids):
+        hands.ask("The arm goes free while its limits are written. Hold it with both hands, press Enter, and keep holding until this says hands off.")
+        bus.sync_write("Torque_Enable", {i: 0 for i in ids})
+        held = True
+    else:
+        held = False
+    ok = True
+    for joint, ends in table.items():
+        i = config.ARM_IDS[joint]
+        wrong = write_checked(bus, i, {"Min_Position_Limit": ends[0], "Max_Position_Limit": ends[1]})
+        if wrong:
+            ok = False
+            say(f"  {joint}: NOT as written: {wrong}")
+    if held:
+        from .servotools import turn_on
+        turn_on(bus, ids, wait=wait)
+        say("the arm holds itself again: hands off")
+    for i in ids:
+        file_registers(directory, i, dump(bus, i), "limits")
+    say("every limit read back as written" if ok else "stop: see above")
+    return ok
+
+
+# ------------------------------------------------------------------ figures
+STOP_V = 6.6                                # the lowest voltage the arm moves at
+MOVE_MIN_DEG = 10.0                         # a joint that moved less gives no figure
+
+
+def payload_sag(arm, sets):
+    """{arm joint: deg} that the payload adds to its error at STOP_V, at most, over the stored motions' ends. Stage 2 runs with
+    an empty gripper, and the sag's correction does not know what the gripper holds until the arm rests."""
+    from .settle import gravity, stiffness
+    arm, most = copy.copy(arm), np.zeros(6)
+    for stored in sets.values():
+        for motion in stored.library.values():
+            q = motion.postures[-1]
+            arm.set_stance(q[:10])
+            most = np.maximum(most, np.abs(gravity(arm, q[10:], 0.0, arm.payload) - gravity(arm, q[10:])))
+    return dict(zip(config.ARM, np.degrees(most / stiffness(STOP_V)).tolist()))
+
+
+def figures(paths, predicted, torque_limit, payload):
+    """The saturation stop's figures from recordings of stage 2. predicted: data/saturation.json.
+    torque_limit: {arm joint: its Torque_Limit}. payload: payload_sag(). Returns ({"max_time_s", "max_error_deg"}, lines to say)."""
+    margin, floor = predicted["margin"], predicted["floor_deg"]
+    goals, worst, share = [], np.zeros(6), np.zeros(6)
+    for path in paths:
+        with open(path, encoding="utf-8") as stream:
+            for number, line in enumerate(stream, 1):
+                row = json.loads(line)
+                if row.get("mode") != "moving" or row.get("arm") is None or row.get("present") is None:
+                    continue
+                if row.get("missing") or row.get("feedback_fault"):
+                    raise Refused(f"{path}, line {number}: a servo did not answer in this recording; record the motion again")
+                volts = row.get("voltage")
+                if not (isinstance(volts, (int, float)) and volts > 0):
+                    raise Refused(f"{path}, line {number}: a reading is not a number (the voltage)")
+                arm, present = np.asarray(row["arm"], float), np.asarray(row["present"], float)[10:]
+                loads = np.array([abs(row["load"][str(config.ARM_IDS[j])]) / torque_limit[j] for j in config.ARM])
+                error = np.degrees(np.abs(arm - present)) * max(1.0, volts / STOP_V)
+                if not (np.isfinite(error).all() and np.isfinite(loads).all()):
+                    raise Refused(f"{path}, line {number}: a reading is not a number")
+                goals.append(arm)
+                worst, share = np.maximum(worst, error), np.maximum(share, loads)
+    if not goals:
+        raise Refused("no moving arm in these recordings: run stored motions with --record first")
+    travel = np.degrees(np.ptp(np.array(goals), axis=0))
+    still = [j for j, t in zip(config.ARM, travel) if not t >= MOVE_MIN_DEG]
+    if still:
+        raise Refused(f"not moved by {MOVE_MIN_DEG:.0f} deg in these recordings: {', '.join(still)}. Record motions that move them")
+    full = [j for j, s in zip(config.ARM, share) if not s < 0.95]
+    if full:
+        raise Refused(f"at its torque limit in these recordings: {', '.join(full)}. That is a stop rule, not a figure")
+    out, lines, loose = {}, [], []
+    for j, e, s in zip(config.ARM, worst, share):
+        out[j] = round(max(float(floor), margin * (float(e) + payload[j])), 1)
+        before = predicted["joints"][j]["max_error_deg"]
+        lines.append(f"  {j}: behind by {e:.1f} deg at most (at {STOP_V} V), stop at {out[j]} (predicted {before}); "
+                     f"load {100 * s:.0f} % of its limit")
+        if not out[j] <= before:
+            loose.append(j)
+    if loose:
+        raise Refused("\n".join(lines + [f"further behind than predicted: {', '.join(loose)}. Nothing stored: the gains or the load "
+                                         "are not as the design has them. Keep the recordings"]))
+    return {"max_time_s": predicted["max_time_s"], "max_error_deg": out}, lines

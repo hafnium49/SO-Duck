@@ -27,8 +27,8 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 **When:**
 - **After the first hour of walking.**
 - **Then every 5 hours of walking,** and before any session that follows a fall or a transport.
-- **Adjusting the interval.** If the first two inspections find nothing loose and no new play, the interval may double. If either finds something, halve it.
-- **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, type `python -m soduck inspected`; add `--interval 10` or `--interval 2.5` when the rule above doubles or halves the interval. `python -m soduck hours` shows the count. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
+- **Adjusting the interval.** If the first two inspections find nothing loose, the interval may double. If either finds something, halve it.
+- **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, `bash robot/stage.sh inspected` on the owner's PC records it; `inspected 10` or `inspected 2.5` when the rule above doubles or halves the interval. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
 
 **What,** with the robot off, the battery disconnected, and the arm supported by hand where a servo is off:
 
@@ -36,7 +36,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
    - Every paint mark is unbroken.
    - Check first the mount's four M2 × 10 in the neck socket, which hold the whole arm, and the screws of the six arm joints.
    - Tighten any screw that turned, and find out why before walking again.
-2. **Play at each horn.** With each servo off, move its link gently by hand. Stage 2 records each joint's play the first time ([BRINGUP.md](BRINGUP.md)); compare with that each time. More play than at first is a loose horn screw, a worn spline, or a cracked horn.
+2. **Looseness at each horn.** With each servo off, rock its link gently by hand and look where it meets the horn. The link must not move against its horn, nor the horn on its shaft: that is a loose screw, a worn spline or a cracked horn. The small play that turns the horn with the link is the gears' own. Stage 2 looks at the same for the first time ([BRINGUP.md](BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand)).
 3. **Cables where they bend.**
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.
@@ -48,9 +48,9 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 5. **The parking pad.** It is still glued, and still where the fixed finger meets it.
 6. **The battery.** No cell is swollen.
 
-**The program sums up its recordings** since the last inspection ([B15](ROADMAP.md#builder) writes the summary): the servos' temperatures, any watch trips and any voltage stop. A servo that runs hotter, or trips more often, than before is looked at before the next session; a voltage stop is explained first.
+**The program sums up its own runs** since the last inspection. `bash robot/stage.sh inspection` on the owner's PC shows it ([OWNER_TASKS.md](OWNER_TASKS.md#6-maintenance)), before the robot is opened: the hours, the warmest servo, each time a watch stopped the arm, and each time the battery's voltage did, beside what the inspection before had. It says `LOOK AT THIS FIRST` for a servo that ran 5 °C hotter than before (call), for a watch that stopped it more often, and for a voltage stop. The walking script keeps the figures as it runs, whether or not a run is recorded, and `inspected` files them and starts anew. It counts runs of the walking script only.
 
-**After any fall:** BRINGUP.md's rule applies. The stage stops, each arm servo gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. In the inspection that follows, the mount comes first: its six screws, and the corners where the holder's walls and the neck meet the collar. In the strength check a fall can crack the mount there and overload its screws ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
+**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stage 3 is run again. In the inspection, the mount comes first: its six screws, and the corners where the holder's walls and the neck meet the collar. In the strength check a fall can crack the mount there and overload its screws ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
 
 ## Spares worth keeping
 

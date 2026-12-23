@@ -346,7 +346,7 @@ Settles the order in which hardware is first powered, and what counts as passing
 
 1. Nothing powered but the Pi, at its new place: install, gamepad pairing and `identify`, rumble, the lost-link test, the IMU and its frame (upstream's `imu_server.py` and `imu_client.py`), foot switches (`fc_test.py`), temperature in the closed body. Then one servo on the bench: ID, direction, limits, protection settings.
 2. The arm alone on the robot on its stand, the Duck's servos unpowered, on the follower's board and supply: indexing check, offsets, angle limits, step tests for the gains, slow sweep of each joint, the arm's part of several stored postures, temperatures after holding, and what happens when a servo stops answering, tested against the simulated bus rather than by unplugging one.
-3. The arm on the robot, the robot hanging with its feet off the floor: full stored postures, mode switches without load on the legs.
+3. The arm on the robot, the robot on its stand with its feet off the ground: full stored postures, mode switches without load on the legs.
 4. Standing on the floor with a tether, set down on the floor template: Reach postures of the study set, starting with those that have the largest support margin. Then the walking set from its own hub, the robot placed by hand at the walking stance.
 5. Walking with the arm in the carry posture, on a tether; then the switch from walking to reaching and back.
 6. The floor pickup.
@@ -427,7 +427,7 @@ Settles what the SO-Duck still does that the Duck did, function by function.
 | Head mode: the sticks pose the head; `head_puppet.py` | Reach mode: the sticks pose the gripper inside the look box, and stored motions are played | 7.6, 7.10 |
 | Head commands into the policy | Stay zero; the policy's four head outputs go to no servo | 7.5 |
 | The four head joints and the head itself | Gone. This is the one outright loss. | |
-| Eyes that blink; the projector | In the head. If the owner's Duck has them, a place on the body is looked for in CAD, with cable lengths and weight; the switches and the X button stay as upstream | 7.3, this package |
+| Eyes that blink; the projector | In the head. They stay there, unplugged: in the body they would need a hole for their light and a holder each ([WIRING.md](WIRING.md#the-speaker-the-eyes-and-the-projector)). The program's switches stay as upstream | 7.3, this package |
 | Sounds from the speaker | The same treatment; the B button stays as upstream | 7.3, this package |
 | Antennas on the triggers | The same treatment. Two servos need holders, so a place without a new printed part is unlikely; if so it is put to the owner with its cost ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) | this package |
 | Microphone | Marked as not integrated in upstream's parts list. Nothing to carry over | |

@@ -164,7 +164,7 @@ Fit each part as close to that pose as the teeth allow, then check it. The table
 | Elbow | The forearm roll axis is vertical; the tool point is 166 mm behind the origin. | 69 mm |
 | Forearm roll | The gripper points straight to the rear, the tool point on the centre line. | 50 mm |
 | Wrist flex | The gripper is level. | 40 mm |
-| Wrist roll | Open the jaw by 90°: its tip must be straight to one side of the gripper, level with it. | 26 mm |
+| Wrist roll | Open the jaw by 90°: it must hang straight down. The gripper's flat top then leans 2.8°, higher on the robot's right. | 26 mm |
 | Gripper | The jaws are closed, tip on tip. | 21 mm |
 
 Work from the trunk outward. An error at an earlier joint moves every later check.

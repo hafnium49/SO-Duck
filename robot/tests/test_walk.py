@@ -220,6 +220,24 @@ class Script:
         return out
 
 
+def stand_ins(monkeypatch, upstream, feet=Hardware):
+    """Upstream's runtime at `upstream` without its hardware: the IMU, the soles, the policy's runtime and the expression features."""
+    stub = lambda name, **attributes: monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(**attributes))  # noqa: E731
+    stub("rustypot", feetech=Hardware)
+    stub("mini_bdx_runtime.raw_imu", Imu=FakeImu)
+    stub("mini_bdx_runtime.feet_contacts", FeetContacts=feet)
+    stub("mini_bdx_runtime.onnx_infer", OnnxInfer=lambda path, **kw: types.SimpleNamespace(
+        infer=lambda obs, w=np.load(path): np.tanh(w @ np.asarray(obs, float))))
+    for name, cls in (("xbox_controller", "XBoxController"), ("eyes", "Eyes"), ("sounds", "Sounds"),
+                      ("antennas", "Antennas"), ("projector", "Projector")):
+        stub(f"mini_bdx_runtime.{name}", **{cls: Hardware})
+    for name in [n for n in sys.modules if n == "mini_bdx_runtime" or n.startswith("mini_bdx_runtime.")]:
+        if name.split(".")[-1] in ("duck_config", "rl_utils", "poly_reference_motion", "rustypot_position_hwi") or name == "mini_bdx_runtime":
+            monkeypatch.delitem(sys.modules, name)
+    monkeypatch.syspath_prepend(str(upstream / "mini_bdx_runtime"))
+    monkeypatch.chdir(upstream / "scripts")
+
+
 @needs_upstream
 @pytest.mark.parametrize("writable", [True, False])
 def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against_actual(tmp_path, monkeypatch,
@@ -231,24 +249,11 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     from test_program import motions_file
     upstream = checkout(tmp_path, "upstream")
     np.save(tmp_path / "policy.npy", np.random.default_rng(2).normal(0, 0.2, (14, OBS_SIZE)))
-    stub = lambda name, **attributes: monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(**attributes))  # noqa: E731
-    stub("rustypot", feetech=Hardware)
-    stub("mini_bdx_runtime.raw_imu", Imu=FakeImu)
-    stub("mini_bdx_runtime.feet_contacts", FeetContacts=Hardware)
-    stub("mini_bdx_runtime.onnx_infer", OnnxInfer=lambda path, **kw: types.SimpleNamespace(
-        infer=lambda obs, w=np.load(path): np.tanh(w @ np.asarray(obs, float))))
-    for name, cls in (("xbox_controller", "XBoxController"), ("eyes", "Eyes"), ("sounds", "Sounds"),
-                      ("antennas", "Antennas"), ("projector", "Projector")):
-        stub(f"mini_bdx_runtime.{name}", **{cls: Hardware})
-    for name in [n for n in sys.modules if n == "mini_bdx_runtime" or n.startswith("mini_bdx_runtime.")]:
-        if name.split(".")[-1] in ("duck_config", "rl_utils", "poly_reference_motion", "rustypot_position_hwi") or name == "mini_bdx_runtime":
-            monkeypatch.delitem(sys.modules, name)
-    monkeypatch.syspath_prepend(str(upstream / "mini_bdx_runtime"))
-    monkeypatch.chdir(upstream / "scripts")
+    stand_ins(monkeypatch, upstream)
     (upstream / "scripts" / "imu_calib_data.pkl").write_bytes(b"")     # the start checks look for the file only
     motions = motions_file(tmp_path)
     sets, _, _ = library.load(motions)
-    port, _ = cli.sim_bus(sets)
+    port, _ = cli.sim_bus(sets, load=True)              # the program takes the arm's sag out, so the arm must have its weight
     monkeypatch.setattr(buslib, "open_serial", lambda *args, **kwargs: port)
     clock = Clock(port, cycles=260)
     monkeypatch.setattr(walk, "time", clock)

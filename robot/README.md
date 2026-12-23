@@ -31,8 +31,13 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/controller.py` | One cycle: read, gamepad and terminal, status, modes, watches, writes, and the Step for the walking script. The start checks. |
 | `soduck/walk.py` | The walking script: upstream's `v2_rl_walk_mujoco.py` at `c1876c5`, checked and unchanged, with this hardware layer and the controller around it, and `--contract training` for section 10's two changes. |
 | `fork/soduck_walk.py` | The one file the fork adds to upstream's `scripts/`: it runs `soduck/walk.py` on that folder's script. |
-| `soduck/cli.py` | `python -m soduck identify`, `check`, `dump`, `setup` (one arm servo at a time), `status`, `on`, `off`, `step`, `run` (the arm without the policy, or `--sim`), and `hours` and `inspected` (MAINTENANCE.md's count). |
-| `soduck/upkeep.py` | The hours walked between inspections, in `~/soduck_hours.json`, and the start-up message that one is due (MAINTENANCE.md). |
+| `soduck/cli.py` | `python -m soduck stage` (one bring-up stage), `prepare`, `legs`, `offsets`, `limits`, `figures`, `identify`, `check`, `dump`, `setup` (one arm servo), `status`, `on`, `off`, `step`, `run` (the arm without the policy, or `--sim`), and `hours` and `inspected` (MAINTENANCE.md's count and summary). |
+| `soduck/upkeep.py` | The hours walked between inspections and what those runs showed, in `~/soduck_hours.json`, and the start-up message that one is due (MAINTENANCE.md). |
+| `soduck/settle.py` | The arm where its targets say it is: gravity's sag taken out of the goals, and the pickup solved again for what the joints read ([below](#the-pickups-correction)). |
+| `soduck/armprep.py` | The arm's servos prepared: `prepare`, `legs`, `offsets`, `limits` and `figures` ([below](#the-arm-servos-settings)). |
+| `soduck/stage.py`, `drive.py`, `stage_pi.py`, `stage_arm.py`, `stage_robot.py` | The six bring-up stages: one command for each, with a prompt for each step by hand, a limit for each reading, and PASS or STOP ([BRINGUP.md](../BRINGUP.md#how-a-stage-is-run)). |
+| `soduck/boot.py` | The seller's program at boot, switched off, and shown to be off after a restart. |
+| `stage.sh`, `duck_ssh.sh` | The same from the owner's PC: the card copied, the program put on the Pi, the stage run, its record fetched. |
 | `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
 | [`OPERATOR.md`](OPERATOR.md) | The operator's card: the controls by mode, the commands, and every message with what to do. `tests/test_operator.py` fails if the program says a message the card lacks. |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
@@ -81,6 +86,37 @@ The arm weighs 0.567 kg of the robot's 2.168 kg in the model. The links are poin
 
 **Setting up an arm servo** (`python -m soduck setup`, BRINGUP.md, the arm's preparation). It refuses unless the servo is alone on the bus. It files every register before writing anything and shows the plan. With `--write` it writes the new ID, clears offsets and limits, writes the settings table unlocked (so it survives a power cycle), centres the servo at 2048 and reads every register back. The Waveshare ST memory table says a write with the lock on takes effect but is not saved, and the simulated servo now does the same. Upstream's start-up relies on this when it lowers P.
 
+### The arm servos' settings
+
+Written by `prepare` (or `setup`), after every register has been read and filed, and read back. The values are in [`soduck/config.py`](soduck/config.py).
+
+| Register | Value | Source |
+| --- | --- | --- |
+| P, I, D | 16, 0, 32 | LeRobot's SO follower |
+| Return delay | 0 | [spikes/bus_timing](../spikes/bus_timing/REPORT.md): at 500 µs seventeen servos do not fit 20 ms |
+| `Torque_Limit`, `Max_Torque_Limit` | Per joint | `tools/torque_limits.py` |
+| `Max_Temperature_Limit` | 70 °C | Waveshare's ST servo memory table, its standard value |
+| `Max_Voltage_Limit` | 9.0 V | This project's: above a full pack's 8.4 V, below a 12 V supply |
+| `Min_Voltage_Limit` | 4.0 V | Waveshare's standard value. The program's own limit, 6.6 V, acts first |
+| `Unloading_Condition` | 44: overload, current, heat | This project's: not on voltage, because a sag of the battery must not drop the arm |
+| `Protection_Current`, `Over_Current_Protection_Time` | 3.25 A for 2 s | Waveshare's standard values |
+| `Overload_Torque`, `Protection_Time`, `Protective_Torque` | 80 % for 2 s, then 20 % | Waveshare's standard values |
+| The gripper's `Torque_Limit`, `Protection_Current`, `Overload_Torque` | 50 %, 1.6 A, 25 % | LeRobot's SO follower |
+| Angle limits | Each joint's range from its offset | Stage 2, `limits` |
+
+The offsets and directions stay in `~/duck_config.json`. The legs keep what the Duck has. Only their return delay is written, by `legs`, after their registers have been filed.
+
+### The pickup's correction
+
+A servo with a P gain alone rests away from its goal: up to 8° at the shoulder pitch in a stored posture. The arm then does not follow the path that was checked, and once it sags by more than 2° it may not start a motion at all. On the simulated bus, at P 16, 27 of the 81 stored motions ended so. `soduck/settle.py` answers in two parts:
+
+- **Everywhere but in Walk,** the goals sent are the targets plus the model's gravity torque over the servo's stiffness, plus a trim that moves each goal until its reading is on the target. The trim is bounded for each joint. A joint still off at its bound is held by something, and that stops the arm. In Walk the servos are plain, as the policy was trained with them.
+- **In the pickup,** at each rest from the hover over the cube on, the arm is solved again so that the gripper stands where it was stored, seen from the soles as the legs then read. The whole rest of the path, moved by that correction, passes the guard before the arm takes it. Otherwise the pickup stops.
+
+With simulated sag of arm and legs the gripper then meets the cube within 3.5 mm. Without it the miss is over 12 mm ([`tests/test_settle.py`](tests/test_settle.py)). What no reading shows stays: where the feet stand, the gears' play, the flex of the printed parts (about 0.75 mm), and the zeros' own error, which a hand sets to 0.1° to 0.5°.
+
+**The jaw squeezes.** The stored pickup closes the jaw to the angle at which it meets the cube, and a servo that has reached its goal does not push. So once the jaw has closed, its goal goes 2.5° further (call): about 0.4 N·m, 14 % of full duty, below what the gripper's own protection takes for an overload. It stays until the jaw is asked elsewhere.
+
 **Upstream's servo scripts, for seventeen servos** (`soduck/servotools.py`). Upstream's `check_voltage.py`, `turn_on.py`, `turn_off.py` and `record_data.py` address the Duck's fourteen servos, head included, so they cannot run on the converted robot. Their counterparts differ on purpose:
 
 - `on` moves nothing. Upstream's `turn_on` drives the legs to their initial posture at low stiffness. Here each goal is set to where the servo is, torque goes on at low stiffness, and each servo's own P comes back after a second. Going to a posture is the program's work.
@@ -122,7 +158,7 @@ Two details matter for parity:
 
 ## Not yet
 
-What the program still needs before the build is on the one roadmap, [ROADMAP.md](../ROADMAP.md#builder): B4, B9, B10, B11, B13 and B14. The notes here give the detail of some of it.
+What the program still needs before the build is on the one roadmap, [ROADMAP.md](../ROADMAP.md#builder): B13 and B14. The notes here give the detail of some of it.
 
 - A walking hub that the policy's stance settles to. `data/motions.json` now holds both stances' stored motions from the search of 2026-12-10 ([report](../spikes/stored_motions/REPORT.md)): 78 targets at the study's stance and 75 at the walking stance, each stance with its feet tolerance. Upstream's standing posture reads 21.0 mm and 6.8° from the walking hub, outside that stance's 10 mm and 5°, so the program would refuse to leave Walk there. `soduck run` refuses a file in which a stance states no tolerance: none is assumed in its place.
 - Torque limits and saturation figures over the stored motions themselves. `tools/torque_limits.py` and `tools/saturation.py` compute them over the study's postures (`hollow/targets.csv` and its clips), not over `data/motions.json`. Over the file's postures, by the same rules, four joints ask more: `Torque_Limit` 854 for the forearm pitch against the 749 set, 527 for the shoulder yaw against 474, 412 for the forearm roll against 399, and the shoulder pitch 1250 where the register stops at the 1000 set (the study's postures already ask 1227 there, so it keeps about 1.6 times its largest static torque rather than 2); and error stops 0.5° to 1.5° wider at the shoulder yaw, forearm pitch and wrist flex. No posture of the file reaches 95 % of its servo's limit. The limits stay as set ([OWNER_TASKS.md](../OWNER_TASKS.md#decisions-that-wait-on-no-one)); stage 2 checks each against the servo's own reading.

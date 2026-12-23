@@ -1,0 +1,55 @@
+All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.
+Soles' floor at the study hub: z -163.25. Belly: z -35.11. Tail over the rear post: z -11.38.
+
+Pieces
+  board                        x  -230.0 to  130.0  y  -150.0 to  150.0  z  -251.2 to  -239.2   size 360.0 x 300.0 x 12.0
+  front post                   x    32.0 to   70.0  y   -19.0 to   19.0  z  -239.2 to   -77.1   size 38.0 x 38.0 x 162.1
+  front bar                    x   -19.0 to   70.0  y   -35.0 to   35.0  z   -77.1 to   -39.1   size 89.0 x 70.0 x 38.0
+  rear post                    x  -218.0 to -180.0  y   -19.0 to   19.0  z  -239.2 to   -53.4   size 38.0 x 38.0 x 185.9
+  rear shelf                   x  -218.0 to -133.0  y   -44.5 to   44.5  z   -53.4 to   -15.4   size 85.0 x 89.0 x 38.0
+  left foot's block            x   -63.0 to   57.0  y    49.0 to  138.0  z  -239.2 to  -163.2   size 120.0 x 89.0 x 76.0
+  right foot's block           x   -63.0 to   57.0  y  -138.0 to  -49.0  z  -239.2 to  -163.2   size 120.0 x 89.0 x 76.0
+
+Stages 1 and 3, the feet free: 3590 postures of the stored motions. Nearest approach, mm
+  piece                          legs     arm   where the legs, where the arm
+  board                          13.7   118.0   study hub_to_65; study hub_to_pickup
+  front post                      6.1    45.2   study hub_to_79; study hub_to_pickup
+  front bar                      10.1    49.4   study hub_to_14; study hub_to_pickup
+  rear post                      40.7   181.7   walking hub_to_27; study hub_to_park
+  rear shelf                     11.2   130.5   study hub_to_75; study hub_to_park
+  lowest point of a leg: z -225.5, 13.7 mm above the board
+  centre of mass: x -46 to 28, y -49 to 24; the board reaches x -230 to 130, y -150 to 150
+  robot 2.17 kg: the weight passes the front bar's edge by up to 14 mm, 0.30 N m, so the pad on the bar pulls with up to 4 N at its other edge
+
+Stage 2, the legs at the study hub. Nearest approach of the legs, mm
+  front post                     56.7
+  front bar                      18.9
+  rear post                      93.4
+  rear shelf                     40.8
+  left foot's block: the sole lies on it, 12.3 mm inside its edges; rest of the leg 1.0 mm or more above it
+  right foot's block: the sole lies on it, 13.5 mm inside its edges; rest of the leg 1.0 mm or more above it
+
+Stage 2, a trunk not quite in place, the soles still on their outlines: largest change of a leg angle, and the stage 2 paths whose postures (every fifth) then touch the legs or leave the support
+  5 mm high                                                   6.3 deg   0 of 27
+  5 mm low                                                    5.9 deg   1 of 27 hub_to_86
+  5 mm forward                                                2.7 deg   0 of 27
+  5 mm left                                                   1.9 deg   0 of 27
+  nose down 2 deg                                             2.6 deg   0 of 27
+  nose up 1 deg                                               1.3 deg   2 of 27 hub_to_55, hub_to_86
+  nose up 2 deg                                               2.6 deg   5 of 27 hub_to_02, hub_to_34, hub_to_43, hub_to_55, hub_to_86
+  leaning left 2 deg                                          2.0 deg   0 of 27
+  5 mm high, 5 forward, 5 left, 2 deg down and 2 deg right    7.4 deg   0 of 27
+
+Stages 4 and 5, the tether. Nearest approach, mm
+  cord round the mount's foot                          arm   11.2   legs   61.2
+  cord lying on the roof's right rear                  arm   41.2   legs   58.9
+  taut, 30 deg to the right of straight back, 0 deg up arm   39.6   legs   75.3
+  taut, 30 deg to the right of straight back, 15 deg up arm   39.4   legs   75.3
+  taut, 30 deg to the right of straight back, 30 deg up arm   24.9   legs   75.3
+  taut, 30 deg to the right of straight back, 45 deg up arm    0.3   legs   75.3
+  taut, 45 deg to the right of straight back, 0 deg up arm   39.6   legs   73.5
+  taut, 45 deg to the right of straight back, 15 deg up arm   38.9   legs   75.3
+  taut, 45 deg to the right of straight back, 30 deg up arm   17.1   legs   75.3
+  taut, 45 deg to the right of straight back, 45 deg up arm    0.2   legs   75.3
+written: spikes/stand/stand.svg
+written: spikes/stand/stand_sheet.svg

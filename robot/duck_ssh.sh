@@ -1,0 +1,137 @@
+# Sourced by robot/stage.sh and spikes/ready-to-build/sitting.sh: how the owner's PC reaches the Duck's Pi.
+#
+# The Duck's address and key are read from ~/.so-duck/sitting.env, outside the repository:
+#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"    SODUCK_KEY=<path of the ssh key>
+# The first target that answers is used, so the Duck's name on the network still finds it if its address has changed.
+# Every command is one ssh command: an interactive login on the owner's Duck starts the seller's walking program.
+# SODUCK_DRY=1 prints what would run, and runs nothing.
+
+env_file=${SODUCK_SETTINGS:-$HOME/.so-duck/sitting.env}
+# shellcheck disable=SC1090
+[[ -f $env_file ]] && source "$env_file"
+if [[ -z ${SODUCK_TARGET:-} ]]; then
+    echo "No Duck address: $env_file should set SODUCK_TARGET. Ask the builder." >&2
+    exit 2
+fi
+opts=(-o BatchMode=yes -o ConnectTimeout=10)
+[[ -n ${SODUCK_KEY:-} ]] && opts+=(-i "$SODUCK_KEY" -o IdentitiesOnly=yes)
+
+reach() {  # sets target: the first address that answers, within two minutes
+    target=
+    deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
+    while [[ -z $target ]]; do
+        for t in $SODUCK_TARGET; do
+            if [[ -n ${SODUCK_DRY:-} ]] || ssh -n "${opts[@]}" "$t" true 2>/dev/null; then target=$t; break; fi
+        done
+        [[ -n $target ]] && break
+        if ((SECONDS >= deadline)); then
+            echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? Tell the builder." >&2
+            exit 1
+        fi
+        echo "waiting for the Duck to start..."
+        sleep 10
+    done
+}
+
+record_folder() {  # sets rec, made and readable by this user alone
+    umask 077  # the copy of the card can hold passwords and keys
+    rec=$1
+    if [[ -z ${SODUCK_DRY:-} ]]; then
+        mkdir -p "$rec"
+        rec=$(cd "$rec" && pwd)
+        chmod 700 "$rec" || echo "note: $rec may be readable by others on this PC"
+    fi
+}
+
+remote() {  # one non-interactive ssh command, the script on its stdin
+    if [[ -n ${SODUCK_DRY:-} ]]; then echo "### remote"; cat; echo "### end"; return; fi
+    ssh "${opts[@]}" "$target" 'bash -s'
+}
+copy() {  # scp, either way
+    if [[ -n ${SODUCK_DRY:-} ]]; then echo "### copy $*"; return; fi
+    scp -q "${opts[@]}" "$@"
+}
+pause() {  # what to do, then Enter
+    printf '\n>>> %s\n    Then press Enter.\n' "$1"
+    read -r _
+}
+
+# What every remote script starts with. Single-quoted: it is expanded on the Pi.
+COMMON='set -u
+RUNTIME=~/Open_Duck_Mini_Runtime
+PY=~/.virtualenvs/open-duck-mini-runtime/bin/python
+WORK=~/so_duck_sitting
+walking() { pgrep -f v2_rl_walk_mujoco.py >/dev/null; }
+stop_walk() {
+    walking || { echo "the walking program is not running"; return 0; }
+    pkill -INT -f v2_rl_walk_mujoco.py
+    for i in $(seq 1 30); do walking || { echo "the walking program stopped"; return 0; }; sleep 1; done
+    echo "STOP: the walking program did not stop within 30 s; nothing else is done"; exit 1
+}'
+
+backup_card() (  # each step says what a failure does: the shell ignores set -e in a function whose result is asked for
+    local image='set -eo pipefail; sync; sudo -n dd if=/dev/mmcblk0 bs=4M status=none | gzip -1'
+    if [[ -n ${SODUCK_DRY:-} ]]; then remote <<<"$image"; exit 0; fi
+
+    # Only publish a completed stream. Publish each fallback pair in a single rename.
+    local stage
+    stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX") || exit 1
+    trap '
+        if (( $? != 0 )); then echo "STOP: incomplete card backup. See the step 3 output." >&2; fi
+        rm -f "$stage/sd_card.img.gz"
+        if [[ -s $stage/home.tar.gz ]]; then  # part of a home folder is worth keeping, part of a card image is not
+            kept="$rec/incomplete-fallback-${stage##*.}"
+            mv "$stage" "$kept"
+            echo "The part that was copied is in $kept" >&2
+        else
+            rm -f "$stage/home.tar.gz" "$stage/system.txt" "$stage/notes.txt"
+            rmdir "$stage"
+        fi
+    ' EXIT
+    if remote <<<"sudo -n true" 2>/dev/null; then
+        remote <<<"$image" > "$stage/sd_card.img.gz" || exit 1
+        test -s "$stage/sd_card.img.gz" || exit 1
+        mv "$stage/sd_card.img.gz" "$rec/sd_card.img.gz" || exit 1
+        echo "copied as an image"
+    else
+        # A file this user cannot read, or one part of the lists, does not cost the rest. Each gap goes into notes.txt.
+        local status=0
+        remote <<<"tar -czf - --ignore-failed-read -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." \
+            > "$stage/home.tar.gz" 2> "$stage/notes.txt" || status=$?
+        if ((status > 1)); then cat "$stage/notes.txt" >&2; exit "$status"; fi  # 1: a file changed while it was read
+        remote > "$stage/system.txt" 2>> "$stage/notes.txt" <<'EOF' || exit 1
+missing() { echo "not available: $1" >&2; }
+cat /boot/firmware/config.txt 2>/dev/null || cat /boot/config.txt 2>/dev/null || missing "boot configuration"
+echo ===; dpkg --get-selections || missing "system packages"
+echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze || missing "the runtime's packages"
+EOF
+        test -s "$stage/home.tar.gz" || exit 1
+        test -s "$stage/system.txt" || exit 1
+        local pair="$rec/fallback-${stage##*.}"
+        [[ ! -e $pair && ! -L $pair ]] || exit 1
+        mv "$stage" "$pair" || exit 1
+        trap - EXIT
+        echo "copied the home folder, boot configuration and package lists to $pair"
+        if [[ -s $pair/notes.txt ]]; then echo "note: the copy reported gaps or warnings. See $pair/notes.txt"; fi
+    fi
+)
+
+shut_down() {  # true once the Pi has stopped answering
+    local status=0 silent=0 deadline reply
+    reply=$(remote <<<"rm -rf ~/so_duck_sitting; echo 'shutdown requested'; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null") || status=$?
+    echo "$reply"
+    [[ -z ${SODUCK_DRY:-} ]] || return 0
+    # The request's status cannot settle it. A Pi that goes down quickly drops the connection, which ssh reports as
+    # 255, and an accepted request can still hang. Anything else is a refusal. Without the reply the request may
+    # never have arrived, and a silent Pi may only be out of reach.
+    ((status == 0 || status == 255)) || return 1
+    [[ $reply == *'shutdown requested'* ]] || return 1
+    echo "waiting for the Pi to go down..."
+    deadline=$((SECONDS + ${SODUCK_OFF_WAIT:-180}))
+    while ((SECONDS < deadline)); do
+        sleep 5
+        if ssh -n "${opts[@]}" "$target" true 2>/dev/null; then silent=0; else silent=$((silent + 1)); fi
+        if ((silent == 3)); then return 0; fi  # one missed answer can be the network
+    done
+    return 1
+}

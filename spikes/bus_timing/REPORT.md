@@ -189,7 +189,7 @@ With `--sweep` it times reads of 1, 2, … N servos and fits t(k) = a + b·k. He
    ssh <duck> '<runtime venv>/bin/python bus_probe.py --preset arm7 --backend raw --registers --sweep --seconds 0'
    ```
    This gives the gap of the arm's servos. Together with step 1, `model.py` then predicts 17 servos on one bus.
-4. **The confirmation**, at stage 3 (the arm on the robot, the robot hanging) and before anything moves:
+4. **The confirmation**, at stage 3 (the arm on the robot, the robot on its stand) and before anything moves:
    ```bash
    ssh <duck> '<runtime venv>/bin/python bus_probe.py --preset soduck17 --sweep --seconds 120 --onnx <policy>'
    ```

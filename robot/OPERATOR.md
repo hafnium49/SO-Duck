@@ -8,7 +8,7 @@ The SO-Duck's controls by mode, the commands, and what each message means (DESIG
 
 **Every powered stage:**
 - The independent stop is within reach. It cuts every servo, and the arm drops.
-- The robot is on its stand, hung, or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage.
+- The robot is on its stand or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage.
 - In normal use the arm is parked before the main power switch is touched.
 
 ## Modes
@@ -94,6 +94,9 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | set down while the legs move between the stances: holding; lift the robot to go on | The foot switches closed during a stance change: the legs stop where they are | Lift it, then `stance` with either name: on, or back |
 | half way between the stances: finish the move first (stance … or stance …) | Y to Walk after a stance change stopped half way | Lifted: `stance` with the other name goes on, with this one's goes back |
 | the legs stand at neither stance: shut down (hold B), set them at a hub by hand, start again | Leaving Park after a start on the pad with the legs at neither hub's place | Hold B to shut down; with torque off, set the legs at a hub by hand; start again |
+| supply below 6.6 V: the arm holds and nothing starts; check the supply | Stage 2 only: the arm's 7.5 V supply reads low at the servos | Cut the power with the arm supported. Check the supply's plugs, then start again |
+| pickup stopped, not corrected: … | At the cube the sag could not be corrected within its bounds; what stopped it follows. The jaw stays open | B, then A in stored motions goes back to the hub. Report it if it happens twice |
+| the pickup's correction is in the arm: back to the hub before free control (A) | RB after a pickup was corrected: free control starts only from an uncorrected posture | A goes back to the hub; then RB |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts | Park, and charge |
 | free control is not available | The guard did not load | Use stored motions. Report it |
 | refused: … ahead | The guard refuses the next step: joint limit, wrist roll band, body or legs, arm against itself, floor, support margin, shoulder load | Jog the other way |
@@ -108,6 +111,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | servo N: too hot | Within 10 °C of its own protection limit |
 | servo N: at its torque limit for … s | Saturated longer than the stop rule allows |
 | servo N: … deg behind its target | Position error above its figure |
+| servo N: held back from its target | Its goal, with the correction for its sag, reached the bound of what a correction may add |
 | servo N: torque off by itself (…) | It let go: the causes are its error bits |
 | servo N: did not answer | Missing on the bus |
 
@@ -125,6 +129,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | selected … | The picked target |
 | back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |
+| pickup corrected by … mm | At the cube the arm made up for its own sag by that much, then went on |
 | waiting for the jaw before … (empty the gripper, or B) | The motion waits for the jaw |
 | at the other stance's hub | A stance change finished |
 | already in the … stance | Nothing to do |

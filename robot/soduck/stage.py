@@ -1,0 +1,328 @@
+"""One command per bring-up stage, ending in PASS or STOP (BRINGUP.md).
+
+    python -m soduck stage N        on the Duck's Pi; robot/stage.sh starts it from the owner's PC
+
+A stage is a list of steps. A step says what to do by hand and waits for Enter, or runs a reading, compares it with its pass
+criterion and files it. The first reading outside its criterion ends the stage in STOP with one line on what to do. The same
+command then goes on from that step: what has passed is not asked again, except the steps marked `every`, which belong to
+each power-on. PASS means that every reading of the stage was taken and was inside its criterion.
+
+The rules, and where they are kept:
+- A number that is missing or is not a number is outside its criterion (Sheet.reading compares so).
+- Nothing is a pass by default: a step returns only after its readings, and a stage with a step not taken does not pass.
+- A stage starts only after the one before has passed (passed(), stages.json).
+- What moves, moves through the program's own controller, guard and watches (drive.py), never by a write of the stage's own,
+  except the step test and the servos' preparation, which have their own checks (servotools.py, armprep.py).
+
+The steps themselves: stage_pi.py (stage 1), stage_arm.py (stage 2), stage_robot.py (stages 3 to 6).
+"""
+
+import hashlib
+import json
+import math
+import sys
+import time
+import traceback
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .armprep import Hands, Refused
+from .bus import BusError
+
+HOME = Path.home()
+RECORD = HOME / "so_duck_record"
+BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the record's folder"
+
+
+class Stop(Exception):
+    """The stage ends here. what: the reading or the event. do: the one line on what to do. redo: the key of an earlier step
+    from which the stage must be taken again."""
+
+    def __init__(self, what, do=BUILDER, redo=None):
+        super().__init__(what)
+        self.what, self.do, self.redo = what, do, redo
+
+
+@dataclass
+class Step:
+    key: str
+    title: str
+    run: object                 # run(rig, sheet)
+    every: bool = False         # taken again at every start of the command
+
+
+class Sheet:
+    """What was read, in order, and the comparison of each reading with its limits."""
+
+    def __init__(self, say):
+        self.say, self.rows, self.step = say, [], None
+
+    def note(self, name, value, text=None):
+        """A reading that has no criterion."""
+        self.rows.append({"step": self.step, "name": name, "value": value})
+        self.say(f"   {name}: {value if text is None else text}")
+
+    def reading(self, name, value, unit="", low=None, high=None, do=BUILDER, digits=2, redo=None):
+        """A number against its limits, both ends included. Anything that is not a finite number is outside."""
+        number = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+        ok = number and (low is None or value >= low) and (high is None or value <= high)
+        limits = " and ".join(t for t in (None if low is None else f"at least {low:g}", None if high is None else f"at most {high:g}") if t)
+        shown = f"{value:.{digits}f}" if number else str(value)
+        self.rows.append({"step": self.step, "name": name, "value": value if number else None, "unit": unit, "low": low, "high": high,
+                          "ok": bool(ok)})
+        text = f"{name}: {shown}{' ' + unit if unit else ''} ({limits} wanted)"
+        self.say(f"   {text}{'' if ok else '   <-- outside'}")
+        if not ok:
+            raise Stop(text, do, redo)
+        return value
+
+    def check(self, name, ok, seen="", do=BUILDER, redo=None):
+        """A yes or no. Only True passes: not a number, not a text, not a list."""
+        ok = isinstance(ok, (bool, np.bool_)) and bool(ok)
+        self.rows.append({"step": self.step, "name": name, "seen": str(seen), "ok": ok})
+        self.say(f"   {name}: {'yes' if ok else 'NO'}{f' ({seen})' if str(seen) else ''}")
+        if not ok:
+            raise Stop(f"{name}: no{f' ({seen})' if str(seen) else ''}", do, redo)
+
+
+# ------------------------------------------------------------------ what has passed
+def program_digest(folder=None):
+    """The program's own files: with another program the steps are taken again."""
+    folder = Path(folder or Path(__file__).resolve().parent)
+    digest = hashlib.sha256()
+    for path in sorted(p for p in folder.rglob("*") if p.suffix in (".py", ".json")):
+        digest.update(path.relative_to(folder).as_posix().encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+class Progress:
+    """stages.json in the record folder: the steps passed since a stage was begun, and the stages passed."""
+
+    def __init__(self, folder, digest):
+        self.path, self.digest = Path(folder) / "stages.json", digest
+        self.data = {"steps": {}, "passed": {}}
+        if self.path.exists():
+            try:
+                data = json.loads(self.path.read_text(encoding="utf-8"))
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"])}
+            except (ValueError, KeyError, TypeError):
+                pass                    # not readable: nothing has passed
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        draft = self.path.with_suffix(".new")
+        draft.write_text(json.dumps(self.data, indent=1), encoding="utf-8")
+        draft.replace(self.path)
+
+    def steps(self, stage):
+        kept = self.data["steps"].get(str(stage), {})
+        return list(kept.get("done", [])) if kept.get("digest") == self.digest else []
+
+    def set_steps(self, stage, done):
+        self.data["steps"][str(stage)] = {"digest": self.digest, "done": done}
+        self.save()
+
+    def passed(self, stage):
+        return str(stage) in self.data["passed"]
+
+    def set_passed(self, stage, when):
+        self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
+        for later in [n for n in self.data["passed"] if int(n) > stage]:     # what came after rested on the earlier pass
+            del self.data["passed"][later]
+        self.save()
+
+
+# ------------------------------------------------------------------ the robot, as the steps reach it
+class Rig:
+    """Everything a step touches outside the program, in one place, so that a test can replace it."""
+
+    def __init__(self, port="/dev/ttyACM0", config=None, record=None, hands=None, say=print, wait=time.sleep, clock=time.monotonic,
+                 policy=None, scripts=None, seller=None, mapping=None):
+        self.port, self.say, self.wait, self.clock = port, say, wait, clock
+        self.config = Path(config or HOME / "duck_config.json").expanduser()
+        self.record = Path(record or RECORD)
+        self.hands = hands or Hands(say=say)
+        self.policy, self.scripts, self.seller = policy, scripts, seller
+        self.mapping = Path(mapping or HOME / "soduck_gamepad.json")
+        self.i2c, self.python = "/dev/i2c-1", (sys.executable,)
+        self.folder = self.record           # the stage's own folder, set by run()
+        self.held = None                    # the drive with the arm under power, if any
+        self.live = False                   # servos hold something without a drive (the offsets, the step tests)
+        self._bus = None
+        self.gate = {}                      # what the walking repository cleared (stage_robot.gate), once read
+        self.devices = None                 # stage 1's: the IMU, the foot switches, the raw gamepad
+
+    # stage 1's measurements of this Pi (stage_pi.py), here so that a test can replace them
+    def guard_ms(self):
+        from .stage_pi import guard_ms
+        return guard_ms()
+
+    def busy(self):
+        from .stage_pi import busy
+        return busy(self)
+
+    def free_mb(self):
+        from .stage_pi import free_mb
+        return free_mb()
+
+    def temperature(self):
+        from .stage_pi import temperature
+        return temperature()
+
+    def bus(self):
+        if self._bus is None:
+            from .bus import Bus, open_serial
+            try:
+                self._bus = Bus(open_serial(self.port))
+            except Exception as exc:        # pyserial's, and the system's
+                raise Stop(f"the servo board does not open at {self.port} ({exc})",
+                           "Check the board's USB plug at the Pi") from None
+        return self._bus
+
+    def close_bus(self):
+        if self._bus is not None:
+            self._bus.port.close()
+            self._bus = None
+
+    def robot(self, drive):
+        """The whole robot under `drive`: its controller, and the walking script's loop."""
+        from .stage_robot import live
+        live(self, drive)
+
+    def infer(self):
+        """The policy on a made-up observation, as a function."""
+        import onnxruntime
+        session = onnxruntime.InferenceSession(str(self.policy), providers=["CPUExecutionProvider"])
+        feed = {session.get_inputs()[0].name: [np.zeros(101, np.float32)]}
+        return lambda: session.run(None, feed)
+
+    def infer_ms(self, infer, times=50):
+        took = []
+        for _ in range(times):
+            t0 = time.perf_counter()
+            infer()
+            took.append(1e3 * (time.perf_counter() - t0))
+        return sorted(took)[times // 2]
+
+    def shell(self, *command, timeout=600, cwd=None):
+        """(exit status, output) of a program."""
+        import subprocess
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=timeout, cwd=cwd, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return 127, str(exc)
+        return done.returncode, done.stdout + done.stderr
+
+    def ask(self, text):
+        """By hand, then Enter. With the arm under power the controller keeps running meanwhile."""
+        text = f"\n>>> {text}\n    Then press Enter."
+        if self.held is not None:
+            return self.held.ask(text)
+        return self.hands.ask(text)
+
+    def typed(self, name, unit, sheet, low=None, high=None, do=BUILDER, digits=2, sane=(0.0, 100.0)):
+        """A number read off an instrument and typed in. Asked again until it is one; then compared."""
+        while True:
+            line = self.hold_ask(f"\n>>> {name}: type the reading in {unit}, then press Enter.")
+            try:
+                value = float(line.replace(",", ".").rstrip("vV ").strip())
+            except ValueError:
+                self.say("   not a number: once more")
+                continue
+            if not (sane[0] <= value <= sane[1]):
+                self.say(f"   {value:g} {unit} cannot be right here: look at the meter's range, once more")
+                continue
+            sheet.reading(name, value, unit, low, high, do, digits)
+            return value
+
+    def yes(self, question, sheet, do=BUILDER):
+        """A question that a look or a touch answers. Asked until it is y or n; n is a stop."""
+        while True:
+            line = self.hold_ask(f"\n>>> {question}\n    Type y or n, then press Enter.").lower()
+            if line in ("y", "yes", "n", "no"):
+                return sheet.check(question, line[0] == "y", do=do)
+
+    def hold_ask(self, text):
+        return self.held.ask(text) if self.held is not None else self.hands.ask(text)
+
+    def file(self, name, data):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        path = self.folder / name
+        path.write_text(data if isinstance(data, str) else json.dumps(data, indent=1, default=str), encoding="utf-8")
+        return path
+
+
+# ------------------------------------------------------------------ the run
+AT_STOP = {                                 # what to do with the robot itself when a stage stops half way
+    1: "The robot is safe as it stands: its servos have no power.",
+    2: "If the arm holds itself, support it with one hand, then press the stop.",
+    3: "If anything holds itself, support the arm with one hand, then press the stop.",
+    4: "Hold the robot by its body, then press the stop. The arm drops.",
+    5: "Hold the robot by its body, then press the stop. The arm drops.",
+    6: "Hold the robot by its body, then press the stop. The arm drops.",
+}
+
+
+def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None):
+    """Take the steps of one stage. Returns 0 for PASS and 1 for STOP."""
+    say = rig.say
+    progress = Progress(rig.record, digest or program_digest())
+    rig.folder = rig.record / f"stage{stage}"
+    rig.folder.mkdir(parents=True, exist_ok=True)
+    rig.progress = progress
+    sheet = Sheet(say)
+    done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
+    began = now()
+    verdict, stop = "STOP", None
+    try:
+        if stage > 1 and not progress.passed(stage - 1):
+            raise Stop(f"stage {stage - 1} has not passed", f"Run stage {stage - 1} first")
+        for n, step in enumerate(steps, 1):
+            if step.key in done and not step.every:
+                say(f"[{n}/{len(steps)}] {step.title}: passed before")
+                continue
+            say(f"\n[{n}/{len(steps)}] {step.title}")
+            sheet.step = step.key
+            step.run(rig, sheet)
+            if step.key not in done:
+                done.append(step.key)
+            progress.set_steps(stage, done)
+        if {s.key for s in steps} <= set(done):
+            verdict = "PASS"
+    except Stop as exc:
+        stop = exc
+    except Refused as exc:
+        stop = Stop(str(exc), "Do what the line above says")
+    except BusError as exc:
+        stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
+    except (KeyboardInterrupt, EOFError):
+        stop = Stop("ended by hand", "Nothing: it goes on from here")
+    except Exception as exc:                # a fault of this program is a STOP too, never a pass
+        rig.file("error.txt", traceback.format_exc())
+        stop = Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
+    if stop is not None and stop.redo is not None:
+        keys = [s.key for s in steps]
+        done = [k for k in done if keys.index(k) < keys.index(stop.redo)]
+        progress.set_steps(stage, done)
+    held = rig.live or (rig.held is not None and rig.held.powered)
+    try:
+        if rig.held is not None:
+            rig.held.close()
+    except Exception as exc:
+        say(f"the recording was not saved ({exc})")
+    rig.held = None
+    record = {"stage": stage, "verdict": verdict, "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
+    if stop is not None:
+        record |= {"stopped_at": sheet.step, "what": stop.what, "do": stop.do}
+    rig.file(f"stage{stage}_{began.replace(':', '').replace(' ', '_')}.json", record)
+    if verdict == "PASS":
+        progress.set_passed(stage, record["ended"])
+        progress.set_steps(stage, [])       # taken from the start if it is ever run again
+        say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
+        return 0
+    if held or stage == 1:
+        say(f"\n{AT_STOP[stage]}")
+    say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}. Then run the same command again: it goes on from here.")
+    return 1

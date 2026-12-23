@@ -63,6 +63,7 @@ from .motions import Motion, Player, can_start, clamp_jaw, jaw_inside
 LEGS = slice(0, 10)
 ARM = slice(10, 16)
 STILL = (0.0, 0.0, 0.0, False)
+RISE_CYCLES = 150                        # 3 s: the arm hangs a few degrees below its target in Walk (settle.py)
 JAW_READ_TOLERANCE = math.radians(3.0)   # a jaw reading counts as inside a range within this of its ends
 JAW_CLOSED_TOLERANCE = JAW_READ_TOLERANCE
 
@@ -192,6 +193,7 @@ class ModeMachine:
         self.free = free
         self.free_ready = False
         self._last_refusal = None
+        self._rise = 0                   # cycles left for the arm to come up to the hub after Walk
         self.half_way = False            # a move between the stances stopped before its end
         self.stopped = None              # any other stored motion stopped before its end: on or back along it
         self._along_last = None          # the last path built along it, kept while it waits for the jaw
@@ -439,12 +441,16 @@ class ModeMachine:
                 kinds = {k: v for k, v in kinds.items() if k not in forbidden}
             if status.battery == "critical":
                 from .gamepad import Intent
-                kinds = {"stop": Intent("stop", why="watch")}
+                active = self.mode == "moving" or self.pending is not None or self._free_braking()
+                if (active or set(kinds) - {"stop", "walk", "jog", "none"}) and self._last_refusal != "supply":
+                    self._last_refusal = "supply"
+                    self._say(out, "supply below 6.6 V: the arm holds and nothing starts; check the supply", True)
+                kinds = {"stop": Intent("stop", why="watch")} if active or "stop" in kinds else {}
         if status.fallen and self.mode not in ("idle", "fallen"):
             self.mode = "fallen"
             self.parking, self.pending, self.paused = False, None, True
             self._note_stop()
-            self.player.motion = None
+            self.player.stop()
             self.hold = self._here(status)
             if status.jaw is not None:
                 self.jaw = status.jaw
@@ -900,7 +906,8 @@ class ModeMachine:
         name = f"{motion.name or 'the motion'}, {'on' if onward else 'back'} from where it stopped"
         if motion.jaw_path is not None:
             jaw = motion.jaw_path[i + 1:] if onward else motion.jaw_path[i::-1]
-            path = Motion(np.vstack([status.present, rows]), name=name, through=motion.through, jaw_path=np.r_[self.jaw, jaw])
+            path = Motion(np.vstack([status.present, rows]), name=name, through=motion.through, jaw_path=np.r_[self.jaw, jaw],
+                          back_jaw=motion.back_jaw if onward else None)
         else:
             path = Motion(np.vstack([status.present, rows]), name=name, through=motion.through, jaw=motion.jaw,
                           start_jaw=motion.jaw, end_jaw=motion.end_jaw if onward else motion.start_jaw)
@@ -963,8 +970,8 @@ class ModeMachine:
             out.jaw = self.jaw = self.jaw_open    # open while walking (decision 3)
             if status.standing_still:
                 out.walk, out.arm = None, None
-                self.hold = status.present.copy()
-                self.mode = "arm"
+                self.hold = np.r_[status.present[LEGS], self.hub[ARM]]    # the arm's target stays: in Walk it sags below it
+                self.mode, self._rise = "arm", RISE_CYCLES
                 motion = self._park_motion(status.present)
                 out.jaw = self.jaw = clamp_jaw(self.jaw_closed, motion.jaw if motion is not None else None)
                 out.pose = self.hold
@@ -995,6 +1002,10 @@ class ModeMachine:
                     self._say(out, "parking: waiting for the jaw to close (empty the gripper)")
                     return out
             started = self._start_park(status, out)
+        elif self._rise > 0 and stopped is None and np.allclose(self.hold[ARM], self.hub[ARM]):
+            self._rise -= 1                      # just out of Walk: the sag's correction brings the arm up to the hub
+            out.jaw, out.pose = self.jaw, self.hold
+            return out
         else:
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
             started = self._back_to_hub(status, out, after="park_from_hub")

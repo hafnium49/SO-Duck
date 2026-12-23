@@ -30,6 +30,21 @@ def open_serial(device, baud=BAUD):
     return serial.Serial(device, baud, timeout=0.01)
 
 
+BOARDS = {(0x1A86, 0x55D3), (0x1A86, 0x7523)}       # the USB chips of Waveshare's and Feetech's servo boards (CH343, CH340)
+
+
+def find_port(ports=None):
+    """The one servo board plugged into this computer. ValueError with what to do when there is none, or more than one."""
+    if ports is None:
+        from serial.tools import list_ports
+        ports = list_ports.comports()
+    found = sorted(p.device for p in ports if (p.vid, p.pid) in BOARDS)
+    if len(found) != 1:
+        raise ValueError("no servo board is plugged into this computer: plug its USB cable in, then run it again" if not found else
+                         f"{len(found)} servo boards are plugged in ({', '.join(found)}): leave only the arm's, then run it again")
+    return found[0]
+
+
 class Bus:
     def __init__(self, port, baud=BAUD):
         self.port = port

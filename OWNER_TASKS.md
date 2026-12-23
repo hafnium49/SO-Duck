@@ -11,9 +11,10 @@ This is the whole list of what a person must do for the SO-Duck. Everything else
 
 ## 3. Print and buy
 
-One print job and one order. The builder says when the files and the list are final ([the roadmap](ROADMAP.md)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
+One print job, one list to buy, and a wooden stand. The builder says when the files and the list are final ([the roadmap](ROADMAP.md)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
 1. **Print in one job** `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` and the parking pad, from the files and settings the builder gives. If the bed is too small for all four, it is the same job on two plates.
-2. **Buy** the purchase list of [WIRING.md](WIRING.md), in one order where the shops allow it. The A3 sheet of the [floor template](hollow/README.md) is on the list, for stages 3 and 4.
+2. **Buy** the [purchase list](WIRING.md#purchase-list): one list, in five orders, since no shop has it all. The two A3 sheets are on it.
+3. **Make the [stand](spikes/stand/REPORT.md#to-make-it):** a board, two posts, a bar, a shelf and two loose blocks. Eight cuts, which a home centre makes, and eight screws. The conversion's Duck is set down on it, and stages 1 to 3 run there.
 
 Slide a servo into both links' seats before anything is assembled. A tight seat is eased with a file, never forced. Only if one cracks, or still does not take the servo, see [below](#only-if-something-is-found).
 
@@ -21,7 +22,7 @@ Slide a servo into both links' seats before anything is assembled. A tight seat 
 
 ## 4. Convert the body
 
-[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck, prepare the arm's seven servos with the builder's command, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before unplugging anything, take one phone photograph of the inside: the way back follows it.
+[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck, prepare the arm's seven servos with one command, `bash robot/stage.sh prepare`, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before unplugging anything, take one phone photograph of the inside: the way back follows it.
 
 At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md#the-pis-place). The support simulation allows the original rear location and the two optional front positions. For a different arrangement, leave the system unpowered and report the change for a new support check.
 
@@ -29,21 +30,21 @@ At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md
 
 ## 5. Bring-up
 
-[BRINGUP.md](BRINGUP.md), stage by stage, as the operator. For each stage the builder prepares one command ([B15](ROADMAP.md#builder)): paste it on your PC, do what it says and press Enter. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
+[BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stage is one command on your PC, `bash robot/stage.sh 1` to `6`: do what it says and press Enter. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
 
 Stage 1's command first copies the Pi's card to your PC, before it changes anything. That takes up to an hour with nothing to do.
 
-For stage 2 guarded motion only, with both supplies disconnected, secure the unpowered legs on the stand in the study hub geometry. In degrees, left then right in hip yaw, roll, pitch, knee, ankle order, the model gives (10, 0, −22.92, 71.62, −48.70) and (−10, 0, 22.92, 71.62, −48.70). The arm starts supported at its study hub (−42.11, 13.09, −30.21, −8.68, −4.60, 30.78) with jaw closed. Keep the stand and restraints outside the arm sweep. If the arrangement cannot be secured and verified, stop there. The fixture flag confirms these conditions. Only the follower board powers up for this test. Support the arm before cutting power. The park pad goes on later.
+For stage 2 the unpowered legs stand on the [stand's](spikes/stand/REPORT.md) two blocks, each sole in its outline. That puts them in the study hub geometry by itself. In degrees, left then right in hip yaw, roll, pitch, knee, ankle order, the model gives (10, 0, −22.92, 71.62, −48.70) and (−10, 0, 22.92, 71.62, −48.70). The arm goes to its study hub (−42.11, 13.09, −30.21, −8.68, −4.60, 30.78), the jaw closed, by itself. If a sole does not lie in its outline, stop there. Only the follower's board powers servos in this stage. Support the arm before cutting its power.
 
-**Two readings from a voltmeter,** each typed in when the command asks. Connect the meter with the power disconnected.
+**Two readings from a voltmeter,** each typed in when the command asks. Connect the meter with the power disconnected; the command says when.
 - Stage 1: the Pi's 5 V while the program is busy.
-- Stage 3: the servo board, during the steady hold of the [electrical record](WIRING.md#recording-under-load). It serves both the cable drop to the gripper and the check of the battery watch.
+- Stage 3: the servo board, while the arm holds the 100 g weight still. It serves both the cable drop to the gripper and the check of the battery watch.
 
 **Why it cannot be removed.** A person has to be there, with a hand on the independent stop. The two voltages stay because the robot has no channel that shows them.
 
 ## 6. Maintenance
 
-[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. The program sums up its own recordings.
+[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. `bash robot/stage.sh inspection` sums up the runs since the last one.
 
 **Why it cannot be removed.** It is a look and a screwdriver.
 
@@ -52,8 +53,8 @@ For stage 2 guarded motion only, with both supplies disconnected, secure the unp
 Each happens only if the builder finds the condition, and the builder says so at once.
 
 - **The IMU reports an error** at stage 1: push the Pi's expansion board back onto its header, with the battery disconnected, and run the stage again.
-- **The legs' zeros are off** at stage 3: the stage's command finds new ones with the robot hanging, and the stage is run again.
-- **A part of the supply is short:** the protection board trips or the battery sags past [WIRING.md](WIRING.md)'s thresholds at bring-up stage 3 or 4, with the robot hanging, or the Pi's 5 V reads below 4.75 V at stage 1. Fit the board, cells or regulator of the next rating that the builder names.
+- **The legs' zeros are off** at stage 3: the stage's command works out new ones from the stand's outlines, stores them, and asks for the feet to be set in again to check them.
+- **A part of the supply is short:** the protection board trips or the battery sags past [WIRING.md](WIRING.md)'s thresholds at bring-up stage 3 or 4, or the Pi's 5 V reads below 4.75 V at stage 1. Fit the board, cells or regulator of the next rating that the builder names.
 - **A servo does not go into a printed link after filing, or the seat cracks:** tell the builder, who opens the seat in CAD. Then print both links again, 76 g together.
 - **The Pi with its board does not fit the pocket** at the conversion's step 5: send a photograph. The builder gives another place from it and the step 1 photograph.
 - **The yaw servo's plugs touch `Rotation_Pitch_SO101`** at shoulder yaw's ends, in the build's first hand sweep (`hollow/BUILD.md`, the checklist's item 9): tell the builder, who limits shoulder yaw to ±100°.
@@ -89,10 +90,10 @@ The work goes on with these as they stand. Say if you want one changed.
 | The check of the Duck before the conversion ("the sitting"): switch it on, paste a command, walk it for two minutes, switch it off | Not needed. Each thing it collected comes from a build step that you take anyway ([the table](BRINGUP.md#before-the-conversion-the-duck-as-it-is)). What is lost is under [decisions](#decisions-that-wait-on-no-one) |
 | Print `forearm_roll_to_wrist` first, try it on a servo, report, then print the rest | One print job, once the print profile is final. The first print would probably have been thrown away: the print profile of all three parts is still open ([B3](ROADMAP.md#builder)). The builder opens the seats in CAD first, by the up to 0.40 mm that the servo overlaps them in the model ([fewer steps by hand](ROADMAP.md#fewer-steps-by-hand)). What remains is the printer's own tolerance. A seat that is still tight is filed. At worst the two links are printed a second time, 76 g together |
 | Say where heavy computing runs | A [default](#decisions-that-wait-on-no-one) that you can change. Nothing waits on it |
-| Run the commands of each bring-up stage one by one and note the readings | One command for each stage, which asks for each step by hand and files the readings. The builder still has to write it ([B15](ROADMAP.md#builder)) |
-| Prepare the arm's servos one at a time, plugging in seven in turn | One command and two connections: the six of the follower arm in one chain, if each answers on its own ID, and the new seventh alone. All of it is done once, before the conversion. The builder still has to write the command ([B9](ROADMAP.md#fewer-steps-by-hand)) |
+| Run the commands of each bring-up stage one by one and note the readings | One command for each stage, which asks for each step by hand and files the readings |
+| Prepare the arm's servos one at a time, plugging in seven in turn | One command and two connections: the six of the follower arm in one chain, if each answers on its own ID, and the new seventh alone. All of it is done once, before the conversion |
 | Four readings from a meter: the Pi's 5 V, the current into it, the servo board under load, the battery watch | Two. One reading at the board serves the cable drop and the battery watch. The current is dropped: the regulator's rating is not known, so it could not be judged, and the voltage under load shows whether the regulator holds |
-| Photographs of where the hands, the sling and the tether go | The places are still tried on the body at stage 1. Say only if one cannot be held |
+| Photographs of where the hands, the sling and the tether go | Not needed: the robot stands on the stand, and the places for the hands come from the model. Say only if one cannot be held |
 | The floor template, printed or drawn by hand and measured. It was in the build plan and missing here | On the purchase list, as an A3 print at 100 %. The two scale bars are still measured at stage 3, before its first use |
 
 ## Taken off on 2026-12-10
