@@ -53,7 +53,7 @@ def check_roadmap(text, others):
     body = dict(sections(text))
     listed = ITEM.findall(body.get("Builder", "")) + ITEM.findall(body.get("Walking repository", ""))
     items = set(listed)
-    if not items or len(listed) != len(items):
+    if not {'Builder', 'Walking repository'} <= set(body) or len(listed) != len(items):
         raise ValueError(f"{ROADMAP} needs each open item once, under Builder or Walking repository")
     gates = "\n".join(re.findall(r"^\|.*", body.get("Gates", ""), re.M))  # the table, not the notes under it
     for part, words in (("Order of work", body.get("Order of work", "")), ("Gates", gates)):

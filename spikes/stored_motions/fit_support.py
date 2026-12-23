@@ -2,7 +2,7 @@
 
     python spikes/stored_motions/fit_support.py            # writes support_fit.json for this stored.json
 
-The search asks for 5 mm with the bare model. The robot also carries cables and electronics, in seven
+The search asks for 5 mm with the bare model. The robot also carries cables and electronics, in eight
 planned layouts (spikes/handoff), and the jaw may open at the end of a reach. For each reach that falls
 below 5 mm in any of them, this moves its end posture as little as it can: the tool stays within a
 fraction of a millimetre and the soles stay planted. robot/tools/export_motions.py blends the new end into

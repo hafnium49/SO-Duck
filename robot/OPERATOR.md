@@ -148,5 +148,6 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | parking, parked, parking cancelled | Park under way, done, or cancelled (B or a watch). After a cancel, Park again goes on to the pad; A in stored motions goes back to the hub |
 | standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
 | parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw |
+| a servo does not answer: the park waits for it, the legs held | Park was asked for in Walk and a servo is silent. The robot stands with its legs held. It parks by itself once the servo answers. A short B does not end this wait |
 | torque off with the finger on the pad; halting | Shutdown |
 | no stored target … in the … set | `go` named a target the set in use does not have |

@@ -12,7 +12,7 @@
 
 The parts were chosen together: a heavier link loads the shoulder servo and tips the robot forward, a heavier rear of the mount tips it back.
 
-Support in mm. The minimum is 5 mm:
+Support in mm. The minimum is 5 mm. The table is the one the parts were chosen on, with the stored motions and the seven equipment layouts before the walking stance was settled:
 
 | Equipment | Least support at the 85 targets | Stored rows and jaw ranges | Playback on the servo grid |
 | --- | ---: | ---: | ---: |
@@ -24,9 +24,11 @@ Support in mm. The minimum is 5 mm:
 | 72.1 g, only lights forward | 5.23 mm (target 75) | 5.38 mm (to 65) | 5.26 mm (to 65) |
 | 72.1 g, both forward | 5.61 mm (target 75) | 5.83 mm (to 65) | 5.72 mm (to 65) |
 
+**With the motions and the eleven layouts the program has now,** which add 45 g of connectors near the neck, the same parts keep at least 5.20 mm at the 85 targets, 8.41 mm on the stored rows and 8.23 mm on the servo grid ([equipment replay](../spikes/handoff/REPORT.md)). The far reaches that set the figures above got steadier postures or are [no longer offered](../spikes/stored_motions/REPORT.md#staying-on-its-feet).
+
 - **The masses are the slicer's.** The model takes each part's mass and centre from the sliced project. Until now a printed part had its centre at the centre of its solid, 3 to 5 mm from where the slicer puts the plastic of the mount and the forearm.
 - **The wrist link has 13 % infill** and not 15 %. At 15 % target 65 keeps only 0.7 mN·m below the shoulder's empty limit with all equipment aboard. Now it keeps 2.1 mN·m, which is about 1 g in the links.
-- **Printed a little heavier or lighter:** with each part 0.5 g off, in all eight combinations, every target and path passes and the least support is 5.02 mm. At 1 g it can miss by 0.02 mm, and with both links 1 g heavier target 65 asks 1.3 mN·m, 0.2 %, more of the shoulder than the stock arm does ([output](print_variation_project.txt)).
+- **Printed a little heavier or lighter:** with each part 0.5 g off, in all eight combinations and eleven layouts, every target and path passes and the least support is 5.16 mm. At 1 g the support still passes, 5.10 mm, but with both links 1 g heavier target 65 asks 1.3 mN·m, 0.2 %, more of the shoulder than the stock arm does ([output](print_variation_project.txt)).
 - **Turned on the bed:** the same mount sliced in another direction weighs 0.6 g less. [`print_replay.py`](print_replay.py) slices the parts that way, and they pass there as well.
 
 ```sh

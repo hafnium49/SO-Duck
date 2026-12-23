@@ -34,10 +34,10 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 
     | Move while walking | Takes | Longest at the limit | Largest error |
     | --- | --- | --- | --- |
-    | `fold_waypoint` to `overhead` | 2.83 s | 1.14 s | 5.4° |
-    | `overhead` to `fold_waypoint` | 2.83 s | 1.84 s | 3.6° |
-    | `fold_waypoint` to `park` | 1.95 s | 1.30 s | 2.6° |
-    | `park` to `fold_waypoint` | 1.95 s | 0.56 s | 6.3° |
+    | `fold_waypoint` to `overhead` | 2.83 s | 1.10 s | 5.4° |
+    | `overhead` to `fold_waypoint` | 2.83 s | 1.84 s | 3.5° |
+    | `fold_waypoint` to `park` | 1.95 s | 1.26 s | 2.6° |
+    | `park` to `fold_waypoint` | 1.95 s | 0.54 s | 6.3° |
 
     The program offers none of these in Walk yet (decision 3): it holds `fold_waypoint`.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
@@ -83,7 +83,7 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 - Stage 2 runs on the PC itself, with the arm's own board at its USB. The others run on the Duck, over ssh. What stage 2 found goes onto the Duck when stage 3 starts.
 - The steps that make the robot safe or put it in its place are taken again at every start. The others are not repeated once they have passed, unless the program has changed since. A pass of stage 3 or a later one counts only for the program and the stored motions it was made with: after a change of either, stage 3 comes first again, then the others. A new `walk_gate.json` alone asks only for stage 5 anew. Stages 1 and 2 measured the hardware, and their passes stay.
 - A stage starts only when the one before it has passed. A stage that is begun again has not passed until it passes anew, and neither has any stage after it.
-- When the stage itself stops a walk, or Ctrl-C does, the walking command goes to zero and the robot comes to a stand before the program ends. When the connection to the PC is lost, the PC says so within about 20 seconds, but the program on the Duck can go on for minutes and keeps obeying the gamepad: press the stop. The next command ends whatever still runs there. A lost gamepad or a dead IMU pauses the policy at once, as the program always does: what the robot should do then is [B14](ROADMAP.md#builder).
+- When the stage itself stops a walk, or Ctrl-C does, the walking command goes to zero and the robot comes to a stand before the program ends. When the connection to the PC is lost, the PC says so within about 20 seconds, but the program on the Duck can go on for minutes and keeps obeying the gamepad: press the stop. The next command ends whatever still runs there. A lost gamepad or a dead IMU brings the robot to a stand the same way, and then the legs are held. With a dead IMU it can still fall ([walking simulation](spikes/walking/REPORT.md#what-the-program-does-differently-now)): keep the tether in hand.
 - An answer that is missing, not a number, or of the wrong kind is a STOP, never a pass.
 - The results are on the PC, in `~/so-duck-record`, readable by its user alone.
 
@@ -145,7 +145,7 @@ The Duck is switched off and on its stand, the soles in their outlines on the bl
 
 Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). The study trajectories are rechecked with the legs fixed. In simulation 23 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and is left to stage 3. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
 
-For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.003 N m), 57 (0.226 N m) and 77 (0.747 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
+For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.002 N m), 57 (0.225 N m) and 77 (0.746 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ From here on the robot runs on its own battery and servo board, and the stop is 
 | **First, the independent stop** | Every servo, pressed and released | All seventeen answer with it released, none with it pressed; none has torque after the power comes on; none answers on an old head ID |
 | The servos' voltage readings with nothing drawing current | All seventeen, half a second | Within 0.3 V of each other (call), so the legs' readings are as good as the arm's, which stage 2 held against a regulated supply; the battery at 7.0 V or more |
 | The ten leg servos, read and filed before anything is written to them: offset, angle limits, return delay | Registers | All ten read. The conversion writes to no leg servo, so these are the values the Duck walked with. Then the return delay is set to its minimum |
-| **The legs' zeros, before the arm moves**: the legs without torque, both soles in their outlines on the blocks, which are the study stance's places | Each leg joint against its twin in the other leg, and against the model's posture | Within 4° of its twin and 8° of the posture. The trunk's place on the stand is good to some millimetres, which moves both legs alike by [up to 7.4°](spikes/stand/REPORT.md#the-legs-zeros), so the twin is the close test: it finds the 6° ankle that makes the stock Duck fall in simulation. Nothing is stored: these are the zeros the Duck walked with. Outside, the feet are set in once more; then the stage stops |
+| **The legs' zeros, before the arm moves**: the legs without torque, both soles in their outlines on the blocks, which are the study stance's places | Each leg joint against its twin in the other leg, and against the model's posture | Within 4° of its twin and 8° of the posture. The trunk's place on the stand is good to some millimetres, which moves both legs alike by [up to 7.4°](spikes/stand/REPORT.md#the-legs-zeros), so the twin is the close test: it finds the 6° ankle that makes the stock Duck fall in simulation. The same readings give the tilt of one sole against the other. Over 1° it is told, for the reaches were tried with 1°, and with 2° the robot [fell in simulation](spikes/walking/REPORT.md#the-whole-program). Nothing is stored: these are the zeros the Duck walked with. Outside, the feet are set in once more; then the stage stops |
 | The foot switches and the trunk | Both switches; the tilt | Both closed; within 5° of level (call) |
 | The bus with all seventeen, 120 s at 50 Hz with the recording's pattern, the policy running beside it | Missed answers; loop time | None missed; 15 ms at the 99th percentile with the write. The reads are filed against stage 2's prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
 | The legs hold themselves; then the blocks are pulled out, and with the feet hanging free the legs go the last few degrees to the study's stance | Each leg joint, before and after | Within 5° (call) |
@@ -202,7 +202,7 @@ What the arm does when the robot falls is option 1 of the rules above, unless th
 
 The tether is stage 4's, held short behind the robot as it walks.
 
-**It does not start until the walking repository has cleared a policy for this robot.** Its answer arrives as one file, `robot/soduck/data/walk_gate.json`: the policy by its checksum, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file there is of 2026-12-23: the owner's policy file, walked by the whole program in the [simulation](spikes/walking/REPORT.md#the-whole-program) on today's parts. It is written anew on the final ones (W7 of the [roadmap](ROADMAP.md#walking-repository)). It gives the simulation's word and no more. The other entry conditions of BUILD_PLAN stage 5 come from the robot: stage 3's delay, which the command holds against the file's limit; and, by a session on this repository before the stage, stages 3 and 4's telemetry replayed offline with stale data and the stop path, and the arm's centre of mass against the simulation's.
+**It does not start until the walking repository has cleared a policy for this robot.** Its answer arrives as one file, `robot/soduck/data/walk_gate.json`: the policy by its checksum, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file there is of 2026-12-23: the owner's policy file, walked by the whole program in the [simulation](spikes/walking/REPORT.md#the-whole-program) on the final printed parts. A change of the policy file or of the parts means a new one ([how](spikes/walking/REPORT.md#another-policy-file)). It gives the simulation's word and no more. The other entry conditions of BUILD_PLAN stage 5 come from the robot: stage 3's delay, which the command holds against the file's limit; and, by a session on this repository before the stage, stages 3 and 4's telemetry replayed offline with stale data and the stop path, and the arm's centre of mass against the simulation's.
 
 The policy file and its contract are the owner's and not in this repository. The command finds them by the policy's checksum anywhere in the PC's home folder, and sends them along.
 
@@ -211,7 +211,7 @@ Then, in order:
 1. The policy file on the Duck, by its checksum, with its contract and its clearance; the delay from stage 3 against the policy's limit.
 2. The robot lifted off its stand and set down on a clear, flat floor in the walking stance. Then a stand by the policy, ten seconds, the tether held short. In the simulation this policy stands and walks **leaning 15° to the left**. That is not a fault.
 3. Slow walks with the arm in the carry posture and the jaw open and empty (DESIGN 7.8), one for each cleared command, each with its stop. The stick is pushed well over in that direction alone, not against its rim; less than half way does not count as walked, and in the simulation the robot hardly moves for a stick pushed only a little. Not with the arm parked: park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
-4. From Walk to Arm and back, on the floor. The legs first move from the lean to the level hub, at 6°/s, and in the simulation the feet slide by up to 12 mm as they do.
+4. From Walk to Arm and back, on the floor. The legs first move from the lean to the level hub, at 6°/s, and in the simulation the feet slide by up to 9 mm as they do.
 5. Parked, back on the stand, off.
 
 | Reading, for each | Pass |

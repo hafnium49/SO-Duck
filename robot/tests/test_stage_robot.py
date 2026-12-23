@@ -99,6 +99,14 @@ def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes
         assert sum("into its outline" in t for t in rig.hands.asked) == 2       # set in anew once before it counts
 
 
+@pytest.mark.parametrize("off, told", [(0.8, False), (2.0, True)])
+def test_soles_twisted_beyond_what_the_reaches_were_tried_with_are_told(tmp_path, off, told):
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": off})
+    assert take(rig, 3, "zeros") == 0, tail(rig)
+    said = "\n".join(rig.said)
+    assert "the soles against each other" in said and ("with 2 the robot fell in simulation" in said) == told
+
+
 @pytest.mark.parametrize("degrees", [0.5, 1.6, 1.9, 2.1, 6.0])
 def test_the_legs_go_to_their_stance_before_the_arm_leaves_its_pad(tmp_path, degrees):
     """The stand leaves the legs a little off: the arm stays on its pad until they are there and hands were asked away."""
@@ -107,7 +115,7 @@ def test_the_legs_go_to_their_stance_before_the_arm_leaves_its_pad(tmp_path, deg
     arm = [port.servos[i] for i in config.ARM_IDS.values()]
     act = rig.hands.answers
     act["Pull both blocks"] = lambda p, a=act["Pull both blocks"]: (a(p), pads.update(before=[s.true_position for s in arm]))[0]
-    act["it comes off its pad"] = lambda p: pads.update(after=[s.true_position for s in arm], legs=[abs(rig.controller.hwi.posture16()[k] - LOADED[0]["study"].hub[k]) for k in range(10)])
+    act["it comes off its pad"] = lambda p: pads.update(after=[s.true_position for s in arm], legs=[abs(rig.controller.hwi.posture16()[k] - LOADED[0]["study"].park[k]) for k in range(10)])
     assert take(rig, 3, "hold") == 0, tail(rig)
     assert max(abs(a - b) for a, b in zip(pads["before"], pads["after"])) < 12 and math.degrees(max(pads["legs"])) < 0.3
 

@@ -137,6 +137,22 @@ Offline reviews 1/1. Physical stages passed 0/2.
                 with self.assertRaisesRegex(ValueError, message):
                     check_handoff.check(self.root)
 
+    def test_a_finished_roadmap_says_so(self):
+        text = (self.root / "ROADMAP.md").read_text(encoding="utf-8")
+        for code in ("B1", "B2", "B3", "W1"):
+            text = "".join(line for line in text.splitlines(True) if not line.startswith(f"| {code} "))
+        text = text.replace("B1 to B3, then W1.", "Nothing.").replace("| Print | B1, B2, B3 |", "| Print | |").replace("| Walk | W1 |", "| Walk | |")
+        text = text.replace("B2 is made in parts.", "")
+        self.write("ROADMAP.md", text)
+        with self.assertRaisesRegex(ValueError, "should say: 0 items"):
+            check_handoff.check(self.root)
+        text = text.replace("4 items are", "0 items are").replace("3 for the builder", "0 for the builder").replace("1 for the walking", "0 for the walking")
+        self.write("ROADMAP.md", text)
+        check_handoff.check(self.root)
+        self.write("ROADMAP.md", text.replace("## Builder", "## Shop").replace("### Builder", "### Shop"))
+        with self.assertRaisesRegex(ValueError, "under Builder or Walking"):
+            check_handoff.check(self.root)
+
     def test_second_roadmap(self):
         for text in ("## The roadmap, gate by gate\n| Gate | State |\n", "### What is left\n- The forearm\n",
                      "## What comes next, in order\nSee [it](../ROADMAP.md).\n1. The forearm\n",

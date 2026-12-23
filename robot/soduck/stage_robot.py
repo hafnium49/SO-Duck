@@ -37,6 +37,7 @@ POLICY_FILES = "Put the cleared policy file (its SHA-256 begins {}) and its .con
 TOUCH = "See that nothing touches the robot"
 PAIR_DEG = 4.0                          # a leg joint against the other leg's: height, place fore and aft and nose up or down do not show in it, and
                                         # 3 mm to one side with 1 degree of lean makes up to 3.5 (spikes/stand/REPORT.md)
+SOLES_DEG = 1.0                         # the soles against each other: what the reaches were tried with in simulation
 STAND_DEG = 8.0                         # each leg joint against the stand's posture: a trunk 5 mm and 2 degrees off every way makes 7.4
 IDLE_V = 0.3                            # (call) the servos' own voltage readings against each other, with nothing drawing current
 LEVEL_DEG = 5.0                         # (call) the trunk on the stand, by the accelerometer with its own error
@@ -224,10 +225,12 @@ def leg_zeros(rig, sheet):
     for n, d in zip(config.STUDY_LEGS, off):
         sheet.note(n, round(float(d), 2), f"{d:+.2f} deg from the stand's posture")
     # Both blocks are level. What tilt the readings show between the soles is what the held legs would twist them by on a floor;
-    # the reaches were tried in simulation with 1 degree (spikes/walking/reach.py).
+    # with 1 degree every reach stayed up in simulation, with 2 the robot fell in the first (spikes/walking/program.py).
     left, right = armlib.sole_frames(armlib.load_arm(), hub + np.radians(off))
     twist = lean(left[:3, 2], right[:3, 2])
-    sheet.note("the soles against each other", round(twist, 2), f"{twist:.2f} deg, by the readings; tried with 1 in simulation")
+    sheet.note("the soles against each other", round(twist, 2), f"{twist:.2f} deg, by the readings. " + (
+        "In simulation the reaches stay up with 1" if twist <= SOLES_DEG else
+        f"More than the {SOLES_DEG:g} deg the reaches were tried with: with 2 the robot fell in simulation. {BUILDER}"))
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
     odd = config.STUDY_LEGS[k if abs(off[k]) >= abs(off[k + 5]) else k + 5]
     again = "If both feet and the trunk were in their places, that joint's zero is off. " + BUILDER
