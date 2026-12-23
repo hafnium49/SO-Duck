@@ -91,9 +91,9 @@ A finished or dropped item keeps its code here, and codes are never used again.
 
 | Code | What it was | Off since |
 | --- | --- | --- |
-| B1 | The forearm's stiffness. The cautious model of the printed skin is adopted, and a forearm with stiffer corners passes it ([study](hollow/LINK_STIFFNESS.md)) | 2026-12-23, #PRNUM |
-| B2 | The neck screws in a fall. The joint is changed: a saddle on the mount passes the load to the trunk ([study](hollow/SOCKET_LOADS.md)) | 2026-12-23, #PRNUM |
-| B3 | One print profile for the three parts, both servo seats opened in CAD, and one print project with the parking pad ([settings](hollow/BUILD.md#printing)) | 2026-12-23, #PRNUM |
+| B1 | The forearm's stiffness. The cautious model of the printed skin is adopted, and a forearm with stiffer corners passes it ([study](hollow/LINK_STIFFNESS.md)) | 2026-12-23, #105 |
+| B2 | The neck screws in a fall. The joint is changed: a saddle on the mount passes the load to the trunk ([study](hollow/SOCKET_LOADS.md)) | 2026-12-23, #105 |
+| B3 | One print profile for the three parts, both servo seats opened in CAD, and one print project with the parking pad ([settings](hollow/BUILD.md#printing)) | 2026-12-23, #105 |
 | O1 and B12 | A check of the Duck before the conversion, and the reading of its record. Its readings moved into [steps that the build has anyway](BRINGUP.md#before-the-conversion-the-duck-as-it-is) | 2026-12-23 |
 | O2 | A first printed part tried on a servo. One print job instead | 2026-12-23 |
 | O3 | Where heavy runs go. Each stays where it already runs | 2026-12-23 |

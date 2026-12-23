@@ -341,7 +341,7 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What is still 
 | --- | --- | --- |
 | Decisions 1 to 9 (section 0) | Done: the recommendations stand | [Defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one). Publishing the fork holds up nothing. |
 | The record of the Duck (section 2, DESIGN 7.12) | Not needed first since 2026-12-23: its readings moved to stages 1, 3 and 4 | #91, #92, #94, #96, #98, #99 for the tested parts. B15 |
-| The test print (section 3, DESIGN 7.1) | Dropped on 2026-12-23: one print job | The seats are opened in CAD, #PRNUM |
+| The test print (section 3, DESIGN 7.1) | Dropped on 2026-12-23: one print job | The seats are opened in CAD, #105 |
 | Cable route and lengths (DESIGN 7.2) | Done in CAD | #18, #22 |
 | Order of shell, mount and arm | Done in CAD | #48, #79 |
 | The Pi's place (DESIGN 7.3) | Done in the model with 61 g and the cables; the fit is tried at the conversion | #23, #74, #79. B7 for the lights and speaker |
@@ -352,7 +352,7 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What is still 
 | The guard | Done in simulation; the Pi is timed at stage 1 | #21, #35. B15 |
 | Accuracy budget | Done | #20. B10 for the program's part |
 | Bring-up checklist, falls, lifting (DESIGN 7.8) | Written and reviewed | #16, #30, #32, #33, #83. B5 for the stand |
-| Strength of the printed parts, added since | Settled in simulation on 2026-12-23: the mount and its neck screws pass the default falls; stiffer falls, and the two screws under the yaw servo in any fall, stay a risk | #62, #64, #76, #85 to #90, #93, #95, #PRNUM |
+| Strength of the printed parts, added since | Settled in simulation on 2026-12-23: the mount and its neck screws pass the default falls; stiffer falls, and the two screws under the yaw servo in any fall, stay a risk | #62, #64, #76, #85 to #90, #93, #95, #105 |
 | Hardware layer, arm program, free control (section 5, DESIGN 7.5) | Done on the simulated bus | #19, #25, #27, #51, #57, #78 |
 | The policy's inputs | Done for the official policy | #27. W1, B14 |
 | Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. B14 for an IMU that dies while walking |

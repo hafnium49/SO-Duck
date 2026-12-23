@@ -77,8 +77,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 52970,
-      "sha256": "141e056294e8f19d8da96c1872820bb90366d4a734706c474a05ab12008e35e6"
+      "bytes": 52966,
+      "sha256": "0eb7877cdc646a6f4a2153d45db47a006912cf15a5cea526afdb0cdc24fcb75c"
     },
     {
       "path": "CLAUDE.md",
@@ -97,8 +97,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 37826,
-      "sha256": "1fcbe8f130aabc70aa82cb7f754ab2bddb1edb15db889253f837613615423b27"
+      "bytes": 37824,
+      "sha256": "7170430f500f6f47107a0bca289b69c5d8f904637735d0614ee4f228c8122a08"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -127,8 +127,8 @@
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 14710,
-      "sha256": "d1954bb24fa403fccfa8a8dcaa47fce9fff5b8783fff904b22210406e5e1af5e"
+      "bytes": 14704,
+      "sha256": "bfef38f4081189f51bcf4d247c192c2dfa0e4284eb30fdbd0b48e548a04d3c5f"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -1089,6 +1089,11 @@
       "path": "hollow/path_stiffness_0.75_against.txt",
       "bytes": 788,
       "sha256": "185bc9fc5c6e468eed0b2e5462f34db4be63d8f0586949c758acd4c9addaf142"
+    },
+    {
+      "path": "hollow/path_stiffness_against.txt",
+      "bytes": 785,
+      "sha256": "94075c86d3110ba294d89a9bcb54f574dccf6c78d92c74b9b03801a0b5eccf4c"
     },
     {
       "path": "hollow/pickup.csv",
@@ -2816,5 +2821,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 106370984
+  "total_bytes": 106371757
 }
