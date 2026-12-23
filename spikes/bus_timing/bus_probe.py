@@ -12,7 +12,8 @@ is spread, and every answer that did not come. It never writes to a servo:
   It never creates rustypot's FeetechController, whose constructor writes a mode.
 - Raw backend (--backend raw, needs pyserial): it sends only SYNC READ instructions (0x82) to the
   broadcast ID, built here and checked byte by byte before each send. It also reads, once, the
-  model, ID, baud, return-delay and status-level registers (addresses 3 to 8) of each servo.
+  model, ID, baud, return-delay, status-level and angle-limit registers (addresses 3 to 12) and
+  the position offset (31 and 32) of each servo, as the servo stores them.
 - It refuses to start while another process holds the serial port or the walking program runs.
 
 Run it on the Pi as ONE ssh command, never from an interactive login: on the owner's Duck an
@@ -49,7 +50,8 @@ BROADCAST = 0xFE
 SYNC_READ = 0x82          # the ONLY instruction this file ever sends
 ADDR = {"position": 56, "velocity": 58}   # STS3215: present position, present speed (2 bytes each)
 DATA_LEN = 2
-REG_BLOCK = (3, 6)        # model (2 bytes), id, baud, return delay, status level
+REG_BLOCK = (3, 10)       # model (2 bytes), id, baud, return delay, status level, min and max angle limit (2 bytes each)
+OFFSET_BLOCK = (31, 2)    # position offset in steps, with its sign in bit 11
 
 PRESETS = {
     # upstream's order (rustypot_position_hwi.py:14-31): left leg, head, right leg
@@ -170,14 +172,19 @@ class RawBus:
     def registers(self, ids):
         out = {}
         for i in ids:
-            found, missing = self.sync_read([i], REG_BLOCK[0], REG_BLOCK[1])
-            if missing:
+            found, missing = self.sync_read([i], *REG_BLOCK)
+            stored, missing_offset = self.sync_read([i], *OFFSET_BLOCK)
+            if missing or missing_offset:
                 out[i] = "no answer"
                 continue
-            err, d = found[i]
+            (err, d), (offset_err, o) = found[i], stored[i]
+            offset = int.from_bytes(o, "little")
             out[i] = {"model": int.from_bytes(d[0:2], "little"), "id": d[2], "baud_code": d[3],
                       "return_delay_raw": d[4], "return_delay_us_if_2us_units": 2 * d[4],
-                      "status_level": d[5], "error_byte": err}
+                      "status_level": d[5], "min_angle_limit_raw": int.from_bytes(d[6:8], "little"),
+                      "max_angle_limit_raw": int.from_bytes(d[8:10], "little"), "homing_offset_raw": offset,
+                      "homing_offset_steps": -(offset & 0x7FF) if offset & 0x800 else offset & 0x7FF,
+                      "error_byte": err | offset_err}
             time.sleep(0.002)
         return out
 
@@ -235,8 +242,10 @@ class FakeSerial:
         for i in ids:
             if i not in answering:
                 continue
-            if addr == REG_BLOCK[0]:
-                payload = bytes([0x03, 0x09, i, 0, 0, 1])[:length]  # model 2307, return delay 0
+            if addr == REG_BLOCK[0]:  # model 777, return delay 0, limits 0 and 4095
+                payload = bytes([0x09, 0x03, i, 0, 0, 1, 0x00, 0x00, 0xFF, 0x0F])[:length]
+            elif addr == OFFSET_BLOCK[0]:  # +100 steps on servo 20, -100 on 21, none on the others
+                payload = {20: 100, 21: 0x800 | 100}.get(i, 0).to_bytes(2, "little")
             else:
                 payload = (self.ticks[i] if addr == ADDR["position"] else 0).to_bytes(2, "little")[:length].ljust(length, b"\0")
             body = [i, length + 2, 0] + list(payload)
@@ -560,9 +569,11 @@ def self_test():
     values, errors = bus.read("position", ids)
     check("recording block decodes positions", len(values) == len(ids) and not errors)
     bus.electrical = False
-    regs = bus.registers(ids[:2])
-    check("raw register read returns model 2307 and return delay 0",
-          all(isinstance(r, dict) and r["model"] == 2307 and r["return_delay_raw"] == 0 for r in regs.values()))
+    regs = bus.registers(ids[:3])
+    check("raw register read returns model 777, return delay 0 and limits 0 and 4095",
+          all(isinstance(r, dict) and r["model"] == 777 and r["return_delay_raw"] == 0
+              and (r["min_angle_limit_raw"], r["max_angle_limit_raw"]) == (0, 4095) for r in regs.values()))
+    check("raw register read gives an offset's sign", [regs[i]["homing_offset_steps"] for i in ids[:3]] == [100, -100, 0])
     check("the fake port saw only SYNC READ instructions", set(m.instructions) == {SYNC_READ})
 
     # 4. raw backend names a missing servo
@@ -630,7 +641,7 @@ def main(argv=None):
     ap.add_argument("--repeats", type=int, default=50, help="reads per point of the sweep")
     ap.add_argument("--backend", choices=("rustypot", "raw"), default="rustypot")
     ap.add_argument("--timeout", type=float, default=0.02, help="raw backend: seconds to wait for all answers")
-    ap.add_argument("--registers", action="store_true", help="raw backend: read registers 3-8 of each servo")
+    ap.add_argument("--registers", action="store_true", help="raw backend: read registers 3-12, 31 and 32 of each servo")
     ap.add_argument("--onnx", help="also run this policy on a zero observation each loop, to load the CPU "
                                    "as the walking program does and time the inference")
     ap.add_argument("--drop-missing", action="store_true", help="go on with the servos that answer")

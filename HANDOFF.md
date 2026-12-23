@@ -214,7 +214,7 @@ These came up over many sessions and are easy to break without knowing them.
   - Base each PR on the one it builds on.
   - Add files by name.
   - **Never merge without the owner's word.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis.
-- **Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.**
+- **Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.** Since `.gitattributes` keeps them byte for byte, that happens only on an older branch. Elsewhere a change shown there is real, and `scripts/verify_repository.py` fails if the two disagree again.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Both now run the same on Windows as on Linux.
 - **To push:** `python scripts/push_branch.py`. It runs the privacy check and pushes only if that passes, and stops if another session has pushed to the branch.
 - **Before saying that a pull request is ready:** `python scripts/check_merge.py origin/<branch>`, with several branches in the order they would land. It merges them into the newest `main` in a scratch copy and runs `main`'s checks there.

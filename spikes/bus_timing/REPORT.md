@@ -164,7 +164,7 @@ With `--sweep` it times reads of 1, 2, … N servos and fits t(k) = a + b·k. He
 **It cannot write to a servo.**
 
 - The default backend uses rustypot, as the walking program does. A wrapper exposes only `read_present_position` and `read_present_velocity`. The probe never creates rustypot's `FeetechController`, whose constructor writes a mode.
-- The raw backend (`--backend raw`, which needs pyserial) builds SYNC READ (0x82) packets only. A gate checks every packet byte by byte before it is sent. This backend names each servo that does not answer, uses a short timeout (20 ms) instead of rustypot's 1 s, and with `--registers` reads addresses 3 to 8 of each servo once: model, ID, baud, **return delay** and status level.
+- The raw backend (`--backend raw`, which needs pyserial) builds SYNC READ (0x82) packets only. A gate checks every packet byte by byte before it is sent. This backend names each servo that does not answer, uses a short timeout (20 ms) instead of rustypot's 1 s, and with `--registers` reads addresses 3 to 12, 31 and 32 of each servo once: model, ID, baud, **return delay**, status level, both angle limits and the position offset, as stored.
 - A self-test scans the file's own syntax tree for any call to a writing method. An injected `write_goal_position` or `disable_torque` call was caught, which shows the scan can fail.
 - The probe refuses to start, on Linux, while the walking program runs or another process holds the port.
 - It records no host name. It masks `/dev/serial/by-id` paths, which carry serial numbers.
