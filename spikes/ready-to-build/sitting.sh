@@ -82,6 +82,8 @@ pause() {  # what to do, then Enter
     printf '\n>>> %s\n    Then press Enter.\n' "$1"
     read -r _
 }
+# Every failure ends here, also one that only ssh or scp has reported.
+trap 'if (( $? != 0 )); then echo "STOP: the sitting did not complete. Tell the builder. Leave the Duck as it is unless told above to switch it off." >&2; fi' EXIT
 echo "Results: $rec"
 
 # What every remote script starts with. Single-quoted: it is expanded on the Pi.
@@ -110,8 +112,15 @@ backup_card() (
     stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX")
     trap '
         if (( $? != 0 )); then echo "STOP: incomplete card backup. See the step 3 output." >&2; fi
-        rm -f "$stage/sd_card.img.gz" "$stage/home.tar.gz" "$stage/system.txt"
-        rmdir "$stage"
+        rm -f "$stage/sd_card.img.gz"
+        if [[ -s $stage/home.tar.gz ]]; then  # part of a home folder is worth keeping, part of a card image is not
+            kept="$rec/incomplete-fallback-${stage##*.}"
+            mv "$stage" "$kept"
+            echo "The part that was copied is in $kept" >&2
+        else
+            rm -f "$stage/home.tar.gz" "$stage/system.txt" "$stage/notes.txt"
+            rmdir "$stage"
+        fi
     ' EXIT
     if remote <<<"sudo -n true" 2>/dev/null; then
         remote <<<"$image" > "$stage/sd_card.img.gz"
@@ -119,8 +128,17 @@ backup_card() (
         mv "$stage/sd_card.img.gz" "$rec/sd_card.img.gz"
         echo "copied as an image"
     else
-        remote <<<"tar -czf - -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." > "$stage/home.tar.gz"
-        remote <<<"set -e; cat /boot/firmware/config.txt; echo ===; dpkg --get-selections; echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze" > "$stage/system.txt"
+        # A file this user cannot read, or one part of the lists, does not cost the rest. Each gap goes into notes.txt.
+        local status=0
+        remote <<<"tar -czf - --ignore-failed-read -C ~ --exclude=./.cache --exclude=./so_duck_sitting ." \
+            > "$stage/home.tar.gz" 2> "$stage/notes.txt" || status=$?
+        if ((status > 1)); then cat "$stage/notes.txt" >&2; exit "$status"; fi  # 1: a file changed while it was read
+        remote > "$stage/system.txt" 2>> "$stage/notes.txt" <<'EOF'
+missing() { echo "not available: $1" >&2; }
+cat /boot/firmware/config.txt 2>/dev/null || cat /boot/config.txt 2>/dev/null || missing "boot configuration"
+echo ===; dpkg --get-selections || missing "system packages"
+echo ===; ~/.virtualenvs/open-duck-mini-runtime/bin/pip freeze || missing "the runtime's packages"
+EOF
         test -s "$stage/home.tar.gz"
         test -s "$stage/system.txt"
         local pair="$rec/fallback-${stage##*.}"
@@ -128,17 +146,22 @@ backup_card() (
         mv "$stage" "$pair"
         trap - EXIT
         echo "copied the home folder, boot configuration and package lists to $pair"
+        if [[ -s $pair/notes.txt ]]; then echo "note: the copy reported gaps or warnings. See $pair/notes.txt"; fi
     fi
 )
 
 step1() {
     remote <<<"mkdir -p ~/so_duck_sitting"
     copy spikes/ready-to-build/duck_capture.py spikes/ready-to-build/check_baseline.py spikes/bus_timing/bus_probe.py spikes/ik_guard/bench_pi.py "$target:so_duck_sitting/"
-    remote <<EOF 2>&1 | step_log step1
+    local status=0 failed
+    remote <<EOF 2>&1 | step_log step1 || status=$?
 $COMMON
 set -e
 trap 'echo "STOP: step 1 did not complete. See step1.log." >&2' ERR
 cd "\$WORK"
+# Whatever comes back from here belongs to this attempt.
+earlier=\$(mktemp -d .earlier.XXXXXXXX)
+mv capture_system.json capture_bus.json probe_rustypot.json probe_registers.json bench_pi.txt *.part.* "\$earlier/" 2>/dev/null || true
 echo "== 1. stop the walking program"; stop_walk
 echo "== 2. copies"; cp ~/duck_config.json .
 cp "\$RUNTIME/imu_calib_data.pkl" . 2>/dev/null || echo "no IMU calibration file on the Duck: recorded; nothing to do"
@@ -148,9 +171,9 @@ mv ~/so_duck_capture.json capture_system.json
 "\$PY" duck_capture.py --bus
 mv ~/so_duck_capture.json capture_bus.json
 echo "== 4. the bus probe, twice"
-# Use fresh files even if a previous run left a complete pair behind.
-timing=\$(mktemp .timing.XXXXXXXX)
-registers=\$(mktemp .registers.XXXXXXXX)
+# Not hidden, so that what a failed probe wrote is copied back too.
+timing=\$(mktemp timing.part.XXXXXXXX)
+registers=\$(mktemp registers.part.XXXXXXXX)
 "\$PY" bus_probe.py --preset duck14 --sweep --seconds 60 --onnx "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" --out "\$timing"
 "\$PY" bus_probe.py --preset duck14 --backend raw --registers --sweep --seconds 0 --out "\$registers"
 mv "\$timing" probe_rustypot.json
@@ -163,7 +186,16 @@ tail -5 bench_pi.txt
 echo "== step 1 done"
 EOF
     # Everything in the folder: a pattern that matches nothing would make scp, and so the sitting, stop.
-    copy "$target:so_duck_sitting/*" "$rec/"
+    if ((status == 0)); then copy "$target:so_duck_sitting/*" "$rec/"; return; fi
+    # What was recorded before the failure explains it. It never mixes with a complete record of the same day.
+    failed=$(mktemp -d "$rec/step1-incomplete.XXXXXXXX")
+    if copy "$target:so_duck_sitting/*" "$failed/"; then
+        echo "STOP: what step 1 recorded is in $failed" >&2
+    else
+        rmdir "$failed" 2>/dev/null || true  # kept if a part of the files came through
+        echo "STOP: what step 1 recorded is still on the Duck" >&2
+    fi
+    return "$status"
 }
 
 step2() {
@@ -189,6 +221,26 @@ else
     echo "STOP: the walking program did not start cleanly. Tell the builder; leave the Duck as it is."; tail -20 "\$WORK/walk.log"; exit 1
 fi
 EOF
+}
+
+shut_down() {  # true once the Pi has stopped answering
+    local status=0 silent=0 deadline reply
+    reply=$(remote <<<"rm -rf ~/so_duck_sitting; echo 'shutdown requested'; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null") || status=$?
+    echo "$reply"
+    [[ -z ${SODUCK_DRY:-} ]] || return 0
+    # The request's status cannot settle it. A Pi that goes down quickly drops the connection, which ssh reports as
+    # 255, and an accepted request can still hang. Anything else is a refusal. Without the reply the request may
+    # never have arrived, and a silent Pi may only be out of reach.
+    ((status == 0 || status == 255)) || return 1
+    [[ $reply == *'shutdown requested'* ]] || return 1
+    echo "waiting for the Pi to go down..."
+    deadline=$((SECONDS + ${SODUCK_OFF_WAIT:-180}))
+    while ((SECONDS < deadline)); do
+        sleep 5
+        if ssh -n "${opts[@]}" "$target" true 2>/dev/null; then silent=0; else silent=$((silent + 1)); fi
+        if ((silent == 3)); then return 0; fi  # one missed answer can be the network
+    done
+    return 1
 }
 
 step3() {
@@ -221,17 +273,18 @@ EOF
     echo "== 3. the SD card, to $rec (up to an hour; nothing to do meanwhile)"
     backup_card
     echo "== 4. shut the Pi down"
-    # A lost connection cannot distinguish shutdown from a network interruption.
-    local shutdown=0
-    remote <<<"rm -rf ~/so_duck_sitting; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null" || shutdown=$?
     if ((status == 42)); then
         echo "STOP: walk record incomplete. The backup finished. See step3.log." >&2
     fi
-    if ((shutdown != 0)); then
-        echo "STOP: shutdown request unconfirmed. The backup finished." >&2
+    if ! shut_down; then
+        echo "STOP: the Pi's shutdown is not confirmed. The backup finished." >&2
         return 1
     fi
-    if ((status == 42)); then return 1; fi
+    if ((status == 42)); then
+        # The walk ended with the torque on. Without the Pi, only the switch ends that.
+        echo "The Pi no longer answers: switch the Duck off once its green light has stopped flashing"
+        return 1
+    fi
     echo "== done: switch the Duck off once its green light has stopped flashing"
 }
 
