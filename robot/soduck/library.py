@@ -26,11 +26,12 @@ no checked path are listed with the reason, not dropped (DESIGN 7.6).
 """
 
 import json
+import math
 from pathlib import Path
 
 from . import config, support
 from .modes import StoredSet
-from .motions import Motion
+from .motions import MAX_SPEED, Motion
 
 MOTIONS = Path(__file__).resolve().parent / "data" / "motions.json"
 FORMAT = 1
@@ -41,7 +42,10 @@ def _pair(value):
 
 
 def motion(name, entry):
-    return Motion(entry["postures"], name=name, through=True, jaw=_pair(entry.get("jaw")),
+    speed = MAX_SPEED if entry.get("speed_deg_s") is None else math.radians(entry["speed_deg_s"])
+    if not 0 < speed <= MAX_SPEED:                       # slower than the program's own limit, never faster
+        raise ValueError(f"{name}: speed_deg_s {entry['speed_deg_s']}")
+    return Motion(entry["postures"], speed=speed, name=name, through=True, jaw=_pair(entry.get("jaw")),
                   start_jaw=_pair(entry.get("start_jaw")), end_jaw=_pair(entry.get("end_jaw")),
                   jaw_path=entry.get("jaw_path"), back_jaw=entry.get("back_jaw"))
 

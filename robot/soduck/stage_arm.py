@@ -21,7 +21,7 @@ from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
 from .stage import Step, Stop
 
-LOAD_TARGETS = ("20", "29", "34")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
+LOAD_TARGETS = ("20", "57", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
 NUDGE_DEG = 3.0                         # past the posture and back, so that it is reached from below and from above
 SWEEP_DEG_S = 15.0
 STEP_RISE_S, STEP_OVERSHOOT_PCT = 0.6, 25.0      # (call) a joint that is slower, or swings further, has the wrong gains or load
@@ -368,7 +368,7 @@ def bus_cost(rig, ids, repeats=50):
 JOGS = (("forward", (1, 0, 0)), ("back", (-1, 0, 0)), ("left", (0, 1, 0)), ("right", (0, -1, 0)), ("up", (0, 0, 1)), ("down", (0, 0, -1)))
 
 
-def jog_until_refused(drive, direction, speed_mm_s=50, timeout_s=15.0):
+def jog_until_refused(drive, direction, speed_mm_s=50, timeout_s=40.0):
     """Free control one way until the guard refuses. Returns its reason; back at the hub afterwards."""
     x, y, z = (speed_mm_s * v for v in direction)
     drive.lines.append(f"move {x:g} {y:g} {z:g} {round(timeout_s * config.LOOP_HZ)}")

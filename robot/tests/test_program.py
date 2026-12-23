@@ -421,6 +421,21 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     assert np.allclose(out.pose, sent) and not np.allclose(out.pose, HUB)
 
 
+def test_a_slower_motion_goes_on_and_back_at_its_own_speed_after_a_stop():
+    slow = Motion(np.linspace(HUB, T1, 9), speed=math.radians(12), through=True, jaw=(0.0, 0.1))
+    for target in ("1", None):                           # on to the target, or back to the hub by Park
+        m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True, jaw=(0.0, 0.1)), "hub_to_1": slow}, HUB, PARK)
+        st = Status(present=HUB.copy(), jaw=0.0)
+        run(m, st, [gp.Intent("start")])
+        m.arm_mode = "stored"
+        run(m, st, [gp.Intent("go", 1)], cycles=40)
+        run(m, st, [gp.Intent("stop")], cycles=100)
+        assert m.stopped is not None and 0.0 < abs(st.present[10]) < 0.3
+        run(m, st, [gp.Intent("go", 1) if target else gp.Intent("park")])
+        sent = [st.present.copy()] + [run(m, st).pose.copy() for _ in range(40)]
+        assert 0 < np.abs(np.diff(sent, axis=0)).max() / config.LOOP_S <= math.radians(12) * 1.01
+
+
 def test_park_pressed_while_b_slows_the_arm_parks_once_it_holds_and_a_trip_keeps_the_jaw_closed():
     m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True, jaw=(0.0, 0.1)),
                      "hub_to_1": Motion([HUB, T1])}, HUB, PARK)

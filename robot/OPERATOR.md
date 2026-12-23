@@ -78,7 +78,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
 | start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again |
 | IMU not working: not walking | The IMU reads all zero or has frozen. In a walk the robot comes to a stand and the legs are held; in the simulation it can still fall, so keep the tether in hand. If the IMU comes back, A walks on | Park (hold Y: the arm still parks with a dead IMU), shut down (hold B), switch off. Then check that the expansion board is held down and the IMU's wires are seated ([inside the body](../MAINTENANCE.md#inside-the-body)). Then repeat stage 1's IMU rows (BRINGUP.md) before walking |
-| a servo does not answer: not walking | In Walk a servo has been silent for 0.2 s. The robot comes to a stand and the legs are held | Park (hold Y) if it still does, shut down (hold B). Otherwise the stop, with a hand on the arm. Then check that servo's plug and cable |
+| a servo does not answer: not walking | In Walk a servo has been silent for 0.2 s. The policy steps to a stand and the legs are held. With a leg servo that can still end in a fall | Hold Y: the park waits for the servo and starts if it answers again. If it does not, take hold of the body and the arm and press the stop. Then check that servo's plug and cable |
 | an arm joint reads … deg off the carry posture: not walking | Y to Walk, but the arm is blocked, badly seated or sagging by more than 5° | Free the arm, or go to Arm and back to the hub. If it stays, park and check that joint |
 | battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
 | not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
@@ -89,7 +89,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
 | no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
 | … is not stored at the … stance: … is selected now; press A again to go there | The stance changed, and the set now in use lacks the target you had picked. Nothing moved | A goes to the target it names; or pick another |
-| no checked path to the pad | The set in use has no stored park motion | Report it. Before any stop, support the arm by hand: the stop drops it |
+| no checked path to the pad | The set in use has no stored park motion, or the legs stand so far off their stance that the parked arm would tip the robot over | In the second case hold the robot by its body, and Y again with both feet flat. Otherwise report it. Before any stop, support the arm by hand: the stop drops it |
 | no checked path from the pad | The same, leaving Park | It stays parked. Report it |
 | no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
 | go back to the hub first | A stance change away from the hub | Go back to the hub |

@@ -3,7 +3,7 @@
  "model_sha256": "a6d8217d9377b3bb4ad38e4f59e0e0ff59d35b86e9538f3073626a1c138f3a73",
  "frame_note": "pos_mm in the named body's frame; trunk_assembly and upper_mount share the trunk's frame",
  "guard_sha256": "d58b184b417155cbe2427528959aad81c13f07e6e046438f3fe68e47832a5a8d",
- "motions_sha256": "86307a58ee26b18c9de1d10d9dd3e0a4f0fb49bb6f2d3632d5be0c249a04b68b",
+ "motions_sha256": "bfa676598c24a9cede0c7d7b0fac47f72e6fe882faeb08012fda4ddada646a79",
  "additions": [
   {
    "body": "upper_mount",

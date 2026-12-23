@@ -183,13 +183,14 @@ class Controller:
         self.walk_share = walk_share     # of the walking speeds: below 1 where a lost link shows late (stage 1)
         self.rim_share = rim_share       # the same with a stick against its rim, where a frozen value tells nothing
         self.pad_seen = False
+        self.told_up = None              # the world's up in the trunk as the held legs were last told to have it
         self.lean = None                 # the world's up in the trunk where the cleared policy stands
         if limits is not None and limits.stand is not None and arm is not None:
             arm.set_stance(limits.stand)
             self.lean = arm.up.copy()
         self.was_held = True             # the legs were held in the last cycle: the policy is switched on after it
         self.still = StillWatch()
-        self.silent_since = None         # since when some servo has not answered
+        self.silent_s, self.silent_t = 0.0, None     # for how long some servo has not answered, and the last count's time
         self.arm_seen = None             # the arm's and the jaw's last whole reading
         self.battery = BatteryWatch()
         self.imu_watch = ImuWatch()
@@ -376,6 +377,10 @@ class Controller:
             if self.machine.mode != "fallen":
                 goals = self.legs.goals(target, now, trim=self.low_p_until is None)
             self.settle.stand(None if lifted else target)
+        up = None if lifted or self.arm is None else settling.up_in_trunk(self.arm, target)
+        if up is not None and self.told_up is not None:
+            self.fall.turn(self.told_up, up)
+        self.told_up = None if up is None else np.array(up)
         self.legs_held = True
         self.hwi.set_legs(goals)
 
@@ -427,11 +432,11 @@ class Controller:
                         present=present, jaw=jaw)
         status.fixture = self.hwi.fixture
         status.standing_still = self.still.update(t, angles, command_zero)
-        if self.hwi.missing:
-            self.silent_since = t if self.silent_since is None else self.silent_since
-        else:
-            self.silent_since = None
-        status.silent = self.silent_since is not None and t - self.silent_since >= SILENT_S
+        # Counted up while a servo is missing and down while all answer: one that answers now and then is silent too.
+        since, self.silent_t = 0.0 if self.silent_t is None else t - self.silent_t, t
+        self.silent_s = min(self.silent_s + since, 2 * SILENT_S) if self.hwi.missing else max(self.silent_s - since, 0.0)
+        status.silent = self.silent_s >= SILENT_S
+        self.hwi.use_last = status.silent           # the policy brings the robot to a stand on the last readings of that servo
         stance, in_tolerance = None, False
         if present is not None:
             # Standing still, by the mean of the last half second: the feet read millimetres off for a tenth of a degree.
@@ -464,6 +469,8 @@ class Controller:
                                                  lifted=status.feet_off_ground, gyro=reading[:3])
             else:
                 status.fallen = self.fall.fallen
+                if self.machine.mode != "walk":      # the legs may turn the trunk meanwhile: begin anew when the readings are back
+                    self.fall.up = self.fall.filtered = None
         status.jaw_open = jaw is not None and jaw >= self.machine.jaw_open - JAW_OPEN_TOLERANCE
         return status
 
@@ -590,6 +597,7 @@ class Controller:
         if out.torque_off:
             self.hwi.torque(False)
             self.powered = self.legs_held = False
+            self.told_up = None
         else:
             self._power(t, out, reading)
             if out.pose is not None:
@@ -598,7 +606,7 @@ class Controller:
                 self._correct(reading)
                 self._send_arm(out.pose[10:], out.jaw, reading, out.pose)
             elif out.arm is not None:
-                self.legs_held = False
+                self.legs_held, self.told_up = False, None
                 self._send_arm(out.arm, out.jaw, reading)
         if out.walk is not None and self.limits is not None:
             out.walk = self.limits.clip(out.walk)

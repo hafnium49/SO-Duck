@@ -65,7 +65,8 @@ def gravity(arm, q, jaw=0.0, payload=0.0):
     return out
 
 
-LEG_GAIN = 0.05                                        # share of the legs' error taken into their trim each cycle: twice that swings in simulation
+LEG_GAIN = 0.03                                        # share of the legs' error taken into their trim each cycle. With every fault at once (spikes/walking) 0.05
+#                                                        let one settle in eight swing into a fall, and 0.018 follows a reach too slowly
 LEG_RATE = math.radians(20.0)                          # rad/s
 STIFFER = 4.0                                          # against each other the legs become 1 + this times as stiff, not rigid
 PLANTED_RAD = math.radians(2.0)
@@ -99,7 +100,7 @@ class Legs:
     def take_over(self, goals, present):
         """The legs were somebody else's until now, with these goals in force: nothing jumps."""
         self.trim = np.zeros(10) if goals is None or present is None else \
-            np.clip(self.planted(present) @ (np.asarray(goals) - present), -LEG_BOUND, LEG_BOUND)
+            np.clip(np.asarray(goals) - present, -LEG_BOUND, LEG_BOUND)
 
     def goals(self, target, present, trim=True):
         """trim: False while the legs are still soft."""

@@ -11,7 +11,8 @@
 #
 # The Duck's address and key are in ~/.so-duck/sitting.env (duck_ssh.sh). Every command on it is one ssh command. The walking
 # policy is ~/.so-duck/policy.onnx, with its contract beside it. Without them, the one cleared in soduck/data/walk_gate.json is
-# looked for in this PC's home folder by its checksum; and if it is not there, the seller's official one goes along.
+# looked for in this PC's home folder by its checksum. Stage 1 does without it, on the seller's official one;
+# stages 3 to 6 stop.
 set -euo pipefail
 what=${1:-}
 case $what in
@@ -53,8 +54,8 @@ if [[ $what == prepare ]]; then prepare; exit 0; fi
 source "$here/duck_ssh.sh"
 
 # ------------------------------------------------------------------ the program, onto the Pi
-policy_files() {  # the cleared policy and its contract, found on this PC by the policy's checksum and kept in ~/.so-duck
-    local want f gate=${SODUCK_GATE:-$here/soduck/data/walk_gate.json}
+policy_files() {  # the cleared policy and its contract, found on this PC by their checksums and kept in ~/.so-duck
+    local want f kind=none gate=${SODUCK_GATE:-$here/soduck/data/walk_gate.json} cleared
     [[ -s $gate ]] || return 0
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
@@ -66,13 +67,26 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
             break
         done < <(find "$HOME" -name '*.onnx' -type f -size -50M -print0 2>/dev/null)
     fi
-    [[ -f $own/policy.onnx && ! -f $own/policy.contract.json && $(sha256sum < "$own/policy.onnx") == "$want "* ]] || return 0
-    while IFS= read -r -d '' f; do
-        grep -q "$want" "$f" || continue
-        cp "$f" "$own/policy.contract.json"
-        echo "== its contract: $f"
-        break
-    done < <(find "$HOME" -name '*.contract*.json' -type f -size -1000k -print0 2>/dev/null)
+    if [[ -f $own/policy.onnx && $(sha256sum < "$own/policy.onnx") == "$want "* ]]; then
+        cleared=$(sed -n 's/.*"contract_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "${gate%/*}/cleared/$want.json" 2>/dev/null | head -n 1) || true
+        # the contract it was scored with, by its own checksum: another one of the same policy is not it
+        its_contract() { if [[ -n $cleared ]]; then [[ $(sha256sum < "$1") == "$cleared "* ]]; else grep -q "$want" "$1"; fi; }
+        if [[ ! -f $own/policy.contract.json ]] || ! its_contract "$own/policy.contract.json"; then
+            rm -f "$own/policy.contract.json"
+            while IFS= read -r -d '' f; do
+                its_contract "$f" || continue
+                cp "$f" "$own/policy.contract.json"
+                echo "== its contract: $f"
+                break
+            done < <(find "$HOME" -name '*.contract*.json' -type f -size -1000k -print0 2>/dev/null)
+        fi
+        [[ -f $own/policy.contract.json ]] || kind=contract
+    elif [[ ! -f $own/policy.onnx ]]; then
+        kind=policy
+    fi
+    [[ $kind == none || $what != [3-6] ]] ||   # the others run no policy on the legs
+        stop "the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC" \
+            "Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
 }
 
 send_program() {
@@ -277,6 +291,7 @@ case $what in  # what is done by hand before the power comes on; no plug is touc
     3) before="$OFF $ON_STAND. At the shoulder yaw servo, unplug the cable from the arm's own board and plug in the arm's lead that comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
     [4-6]) before="The stop pressed, $ON_STAND. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
 esac
+[[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == 2 ]] || pause "$before"
 if [[ $what == inspect* ]]; then
     asked="soduck hours"

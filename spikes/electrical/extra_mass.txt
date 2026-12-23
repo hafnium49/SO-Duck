@@ -1,7 +1,7 @@
-5260 postures of the stored motions, 4 places of the electronics. Static support, simulation only.
+4079 postures of the stored motions, 4 places of the electronics. Static support, simulation only.
 one more mass on the trunk                    smallest margin   motions below 5 mm
 without the connectors                                5.34 mm   none
-45 g in the body at x -78, y 0                        4.60 mm   study hub_to_65, study hub_to_park
+45 g in the body at x -78, y 0                        4.60 mm   study hub_to_park
 45 g in the body at x -40, y 0                        5.35 mm   none
 45 g in the body at x -13, y 0                        5.88 mm   none
 45 g in the body at x 10, y 0                         6.33 mm   none
@@ -9,5 +9,5 @@ without the connectors                                5.34 mm   none
 45 g in the body at x 10, y -30                       6.33 mm   none
 45 g in the body at x 40, y 0                         6.92 mm   none
 12 g hanging at the roof's right rear                 4.97 mm   study hub_to_park
-24 g hanging at the roof's right rear                 4.57 mm   study hub_to_65, study hub_to_park
-24 g hanging at the mount's foot                      5.62 mm   none
+24 g hanging at the roof's right rear                 4.60 mm   study hub_to_park
+24 g hanging at the mount's foot                      5.63 mm   none

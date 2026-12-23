@@ -87,6 +87,43 @@ def test_a_servo_that_does_not_answer_ends_the_walk(tmp_path):
     assert not steps[15].paused and steps[-1].paused and any("does not answer" in m for s in steps for m in s.messages)
 
 
+def test_a_servo_that_answers_now_and_then_ends_the_walk_too(tmp_path):
+    c, port, _ = controller(tmp_path, None)
+    c.still.update = lambda *a: False
+    steps = []
+    for k in range(150):
+        port.servos[config.LEG_IDS["left_knee"]].mute = k >= 10 and k % 5 != 0
+        steps.append(c.cycle(now=k * config.LOOP_S))
+    assert not steps[14].paused and steps[-1].paused
+
+
+def test_the_policy_stops_on_the_last_reading_of_a_silent_leg(tmp_path):
+    c, port, _ = controller(tmp_path, None)
+    c.still.update = lambda *a: False
+    for k in range(60):
+        port.servos[config.LEG_IDS["left_knee"]].mute = k >= 10
+        c.cycle(now=k * config.LOOP_S)
+        if k in (5, 12, 40):
+            q, v = c.hwi.get_present_positions(), c.hwi.get_present_velocities()
+            assert (q is None and v is None) == (k == 12)            # one lost reading is skipped, as upstream does
+    assert v[list(c.hwi.joints).index("left_knee")] == 0.0
+
+
+def test_a_park_from_walk_with_a_silent_servo_waits_with_the_legs_held_and_never_jumps_to_the_hub():
+    m, st = walking(standing_still=True)
+    stood = HUB + np.r_[np.full(10, 0.2), np.zeros(6)]                # where the policy stops: 11 degrees from the hub
+    st.present = stood.copy()
+    m.cycle([], st)
+    st.present, st.silent = None, True
+    for _ in range(100):
+        out = m.cycle([gp.Intent("park")], st)
+        assert out.pose is None and out.paused and m.mode == "walk"
+    assert any("the park waits" in s for s in out.messages)
+    st.present, st.silent = stood.copy(), False
+    out = m.cycle([], st)
+    assert m.mode == "arm" and np.allclose(out.pose[:10], stood[:10])
+
+
 def test_walk_starts_only_with_the_arm_at_the_carry_posture():
     for off, mode in ((4.0, "walk"), (6.0, "arm")):
         m, st = walking(standing_still=True)

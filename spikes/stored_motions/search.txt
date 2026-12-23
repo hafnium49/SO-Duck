@@ -93,3 +93,84 @@ $ python spikes/stored_motions/search.py --restand=... --jobs 3
   feet 8 mm, 4.0 deg off: passes; smallest margin 17.6 mm; tried reading 8.00 to 8.00 mm and 4.01 to 4.02 deg, the legs up to 2.1 deg from the hub's
   feet 10 mm, 5.0 deg off: fails: park, standing; smallest margin 17.0 mm; tried reading 10.00 to 10.00 mm and 5.01 to 5.02 deg, the legs up to 2.6 deg from the hub's
 Wrote where the policy stands into spikes/stored_motions/stored.json
+
+$ python spikes/stored_motions/firmer.py reach.json --jobs 4
+  walking 01: 24 mm of support; direct, 239 samples; tool 0.00 mm 0.00 deg
+  walking 02: 24 mm of support; direct, 295 samples; tool 0.01 mm 0.01 deg
+  walking 06: 21 mm of support; direct, 225 samples; tool 0.01 mm 0.01 deg
+  walking 07: 21 mm of support; direct, 292 samples; tool 0.01 mm 0.00 deg
+  walking 08: nothing with more support passes
+  walking 09: 24 mm of support; direct, 171 samples; tool 0.00 mm 0.00 deg
+  walking 10: 24 mm of support; direct, 270 samples; tool 0.00 mm 0.00 deg
+  walking 14: 24 mm of support; direct, 244 samples; tool 0.00 mm 0.01 deg
+  walking 15: nothing with more support passes
+  walking 13: 21 mm of support; direct, 285 samples; tool 0.01 mm 0.01 deg
+  walking 17: nothing with more support passes
+  walking 29: 21 mm of support; direct, 153 samples; tool 0.06 mm 0.09 deg
+  walking 33: 24 mm of support; direct, 282 samples; tool 0.00 mm 0.00 deg
+  walking 30: 15 mm of support; direct, 279 samples; tool 0.00 mm 0.01 deg
+  walking 34: 24 mm of support; direct, 289 samples; tool 0.00 mm 0.01 deg
+  walking 37: 24 mm of support; direct, 198 samples; tool 0.00 mm 0.00 deg
+  walking 42: 21 mm of support; direct, 179 samples; tool 0.00 mm 0.00 deg
+  walking 38: 24 mm of support; direct, 282 samples; tool 0.00 mm 0.00 deg
+  walking 40: nothing with more support passes
+  walking 43: 12 mm of support; direct, 260 samples; tool 0.00 mm 0.00 deg
+  walking 45: 24 mm of support; direct, 165 samples; tool 0.00 mm 0.00 deg
+  walking 49: 24 mm of support; direct, 192 samples; tool 0.00 mm 0.00 deg
+  walking 47: 24 mm of support; direct, 205 samples; tool 0.01 mm 0.01 deg
+  walking 50: 21 mm of support; direct, 290 samples; tool 0.00 mm 0.00 deg
+  walking 57: 24 mm of support; direct, 198 samples; tool 0.00 mm 0.00 deg
+  walking 58: 24 mm of support; direct, 270 samples; tool 0.00 mm 0.00 deg
+  walking 53: 21 mm of support; direct, 294 samples; tool 0.01 mm 0.02 deg
+  walking 63: nothing with more support passes
+  walking 62: 24 mm of support; direct, 223 samples; tool 0.00 mm 0.00 deg
+  walking 61: 18 mm of support; direct, 290 samples; tool 0.01 mm 0.00 deg
+  walking 67: 24 mm of support; direct, 247 samples; tool 0.00 mm 0.00 deg
+  walking 69: 24 mm of support; direct, 286 samples; tool 0.01 mm 0.02 deg
+  walking 71: 24 mm of support; direct, 273 samples; tool 0.03 mm 0.06 deg
+  walking 70: 9 mm of support; direct, 225 samples; tool 0.01 mm 0.02 deg
+  walking 72: 18 mm of support; direct, 295 samples; tool 0.16 mm 0.41 deg
+  walking 79: 24 mm of support; direct, 248 samples; tool 0.00 mm 0.00 deg
+  walking 77: nothing with more support passes
+  walking 80: 24 mm of support; direct, 186 samples; tool 0.00 mm 0.00 deg
+  walking 82: 24 mm of support; direct, 285 samples; tool 0.00 mm 0.00 deg
+  walking 86: 24 mm of support; direct, 215 samples; tool 0.00 mm 0.00 deg
+  walking 85: 18 mm of support; direct, 282 samples; tool 0.01 mm 0.02 deg
+  walking 94: nothing with more support passes
+  study 04: 24 mm of support; direct, 220 samples; tool 0.00 mm 0.00 deg
+  study 10: 24 mm of support; direct, 247 samples; tool 0.00 mm 0.00 deg
+  study 17: 9 mm of support; direct, 265 samples; tool 0.00 mm 0.00 deg
+  study 25: nothing with more support passes
+  study 30: nothing with more support passes
+  study 29: 24 mm of support; direct, 189 samples; tool 0.00 mm 0.00 deg
+  study 38: nothing with more support passes
+  study 33: 24 mm of support; direct, 256 samples; tool 0.00 mm 0.00 deg
+  study 47: 24 mm of support; direct, 210 samples; tool 0.00 mm 0.00 deg
+  study 54: nothing with more support passes
+  study 65: nothing with more support passes
+  study 58: 24 mm of support; direct, 248 samples; tool 0.00 mm 0.00 deg
+  study 67: 24 mm of support; one waypoint, 340 samples; tool 0.00 mm 0.00 deg
+  walking 73: 9 mm of support; one waypoint, 293 samples; tool 0.01 mm 0.03 deg
+  walking 66: nothing with more support passes
+  study 73: 18 mm of support; direct, 245 samples; tool 0.00 mm 0.00 deg
+  study 70: 15 mm of support; direct, 219 samples; tool 0.00 mm 0.00 deg
+  study 68: 9 mm of support; direct, 205 samples; tool 0.00 mm 0.00 deg
+  study 82: nothing with more support passes
+  study 77: 18 mm of support; direct, 210 samples; tool 0.01 mm 0.02 deg
+  study 86: nothing with more support passes
+  study 76: 24 mm of support; one waypoint, 332 samples; tool 0.00 mm 0.00 deg
+  study 75: 9 mm of support; direct, 248 samples; tool 0.01 mm 0.03 deg
+  study 88: nothing with more support passes
+  study 84: 9 mm of support; direct, 273 samples; tool 0.00 mm 0.00 deg
+  study 92: 24 mm of support; direct, 292 samples; tool 0.00 mm 0.00 deg
+  study 94: 21 mm of support; one waypoint, 173 samples; tool 0.00 mm 0.00 deg
+  study 90: nothing with more support passes
+  study 87: 9 mm of support; direct, 245 samples; tool 0.02 mm 0.03 deg
+54 of 71 reaches have more support; 902 s
+
+$ python spikes/stored_motions/fit_support.py
+2 motions below 5 mm
+  study hub_to_park: 4.788 mm
+  walking hub_to_17: 4.701 mm
+  walking 17: tool 0.009 mm 0.020 deg, soles 0.003 mm 0.007 deg, largest joint change 1.6 deg
+0 motions below 5 mm

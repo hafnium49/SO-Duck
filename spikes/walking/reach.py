@@ -5,7 +5,8 @@
 
 The support check of the search and of spikes/handoff is static, on rigid legs: 5 mm between the centre of mass and the edge
 of the soles. The leg servos have a gain of 30 and nothing else, so they give way by degrees under the arm's weight, the trunk
-leans after the arm, and that loads them more. Here each motion runs as the program plays it (robot/soduck): from the hub, the
+leans after the arm, and that loads them more. Here each motion runs as the program plays it (robot/soduck): from the hub, at
+the walking stance after the settle from where the policy stops, with the feet where that leaves them, the
 jaw on its path, the arm's and the legs' goals from soduck.settle, 2 s at the end, and back. The model is sim.py's, without the
 policy. A motion passes on a robot if the trunk never leans more than LEAN_DEG away from where the stored posture has it.
 
@@ -29,7 +30,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mujoco  # noqa: E402
 import sim  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
-from soduck import cli, config, library, settle  # noqa: E402
+from soduck import cli, config, library, modes, settle  # noqa: E402
+from soduck.motions import Motion  # noqa: E402
 from trials import MOUNT, SOFT_ARM, WORST  # noqa: E402
 
 LEAN_DEG = 10.0
@@ -52,24 +54,28 @@ def play(job):
     stored = library.load(motions)[0][stance]
     motion = stored.library[name]
     s = sim.Sim(playground, (ROBOTS | OFF)[robot], stored.hub[10:], 0.0)
-    s.reset(stored.hub[10:], 0.0, legs=stored.hub[:10])
+    data = json.loads(Path(motions).read_text(encoding="utf-8"))["sets"][stance]
+    stand = np.array((data.get("policy_stand") or {}).get("legs") or stored.hub[:10])
+    guard = armlib.load_arm()
+    s.reset(stored.hub[10:], 0.0, legs=stand)
     m, d = s.m, s.d
+    up = settle.up_in_trunk(guard, stand)                    # as the policy stands: leaning, and its feet a little off the hub's
+    mujoco.mju_quatZ2Vec(d.qpos[3:7], up * [-1, -1, 1])
     floor = m.geom("floor").id
     d.qpos[2] -= min(mujoco.mj_geomDistance(m, d, floor, g, 1.0, None) for g in range(m.ngeom)
                      if m.geom_bodyid[g] in s.feet and m.geom_contype[g] | m.geom_conaffinity[g])
     mujoco.mj_forward(m, d)
     s.settle_readings()
-    guard = armlib.load_arm()
     keeper, legs = settle.Settle.predicted(guard, cli.saturation_data()), settle.Legs(guard)
     seen = dict(lean_deg=0.0, trim_deg=0.0)
 
-    def send(t, seconds=0.0):
-        q, jaw = motion.at(t), 0.0 if motion.jaw_path is None else motion.jaw_at(t)
+    def send(t, seconds=0.0, pose=None, held=False):
+        q, jaw = motion.at(t) if pose is None else pose, 0.0 if motion.jaw_path is None else motion.jaw_at(t)
         up = settle.up_in_trunk(guard, q[:10])
         for _ in range(max(1, round(seconds / config.LOOP_S))):
             _, now, _, arm, _ = s.read()
             keeper.stand(q[:10])
-            s.write_legs(legs.goals(q[:10], now) if trimmed else q[:10])
+            s.write_legs(legs.goals(q[:10], now) if trimmed and not held else q[:10])
             s.write_arm(keeper.goals(q[10:], arm[:6], jaw, 7.4), jaw)
             s.advance()
             lean = math.degrees(math.acos(float(np.clip(d.xmat[s.base].reshape(3, 3)[2] @ up, -1, 1))))
@@ -79,6 +85,19 @@ def play(job):
                 raise Tipped
     where = "standing"
     try:
+        read = np.r_[stand if np.array_equal(stand, stored.hub[:10]) else stand - s.offset, stored.hub[10:]]     # it stands there by balance, not by its readings
+        if trimmed and not np.array_equal(stand, stored.hub[:10]):
+            # The policy's goals carry the weight already when the legs are taken over. Stiff legs for a moment show what they carry.
+            gain, bias = m.actuator_gainprm[s.leg_act, 0].copy(), m.actuator_biasprm[s.leg_act, 1].copy()
+            m.actuator_gainprm[s.leg_act, 0], m.actuator_biasprm[s.leg_act, 1] = 5 * gain, 5 * bias
+            send(0.0, 1.0, read, held=True)
+            legs.trim = np.clip(5 * (d.ctrl[s.leg_act] - d.qpos[s.leg_q]), -settle.LEG_BOUND, settle.LEG_BOUND)
+            m.actuator_gainprm[s.leg_act, 0], m.actuator_biasprm[s.leg_act, 1] = gain, bias
+        send(0.0, 0.5, read)
+        if not np.array_equal(stand, stored.hub[:10]):
+            settling = Motion([read, stored.hub], speed=modes.SETTLE_SPEED)
+            for t in np.arange(0.0, settling.duration, config.LOOP_S):
+                send(0.0, 0.0, settling.at(float(t)))
         send(0.0, 2.0)
         feet = d.xpos[s.feet][:, :2].copy()
         seen["lean_deg"] = 0.0
@@ -109,7 +128,7 @@ def main():
     args = p.parse_args()
     sets, robots, out, todo = library.load(args.motions)[0], args.robots.split(";"), {}, []
     for stance in args.stance.split(","):
-        names = [n for n in sets[stance].library if n != "hub_to_park" and (args.only is None or n.removeprefix("hub_to_") in args.only.split(","))]
+        names = [n for n in sets[stance].library if args.only is None or n.removeprefix("hub_to_") in args.only.split(",")]
         todo += [(str(args.playground.resolve()), args.motions, stance, n, r, not args.untrimmed) for r in robots for n in names]
     with Pool(args.jobs) as pool:
         for (_, _, stance, name, robot, _), result in zip(todo, pool.imap(play, todo)):

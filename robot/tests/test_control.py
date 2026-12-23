@@ -212,8 +212,13 @@ def test_walk_to_arm_settles_from_where_it_stopped_to_the_hub_then_reaches():
     st = Status(present=stopped.copy())
     out = run(m, st, [gp.Intent("mode", "arm")])
     assert out.walk is None and m.mode == "moving"
-    run(m, st, cycles=100)
+    fastest = 0.0
+    for _ in range(100):
+        before = st.present.copy()
+        run(m, st, cycles=1)
+        fastest = max(fastest, np.abs(st.present - before).max() / LOOP_S)
     assert m.mode == "arm" and np.allclose(st.present, HUB)
+    assert math.degrees(fastest) < 6.01                  # slowly: the trunk rights itself on legs that give way
     m.arm_mode = "stored"
     run(m, st, [gp.Intent("go")], cycles=400)
     assert np.allclose(st.present, TARGET)

@@ -231,7 +231,7 @@ def test_stage_3_stops(tmp_path, keys, change, words):
 
 # ------------------------------------------------------------------ stage 4
 def test_stage_4_passes(tmp_path):
-    rig, port = duck(tmp_path, 4)
+    rig, port = duck(tmp_path, 4, targets=("20", "27", "43"))           # 27 and 43 lean the trunk by 55 and 36 degrees, as stored
     assert take(rig, 4) == 0, tail(rig)
     assert rig.verdict(4)[0].startswith("PASS: stage 4")
     assert not any(s.get("Torque_Enable") for s in port.servos.values())
@@ -312,7 +312,8 @@ def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):
 
 
 @pytest.mark.parametrize("fault, words", [
-    ("a servo does not answer", ("did not answer",)), ("the IMU goes", ("IMU",)), ("the gamepad goes", ("link lost",)), ("ended by hand", ("ended by hand",))])
+    ("a servo does not answer", ("did not answer",)), ("the IMU goes", ("IMU",)), ("the gamepad goes", ("link lost",)), ("ended by hand", ("ended by hand",)),
+    ("ended by hand, A pressed too", ("ended by hand",))])
 def test_whatever_stops_a_walk_brings_it_to_a_stand_first(tmp_path, fault, words):
     rig, port = duck(tmp_path, 5)
     cleared(rig)
@@ -333,6 +334,8 @@ def test_whatever_stops_a_walk_brings_it_to_a_stand_first(tmp_path, fault, words
             elif fault == "the gamepad goes":
                 rig.pad_gone = True
             else:
+                if "A pressed" in fault:                              # the operator's own stop: it would start the policy again
+                    rig.body.presses[:0] = [(None, {"left_y": -0.8}, 0.3), ("A", {"left_y": -0.8}, 0.1), (None, {"left_y": -0.8}, 60.0)]
                 raise KeyboardInterrupt
     port.step = step
     assert take(rig, 5) == 1

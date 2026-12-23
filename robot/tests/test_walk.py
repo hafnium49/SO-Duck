@@ -308,6 +308,10 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     assert walking and all(r["mode"] == "walk" for r in walking)
     assert all(len(r["current_raw"]) == len(r["voltage_by_id"]) == 17 for r in walking)
     assert not any(r["policy"] for r in rows[:170])                    # no leg goal from the policy before Walk
+    from mini_bdx_runtime.rl_utils import LowPassActionFilter
+    walker.action_filter = walker.first_filter = LowPassActionFilter(50, cutoff_frequency=20)
+    walker.restart_policy()                                            # with --cutoff_frequency: from the held goals, not from zero
+    assert np.allclose(walker.action_filter.last_action, walker.motor_targets) and np.abs(walker.motor_targets).max() > 0.5
     last = walking[-1]["legs"]
     for k, name in enumerate(config.STUDY_LEGS):                       # the policy's goals reached the servos
         assert port.servos[config.LEG_IDS[name]].get("Goal_Position") == ft.rad_to_steps(last[k])
