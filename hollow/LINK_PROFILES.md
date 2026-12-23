@@ -1,5 +1,7 @@
 # Link settings and the neck support margin
 
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md).
+
 **One profile, 17-caps2, keeps 5 mm of support under independent ±1 g changes and passes the nominal default fall and uniform-wall link checks. It fails when end layers are modeled separately.** The forearm tool movement changes from 0.692 to 0.777 mm against a 0.71 mm limit. The historical stiffer-contact factor is 0.394 and the historical default screw demand with bearing exceeds the allowance. No profile is qualified for fabrication by this comparison.
 
 This is a slicer and simulation study on SO-Duck 0c20593 with Physical Engineering 7df7a41. Nothing has been printed. The original three-wall comparison mount remains the fabrication reference.
@@ -40,7 +42,7 @@ At 17-caps2 the worst target is 75 with rear equipment, the mount 1 g heavier an
 
 The [stiffness checks](tests/test_stiffness.py) expect the worst seat rotation under a unit moment to be below twice the largest stock value of 0.257 degrees per N m. The forearm limit is 48 g, tool displacement at most 0.71 mm, and at least 8% improvement in rotational stiffness per gram over the short slabs. The ratio is (0.451 × 48) divided by the product of seat rotation and printed mass. The screen uses unrounded values.
 
-For the earlier mixed profile, replaying the saved 18% band9 slice gives 0.4254076 degrees per N m and 0.7048834 mm at 47.286682 g for the forearm. The ratio is 1.07615, below 1.08. This is a new comparison with the sliced mass and two 0.42 mm perimeters. The [reference table](stiffness.csv) uses a 0.90 mm wall and the CAD mass. Its result is unchanged.
+For the earlier mixed profile, replaying the saved 18% band9 slice gives 0.4254076 degrees per N m and 0.7048834 mm at 47.286682 g for the forearm. The ratio is 1.07615, below 1.08. This is a new comparison with the sliced mass and two 0.42 mm perimeters. The [reference table of that day](https://github.com/hafnium49/SO-Duck/blob/96ac6f1fcaec02f7504920aafdf6e8dfca240013/hollow/stiffness.csv) uses a 0.90 mm wall and the CAD mass. Its result is unchanged.
 
 | Profile | Link | g | Degrees per N m | Tool mm | Forearm ratio | Result |
 | --- | --- | ---: | ---: | ---: | ---: | --- |

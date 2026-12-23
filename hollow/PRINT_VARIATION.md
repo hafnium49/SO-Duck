@@ -1,5 +1,7 @@
 # Effect of print mass variation on static support
 
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md).
+
 **The 18% band9 profile keeps all 85 targets and both path checks when each print changes by up to 0.5 g independently in this model.** At 1 g the targets still pass, but the rounded study reach to target 90 falls to 4.925 mm. None of the three profiles clears all checks at 1 g. The 75.1 g comparison mount remains the fabrication reference.
 
 These are new simulations of the [three nominal passes](FALL_HISTORY.md) at SO-Duck 72a9335 with Physical Engineering 7df7a41. The variations are sensitivity cases. No actual print masses, centres or process tolerances are known. The [earlier sensitivity check](SHELF_BANDS.md) changed the mount alone.

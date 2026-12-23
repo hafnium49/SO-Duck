@@ -7,7 +7,7 @@ bends 66, 66 deg, all at radius 5.0 mm; length from the plug's end to z = 38: 11
 fixed parts, nearest first:
     trunk_top                                  2.34 mm
     trunk_bottom                               2.34 mm
-    shoulder_mount                             3.19 mm
+    shoulder_mount                             3.20 mm
     body_middle_top                            3.70 mm
     shoulder_yaw_case                          9.11 mm
     body_front                                13.70 mm

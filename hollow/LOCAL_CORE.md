@@ -1,5 +1,7 @@
 # Local reinforcement at the neck
 
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md).
+
 **Four of twelve variants passed both simulation targets.** The three-wall, 19% shelf case left the largest rounded support margin among them, 5.041 mm. Its default fall factor across the layers was 1.07. It is the preferred simulation candidate. Retain the existing 75.1 g design as the fabrication reference pending resolution of the stiffer impacts, load sharing at the screws and sensitivity to the actual print. No SO-Duck has been built.
 
 [Sliced print replay](PRINT_REPLAY.md) checks the sensitivity of these CAD estimates to actual toolpaths in simulation.
@@ -33,7 +35,7 @@ Mass is printed plastic only. Centres are in trunk mm. The two support columns g
 | 4 | 13% | shelf | 90.004 | -26.147, 0.024, 122.765 | 5.134028 | 5.017186 | 1.02 | 0.43 | pass |
 | 4 | 15% | shelf | 92.790 | -26.123, 0.024, 122.716 | 5.120036 | 5.003384 | 1.08 | 0.43 | pass |
 
-The [full results](local_core.txt) include both layer directions, gravity, doubled gravity, stalled push, both fall sets, screw loads, and all fourteen support minima per variant. The [baseline rerun](strength_075.txt) matched the archived fine mesh result byte for byte. The broad collar cases lost study target 75. The four-wall tail cases passed stored rows but failed playback. For the preferred shelf case the rear electronics layout limits both passes on the outward study path to target 65, at stored index 204 and playback index 240.
+The [full results](local_core.txt) include both layer directions, gravity, doubled gravity, stalled push, both fall sets, screw loads, and all fourteen support minima per variant. The [baseline rerun](https://github.com/hafnium49/SO-Duck/blob/96ac6f1fcaec02f7504920aafdf6e8dfca240013/hollow/strength_075.txt) matched the archived fine mesh result byte for byte. The broad collar cases lost study target 75. The four-wall tail cases passed stored rows but failed playback. For the preferred shelf case the rear electronics layout limits both passes on the outward study path to target 65, at stored index 204 and playback index 240.
 
 | Preferred case | Along layers | Across layers | Neck pull / shear, N | Shelf pull, N |
 | --- | --- | --- | --- | --- |

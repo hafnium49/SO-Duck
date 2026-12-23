@@ -1,4 +1,5 @@
 *.stl binary
+*.3mf binary
 *.step binary
 *.glb binary
 *.png binary

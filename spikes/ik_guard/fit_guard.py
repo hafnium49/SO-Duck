@@ -35,6 +35,19 @@ REPORT = common.SPIKE / "fit.txt"
 # Most capsules per arm body. best_capsules splits greedily and keeps the count, up to this,
 # whose union is smallest. More capsules fit tighter and cost a little time.
 CAPSULES = {name: 4 for name in common.ARM_BODIES}
+# Capsules whose axes are given and not searched, (a, b) in mm in the body's frame. The smallest
+# union is not the best guard: for the forearm link of 2026-12-23 it bulges where the folded
+# gripper meets the forearm, and the guard then refused 60 of the study's 91 postures and three
+# more of stage 2's motions. These are the axes found for the link before it, which refuse 55.
+# The radii are fitted to the present triangles all the same, so everything stays enclosed.
+AXES_MM = {
+    "forearm_pitch_linkage": (
+        ((93.578, -53.178, 5.063), (97.931, -50.440, 10.612), 22.5),
+        ((22.724, -4.862, 0.631), (74.307, -39.978, 11.555), 36.2),
+        ((21.561, -0.398, 37.521), (60.450, -26.228, 24.044), 33.6),
+        ((80.212, -61.033, 18.379), (86.840, -44.254, 26.620), 29.8),
+    ),
+}
 # Polytopes per body that does not move with the arm (1 each unless listed).
 POLYTOPES = {}
 SUBDIVIDE = 0.004  # metres: longest triangle edge when fitting
@@ -154,6 +167,29 @@ def union_volume(caps, probe, box_volume):
     for a, b, r in caps:
         inside |= point_segment(probe, a, b) <= r
     return box_volume * inside.mean()
+
+
+def capsules_on(axes, triangles, probes=300000):
+    """Capsules on the given axes, (a, b, rough radius) in mm: what best_capsules returns.
+
+    Each triangle goes to the capsule that it stands out of least; then each radius is what its triangles need.
+    """
+    flat = triangles.reshape(-1, 3)
+    lines = [(np.array(a) / 1000, np.array(b) / 1000, r / 1000) for a, b, r in axes]
+    far = np.stack([point_segment(flat, a, b).reshape(-1, 3).max(axis=1) for a, b, _ in lines], axis=1)
+    label = (far - [r for _, _, r in lines]).argmin(axis=1)
+    if len(np.unique(label)) < len(lines):
+        raise ValueError("an axis holds no triangle")
+    caps = [(a, b, far[label == k, k].max() * (1 + 1e-9) + 1e-7) for k, (a, b, _) in enumerate(lines)]
+    reach = max(r for _, _, r in caps)
+    low, high = flat.min(0) - 2 * reach, flat.max(0) + 2 * reach
+    probe = np.random.default_rng(0).uniform(low, high, size=(probes, 3))
+    return caps, label, union_volume(caps, probe, float(np.prod(high - low)))
+
+
+def fitted_capsules(name, triangles):
+    """A body's capsules: on its given axes, or by greedy splitting."""
+    return capsules_on(AXES_MM[name], triangles) if name in AXES_MM else best_capsules(triangles, CAPSULES[name])
 
 
 def best_capsules(triangles, count, probes=300000):
@@ -420,7 +456,7 @@ def build(explore=False):
     say(f"Capsules (radius, length, mm), fitted to triangles split to edges of at most {1000 * SUBDIVIDE:.0f} mm; enclosure and overshoot:")
     for index, name in enumerate(common.ARM_BODIES):
         triangles = fine[name]
-        caps, label, union = best_capsules(triangles, CAPSULES[name])
+        caps, label, union = fitted_capsules(name, triangles)
         # Enclosure, from scratch: every piece of every triangle has its three vertices in its capsule.
         worst = -np.inf
         for k, (a, b, r) in enumerate(caps):

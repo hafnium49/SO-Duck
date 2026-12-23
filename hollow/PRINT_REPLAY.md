@@ -1,10 +1,49 @@
 # Replaying the sliced arm
 
+## The chosen profile
+
+**Chosen on 2026-12-23: the [print project](BUILD.md#printing) keeps all 85 targets and at least 5.05 mm of unloaded static support in all seven equipment layouts, on the stored rows and on the 20 ms servo grid.** The required minimum is 5 mm. Simulation only.
+
+| Part | Walls | End layers | Infill | Sliced mass |
+| --- | ---: | ---: | ---: | ---: |
+| Neck socket mount, with its solid zones | 3 | 4 | 12 % | 76.3 g |
+| Elbow-to-forearm-roll link | 2 | 3 | 10 % | 47.9 g |
+| Forearm-roll-to-wrist link | 2 | 3 | 13 % | 28.2 g |
+
+The parts were chosen together: a heavier link loads the shoulder servo and tips the robot forward, a heavier rear of the mount tips it back.
+
+Support in mm. The minimum is 5 mm:
+
+| Equipment | Least support at the 85 targets | Stored rows and jaw ranges | Playback on the servo grid |
+| --- | ---: | ---: | ---: |
+| Bare model | 5.72 mm (target 75) | 5.94 mm (to 90) | 5.91 mm (to 90) |
+| Six inter-servo leads | 5.29 mm (target 90) | 5.22 mm (to 90) | 5.19 mm (to 90) |
+| Six leads and supply lead | 5.30 mm (target 90) | 5.22 mm (to 90) | 5.19 mm (to 90) |
+| 72.1 g, all electronics at rear | 5.06 mm (target 75) | 5.17 mm (to 65) | 5.05 mm (to 65) |
+| 72.1 g, only regulator forward | 5.44 mm (target 75) | 5.62 mm (to 65) | 5.50 mm (to 65) |
+| 72.1 g, only lights forward | 5.23 mm (target 75) | 5.38 mm (to 65) | 5.26 mm (to 65) |
+| 72.1 g, both forward | 5.61 mm (target 75) | 5.83 mm (to 65) | 5.72 mm (to 65) |
+
+- **The masses are the slicer's.** The model takes each part's mass and centre from the sliced project. Until now a printed part had its centre at the centre of its solid, 3 to 5 mm from where the slicer puts the plastic of the mount and the forearm.
+- **The wrist link has 13 % infill** and not 15 %. At 15 % target 65 keeps only 0.7 mN·m below the shoulder's empty limit with all equipment aboard. Now it keeps 2.1 mN·m, which is about 1 g in the links.
+- **Printed a little heavier or lighter:** with each part 0.5 g off, in all eight combinations, every target and path passes and the least support is 5.02 mm. At 1 g it can miss by 0.02 mm, and with both links 1 g heavier target 65 asks 1.3 mN·m, 0.2 %, more of the shoulder than the stock arm does ([output](print_variation_project.txt)).
+- **Turned on the bed:** the same mount sliced in another direction weighs 0.6 g less. [`print_replay.py`](print_replay.py) slices the parts that way, and they pass there as well.
+
+```sh
+python hollow/print_project.py --slice
+python spikes/handoff/as_built.py
+python spikes/handoff/check_paths.py
+python hollow/print_replay.py --settings print --verify --check-layers
+python hollow/print_variation.py --project
+```
+
+## The earlier comparison
+
 **Three of ten print settings kept every target and at least 5 mm of unloaded static support in simulation.** The best clearance above the path threshold was just 0.122 mm. None of these settings is a print release. There is no physical SO-Duck.
 
 The [fall study](PRINT_STRENGTH.md) checks six of these settings and five further shelf variants.
 
-## Results
+### Results
 
 Each row covers seven equipment layouts, including the intermediate wiring stages. The target column gives the fewest of 85 covered study poses retained in any one layout. The last two columns give minimum path support in mm, including hub and end jaw ranges, before and after rounding on the zero-offset 20 ms servo grid. [Results by layout](print_replay.txt) include the weakest path in each case and every rejected target. Extra digits show threshold crossings in the model.
 
@@ -25,7 +64,7 @@ Each row covers seven equipment layouts, including the intermediate wiring stage
 - Standard links with cables put target 65 at 0.87052 N m against the empty shoulder limit of 0.86421 N m. The loaded value stays below 1.26661 N m. Target 90 loses support with six leads and with the feed.
 - Keeping the light links with a standard mount fixes the shoulder overload. Both mixed cases lose rear-layout support at target 75 (4.9952 and 4.9887 mm). The exported paths alone miss this.
 
-## Reproduction
+### Reproduction
 
 SO-Duck 3df2c44 plus [the replay script](print_replay.py), Physical Engineering 7df7a41, PrusaSlicer CLI 2.7.2, CadQuery 2.8.0. From the repository root with the hollow dependencies and model assets available, one case runs with
 

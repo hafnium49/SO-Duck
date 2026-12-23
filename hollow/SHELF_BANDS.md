@@ -1,5 +1,7 @@
 # Reinforcing the sides of the neck shelf
 
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md).
+
 **Three sliced profiles clearly meet both roadmap simulation targets while retaining all 85 targets.** The 18% band9 case gives the most target clearance of those three, 5.086 mm, and a default historical fall factor of 1.09. Keep the original comparison mount as the fabrication reference. The stiffer falls and the screw analysis still predict overload.
 
 ## Design and checks

@@ -48,7 +48,7 @@ Each gate is a step of the build. It opens when its items are finished and the g
 
 | Gate | Who | Opens after | State | Passed when |
 | --- | --- | --- | --- | --- |
-| Print the three parts and the parking pad in one job | [owner](OWNER_TASKS.md#3-print-and-buy) | B1, B2, B3 | No part is printed. The 75.1 g three-wall mount is the reference. Two stiffness models disagree on the forearm, and the neck screws are overloaded in simulated falls | The parts pass the [print and fit checklist](hollow/BUILD.md#print-and-fit-checklist) |
+| Print the three parts and the parking pad in one job | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing: the files are final | No part is printed. [One project file](hollow/BUILD.md#printing) holds the parts and their settings. They pass their checks in simulation; a fall harder than the default ones can still crack them, and any fall can overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md)) | The parts pass the [print and fit checklist](hollow/BUILD.md#print-and-fit-checklist) |
 | Buy the parts, and make the [stand](spikes/stand/REPORT.md#to-make-it) | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing of the builder's. B1 to B3 can still change the printed parts and so the screws, which are the only things on the list that depend on them | Every item has a part number or an exact specification | Everything on the [purchase list](WIRING.md#purchase-list) is there |
 | Prepare the arm's seven servos, then [convert the body](CONVERSION.md) | [owner](OWNER_TASKS.md#4-convert-the-body) | Print, buy | The guide is written and checked in CAD. The program passes its tests on the simulated bus, which must hold before the head comes off: after that the Duck no longer walks on its old program | CONVERSION.md steps 1 to 9 are done, and the Pi fits its place, which is provisional until then |
 | [Stage 1](BRINGUP.md#stage-1-the-pi-in-the-body), the Pi in the body | [owner](OWNER_TASKS.md#5-bring-up) with the builder | The conversion | Its command passes against a stand-in Duck | Stage 1 passes |
@@ -74,6 +74,9 @@ A finished or dropped item keeps its code here, and codes are never used again.
 
 | Code | What it was | Off since |
 | --- | --- | --- |
+| B1 | The forearm's stiffness. The cautious model of the printed skin is adopted, and a forearm with stiffer corners passes it ([study](hollow/LINK_STIFFNESS.md)) | 2026-12-23, #105 |
+| B2 | The neck screws in a fall. The joint is changed: a saddle on the mount passes the load to the trunk ([study](hollow/SOCKET_LOADS.md)) | 2026-12-23, #105 |
+| B3 | One print profile for the three parts, both servo seats opened in CAD, and one print project with the parking pad ([settings](hollow/BUILD.md#printing)) | 2026-12-23, #105 |
 | B4 | Power for stage 2. A 7.5 V supply for the arm, the stage run at it on the owner's PC, and the Duck switched off ([WIRING.md](WIRING.md#power-for-stage-2)) | 2026-12-23, #104 |
 | B5 | The [stand](spikes/stand/REPORT.md), the feet's blocks and the tether | 2026-12-23, #104 |
 | B6 | [The independent stop's wiring](WIRING.md#the-independent-stop) | 2026-12-23, #104 |

@@ -25,7 +25,10 @@ PLUG_Y = (-4.4, 4.6)  # centres of the two plugs; the route below starts from th
 
 
 def slope_z(x):
-    """Top surface of the mount's upright in front of the yaw servo: (15.5, 105) to (-36, 127.5), parts.UPRIGHT_PROFILE_MM."""
+    """Top surface of the mount's upright in front of the yaw servo: (15.5, 105) to (-36, 127.5).
+
+    That is the mount before 2026-12-23. Its front is lower since then (parts.UPRIGHT_PROFILE_MM), so the route kept here stays further from it.
+    """
     return 105.0 + (15.5 - x) * 22.5 / 51.5
 
 

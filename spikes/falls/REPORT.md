@@ -4,11 +4,11 @@ BRINGUP.md's rules leave one choice open, to be made before stage 4. When the ro
 1. hold its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears; or
 2. go limp?
 
-The choice is the owner's. This spike gives the evidence for it from simulation, rerun on 2026-12-17 with MuJoCo 3.17.0 and the current XML. No SO-Duck exists.
+The choice is the owner's. This spike gives the evidence for it from simulation, rerun on 2026-12-23 with MuJoCo 3.17.0 and the printed parts of that day. No SO-Duck exists.
 
 ## What was simulated
 
-[`falls.py`](falls.py) uses the converted robot of `hollow/robot.xml` (2.15 kg).
+[`falls.py`](falls.py) uses the converted robot of `hollow/robot.xml` (2.17 kg).
 
 **The stances.** The robot stands on the floor, its two soles flat, the way the study places its stances. It stands in two ways:
 - **walking:** upstream's initial posture of the legs (`rustypot_position_hwi.py` at `c1876c5`), with the arm parked (`hollow/park.csv`);
@@ -43,28 +43,28 @@ That is reported for the six arm axes, against the stall torque (1.91 N·m). Als
 
 ## Results
 
-These simulations use the [revised print meshes](../../hollow/PRINT_MESHES.md). The historical walking label uses the parked arm. The [hub study](../../hollow/PRINT_STRENGTH.md) also covers the exported walking pose.
+These simulations use the parts of 2026-12-23 ([print files](../../hollow/BUILD.md)). The historical walking label uses the parked arm. The [hub study](../../hollow/PRINT_STRENGTH.md) also covers the exported walking pose.
 
 [`falls.txt`](falls.txt) has every case; [`falls.json`](falls.json) has the figures. Over both stances and four directions, the largest torque through an arm servo's gears, as a multiple of stall:
 
 | Contacts | Option | Worst | Median | Fastest joint | Largest arm contact |
 | --- | --- | --- | --- | --- | --- |
-| default | hold | 5.58 | 3.21 | 3.0 rad/s | 101 N |
-| default | hold_low | 5.58 | 3.24 | 3.0 rad/s | 101 N |
-| default | limp | 6.14 | 3.87 | 6.0 rad/s | 95 N |
-| default | damping | 5.35 | 3.36 | 2.9 rad/s | 110 N |
-| stiffer | hold | 9.77 | 6.72 | 3.1 rad/s | 170 N |
-| stiffer | hold_low | 9.77 | 6.79 | 3.1 rad/s | 170 N |
-| stiffer | limp | 12.01 | 7.85 | 5.4 rad/s | 165 N |
-| stiffer | damping | 10.46 | 7.04 | 3.2 rad/s | 166 N |
+| default | hold | 5.50 | 3.16 | 2.9 rad/s | 137 N |
+| default | hold_low | 5.50 | 3.17 | 2.9 rad/s | 137 N |
+| default | limp | 6.13 | 4.27 | 4.9 rad/s | 132 N |
+| default | damping | 5.70 | 3.21 | 3.1 rad/s | 115 N |
+| stiffer | hold | 10.46 | 7.30 | 3.4 rad/s | 185 N |
+| stiffer | hold_low | 10.46 | 7.36 | 3.4 rad/s | 185 N |
+| stiffer | limp | 10.60 | 7.58 | 4.9 rad/s | 158 N |
+| stiffer | damping | 11.22 | 6.82 | 3.6 rad/s | 155 N |
 
-- **Limp is the worst option.**
-  - **Gear torque.** Case by case, limp gives the largest gear torque in 7 of 8 falls with the default contacts and in 6 of 8 with the stiffer ones.
-  - **Speed.** An unheld arm swings faster before it lands: up to 6.0 rad/s, against 3.0 held.
-  - **Voltage.** At that speed a back-driven motor makes 7.6 V in simulation.
-- **Lowering the torque limit barely changes the impact.** Holding at 15 % is no worse than holding at the program's limits in 7 of 8 falls (5 of 8 with stiffer contacts). Its median changes by less than 1 %, and its worst cases are the same. Most of the peak is the rotor being stopped, which no setting of the motor changes. The lowered limit still matters afterwards: a robot lying on its arm would otherwise have the arm servos pushing at their full limit against the floor until the operator stops them.
-- **Damping, if the firmware has it, is close to holding**, and no better.
-- **Every option puts several times the stall torque through the gears**, up to 6.14× (12.01× with stiffer contacts). Whether the STS3215's metal gears survive that is not known from any source read here. A fall is therefore a reason to check the arm, whatever the rule.
+- **Limp is the worst option with the default contacts, and no better than the others with the stiffer ones.**
+  - **Gear torque.** Case by case, limp gives the largest gear torque in 7 of 8 falls with the default contacts and in 3 of 8 with the stiffer ones. There its median is still the largest, but the largest single case is damping's, 11.22 against 10.60.
+  - **Speed.** An unheld arm swings faster before it lands: up to 4.9 rad/s, against 2.9 held.
+  - **Voltage.** At that speed a back-driven motor makes 6.3 V in simulation.
+- **Lowering the torque limit barely changes the impact.** Holding at 15 % is no worse than holding at the program's limits in 7 of 8 falls, with either contact model. Its median changes by less than 1 %, and its worst cases are the same. Most of the peak is the rotor being stopped, which no setting of the motor changes. The lowered limit still matters afterwards: a robot lying on its arm would otherwise have the arm servos pushing at their full limit against the floor until the operator stops them.
+- **Damping, if the firmware has it, is close to holding.** Its worst cases are slightly higher; with the stiffer contacts its median is 7 % lower.
+- **Every option puts several times the stall torque through the gears**, up to 6.13× (11.22× with stiffer contacts). Whether the STS3215's metal gears survive that is not known from any source read here. A fall is therefore a reason to check the arm, whatever the rule.
 - **There is no time to fold the arm.** The arm meets the floor a median 0.2 s after the watch acts, 0.06 s at the soonest. At the program's 30°/s that is a few degrees.
 
 ## The rule: option 1, unless the owner changes it ([OWNER_TASKS.md](../../OWNER_TASKS.md#decisions-that-wait-on-no-one))
