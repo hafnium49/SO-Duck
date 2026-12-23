@@ -342,6 +342,42 @@ def test_whatever_stops_a_walk_brings_it_to_a_stand_first(tmp_path, fault, words
         assert any(r.get("policy") and r["command"][0] == 0 for r in list(drive.rows)[-160:])
 
 
+def test_a_stalled_loop_is_not_taken_for_a_pause(tmp_path):
+    rig, port = duck(tmp_path, 5)
+    cleared(rig)
+    walked = [0]
+
+    def step(dt, real=port.step):
+        real(dt)
+        drive = rig.held
+        if drive is not None and drive.rows and drive.rows[-1].get("policy") and (drive.rows[-1].get("command") or [0])[0] > 0.05:
+            walked[0] += 1
+            if walked[0] == 40:
+                rig.now += 1.2
+    port.step = step
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "forward, slowly: the longest wait for a cycle: 1.2")
+
+
+def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
+    from soduck.controller import StillWatch
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    robot, let_go = rig.robot, []
+
+    class Late(StillWatch):
+        """Still for the first time at the very end of the 20 seconds that are waited for it."""
+        def update(self, t, *more):
+            out = super().update(t, *more)
+            if let_go:
+                self.since = t if rig.now - let_go[0] > 19.9 else None
+            return out
+    rig.robot = lambda drive: (robot(drive), setattr(drive.controller, "still", Late()))
+    rig.on_say["Let the stick go"] = lambda r: let_go.append(r.now)
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "stands still after", "nan")
+
+
 def test_a_stick_against_its_rim_walks_only_as_far_as_a_late_loss_allows(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
@@ -415,6 +451,34 @@ def test_a_stage_begun_again_has_not_passed_until_it_passes(tmp_path):
     assert take(rig, 3, "stop") == 1
     progress = stage.Progress(rig.record, stage.program_digest())
     assert progress.passed(2) and not progress.passed(3) and not progress.passed(4)
+
+
+def test_a_pass_of_another_program_does_not_open_the_next_stage(tmp_path):
+    from soduck.cli import stage_steps
+    rig, port = duck(tmp_path, 5)
+    passes = stage.Progress(rig.record, "old-gate")
+    for n in range(1, 5):
+        passes.set_passed(n, "before")
+    assert [passes.passed(n) for n in range(1, 5)] == [True] * 4
+    assert stage.run(5, stage_steps(5), rig, digest="new-gate") == 1
+    stopped(rig, 5, "stage 3 passed with another version of the program")
+    assert not rig.hands.asked and not port.log
+    now = stage.Progress(rig.record, "new-gate")
+    assert now.passed(1) and now.passed(2) and not now.passed(3) and not now.passed(4)
+    passes.set_passed(5, "before")
+    cleared_since = stage.Progress(rig.record, "old-another gate")                # the walking repository's answer alone is new
+    assert cleared_since.passed(3) and cleared_since.passed(4) and not cleared_since.passed(5)
+
+
+def test_the_programs_digest_keeps_the_walking_answer_apart(tmp_path):
+    for name in ("a.py", "motions.json"):
+        (tmp_path / name).write_text("1")
+    first = stage.program_digest(tmp_path).split("-")
+    (tmp_path / "walk_gate.json").write_text("{}")
+    gated = stage.program_digest(tmp_path).split("-")
+    (tmp_path / "motions.json").write_text("2")
+    moved = stage.program_digest(tmp_path).split("-")
+    assert first[0] == gated[0] != moved[0] and first[1] != gated[1] == moved[1]
 
 
 @pytest.mark.parametrize("number", [2, 3, 4, 5, 6])

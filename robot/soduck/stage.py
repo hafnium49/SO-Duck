@@ -89,12 +89,14 @@ class Sheet:
 
 # ------------------------------------------------------------------ what has passed
 def program_digest(folder=None):
-    """The program's own files: with another program the steps are taken again."""
+    """The program's own files: with another program the steps are taken again. In two parts, "program-gate": the walking
+    repository's answer (data/walk_gate*.json) comes after stage 4, and changes nothing that stages 3 and 4 have run."""
     folder = Path(folder or Path(__file__).resolve().parent)
-    digest = hashlib.sha256()
+    program, gate = hashlib.sha256(), hashlib.sha256()
     for path in sorted(p for p in folder.rglob("*") if p.suffix in (".py", ".json")):
+        digest = gate if path.name.startswith("walk_gate") else program
         digest.update(path.relative_to(folder).as_posix().encode() + b"\0" + path.read_bytes())
-    return digest.hexdigest()[:16]
+    return f"{program.hexdigest()[:16]}-{gate.hexdigest()[:8]}"
 
 
 class Progress:
@@ -134,7 +136,13 @@ class Progress:
         self.save()
 
     def passed(self, stage):
-        return str(stage) in self.data["passed"]
+        """Stages 1 and 2 measured the hardware, and later stages check it again. From stage 3 on a pass says what this
+        program and its stored motions did with the robot: another program's pass does not count."""
+        kept = self.data["passed"].get(str(stage))
+        if kept is None or stage <= 2:
+            return kept is not None
+        theirs = str(kept.get("digest") if isinstance(kept, dict) else None)
+        return theirs == self.digest if stage >= 5 else theirs.split("-")[0] == self.digest.split("-")[0]
 
     def set_passed(self, stage, when):
         self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
@@ -304,6 +312,9 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     verdict, stop = "STOP", None
     try:
         if stage > 1 and not progress.passed(stage - 1):
+            for n in range(3, stage):
+                if str(n) in progress.data["passed"] and not progress.passed(n):
+                    raise Stop(f"stage {n} passed with another version of the program or its motions", f"Run stage {n} again first")
             raise Stop(f"stage {stage - 1} has not passed", f"Run stage {stage - 1} first")
         progress.withdraw(stage)
         for n, step in enumerate(steps, 1):

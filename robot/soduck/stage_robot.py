@@ -41,6 +41,7 @@ DROP_V = 0.4                            # WIRING.md: the arm's own lead; good pl
 SAG_V = 0.4                             # (call) the first battery threshold lies 0.4 V above the second (WIRING.md)
 AMP = 0.0065                            # A per count of Present_Current
 LOOP_MS, NEAR_MODEL_MS = 15.0, 2.0
+LONGEST_S = 0.1                         # (call) no single cycle of a walk later than this: as long as the program lets the IMU be silent
 PROBE_S = 120.0
 PAD_AWAKE_S = 480.0                     # (call) gamepads switch themselves off after some quarter of an hour untouched
 LEAN_DEG = 3.0                          # (call) standing, while the arm moves
@@ -549,7 +550,7 @@ def park_low(rig, sheet):
 def gate(rig):
     """data/walk_gate.json, the walking repository's answer in the program's words, or None:
 
-    {"policy_sha256": "...", "contract": "upstream" or "training", "com_contract": null or the name of a file beside it,
+    {"policy_sha256": "...", "contract": "upstream" or "training", "com_contract": null or the name of a file beside it, walk_gate_...json,
      "tilt_deg_max": 12, "arm_error_deg_max": {"shoulder_yaw": .., ...}, "seconds_at_limit_max": 0.6, "delay_ms_max": 90,
      "stop_s_max": 2.0, "commands": [{"say": "forward, slowly", "axis": "x", "sign": 1, "speed": 0.6, "seconds": 15}, ...],
      "source": "where the walking repository shows it"}
@@ -640,8 +641,9 @@ def judge_walk(rig, sheet, rows, what):
         sheet.reading(f"{what}: {joint} behind by", error, "deg", high=data["arm_error_deg_max"][joint], do=BUILDER)
         longest = longest_run(abs(r["load"].get(i, math.inf)) >= 0.95 * limits[i] for r in walked)
         sheet.reading(f"{what}: {joint} at its torque limit for", longest * config.LOOP_S, "s", high=data["seconds_at_limit_max"], do=BUILDER)
-    t = np.array([r["t"] for r in walked])
-    gaps = np.diff(t)[np.diff(t) < 1.0] if len(t) > 1 else np.array([math.nan])
+    # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
+    gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])
+    sheet.reading(f"{what}: the longest wait for a cycle", float(gaps.max()), "s", high=LONGEST_S, do=BUILDER)
     sheet.reading(f"{what}: the loop's period, 99th percentile", float(1e3 * np.percentile(gaps, 99)), "ms", high=1e3 * config.LOOP_S * 1.25, do=BUILDER)
     sheet.check(f"{what}: every servo answered every time", not any(r.get("missing") for r in walked), do=PLUGS)
 
@@ -685,16 +687,17 @@ def walks(rig, sheet):
                 break
         sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A, then hold the stick over for the whole time")
         rig.say("\n>>> Let the stick go.")
-        zero = None
+        zero, still = None, False
         for _ in range(round(20 * config.LOOP_HZ)):
             row = drive.cycle()
             if row.get("walk") and not any(row["walk"][:3]):
                 zero = drive.rows[-1]["t"] if zero is None else zero
-                if drive.controller.still.since is not None and row["t"] - drive.controller.still.since >= 0.5:
+                still = drive.controller.still.since is not None and row["t"] - drive.controller.still.since >= 0.5
+                if still:
                     break
             else:
                 zero = None
-        stopped = drive.rows[-1]["t"] - zero if zero is not None and drive.controller.still.since is not None else math.nan
+        stopped = drive.rows[-1]["t"] - zero if still else math.nan
         sheet.reading(f"{command['say']}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop")
         rows = list(drive.rows)
         if drive.machine.paused is False:                # nothing runs while the next one is read, and its A starts the policy

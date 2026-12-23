@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from soduck import stage
+
 ROBOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(sys.platform == "win32" or not shutil.which("git"), reason="needs bash, git and the Linux tools")
 
@@ -278,7 +280,7 @@ def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     import signal
     import time
     (tmp_path / "record").mkdir()
-    (tmp_path / "record" / "stages.json").write_text(json.dumps({"steps": {}, "passed": {"3": {"at": "x", "digest": "x"}}}))
+    (tmp_path / "record" / "stages.json").write_text(json.dumps({"steps": {}, "passed": {"3": {"at": "x", "digest": stage.program_digest()}}}))
     code = ("import sys, time; from soduck import cli, stage; "
             "stage.run.__globals__['BusError']; "
             "cli.stage_steps = lambda n: (stage.Step('wait', 'Waiting', lambda rig, sheet: (rig.say('here'), time.sleep(30))),); "

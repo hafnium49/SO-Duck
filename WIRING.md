@@ -100,7 +100,7 @@ At stage 2 and in the arm's preparation the arm runs from the follower arm's own
 
 ## The independent stop
 
-**What it is.** A 40 A circuit breaker with a push button: Mechanical Products series 17, 175-S0-040-2R. Pushing the button opens it, and it stays open until its lever is set again by hand. It is a DC part (48 V), made to break 3,000 A at 14 V, which covers whatever the two cells can give in a short. It also opens by itself above its 40 A. It is screwed to an offcut of the stand's timber as a handle, the button up.
+**What it is.** A 40 A circuit breaker with a push button: Marintec CB1-40A, a DC part for 12 to 60 V, which MonotaRO sells in Japan. Pushing its red button opens it, and it stays open until its lever is set back by hand. It also opens by itself above some 40 A: the maker calls that figure a guide, not exact, which the button does not depend on, and 40 A is twice the load's bound. What it can break in a short is not on the shop's page. The two cells give an estimated 280 A at most (8.4 V across 30 mΩ, *assumed*), and the part is sold for boats and cars, whose batteries give far more. *The same with a published figure:* Mechanical Products 175-S0-040-2R (48 V DC, 3,000 A at 14 V), whose shipping to Japan is not confirmed. It is screwed to an offcut of the stand's timber as a handle, the button up.
 
 | Part of the path | Rated | Against 18.7 A |
 | --- | --- | --- |
@@ -256,7 +256,6 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Item | Count | Part number, or what it must be |
 | --- | --- | --- |
 | The arm's supply for stage 2 | 1 | MEAN WELL GST60A07-P1J: 7.5 V, 6 A, plug 5.5 × 2.1 mm, centre + |
-| The independent stop *(decision 9)* | 1 | Mechanical Products 175-S0-040-2R: 40 A, 48 V DC, surface mount, push to trip, manual reset. About $26. Shipping to Japan *not confirmed*. Otherwise the 50 A 175-P0-050-2R, or any DC breaker of 40 to 50 A for 12 V or more that opens by a push button and stays open |
 | Lever connectors for the thick wire, two places | 8 | WAGO 221-612 (0.5 to 6 mm², 41 A): one at the battery's + wire, two at the stop's plug, two in stage 2's adapter, two if the robot's pigtail is too short, one spare |
 | The same, three places | 3 | WAGO 221-613: + and − at the servo board, one spare |
 | Lever connectors for the servo wire | 4 | WAGO 221-413 (three wires, 0.14 to 4 mm²): the arm's +, − and signal, one spare |
@@ -269,6 +268,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Power cord for that supply | 1 | 01410908 or 72054947: Japanese plug to IEC C13, with earth |
 | Silicone wire, 12 AWG, a red and black pair | 3 m | 61453300: 2 m for the stop's lead, the rest to lengthen the pigtail |
 | XT60 pigtails, 12 AWG | 1 with pins for the stop; 2 with sockets, for the robot and for stage 2's adapter | 68820188 and 68820179: which is which *not confirmed*, the page's picture shows it |
+| The independent stop *(decision 9)* | 1 | 64059924: Marintec CB1-40A, 40 A, 12 to 60 V DC, red button opens it, lever sets it again, M6 studs, 88 × 52 × 40 mm. ¥3,198 without tax, sent the same day (read in October 2026). Otherwise Mechanical Products 175-S0-040-2R or the 50 A 175-P0-050-2R from DigiKey, about $26, or any DC breaker of 40 to 50 A for 12 V or more that opens by a push button and stays open |
 | Ring terminals for the breaker | 1 pack | 57555759: for 5.5 mm², M6 |
 | Crimping pliers for them, unless at hand | 1 | Any for bare ring terminals (裸圧着端子) that include 5.5 mm² |
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |

@@ -72,7 +72,7 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 - It says what to do by hand and waits for Enter. It then takes the readings, holds each against its limit in the tables below, and ends in **PASS** or **STOP**. A STOP says in one line what to do, and the same command goes on from the step that stopped. Nobody reads a log.
 - What is done with plugs, it asks for before the power comes on. No plug inside the closed body is touched after the conversion.
 - Stage 2 runs on the PC itself, with the arm's own board at its USB. The others run on the Duck, over ssh. What stage 2 found goes onto the Duck when stage 3 starts.
-- The steps that make the robot safe or put it in its place are taken again at every start. The others are not repeated once they have passed, unless the program has changed since.
+- The steps that make the robot safe or put it in its place are taken again at every start. The others are not repeated once they have passed, unless the program has changed since. A pass of stage 3 or a later one counts only for the program and the stored motions it was made with: after a change of either, stage 3 comes first again, then the others. A new `walk_gate.json` alone asks only for stage 5 anew. Stages 1 and 2 measured the hardware, and their passes stay.
 - A stage starts only when the one before it has passed. A stage that is begun again has not passed until it passes anew, and neither has any stage after it.
 - When the stage itself stops a walk, or Ctrl-C does, the walking command goes to zero and the robot comes to a stand before the program ends. When the connection to the PC is lost, the PC says so within about 20 seconds, but the program on the Duck can go on for minutes and keeps obeying the gamepad: press the stop. The next command ends whatever still runs there. A lost gamepad or a dead IMU pauses the policy at once, as the program always does: what the robot should do then is [B14](ROADMAP.md#builder).
 - An answer that is missing, not a number, or of the wrong kind is a STOP, never a pass.
@@ -206,8 +206,8 @@ Then, in order:
 | Reading, for each | Pass |
 | --- | --- |
 | The trunk's tilt; each arm joint behind its target; its time at the torque limit | The file's limits |
-| The time to stand still after the sticks are let go | The file's limit |
-| The loop's period, 99th percentile | 25 ms |
+| The time to stand still after the sticks are let go, seen standing still for half a second | The file's limit |
+| The loop's period, 99th percentile; and its longest wait for a cycle | 25 ms; 0.1 s (call) |
 | Every servo, every cycle | Answered |
 | The IMU | No gap longer than 0.1 s; the program's own watch stops the walk, and only A starts it again |
 
