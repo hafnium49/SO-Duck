@@ -80,7 +80,7 @@ The work goes on with these as they stand. Say if you want one changed.
 - **Who prints the three parts and the parking pad:** you. Ordering them from a printing service with the purchase list takes the printing off. The service must print PLA at the settings the builder names or the weight margin no longer holds, and a tight seat shows only at assembly.
 - **Who runs commands on the Duck:** you, always. Settled on 2026-12-11: the builder gets no access to the Duck.
 - **Where heavy computing runs:** yours alone to choose, and no place is recommended here. Until you say otherwise, nothing moves: the search of the stored motions runs where it ran on 2026-12-10 (1 hour 21 minutes on one thread, 2.8 GB, no GPU; work order in [spikes/stored_motions](spikes/stored_motions/README.md)), and the walking repository's runs stay where that repository already runs them.
-- **The order of the past actions in the policy's input:** open with you in the walking repository. The program keeps upstream's order until it is settled.
+- **Which policy walks first:** your own, by the checksum in the [walking report](spikes/walking/REPORT.md). It is decision 1's recommendation, and in simulation it did not fall in any walk, stop or pause. Another file can take its place: the report says what is run again.
 
 ## Taken off on 2026-12-23
 

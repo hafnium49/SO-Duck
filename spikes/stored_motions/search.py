@@ -36,7 +36,9 @@ collision/build_bvh.py and hollow/cad/build_parts.py --stock:
 
     python spikes/stored_motions/search.py            # everything
     python spikes/stored_motions/search.py --quick    # four targets a stance, to try the script
-    python spikes/stored_motions/search.py --walking-legs a,b,...   # ten leg angles (rad) for the walking stance
+    python spikes/stored_motions/search.py --walking-legs=a,b,...   # ten leg angles (rad) for the walking stance
+    python spikes/stored_motions/search.py --jobs 2 ...             # the two stances at the same time
+    python spikes/stored_motions/search.py --restand=a,b,...        # only where the policy stands; --jobs 4: six minutes
 
 Simulation only.
 """
@@ -47,6 +49,8 @@ import json
 import math
 import sys
 import time
+from dataclasses import replace
+from multiprocessing import Pool, get_context
 from pathlib import Path
 
 import numpy as np
@@ -75,6 +79,9 @@ SELF_CLEARANCE = 0.005   # m: the guard's clearance, between arm bodies two or m
 TOLERANCE_LEVELS = ((1.0, 0.5), (2.0, 1.0), (3.0, 2.0), (5.0, 3.0), (8.0, 4.0), (10.0, 5.0))  # (mm, deg)
 STUDY_GATE = 85          # the study's own count at its stance: targets reached within the shoulder load limit (hollow/tests)
 CHAIN_RCOND = 0.01       # close_chain: a direction the legs move the sole in this much less than their best is left alone
+SOURCES = ("hollow/targets.csv", "hollow/fold_waypoint.csv", "hollow/park.csv", "hollow/overhead.csv",
+           "hollow/robot.xml", "spikes/stored_motions/inputs/pickup_flip21.csv", "spikes/stored_motions/search.py")
+STAND_ROOM = np.deg2rad(5)          # policy_stand: how far around the policy's legs the joint limits do not count
 GRAPH_NODES, GRAPH_NEAREST, GRAPH_STRETCHES = 600, 10, 60   # graph_path: waypoints drawn, neighbours each, stretches checked in full
 
 
@@ -84,14 +91,25 @@ def say(*text):
 
 # ---------------------------------------------------------------- stances
 def use_stance(legs):
-    """Make these ten leg angles the study's reference stance: pose_test's REF, GROUND, W0, ANCHOR and HULL."""
+    """Make these ten leg angles the study's reference stance: pose_test's REF, GROUND, W0, ANCHOR and HULL.
+
+    A hub has the trunk level over its soles. A walking policy may stand with the trunk leaning
+    (spikes/walking: the first walk's does, by 15 degrees), so the floor is laid under the soles:
+    up is the mean of the two soles' normals, and the robot is turned until it points up."""
     pose_test.REF = np.asarray(legs, float).reshape(2, 5).copy()
-    pose_test.GROUND = pose_test.legs.stance(q=pose_test.REF)
+    ground = pose_test.legs.stance(q=pose_test.REF)
+    up = ground.feet[0][:3, 2] + ground.feet[1][:3, 2]
+    up /= np.linalg.norm(up)
     w0 = np.eye(4)
-    w0[2, 3] = -pose_test.GROUND.sole_points[:, 2].min()
-    pose_test.W0 = w0
-    pose_test.ANCHOR = w0 @ pose_test.GROUND.feet
-    pose_test.HULL = ConvexHull(pose_test.GROUND.sole_points[:, :2]).equations
+    axis = np.cross(up, [0.0, 0.0, 1.0])
+    lean = math.atan2(np.linalg.norm(axis), up[2])
+    if lean > 1e-4:                     # rad: a level hub keeps the study's own frame, bit for bit
+        w0[:3, :3] = Rotation.from_rotvec(axis / np.linalg.norm(axis) * lean).as_matrix()
+        ground = replace(ground, sole_points=ground.sole_points @ w0[:3, :3].T)      # margin() takes points and masses in the floor's axes
+    w0[2, 3] = -ground.sole_points[:, 2].min()
+    pose_test.GROUND, pose_test.W0 = ground, w0
+    pose_test.ANCHOR = w0 @ ground.feet
+    pose_test.HULL = ConvexHull(ground.sole_points[:, :2]).equations
 
 
 def right_from_left(legs):
@@ -698,7 +716,32 @@ def standing(c, legs, hub, park_rows):
     return failing, min(margins)
 
 
-def tolerance(c, legs, hub, park_rows):
+def tolerance_level(job):
+    """One level of `tolerance`: its row of the table. The checker is the one _SHARED before the processes were made."""
+    c, legs, hub, park_rows = _SHARED
+    mm, deg = job
+    nominal, _ = right_from_left(legs)
+    failing, margin, tried, bent = set(), np.inf, [], 0.0
+    for angle in np.arange(0, 360, 45):
+        for sign in (-1, 1):
+            off, reads = offset_state(legs, nominal, mm, deg, angle, sign)
+            tried.append(reads)
+            bent = max(bent, float(np.abs(off - np.asarray(legs, float)).max()))
+            bad, least = standing(c, off, hub, park_rows)
+            failing.update(bad)
+            margin = min(margin, least)
+    use_stance(legs)
+    tried = np.array(tried, float)
+    return {"mm": mm, "deg": deg, "failing": sorted(failing), "margin_mm": round(margin, 2),
+            "tried_mm": [round(float(tried[:, 0].min()), 2), round(float(tried[:, 0].max()), 2)],
+            "tried_deg": [round(float(tried[:, 1].min()), 2), round(float(tried[:, 1].max()), 2)],
+            "legs_deg": round(math.degrees(bent), 2)}
+
+
+_SHARED = None
+
+
+def tolerance(c, legs, hub, park_rows, jobs=1):
     """For each level (mm, deg): what fails for a robot whose feet read that far from the hub's.
 
     The program reads the feet from the leg angles (arm.feet_offset) and takes the stance when
@@ -709,28 +752,46 @@ def tolerance(c, legs, hub, park_rows):
     walking does not produce at the study's stance and the legs cannot do sideways at the
     walking stance.
     """
-    nominal, _ = right_from_left(legs)
-    table = []
-    for mm, deg in TOLERANCE_LEVELS:
-        failing, margin, tried, bent = set(), np.inf, [], 0.0
-        for angle in np.arange(0, 360, 45):
-            for sign in (-1, 1):
-                off, reads = offset_state(legs, nominal, mm, deg, angle, sign)
-                tried.append(reads)
-                bent = max(bent, float(np.abs(off - np.asarray(legs, float)).max()))
-                bad, least = standing(c, off, hub, park_rows)
-                failing.update(bad)
-                margin = min(margin, least)
-        use_stance(legs)
-        tried = np.array(tried, float)
-        table.append({"mm": mm, "deg": deg, "failing": sorted(failing), "margin_mm": round(margin, 2),
-                      "tried_mm": [round(float(tried[:, 0].min()), 2), round(float(tried[:, 0].max()), 2)],
-                      "tried_deg": [round(float(tried[:, 1].min()), 2), round(float(tried[:, 1].max()), 2)],
-                      "legs_deg": round(math.degrees(bent), 2)})
-        say(f"  feet {mm:.0f} mm, {deg:.1f} deg off: {'passes' if not failing else 'fails: ' + ', '.join(sorted(failing))}; "
-            f"smallest margin {margin:.1f} mm; tried reading {tried[:, 0].min():.2f} to {tried[:, 0].max():.2f} mm and "
-            f"{tried[:, 1].min():.2f} to {tried[:, 1].max():.2f} deg, the legs up to {math.degrees(bent):.1f} deg from the hub's")
+    global _SHARED
+    _SHARED = c, legs, hub, park_rows
+    if jobs > 1:
+        with get_context("fork").Pool(jobs) as pool:
+            table = pool.map(tolerance_level, TOLERANCE_LEVELS, chunksize=1)
+    else:
+        table = [tolerance_level(level) for level in TOLERANCE_LEVELS]
+    for row in table:
+        say(f"  feet {row['mm']:.0f} mm, {row['deg']:.1f} deg off: {'passes' if not row['failing'] else 'fails: ' + ', '.join(row['failing'])}; "
+            f"smallest margin {row['margin_mm']:.1f} mm; tried reading {row['tried_mm'][0]:.2f} to {row['tried_mm'][1]:.2f} mm and "
+            f"{row['tried_deg'][0]:.2f} to {row['tried_deg'][1]:.2f} deg, the legs up to {row['legs_deg']:.1f} deg from the hub's")
     return table
+
+
+def policy_stand(c, stand, legs, hub, park_rows, table, jobs=1):
+    """Where the walking policy stops: how its feet read from the hub's, what fails there, and how far around it passes.
+
+    The legs are where the policy put them, so the limits kept for stored postures do not count for them:
+    the first walk's policy stands on a knee at 90 degrees, 2 beyond what this search allows itself."""
+    passing = [level for k, level in enumerate(table) if not any(lower["failing"] for lower in table[:k + 1])]
+    nominal, _ = right_from_left(legs)
+    reads = sole_offset(right_from_left(stand)[0], nominal)
+    kept = c.low.copy(), c.high.copy()
+    c.low[:10], c.high[:10] = np.minimum(c.low[:10], stand - STAND_ROOM), np.maximum(c.high[:10], stand + STAND_ROOM)
+    try:
+        bad, least = standing(c, stand, hub, park_rows)
+        inside = bool(passing and reads[0] <= passing[-1]["mm"] and reads[1] <= passing[-1]["deg"]) if table else None
+        policy = {"legs": stand, "reads_mm": float(reads[0]), "reads_deg": float(reads[1]), "failing": bad,
+                  "margin_mm": least, "inside_tolerance": inside, "tolerance": []}
+        say(f"  where the policy stands: its feet read {reads[0]:.1f} mm, {reads[1]:.1f} deg from this hub's"
+            + ("" if inside is None else ", inside the tolerance" if inside else
+               ", outside the tolerance: only the stand's own tolerance below lets the program leave Walk there")
+            + f"; there {'everything passes' if not bad else ', '.join(bad) + ' fail'}, smallest margin {least:.1f} mm")
+        if table and not bad:
+            say("  around where the policy stands:")
+            policy["tolerance"] = tolerance(c, stand, hub, park_rows, jobs)
+    finally:
+        c.low, c.high = kept
+        use_stance(legs)
+    return policy
 
 
 def build_set(c, stance, legs, carry, args, stand=None):
@@ -799,19 +860,7 @@ def build_set(c, stance, legs, carry, args, stand=None):
     passing = [level for k, level in enumerate(table) if not any(lower["failing"] for lower in table[:k + 1])]
     if table:
         say("  feet tolerance: " + (f"{passing[-1]['mm']:.0f} mm, {passing[-1]['deg']:.1f} deg" if passing else "none: the first level fails"))
-    policy = None
-    if stand is not None:
-        nominal, _ = right_from_left(legs)
-        reads = sole_offset(right_from_left(stand)[0], nominal)
-        bad, least = standing(c, np.asarray(stand, float), hub, park_rows)
-        use_stance(legs)
-        inside = bool(passing and reads[0] <= passing[-1]["mm"] and reads[1] <= passing[-1]["deg"]) if table else None
-        policy = {"legs": stand, "reads_mm": float(reads[0]), "reads_deg": float(reads[1]), "failing": bad,
-                  "margin_mm": least, "inside_tolerance": inside}
-        say(f"  where the policy stands: its feet read {reads[0]:.1f} mm, {reads[1]:.1f} deg from this hub's"
-            + ("" if inside is None else ", inside the tolerance" if inside else
-               ", OUTSIDE the tolerance: the program would not leave Walk there")
-            + f"; there {'everything passes' if not bad else ', '.join(bad) + ' fail'}, smallest margin {least:.1f} mm")
+    policy = None if stand is None else policy_stand(c, np.asarray(stand, float), legs, hub, park_rows, table)
     say(f"  {stance} done in {time.time() - t0:.0f} s")
     return {"legs": legs, "hub": hub, "hub_jaw": hub_jaw, "park": park, "park_motion": park_motion,
             "motions": motions, "without_path": without, "covered": [int(t) for t in np.flatnonzero(covered)],
@@ -844,14 +893,43 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
+def search_stance(stance, legs, carry, args, stand):
+    """One stance's set, and the number of postures checked for it."""
+    c = Checker()
+    return build_set(c, stance, legs, carry, args, stand), c.rows_checked
+
+
+def restand(stand, jobs=1):
+    """policy_stand again for the walking set of stored.json, whose other inputs must be those of now."""
+    stored = json.loads(OUT.read_text(encoding="utf-8"))
+    changed = [name for name in SOURCES if name != "spikes/stored_motions/search.py" and stored["sources"][name] != digest(ROOT / name)]
+    if changed or stand.shape != (10,):
+        raise SystemExit(f"search again in full: {', '.join(changed)} changed" if changed else "--restand takes ten angles")
+    found, c = stored["sets"]["walking"], Checker()
+    legs = np.array(found["legs"], float)
+    use_stance(legs)
+    found["policy_stand"] = policy_stand(c, stand, legs, np.array(found["hub"], float), np.array(found["park_motion"]["postures"], float),
+                                         found["tolerance"], jobs)
+    stored["walking_legs_given"] = stand
+    stored["policy_stand_by"] = digest(Path(__file__))      # sources keeps the search.py that found the postures
+    OUT.write_text(json.dumps(as_list(stored), separators=(",", ":")) + "\n", encoding="utf-8")
+    say(f"Wrote where the policy stands into {OUT.relative_to(ROOT)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--quick", action="store_true", help="four targets a stance, to try the script")
     parser.add_argument("--starts", type=int, default=128, help="starting postures per target search (walking)")
+    parser.add_argument("--jobs", type=int, default=1, help="2: the two stances at the same time (2.8 GB each); with --restand, that many levels at once")
     parser.add_argument("--no-tolerance", action="store_true", help="skip the feet tolerance")
+    parser.add_argument("--restand", metavar="LEGS", help="ten leg angles: only try again where the policy stands, for the "
+                        "walking set already in stored.json, and write that into it")
     parser.add_argument("--walking-legs", help="ten leg angles in rad, the study's order (left five, right five), "
                         "where the policy stands after a stop; flattened as upstream's init_pos is. Default: init_pos")
     args = parser.parse_args()
+    if args.restand:
+        restand(np.array([float(v) for v in args.restand.split(",")]), args.jobs)
+        return
     t0 = time.time()
     c = Checker()
     carry = postures.read_arm("fold_waypoint")[0]
@@ -859,10 +937,18 @@ def main():
     if given is not None and given.shape != (10,):
         raise SystemExit("--walking-legs takes ten angles")
     walking = walking_legs() if given is None else flat_legs(given)
+    inputs = {name: digest(ROOT / name) for name in SOURCES}
     sets = {}
-    for stance, legs in (("study", STUDY_LEGS), ("walking", walking)):
-        stand = None if stance == "study" else UPSTREAM_INIT if given is None else given
-        sets[stance] = build_set(c, stance, legs, carry, args, stand)
+    work = [(stance, legs, carry, args, None if stance == "study" else UPSTREAM_INIT if given is None else given)
+            for stance, legs in (("study", STUDY_LEGS), ("walking", walking))]
+    if args.jobs > 1:
+        with Pool(2) as pool:                  # each stance has its own process: use_stance changes the study's modules
+            done = pool.starmap(search_stance, work)
+    else:
+        done = [search_stance(*w) for w in work]
+    for (stance, *_), (found, checked) in zip(work, done):
+        sets[stance] = found
+        c.rows_checked += checked
     moves = restance(c, STUDY_LEGS, walking, carry)
     use_stance(STUDY_LEGS)
     out = {
@@ -877,9 +963,7 @@ def main():
         "sets": sets,
         "restance": {"study>walking": moves},
         "quick": args.quick,
-        "sources": {name: digest(ROOT / name) for name in (
-            "hollow/targets.csv", "hollow/fold_waypoint.csv", "hollow/park.csv", "hollow/overhead.csv",
-            "hollow/robot.xml", "spikes/stored_motions/inputs/pickup_flip21.csv", "spikes/stored_motions/search.py")},
+        "sources": inputs,
         "rows_checked": c.rows_checked,
         "seconds": round(time.time() - t0),
     }

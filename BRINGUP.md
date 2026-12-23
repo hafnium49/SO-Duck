@@ -33,7 +33,16 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
   - **Comparing a reading with a limit.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %. Its `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So a reading is compared with the servo's own limit directly, as the program's saturation watch does.
   - **Comparing a reading with a simulation's torque.** A torque *T* (N·m) at speed *ω* (rad/s) on a bus at *V* volts reads `1000 × ((|T| + friction) R / (kt V) + kt |ω| / V)`, with Rhoban's BAM m6 figures for the STS3215 (kt 1.275, R 2.753 Ω; friction as `robot/tools/saturation.py` on the robot program's branch, PR #29). At rest, before friction, that is about 0.56 of the share of the datasheet's stall torque, which the simulated bus and `torque_limits.json` use. Moving at the program's 30°/s adds about 90 to the reading at 7.4 V, and 100 at 6.6 V.
   - **The predicted figures.** `saturation.py` predicts both figures from every stored posture at the 6.6 V stop, moving at 30°/s with the payload. No stored motion reaches 95 % of its servo's limit. The wrist flex comes closest: 25.8 % duty moving out of the fold at 6.6 V, against its limit of 30 %. The largest position errors are those of P 16 under gravity: the shoulder pitch sags 10.6° holding a stored posture and errs 14.5° moving into the overhead reach. The error figures are the predicted moving error times 1.5, at least 3°. Stage 2's own figures replace them, kept in `~/duck_config.json` as `"saturation"`, and the start check says which set is in use.
-  - **Walk mode (stage 5).** The arm holds a carry posture while the policy walks, and the walking repository's simulation scores those moves. There the arm sits at its simulated torque limit for much of each move (BUILD_PLAN section 4), so a fixed time at the limit cannot be the rule. For each move the policy file has passed, the simulation gives the time at its limit and the largest position error. Its torque limit converts to a reading by the formula above. A move on the robot that stays above that reading longer than the simulation's time, or lags further, by a margin stated with the figures, stops progression. These figures are written in before stage 5.
+  - **Walk mode (stage 5).** The arm holds a carry posture while the policy walks, and the walking repository's simulation scores those moves. There the arm sits at its simulated torque limit for much of each move, so a fixed time at the limit cannot be the rule. For each move the policy file has passed, the [simulation](spikes/walking/REPORT.md#arm-moves-while-walking) gives the time at its limit and the largest position error. Its torque limit converts to a reading by the formula above. A move on the robot that stays above that reading longer than the simulation's time, or lags further, by more than half as much again, stops progression. The figures for the first walk's policy, moving at the program's own speed limits:
+
+    | Move while walking | Takes | Longest at the limit | Largest error |
+    | --- | --- | --- | --- |
+    | `fold_waypoint` to `overhead` | 2.83 s | 1.10 s | 5.4° |
+    | `overhead` to `fold_waypoint` | 2.83 s | 1.86 s | 3.5° |
+    | `fold_waypoint` to `park` | 1.95 s | 1.28 s | 2.6° |
+    | `park` to `fold_waypoint` | 1.95 s | 0.52 s | 6.3° |
+
+    The program offers none of these in Walk yet (decision 3): it holds `fold_waypoint`.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
   - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo in the arm's preparation (the program's temperature watch, [WIRING.md](WIRING.md));
   - battery voltage below **6.6 V at the bus**, 3.3 V a cell, as the median of the servos' readings ([WIRING.md](WIRING.md)'s second threshold);
@@ -148,7 +157,7 @@ The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), plac
 | Mode switches: Walk, Arm, Park and back, with the legs unloaded | Program log | Each switch only where its conditions hold |
 | Park and shutdown from the gamepad | — | Parks first, then releases torque with the finger on the pad, then halts |
 | The battery watch reads the voltage once a second | Readings | Matches the board meter's reading taken for the gripper's voltage above, within the modelled cable drop. No second reading is needed |
-| Record what stage 5 needs: zeros and signs of every joint as built, timestamped telemetry with command against actual, foot contacts, the servos' limits, and the loop's latency | Files | Filed |
+| Record what stage 5 needs: zeros and signs of every joint as built, timestamped telemetry with command against actual, foot contacts, the servos' limits, and the loop's latency | Files | Filed. Stage 5 waits if the delay of readings and goals together is over 60 ms: beyond that the policy fell in [simulation](spikes/walking/REPORT.md#what-this-does-not-show) |
 
 ## Stage 4: standing on the floor, on a tether
 
@@ -173,10 +182,10 @@ Then, in order:
 
 1. A supported stand.
 2. A stop and unload check.
-3. A slow walk with the arm in the carry posture, where the program's Walk mode holds it, and the jaw empty (DESIGN 7.8). Not with the arm parked: park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
+3. A slow walk with the arm in the carry posture, where the program's Walk mode holds it, and the jaw empty (DESIGN 7.8). The policy file is the one [named by its checksum](spikes/walking/REPORT.md#the-answer), with its two files beside it ([robot/INSTALL.md](robot/INSTALL.md#4-the-fork-and-its-walking-script)); the program refuses any other. In the simulation this policy stands and walks **leaning 15° to the left**, turns rather than walks when both sticks are pushed, and hardly moves for a stick pushed only a little. That is not a fault. A pause brings it to a stand first.
 4. Slow arm motion, without load.
 5. Moving between carry postures while walking, only as decision 3 allows.
-6. The switch from Walk to Arm and back, on the floor.
+6. The switch from Walk to Arm and back, on the floor. The legs first move from the lean to the level hub, and in the simulation the feet slide by up to 6 mm as they do.
 
 **Progression stops** on a slip, an unexpected contact, a servo at its limit as defined above (in Walk, against the walking simulation's figures for the same move), a dropout of telemetry, or a loss of balance. Each step is compared with the walking simulation, and with the Duck's earlier walk where the optional check was done.
 

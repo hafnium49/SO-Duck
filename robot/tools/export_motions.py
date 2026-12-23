@@ -12,6 +12,7 @@ What it takes from the search, and how:
 - each set's hub, park, the jaw's range at the hub, and the targets without a path, with why;
 - each set's feet tolerance: the largest level of the search's table up to which standing with
   the feet that far off, the legs' move to the hub and the park from there all pass;
+- where the walking policy stops, when its feet read outside that tolerance, with a tolerance of its own;
 - the move between the two hubs, with the robot lifted.
 
 Angles are written to five decimals. A joint the search left on one of the program's limits
@@ -73,6 +74,17 @@ def tolerance(table):
     return best
 
 
+def stand(policy, feet):
+    """{"stand": ...} when the policy stops outside the hub's own tolerance and the search passed standing there:
+    the program then reads the walking stance at that place too, and settles from it to the hub."""
+    if policy is None or (policy["reads_mm"] <= feet["mm"] and policy["reads_deg"] <= feet["deg"]):
+        return {}
+    around = tolerance(policy.get("tolerance") or [])
+    if policy["failing"] or around is None:
+        return {}
+    return {"stand": {"legs": [round(float(v), DIGITS) for v in policy["legs"]], **around}}
+
+
 def motion(entry, closed):
     out = {"postures": rounded(entry["postures"])}
     if entry.get("jaw_path") is not None:
@@ -115,6 +127,7 @@ def export(stored):
             "covered": entry["covered"],
             "as_stored": entry.get("as_stored") if stance == "study" else None,   # the study's count means its own stance
             "policy_stand": entry.get("policy_stand"),
+            **stand(entry.get("policy_stand"), feet),
         }
     restance = {}
     for key, rows in stored["restance"].items():
@@ -132,13 +145,14 @@ def export(stored):
     }
 
 
-def refine(data, digest):
-    """Apply only the support corrections solved for this exact search output."""
-    raw = (STORED.parent / "support_fit.json").read_bytes().replace(b"\r\n", b"\n")
-    fit = json.loads(raw)
-    if digest != fit["stored.json"]:
-        return
-    data["source"]["support_fit.json"] = hashlib.sha256(raw).hexdigest()
+def refine(data, digest, fit=None):
+    """Apply only the support corrections solved for this exact search output (spikes/stored_motions/fit_support.py)."""
+    if fit is None:
+        raw = (STORED.parent / "support_fit.json").read_bytes().replace(b"\r\n", b"\n")
+        fit = json.loads(raw)
+        if digest != fit["stored.json"]:
+            return
+        data["source"]["support_fit.json"] = hashlib.sha256(raw).hexdigest()
     park = data["sets"]["study"]["motions"]["hub_to_park"]
     rows = park["postures"]
     for i, row in enumerate(rows[1:-1], 1):

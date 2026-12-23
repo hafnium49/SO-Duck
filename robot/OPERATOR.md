@@ -1,6 +1,6 @@
 # Operator's card
 
-`feedback stop: …` means a servo did not answer or the configured IMU is invalid, silent or frozen. Arm motion stops in that cycle. The hold uses the current posture when complete and the last sent goal otherwise. Queued commands are cleared and new motion is blocked while the fault persists. Walk keeps its separate IMU rule. Recordings include `feedback_fault` and the missing IDs.
+`feedback stop: …` means a servo did not answer or the configured IMU is invalid, silent or frozen. Arm motion stops in that cycle. The hold uses the current posture when complete and the last sent goal otherwise. Queued commands are cleared and new motion is blocked while the fault persists. In Walk the robot first comes to a stand (below). Recordings include `feedback_fault` and the missing IDs.
 
 Stage 2 uses the [stand and fixture conditions](../OWNER_TASKS.md#5-bring-up). The messages `stage 2 fixture: arm only, no pad or leg moves` and `stage 2 start refused: study hub and closed jaw required` indicate that only guarded arm moves from the supported hub are available.
 
@@ -18,7 +18,7 @@ The SO-Duck's controls by mode, the commands, and what each message means (DESIG
 | Idle | Off | Off | At boot. Nothing moves until a start. |
 | Park | Held | Fixed finger on the pad | Start with the arm on its pad, or hold Y |
 | Arm | Held, both feet planted | Free control or stored motions | Start at a hub, or Y from Walk |
-| Walk | The policy | Carry posture, jaw open | Y from Arm, in the walking stance. It starts paused. |
+| Walk | The policy; held while paused | Carry posture, jaw open | Y from Arm, in the walking stance. It starts paused. |
 
 A hold is 1 s.
 
@@ -40,7 +40,7 @@ A hold is 1 s.
 | Y | To Arm | To Walk, by the hub | To Walk, by the hub | Nothing | — |
 | Y held | Park | Park | Park | Out of Park, to the hub | — |
 
-- **Stops.** In Walk: A pauses, and releasing the sticks commands zero. In Arm: B. In every mode: the independent stop.
+- **Stops.** In Walk: A pauses, and releasing the sticks commands zero. After A the robot first comes to a stand, about a second, and only then are the legs held. In Arm: B. In every mode: the independent stop.
 - **After a mode switch or a resume:** nothing moves until both sticks are centred.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
 - **The triggers** count only after each has been seen at rest.
@@ -76,7 +76,9 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | start refused: a start check failed | A start line above it says which: files, servos, old head IDs, servo limits, saturation figures | Fix that, then restart the program |
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
 | start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again |
-| IMU not working: not walking | The IMU reads all zero or has frozen | Park (hold Y), shut down (hold B), switch off. With the battery disconnected, check that the expansion board is held down and the IMU's wires are seated. Then repeat stage 1's IMU rows (BRINGUP.md) before walking |
+| IMU not working: not walking | The IMU reads all zero or has frozen. In a walk the robot comes to a stand and the legs are held; in the simulation it can still fall, so keep the tether in hand. If the IMU comes back, A walks on | Park (hold Y: the arm still parks with a dead IMU), shut down (hold B), switch off. With the battery disconnected, check that the expansion board is held down and the IMU's wires are seated. Then repeat stage 1's IMU rows (BRINGUP.md) before walking |
+| a servo does not answer: not walking | In Walk a servo has been silent for 0.2 s. The robot comes to a stand and the legs are held | Park (hold Y) if it still does, shut down (hold B). Otherwise the stop, with a hand on the arm. Then check that servo's plug and cable |
+| an arm joint reads … deg off the carry posture: not walking | Y to Walk, but the arm is blocked, badly seated or sagging by more than 5° | Free the arm, or go to Arm and back to the hub. If it stays, park and check that joint |
 | battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
 | not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
 | Walk only from the walking stance: lift the robot off the template | Y to Walk in the study stance | Lift it off the template, then use `stance walking` |

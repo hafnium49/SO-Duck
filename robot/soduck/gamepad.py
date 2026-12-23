@@ -19,7 +19,7 @@ DEFAULT_MAP = {
     "buttons": {"A": 0, "B": 1, "X": 3, "Y": 4, "LB": 6, "RB": 7},
     "hat": 0,
 }
-X_RANGE, Y_RANGE, YAW_RANGE = (-0.15, 0.15), (-0.2, 0.2), (-1.0, 1.0)     # upstream's; narrowed by 7.7's runs
+X_RANGE, Y_RANGE, YAW_RANGE = (-0.15, 0.15), (-0.2, 0.2), (-1.0, 1.0)     # upstream's; a policy's clearance may narrow them (policy.Cleared)
 DEAD_ZONE = 0.08
 TRIGGER_THRESHOLD = 0.1
 LOCKOUT_S = 0.2
@@ -237,9 +237,10 @@ def _scale(v, rng):
     return v * (abs(rng[1]) if v >= 0 else abs(rng[0]))
 
 
-def intents(mode, c, arm_mode="free", idle=False):
+def intents(mode, c, arm_mode="free", idle=False, limits=None):
     """Pure: the mode ("walk", "arm", "park", "idle"), the conditioned controls -> a list of Intents.
 
+    limits: what the policy was cleared for (policy.Cleared); full sticks give its limits.
     arm_mode: "free" (the sticks jog the gripper) or "stored" (stored motions)."""
     out = []
     p = c.presses
@@ -261,8 +262,9 @@ def intents(mode, c, arm_mode="free", idle=False):
     if "Y_hold" in p:
         out.append(Intent("park"))
     if mode == "walk":
-        out.append(Intent("walk", (_scale(c.left_y, X_RANGE), _scale(c.left_x, Y_RANGE), _scale(c.right_x, YAW_RANGE),
-                                   "LB" in c.held)))
+        x, y, yaw = (X_RANGE, Y_RANGE, YAW_RANGE) if limits is None else (limits.x, limits.y, limits.yaw)
+        out.append(Intent("walk", (_scale(c.left_y, x), _scale(c.left_x, y), _scale(c.right_x, yaw),
+                                   "LB" in c.held and (limits is None or limits.fast_gait))))
         if "A" in p:
             out.append(Intent("pause"))
         if "Y" in p:

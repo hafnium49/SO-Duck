@@ -5,10 +5,12 @@ named by SODUCK_UPSTREAM_RUNTIME (CI clones it); without one they are skipped. U
 libraries are replaced by stand-ins, and its policy by a small linear one (no onnxruntime needed).
 """
 
+import hashlib
 import io
 import json
 import math
 import os
+import pathlib
 import pickle
 import subprocess
 import sys
@@ -51,6 +53,21 @@ def duck_config(path, offsets=True, **extra):
     offsets = {n: 0.0 for n in POLICY_JOINTS} | ({"left_knee": 0.05, "right_ankle": -0.02} if offsets else {})
     path.write_text(json.dumps({"joints_offsets": offsets, "start_paused": True, "expression_features": {}} | extra))
     return path
+
+
+def policy_files(path, contract=None, cleared=None):
+    """The two files a live run wants beside a policy file: its contract and its clearance."""
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    contract = {"policy_sha256": sha, "source": "a test", "inputs": [["x", 2.0, -0.1], ["y", 3.0, 0.0], ["z", 4.0, -0.5], ["zero", 0.0, 0.0]],
+                "frame": "trunk", "units": "m", "bodies": "mount and arm", "phase": "before the observation",
+                "past_actions": "newest first", "target_speed_rad_s": 5.24} | (contract or {})
+    cleared = {"policy_sha256": sha, "source": "a test", "x": [-0.15, 0.15], "y": [-0.2, 0.2], "yaw": [-1.0, 1.0],
+               "fast_gait": True, "carry": "fold_waypoint", "trials": 1, "falls": 0} | (cleared or {})
+    out = path.with_name(path.stem + ".contract.json"), path.with_name(path.stem + ".cleared.json")
+    out[0].write_text(json.dumps(contract), encoding="utf-8")
+    cleared = {"contract_sha256": hashlib.sha256(out[0].read_bytes()).hexdigest()} | cleared
+    out[1].write_text(json.dumps(cleared), encoding="utf-8")
+    return out
 
 
 # ------------------------------------------------------------------ the latency tool
@@ -145,7 +162,7 @@ def test_the_launcher_refuses_a_walking_script_that_is_not_upstreams(tmp_path):
 
 
 @needs_upstream
-def test_the_fork_gives_upstreams_leg_goals_and_the_training_contract_does_not(tmp_path):
+def test_the_fork_gives_upstreams_leg_goals_and_another_policys_contract_does_not(tmp_path):
     upstream, fork = checkout(tmp_path, "upstream"), checkout(tmp_path, "fork", fork=True)
     from soduck import walk
     assert walk.script_digest(upstream / "scripts" / walk.UPSTREAM_SCRIPT) == walk.UPSTREAM_SHA256
@@ -159,7 +176,8 @@ def test_the_fork_gives_upstreams_leg_goals_and_the_training_contract_does_not(t
     for extra in ([], ["--cutoff-frequency", "20"]):
         same = subprocess.run(common + extra, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300)
         assert same.returncode == 0 and "81 writes" in same.stdout and "fork: the same" in same.stdout, same.stdout + same.stderr
-    other = subprocess.run(common + ["--contract-for", "fork=training"], capture_output=True, text=True,
+    contract = policy_files(tmp_path / "policy.npy")[0]
+    other = subprocess.run(common + ["--contract-for", f"fork={contract}"], capture_output=True, text=True,
                            stdin=subprocess.DEVNULL, timeout=300)
     assert other.returncode == 1 and "fork: DIFFERENT" in other.stdout, other.stdout + other.stderr
 
@@ -220,17 +238,11 @@ class Script:
         return out
 
 
-@needs_upstream
-@pytest.mark.parametrize("writable", [True, False])
-def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against_actual(tmp_path, monkeypatch,
-                                                                                       writable):
-    from test_bringup import calibration
-    from soduck import bus as buslib
-    from soduck import cli, config, library, walk
-    from soduck import feetech as ft
-    from test_program import motions_file
+def live_upstream(tmp_path, monkeypatch, contract=None, cleared=None):
+    """A checkout of upstream's runtime ready for a live run, with a small policy and its files in tmp_path."""
     upstream = checkout(tmp_path, "upstream")
     np.save(tmp_path / "policy.npy", np.random.default_rng(2).normal(0, 0.2, (14, OBS_SIZE)))
+    policy_files(tmp_path / "policy.npy", contract, cleared)
     stub = lambda name, **attributes: monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(**attributes))  # noqa: E731
     stub("rustypot", feetech=Hardware)
     stub("mini_bdx_runtime.raw_imu", Imu=FakeImu)
@@ -246,6 +258,19 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     monkeypatch.syspath_prepend(str(upstream / "mini_bdx_runtime"))
     monkeypatch.chdir(upstream / "scripts")
     (upstream / "scripts" / "imu_calib_data.pkl").write_bytes(b"")     # the start checks look for the file only
+    return upstream
+
+
+@needs_upstream
+@pytest.mark.parametrize("writable", [True, False])
+def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against_actual(tmp_path, monkeypatch,
+                                                                                       writable):
+    from test_bringup import calibration
+    from soduck import bus as buslib
+    from soduck import cli, config, library, walk
+    from soduck import feetech as ft
+    from test_program import motions_file
+    upstream = live_upstream(tmp_path, monkeypatch)
     motions = motions_file(tmp_path)
     sets, _, _ = library.load(motions)
     port, _ = cli.sim_bus(sets)
@@ -292,3 +317,118 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     times = [r["t"] for r in walking]
     assert counted["walked_s"] == pytest.approx(times[-1] - times[0], abs=0.03) and counted["walked_s"] > 0
     assert counted["fall"] is False and counted["inspections"] == []
+
+
+def live_walker(tmp_path, monkeypatch, cycles, typed, imu=FakeImu, clock_class=Clock, **files):
+    """A live run of upstream's script on the simulated bus, whose policy keeps what it is given and what it answers."""
+    from test_bringup import calibration
+    from soduck import bus as buslib
+    from soduck import cli, config, library, walk
+    from test_program import motions_file
+    upstream = live_upstream(tmp_path, monkeypatch, **files)
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime.raw_imu", types.SimpleNamespace(Imu=imu))
+    (upstream / "scripts" / "imu_calib_data.pkl").write_bytes(b"")
+    motions = motions_file(tmp_path)
+    sets, _, _ = library.load(motions)
+    port, _ = cli.sim_bus(sets)
+    monkeypatch.setattr(buslib, "open_serial", lambda *args, **kwargs: port)
+    clock = clock_class(port, cycles)
+    monkeypatch.setattr(walk, "time", clock)
+    monkeypatch.setattr(walk, "I2C_DEVICE", str(motions))
+    rlwalk = walk.upstream_rlwalk(upstream / "scripts")
+    saved = calibration()
+    saved.update(arm_signs=config.ARM_SIGNS, arm_offsets=dict.fromkeys(config.ARM_IDS, 0.))
+    del saved["joints_offsets"]
+    said = []
+    walker = rlwalk(str(tmp_path / "policy.npy"), duck_config_path=str(duck_config(tmp_path / "duck_config.json", offsets=False, **saved)),
+                    serial_port=str(motions), soduck={"motions": motions, "no_pad": True, "terminal": Script(typed), "say": said.append,
+                                                      "clock": clock.monotonic, "hours": str(tmp_path / "hours.json")})
+    walker.seen = []
+    infer = walker.policy.infer
+    walker.policy = types.SimpleNamespace(infer=lambda obs: walker.seen.append((clock.count, np.array(obs), infer(obs))) or walker.seen[-1][2])
+    return walker, said
+
+
+START = {2: "start", 5: "unpark", 120: "jaw open", 170: "walk", 175: "pause"}
+
+
+@needs_upstream
+def test_the_head_inputs_reach_the_policy_and_no_goal(tmp_path, monkeypatch):
+    walker, _ = live_walker(tmp_path, monkeypatch, 200, START)
+    walker.run()
+    from soduck.com import arm_centre
+    centre, _ = arm_centre(walker.controller.arm, np.zeros(6), 0.9, "mount and arm")
+    init = np.array(walker.init_pos)
+    told = np.array([obs[9:13] for _, obs, _ in walker.seen])
+    assert np.allclose(told[-1], [2 * centre[0] - 0.1, 3 * centre[1], 4 * centre[2] - 0.5, 0], atol=2e-3)   # the contract's
+    limit = 5.24 / 50
+    for (_, before, action), (_, after, _) in zip(walker.seen, walker.seen[1:]):
+        targets = after[83:97]                                       # upstream's motor_targets, as the policy is told them
+        own = np.clip(init + 0.25 * action, before[83:97] - limit, before[83:97] + limit)
+        assert np.allclose(targets, own, atol=1e-9)                  # its own goals, not the inputs added
+        assert np.allclose(after[13 + 5:13 + 9], targets[5:9] - init[5:9], atol=1e-3)          # and the missing head is there
+    steps = np.diff(np.array([obs[83:97] for _, obs, _ in walker.seen]), axis=0)
+    assert np.abs(steps).max() <= limit + 1e-9
+    assert np.allclose(walker.seen[0][1][99:101], [np.cos(2 * np.pi / 27), np.sin(2 * np.pi / 27)], atol=0.02)   # the phase first
+
+
+@needs_upstream
+def test_the_policy_starts_afresh_after_the_legs_were_held(tmp_path, monkeypatch):
+    walker, _ = live_walker(tmp_path, monkeypatch, 330, START | {200: "pause", 280: "pause"})
+    walker.controller.still.update = lambda *args: True              # this random policy never stands
+    walker.run()
+    cycles = [c for c, _, _ in walker.seen]
+    gap = next(k for k, (a, b) in enumerate(zip(cycles, cycles[1:]), 1) if b - a > 1)
+    first, again = walker.seen[0][1], walker.seen[gap][1]
+    assert not first[41:83].any() and not again[41:83].any()         # no past actions
+    assert np.allclose(first[97:101], again[97:101]) and np.abs(walker.seen[gap - 1][1][41:83]).max() > 0.01
+    assert np.allclose(again[13 + 5:13 + 9], first[13 + 5:13 + 9])   # the missing head is where it was at the start
+    # The goals go on from those the legs were held at: at most the contract's 5.24 rad/s from them.
+    legs = np.r_[:5, 9:14]
+    held, told = walker.seen[gap - 1][1][83:97][legs], again[83:97][legs]
+    assert np.abs(told - held).max() <= 5.24 / 50 + 1e-6 and np.abs(told - first[83:97][legs]).max() > 0.01
+
+
+@needs_upstream
+def test_the_gait_stays_between_the_two_that_were_tried(tmp_path, monkeypatch):
+    from soduck import policy
+    walker, _ = live_walker(tmp_path, monkeypatch, 10, START)
+    for fast, most in ((True, 1.3), (False, 1.0)):
+        walker.cleared = policy.Cleared("0" * 64, (-0.1, 0.1), (-0.1, 0.1), (-1, 1), fast)
+        for sign, want in ((1, most), (-1, 1.0)):
+            for _ in range(20):
+                walker.events(types.SimpleNamespace(events=[("gait_trim", sign)]))
+            for lb in (1.0, 1.3):
+                walker.phase_frequency_factor, walker.imitation_i = lb, 0
+                walker.advance_phase()
+                assert walker.imitation_i == pytest.approx(min(max(want, lb), most))
+
+
+@needs_upstream
+def test_a_dead_imu_never_reaches_the_policy(tmp_path, monkeypatch):
+    class Dying(FakeImu):
+        def get_data(self):
+            data = super().get_data()
+            return data if self.n < 190 else {"gyro": np.zeros(3), "accelero": np.zeros(3)}
+
+    walker, said = live_walker(tmp_path, monkeypatch, 330, START, imu=Dying)
+    walker.controller.still.update = lambda t, speeds, zero, stood=walker.controller.still.update: stood(t, speeds, zero) and not walker.seen
+    walker.run()
+    readings = np.array([obs[:6] for _, obs, _ in walker.seen])
+    assert np.allclose(readings[:, 5], 9.81) and any("IMU" in line for line in said)
+    from soduck.modes import HOLD_AFTER_S
+    dead = np.array([not r[:3].any() for r in readings])
+    assert dead.any() and dead.sum() == pytest.approx(HOLD_AFTER_S * 50, abs=3)      # it stops, then the legs are held
+
+
+@needs_upstream
+def test_a_live_run_is_refused_without_the_policys_two_files(tmp_path, monkeypatch):
+    from soduck import policy
+    for missing in ("policy.contract.json", "policy.cleared.json"):
+        for used in ("upstream",):
+            subprocess.run(["rm", "-rf", str(tmp_path / used)], check=True)
+        original = pathlib.Path.exists
+        with monkeypatch.context() as patch:
+            patch.setattr(pathlib.Path, "exists", lambda self, missing=missing: self.name != missing and original(self))
+            with pytest.raises(policy.Refused):
+                live_walker(tmp_path, patch, 10, START)

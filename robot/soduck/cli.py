@@ -20,7 +20,7 @@
         Torque off. Refused without --supported: the arm falls and a standing robot folds.
     step --port P --id N [--deg D] [--config FILE] [--hold 1.0] [--dir D]
         Stage 2's step test of one arm servo on the follower arm's board: a step and back, recorded and filed.
-    run (--port P | --sim) [--bench-study-fixture] [--config F] [--motions F] [--no-pad] [--record F] [--com-contract F]
+    run (--port P | --sim) [--bench-study-fixture] [--config F] [--motions F] [--no-pad] [--record F]
         The arm program without the walking policy: modes, stored motions and free control, from
         the terminal and the gamepad. The robot's walking runs through the fork's walking script
         instead (robot/INSTALL.md). --sim runs against the simulated bus, the arm on its pad.
@@ -186,7 +186,6 @@ def sim_bus(sets):
 
 def cmd_run(args, say=print, stdin=None, max_cycles=None):
     from . import library
-    from .com import HeadInputs
     from .commands import Terminal
     from .controller import Controller
     from types import SimpleNamespace
@@ -245,8 +244,7 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
         pad.start()
     terminal = Terminal(stdin or sys.stdin).start()
     controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
-                            head_inputs=HeadInputs.load(args.com_contract), say=say,
-                            feet_tolerance=tolerance)
+                            say=say, feet_tolerance=tolerance, stands=library.stands(data))
     checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])
     for _, _, text in checks:
         say(text)
@@ -400,7 +398,6 @@ def parser():
                    help="stage 2 only, with unpowered legs secured at the study hub on the stand")
     s.add_argument("--no-pad", action="store_true")
     s.add_argument("--record")
-    s.add_argument("--com-contract")
     s = sub.add_parser("hours")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     s = sub.add_parser("inspected")

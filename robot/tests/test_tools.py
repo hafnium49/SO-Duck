@@ -236,6 +236,22 @@ def test_the_saturation_figures_follow_the_servo_model_and_the_stored_postures()
     assert data["joints"]["shoulder_pitch"]["error_held_deg"] > 5          # above stage 2's own 5 degrees: why the figures exist
 
 
+def test_no_stored_motion_reaches_a_torque_limit_or_an_error_stop():
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import json
+    import saturation
+    from soduck import arm as armlib
+    arm = armlib.load_arm()
+    rows = saturation.stored_motions(every=40)
+    assert len({name.rpartition(", row")[0] for name, _ in rows}) > 100      # both stances' motions, and the way between
+    found, over = saturation.check(arm, rows)
+    assert over == [] and set(found) == set(saturation.config.ARM)
+    # The check can fail: against a stop just under the prediction.
+    figures = json.loads(saturation.OUT.read_text(encoding="utf-8"))["joints"]
+    tight = {k: dict(v, max_error_deg=found[k]["error_moving_deg"]) for k, v in figures.items()}
+    assert len(saturation.check(arm, rows, tight)[1]) == 6
+
+
 def test_support_fit_reproduces_the_shipped_paths_only_for_its_search(tmp_path, monkeypatch):
     from soduck import library
     monkeypatch.syspath_prepend(str(ROBOT / "tools"))
