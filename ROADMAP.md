@@ -82,15 +82,15 @@ A finished or dropped item keeps its code here, and codes are never used again.
 
 | Code | What it was | Off since |
 | --- | --- | --- |
-| B4 | Power for stage 2. A 7.5 V supply for the arm, the stage run at it on the owner's PC, and the Duck switched off ([WIRING.md](WIRING.md#power-for-stage-2)) | 2026-12-23, #103 |
-| B5 | The [stand](spikes/stand/REPORT.md), the feet's blocks and the tether | 2026-12-23, #103 |
-| B6 | [The independent stop's wiring](WIRING.md#the-independent-stop) | 2026-12-23, #103 |
-| B7 | A place for the speaker; the eyes and the projector [stay in the head](WIRING.md#the-speaker-the-eyes-and-the-projector) | 2026-12-23, #103 |
-| B8 | A [purchase list](WIRING.md#purchase-list) that can be ordered from. One list, in five orders | 2026-12-23, #103 |
-| B9 | The [missing servo commands](robot/README.md#the-arm-servos-settings), and one that prepares all seven | 2026-12-23, #103 |
-| B10 | The [pickup's correction](robot/README.md#the-pickups-correction), and the jaw's squeeze, which was missing too | 2026-12-23, #103 |
-| B11 | A [second known network](robot/INSTALL.md#a-second-network) on the Pi | 2026-12-23, #103 |
-| B15 | [One guided command](BRINGUP.md#how-a-stage-is-run) for each bring-up stage | 2026-12-23, #103 |
+| B4 | Power for stage 2. A 7.5 V supply for the arm, the stage run at it on the owner's PC, and the Duck switched off ([WIRING.md](WIRING.md#power-for-stage-2)) | 2026-12-23, #104 |
+| B5 | The [stand](spikes/stand/REPORT.md), the feet's blocks and the tether | 2026-12-23, #104 |
+| B6 | [The independent stop's wiring](WIRING.md#the-independent-stop) | 2026-12-23, #104 |
+| B7 | A place for the speaker; the eyes and the projector [stay in the head](WIRING.md#the-speaker-the-eyes-and-the-projector) | 2026-12-23, #104 |
+| B8 | A [purchase list](WIRING.md#purchase-list) that can be ordered from. One list, in five orders | 2026-12-23, #104 |
+| B9 | The [missing servo commands](robot/README.md#the-arm-servos-settings), and one that prepares all seven | 2026-12-23, #104 |
+| B10 | The [pickup's correction](robot/README.md#the-pickups-correction), and the jaw's squeeze, which was missing too | 2026-12-23, #104 |
+| B11 | A [second known network](robot/INSTALL.md#a-second-network) on the Pi | 2026-12-23, #104 |
+| B15 | [One guided command](BRINGUP.md#how-a-stage-is-run) for each bring-up stage | 2026-12-23, #104 |
 | O1 and B12 | A check of the Duck before the conversion, and the reading of its record. Its readings moved into [steps that the build has anyway](BRINGUP.md#before-the-conversion-the-duck-as-it-is) | 2026-12-23 |
 | O2 | A first printed part tried on a servo. One print job instead | 2026-12-23 |
 | O3 | Where heavy runs go. Each stays where it already runs | 2026-12-23 |
