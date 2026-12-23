@@ -6,7 +6,7 @@
 
 1. Read the [shared rules](AGENTS.md). Run `git fetch origin`, `gh pr list`, `git status --short --branch` and `git log -1 --oneline origin/main`. Compare that revision with the snapshot. Recheck changed inputs before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#what-comes-next-in-order) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions. The [review skill](.claude/skills/so-duck-review/SKILL.md) gives the commands for each kind of change.
-3. The next physical gate is the [original Duck baseline](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is). The stand-in test is the only rehearsal here. Keep actual records outside this public tree. A backup can succeed even if the walk record is incomplete.
+3. No physical step comes before the build ([OWNER_TASKS.md](OWNER_TASKS.md)). The check of the original Duck is [optional](BRINGUP.md#before-the-conversion-the-duck-as-it-is) since 2026-12-23. Keep any actual records outside this public tree.
 4. Independent engineering work can continue on the forearm stiffness discrepancy and neck screw load sharing. Compare the same links under both skin models, refine the grid and recheck mass, support and impact before changing the fabrication reference. Keep the existing stance limits and [walking prerequisites](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle). No new hardware, computing or merge decision was made.
 
 ## Where things stand
@@ -26,7 +26,7 @@
 
 | Gate | State | What it waits on |
 | --- | --- | --- |
-| §2 Record the Duck | [Capture, backup, retry and shutdown](spikes/ready-to-build/README.md) tested on a stand-in in #91, #92, #94 and #96. No physical record here | [The original Duck sitting](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) before any change to the Duck |
+| §2 Record the Duck | [Capture, backup, retry and shutdown](spikes/ready-to-build/README.md) tested on a stand-in in #91, #92, #94 and #96. No physical record here | Optional since 2026-12-23. Its readings are part of [stages 1, 3 and 4](BRINGUP.md#before-the-conversion-the-duck-as-it-is) |
 | §4 CAD, simulation, checklist | All ten packages have initial results. The three-wall mount is the 75.1 g CAD baseline. Four [CAD estimates](hollow/LOCAL_CORE.md) pass the two simulation targets. [Shelf bands](hollow/SHELF_BANDS.md) pass the nominal checks on sliced masses | [Screw shear](hollow/SOCKET_LOADS.md), stiffer impacts, print variation and actual body fit remain open |
 | §5 Robot program | The wiring comparison passes on the simulated bus. The reference stance fails the walking limits | [Section 10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) for policy qualification and changes to match training |
 | DESIGN 7.9 Documents | Limits, CI timings and parity table landed in #53–55 | Keep these aligned with revisions |
@@ -133,7 +133,7 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 
 ## What waits, and on whom
 
-**The owner:** [OWNER_TASKS.md](OWNER_TASKS.md), the one list of what a person must do. Since 2026-12-23 it holds five tasks (one sitting with the Duck, one print job and one order, the conversion, bring-up, maintenance), a few that happen only if something is found, and decisions that wait on no one. No other document gives the owner a task; `scripts/check_owner_tasks.py` holds them to it in CI.
+**The owner:** [OWNER_TASKS.md](OWNER_TASKS.md), the one list of what a person must do. Since 2026-12-23 it holds four tasks (one print job and one order, the conversion, bring-up, maintenance), a few that happen only if something is found, and decisions that wait on no one. No other document gives the owner a task; `scripts/check_owner_tasks.py` holds them to it in CI.
   - Decision 7, publishing the program as a fork of upstream's runtime and asking upstream for a licence, is the owner's alone. Nothing waits on it.
   - The builder never pushes a fork of upstream and never contacts upstream.
 
@@ -148,7 +148,7 @@ Two earlier results matter for revisions. The [access study](spikes/mount_access
 **The physical checks:**
 - the comparison of the fork with the seller's program, both on the official policy;
 - the timing of a lost gamepad link;
-- the original servo calibration registers before conversion, including all ten leg IDs;
+- the calibration registers of all ten leg servos, read at stage 3 before anything is written;
 - the action delay;
 - every reading the checklist predicts.
 
@@ -172,7 +172,7 @@ These rows follow the work order. A completed review can expose a failed limit. 
 | 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
 | 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the stage 5 policy gate and the stage 6 physical grasp. |
 
-The [baseline recording](OWNER_TASKS.md#1-one-sitting-with-the-duck-as-it-is) can proceed independently. The builder prepares the [local settings](spikes/ready-to-build/README.md) for `spikes/ready-to-build/sitting.sh` outside the repository on each new PC. Nothing changes on the Duck before this recording.
+The stage commands ([B15](BUILD_PLAN.md#builder)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository, prepared on each new PC.
 
 ## What the owner has decided
 

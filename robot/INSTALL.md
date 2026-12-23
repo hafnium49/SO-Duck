@@ -95,7 +95,7 @@ python robot/tools/compare_legs.py --obs robot_saved_obs.pkl --policy <policy fi
     --script-for fork=soduck_walk.py
 ```
 
-The observations are recorded on the robot with the seller's program and `--save_obs`, before the conversion. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=training` shows what section 10's changes do to the legs.
+At stage 1 the comparison runs on the Pi, where the seller's copy and the fork both are, with made-up observations. Observations saved by the seller's program with `--save_obs` serve as well, if the optional check before the conversion was done. The tool runs each program's own walking script in replay with its hardware stubbed, and records the ten leg goals each would send. The fork must give the seller's goals within one servo step. Upstream's are listed to show where the seller's copy differs. `--contract-for fork=training` shows what section 10's changes do to the legs.
 
 On synthetic observations with the official policy (`BEST_WALK_ONNX_2.onnx`, SHA-256 `3c606f93…3a1067`), the fork gives upstream's goals within half a servo step, with and without the low-pass filter; `robot/tests/test_walk.py` checks the same with a small policy in CI.
 
