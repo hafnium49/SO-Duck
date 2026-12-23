@@ -65,7 +65,7 @@ GATE_WALKS = [dict(say=say, axis=axis, sign=sign, speed=GATE_SPEED, seconds=seco
     ("forward", "x", 1, 8), ("backward", "x", -1, 5), ("sideways to its left", "y", 1, 5), ("sideways to its right", "y", -1, 5),
     ("round to its left", "yaw", 1, 5), ("round to its right", "yaw", -1, 5))]
 GATE_STICKS = {"x": "left_y", "y": "left_x", "yaw": "right_x"}      # gamepad.py: each pushed the negative way for the positive walk
-DELAY_MS = 60                        # readings and goals together: every trial with more than that had a fall (trials.py, sensor)
+DELAY_MS = 60                        # readings and goals together: no split of that fell, and some with more did (trials.py, sensor)
 
 
 class Servos(SimPort):

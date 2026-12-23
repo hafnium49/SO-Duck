@@ -916,6 +916,28 @@ def restand(stand, jobs=1):
     say(f"Wrote where the policy stands into {OUT.relative_to(ROOT)}")
 
 
+def recheck(jobs=1):
+    """After a change of the parts that moves no joint: the feet tolerance and the policy's stand of stored.json, tried again on the
+    parts of now. Writes nothing. What fails must not have grown. replay.py does the same for the postures of the export."""
+    stored, worse = json.loads(OUT.read_text(encoding="utf-8")), []
+    say("changed since the search: " + (", ".join(n for n in SOURCES if stored["sources"][n] != digest(ROOT / n)) or "nothing"))
+    for stance, found in stored["sets"].items():
+        say(f"== {stance}")
+        c, legs, hub = Checker(), np.array(found["legs"], float), np.array(found["hub"], float)
+        rows = np.array(found["park_motion"]["postures"], float)
+        use_stance(legs)
+        pairs = [(found["tolerance"], tolerance(c, legs, hub, rows, jobs))]
+        if found.get("policy_stand"):
+            before = found["policy_stand"]
+            now = policy_stand(c, np.array(before["legs"], float), legs, hub, rows, pairs[0][1], jobs)
+            pairs += [([before], [now]), (before.get("tolerance", []), now.get("tolerance", []))]
+        for old, new in pairs:
+            if len(new) < len(old) or any(set(n["failing"]) - set(o["failing"]) for o, n in zip(old, new)):
+                worse.append(stance)
+    say("recheck: " + (f"worse at {', '.join(worse)}" if worse else "nothing fails that passed at the search"))
+    return int(bool(worse))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--quick", action="store_true", help="four targets a stance, to try the script")
@@ -924,9 +946,13 @@ def main():
     parser.add_argument("--no-tolerance", action="store_true", help="skip the feet tolerance")
     parser.add_argument("--restand", metavar="LEGS", help="ten leg angles: only try again where the policy stands, for the "
                         "walking set already in stored.json, and write that into it")
+    parser.add_argument("--recheck", action="store_true", help="only try the feet tolerance and the policy's stand of stored.json again on "
+                        "the parts of now, and write nothing: exit 1 if something fails that passed")
     parser.add_argument("--walking-legs", help="ten leg angles in rad, the study's order (left five, right five), "
                         "where the policy stands after a stop; flattened as upstream's init_pos is. Default: init_pos")
     args = parser.parse_args()
+    if args.recheck:
+        raise SystemExit(recheck(args.jobs))
     if args.restand:
         restand(np.array([float(v) for v in args.restand.split(",")]), args.jobs)
         return

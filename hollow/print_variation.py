@@ -85,6 +85,7 @@ def study(work, parts, amounts):
         raise ValueError("review the target list")
     data = prints.prepare(work, parts)
     equipment = as_built.additions()
+    layouts = len(as_built.support_models(data, equipment))
     models, results, groups = {}, {}, {}
     for amount in [0., *amounts]:
         cases = corners(data, parts, amount) if amount else [("000", data)]
@@ -96,11 +97,11 @@ def study(work, parts, amounts):
                 installed = dict(variant, mass=dict(variant["mass"], **model))
                 results[key] = target_checks(installed, targets)
                 groups[amount].append(key)
-        if len(groups[amount]) != (56 if amount else 7):
+        if len(groups[amount]) != (8 * layouts if amount else layouts):
             raise ValueError("unexpected equipment or print combinations")
 
     replays = paths(work, models)
-    for rows, expected in zip(replays, (41294, 51310), strict=True):
+    for rows, expected in zip(replays, (30472, 91074), strict=True):
         if rows.keys() != models.keys() or any(
             sum(r[5] for r in samples if r[3] in ("out", "return")) != expected
             for samples in rows.values()

@@ -174,3 +174,50 @@ $ python spikes/stored_motions/fit_support.py
   walking hub_to_17: 4.701 mm
   walking 17: tool 0.009 mm 0.020 deg, soles 0.003 mm 0.007 deg, largest joint change 1.6 deg
 0 motions below 5 mm
+
+$ python spikes/stored_motions/search.py --recheck
+changed since the search: hollow/targets.csv, hollow/robot.xml, spikes/stored_motions/search.py
+== study
+  feet 1 mm, 0.5 deg off: passes; smallest margin 5.4 mm; tried reading 1.00 to 1.00 mm and 0.50 to 0.50 deg, the legs up to 0.2 deg from the hub's
+  feet 2 mm, 1.0 deg off: passes; smallest margin 5.2 mm; tried reading 2.00 to 2.00 mm and 1.00 to 1.00 deg, the legs up to 0.5 deg from the hub's
+  feet 3 mm, 2.0 deg off: fails: park; smallest margin 4.7 mm; tried reading 3.00 to 3.01 mm and 2.00 to 2.01 deg, the legs up to 1.0 deg from the hub's
+  feet 5 mm, 3.0 deg off: fails: park; smallest margin 4.2 mm; tried reading 4.99 to 5.02 mm and 3.00 to 3.01 deg, the legs up to 1.5 deg from the hub's
+  feet 8 mm, 4.0 deg off: fails: park; smallest margin 3.7 mm; tried reading 8.00 to 8.01 mm and 4.01 to 4.02 deg, the legs up to 2.0 deg from the hub's
+  feet 10 mm, 5.0 deg off: fails: park; smallest margin 3.2 mm; tried reading 9.99 to 10.01 mm and 5.00 to 5.02 deg, the legs up to 2.5 deg from the hub's
+== walking
+  feet 1 mm, 0.5 deg off: passes; smallest margin 15.0 mm; tried reading 1.00 to 1.00 mm and 0.50 to 0.50 deg, the legs up to 0.2 deg from the hub's
+  feet 2 mm, 1.0 deg off: passes; smallest margin 14.8 mm; tried reading 2.00 to 2.00 mm and 1.00 to 1.00 deg, the legs up to 0.5 deg from the hub's
+  feet 3 mm, 2.0 deg off: passes; smallest margin 14.4 mm; tried reading 3.00 to 3.01 mm and 1.99 to 2.01 deg, the legs up to 1.0 deg from the hub's
+  feet 5 mm, 3.0 deg off: passes; smallest margin 14.0 mm; tried reading 4.98 to 5.01 mm and 3.00 to 3.01 deg, the legs up to 1.5 deg from the hub's
+  feet 8 mm, 4.0 deg off: passes; smallest margin 13.7 mm; tried reading 7.98 to 8.01 mm and 4.00 to 4.02 deg, the legs up to 2.0 deg from the hub's
+  feet 10 mm, 5.0 deg off: passes; smallest margin 13.3 mm; tried reading 9.98 to 10.01 mm and 5.00 to 5.02 deg, the legs up to 2.5 deg from the hub's
+  where the policy stands: its feet read 17.7 mm, 4.8 deg from this hub's, outside the tolerance: only the stand's own tolerance below lets the program leave Walk there; there everything passes, smallest margin 19.9 mm
+  around where the policy stands:
+  feet 1 mm, 0.5 deg off: passes; smallest margin 19.6 mm; tried reading 1.00 to 1.00 mm and 0.50 to 0.50 deg, the legs up to 0.3 deg from the hub's
+  feet 2 mm, 1.0 deg off: passes; smallest margin 19.3 mm; tried reading 2.00 to 2.00 mm and 1.00 to 1.00 deg, the legs up to 0.5 deg from the hub's
+  feet 3 mm, 2.0 deg off: passes; smallest margin 18.6 mm; tried reading 3.00 to 3.00 mm and 2.00 to 2.01 deg, the legs up to 1.1 deg from the hub's
+  feet 5 mm, 3.0 deg off: passes; smallest margin 18.0 mm; tried reading 4.99 to 5.01 mm and 3.00 to 3.01 deg, the legs up to 1.6 deg from the hub's
+  feet 8 mm, 4.0 deg off: passes; smallest margin 17.5 mm; tried reading 8.00 to 8.00 mm and 4.01 to 4.02 deg, the legs up to 2.1 deg from the hub's
+  feet 10 mm, 5.0 deg off: fails: park, standing; smallest margin 16.9 mm; tried reading 10.00 to 10.00 mm and 5.01 to 5.02 deg, the legs up to 2.6 deg from the hub's
+recheck: nothing fails that passed at the search
+
+$ python spikes/stored_motions/replay.py --only study:… and the move between the hubs, the final parts
+== study: 63 motions
+  widest step 0.500 deg; first postures at most 0.0000 deg from the hub
+== walking: 67 motions
+  widest step 0.000 deg; first postures at most 0.0000 deg from the hub
+replay: 16445 postures checked, 0 failing; 1342 s
+
+$ python spikes/stored_motions/replay.py --only walking:…, the final parts
+== study: 63 motions
+  widest step 0.000 deg; first postures at most 0.0000 deg from the hub
+== walking: 67 motions
+  widest step 0.500 deg; first postures at most 0.0000 deg from the hub
+replay: 15689 postures checked, 0 failing; 1294 s
+
+$ python spikes/stored_motions/replay.py --since …: the study's park, whose legs were fitted again to the final masses
+== study: 62 motions
+  widest step 0.496 deg; first postures at most 0.0000 deg from the hub
+== walking: 61 motions
+  widest step 0.000 deg; first postures at most 0.0000 deg from the hub
+replay: 91 postures checked, 0 failing; 45 s
