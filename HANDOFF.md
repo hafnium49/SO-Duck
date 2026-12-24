@@ -2,14 +2,15 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `@@MAIN@@` on 2026-12-24, with everything up to #107 in it. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `86b6bce` on 2026-12-24, with everything up to #107 in it. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. Nothing waits on the builder. What can come next:
+4. **A review of #104 to #106 was still coming in when this was written,** as three pull requests from another session: #107, which is in, #108 on the strength records, which was open, and a third on the walking record. They correct figures and wording, not the parts to print.
+5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).
    - **A change to a part, a mass or the policy file.** Each has [runs that come again](#what-a-change-brings-with-it).
@@ -24,7 +25,7 @@
   - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
   - one walking policy cleared by its checksum, the hub where it stops, and 59 stored targets at each stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
 - **What the simulation says can still go wrong,** so that nobody has to find it again:
-  - a fall harder than the default ones can crack the mount, and any fall can overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md));
+  - the mount has no margin in the default falls, where its cautious strength factor is about 1, and a harder fall can crack it. Any fall can overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md));
   - the robot can still fall with an IMU that dies in mid-walk, a leg servo that goes silent in mid-step, ankle zeros 6° off, or soles twisted 2° against each other ([report](spikes/walking/REPORT.md));
   - 48 of the stage commands' 106 pass criteria have never been seen to fail in a test ([list](robot/tests/criteria_never_seen_failing.txt), [lesson](#a-pass-that-cannot-fail)). Some of them stand behind another watch that stops first.
 - **Not tried anywhere:** the stage commands on Windows' Git Bash, and anything on hardware.
@@ -136,7 +137,7 @@ These came up over many sessions and are easy to break without knowing them.
 
 ### A pass that cannot fail
 
-#104 brought the six stage commands. Three independent reviews and the whole green suite let it through, and an automatic review read the same code again in #106 and found nothing. A later review then found seven gaps, closed in #107, and the readers of #107 found seven smaller faults in the fixes. In every one the stage could say PASS, or carry on, over the fault it was there for:
+#104 brought the six stage commands. Three independent reviews and the whole green suite let it through, and an automatic review read the same code again in #106 and found nothing. A later review then found seven gaps, closed in #107, and the readers of #107 found more, smaller faults in the fixes. In every one the stage could say PASS, or carry on, over the fault it was there for:
 
 | The gap | Why nothing showed it | What finds its kind now |
 | --- | --- | --- |
@@ -150,12 +151,12 @@ These came up over many sessions and are easy to break without knowing them.
 
 - **See every criterion fail.** The suite now counts, for each pass criterion of the stages, whether any test has seen it fail. A new one that has not fails the suite. Run on `main` as #104 landed in it, the count names the last two gaps and 51 other criteria, out of 103. The [list](robot/tests/criteria_never_seen_failing.txt) has 48 left after five were tried here. It is there to get shorter: a new line in it is a decision that a reviewer can see.
 - **The other five it cannot find.** They were missing or too weak, not unable to fail. For those the [stage breaker](.claude/agents/so-duck-stage-breaker.md) asks the five questions and proves each fault with a run.
-- **Ask the program, not a copy of its rule.** While writing this down, the moved foot turned out to be judged without the place where the policy stops, which the program itself counts as the stance. The step now reads the stance as the program does.
+- **Ask the program, not a copy of its rule.** The first fix of the moved foot judged the stance without the place where the policy stops, which the program itself counts as the stance. Two readers found that on the same day, each on their own, by comparing the call in the stage with the call in the program.
 - **A review that finds nothing says little.** Say what it read and what it tried to break. The tools of this handoff had 27 passing tests when an independent reader, asked to break them, got a personal address and an unanswered review past them within minutes.
 
 ### Landing and reviewing
 
-- **#104 landed while a review of it was still running** on another computer. Its fixes were pushed to the landed branch a minute later, where no open pull request showed them, and needed #107. Now:
+- **#104 to #106 landed while a review of them was still running** on another computer. Its fixes were pushed to the landed branch of #104 a minute later, where no open pull request showed them, and needed #107 and those after it. Now:
   - a pull request under review is a draft, and `check_merge.py` and `land.py` stop on a draft ([how](.claude/skills/so-duck-ship/SKILL.md#to-a-pull-request) it is set and taken off);
   - they also stop on a review comment without an answer, and say which commit the last review read and what changed since. On #104, #105 and #107 it was not the last commit;
   - `push_branch.py` stops on a branch that has landed.
@@ -177,6 +178,7 @@ These came up over many sessions and are easy to break without knowing them.
 
 ### Evidence
 
+- **Hold a figure in a document against a saved output.** The same review found strength figures in #105's documents that no committed output backed (#108).
 - **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets, reaches 91 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 59 study and 59 walking targets. None of these counts physical grasps.
 - **Make every new check fail once on purpose before trusting it.** The guard's check first missed meshes that touch (a distance of exactly 0). The operator's card test first missed a message fragment that starts with a space.
 - **Check what a document tells someone to do against the code that does it.** The operator's card first gave a cure that the gamepad cannot carry out, and the conversion guide an order in which two screws cannot be reached.

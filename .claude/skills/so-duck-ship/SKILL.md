@@ -1,6 +1,6 @@
 ---
 name: so-duck-ship
-description: Take a finished SO-Duck change from the working tree to a complete pull request, and land it on main once the owner says so. Use before any commit, push, pull request or merge in this repository.
+description: Take a finished SO-Duck change from the working tree to a complete pull request, and land it on main once the merge is authorized. Use before any commit, push, pull request or merge in this repository.
 ---
 
 # From a finished change to main

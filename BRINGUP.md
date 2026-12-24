@@ -193,7 +193,7 @@ The tether is a 5 mm cord folded round the foot of the arm's mount, led over the
 | Set down on the [floor template](hollow/template/floor_template.svg), both its 100 mm bars measured, in the study's stance | Foot switches; the feet from their stored places by the leg joints | Both closed; within 2 mm and 1° |
 | Reaching through every stored posture, the largest support margin first | The soles; the trunk; arm and legs against their targets | No sole off the floor for longer than 0.1 s; the trunk at most 3° (call) from where its legs have it on flat soles (far reaches lean it on purpose, by up to 55°); 1° and 5° |
 | The same from the walking stance, lifted for the change | The same; the feet within 10 mm and 5° | The same |
-| The feet off their place, in software alone: the legs' own readings, then the same with one joint turned past the stance's tolerance | Which stance the program reads | The walking stance as they stand; neither with the joint turned. From neither the program refuses to reach, which its tests cover. No foot is moved |
+| The feet off their place, in software alone: the legs' own readings, then the same with one joint turned past the stance's tolerance | Which stance the program reads | The walking stance as they stand; neither with the joint turned. A foot that stands so far off that a leg joint is held more than 5° from its goal stops every reach, which its tests cover. Nearer, the program takes the difference for sag and reaches: the soles belong in their outlines. No foot is moved |
 | Parked, back on the stand, off | Torque | None left on |
 
 What the arm does when the robot falls is option 1 of the rules above, unless the owner has changed it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).

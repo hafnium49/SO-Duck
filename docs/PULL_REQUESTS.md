@@ -51,7 +51,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #104 | Power, stand, stop, purchase list, the servo commands and one command for each bring-up stage (B4 to B11, B15). Landed inside #106 | 2026-12-24 |
 | #105 | The printed parts made final: a stiffer forearm, a saddle for the neck mount, one print project (B1 to B3). Landed inside #106 | 2026-12-24 |
 | #106 | The walking policy, its stops, the stored motions and the whole program on the final parts (W1 to W7, B13, B14) | 2026-12-24 |
-| #107 | Seven gaps in the stage commands of #104, found by a review that finished after it had landed | @@107@@ |
+| #107 | Seven gaps in the stage commands of #104, found by a review that finished after it had landed, and the smaller faults of the fixes | 2026-12-24 |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
