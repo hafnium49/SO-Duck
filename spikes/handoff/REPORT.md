@@ -72,7 +72,7 @@ First the legs are swept wider than any walk: each leg over its model ranges, fi
 | `overhead` | 63.4 mm | 15.0 mm | margin 43.0 mm; shoulder 48 %; 264 mm up |
 | `park` | −10.2 mm | −29.5 mm | margin 6.8 mm; shoulder 59 %; 222 mm up |
 
-Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of the first walk's policy with the arm parked , the jaw closed at park and swept elsewhere. The trace is raw output of the owner's private policy, so it is not in this repository. With that policy file, [`trials.py --legs`](../walking/trials.py) writes it again, and `as_built.py --walk` reads it.
+Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of the first walk's policy with the arm parked, the jaw closed at park and swept elsewhere. The trace is raw output of the owner's private policy, so it is not in this repository. With that policy file, [`trials.py --legs`](../walking/trials.py) writes it again, and `as_built.py --walk` reads it.
 
 | Candidate | Legs, over the walks |
 | --- | --- |
