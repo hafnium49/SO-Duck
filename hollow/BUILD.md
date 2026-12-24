@@ -108,6 +108,8 @@ The mount would need less support on its front (−x up, 29.7 cm² of overhang),
 
 ## Assembly
 
+The [blueprint](../blueprint/README.md) shows the whole robot taken apart, with these parts, servos and screws in their places.
+
 Set the ID of every servo and move it to its middle position, 2048, before it goes into a part. New servos all answer to the same default ID, so a new one is set alone on the bus. The IDs run from the trunk outward, as the robot's program and [BUILD_PLAN.md](../BUILD_PLAN.md) section 8 have them:
 
 | ID | Joint |
