@@ -32,8 +32,8 @@
     },
     {
       "path": ".claude/skills/so-duck-ship/SKILL.md",
-      "bytes": 3566,
-      "sha256": "20bf9a39d49878a8803268cd94da8c043a3b56636202e6ddf6c9cee786c7b8fb"
+      "bytes": 3799,
+      "sha256": "46c45b895186a5661e18527510b603fc48c02b9f87a666b65dbe6912a7bc7703"
     },
     {
       "path": ".gitattributes",
@@ -122,8 +122,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 34307,
-      "sha256": "ecf2f9bce17fff57c6fe64d53a4e105eec298d10a908d56bfdb37837e54dd183"
+      "bytes": 34715,
+      "sha256": "177c65c74354c4633acd21bfbfbff66e4a6b8c130cdc6d7224a8435be3a33192"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -147,8 +147,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 6609,
-      "sha256": "a8c34370bd2f8894aa8148c098d04fdf5c0e20fc965fc5e2bd85450359497a95"
+      "bytes": 6579,
+      "sha256": "dea7a004d3a6f7176b8698336ecb936b4cdc1cb52297dac0a94c32795d098e76"
     },
     {
       "path": "ROADMAP.md",
@@ -2012,8 +2012,8 @@
     },
     {
       "path": "scripts/run_checks.py",
-      "bytes": 6901,
-      "sha256": "ccd873cd52d5a3c52a583ce87e075c9d65ed934b38132512996992c024824b5b"
+      "bytes": 9475,
+      "sha256": "00e750d478bf7cc1f5a19648dd8bea00bc068186213c4fae546cb180e1f5c298"
     },
     {
       "path": "scripts/state.py",
@@ -2037,13 +2037,13 @@
     },
     {
       "path": "scripts/test_run_checks.py",
-      "bytes": 2682,
-      "sha256": "a3882be1d44e636ec525647cdb31f1944a985020ed5e65f926ef08c60ad95fd3"
+      "bytes": 3324,
+      "sha256": "7dc6e44f186c991b0066284573b8752f5ed33652d1a4fbe86b78b6e321ee8bd9"
     },
     {
       "path": "scripts/verify_repository.py",
-      "bytes": 1588,
-      "sha256": "4c7ff517bdf4126354771d3fb50160ec3b24c66149d62239e10f42fd643631f5"
+      "bytes": 2041,
+      "sha256": "77a68b40927e4a4c35c1c548cda1236767dc6fcb15e120ed58016c10ed73014d"
     },
     {
       "path": "scripts/verify_structure.py",
@@ -3141,5 +3141,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105908470
+  "total_bytes": 105912750
 }
