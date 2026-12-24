@@ -86,6 +86,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | open the jaw before walking | Y to Walk with the jaw closed | X, then Y. Away from the hub in stored motions X does nothing: RB to free control, or A to the hub, first |
 | no checked path for … | That target has no checked path in this set | Pick another |
 | no checked path back to the hub from here: jog back, or stop | The way back is not checked from here | Jog back the way you came, or B |
+| no checked path back to the hub from here, and the trunk leans too far to jog: hold the robot and the arm, then press the stop | A stop, for example by something in the arm's way, left the arm more than about 5° off its path at a reach that leans the trunk by more than 10° | Hold the body with one hand and the arm with the other, then press the stop. Take away what was in the way. Start again with the arm on its pad |
 | the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
 | no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
 | … is not stored at the … stance: … is selected now; press A again to go there | The stance changed, and the set now in use lacks the target you had picked. Nothing moved | A goes to the target it names; or pick another |
@@ -101,10 +102,10 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | supply below 6.6 V: the arm holds and nothing starts; check the supply | Stage 2 only: the arm's 7.5 V supply reads low at the servos | Cut the power with the arm supported. Check the supply's plugs, then start again |
 | pickup stopped, not corrected: … | At the cube the sag could not be corrected within its bounds; what stopped it follows. The jaw stays open | B, then A in stored motions goes back to the hub. Report it if it happens twice |
 | the pickup's correction is in the arm: back to the hub before free control (A) | RB after a pickup was corrected: free control starts only from an uncorrected posture | A goes back to the hub; then RB |
-| the trunk leans too far for free control: back to the hub first (A) | RB, or the stick in free control, where the legs lean the trunk by more than 10°, as at most reaches. There a jog can tip the robot over, in the simulation (`spikes/walking/free.py`), though the guard finds enough support | In stored motions A goes back to the hub; then RB |
+| the trunk leans too far for free control: back to the hub first (A); in free control: the trunk leans too far for free control: back to the hub first (RB, then A) | RB, or the stick in free control, where the legs lean the trunk by more than 10°, as at most reaches. There a jog can tip the robot over, in the simulation (`spikes/walking/free.py`), though the guard finds enough support | In stored motions A goes back to the hub; then RB. In free control, as after a stop while the legs still settled from a walk, press RB before it: there A only pauses |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts | Park, and charge |
 | free control is not available | The guard did not load | Use stored motions. Report it |
-| refused: … ahead | The guard refuses the next step: joint limit, wrist roll band, body or legs, arm against itself, floor, support margin, shoulder load | Jog the other way |
+| refused: … ahead | The guard refuses the next step: joint limit, wrist roll band, body or legs, arm against itself, floor, support margin, shoulder load | Jog the other way. If "support margin" refuses every way, as it can after a stop near the study hub: RB, then A goes back to the hub |
 | fallen: holding where it is, the arm at a lowered torque limit; use the stop | The trunk tilted past 35° | Use the stop. Then the check after any fall (BRINGUP.md) |
 | fallen: nothing starts until the stop and a restart | After a fall | The same |
 | fallen: nothing moves until the stop and a restart | After a fall | The same |

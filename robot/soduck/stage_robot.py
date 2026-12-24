@@ -30,7 +30,7 @@ from . import policy, watches
 from . import settle as settling
 from .drive import Drive, what_to_do
 from .stage import BUILDER, Step, Stop
-from .stage_arm import JOGS, ON_TARGET_DEG, jog_until_refused, save_rows
+from .stage_arm import ON_TARGET_DEG, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
 PLUGS = "Check the plugs of that servo and the one before it, the Duck switched off. For one inside the body: MAINTENANCE.md, Inside the body"
@@ -408,10 +408,7 @@ def refusals(rig, sheet):
     if drive.machine.free is None:
         sheet.note("free jogging", None, "off on this Pi (stage 1): nothing to test")
         return
-    for name, direction in JOGS:
-        reason = jog_until_refused(drive, direction)
-        sheet.check(f"jogging {name} is refused before any contact", reason is not None, reason or "never refused")
-        drive.rows.clear()
+    jog_all_ways(drive, sheet)
 
 
 def refused(drive, line, words):

@@ -152,6 +152,7 @@ def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
     assert refusal in cycle(gp.Intent("arm_mode", "free")) and m.arm_mode == "stored"
     m.arm_mode = "free"                                                              # however it came to that
     push = gp.Intent("jog", {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)})
+    refusal = refusal.replace("(A)", "(RB, then A)")
     assert refusal in cycle(push) and refusal not in cycle(push)                     # said once
     assert np.allclose(st.present, there) and not m.free_ready
     m.arm_mode = "stored"
@@ -161,6 +162,57 @@ def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
     for _ in range(20):
         cycle(push)
     assert m.free_ready and np.abs(st.present - walking.hub).max() > 0.01
+
+
+def leaning(arm, arm_mode, off_deg=0.0, jaw=0.9):
+    """A mode machine that holds at a reach which leans the trunk by 18 degrees, as a stop leaves it, the arm off_deg off its path."""
+    from soduck import library
+    from soduck.modes import ModeMachine, Status
+    walking = library.load()[0]["walking"]
+    m = ModeMachine(sets={"walking": walking}, free=armlib.FreeControl(arm))
+    there = walking.library["hub_to_13"].at(1e9).copy()
+    there[10] += math.radians(off_deg)
+    m.mode, m.arm_mode, m.hold, m.jaw, m.rest_jaw, m.stopped = "arm", arm_mode, there.copy(), jaw, None, walking.library["hub_to_13"]
+    m._jaw_sent = jaw
+    return m, Status(present=there.copy(), jaw=jaw, stance="walking"), walking
+
+
+def test_where_free_control_may_not_start_the_jaw_stays_where_it_was(arm):
+    """Out of a walk that was stopped before its legs settled the mode is free control's, its guard checks nothing yet, and no
+    stored motion has given the jaw a range: a typed `jaw 150` went out as it was."""
+    from soduck import gamepad as gp
+    m, st, _ = leaning(arm, "free")
+    for _ in range(20):
+        out = m.cycle([gp.Intent("jaw_to", math.radians(150.0))], st)
+        assert out.jaw == pytest.approx(0.9) and np.allclose(out.pose, st.present)
+
+
+def test_a_push_of_the_stick_is_told_again_and_names_the_buttons_that_work(arm):
+    from soduck import gamepad as gp
+    m, st, walking = leaning(arm, "free")
+    push = gp.Intent("jog", {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)})
+    told = "the trunk leans too far for free control: back to the hub first (RB, then A)"
+    assert told in m.cycle([push], st).messages and told not in m.cycle([push], st).messages
+    m.cycle([], st)
+    assert told in m.cycle([push], st).messages
+    m.cycle([gp.Intent("arm_mode", "stored")], st)                    # RB, then A
+    m.cycle([gp.Intent("go")], st)
+    for _ in range(4000):
+        out = m.cycle([], st)
+        st.present, st.jaw = out.pose.copy(), out.jaw
+    assert np.allclose(st.present, walking.hub)
+
+
+def test_off_its_path_at_a_lean_the_robot_does_not_send_the_person_round_in_a_circle(arm):
+    """Free control may not start there, so "jog back" would be no advice: only the stop is left."""
+    from soduck import gamepad as gp
+    m, st, _ = leaning(arm, "stored", off_deg=20.0)
+    said = m.cycle([gp.Intent("go")], st).messages
+    assert any("the trunk leans too far to jog: hold the robot and the arm, then press the stop" in t for t in said), said
+    assert not any("jog back" in t for t in said)
+    m, st, _ = leaning(arm, "stored", off_deg=20.0)
+    m.free = None                                                      # without free control the older words stay
+    assert any("jog back, or stop" in t for t in m.cycle([gp.Intent("go")], st).messages)
 
 
 def test_letting_go_of_the_stick_brakes_to_a_stop(arm, stored):

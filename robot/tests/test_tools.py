@@ -267,6 +267,9 @@ def test_support_fit_reproduces_the_shipped_paths_only_for_its_search(tmp_path, 
     assert refused.returncode != 0 and "another search" in refused.stderr and not (tmp_path / "new.json").exists()
     subprocess.run([*command, "--without-fit"], check=True)     # the first export of a new search, which fit_support.py starts from
     assert "support_fit.json" not in json.loads((tmp_path / "new.json").read_text())["source"]
+    before = library.MOTIONS.read_bytes()
+    onto_the_robot = subprocess.run([*command[:-2], "--without-fit"], capture_output=True, text=True)
+    assert onto_the_robot.returncode != 0 and "say where it goes" in onto_the_robot.stderr and library.MOTIONS.read_bytes() == before
     output = tmp_path / "motions.json"
     subprocess.run([sys.executable, str(ROBOT / "tools/export_motions.py"), "--out", str(output)], check=True)
     assert output.read_text() == library.MOTIONS.read_text()

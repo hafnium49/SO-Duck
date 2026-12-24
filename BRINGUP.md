@@ -161,7 +161,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 | The heaviest held for a minute | The warmest servo | 10 °C below its own limit; at most 15 °C warmer (call) |
 | **The saturation stop's figures**, from the sweeps and postures just run | Per joint, with an allowance for a 100 g payload | Stored in `~/duck_config.json` as `"saturation"`, replacing the predicted figures |
 | The bus | Time of one read; each servo's share | Seventeen servos worked out from it take at most 15 ms |
-| The guard at its limits: jogging in six directions | Refusals | Refused before any contact |
+| The guard at its limits: jogging in six directions | Refusals | Refused before any contact; to the right and up because the arm comes near itself, the body or the legs |
 
 ## Stage 3: the whole robot on its stand
 
@@ -178,7 +178,7 @@ From here on the robot runs on its own battery and servo board, and the stop is 
 | The legs hold themselves; then the blocks are pulled out, and with the feet hanging free the legs go the last few degrees to the study's stance | Each leg joint, before and after | Within 5° (call) |
 | The stored postures of the study's stance, each and back | Arm and legs against their targets; the foot switches | 1° and 5° (call); no contact |
 | [The arm's lead and the battery](WIRING.md#recording-under-load), the arm holding study target 66 (its heaviest covered posture) with 100 g on a thread | Each servo's own voltage against its readings before the load. The legs hang and draw next to nothing: what they lose is the battery's sag, and what the gripper loses beyond it is the lead's | The battery sags at most 0.4 V (call); the lead drops at most 0.4 V, where good plugs give 0.2 to 0.3 V by calculation |
-| The guard near the body: jogging in six directions | Refusals | Refused before any contact |
+| The guard near the body: jogging in six directions | Refusals | Refused before any contact; to the right and up because the arm comes near itself, the body or the legs |
 | The change to the walking stance, and its stored postures | As above | As above |
 | Walk, Arm and Park | What the program allows | Walk is refused in the study's stance and with the jaw closed; it starts paused; the arm comes back to its hub, parks and leaves the pad |
 | The servos' delay, from the recordings just made | Each arm joint, ms | At most 60 ms, readings and goals together: beyond that the policy fell in [simulation](spikes/walking/REPORT.md#what-this-does-not-show) |

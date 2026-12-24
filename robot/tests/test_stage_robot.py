@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from soduck import config, library, stage, stage_robot
+from soduck import config, library, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
 from stage_rig import Person, Port, RobotRig, passed, robot_servos, switch, world
 from test_stage_arm import stopped
@@ -744,3 +744,17 @@ def test_a_pause_that_took_effect_before_the_link_went_is_not_typed_again(tmp_pa
     drive.cycle = cycle
     drive.type("pause", lambda: machine.paused is True, "the pause", 1.0)
     assert machine.paused is True and typed == ["pause"]
+
+
+def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monkeypatch):
+    """With what free control keeps on the feet, five of the six jogs ended at the support, so this passed with a guard that sees no body."""
+    from soduck import guard
+    real, words = guard.Arm.check, "what stops the jog right is the arm coming near the robot"
+
+    def blind(self, *args, **kwargs):
+        found = real(self, *args, **kwargs)
+        reasons = [r for r in found[1] if r not in stage_arm.NEAR]
+        return (not reasons, reasons, *found[2:])
+    monkeypatch.setattr(guard.Arm, "check", blind)
+    rig, _ = duck(tmp_path, 3)
+    assert take(rig, 3, "refusals") != 0 and any(words in t for t in rig.said), tail(rig)

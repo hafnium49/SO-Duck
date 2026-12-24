@@ -234,9 +234,12 @@ def refine(data, digest, fit=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--stored", default=str(STORED))
-    parser.add_argument("--out", default=str(library.MOTIONS))
+    parser.add_argument("--out", help="the robot's own file if not given")
     parser.add_argument("--without-fit", action="store_true", help="the search's own postures, tips and all: to try a new search, never for the robot")
     args = parser.parse_args()
+    if args.without_fit and args.out is None:
+        parser.error("--without-fit is not for the robot's own file: say where it goes with --out")
+    args.out = args.out or str(library.MOTIONS)
     raw = Path(args.stored).read_bytes()
     data = export(json.loads(raw))
     data["source"]["stored.json"] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()

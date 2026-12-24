@@ -88,8 +88,9 @@ Under free control the legs stay where they are, and the guard takes a step only
 
 - **It takes both limits.** Every jog in the first row that tipped the robot over started where the legs lean the trunk by 14° or more, and kept its 16 mm all the way. With 12 mm kept, a more level start did not help: one of the six in the third row began overhead, where the trunk is level.
 - **What that leaves in practice:** a jog starts at a hub, overhead or at target 19, and from the study's pickup if it was not corrected. From any other target the program asks to go back to the hub first. At a park the guard refuses every step, because the support there is just under or just over the 16 mm.
-- **In stage 2 the robot is on its stand,** so free control keeps only the guard's own 5 mm there. With 12 mm, as before, an arm that a hand had stood 4° back at two joints was refused at once, and the stage stopped.
+- **In stage 2 the robot is on its stand,** so free control keeps only the guard's own 5 mm there. So do stage 3's jogs up to the guard's limits: with 16 mm five of the six ended at the support, and a guard that saw no body would have passed. With 12 mm, as before, an arm that a hand had stood 4° back at two joints was refused at once, and the stage stopped.
 - **27 of the 1,125 jogs in the last row never moved:** those from both parks, and those part way to the study's target 75. They show nothing.
+- **One case has no way back but the stop:** a stop that leaves the arm more than about 5° off its path, as when something blocks it, at a reach that leans the trunk by more than 10°. The program says so. Before, free control still moved the arm there, but did not bring it back to its path either.
 - **What this does not show:** one random jog for each start and robot, on a flat floor, with the jaw empty and the feet where they belong. A person's jogs are not random. The rule was chosen with these results in view, and 0 of 1,125 still allows for a rate of about 3 in 1,000. The result file is [`free.txt`](free.txt).
 
 ## What the program does differently now

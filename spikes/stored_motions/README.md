@@ -167,7 +167,7 @@ What the first runs taught, for whoever changes `search.py` next:
 - **The quick run to its end, first.** Every one of the six faults above showed only when a run got past the stage before it. A run that stops early says nothing about the stages after.
 - **The file's tests are skipped until the file exists.** `robot/tests/test_motions_file.py` skips without `robot/soduck/data/motions.json`, and a skipped test has checked nothing. To try them before a full run:
   1. copy `stored_quick.json` to a place outside the repository and set `"quick"` to `false` in the copy;
-  2. `python robot/tools/export_motions.py --stored <the copy> --without-fit`;
+  2. `python robot/tools/export_motions.py --stored <the copy> --without-fit --out robot/soduck/data/motions.json`;
   3. `python -m pytest robot/tests/test_motions_file.py`: the test of the counts and the test that every target is stored or listed fail on a quick result, and the others must pass;
   4. delete `robot/soduck/data/motions.json` again. It is committed only from a full run.
 - **A second reader before the long run.** Finish the changes, run the tests and the quick run, have the change read by someone who did not write it, and start the full run last. The full run takes over an hour, and a change to `search.py` means running it again.
