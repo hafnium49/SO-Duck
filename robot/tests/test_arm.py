@@ -838,6 +838,55 @@ def test_a_stop_in_the_same_cycle_as_a_trip_gives_its_time_too(arm):
     assert r.m.mode == "moving"
 
 
+def test_no_park_is_promised_while_a_trip_lasts(arm):
+    """A servo that stays too hot, or a silent sensor, sends a stop in every cycle, and no park sets off meanwhile."""
+    r = Standing(arm)
+    r.go("13", 150)
+    r.cycle(intent("stop"), n=700)
+    r.st.battery, said = "critical", []
+    for k in range(200):
+        said += r.cycle(*([intent("stop")] if k == 5 else []), intent("stop", why="watch"))
+    assert not any("tried again" in t for t in said)
+    said = r.cycle(n=290)                                            # over: now it is told, and the ten seconds still count
+    assert r.m.mode == "arm" and sum("the park is tried again in" in t for t in said) == 1
+    r.cycle(n=60)
+    assert r.m.mode == "moving"
+
+
+def test_no_park_is_promised_on_the_stand_of_stage_2(arm):
+    r = Standing(arm, "study")
+    r.st.fixture, r.st.battery = "study", "critical"
+    assert not any("tried again" in t for t in r.cycle(intent("stop"), n=1000)) and r.m.mode == "arm"
+
+
+@pytest.mark.parametrize("critical_from, let_go", [(0, 460), (0, 495), (25, 480), (490, 0)])
+def test_the_arm_never_sets_off_after_b_without_two_seconds_notice(arm, critical_from, let_go):
+    r = Standing(arm)
+    r.go("13", 150)
+    r.cycle(intent("stop"), n=700)
+    told = sets_off = None
+    for k in range(1500):
+        r.off[13] = math.radians(9) if k < let_go else 0.0           # a hand holds the arm off its path until then
+        r.st.present = r.m.hold + r.off if r.m.mode == "arm" else r.st.present
+        r.st.battery = "critical" if k >= critical_from else "ok"
+        said = r.cycle(*([intent("stop")] if k == 0 else []))
+        told = k if any("tried again in 2 s" in t for t in said) else told
+        if r.m.mode == "moving":
+            sets_off = k
+            break
+    assert told is not None and sets_off is not None and 95 <= sets_off - told <= 105
+
+
+def test_a_park_typed_as_the_link_comes_back_is_answered(arm):
+    r = Standing(arm)
+    r.go("13", 100)
+    r.st.link_lost = True
+    r.cycle(intent("stop"), n=50)
+    r.st.link_lost = False
+    said = r.cycle(intent("park"))
+    assert "parking" in said and "parking cancelled" in said
+
+
 def test_a_stop_typed_while_a_lost_link_pauses_a_reach_ends_the_reach(arm):
     """It is carried out when the link is back: the next A goes to the hub, as after any stop, and not on to the target."""
     r = Standing(arm)
