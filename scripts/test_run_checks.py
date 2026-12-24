@@ -1,0 +1,102 @@
+"""Tests of run_checks.py: that it reads every command the workflows run, and that a failure cannot look like a pass."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+import run_checks
+
+FLOW = """name: A flow
+jobs:
+  one:
+    env:
+      THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install numpy
+      - name: Two lines
+        run: |
+          echo "threads $THREADS"
+          python -c "import os; print('own', os.environ.get('OWN'))"
+        env:
+          OWN: ${{ runner.temp }}/up
+      # a comment
+      - run: MIDDLE
+      - run: echo the last
+"""
+
+
+class RunChecksTests(unittest.TestCase):
+    def flow(self, middle):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, run_checks, "FLOWS", run_checks.FLOWS)
+        run_checks.FLOWS = Path(folder.name)
+        (run_checks.FLOWS / "one.yml").write_text(FLOW.replace("MIDDLE", middle), encoding="utf-8")
+
+    def test_every_command_of_the_real_workflows_is_read(self):
+        for path in run_checks.FLOWS.glob("*.yml"):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path.name):
+                self.assertEqual(len(run_checks.read(path)), text.count("run: "))
+                self.assertTrue(all(command and "${{" not in command + str(env) for command, env in run_checks.read(path)))
+        self.assertLessEqual(run_checks.LONG, set(run_checks.flows()))
+
+    def test_blocks_and_variables(self):
+        self.flow("true")
+        steps = run_checks.flows()["one"]
+        self.assertEqual(len(steps), 4)
+        self.assertEqual(steps[1][0].count("\n"), 1)
+        self.assertEqual(steps[1][1], {"THREADS": "1", "OWN": "$RUNNER_TEMP/up"})
+        self.assertEqual(steps[2], ("true", {"THREADS": "1"}))
+
+    def test_a_workflow_left_out_names_what_it_may_read(self):
+        """On #109 the top README changed, `hollow` was left out as untouched, and one of its tests reads that page."""
+        self.assertEqual(run_checks.reads("hollow", ["README.md"]), ["README.md"])
+        self.assertEqual(run_checks.reads("hollow", ["hollow/params.py", "search/arm_model.py"]), ["hollow/params.py", "search/arm_model.py"])
+        for name in ("hollow", "stock", "coverage"):
+            self.assertEqual(run_checks.reads(name, ["scripts/land.py", "robot/soduck/stage.py", "docs/PULL_REQUESTS.md"]), [])
+
+    def test_what_changed_is_told_or_said_to_be_unknown(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, run_checks, "ROOT", run_checks.ROOT)
+        run_checks.ROOT = root = Path(folder.name)
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@users.noreply.github.com", *args], cwd=root, check=True, capture_output=True)
+
+        def write(name, text):
+            (root / name).write_text(text, encoding="utf-8")
+        git("init", "-q")
+        for name in ("same", "committed", "open"):
+            write(name, "1")
+        git("add", "-A")
+        git("commit", "-q", "-m", "start")
+        self.assertIsNone(run_checks.changed())         # no origin/main: a checkout of one commit, as on GitHub
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assertEqual(run_checks.changed(), [])
+        write("committed", "2")
+        git("commit", "-q", "-a", "-m", "more")
+        write("open", "2")
+        write("new", "1")
+        self.assertEqual(run_checks.changed(), ["committed", "new", "open"])
+
+    def test_a_pass(self):
+        self.flow('test "$THREADS" = 1 && test -d "$RUNNER_TEMP" && test -z "$OWN"')
+        self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)], ["not run: an install", "passed", "passed", "passed"])
+
+    def test_a_failure_is_told_and_what_comes_after_is_not_called_passed(self):
+        for middle in ("false", "false | cat", "no_such_command"):
+            with self.subTest(middle):
+                self.flow(middle)
+                self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)][2:], ["FAILED", "not run: a step before it failed"])
+                self.assertEqual(run_checks.main(["one"]), 1)
+
+    def test_an_unknown_name_is_refused(self):
+        with self.assertRaises(SystemExit):
+            run_checks.main(["no-such-flow"])
+
+
+if __name__ == "__main__":
+    unittest.main()
