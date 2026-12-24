@@ -91,6 +91,15 @@ def patches():
                 yield place, axis, push, centre, size
 
 
+def hook_bending_mpa(newtons):
+    """The hook as a cantilever off the saddle: bending stress at its root, along the layers, for a pull at the
+    middle of the face that bears on the block, and at worst at that face's lower end."""
+    root = parts.BLOCK_TOP_MM + parts.SADDLE_GAP_MM
+    face = parts.HOOK_TO_MM + parts.HOOK_LEAD_MM, parts.BLOCK_TOP_MM
+    section = 2 * parts.SADDLE_HALF_MM * parts.HOOK_MM**2 / 6
+    return newtons * (root - sum(face) / 2) / section, newtons * (root - face[0]) / section
+
+
 def wrench(point, force):
     """Force and moment about the screws' centre, the moment in units of SCALE_MM."""
     return np.r_[force, np.cross(np.asarray(point) - CENTRE, force) / SCALE_MM]
