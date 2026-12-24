@@ -100,6 +100,27 @@ def test_a_crouch_that_was_asked_for_is_no_fall_and_one_that_was_not_is():
         assert tips or max(read) < 10.0
 
 
+def test_a_stop_typed_while_the_imu_is_silent_gives_its_time_too():
+    """The controller stops everything itself then; the person's stop still counts as one."""
+    run, silent = Run(), [False]
+    still, noise = np.r_[np.zeros(3), settle.up_in_trunk(ARM, STUDY.hub[:10]) * 9.81], np.random.default_rng(1)
+    run.c.imu = lambda: None if silent[0] else still + noise.normal(0, 0.003, 6)      # readings that never change count as a fault
+    run.go("start", seconds=0.2)
+    run.go("stored", "go 13", seconds=4)
+    run.go("stop", seconds=14)                                       # at rest part way, and the time that this stop gave is over
+    assert run.c.machine.mode == "arm"
+    for servo in run.port.servos.values():
+        servo.set("Present_Voltage", 64)
+    silent[0] = True
+    run.go(seconds=1.2)
+    run.go("stop", seconds=0.8)
+    silent[0] = False
+    run.go(seconds=8.5)
+    assert run.c.battery.level == "critical" and run.c.machine.mode == "arm"
+    run.go(seconds=2)
+    assert run.c.machine.mode == "moving"
+
+
 def test_an_imu_that_comes_back_on_the_way_back_from_a_crouch_is_no_fall():
     run = Run()
     live, last = [True], [settle.up_in_trunk(ARM, run.joints()[:10])]
