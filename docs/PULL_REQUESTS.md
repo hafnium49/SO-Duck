@@ -54,7 +54,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #107 | Seven gaps in the stage commands of #104, found by a review that finished after it had landed, and the smaller faults of the fixes | 2026-12-24 |
 | #108 | The strength figures of #105 held against saved outputs, and the wording made to say how thin the margins are | 2026-12-24 |
 | #109 | The lessons of #102 to #107 as checks, tools, a hook and skills, with this handoff | 2026-12-24 |
-| #111 | The walking record held against saved outputs, a policy held to its whole clearance, and limits that keep the robot up under free control | Open when written |
+| #111 | The walking record held against saved outputs, a policy held to its whole clearance, limits that keep the robot up under free control, and stage 3's jogs made to test the guard again | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
