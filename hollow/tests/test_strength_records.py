@@ -34,12 +34,18 @@ def test_the_falls_factors_in_the_documents_are_the_outputs(text, table):
     fall, cautious = walls[FALL][1], layers[FALL][1]
     assert f"its factor across the layers is {fall:.2f}, and {cautious:.2f} in the more cautious model" in text("hollow/STRENGTH.md")
     assert f"it is {coarse[FALL][1]:.2f} on 1 mm cubes and {fall:.2f} on 0.75 mm cubes" in text("hollow/STRENGTH.md")
-    assert f"(factor {cautious:.2f} to {fall:.2f})" in text("hollow/README.md")
+    assert f"(factor {cautious:.2f} to {fall:.2f}, and still falling as the mesh gets finer)" in text("hollow/README.md")
     assert f"it can crack ({layers[STIFF][1]:.2f} to {walls[STIFF][1]:.2f})" in text("hollow/README.md")
+    assert f"With the stiffer contacts the factor is {walls[STIFF][1]:.2f}, or {layers[STIFF][1]:.2f} in the cautious model" in text("hollow/STRENGTH.md")
+    assert f"In a stalled push it is {walls['gravity + stalled push at the tool'][1]:.2f}." in text("hollow/STRENGTH.md")
+    assert f"is {fall:.2f}, or {cautious:.2f} in the cautious model, against 1.0." in text("HANDOFF.md")
+    assert f"In stiffer falls it is {layers[STIFF][1]:.2f} to {walls[STIFF][1]:.2f}." in text("HANDOFF.md")
 
 
 def test_the_plan_and_the_roadmap_do_not_call_the_mount_safe_in_a_fall(text, table):
     """About 1 on a mesh that still lowers it is no pass, and the saddle's edges are below 1."""
+    for name in ("hollow/STRENGTH.md", "hollow/README.md"):
+        assert "just meets the target" not in text(name) and "still fall" in text(name), name
     fall, cautious = table("strength_075.txt")[FALL][1], table("strength_layers.txt")[FALL][1]
     for name in ("BUILD_PLAN.md", "ROADMAP.md"):
         assert f"factor is about 1 ({fall:.2f} and {cautious:.2f}), and still falls as the mesh gets finer" in text(name), name
@@ -48,8 +54,10 @@ def test_the_plan_and_the_roadmap_do_not_call_the_mount_safe_in_a_fall(text, tab
 
 def test_what_leaving_out_the_slivers_of_wall_does_is_on_record(root, text, table):
     """The cautious factor depends on which cubes are read, so each choice has its output."""
-    kept = {limit: table(name)[FALL][1] for limit, name in ((0.0, "strength_layers_all.txt"), (strength.SLIVER, "strength_layers.txt"), (1 / 3, "strength_layers_third.txt"))}
+    read = {limit: table(name) for limit, name in ((0.0, "strength_layers_all.txt"), (strength.SLIVER, "strength_layers.txt"), (1 / 3, "strength_layers_third.txt"))}
+    kept, stiff = ({limit: rows[load][1] for limit, rows in read.items()} for load in (FALL, STIFF))
     assert kept[0.0] < kept[strength.SLIVER] < kept[1 / 3]
+    assert "In the stiffer falls the three choices give {:.2f}, {:.2f} and {:.2f}.".format(*stiff.values()) in text("hollow/STRENGTH.md")
     for limit, name in ((0.0, "strength_layers_all.txt"), (1 / 3, "strength_layers_third.txt")):
         assert f"[{kept[limit]:.2f}]({name})" in text("hollow/STRENGTH.md"), name
 
@@ -76,6 +84,10 @@ def test_the_saddles_edges_and_the_screw_holes_are_as_the_output_says(root, text
     assert f"Away from the ribs it is {coarse['away']:.2f} and {fine['away']:.2f}" in study
     assert f"{wide['away']:.2f} with gaps 0.15 mm wider" in study
     assert f"up to {coarse['stretch']:.2f} mm in the default falls" in study
+    assert f"the lower part reads {coarse['away']:.2f} on 1 mm cubes and {fine['away']:.2f} on 0.75 mm cubes" in text("hollow/STRENGTH.md")
+    assert f"only if their holes give by up to {coarse['stretch']:.2f} mm, and the edges of the saddle's hook can yield ({fine['across']:.2f} under a rib)" in text("BUILD_PLAN.md")
+    shares = re.search(r"^\| default \| parked or reaching \| \d+ \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", (root / "hollow" / "saddle_loads.txt").read_text(encoding="utf-8"), re.M)
+    assert f"holds the neck screws at {max(shares[2], shares[3])} of their allowance only if their holes give by up to {coarse['stretch']:.2f} mm" in text("HANDOFF.md")
 
 
 def test_the_hooks_own_bending_is_worked_out(root, text):
@@ -103,10 +115,11 @@ def test_the_forearms_movement_is_the_output(root, text):
     row = next(line for line in (root / "hollow" / "path_stiffness.txt").read_text(encoding="utf-8").splitlines() if line.startswith("| elbow_to_forearm_roll | perimeters and end layers apart |"))
     tool = float(row.split("|")[4])
     assert f"the tool moves {tool:.2f} mm under the carried weight" in text("hollow/LINK_STIFFNESS.md")
+    assert f"gives {tool:.2f} mm of tool movement against 0.71 mm" in text("HANDOFF.md")
 
 
 def test_the_strength_solver_is_run_far_enough():
     """strength.py stops at a residual of 1e-7 where the stiffness study goes to 1e-9: the stresses are the same."""
     settings = params.part_wall_mm("neck_socket_mount"), params.part_infill("neck_socket_mount")
-    loose, tight = (strength.unit_cases(2.0, *settings, tol=tol)[1] for tol in (1e-7, 1e-9))
+    loose, tight = (strength.unit_cases(2.0, *settings, tol=tol)[0] for tol in (1e-7, 1e-9))  # the stresses
     assert np.abs(loose - tight).max() < 1e-4 * np.abs(tight).max()
