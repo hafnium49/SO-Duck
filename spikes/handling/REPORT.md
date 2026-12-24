@@ -1,5 +1,7 @@
 # Where the robot is held: lifted, hung and tethered
 
+**Since 2026-12-23 only the places for the hands are in use.** The sling and its frame gave way to a wooden stand, and the tether goes from the foot of the arm's mount ([spikes/stand](../stand/REPORT.md)).
+
 BUILD_PLAN section 4's checklist asks where the robot is held when it is lifted. Section 8 also has the robot hanging with its feet off the floor in stage 3, and on a tether in stages 4 and 5. BRINGUP.md leaves the places to stage 1, "from the body as converted".
 
 This spike finds, from the model, places that stay clear of the arm and the legs in every stored posture. Stage 3 runs all of those postures with the robot hung, and stages 4 and 5 run them with the robot tethered. Simulation and model only, 2026-12-09. Stage 1 confirms the places on the body.
@@ -8,7 +10,7 @@ This spike finds, from the model, places that stay clear of the arm and the legs
 
 [`handling.py`](handling.py) works in the trunk's frame of `hollow/robot.xml`: x forward, y left, z up, in mm, with the neck socket (where the arm is mounted) at the origin. The trunk runs from x −154 at the tail to +46 at the front. Its sides are at y ±52 to 55 and its top at z 108.
 
-- **Centre of mass.** The robot as converted (2.15 kg), in the walking stance with the arm parked: **x −40, y +12.5, z 61**. That is 40 mm behind the arm's mount and 12 mm to the left.
+- **Centre of mass.** The robot as converted (2.15 kg when this was worked out, 2.169 kg since 2026-12-23), in the walking stance with the arm parked: **x −40, y +12.5, z 61**. That is 40 mm behind the arm's mount and 12 mm to the left.
 - **The parked arm.** It overhangs the trunk's left side by up to 97 mm (to y +152), and rises from z 112 to 357.
 - **Envelopes.**
   - The arm over every stored posture: the 91 passing targets and the pickup, park, overhead and fold clips, 175 in all.

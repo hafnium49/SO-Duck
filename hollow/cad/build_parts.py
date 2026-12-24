@@ -69,7 +69,7 @@ def _holds(step, solid):
 def masses(solids):
     """Body name to (kg, centre m): each part as printed (params.part_grams), 55 g per servo, stock link inertials.
 
-    The centre of a printed part is taken at the centre of its solid volume.
+    A printed part's centre is that of the slicer's plastic (params.part_centre_mm).
     """
     frames = servo_frames()
     servo_centre = stock.servo_mesh().center_mass
@@ -79,9 +79,9 @@ def masses(solids):
         for geom, (_, carrier, servo) in CUSTOM.items():
             if carrier == body:
                 solid = solids[geom]
-                centre = cq.Shape.centerOfMass(solid)
+                name = assemble.CUSTOM[geom]
                 entries = [
-                    (params.part_grams(assemble.CUSTOM[geom], solid) / 1000, np.array([centre.x, centre.y, centre.z]) / 1000),
+                    (params.part_grams(name, solid) / 1000, params.part_centre_mm(name, solid) / 1000),
                     (params.SERVO_KG, (frames[servo] @ np.r_[servo_centre, 1.0])[:3] / 1000),
                 ]
         total = sum(mass for mass, _ in entries)

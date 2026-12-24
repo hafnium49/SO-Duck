@@ -49,7 +49,7 @@ def refit(names):
             r_all += [old["r"][k] for k in keep]
             continue
         triangles = fg.subdivide(tris[name], fg.SUBDIVIDE)
-        caps, label, union = fg.best_capsules(triangles, fg.CAPSULES[name])
+        caps, label, union = fg.fitted_capsules(name, triangles)
         worst = -np.inf
         for k, (a, b, r) in enumerate(caps):
             mine = triangles[label == k].reshape(-1, 3)

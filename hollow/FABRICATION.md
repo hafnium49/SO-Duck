@@ -1,5 +1,7 @@
 # Fabrication review of the comparison design
 
+**This is the record of the parts before 2026-12-23.** The parts and settings to print are in [BUILD.md](BUILD.md#printing), with one [project file](parts/print_project.3mf) for all of them. `python hollow/cad/build_parts.py --check` holds their STEP and STL files to the drawing within the same sampled 0.05 mm, and `python hollow/print_project.py --check` holds the project to the STL files and the settings.
+
 The source is SO-Duck `8f9341e`. Physical Engineering `7df7a41` inspected all three STEP files and found one solid in each. The native checks below use the unchanged export files from `38799b0` (PR #76, job 155028467963). The CAD parameter file differs only in commentary. The comparison mount still predicts yielding in a default fall. This review makes no change to its print profile.
 
 | Part | Printed mass estimate | Walls and axis up | STEP / STL gaps in mm, pinned CAD |

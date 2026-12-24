@@ -75,12 +75,11 @@ def copy_inputs(work):
 
 
 def prepare(work, wall, infill, modifier=None):
-    import cadquery as cq
     import parts
 
     xml, guard = copy_inputs(work)
     solid = parts.neck_mount()
-    centre = np.array(cq.Shape.centerOfMass(solid).toTuple()) / 1000
+    centre = params.part_centre_mm("neck_socket_mount", solid) / 1000
     baseline = params.part_grams("neck_socket_mount", solid)
     grams = params.printed_grams(solid.Volume(), solid.Area(), wall, infill)
     print(f"Mount {grams:.6f} g, centre in trunk mm {centre * 1000}, "
@@ -113,6 +112,8 @@ def main():
     args = parser.parse_args()
     if args.walls < 1 or not 0 < args.infill_percent <= 100:
         parser.error("expected positive wall count and infill in (0, 100]")
+    if args.modifier == "print":
+        parser.error("the printed mount's mass is the slicer's: use print_replay.py --settings print")
     wall, infill = .45 * args.walls, args.infill_percent / 100
     if not __debug__:
         parser.error("posture checks require Python assertions")

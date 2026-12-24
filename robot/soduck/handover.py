@@ -1,0 +1,77 @@
+"""Stage 2 runs on the owner's PC, the others on the Duck's Pi: what each side takes over from the other.
+
+The PC needs the calibration file and the pass of stage 1; robot/stage.sh fetches both after every stage on the Pi. The Pi needs what
+stage 2 found: the arm's directions, zeros and stop figures, its bus timing and its pass. It takes them once, at the start of a
+later stage, and only if they rest on the stage 1 that it has itself: after another stage 1, stage 2 is run again.
+"""
+
+import json
+from pathlib import Path
+
+from . import armprep
+
+FOUND = ("arm_signs", "arm_offsets", "saturation")       # what stage 2 stores in duck_config.json
+FILE = "for_the_duck.json"
+
+
+def _read(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def to_pc(fetched, config, progress):
+    """Before stage 2, on the PC. fetched: the folder with the Pi's stages.json and duck_config.json as last copied from it.
+    What stage 2 itself has stored in `config` stays, unless stage 1 was passed anew since."""
+    first = ((_read(Path(fetched) / "stages.json") or {}).get("passed") or {}).get("1")
+    theirs = _read(Path(fetched) / "duck_config.json")
+    if first is None or theirs is None:
+        progress.withdraw(1)
+        return
+    if progress.data["passed"].get("1") != first:
+        progress.withdraw(1)
+        progress.data["passed"]["1"] = first
+        progress.save()
+    own = _read(config) or {}
+    config = Path(config)
+    config.parent.mkdir(parents=True, exist_ok=True)
+    kept = {k: v for k, v in theirs.items() if k not in FOUND} | {k: own[k] for k in FOUND if k in own}
+    config.write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
+
+
+def begun(progress, folder):
+    """Stage 2 is taken again: until it passes, the Pi is told that there is no pass."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / FILE).write_text(json.dumps({"after": progress.data["passed"].get("1"), "passed": None}), encoding="utf-8")
+
+
+def pack(config, progress, folder):
+    """After a pass of stage 2, on the PC: the file that goes to the Pi."""
+    data = armprep.load_config(config)
+    path = Path(folder) / FILE
+    path.write_text(json.dumps({"after": progress.data["passed"]["1"], "passed": progress.data["passed"]["2"],
+                                "config": {k: data[k] for k in FOUND}}, indent=1), encoding="utf-8")
+    return path
+
+
+def to_pi(record, config, progress, say=print):
+    """Before stage 3 and later ones, on the Pi: stage 2's pass and what it found, once."""
+    found = _read(Path(record) / "stage2" / FILE)
+    if found is not None and "passed" in found and found["passed"] is None:
+        if progress.passed(2):
+            progress.withdraw(2)
+            say("stage 2 was begun again on the PC and has not passed since")
+        return False
+    if found is None or progress.data["passed"].get("2") == found.get("passed"):
+        return False
+    if found.get("after") != progress.data["passed"].get("1") or not all(k in (found.get("config") or {}) for k in FOUND):
+        return False
+    armprep.merge_config(config, **{k: found["config"][k] for k in FOUND})
+    progress.data["passed"]["2"] = found["passed"]
+    progress.withdraw(3, steps_too=True)
+    progress.save()
+    say("stage 2's zeros and figures are stored on the Duck")
+    return True

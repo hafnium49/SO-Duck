@@ -9,6 +9,8 @@ does not say which servo failed, and upstream's loop then skips its write (spike
 Here a read waits only a few milliseconds longer than the answers should take.
 """
 
+import math
+import sys
 import time
 
 from . import feetech as ft
@@ -16,6 +18,7 @@ from . import feetech as ft
 BAUD = 1_000_000
 BYTE_S = 10 / BAUD                  # 8N1: ten bits a byte
 ANSWER_ALLOWANCE_S = 0.0006         # per answer: the return delay at its minimum plus the servo's reaction (spikes/bus_timing)
+WINDOWS = sys.platform == "win32"
 FIXED_ALLOWANCE_S = 0.003           # USB turnaround and scheduling, once per read
 
 
@@ -28,6 +31,21 @@ class BusError(Exception):
 def open_serial(device, baud=BAUD):
     import serial  # pyserial: on the robot only
     return serial.Serial(device, baud, timeout=0.01)
+
+
+BOARDS = {(0x1A86, 0x55D3), (0x1A86, 0x7523)}       # the USB chips of Waveshare's and Feetech's servo boards (CH343, CH340)
+
+
+def find_port(ports=None):
+    """The one servo board plugged into this computer. ValueError with what to do when there is none, or more than one."""
+    if ports is None:
+        from serial.tools import list_ports
+        ports = list_ports.comports()
+    found = sorted(p.device for p in ports if (p.vid, p.pid) in BOARDS)
+    if len(found) != 1:
+        raise ValueError("no servo board is plugged into this computer: plug its USB cable in, then run it again" if not found else
+                         f"{len(found)} servo boards are plugged in ({', '.join(found)}): leave only the arm's, then run it again")
+    return found[0]
 
 
 class Bus:
@@ -46,7 +64,10 @@ class Bus:
         start = time.perf_counter()
         self.port.reset_input_buffer()
         self.port.write(request)
-        self.port.timeout = timeout
+        if WINDOWS:                         # pyserial there cuts a timeout to whole ms, and each new one sets the whole port up again
+            timeout = max(0.015, math.ceil(1000 * timeout) / 1000)
+        if self.port.timeout != timeout:
+            self.port.timeout = timeout
         data = self.port.read(expect_bytes) if expect_bytes else b""
         self.stats["bus_s"] += time.perf_counter() - start
         return data

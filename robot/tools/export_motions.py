@@ -9,9 +9,11 @@ What it takes from the search, and how:
 - each motion from a hub: its postures; the jaw's range on the path and at its start, closed,
   as the path was checked; at its end, the end posture's range; or the pickup's jaw path, with
   the jaw it is held at on the way back where the search checked that;
+- the reaches' and the park's speed, below the program's own limit (REACH_DEG_S);
 - each set's hub, park, the jaw's range at the hub, and the targets without a path, with why;
 - each set's feet tolerance: the largest level of the search's table up to which standing with
   the feet that far off, the legs' move to the hub and the park from there all pass;
+- where the walking policy stops, when its feet read outside that tolerance, with a tolerance of its own;
 - the move between the two hubs, with the robot lifted.
 
 Angles are written to five decimals. A joint the search left on one of the program's limits
@@ -29,13 +31,17 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
+
 ROBOT = Path(__file__).resolve().parents[1]
 ROOT = ROBOT.parent
 sys.path.insert(0, str(ROBOT))
 
+from soduck import arm as armlib  # noqa: E402
 from soduck import config, library  # noqa: E402
 
 STORED = ROOT / "spikes" / "stored_motions" / "stored.json"
+REACH_DEG_S = 12.0                    # of the 30 that soduck/motions.py allows a joint: the trim of the legs that give way under the arm keeps up
 DIGITS = 5            # 1e-5 rad, a hundredth of a servo step
 
 
@@ -73,6 +79,17 @@ def tolerance(table):
     return best
 
 
+def stand(policy, feet):
+    """{"stand": ...} when the policy stops outside the hub's own tolerance and the search passed standing there:
+    the program then reads the walking stance at that place too, and settles from it to the hub."""
+    if policy is None or (policy["reads_mm"] <= feet["mm"] and policy["reads_deg"] <= feet["deg"]):
+        return {}
+    around = tolerance(policy.get("tolerance") or [])
+    if policy["failing"] or around is None:
+        return {}
+    return {"stand": {"legs": [round(float(v), DIGITS) for v in policy["legs"]], **around}}
+
+
 def motion(entry, closed):
     out = {"postures": rounded(entry["postures"])}
     if entry.get("jaw_path") is not None:
@@ -98,6 +115,9 @@ def export(stored):
         motions["hub_to_park"]["end_jaw"] = [closed, closed]   # closed on the pad (spikes/handoff)
         for name, m in entry["motions"].items():
             motions[f"hub_to_{name}"] = motion(m, closed)
+        for name, m in motions.items():
+            if name != "hub_to_pickup":
+                m["speed_deg_s"] = REACH_DEG_S
         feet = tolerance(entry["tolerance"])
         if feet is None:
             first = entry["tolerance"][0] if entry["tolerance"] else None
@@ -115,6 +135,7 @@ def export(stored):
             "covered": entry["covered"],
             "as_stored": entry.get("as_stored") if stance == "study" else None,   # the study's count means its own stance
             "policy_stand": entry.get("policy_stand"),
+            **stand(entry.get("policy_stand"), feet),
         }
     restance = {}
     for key, rows in stored["restance"].items():
@@ -132,17 +153,46 @@ def export(stored):
     }
 
 
-def refine(data, digest):
-    """Apply only the support corrections solved for this exact search output."""
-    raw = (STORED.parent / "support_fit.json").read_bytes().replace(b"\r\n", b"\n")
-    fit = json.loads(raw)
-    if digest != fit["stored.json"]:
-        return
-    data["source"]["support_fit.json"] = hashlib.sha256(raw).hexdigest()
+def lean(rows, end):
+    """Bring the legs of a path, which stand at a hub, to `end` with zero slope at both ends and both soles where they are."""
+    hub, end = np.array(rows[0][:10]), np.array(end)
+    arm = armlib.load_arm()
+
+    def soles(legs):
+        left, right = armlib.sole_frames(arm, legs)
+        return np.linalg.inv(left) @ right
+    planted = soles(hub)
+
+    def off(legs):
+        now = soles(legs)
+        R = now[:3, :3] @ planted[:3, :3].T
+        return np.r_[(now - planted)[:3, 3] / 0.1, (R - R.T)[[2, 0, 1], [1, 2, 0]] / 2]
+    for i, row in enumerate(rows):
+        u = i / (len(rows) - 1)
+        legs = hub + (3 * u * u - 2 * u ** 3) * (end - hub)
+        for _ in range(4):
+            r = off(legs)
+            J = np.array([(off(legs + d) - r) / 1e-6 for d in 1e-6 * np.eye(10)]).T
+            legs = legs - np.linalg.pinv(J) @ r
+        row[:10] = [float(v) for v in legs]
+
+
+def refine(data, digest, fit=None):
+    """Apply only the support corrections, and leave out only the reaches, found for this exact search output (spikes/stored_motions/fit_support.py)."""
+    if fit is None:
+        raw = (STORED.parent / "support_fit.json").read_bytes().replace(b"\r\n", b"\n")
+        fit = json.loads(raw)
+        if digest != fit["stored.json"]:
+            raise SystemExit("support_fit.json is of another search: without it the file would offer reaches that tip the robot over. "
+                             "Run spikes/stored_motions/fit_support.py for this one, or give --without-fit for a file that is not for the robot")
+        data["source"]["support_fit.json"] = hashlib.sha256(raw).hexdigest()
     park = data["sets"]["study"]["motions"]["hub_to_park"]
     rows = park["postures"]
     for i, row in enumerate(rows[1:-1], 1):
         row[10] += math.radians(fit["park_yaw_deg"]) * math.sin(math.pi * i / (len(rows) - 1))
+    if fit.get("park_legs_rad"):
+        lean(rows, fit["park_legs_rad"])
+        data["sets"]["study"]["park"] = rounded(rows[-1:])[0]
     park["postures"] = rounded(rows)
 
     # Blend each new endpoint into the last part of the approach with zero slope
@@ -173,16 +223,28 @@ def refine(data, digest):
                     raise ValueError(f"cannot resample {stance} {name} within half a degree")
             path["postures"] = rows[:start] + tail
 
+    # Reaches on which the robot tips over in the walking simulation (spikes/walking/reach.py) are not offered.
+    for stance, names in fit.get("tips_over", {}).items():
+        for name in names:
+            if data["sets"][stance]["motions"].pop("hub_to_" + name, None) is None:
+                raise ValueError(f"no motion {stance} {name} to leave out")
+            data["sets"][stance]["without_path"][name] = "tips over in the walking simulation"
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--stored", default=str(STORED))
-    parser.add_argument("--out", default=str(library.MOTIONS))
+    parser.add_argument("--out", help="the robot's own file if not given")
+    parser.add_argument("--without-fit", action="store_true", help="the search's own postures, tips and all: to try a new search, never for the robot")
     args = parser.parse_args()
+    if args.without_fit and args.out is None:
+        parser.error("--without-fit is not for the robot's own file: say where it goes with --out")
+    args.out = args.out or str(library.MOTIONS)
     raw = Path(args.stored).read_bytes()
     data = export(json.loads(raw))
     data["source"]["stored.json"] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
-    refine(data, data["source"]["stored.json"])
+    if not args.without_fit:
+        refine(data, data["source"]["stored.json"])
     Path(args.out).write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
     sets, restance, _ = library.load(args.out)       # the program reads what was written
     for stance, s in sets.items():

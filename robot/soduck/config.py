@@ -56,8 +56,7 @@ def arm_limits_rad():
 
 
 # ------------------------------------------------------------------ the settings table (7.4)
-# Written to each servo, one at a time, after its registers are read and filed. "read" means:
-# kept at what the servo holds, read back and recorded, never assumed.
+# Written to each servo, one at a time, after its registers are read and filed, and read back.
 ARM_GAINS = {"P_Coefficient": 16, "I_Coefficient": 0, "D_Coefficient": 32}    # LeRobot's SO follower
 GRIPPER_LIMITS = {"Torque_Limit": 500, "Protection_Current": 250, "Overload_Torque": 25}   # LeRobot's SO follower
 COMMON = {
@@ -66,14 +65,47 @@ COMMON = {
     "Operating_Mode": 0,          # position
     "Baud_Rate": 0,               # 1 Mbaud
 }
-PROTECTION_READ_ONLY = ("Max_Temperature_Limit", "Max_Voltage_Limit", "Min_Voltage_Limit", "Unloading_Condition",
-                        "LED_Alarm_Condition", "Protection_Current", "Overload_Torque", "Protection_Time",
-                        "Over_Current_Protection_Time", "Protective_Torque")
+# The protection registers, written explicitly so that a used follower's servo and a new one protect themselves alike.
+# Meanings, units and the standard values: Waveshare's ST servo memory table. Two values are this project's own:
+# Max_Voltage_Limit 9.0 V is above a full 2S pack (8.4 V) and below a 12 V supply; Unloading_Condition lets a servo
+# release its torque on overload (32), too much current (8) and heat (4), but not on voltage (1): a sag of the
+# battery must not drop the arm, and the program's battery watch acts on it instead.
+ARM_PROTECTION = {
+    "Max_Temperature_Limit": 70,            # C
+    "Max_Voltage_Limit": 90,                # 0.1 V
+    "Min_Voltage_Limit": 40,                # 0.1 V
+    "Unloading_Condition": 44,
+    "LED_Alarm_Condition": 47,
+    "Protection_Current": 500,              # 6.5 mA each, 3.25 A
+    "Protective_Torque": 20,                # %, what is left after an overload
+    "Protection_Time": 200,                 # 10 ms each, 2 s over Overload_Torque
+    "Overload_Torque": 80,                  # %
+    "Over_Current_Protection_Time": 200,    # 10 ms each, 2 s over Protection_Current
+}
+
+# The arm's own supply at stage 2 and on the bench, V. Below: BatteryWatch's critical level, where the program stops
+# the arm (a 5 V supply, as some SO-101 guides give for this servo, lands here). Above: more than a full pack, less
+# than the servos' own Max_Voltage_Limit; a 12 V supply lands here.
+SUPPLY_RANGE_V = (6.6, 8.8)
+
+
+def supply_problem(volts):
+    """What is wrong with the arm's supply, or None. volts: the servos' own readings."""
+    volts = sorted(volts)
+    if not volts:
+        return "no voltage read"
+    middle, (low, high) = volts[len(volts) // 2], SUPPLY_RANGE_V
+    if not middle >= low:                    # written so that a reading that is not a number is refused
+        return (f"{middle:.1f} V at the servos, below {low} V: the program stops the arm there. The 7.5 V supply of "
+                "WIRING.md belongs here, not a 5 V one")
+    if not middle <= high:
+        return f"{middle:.1f} V at the servos, above {high} V: a 12 V supply harms 7.4 V servos. Switch it off now"
+    return None
 
 
 def arm_settings(joint, torque_limit, offset_steps, limits_steps):
     """Registers for one arm servo. torque_limit in 0.1 % of the largest torque (see data/torque_limits.json)."""
-    table = dict(COMMON) | dict(ARM_GAINS) | {"Torque_Limit": torque_limit, "Max_Torque_Limit": torque_limit,
+    table = dict(COMMON) | dict(ARM_PROTECTION) | dict(ARM_GAINS) | {"Torque_Limit": torque_limit, "Max_Torque_Limit": torque_limit,
                                               "Homing_Offset": 0, "Min_Position_Limit": limits_steps[0],
                                               "Max_Position_Limit": limits_steps[1]}
     if joint == JAW:

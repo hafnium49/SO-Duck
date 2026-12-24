@@ -42,7 +42,7 @@ def test_trial_wrist_keeps_the_four_driver_paths():
     released = cq.importers.importStep(str(stiffness.HERE / "parts" / "forearm_roll_to_wrist.step")).val()
     trial = review.trial_wrist(link)
     assert 1400 < trial.Volume() - link.Volume() < 1420
-    assert trial.Volume() == pytest.approx(released.Volume(), abs=1.0)
+    assert trial.Volume() - released.Volume() == pytest.approx(51, abs=2)  # the seat, opened by up to 0.40 mm since
     for sides, back in ((True, False), (False, True)):
         partial = review.trial_wrist(link, sides=sides, back=back)
         assert link.Volume() < partial.Volume() < trial.Volume()

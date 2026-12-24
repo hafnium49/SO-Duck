@@ -1,0 +1,113 @@
+# The pull requests
+
+What each merged pull request did. Where the work stands is in [HANDOFF.md](../HANDOFF.md), and what is open in [ROADMAP.md](../ROADMAP.md). A new one gets its row here, in its own changes or in the next handoff; `python scripts/state.py` names those that are missing.
+
+## The pull requests merged since 2026-12-11
+
+All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. #103, a progress report, was closed without merging: such reports are not kept here. Engineering figures come from CAD and simulation.
+
+| PR | What | Merged |
+| --- | --- | --- |
+| #46 | `scripts/check_merge.py` and `scripts/push_branch.py`: check a branch against `main` before calling it ready, push only after the privacy check | 2026-12-11 |
+| #47 | The sitting's record is readable by its owner only | 2026-12-11 |
+| #17 | Stage 5's first tethered walk has the arm in the carry posture, not parked. Landed as one commit, `ada3760` | 2026-12-11 |
+| #48 | The mount's holder wall trimmed by 1.3 mm, so the bare mount passes the roof opening | 2026-12-11 |
+| #49 | I_walk and I_stand from the walking simulation | 2026-12-11 |
+| #50 | The program counts the hours walked and says when an inspection is due | 2026-12-11 |
+| #51 | RB in the middle of a jog waits until the arm has braked | 2026-12-11 |
+| #52 | Wording fixes in `stow/`, `stock/` and `hollow/cad/params.py` | 2026-12-11 |
+| #53 | The limits section of `hollow/README.md` | 2026-12-11 |
+| #54 | Each CI workflow's running time | 2026-12-11 |
+| #55 | The parity table of BUILD_PLAN §11 against the program | 2026-12-11 |
+| #56 | This roadmap brought up to date | 2026-12-11 |
+| #57 | The pickup keeps the cube when it stops just after its grasp | 2026-12-11 |
+| #58 | The README leads with the render | 2026-12-11 |
+| #59 | The wrist bridge tapered into the SO-101 servo seat ([hollow/README.md](../hollow/README.md#stiffness)). Landed as `15d2ebc` | 2026-12-13 |
+| #60 | The neck's print profiles and the straight against the tapered wrist ([hollow/NECK_WRIST_REVIEW.md](../hollow/NECK_WRIST_REVIEW.md)). Landed as `fd12d71` | 2026-12-13 |
+| #61 | The forearm's plates carried to the roll servo's seat, at nearly the same weight (47.8 g); 85 of 85 targets within the load limit. Landed as `7fb2169`, rebuilt on #59 and #60 | 2026-12-13 |
+| #62 | The mount's strength check, and its three most stressed inside corners rounded: the plastic now holds the arm pushing at full torque, by a small margin; a fall can still crack it ([hollow/STRENGTH.md](../hollow/STRENGTH.md)). 60.4 g, seat 0.370° per N m | 2026-12-14 |
+| #63 | This roadmap brought up to date through #62, and the accuracy budget run again with the revised parts | 2026-12-14 |
+| #64 | Three-wall [neck mount](../hollow/STRENGTH.md). The simulated default fall factor across the layers rose from 0.53 to 0.72 | 2026-12-15 |
+| #65 | [CAD density comparison](../hollow/NECK_MOUNT_DENSITY.md) with the SO-101 donor and links (`46c0375`) | 2026-12-17 |
+| #66 | [Physical Engineering work order](../docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and simulated bus acceptance criteria (`27ac004`) | 2026-12-17 |
+| #67–69 | Validate saved calibration, check wrist steps for interference and isolate the seven-servo stand test | 2026-12-17 |
+| #70–72 | Stop arm motion on lost feedback, include the gripper in the fall limit and record current and voltage per servo | 2026-12-17 |
+| #73–74 | Replay seven mass cases and revise five reaches and study park to keep at least 5 mm of unloaded static support in simulation | 2026-12-17 |
+| #75 | Order of engineering checks for the build | 2026-12-18 |
+| #76–84 | Neck and support comparison, stance, wiring, assembly, faults, manufacturing, stage review and roadmap | 2026-12-21 |
+| #85–90 | Sliced mass replay, hub impacts, socket bearing, corrected meshes, shelf bands and full impact histories | 2026-12-21 |
+| #91 | Stop before the floor prompt on incomplete replies, calibration fields or timing | 2026-12-22 |
+| #92 | Preserve prior images and publish each fallback archive and system list together | 2026-12-22 |
+| #94 | Check fresh observations and retain the first post-walk temperatures on retry | 2026-12-22 |
+| #93 | Test independent print mass changes and keep close input values distinct | 2026-12-22 |
+| #95 | Compare seven profiles under nominal impacts, static variation and two stiffness models | 2026-12-22 |
+| #96 | Report refusal or loss of connection during shutdown without a switch-off prompt | 2026-12-22 |
+| #97 | Save this handoff for Claude Code, with a check of the review and stage tables | 2026-12-22 |
+| #98 | Read the Duck's servo calibration as stored, and reject an empty walk record | 2026-12-23 |
+| #99 | Keep the evidence and give the right switch-off order when the command for the original Duck fails | 2026-12-23 |
+| #100 | Keep the study's CSV files byte for byte | 2026-12-23 |
+| #101 | Count only finished reviews, check every local link, and set up CAD on 64-bit ARM | 2026-12-23 |
+| #102 | [ROADMAP.md](../ROADMAP.md) is the one roadmap, and nothing is left for the owner before the build | 2026-12-23 |
+| #104 | Power, stand, stop, purchase list, the servo commands and one command for each bring-up stage (B4 to B11, B15). Landed inside #106 | 2026-12-24 |
+| #105 | The printed parts made final: a stiffer forearm, a saddle for the neck mount, one print project (B1 to B3). Landed inside #106 | 2026-12-24 |
+| #106 | The walking policy, its stops, the stored motions and the whole program on the final parts (W1 to W7, B13, B14) | 2026-12-24 |
+| #107 | Seven gaps in the stage commands of #104, found by a review that finished after it had landed, and the smaller faults of the fixes | 2026-12-24 |
+| #108 | The strength figures of #105 held against saved outputs, and the wording made to say how thin the margins are | 2026-12-24 |
+| #109 | The lessons of #102 to #107 as checks, tools, a hook and skills, with this handoff | 2026-12-24 |
+| #111 | The walking record held against saved outputs, a policy held to its whole clearance, limits that keep the robot up under free control, and stage 3's jogs made to test the guard again | Open when written |
+
+On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
+
+Two earlier results matter for revisions. The [access study](../spikes/mount_access/REPORT.md) found 1.00 mm clearance for the shell over the bare mount after the trim in #48. The [power budget](../WIRING.md) uses the simulated walking current from #49. Recheck the affected results when the geometry or loads change.
+
+## The pull requests merged on 2026-12-09
+
+- Both lines went into `main` oldest first, each with a merge commit, as #15 did.
+- First, `main` was merged into the robot line. Only the generated inventory conflicted, and CI passed again on each of its PRs.
+- The tables say which PR covers what.
+
+**The spike line** (plan, spikes, documents):
+
+| PR | What | Build list |
+| --- | --- | --- |
+| #16 | The draft bring-up checklist, [BRINGUP.md](../BRINGUP.md) | §4 checklist, §8 |
+| #18 | Bus timing and mount access, folded into the design | §2, §4 order of parts |
+| #20 | Accuracy budget for the tool point, and a pickup that keeps clearance | §4 |
+| #21 | Guard and jog solver for free arm control, checked and timed | §4, decision 2 |
+| #22 | Cable hops for the arm: lengths, routes, weight | §4 cable route |
+| #23 | Wiring and power, the Pi's place, the independent stop ([WIRING.md](../WIRING.md)) | §4, decision 9 |
+| #24 | The walking model's hand-off, carry candidates, the jaw at park | §4 walking model |
+| #30 | What the arm does when the robot falls (simulated) | §4, §5 safety |
+| #32 | Where the robot is held when lifted, hung and tethered | §8 |
+| #33 | The saturation stop's figures in the checklist | §4 checklist |
+| #34 | The floor template for the study's stance | §4, DESIGN 7.9 |
+| #35 | CI: the arm guard against the exact meshes | §5 tests in CI |
+| #36 | `hollow/BUILD.md`: IDs 40 to 46, cables, print and fit checklist | DESIGN 7.9 |
+| #37 | The conversion guide, [CONVERSION.md](../CONVERSION.md) | §7, DESIGN 7.9 |
+| #40 | The maintenance page, [MAINTENANCE.md](../MAINTENANCE.md) | §6, DESIGN 7.9 |
+| #41 | This handoff, the working rules for assistants, the inventory scripts on Windows. Merged on 2026-12-10 | |
+
+**The robot line** (the robot's program, `robot/`). It branched from #18:
+
+| PR | What | Build list |
+| --- | --- | --- |
+| #19 | Program part 1: bus, hardware layer, gamepad, modes, watches | §5 |
+| #25 | Program part 2: free control, two stances, the main loop, tools, install steps | §5 |
+| #27 | Program part 3: the walking script, a fork that changes no upstream file, telemetry and latency | §5, decision 7 |
+| #28 | Status, on, off and the step test for seventeen servos | §5 tools |
+| #29 | The watches' limits read from the servos; the saturation stop's predicted figures | §5 safety |
+| #31 | The fall watch | §5 safety |
+| #39 | The operator's card, `robot/OPERATOR.md`, held to the program's messages by a test | DESIGN 7.9 |
+
+**Not part of either line:**
+- **#26 and #38** delivered the search, its review fixes and the full results for both stances on 2026-12-10. See [Stored motions](../HANDOFF.md#stored-motions-where-the-search-stands) for subsequent revisions.
+- **#17:** the first tethered walk has the arm in the carry posture, not parked. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. The walking repository's own hardware order does walk with the arm parked first, and its training includes that pose; BUILD_PLAN stage 5 states the difference. Brought into `main` on 2026-12-11 as one commit, since four of its commits had an author address that is not GitHub's no-reply one.
+
+
+**Review.**
+- On 2026-12-09, the session that wrote #35, #36, #37, #39 and #40 reviewed them against the code, the CAD and the spikes.
+- What it found is fixed in new commits on each, named "Review: …". The PR descriptions were not rewritten.
+- Each fixed branch of the spike line is merged into the one above it, so the line stays stacked.
+- No independent review has been done.
+
+**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40. Every workflow's running time is under [Setting up on another PC](../HANDOFF.md#setting-up-on-another-pc).

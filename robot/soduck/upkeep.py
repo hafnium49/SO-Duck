@@ -16,6 +16,11 @@ says plainly when one is due. It does not refuse to start: the inspection is the
         the next ones 5 h; --interval sets this and the following ones, as MAINTENANCE.md's
         adjusting rule says (double it after two clean inspections, halve it after a finding).
 
+The same file sums up what the runs since the last inspection found, so that nobody reads a
+recording for it: each servo's highest temperature, how often each watch stopped the arm, and how
+often the battery's voltage did. `hours` shows it beside what the inspection before had, and says
+what to look at first. An inspection files the summary and starts a new one.
+
 A transport cannot be seen by the program; the operator inspects after one, as MAINTENANCE.md says.
 A file that cannot be read, or holds a figure that is not a finite number of hours, counts as an
 inspection due: the count is the evidence that none is, and without it none can be said. So does a
@@ -29,10 +34,13 @@ import os
 import time
 from pathlib import Path
 
+from . import config
+
 PATH = Path.home() / "soduck_hours.json"
 FIRST_INTERVAL_H = 1.0          # MAINTENANCE.md: after the first hour of walking
 INTERVAL_H = 5.0                # then every 5 hours of walking
 SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
+HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
 
@@ -44,6 +52,25 @@ def _finite(x, low=0.0):
     return x if math.isfinite(x) and not (x < low) else None
 
 
+def _summary(x):
+    """x as a summary of the runs, or None if it is not one."""
+    if x is None:
+        return {"hottest": {}, "trips": {}, "voltage_stops": 0}
+    counts = [*x["trips"].values(), x["voltage_stops"]] if isinstance(x, dict) and isinstance(x.get("trips"), dict) and "voltage_stops" in x else None
+    if counts is None or not isinstance(x.get("hottest"), dict) or not all(isinstance(n, int) and n >= 0 for n in counts) \
+            or not all(_finite(c, -50.0) is not None for c in x["hottest"].values()):
+        return None
+    return x
+
+
+def _kind(why):
+    """A trip's words without its figure, so that the same trip counts as one."""
+    for kind in ("at its torque limit", "behind its target"):
+        if kind in why:
+            return kind
+    return why
+
+
 class Hours:
     """The count in one file. problem is set, and every inspection is due, when the file cannot be trusted."""
 
@@ -52,6 +79,8 @@ class Hours:
         self.problem = None
         self.unsaved_s = 0.0
         self.data = self._load()
+        self.data["since"] = _summary(self.data.get("since"))
+        self.trips, self.critical = {}, False
 
     # ------------------------------------------------------------ the file
     def _load(self):
@@ -68,7 +97,8 @@ class Hours:
         good = (walked is not None and isinstance(inspections, list) and isinstance(data.get("fall"), bool)
                 and all(isinstance(i, dict) and _finite(i.get("walked_s")) is not None
                         and _finite(i.get("interval_h")) is not None and i["interval_h"] > 0
-                        and not (i["walked_s"] > walked) for i in inspections))
+                        and not (i["walked_s"] > walked) and _summary(i.get("found")) is not None for i in inspections)
+                and _summary(data.get("since")) is not None)
         if not good:
             self.problem = f"the count of hours walked ({self.path}) holds a figure that is not a number of hours"
             return empty
@@ -114,6 +144,46 @@ class Hours:
             self.data["fall"] = True
             self.save()
 
+    def saw(self, temperatures, trips, battery_critical):
+        """One cycle: temperatures (C) and trips by servo ID. A trip or a low battery counts once, when it begins."""
+        since = self.data["since"]
+        for i, celsius in temperatures.items():
+            if _finite(celsius, -50.0) is not None and not celsius <= since["hottest"].get(str(i), -99.0):
+                since["hottest"][str(i)] = celsius
+        began = [i for i in trips if i not in self.trips]
+        for i in began:
+            key = f"{i}: {_kind(trips[i])}"
+            since["trips"][key] = since["trips"].get(key, 0) + 1
+        since["voltage_stops"] += battery_critical and not self.critical
+        if began or (battery_critical and not self.critical):
+            self.save()
+        self.trips, self.critical = dict(trips), battery_critical
+
+    def summary(self):
+        """(clean, lines): what the runs since the last inspection found, against what the one before had."""
+        since = self.data["since"]
+        before = _summary(self.data["inspections"][-1].get("found")) if self.data["inspections"] else _summary(None)
+        name = {str(i): n.replace("_", " ") for n, i in config.ALL_IDS.items()}
+        lines, look = [], []
+        if since["hottest"]:
+            top = max(since["hottest"], key=since["hottest"].get)
+            lines.append(f"warmest servo: {name.get(top, top)}, {since['hottest'][top]:.0f} C")
+        for i, celsius in since["hottest"].items():
+            was = before["hottest"].get(i)
+            if was is not None and not celsius - was < HOTTER_C:
+                look.append(f"{name.get(i, i)} ran {celsius - was:.0f} C hotter than before the last inspection")
+        for key, n in sorted(since["trips"].items()):
+            i, why = key.split(": ", 1)
+            lines.append(f"{name.get(i, i)} {why}: {n} time{'s' * (n != 1)}, {before['trips'].get(key, 0)} before the last inspection")
+            if n > before["trips"].get(key, 0):
+                look.append(f"{name.get(i, i)}: {why}")
+        if since["voltage_stops"]:
+            lines.append(f"stopped by a low battery: {since['voltage_stops']} time{'s' * (since['voltage_stops'] != 1)}")
+            look.append("the battery: charge it, and if a full one stops the robot again, do not walk")
+        if not lines:
+            lines.append("no run recorded since the last inspection")
+        return not look, lines + [f"LOOK AT THIS FIRST: {what}" for what in look]
+
     def inspected(self, interval_h=None, now=time.time):
         """Record an inspection at the count as it stands. Returns the interval to the next one, in hours."""
         if self.problem:
@@ -124,8 +194,8 @@ class Hours:
         if h is None or not (h > 0):
             raise ValueError(f"interval: a positive number of hours, not {interval_h!r}")
         self.data["inspections"].append({"walked_s": self.data["walked_s"], "interval_h": h,
-                                         "time": time.strftime("%Y-%m-%d %H:%M", time.localtime(now()))})
-        self.data["fall"] = False
+                                         "time": time.strftime("%Y-%m-%d %H:%M", time.localtime(now())), "found": self.data["since"]})
+        self.data["fall"], self.data["since"] = False, _summary(None)
         if not self.save():
             raise ValueError(self.problem)
         return h
