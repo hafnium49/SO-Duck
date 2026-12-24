@@ -1723,7 +1723,7 @@
     {
       "path": "robot/soduck/stage_pi.py",
       "bytes": 26992,
-      "sha256": "ee6c18b1af5162b9c21e6a6c5a478e655f7c46fa8df778118fd9aec4a7cc6d58"
+      "sha256": "71d2f4dac0e11e7ed7554c15809d88f4efa1c9f2574ca9d89429acdc545d6e70"
     },
     {
       "path": "robot/soduck/stage_robot.py",
