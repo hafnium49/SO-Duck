@@ -18,6 +18,8 @@ The neck mount, elbow-to-forearm-roll link and forearm-roll-to-wrist link are dr
 
 [The three parts, loads and checks](hollow/README.md) · [parts list, printing and assembly](hollow/BUILD.md) · [download the assembly viewer](hollow/viewer.html).
 
+**[The whole robot as a blueprint](blueprint/README.md):** body, legs, arm, servos, electronics, wiring and stand in one 3D page, with six dimensioned drawing sheets and a parts list.
+
 ## Earlier six-part grasp-coverage design
 
 The revised SO-Duck arm reaches **95 of the 96 published grasp targets** with both feet planted and a required gap between the legs and the trunk. It keeps the crosswise elbow and repositions an existing motor to roll the forearm. The resulting six-axis arm retains the stock SO-101 gripper and uses 17 actuators across the robot.
