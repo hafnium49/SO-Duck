@@ -5,6 +5,7 @@ changes it changes this test with it.
 """
 
 import json
+import math
 
 import numpy as np
 import pytest
@@ -12,8 +13,8 @@ import pytest
 from soduck import config, library
 from soduck.motions import MAX_ACCEL, MAX_SPEED
 
-WALKING_TARGETS = 75     # filled in from the search: the number of targets with a path at the walking stance
-STUDY_TARGETS = 78       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
+WALKING_TARGETS = 59     # filled in from the search: the number of targets with a path at the walking stance
+STUDY_TARGETS = 59       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
 #                            stored target must also keep 5 mm between the arm's bodies, lie on the hub's side of
 #                            the wrist-roll stop and have a path, so fewer than 85 are stored
 
@@ -86,6 +87,18 @@ def test_paths_are_finely_sampled_and_played_within_the_speed_limits(loaded):
                     assert np.abs(np.diff(jaw)).max() / config.LOOP_S <= MAX_SPEED * 1.001, name
 
 
+def test_a_slower_reach_stays_slow_on_its_way_back_and_when_it_goes_on_after_a_stop(loaded):
+    """The legs give way under the arm, and their correction keeps up with a slow one only (spikes/walking/reach.py)."""
+    sets, _, data = loaded
+    slow = [(stance, name) for stance, s in data["sets"].items() for name, m in s["motions"].items() if m.get("speed_deg_s")]
+    assert len(slow) == WALKING_TARGETS + STUDY_TARGETS + 4             # every reach, overhead and the park at both stances among them
+    for stance, name in slow:
+        m = sets[stance].library[name]
+        assert m.speed == m.way_back().speed == math.radians(data["sets"][stance]["motions"][name]["speed_deg_s"]) < MAX_SPEED
+    with pytest.raises(ValueError):
+        library.motion("too fast", {"postures": [[0.0] * 16, [0.1] * 16], "speed_deg_s": 31})
+
+
 def test_the_jaw_is_closed_on_every_path_and_at_park_and_the_pickup_carries_its_own(loaded):
     sets, _, _ = loaded
     for stance, s in sets.items():
@@ -123,11 +136,49 @@ def test_park_checks_the_legs_actually_held(loaded):
     machine = ModeMachine(sets={"study": study})
     assert machine._park_motion(study.hub) is study.library["hub_to_park"]
     off = study.hub.copy()
-    off[9] += np.deg2rad(3)  # 5.467 mm bare, only 4.508 mm with the equipment at the rear
+    off[9] += np.deg2rad(3)  # with less than 12 mm of support the robot tips over on legs that give way
     assert machine._park_motion(off) is None
-    off[9] -= np.deg2rad(6)
+    off[:] = study.hub
+    off[4] += np.deg2rad(3)  # this one leans the trunk forward
     path = machine._park_motion(off)
     assert path is not None and np.all(path.postures[:, :10] == off[:10])
+
+
+def test_the_study_leaves_the_pad_on_the_legs_that_lean_the_trunk_forward(loaded):
+    """On the hub's own legs the parked arm tipped the robot over (spikes/walking/reach.py)."""
+    from soduck import gamepad as gp
+    from soduck.modes import ModeMachine, Status
+
+    study = loaded[0]["study"]
+    assert np.abs(study.park[:10] - study.hub[:10]).max() > math.radians(5)
+    m = ModeMachine(sets={"study": study})
+    m.mode, m.hold = "park", np.r_[study.hub[:10], study.park[10:]]
+    st = Status(present=m.hold.copy(), at=m.hold.copy(), jaw=0.0, stance="study", feet_off_ground=False)
+    out = m.cycle([gp.Intent("unpark")], st)
+    assert m.mode == "park" and any("both feet in the air" in t for t in out.messages)
+    st.feet_off_ground = True
+    m.cycle([gp.Intent("unpark")], st)
+    for _ in range(200):
+        out = m.cycle([], st)
+        st.present = st.at = out.pose.copy()
+    assert np.allclose(m.hold, study.park)
+    st.feet_off_ground = False
+    m.cycle([gp.Intent("unpark")], st)
+    assert m.mode == "moving" and np.allclose(m.player.motion.postures, study.library["hub_to_park"].postures[::-1])
+
+
+def test_a_park_on_legs_that_would_tip_the_robot_over_goes_to_the_hubs_first(loaded):
+    from soduck import gamepad as gp
+    from soduck.modes import ModeMachine, Status
+
+    study = loaded[0]["study"]
+    m = ModeMachine(sets={"study": study})
+    off = study.hub.copy()
+    off[9] += math.radians(3)
+    m.mode, m.hold = "arm", off.copy()
+    st = Status(present=off.copy(), at=off.copy(), jaw=0.0, stance="study")
+    m.cycle([gp.Intent("park")], st)
+    assert m.mode == "moving" and m.player.motion.name == "settle at the hub"
 
 
 def test_support_finds_a_minimum_inside_the_jaw_range(loaded, monkeypatch):
@@ -148,7 +199,7 @@ def test_support_finds_a_minimum_inside_the_jaw_range(loaded, monkeypatch):
     assert np.all(worst < np.minimum(replay.margins(pose, lo), replay.margins(pose, hi)) - .01)
     data = json.loads((ROBOT / "soduck/data/guard_data.json").read_text())
     layouts = dict(as_built.layouts(as_built.additions()))
-    assert len(layouts) == 7
+    assert len(layouts) == 11
     for name, margin in zip(replay.names, worst):
         model = guard.Arm(as_built.with_masses(data, layouts[name]))
         model.set_stance(pose[:10])

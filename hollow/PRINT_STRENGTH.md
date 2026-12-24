@@ -1,5 +1,7 @@
 # Sliced mass and falls from the walking hub
 
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md).
+
 **None of eleven sliced configurations passed the default fall, target and path checks together.** The best historical default factor among cases that retained all targets and paths was 0.93, below the 1.0 target. All eleven predicted local yielding in stiffer impacts. Retain the existing three-wall CAD as the comparison baseline. There is no physical SO-Duck or print release.
 
 ## Simulation results

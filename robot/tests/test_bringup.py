@@ -85,8 +85,9 @@ def test_bench_only_commands_seven_at_the_supported_hub():
         bench.arm_paths(stored, arm.load_arm())
 
 
-@pytest.mark.parametrize("returning", [False, True])
-@pytest.mark.parametrize("fault", [22, 42, 46, "zero", "invalid", "missing"])
+# A park with a dead IMU goes on at the next press: the test after this one.
+@pytest.mark.parametrize("fault, returning", [(f, r) for f in (22, 42, 46, "zero", "invalid", "missing") for r in (False, True)
+                                              if isinstance(f, int) or not r])
 def test_feedback_stops_unpark_and_park(tmp_path, fault, returning):
     from soduck.hwi import HWI
     from test_program import motions_file
@@ -125,6 +126,48 @@ def test_feedback_stops_unpark_and_park(tmp_path, fault, returning):
         assert c.machine.mode == "arm" and not c.machine.parking
         assert c.recorder.rows[-1]["feedback_fault"]
     assert len(set(held)) == 1
+
+
+@pytest.mark.parametrize("fault", ["zero", "missing"])
+def test_a_dead_imu_stops_a_park_and_the_next_press_ends_it_on_the_pad(tmp_path, fault):
+    from soduck.hwi import HWI
+    from test_program import motions_file
+    sets, rest, _ = library.load(motions_file(tmp_path))
+    port, bus = cli.sim_bus(sets)
+    bad, t = False, 0
+
+    def imu():
+        if bad and fault == "missing":
+            raise OSError("no reading")
+        return [0.] * 6 if bad else [.01 * (t % 7), .01, .01, 0., 0., 9.81]
+
+    c = controller.Controller(HWI(bus=bus), sets, rest, imu=imu, say=lambda _: None)
+    c.start_checks()
+
+    def run(cycles, *lines):
+        nonlocal t
+        c.lines.extend(lines)
+        for _ in range(cycles):
+            t += 1
+            step = c.cycle(now=.02 * t)
+            port.step(.02)
+        return step
+    run(300, "start", "unpark")
+    assert c.machine.mode == "arm"
+    while c.machine.mode != "moving" or c.machine.player.t < .1:
+        run(1, *(["park"] if not c.machine.parking else []))
+    bad = True
+    run(20)
+    assert c.machine.mode == "arm" and not c.machine.parking         # the fault stops it
+    run(5, "go")
+    assert c.machine.mode == "arm"                                   # and starts nothing else
+    run(20, "park")
+    assert c.machine.mode == "moving"
+    run(1, "stop")
+    assert c.machine.mode == "arm" and not c.machine.parking         # B still ends it
+    run(400, "park")
+    assert c.machine.mode == "park"
+    assert run(1, "shutdown").halt and not c.powered
 
 
 def test_recording_captures_current_and_sag_without_reusing_silent_ids(tmp_path):

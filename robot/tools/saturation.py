@@ -31,8 +31,14 @@ The program uses the provisional figures until stage 2 measures them (soduck/con
 written into ~/duck_config.json as "saturation" and take precedence.
 
     python robot/tools/saturation.py            # writes robot/soduck/data/saturation.json
+    python robot/tools/saturation.py --check    # writes nothing: the motions the program plays, against that file
+
+The figures come from the study's postures, not from the motions searched since (soduck/data/motions.json).
+--check goes over those: on every posture of every stored motion, with the payload, each servo moving at the
+program's speed has to stay below the watch's share of its Torque_Limit and inside its error stop.
 """
 
+import argparse
 import json
 import math
 import sys
@@ -44,7 +50,7 @@ ROBOT = Path(__file__).resolve().parents[1]
 REPO = ROBOT.parent
 sys.path[:0] = [str(ROBOT), str(ROBOT / "tools")]
 from soduck import arm as armlib  # noqa: E402
-from soduck import config  # noqa: E402
+from soduck import config, library  # noqa: E402
 from soduck.motions import MAX_ACCEL, MAX_SPEED  # noqa: E402
 from torque_limits import STALL_NM, postures, static_torques  # noqa: E402
 
@@ -141,8 +147,48 @@ def predict(arm, rows):
     return out
 
 
+def stored_motions(path=library.MOTIONS, every=10):
+    """(name, sixteen joints) of every `every`th posture of each stored motion, and its last."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    groups = [(f"{stance}, {name}", m) for stance, entry in data["sets"].items() for name, m in entry["motions"].items()]
+    groups += list(data["restance"].items())
+    out = []
+    for name, m in groups:
+        rows = m["postures"]
+        out += [(f"{name}, row {k}", np.array(rows[k])) for k in sorted({*range(0, len(rows), every), len(rows) - 1})]
+    return out
+
+
+def check(arm, rows, figures=None):
+    """(the joints' figures over the rows, what is over a limit). The stops are the file's, not the rows' own."""
+    figures = figures or json.loads(OUT.read_text(encoding="utf-8"))["joints"]
+    found, over = predict(arm, rows), []
+    for joint, j in found.items():
+        if j["postures_at_watch_share"]:
+            over.append(f"{joint}: {len(j['postures_at_watch_share'])} postures at {SHARE:.0%} of its torque limit, "
+                        f"{j['worst_posture']} the worst")
+        if not j["error_moving_deg"] < figures[joint]["max_error_deg"]:
+            over.append(f"{joint}: predicted error {j['error_moving_deg']} deg, its stop is {figures[joint]['max_error_deg']}")
+    return found, over
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true", help="check the program's stored motions against the file")
+    args = parser.parse_args()
     arm = armlib.load_arm()
+    if args.check:
+        rows = stored_motions(every=1)
+        figures = json.loads(OUT.read_text(encoding="utf-8"))["joints"]
+        found, over = check(arm, rows, figures)
+        print(f"{len(rows)} postures of {library.MOTIONS.name}, payload {arm.payload * 1000:.0f} g, at 6.6 V and full speed")
+        for joint, j in found.items():
+            print(f"{joint:15s} reads {j['reading_moving_6v6']:4d} of {j['torque_limit']:4d}; error {j['error_moving_deg']:5.2f} of "
+                  f"{figures[joint]['max_error_deg']:4.1f} deg; {j['worst_posture']}")
+        if over:
+            raise SystemExit("over a limit:\n  " + "\n  ".join(over))
+        print("PASS: no stored motion reaches a torque limit or an error stop in the servo model")
+        return
     rows = postures(arm)
     joints = predict(arm, rows)
     print(f"{len(rows)} stored postures, payload {arm.payload * 1000:.0f} g, P {P}, moving at {math.degrees(MAX_SPEED):.0f} deg/s "

@@ -1,0 +1,425 @@
+"""What the walking simulation of spikes/walking asked of the program.
+
+The policy is stopped before the legs are held; a dead IMU is noticed fast and the policy is told how
+the robot stood; only a policy cleared in the simulation walks, and only as fast as it was cleared for;
+and the walking stance is where that policy stops.
+"""
+
+import dataclasses
+import json
+import math
+import types
+
+import numpy as np
+import pytest
+
+from soduck import config, library, policy
+from soduck import gamepad as gp
+from soduck.controller import Controller
+from soduck.modes import HOLD_AFTER_S, ModeMachine, Status
+from soduck.motions import Motion
+from soduck.watches import ImuWatch
+
+from test_program import HUB, PARK, T1, motions_file
+
+STICK = gp.Intent("walk", (0.15, 0.0, 0.0, False))
+
+
+def walking(standing_still=False):
+    """A machine whose policy walks, and its status."""
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_1": Motion([HUB, T1])}, HUB, PARK)
+    m.mode, m.paused, m.held, m.need_centre = "walk", False, False, False
+    return m, Status(present=HUB.copy(), jaw=0.9, standing_still=standing_still)
+
+
+# ------------------------------------------------------------------ the policy stops before the legs are held
+def test_a_pause_stops_the_policy_before_it_holds_the_legs():
+    m, st = walking()
+    assert m.cycle([STICK], st).walk == STICK.value
+    out = m.cycle([STICK, gp.Intent("pause")], st)
+    assert out.walk == (0.0, 0.0, 0.0, False) and not out.paused     # told to stop, still balancing
+    for _ in range(50):                                              # legs in stride are not frozen
+        out = m.cycle([STICK], st)
+        assert out.walk == (0.0, 0.0, 0.0, False) and not out.paused
+    st.standing_still = True
+    assert m.cycle([STICK], st).paused
+    st.standing_still = False                                        # held legs stay held: a knock starts no policy
+    assert m.cycle([STICK], st).paused
+    out = m.cycle([STICK, gp.Intent("pause")], st)
+    assert not out.paused and out.walk == STICK.value
+
+
+def held_at(m, st, *kinds, cycles=round(3 * HOLD_AFTER_S * config.LOOP_HZ)):
+    """The cycle from which the legs are held, and stay so."""
+    held = [m.cycle([STICK] + ([gp.Intent(k) for k in kinds] if n == 0 else []), st).paused for n in range(cycles)]
+    first = held.index(True)
+    assert all(held[first:])
+    return first
+
+
+def test_the_legs_are_held_in_the_end_even_if_they_never_read_as_still():
+    for kinds, change in ((("pause",), {}), ((), {"link_lost": True}), (("park",), {}), (("park",), {"imu_ok": False}), ((), {"silent": True})):
+        m, st = walking()
+        for k, v in change.items():
+            setattr(st, k, v)
+        assert held_at(m, st, *kinds) == pytest.approx(HOLD_AFTER_S * config.LOOP_HZ, abs=2)
+    m, st = walking()                                                # the legs held with a dead IMU: a park switches nothing on again
+    st.imu_ok = False
+    held_at(m, st)
+    assert held_at(m, st, "park", cycles=20) == 0
+    st.standing_still = True
+    m.cycle([], st)
+    assert m.mode == "arm" and m.parking
+
+
+def test_a_servo_that_does_not_answer_ends_the_walk(tmp_path):
+    from soduck.com import HeadInputs
+    contract = policy.shipped().popitem()[1]
+    c, port, _ = controller(tmp_path, None, head_inputs=HeadInputs(dict(contract.head, inputs=[["x", 1.0, 0.0], ["y", 1.0, 0.0], ["z", 1.0, 0.0], ["zero", 0.0, 0.0]])))
+    c.still.update = lambda *a: False
+    steps = []
+    for k in range(100):
+        if k == 10:
+            port.servos[config.ARM_IDS["wrist_roll"]].mute = True
+        steps.append(c.cycle(now=k * config.LOOP_S))
+    inputs = np.array([s.commands[3:] for s in steps])
+    assert np.abs(inputs[0, :3]).max() > 0.01 and np.allclose(inputs, inputs[0])      # the last whole reading, not zeros
+    assert not steps[15].paused and steps[-1].paused and any("does not answer" in m for s in steps for m in s.messages)
+
+
+def test_a_servo_that_answers_now_and_then_ends_the_walk_too(tmp_path):
+    c, port, _ = controller(tmp_path, None)
+    c.still.update = lambda *a: False
+    steps = []
+    for k in range(150):
+        port.servos[config.LEG_IDS["left_knee"]].mute = k >= 10 and k % 5 != 0
+        steps.append(c.cycle(now=k * config.LOOP_S))
+    assert not steps[14].paused and steps[-1].paused
+
+
+def test_the_policy_stops_on_the_last_reading_of_a_silent_leg(tmp_path):
+    c, port, _ = controller(tmp_path, None)
+    c.still.update = lambda *a: False
+    for k in range(60):
+        port.servos[config.LEG_IDS["left_knee"]].mute = k >= 10
+        c.cycle(now=k * config.LOOP_S)
+        if k in (5, 12, 40):
+            q, v = c.hwi.get_present_positions(), c.hwi.get_present_velocities()
+            assert (q is None and v is None) == (k == 12)            # one lost reading is skipped, as upstream does
+    assert v[list(c.hwi.joints).index("left_knee")] == 0.0
+
+
+def test_a_park_from_walk_with_a_silent_servo_waits_with_the_legs_held_and_never_jumps_to_the_hub():
+    m, st = walking(standing_still=True)
+    stood = HUB + np.r_[np.full(10, 0.2), np.zeros(6)]                # where the policy stops: 11 degrees from the hub
+    st.present = stood.copy()
+    m.cycle([], st)
+    st.present, st.silent = None, True
+    for _ in range(100):
+        out = m.cycle([gp.Intent("park")], st)
+        assert out.pose is None and out.paused and m.mode == "walk"
+    assert any("the park waits" in s for s in out.messages)
+    st.present, st.silent = stood.copy(), False
+    out = m.cycle([], st)
+    assert m.mode == "arm" and np.allclose(out.pose[:10], stood[:10])
+
+
+def test_walk_starts_only_with_the_arm_at_the_carry_posture():
+    for off, mode in ((4.0, "walk"), (6.0, "arm")):
+        m, st = walking(standing_still=True)
+        m.sag = np.radians([5.0] * 10 + [12.0] * 6)
+        m.mode, m.arm_mode, m.hold = "arm", "stored", HUB.copy()
+        st.present = HUB.copy()
+        m.cycle([], st)
+        st.present = HUB - np.radians(np.eye(16)[11] * off)
+        out = m.cycle([gp.Intent("mode", "walk")], st)
+        assert m.mode == mode and any("carry posture" in s for s in out.messages) == (mode == "arm")
+
+
+def test_a_lost_link_stops_the_policy_before_it_holds_the_legs():
+    m, st = walking()
+    st.link_lost = True
+    out = m.cycle([STICK], st)
+    assert out.walk == (0.0, 0.0, 0.0, False) and not out.paused and out.arm is not None
+    st.standing_still = True
+    assert m.cycle([], st).paused
+    st.link_lost = False
+    assert m.cycle([STICK], st).paused                               # the link back starts nothing
+
+
+def test_a_dead_imu_stops_the_policy_and_holds_the_legs_after_a_moment_even_if_they_still_move():
+    m, st = walking()
+    st.imu_ok = False
+    assert held_at(m, st) == pytest.approx(HOLD_AFTER_S * config.LOOP_HZ, abs=2)
+    st.imu_ok = True
+    out = m.cycle([STICK], st)                                       # a reading that comes back starts nothing by itself
+    assert out.paused and out.walk == (0.0, 0.0, 0.0, False)
+    out = m.cycle([STICK, gp.Intent("pause")], st)
+    assert not out.paused and out.walk == STICK.value
+
+
+def test_no_walk_starts_with_a_dead_imu():
+    m, st = walking(standing_still=True)
+    m.paused = m.held = True
+    st.imu_ok = False
+    out = m.cycle([STICK, gp.Intent("pause")], st)
+    assert out.paused and out.walk == (0.0, 0.0, 0.0, False) and any("IMU" in s for s in out.messages)
+
+
+def test_walk_mode_starts_with_the_legs_held():
+    m, st = walking(standing_still=True)
+    m.mode, m.arm_mode, m.hold = "arm", "stored", HUB.copy()
+    m.cycle([gp.Intent("mode", "walk")], st)
+    st.standing_still = False
+    out = m.cycle([], st)
+    assert m.mode == "walk" and out.paused
+
+
+# ------------------------------------------------------------------ the IMU
+def test_a_frozen_imu_is_noticed_sooner_while_walking():
+    watch, reading = ImuWatch(), np.array([0.1, 0, 0, 0, 0, 9.8])
+    answers = [watch.update(0.02, reading, frozen_s=ImuWatch.WALKING_S) for _ in range(12)]
+    assert answers.index("frozen") * 0.02 == pytest.approx(0.1)
+    watch = ImuWatch()
+    assert [watch.update(0.02, reading) for _ in range(30)].index("frozen") * 0.02 == pytest.approx(0.5)
+
+
+def controller(tmp_path, imu, **options):
+    from soduck.arm import load_arm
+    from soduck.bus import Bus
+    from soduck.hwi import HWI
+    from soduck.simbus import duck
+    sets, restance, data = library.load(motions_file(tmp_path))
+    port = duck(list(config.ALL_IDS.values()))
+    lines = []
+    c = Controller(HWI(bus=Bus(port)), sets, restance, arm=load_arm(), imu=imu, terminal=types.SimpleNamespace(pending=lambda: lines),
+                   feet_tolerance=library.feet_tolerance(data), say=lambda s: None, **options)
+    c.machine.mode, c.machine.paused, c.machine.held, c.machine.need_centre = "walk", False, False, False
+    c.powered = True
+    return c, port, lines
+
+
+def test_standing_still_is_read_from_the_legs_through_noise_and_missed_readings():
+    from soduck.controller import StillWatch
+    rng = np.random.default_rng(3)
+
+    def stands(motion, noise=0.0, misses=0, zero=True, cycles=60):
+        watch, out = StillWatch(), []
+        for k in range(cycles):
+            legs = np.full(10, 0.3) + motion(k * config.LOOP_S) + rng.normal(0, noise, 10)
+            out.append(watch.update(k * config.LOOP_S, None if misses and k % misses == 0 else legs, zero))
+        return out
+    still = stands(lambda t: 0.0)
+    assert still.index(True) * config.LOOP_S == pytest.approx(0.5) and all(still[25:])
+    assert all(stands(lambda t: 0.0, noise=0.01, misses=5)[26:])
+    assert not any(stands(lambda t: 0.0, zero=False))
+    assert not any(stands(lambda t: 0.1 * math.sin(2 * math.pi * t / 0.54)))          # a stride
+    assert not any(stands(lambda t: 0.1 * math.sin(2 * math.pi * t * 10)))            # shaking
+    assert not any(stands(lambda t: 0.15 * t))                                        # sinking
+    assert not any(stands(lambda t: 0.0, misses=1))                                   # no legs read
+
+
+def test_the_policy_is_told_how_the_robot_stood_once_the_imu_is_dead(tmp_path):
+    lean = 9.81 * np.array([0.0, math.sin(0.26), math.cos(0.26)])
+    n, dead = [0], [None]
+
+    def imu():
+        n[0] += 1
+        if dead[0] == "zero":
+            return np.zeros(6)
+        if dead[0] == "frozen":
+            return np.array([0.7, 0.2, 0.0, 3.0, 2.0, 7.0])
+        if dead[0] == "gone":
+            raise OSError("no answer")
+        return np.r_[0.01 * math.sin(n[0]), 0, 0, lean]
+
+    for how, cycles in (("zero", 1), ("gone", 1), ("frozen", 6)):
+        n[0], dead[0] = 0, None
+        c, port, _ = controller(tmp_path, imu)
+        t = 0.0
+        for _ in range(100):                                         # it stands under the policy: that is remembered
+            step = c.cycle(now=t)
+            t += config.LOOP_S
+        assert step.policy and step.imu is None
+        c.still.update = lambda *a: False                            # now it walks
+        dead[0] = how
+        steps = []
+        for _ in range(cycles):
+            steps.append(c.cycle(now=t))
+            t += config.LOOP_S
+        assert steps[-1].policy and steps[-1].commands[:3] == [0.0, 0.0, 0.0]
+        assert steps[-1].imu is not None and np.allclose(steps[-1].imu[:3], 0) and np.allclose(steps[-1].imu[3:], lean, atol=0.05)
+
+
+# ------------------------------------------------------------------ how fast it may walk
+def test_the_sticks_and_every_command_stay_inside_what_the_policy_was_cleared_for(tmp_path):
+    limits = policy.Cleared("0" * 64, x=(-0.05, 0.1), y=(-0.08, 0.12), yaw=(-0.5, 0.4), fast_gait=False)
+    c = gp.Controls(t=0.0, left_x=1.0, left_y=-1.0, right_x=-1.0, held={"LB"})
+    walk = next(i for i in gp.intents("walk", c, limits=limits) if i.kind == "walk")
+    assert walk.value == (-0.05, 0.12, -0.5, False)
+    full = next(i for i in gp.intents("walk", c) if i.kind == "walk")
+    assert full.value == (-0.15, 0.2, -1.0, True)
+    control, _, _ = controller(tmp_path, None, limits=limits)
+    control.inject = [gp.Intent("walk", (0.15, -0.2, 1.0, True))]    # whoever asks
+    step = control.cycle(now=0.0)
+    assert step.commands[:3] == [0.1, -0.08, 0.4] and not step.fast
+
+
+def cleared(tmp_path, sha, **change):
+    data = {"policy_sha256": sha, "x": [-0.1, 0.15], "y": [-0.2, 0.2], "yaw": [-1.0, 1.0], "fast_gait": True,
+            "carry": "fold_waypoint", "source": "a test", "trials": 9, "falls": 0, "contract_sha256": "c" * 64} | change
+    path = tmp_path / "walk.cleared.json"
+    path.write_text(json.dumps({k: v for k, v in data.items() if v is not None}), encoding="utf-8")
+    return path
+
+
+def test_a_policy_not_cleared_in_the_simulation_is_refused(tmp_path):
+    file = tmp_path / "walk.onnx"
+    file.write_bytes(b"a policy")
+    with pytest.raises(policy.Refused, match="not been cleared"):
+        policy.load_cleared(file)
+    cleared(tmp_path, "0" * 64)
+    with pytest.raises(policy.Refused, match="another policy"):
+        policy.load_cleared(file)
+    cleared(tmp_path, policy.digest(file))
+    found = policy.load_cleared(file)
+    assert found.x == (-0.1, 0.15) and found.fast_gait
+    for bad in (dict(x=[-0.1, 0.3]), dict(x=None), dict(yaw=[0.2, 1.0]), dict(y=[-0.1, float("nan")]), dict(y=[-0.1]),
+                dict(fast_gait="no"), dict(carry="overhead"), dict(carry=None), dict(falls=1), dict(falls=None), dict(trials=0),
+                dict(trials=True), dict(contract_sha256=None)):
+        cleared(tmp_path, policy.digest(file), **bad)
+        with pytest.raises(policy.Refused):
+            policy.load_cleared(file)
+    cleared(tmp_path, policy.digest(file))
+    contract = policy.Contract(policy.digest(file), None, True, None, file_sha256="c" * 64)
+    assert policy.load_cleared(file, contract)
+    with pytest.raises(policy.Refused, match="another contract"):    # the same policy, run in another way
+        policy.load_cleared(file, dataclasses.replace(contract, file_sha256="d" * 64))
+
+
+# ------------------------------------------------------------------ where the policy stops
+def test_the_walking_stance_is_read_where_the_policy_stops_and_settles_to_the_hub(tmp_path):
+    stand = HUB.copy()
+    stand[[2, 7]] = 0.25, 0.1                                        # legs the hub's tolerance does not reach
+    path = motions_file(tmp_path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["sets"]["walking"]["stand"] = {"legs": stand[:10].tolist(), "mm": 5.0, "deg": 3.0}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    sets, _, data = library.load(path)
+    assert library.stands(data) == {"walking": (tuple(stand[:10]), (5.0, 3.0))}
+    from soduck.arm import load_arm, stance_of
+    arm, hubs = load_arm(), {"walking": HUB[:10]}
+    tolerance = library.feet_tolerance(data)
+    assert stance_of(arm, stand[:10], hubs, tolerance) is None
+    assert stance_of(arm, stand[:10], hubs, tolerance, library.stands(data)) == "walking"
+    assert stance_of(arm, HUB[:10], hubs, tolerance, library.stands(data)) == "walking"
+    far = stand[:10].copy()
+    far[2] += 0.3
+    assert stance_of(arm, far, hubs, tolerance, library.stands(data)) is None
+
+
+# ------------------------------------------------------------------ servos that sag under the robot's weight
+SAG = np.r_[np.full(10, math.radians(2.5)), np.radians([0, 9, 3, 0, 1, 0])]     # what the readings lag the goals by
+
+
+def sagging(limits=True):
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_1": Motion([HUB, T1])}, HUB, PARK)
+    if limits:
+        m.sag = np.r_[np.full(10, math.radians(5)), np.radians([12, 22, 15, 11, 9, 6])]
+    m.mode, m.arm_mode, m.hold = "arm", "stored", HUB.copy()
+    st = Status(present=HUB - SAG, jaw=0.0)
+
+    def go(*kinds, n=1):
+        intents = [gp.Intent(k) for k in kinds]
+        for _ in range(n):
+            out = m.cycle(intents, st)
+            intents = []
+            if out.pose is not None:
+                st.present = out.pose - SAG
+            if out.jaw is not None:
+                st.jaw = out.jaw
+        return out
+    go()
+    return m, st, go
+
+
+def test_a_robot_that_sags_reaches_a_target_and_comes_back():
+    m, st, go = sagging()
+    go("go", n=300)
+    assert m.mode == "arm" and np.allclose(m.hold, T1)               # it left the hub although it reads 9 deg off it
+    out = go("go")
+    assert m.mode == "moving" and np.abs(out.pose - T1).max() < 0.01  # back from the goal: no jump to where it reads
+    go(n=300)
+    assert m.mode == "arm" and np.allclose(m.hold, HUB)
+    go("park", n=400)
+    assert m.mode == "park" and np.allclose(m.hold, PARK)
+
+
+def test_a_reading_further_off_than_any_sag_is_believed():
+    m, st, go = sagging()
+    st.present = HUB - SAG
+    st.present[11] -= math.radians(20)
+    m.cycle([gp.Intent("go")], st)
+    assert m.mode == "arm"
+    m, st, go = sagging(limits=False)
+    go("go")
+    assert m.mode == "arm"
+
+
+def test_a_sagging_arm_that_a_watch_stopped_goes_on_or_parks():
+    for then, end in (("go", HUB), ("park", PARK)):
+        m, st, go = sagging()
+        go("go", n=20)
+        m.cycle([gp.Intent("stop", why="watch")], st)
+        out = go()                                                   # held at the reading, and sagging again from there
+        assert m.mode == "arm" and np.abs(out.pose - st.present).max() < math.radians(9.1)
+        go(then, n=500)
+        assert m.mode == ("arm" if then == "go" else "park") and np.allclose(m.hold, end)
+
+
+def test_a_watch_holds_the_arm_where_it_reads_not_where_its_goal_is():
+    m, st, go = sagging()
+    go("go", n=20)
+    before = st.present.copy()
+    out = m.cycle([gp.Intent("stop", why="watch")], st)
+    assert np.allclose(out.pose, before)
+
+
+def test_the_walks_arm_goal_counts_and_the_policys_legs_do_not():
+    m, st = walking(standing_still=True)
+    m.sag = np.r_[np.full(10, math.radians(5)), np.radians([12, 22, 15, 11, 9, 6])]
+    m._sent = np.r_[HUB[:10] + 0.02, HUB[10:]]                       # legs last held by the program long ago
+    st.present = HUB - SAG
+    m.cycle([STICK], st)
+    m.cycle([STICK], st)
+    assert np.allclose(st.at[10:], HUB[10:]) and np.allclose(st.at[:10], st.present[:10])
+
+
+def test_the_controller_takes_the_sag_from_the_saturation_figures(tmp_path):
+    c, _, _ = controller(tmp_path, None)
+    assert not c.machine.sag[10:].any()                              # none is known before the start checks
+    c.start_checks()
+    figures = json.loads((library.MOTIONS.parent / "saturation.json").read_text())["joints"]
+    assert np.allclose(np.degrees(c.machine.sag[10:]), [figures[n]["error_held_deg"] + 1.0 for n in config.ARM])
+    assert np.allclose(np.degrees(c.machine.sag[:10]), 5.0)
+
+
+def test_a_dead_imu_is_said_once_and_again_to_a_press():
+    m, st = walking()
+    st.imu_ok = False
+    said = [any("IMU" in s for s in m.cycle([STICK] + ([gp.Intent("pause")] if k == 60 else []), st).messages) for k in range(100)]
+    assert [k for k, v in enumerate(said) if v] == [0, 60]
+
+
+def test_a_start_says_when_the_stored_walking_motions_are_for_another_stop(tmp_path):
+    from soduck import walk
+    stand = tuple(HUB[:10])
+    other = (0.3,) + stand[1:]
+    limits = {"x": (-0.1, 0.1), "y": (-0.1, 0.1), "yaw": (-1.0, 1.0), "fast_gait": True}
+    sets, _, data = library.load(motions_file(tmp_path))
+    assert walk.stop_check(sets, data, policy.Cleared("0" * 64, **limits, stand=stand)) == \
+        ("walking stance", True, "walking stance: the policy stops where the stored motions expect it")
+    what, ok, text = walk.stop_check(sets, data, policy.Cleared("0" * 64, **limits, stand=other))
+    assert ok and "will not change to Arm" in text                   # said, not refused: the walk itself is cleared
+    what, ok, text = walk.stop_check(sets, data, policy.Cleared("0" * 64, **limits))
+    assert ok and "not known" in text

@@ -1,4 +1,4 @@
-neck_socket_mount: 194952 nodes, 7559 in the seat, 327 s; zero-pose tool movement 3.47 mm (stiffness.csv 3.47 mm)
-elbow_to_forearm_roll: 110170 nodes, 12884 in the seat, 148 s; zero-pose tool movement 0.69 mm (stiffness.csv 0.69 mm)
-forearm_roll_to_wrist: 62041 nodes, 12290 in the seat, 78 s; zero-pose tool movement 0.29 mm (stiffness.csv 0.29 mm)
+neck_socket_mount: 203462 nodes, 7575 in the seat, 340 s; zero-pose tool movement 4.74 mm (stiffness.csv 4.74 mm)
+elbow_to_forearm_roll: 113502 nodes, 12862 in the seat, 226 s; zero-pose tool movement 0.61 mm (stiffness.csv 0.61 mm)
+forearm_roll_to_wrist: 61950 nodes, 12199 in the seat, 128 s; zero-pose tool movement 0.40 mm (stiffness.csv 0.40 mm)
 Wrote spikes/accuracy/compliance.json; the zero-pose check agrees with hollow/stiffness.csv

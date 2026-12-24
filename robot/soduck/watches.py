@@ -114,14 +114,20 @@ class LetGoWatch:
 
 class ImuWatch:
     """Dead or frozen IMU: all-zero readings, or readings that do not change for `frozen_s`.
-    Upstream's reader keeps returning its last reading after an error, so a frozen value is the symptom."""
+    Upstream's reader keeps returning its last reading after an error, so a frozen value is the symptom.
+
+    WALKING_S is the limit while the policy walks: in the walking simulation (spikes/walking) a policy that
+    went on for 0.5 s on a frozen reading fell far more often than one stopped after 0.1 s. A false alarm
+    costs a gentle stop. Elsewhere the longer limit stays: nothing there balances on the IMU."""
+
+    WALKING_S = 0.1
 
     def __init__(self, frozen_s=0.5, eps=1e-6):
         self.frozen_s, self.eps = frozen_s, eps
         self.last = None
         self.same_s = 0.0
 
-    def update(self, dt, reading):
+    def update(self, dt, reading, frozen_s=None):
         r = np.asarray(reading, float)
         if not np.any(np.abs(r) > self.eps):
             return "all zero"
@@ -130,46 +136,71 @@ class ImuWatch:
         else:
             self.same_s = 0.0
         self.last = r
-        return "frozen" if self.same_s >= self.frozen_s else None
+        return "frozen" if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9 else None
+
+
+def turned(v, before, now):
+    """v by the smallest rotation that takes the direction `before` to `now`."""
+    a, b = (np.asarray(d, float) / np.linalg.norm(d) for d in (before, now))
+    axis, c = np.cross(a, b), float(a @ b)
+    v = np.asarray(v, float)
+    return v if c < -0.9 else v * c + np.cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
 
 
 class FallWatch:
     """A fall: the trunk turned more than tilt_deg from how it stood (BRINGUP.md's falls rule; spikes/falls).
 
-    The IMU's accelerometer, low-passed over time_const_s, gives gravity's direction in the trunk. The
-    first time the robot stands still on both feet, that direction becomes the reference. While it
+    Gravity's direction in the trunk comes from the gyro, which turns it from one reading to the next, and
+    from the accelerometer, which pulls it back over settle_s. The accelerometer alone reads the steps of a
+    walk as tilt: 28 degrees where the trunk moved by a few (spikes/walking). Without a gyro reading it is
+    the accelerometer, low-passed over time_const_s.
+
+    The first time the robot stands still on both feet, that direction becomes the reference. While it
     stands, the reference follows slow changes only, at most drift_deg_s, so a robot that tips over
     with its feet still down cannot carry the reference with it. After the robot has been off its feet
     for lifted_s (carried, or set into the other stance), the watch disarms until it stands again. A
     reading far from one g (a throw, a drop) neither arms it nor moves the reference. Once the watch
-    trips it stays tripped: the stop and a restart clear it."""
+    trips it stays tripped: the stop and a restart clear it.
+
+    A walking policy may stand with the trunk leaning, by 15 degrees in the first walk's case. expect()
+    moves the reference there as the policy is switched on, or nearly half the limit would be used up
+    before the first step. turn() moves it with the trunk when the held legs are told to lean it: the far reaches do, by up
+    to 55 degrees."""
 
     G = 9.81
 
-    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0):
+    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5):
         self.cos_limit = math.cos(math.radians(tilt_deg))
         self.time_const_s = time_const_s
+        self.settle_s = settle_s
         self.drift_rad_s = math.radians(drift_deg_s)
         self.lifted_limit_s = lifted_s
         self.lifted_s = 0.0
-        self.filtered = None
+        self.filtered = None             # the accelerometer, low-passed
+        self.up = None                   # the world's up in the trunk
         self.reference = None
         self.fallen = False
 
-    def update(self, dt, accel, standing, lifted=False):
+    def update(self, dt, accel, standing, lifted=False, gyro=None):
         a = np.asarray(accel, float)
         if self.filtered is None:
             self.filtered = a.copy()
         else:
             self.filtered += dt / (self.time_const_s + dt) * (a - self.filtered)
         norm = float(np.linalg.norm(self.filtered))
+        if gyro is None or self.up is None:
+            self.up = self.filtered / norm if norm else None
+        else:
+            up = self.up - dt * np.cross(np.asarray(gyro, float), self.up)
+            up += dt / (self.settle_s + dt) * (a / self.G - up)
+            self.up = up / np.linalg.norm(up)
         if self.fallen or norm < 0.3 * self.G:
             return self.fallen
         self.lifted_s = self.lifted_s + dt if lifted else 0.0
         if self.lifted_s >= self.lifted_limit_s:
             self.reference = None
         if standing and 0.8 * self.G <= norm <= 1.2 * self.G:
-            here = self.filtered / norm
+            here = self.up
             if self.reference is None:
                 self.reference = here
             else:
@@ -181,12 +212,22 @@ class FallWatch:
                     axis = here - (here @ self.reference) * self.reference
                     axis /= np.linalg.norm(axis)
                     self.reference = math.cos(step) * self.reference + math.sin(step) * axis
-        if self.reference is not None and self.filtered @ self.reference / norm < self.cos_limit:
+        if self.reference is not None and self.up @ self.reference < self.cos_limit:
             self.fallen = True
         return self.fallen
 
+    def expect(self, up):
+        """The robot is about to stand with `up`, the world's up in the trunk: from now on that is how it stood.
+        A watch that never armed stays so."""
+        if self.reference is not None:
+            self.reference = np.asarray(up, float) / np.linalg.norm(up)
+
+    def turn(self, before, now):
+        """The held legs were just told to turn the trunk: the world's up in it goes from `before` to `now`, and so does how it stands."""
+        if self.reference is not None and not self.fallen:
+            self.reference = turned(self.reference, before, now)
+
     def tilt_deg(self):
-        if self.reference is None or self.filtered is None or not np.linalg.norm(self.filtered):
+        if self.reference is None or self.up is None:
             return None
-        cos = self.filtered @ self.reference / np.linalg.norm(self.filtered)
-        return math.degrees(math.acos(max(-1.0, min(1.0, float(cos)))))
+        return math.degrees(math.acos(max(-1.0, min(1.0, float(self.up @ self.reference)))))

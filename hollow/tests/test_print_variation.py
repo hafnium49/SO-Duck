@@ -71,10 +71,10 @@ def test_close_variations_have_separate_results(root, tmp_path, monkeypatch, cap
     monkeypatch.setattr(variation, "target_checks", lambda model, targets: [(6., 0)] * 3)
 
     def replay(work, models):
-        assert len(models) == 7 + 2 * 56
+        assert len(models) == 11 + 2 * 8 * 11
         # A failing first radius must still fail after the second is tested.
         return [{key: [(4. if key.startswith("0.5000001 ") else 6., "study", "test", "out", 0, n, 0)]
-                 for key in models} for n in (41294, 51310)]
+                 for key in models} for n in (30472, 91074)]
 
     monkeypatch.setattr(variation, "paths", replay)
     assert not variation.study(tmp_path, parts, [.5000001, .5000002])

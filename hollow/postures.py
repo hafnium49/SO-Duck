@@ -48,8 +48,8 @@ MARGIN = resolve.MARGIN
 # heavier print of the same rule would spread it.
 HEAVIER_PRINT = (1.35, 0.20)
 # The stored postures must still give the count with the parts weighed like this:
-# walls of 1.05 mm instead of 0.9 mm. At 1.1 mm they no longer do.
-TOLERATED_PRINT = (1.05, 0.15)
+# walls of 1.0 mm instead of 0.9 mm, 11 g more over the three parts. At 1.05 mm, 17 g more, they no longer do.
+TOLERATED_PRINT = (1.0, 0.15)
 # The printed parts, as build_parts.CUSTOM names them. The two links hang from the shoulder
 # servo, so extra plastic in them loads it; the mount sits below it and shifts only the balance.
 PARTS_ALONE = ("shoulder_mount", "forearm_roll_link", "wrist_flex_link")

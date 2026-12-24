@@ -1,0 +1,11 @@
+{
+ "policy_sha256": "3c606f9381a1710cc8fecdb7442787dcbfce3ee9bc02a6f1224774ab2b3a1067",
+ "source": "BEST_WALK_ONNX_2.onnx of apirrone/Open_Duck_Mini at b23317a, run as upstream's v2_rl_walk_mujoco.py at c1876c5 runs it",
+ "inputs": [["zero", 0.0, 0.0], ["zero", 0.0, 0.0], ["zero", 0.0, 0.0], ["zero", 0.0, 0.0]],
+ "frame": "trunk",
+ "units": "m",
+ "bodies": "arm",
+ "phase": "after the observation",
+ "past_actions": "newest first",
+ "target_speed_rad_s": null
+}

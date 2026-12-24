@@ -11,6 +11,7 @@ import print_replay as replay
     ("links41", (15, 3, .41), (15, 3, .41)),
     ("wrist12", (12, 3, .45), (12, 3, .40)),
     ("wrist15", (12, 3, .45), (15, 3, .40)),
+    ("print", (10, 3, .45), (13, 3, .45)),
 ])
 def test_mixed_slices_use_the_specified_width_and_fill(monkeypatch, settings, forearm, wrist):
     calls = []

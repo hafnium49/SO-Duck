@@ -11,6 +11,7 @@ import numpy as np
 
 from . import arm as armlib
 
+PARK_MARGIN = armlib.MARGIN          # m, as free control keeps
 MODELS = Path(__file__).resolve().parent / "data" / "park_masses.json"
 
 
@@ -38,6 +39,8 @@ class Support:
         return -(flat @ arm.support_n.T + arm.support_d)
 
     def park_check(self, postures, closed):
+        """Whether a park with other legs than the stored ones keeps PARK_MARGIN in every layout. On the hub's own legs the study's
+        keeps 5 mm, and on legs that give way it tipped over (spikes/walking/reach.py)."""
         moments = np.array([self.moment(q[10:], closed) for q in postures])
 
         def supported(legs):
@@ -45,6 +48,6 @@ class Support:
                 return False
             self.arm.set_stance(legs)
             edges = self.distances(moments)
-            return np.isfinite(edges).all() and edges.min() >= self.arm.margin_min
+            return np.isfinite(edges).all() and edges.min() >= PARK_MARGIN
 
         return supported

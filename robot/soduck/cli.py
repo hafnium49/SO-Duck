@@ -6,11 +6,26 @@
         The start checks of DESIGN 7.5, one message each. Writes nothing to any servo.
     dump --port P --id N [--dir D]
         Read every register of one servo and file it as JSON. Writes nothing to the servo.
+    prepare --port P [--dir D]
+        The arm's preparation (BRINGUP.md), on the follower arm's own board: all seven servos, two
+        plug-ins. The follower's six in one chain when each answers on its own ID, the new seventh
+        alone; one at a time otherwise. Each servo as setup does it, and it turns so that you see which.
     setup --port P --id N --joint J [--dir D] [--write]
-        The arm's preparation (BRINGUP.md), on the follower arm's own board with that one servo
-        alone on it. Dumps the servo first, then shows what it would write. With --write: the
+        One servo of prepare by itself, for a spare, alone on the follower arm's board. Dumps the servo first, then shows what it would write. With --write: the
         new ID, offsets and limits cleared, the settings table (config.arm_settings, the torque
         limit from data/torque_limits.json), centred at 2048, every register read back.
+    legs --port P [--dir D] [--write]
+        The ten legs' return delay to its minimum (config.leg_settings), after every register is filed.
+        Nothing else of theirs changes. Without --write it only shows what it would write.
+    offsets --port P [--config F] [--joint J ...]
+        Stage 2: each arm joint's zero and direction, set by hand on its mark, one joint free at a time.
+    limits --port P [--config F] [--dir D] [--write]
+        Stage 2: each arm servo's own angle limits, worked out from those zeros and directions.
+    figures RECORDING ... [--config F] [--write]
+        Stage 2: the saturation stop's figures from run --record files, stored as "saturation".
+    stage N [--port P] [--config F] [--policy F] [--scripts DIR] [--seller DIR] [--again]
+        Bring-up stage N, 1 to 6: says what to do by hand, takes the stage's readings, compares each with its pass
+        criterion and ends in PASS or STOP. Run it from the PC with robot/stage.sh, which also keeps the record there.
     status --port P [--servos legs|arm|all]
         All seventeen (or a group): position, voltage, temperature, load, torque, offset, limits, gains,
         torque and temperature limits, return delay; the bus voltage; any old head ID. Writes nothing.
@@ -20,7 +35,7 @@
         Torque off. Refused without --supported: the arm falls and a standing robot folds.
     step --port P --id N [--deg D] [--config FILE] [--hold 1.0] [--dir D]
         Stage 2's step test of one arm servo on the follower arm's board: a step and back, recorded and filed.
-    run (--port P | --sim) [--bench-study-fixture] [--config F] [--motions F] [--no-pad] [--record F] [--com-contract F]
+    run (--port P | --sim) [--bench-study-fixture] [--config F] [--motions F] [--no-pad] [--record F]
         The arm program without the walking policy: modes, stored motions and free control, from
         the terminal and the gamepad. The robot's walking runs through the fork's walking script
         instead (robot/INSTALL.md). --sim runs against the simulated bus, the arm on its pad.
@@ -75,120 +90,153 @@ class _NoBus:
         return False
 
 
-# ------------------------------------------------------------------ dump and setup
-def dump(bus, servo_id):
-    """Every register of one servo, read one by one."""
-    out = {}
-    for name in ft.REGISTERS:
-        out[name] = bus.read_register(servo_id, name)
-    return out
-
-
-def _file(directory, servo_id, registers, what="dump"):
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    stamp = time.strftime('%Y%m%d_%H%M%S')
-    path, n = directory / f"servo_{servo_id}_{what}_{stamp}.json", 1
-    while path.exists():                      # never overwrite a filed dump
-        path, n = directory / f"servo_{servo_id}_{what}_{stamp}_{n}.json", n + 1
-    path.write_text(json.dumps({"id": servo_id, "registers": registers}, indent=2) + "\n", encoding="utf-8")
-    return path
-
-
+# ------------------------------------------------------------------ the servos made ready (soduck/armprep.py)
 def cmd_dump(args, bus=None, say=print):
+    from . import armprep
     bus = bus or _bus(args.port)
     if not bus.ping(args.id):
         say(f"servo {args.id} does not answer")
         return 1
-    path = _file(args.dir, args.id, dump(bus, args.id))
-    say(f"filed: {path}")
+    say(f"filed: {armprep.file_registers(args.dir, args.id, armprep.dump(bus, args.id))}")
     return 0
 
 
-def plan(joint, torque_limits):
-    """(new ID, registers in the order they are written) for one arm servo's preparation."""
-    if joint == config.JAW:
-        limit = torque_limits["gripper"]["torque_limit"]
-    else:
-        limit = torque_limits["joints"][joint]["torque_limit"]
-    table = config.arm_settings(joint, limit, 0, (0, 4095))
-    ordered = {"Homing_Offset": 0, "Min_Position_Limit": 0, "Max_Position_Limit": 4095}
-    ordered.update({k: v for k, v in table.items() if not k.startswith("_") and k not in ordered})
-    return config.ARM_IDS[joint], ordered
-
-
-def cmd_setup(args, bus=None, say=print, settle_s=2.0):
+def cmd_setup(args, bus=None, say=print, settle_s=2.0, wait=time.sleep):
+    from . import armprep
     bus = bus or _bus(args.port)
     joint = args.joint
     if joint not in config.ARM_IDS:
         say(f"no arm joint {joint!r}; one of: {', '.join(config.ARM_IDS)}")
         return 1
-    answering = [i for i in range(0, 253) if bus.ping(i)]
+    answering = armprep.scan(bus)
     if answering != [args.id]:
         say(f"servos answering on this bus: {answering}. Set up one servo at a time, alone on the follower arm's board.")
         return 1
-    before = dump(bus, args.id)
-    say(f"filed before writing anything: {_file(args.dir, args.id, before)}")
-    for name in config.PROTECTION_READ_ONLY:
-        if name in before:
-            say(f"  read, kept: {name} = {before[name]}")
-    torque_limits = json.loads((DATA / "torque_limits.json").read_text(encoding="utf-8"))
-    new_id, registers = plan(joint, torque_limits)
+    before = armprep.dump(bus, args.id)
+    problem = config.supply_problem([before["Present_Voltage"] / 10])
+    if problem:
+        say(f"setup refused: {problem}")
+        return 1
+    say(f"filed before writing anything: {armprep.file_registers(args.dir, args.id, before)}")
+    new_id, registers = armprep.plan(joint, armprep.torque_limits())
     say(f"{joint}: ID {args.id} -> {new_id}")
     for name, value in registers.items():
         say(f"  {name}: {before.get(name)} -> {value}")
     if not args.write:
         say("nothing written (add --write)")
         return 0
-    bus.write_register(args.id, "Torque_Enable", 0)
-    bus.unlock(args.id)
-    if new_id != args.id:
-        from .bus import BusError
-        try:                                   # the answer may come from either ID: confirmed by pings instead
-            bus.write_register(args.id, "ID", new_id)
-        except BusError:
-            pass
-        if not bus.ping(new_id) or bus.ping(args.id):
-            say(f"the ID did not change to {new_id}")
+    return 0 if armprep.prepare_one(bus, args.id, joint, args.dir, say, wait, settle_s, before=before, wiggle=False) else 1
+
+
+def _prepared(work, say):
+    """Run one of armprep's commands: 0 when it holds, 1 with its reason when it does not."""
+    from .armprep import Refused
+    from .bus import BusError
+    try:
+        return 0 if work() else 1
+    except (Refused, BusError, OSError, ValueError) as exc:
+        say(f"stopped: {exc}")
+        return 1
+
+
+def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
+    from . import armprep
+    held = {"bus": bus}
+    if bus is None and args.port is None:
+        from .bus import find_port
+        try:
+            args.port = find_port()
+        except ValueError as exc:
+            say(f"STOP: {exc}")
             return 1
-    errors = {name: bus.write_register(new_id, name, value) for name, value in registers.items()}
-    bus.lock(new_id)
-    bus.write_register(new_id, "Goal_Position", ft.CENTRE)
-    bus.write_register(new_id, "Torque_Enable", 1)
-    time.sleep(settle_s)
-    position = bus.read_register(new_id, "Present_Position")
-    bus.write_register(new_id, "Torque_Enable", 0)
-    after = dump(bus, new_id)
-    _file(args.dir, new_id, after, "after")
-    wrong = {n: (v, after.get(n)) for n, v in registers.items() if after.get(n) != v or errors[n]}
-    for name, (want, got) in wrong.items():
-        say(f"  read back {name} = {got}, wanted {want} (status {errors[name]})")
-    say(f"centred: position {position} (2048 wanted); torque off")
-    ok = not wrong and abs(position - ft.CENTRE) <= 2 and after.get("ID") == new_id
-    say("read-back equals the table" if ok else "NOT as the table: see above")
-    return 0 if ok else 1
+
+    class Lazy:                                 # the port is opened after the first plug-in, not before
+        def __getattr__(self, name):
+            return getattr(held["bus"], name)
+
+    def reconnect():                            # the board's serial port may go away with its supply
+        if bus is None:
+            if held["bus"] is not None:
+                held["bus"].port.close()
+            held["bus"] = _bus(args.port)
+        return held["bus"]
+
+    return _prepared(lambda: armprep.prepare(Lazy(), args.dir, hands or armprep.Hands(say=say), say, wait, reconnect), say)
+
+
+def cmd_legs(args, bus=None, say=print):
+    from . import armprep
+    return _prepared(lambda: armprep.legs(bus or _bus(args.port), args.dir, args.write, say), say)
+
+
+def cmd_offsets(args, bus=None, say=print, hands=None, wait=time.sleep):
+    from . import armprep
+    return _prepared(lambda: armprep.offsets(bus or _bus(args.port), _config_path(args), hands or armprep.Hands(say=say),
+                                             args.joint, say, wait), say)
+
+
+def cmd_limits(args, bus=None, say=print, hands=None, wait=time.sleep):
+    from . import armprep
+    hands = (hands or armprep.Hands(say=say)) if args.write else None
+    return _prepared(lambda: armprep.limits(bus or _bus(args.port), _config_path(args), args.dir, hands, say, wait), say)
+
+
+def cmd_figures(args, say=print):
+    from . import armprep
+
+    def work():
+        limits = {j: v["torque_limit"] for j, v in armprep.torque_limits()["joints"].items()}
+        from . import library
+        from .arm import load_arm
+        out, lines = armprep.figures(args.recordings, saturation_data(), limits, armprep.payload_sag(load_arm(), library.load()[0]))
+        for line in lines:
+            say(line)
+        if args.write:
+            armprep.merge_config(_config_path(args), saturation=out)
+            say(f"stored as \"saturation\" in {_config_path(args)}")
+        else:
+            say("nothing written (add --write)")
+        return True
+
+    return _prepared(work, say)
+
+
+def _config_path(args):
+    return Path(args.config).expanduser() if args.config else HOME / "duck_config.json"
 
 
 # ------------------------------------------------------------------ run
-def sim_bus(sets):
-    """The simulated bus with every servo where the first set's pad has it: legs at the hub's, arm on the pad, jaw closed."""
+def saturation_data():
+    """The predicted figures of the saturation stop (tools/saturation.py)."""
+    return json.loads((DATA / "saturation.json").read_text(encoding="utf-8"))
+
+
+def sim_bus(sets, load=False):
+    """The simulated bus with every servo where the first set's pad has it: legs at the park's, arm on the pad, jaw closed.
+    load: gravity on the arm."""
     from .bus import Bus
     from .hwi import HWI
     from .simbus import SimPort, SimServo
     stored = next(iter(sets.values()))
     probe = HWI(bus=Bus(SimPort([])))
-    positions = {config.LEG_IDS[n]: ft.rad_to_steps(a) for n, a in zip(config.STUDY_LEGS, stored.hub[:10])}
+    positions = {config.LEG_IDS[n]: ft.rad_to_steps(a) for n, a in zip(config.STUDY_LEGS, stored.park[:10])}
     positions |= {config.ARM_IDS[n]: probe._arm_steps(n, a) for n, a in zip(config.ARM, stored.park[10:])}
     positions[config.ARM_IDS[config.JAW]] = probe._arm_steps(config.JAW, 0.0)
     port = SimPort([SimServo(i, position=p, Return_Delay_Time=0) for i, p in positions.items()])
+    if load:
+        from .arm import load_arm
+        from .simbus import World
+        port.world = World(load_arm())
+        for i in config.ARM_IDS.values():
+            port.servos[i].set("P_Coefficient", config.ARM_GAINS["P_Coefficient"])
     return port, Bus(port)
 
 
 def cmd_run(args, say=print, stdin=None, max_cycles=None):
     from . import library
-    from .com import HeadInputs
     from .commands import Terminal
     from .controller import Controller
+    from .settle import Settle
     from types import SimpleNamespace
     from .hwi import HWI, validate_calibration
     motions = Path(args.motions)
@@ -214,7 +262,7 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
         sets, restance = {"study": fixed}, {}
     port = saved = None
     if args.sim:
-        port, bus = sim_bus(sets)
+        port, bus = sim_bus(sets, load=True)
         if args.bench_study_fixture:
             for i in config.LEG_IDS.values():
                 del port.servos[i]
@@ -245,8 +293,8 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
         pad.start()
     terminal = Terminal(stdin or sys.stdin).start()
     controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), pad=pad, terminal=terminal,
-                            head_inputs=HeadInputs.load(args.com_contract), say=say,
-                            feet_tolerance=tolerance)
+                            say=say, settle=Settle.predicted(arm, saturation_data()),
+                            feet_tolerance=tolerance, stands=library.stands(data))
     checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])
     for _, _, text in checks:
         say(text)
@@ -277,6 +325,65 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
         if pad is not None:
             pad.stop()
     return 0
+
+
+# ------------------------------------------------------------------ the stages (soduck/stage.py)
+def stage_steps(number):
+    if number == 1:
+        from .stage_pi import STEPS
+        return STEPS
+    if number == 2:
+        from .stage_arm import STEPS
+        return STEPS
+    from .stage_robot import STAGES
+    return STAGES[number]
+
+
+def cmd_stage(args, say=print):
+    from . import stage
+    scripts = Path(args.scripts).expanduser()
+    rig = stage.Rig(port=args.port, config=args.config, record=args.record, say=_heard if say is print else say,
+                    policy=Path(args.policy).expanduser() if args.policy else scripts / "BEST_WALK_ONNX_2.onnx", scripts=scripts,
+                    seller=Path(args.seller).expanduser())
+    from . import handover
+    progress = stage.Progress(rig.record, stage.program_digest())
+    if args.fetched:
+        handover.to_pc(args.fetched, rig.config, progress)
+        handover.begun(progress, rig.record / f"stage{args.stage}")
+    elif args.stage > 2:
+        handover.to_pi(rig.record, rig.config, progress, rig.say)
+    _fine_waits()
+    _end_as_by_hand()
+    code = stage.run(args.stage, stage_steps(args.stage), rig, again=args.again)
+    if code == 0 and args.fetched:
+        handover.pack(rig.config, stage.Progress(rig.record, progress.digest), rig.record / f"stage{args.stage}")
+    return code
+
+
+def _end_as_by_hand():
+    """A terminal that goes away (ssh lost, a window closed) ends the stage as Ctrl-C does, and what it still says goes nowhere."""
+    import signal
+
+    def end(number, frame):
+        signal.signal(number, signal.SIG_IGN)
+        raise KeyboardInterrupt
+    for name in ("SIGHUP", "SIGTERM"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), end)
+
+
+def _heard(text):
+    try:
+        print(text, flush=True)
+    except OSError:                         # the terminal is gone
+        pass
+
+
+def _fine_waits():
+    """Windows rounds a wait up to 16 ms unless a program asks for finer ones; the loop's period is 20 ms."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.winmm.timeBeginPeriod(1)
 
 
 # ------------------------------------------------------------------ status, on, off, step (soduck/servotools.py)
@@ -338,9 +445,13 @@ def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
 # ------------------------------------------------------------------ the parser
 def cmd_hours(args, say=print):
     from .upkeep import Hours
-    due, message = Hours(args.file).status()
+    hours = Hours(args.file)
+    due, message = hours.status()
     say(message)
-    return 1 if due else 0
+    clean, lines = hours.summary()
+    for line in lines:
+        say(line)
+    return 1 if due or not clean else 0
 
 
 def cmd_inspected(args, say=print):
@@ -377,6 +488,36 @@ def parser():
     s.add_argument("--joint", required=True, choices=list(config.ARM_IDS))
     s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s.add_argument("--write", action="store_true")
+    s = sub.add_parser("prepare")
+    s.add_argument("--port", help="the servo board; found by its USB chip without this")
+    s.add_argument("--dir", default=str(HOME / "soduck_servos"))
+    s = sub.add_parser("legs")
+    s.add_argument("--port", required=True)
+    s.add_argument("--dir", default=str(HOME / "soduck_servos"))
+    s.add_argument("--write", action="store_true")
+    s = sub.add_parser("offsets")
+    s.add_argument("--port", required=True)
+    s.add_argument("--config", help="calibration file, default ~/duck_config.json")
+    s.add_argument("--joint", action="append", choices=list(config.ARM_IDS), help="only this joint; may be given again")
+    s = sub.add_parser("limits")
+    s.add_argument("--port", required=True)
+    s.add_argument("--config", help="calibration file, default ~/duck_config.json")
+    s.add_argument("--dir", default=str(HOME / "soduck_servos"))
+    s.add_argument("--write", action="store_true")
+    s = sub.add_parser("figures")
+    s.add_argument("recordings", nargs="+", help="files of run --record")
+    s.add_argument("--config", help="calibration file, default ~/duck_config.json")
+    s.add_argument("--write", action="store_true")
+    s = sub.add_parser("stage")
+    s.add_argument("stage", type=int, choices=range(1, 7))
+    s.add_argument("--port", help="the servo board's, default the one that is plugged in")
+    s.add_argument("--fetched", help="stage 2 on the PC: the folder with the Pi's stages.json and duck_config.json")
+    s.add_argument("--config", help="calibration file, default ~/duck_config.json")
+    s.add_argument("--record", help="the record's folder, default ~/so_duck_record")
+    s.add_argument("--policy", help="the walking policy, default BEST_WALK_ONNX_2.onnx in the scripts folder")
+    s.add_argument("--scripts", default=str(HOME / "so_duck" / "runtime" / "scripts"), help="the fork's scripts folder")
+    s.add_argument("--seller", default=str(RUNTIME), help="the seller's copy of the runtime")
+    s.add_argument("--again", action="store_true", help="every step, also those that have passed")
     for name in ("status", "on", "off"):
         s = sub.add_parser(name)
         s.add_argument("--port", required=True)
@@ -400,7 +541,6 @@ def parser():
                    help="stage 2 only, with unpowered legs secured at the study hub on the stand")
     s.add_argument("--no-pad", action="store_true")
     s.add_argument("--record")
-    s.add_argument("--com-contract")
     s = sub.add_parser("hours")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     s = sub.add_parser("inspected")
@@ -415,5 +555,6 @@ def main(argv=None):
         from .gamepad import identify
         identify(args.seconds)
         return 0
-    return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "run": cmd_run, "status": cmd_status, "on": cmd_on,
+    return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "prepare": cmd_prepare, "legs": cmd_legs,
+            "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "on": cmd_on,
             "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected}[args.command](args)

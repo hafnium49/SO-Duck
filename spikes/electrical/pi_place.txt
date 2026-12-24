@@ -1,33 +1,33 @@
 172 stored postures (172 with a support margin of at least 5 mm without the added mass). Added mass at each place: smallest change of margin (mm), and postures that drop below the margin.
-  pocket that fits a 65 x 30 mm board (x -90 to -66)    30 g: change -1.06 to +1.60 mm; minimum 5.466 mm at target 75, lost 0
-  pocket that fits a 65 x 30 mm board (x -90 to -66)    60 g: change -2.09 to +3.16 mm; minimum 5.076 mm at target 75, lost 0
-  pocket that fits a 65 x 30 mm board (x -90 to -66)    61 g: change -2.13 to +3.21 mm; minimum 5.063 mm at target 75, lost 0
-  pocket that fits a 65 x 30 mm board (x -90 to -66)    90 g: change -3.10 to +4.68 mm; minimum 4.696 mm at target 75, lost 1 (target 75)
-  slab x -150 to -120                                   30 g: change -1.83 to +2.32 mm; minimum 4.751 mm at target 75, lost 1 (target 75)
-  slab x -150 to -120                                   60 g: change -3.61 to +4.58 mm; minimum 3.665 mm at target 75, lost 2 (target 60, target 75)
-  slab x -150 to -120                                   61 g: change -3.67 to +4.66 mm; minimum 3.629 mm at target 75, lost 2 (target 60, target 75)
-  slab x -150 to -120                                   90 g: change -5.35 to +6.78 mm; minimum 2.608 mm at target 75, lost 2 (target 60, target 75)
-  slab x -120 to -90                                    30 g: change -1.44 to +1.93 mm; minimum 5.081 mm at target 75, lost 0
-  slab x -120 to -90                                    60 g: change -2.85 to +3.80 mm; minimum 4.316 mm at target 75, lost 1 (target 75)
-  slab x -120 to -90                                    61 g: change -2.90 to +3.86 mm; minimum 4.290 mm at target 75, lost 1 (target 75)
-  slab x -120 to -90                                    90 g: change -4.22 to +5.62 mm; minimum 3.571 mm at target 75, lost 2 (target 60, target 75)
-  slab x -90 to -60                                     30 g: change -1.06 to +1.53 mm; minimum 5.411 mm at target 75, lost 0
-  slab x -90 to -60                                     60 g: change -2.08 to +3.01 mm; minimum 4.966 mm at target 75, lost 1 (target 75)
-  slab x -90 to -60                                     61 g: change -2.12 to +3.06 mm; minimum 4.951 mm at target 75, lost 1 (target 75)
-  slab x -90 to -60                                     90 g: change -3.08 to +4.46 mm; minimum 4.533 mm at target 75, lost 1 (target 75)
-  slab x -60 to -30                                     30 g: change -0.67 to +1.13 mm; minimum 5.740 mm at target 75, lost 0
-  slab x -60 to -30                                     60 g: change -1.32 to +2.23 mm; minimum 5.617 mm at target 75, lost 0
-  slab x -60 to -30                                     61 g: change -1.34 to +2.26 mm; minimum 5.613 mm at target 75, lost 0
-  slab x -60 to -30                                     90 g: change -1.95 to +3.30 mm; minimum 5.496 mm at target 75, lost 0
-  slab x -30 to 0                                       30 g: change -0.28 to +0.73 mm; minimum 6.070 mm at target 75, lost 0
-  slab x -30 to 0                                       60 g: change -0.55 to +1.44 mm; minimum 6.267 mm at target 75, lost 0
-  slab x -30 to 0                                       61 g: change -0.56 to +1.47 mm; minimum 6.274 mm at target 75, lost 0
-  slab x -30 to 0                                       90 g: change -0.82 to +2.13 mm; minimum 6.459 mm at target 75, lost 0
-  slab x 0 to 30                                        30 g: change -0.18 to +0.53 mm; minimum 6.262 mm at target 90, lost 0
-  slab x 0 to 30                                        60 g: change -0.36 to +1.05 mm; minimum 6.572 mm at target 90, lost 0
-  slab x 0 to 30                                        61 g: change -0.37 to +1.07 mm; minimum 6.583 mm at target 90, lost 0
-  slab x 0 to 30                                        90 g: change -0.53 to +1.55 mm; minimum 6.874 mm at target 90, lost 0
-  slab x 30 to 60                                       30 g: change -0.58 to +0.88 mm; minimum 5.875 mm at target 90, lost 0
-  slab x 30 to 60                                       60 g: change -1.15 to +1.73 mm; minimum 5.809 mm at target 90, lost 0
-  slab x 30 to 60                                       61 g: change -1.17 to +1.76 mm; minimum 5.807 mm at target 90, lost 0
-  slab x 30 to 60                                       90 g: change -1.70 to +2.56 mm; minimum 5.745 mm at target 90, lost 0
+  pocket that fits a 65 x 30 mm board (x -90 to -66)    30 g: change -1.06 to +1.60 mm; minimum 5.319 mm at target 75, lost 0
+  pocket that fits a 65 x 30 mm board (x -90 to -66)    60 g: change -2.09 to +3.16 mm; minimum 4.931 mm at target 75, lost 1 (target 75)
+  pocket that fits a 65 x 30 mm board (x -90 to -66)    61 g: change -2.12 to +3.21 mm; minimum 4.919 mm at target 75, lost 1 (target 75)
+  pocket that fits a 65 x 30 mm board (x -90 to -66)    90 g: change -3.09 to +4.67 mm; minimum 4.554 mm at target 75, lost 1 (target 75)
+  slab x -150 to -120                                   30 g: change -1.83 to +2.32 mm; minimum 4.605 mm at target 75, lost 1 (target 75)
+  slab x -150 to -120                                   60 g: change -3.61 to +4.58 mm; minimum 3.521 mm at target 75, lost 2 (target 60, target 75)
+  slab x -150 to -120                                   61 g: change -3.67 to +4.65 mm; minimum 3.486 mm at target 75, lost 2 (target 60, target 75)
+  slab x -150 to -120                                   90 g: change -5.34 to +6.78 mm; minimum 2.467 mm at target 75, lost 2 (target 60, target 75)
+  slab x -120 to -90                                    30 g: change -1.44 to +1.92 mm; minimum 4.934 mm at target 75, lost 1 (target 75)
+  slab x -120 to -90                                    60 g: change -2.84 to +3.79 mm; minimum 4.171 mm at target 75, lost 1 (target 75)
+  slab x -120 to -90                                    61 g: change -2.89 to +3.85 mm; minimum 4.146 mm at target 75, lost 1 (target 75)
+  slab x -120 to -90                                    90 g: change -4.21 to +5.61 mm; minimum 3.429 mm at target 75, lost 2 (target 60, target 75)
+  slab x -90 to -60                                     30 g: change -1.05 to +1.52 mm; minimum 5.264 mm at target 75, lost 0
+  slab x -90 to -60                                     60 g: change -2.08 to +3.01 mm; minimum 4.821 mm at target 75, lost 1 (target 75)
+  slab x -90 to -60                                     61 g: change -2.11 to +3.06 mm; minimum 4.807 mm at target 75, lost 1 (target 75)
+  slab x -90 to -60                                     90 g: change -3.08 to +4.45 mm; minimum 4.391 mm at target 75, lost 1 (target 75)
+  slab x -60 to -30                                     30 g: change -0.67 to +1.13 mm; minimum 5.593 mm at target 75, lost 0
+  slab x -60 to -30                                     60 g: change -1.31 to +2.22 mm; minimum 5.471 mm at target 75, lost 0
+  slab x -60 to -30                                     61 g: change -1.33 to +2.26 mm; minimum 5.467 mm at target 75, lost 0
+  slab x -60 to -30                                     90 g: change -1.94 to +3.29 mm; minimum 5.353 mm at target 75, lost 0
+  slab x -30 to 0                                       30 g: change -0.28 to +0.73 mm; minimum 5.923 mm at target 75, lost 0
+  slab x -30 to 0                                       60 g: change -0.55 to +1.44 mm; minimum 6.121 mm at target 75, lost 0
+  slab x -30 to 0                                       61 g: change -0.56 to +1.46 mm; minimum 6.128 mm at target 75, lost 0
+  slab x -30 to 0                                       90 g: change -0.81 to +2.13 mm; minimum 6.315 mm at target 75, lost 0
+  slab x 0 to 30                                        30 g: change -0.18 to +0.53 mm; minimum 6.252 mm at target 75, lost 0
+  slab x 0 to 30                                        60 g: change -0.36 to +1.05 mm; minimum 6.638 mm at target 90, lost 0
+  slab x 0 to 30                                        61 g: change -0.37 to +1.07 mm; minimum 6.649 mm at target 90, lost 0
+  slab x 0 to 30                                        90 g: change -0.54 to +1.56 mm; minimum 6.939 mm at target 90, lost 0
+  slab x 30 to 60                                       30 g: change -0.58 to +0.88 mm; minimum 5.943 mm at target 90, lost 0
+  slab x 30 to 60                                       60 g: change -1.15 to +1.73 mm; minimum 5.876 mm at target 90, lost 0
+  slab x 30 to 60                                       61 g: change -1.17 to +1.76 mm; minimum 5.873 mm at target 90, lost 0
+  slab x 30 to 60                                       90 g: change -1.70 to +2.56 mm; minimum 5.810 mm at target 90, lost 0

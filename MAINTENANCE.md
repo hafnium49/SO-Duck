@@ -27,40 +27,53 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 **When:**
 - **After the first hour of walking.**
 - **Then every 5 hours of walking,** and before any session that follows a fall or a transport.
-- **Adjusting the interval.** If the first two inspections find nothing loose and no new play, the interval may double. If either finds something, halve it.
-- **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, type `python -m soduck inspected`; add `--interval 10` or `--interval 2.5` when the rule above doubles or halves the interval. `python -m soduck hours` shows the count. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
+- **Adjusting the interval.** If the first two inspections find nothing loose, the interval may double. If either finds something, halve it.
+- **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, `bash robot/stage.sh inspected` on the owner's PC records it; `inspected 10` or `inspected 2.5` when the rule above doubles or halves the interval. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
 
 **What,** with the robot off, the battery disconnected, and the arm supported by hand where a servo is off:
 
 1. **Screws.**
    - Every paint mark is unbroken.
-   - Check first the mount's four M2 × 10 in the neck socket, which hold the whole arm, and the screws of the six arm joints.
+   - Check the screws of the six arm joints. The mount's four M2 × 10 in the neck socket hold the whole arm but sit inside the body: they are looked at after a fall, and whenever the body is open.
    - Tighten any screw that turned, and find out why before walking again.
-2. **Play at each horn.** With each servo off, move its link gently by hand. Stage 2 records each joint's play the first time ([BRINGUP.md](BRINGUP.md)); compare with that each time. More play than at first is a loose horn screw, a worn spline, or a cracked horn.
+2. **Looseness at each horn.** With each servo off, rock its link gently by hand and look where it meets the horn. The link must not move against its horn, nor the horn on its shaft: that is a loose screw, a worn spline or a cracked horn. The small play that turns the horn with the link is the gears' own. Stage 2 looks at the same for the first time ([BRINGUP.md](BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand)).
 3. **Cables where they bend.**
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.
-   - Check the cables in the body where they were rerouted ([CONVERSION.md](CONVERSION.md)).
 4. **Printed parts.** No crack and no white stress mark at these places:
-   - the mount's upright and its plug's tabs;
+   - the mount's upright, and the saddle with its hook behind the neck (its plug's tabs are inside, and looked at with its screws);
    - the round ends of `elbow_to_forearm_roll`;
    - the bridge and round end of `forearm_roll_to_wrist`.
 5. **The parking pad.** It is still glued, and still where the fixed finger meets it.
 6. **The battery.** No cell is swollen.
 
-**The program sums up its recordings** since the last inspection ([B15](ROADMAP.md#builder) writes the summary): the servos' temperatures, any watch trips and any voltage stop. A servo that runs hotter, or trips more often, than before is looked at before the next session; a voltage stop is explained first.
+**The program sums up its own runs** since the last inspection. `bash robot/stage.sh inspection` on the owner's PC shows it ([OWNER_TASKS.md](OWNER_TASKS.md#6-maintenance)), before the robot is opened: the hours, the warmest servo, each time a watch stopped the arm, and each time the battery's voltage did, beside what the inspection before had. It says `LOOK AT THIS FIRST` for a servo that ran 5 °C hotter than before (call), for a watch that stopped it more often, and for a voltage stop. The walking script keeps the figures as it runs, whether or not a run is recorded, and `inspected` files them and starts anew. It counts runs of the walking script only.
 
-**After any fall:** BRINGUP.md's rule applies. The stage stops, each arm servo gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. In the inspection that follows, the mount comes first: its six screws, and the corners where the holder's walls and the neck meet the collar. In the strength check a fall can crack the mount there and overload its screws ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
+**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stage 3 is run again. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its six screws, the corners where the holder's walls and the neck meet the collar, and the saddle behind the socket with its hook. In the strength check a hard fall can crack the mount there and stretch its screw holes ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
+
+## Inside the body
+
+The shell cannot pass the built arm, so whatever is inside is reached in this order. A stage's STOP that names a part inside sends you here.
+
+1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo's horn, its cable unplugged there. The mount with that servo stays on the trunk.
+2. Lift the shell off, straight up. Disconnect the battery before anything else is touched.
+3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 2): only after a fall.
+4. Shell on, the two leads fed through. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
+5. The arm back on its horn, indexed as [hollow/BUILD.md](hollow/BUILD.md) says. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
+
+## Calibrating the IMU again
+
+Only if a start or a stage says that the IMU's calibration is missing. It means turning the robot over every side, which the built arm forbids. Take the arm off as [above](#inside-the-body), the shell staying on, and run stage 1. Then the arm goes back on, and stages 2 and 3 follow.
 
 ## Spares worth keeping
 
 | Spare | Why |
 | --- | --- |
-| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 151 g of PLA in all. Printed with the same settings, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
+| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 152 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
 | The parking pad | Glued, so it is replaced rather than moved |
 | One STS3215 of the 7.4 V kind (1/345), with its horn | Any of the arm's seven joints, or a leg's, takes it: the Duck's fourteen are all of that kind (DESIGN, "The original Duck"). The servos freed from the head are spares already, unless one became the arm's seventh (decision 6). Set its ID and centre it before fitting ([hollow/BUILD.md](hollow/BUILD.md)). |
 | One cable of each length in `hollow/BUILD.md` | The two hops over the forearm roll stage need cables of their own |
 | The screws of the screw table | Small and easily lost |
 | The follower arm's five unused parts | Already kept, so the follower can be rebuilt (BUILD_PLAN section 6) |
 
-**Why spares at the joints.** In the falls simulated ([spikes/falls](spikes/falls/REPORT.md)), the largest torque through an arm servo's gears lies at a different joint from fall to fall. Over 64 falls it peaks at 23.9 N·m at the forearm pitch, about 12 times the stall torque. Shoulder pitch, forearm roll, forearm pitch, wrist flex and shoulder yaw are each the worst in some fall. No strength figure for the gears is known. So no single servo is singled out, and one spare covers any joint.
+**Why spares at the joints.** In the falls simulated ([spikes/falls](spikes/falls/REPORT.md)), the largest torque through an arm servo's gears lies at a different joint from fall to fall. Over 64 falls it peaks at 21.4 N·m at the forearm pitch, about 11 times the stall torque. Shoulder pitch, forearm roll, forearm pitch, wrist flex and shoulder yaw are each the worst in some fall. No strength figure for the gears is known. So no single servo is singled out, and one spare covers any joint.

@@ -1,0 +1,11 @@
+The links by three models of the printed skin, 1 mm cubes, the settings of params.PRINT_PROFILE, that of 96ac6f1 those of EARLIER. Simulation.
+| Part | Skin | Worst seat rotation, deg/Nm | Tool, mm |
+| --- | --- | ---: | ---: |
+| elbow_to_forearm_roll | as thick as the walls on every face | 0.326 | 0.511 |
+| elbow_to_forearm_roll | perimeters and end layers apart | 0.395 | 0.611 |
+| elbow_to_forearm_roll | the slicer's paths | 0.365 | 0.564 |
+| elbow_to_forearm_roll of 96ac6f1 | as thick as the walls on every face | 0.417 | 0.692 |
+| elbow_to_forearm_roll of 96ac6f1 | perimeters and end layers apart | 0.518 | 0.835 |
+| elbow_to_forearm_roll of 96ac6f1 | the slicer's paths | 0.515 | 0.823 |
+
+Sliced mass: elbow_to_forearm_roll 47.82 g, elbow_to_forearm_roll of 96ac6f1 47.15 g
