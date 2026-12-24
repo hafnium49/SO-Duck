@@ -34,8 +34,8 @@ it (spikes/walking), and so what the program may ask of it:
      "model_sha256": "<of hollow/robot.xml as it was tried>",    may be missing
      "stand": {"legs": [...10...]}}                              where it stops, rad; may be missing
 
-load_cleared() looks in data/cleared, then beside the policy file (walk.cleared.json): a file left beside
-the policy never widens what ships with the program. Without one the policy is refused, and so is one with
+load_cleared() looks in data/cleared, then beside the policy file (walk.cleared.json). If both are there and
+do not say the same it stops, since one is out of date and it cannot know which. Without one the policy is refused, and so is one with
 another contract file than the one it was scored with.
 spikes/walking/report.py writes the clearance from a trials file, for a policy with no falls.
 """
@@ -189,6 +189,13 @@ def parse_cleared(data, where="the clearance"):
                    contract_sha256=data["contract_sha256"], stand=stand, model_sha256=str(data.get("model_sha256", "")))
 
 
+def _json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise Refused(f"clearance {path}: not read ({exc})") from exc
+
+
 def load_cleared(policy, contract):
     """What this policy file, run by this contract, was cleared for in the walking simulation. Raises Refused when
     nothing says so."""
@@ -199,15 +206,14 @@ def load_cleared(policy, contract):
         raise Refused(f"policy file {policy}: not read ({exc})") from exc
     beside = policy.with_name(policy.stem + ".cleared.json")
     shipped_one = CLEARED / f"{sha}.json"
+    if shipped_one.exists() and beside.exists() and _json(beside) != _json(shipped_one):
+        raise Refused(f"{beside.name} beside the policy is not the clearance that ships with the program, and the program does not choose: "
+                      f"move it away, or if it is newer, put it in the shipped one's place ({shipped_one.name})")
     path = shipped_one if shipped_one.exists() else beside
     if not path.exists():
         raise Refused(f"the policy file {policy} (SHA-256 {sha[:8]}...) has not been cleared in the walking simulation: "
                       f"no {beside.name} beside it, and it is not one the program knows. It is not started.")
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise Refused(f"clearance {path}: not read ({exc})") from exc
-    found = parse_cleared(data, f"clearance {path}")
+    found = parse_cleared(_json(path), f"clearance {path}")
     if found.policy_sha256 != sha:
         raise Refused(f"clearance {path} is of another policy file (SHA-256 {found.policy_sha256[:8]}..., not {sha[:8]}...)")
     if found.contract_sha256 != contract.file_sha256:

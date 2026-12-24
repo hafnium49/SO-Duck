@@ -746,14 +746,46 @@ def test_a_pause_that_took_effect_before_the_link_went_is_not_typed_again(tmp_pa
     assert machine.paused is True and typed == ["pause"]
 
 
-def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monkeypatch):
-    """With what free control keeps on the feet, five of the six jogs ended at the support, so this passed with a guard that sees no body."""
+def test_a_battery_that_sags_in_a_jog_of_stage_3_is_named(tmp_path, monkeypatch):
+    """The refused jog is dropped. The stage waited for it for 40 s, and then said that the guard had never refused."""
+    rig, port = duck(tmp_path, 3)
+    real = stage_arm.jog_until_refused
+
+    def sags(drive, *args, **kwargs):
+        cycle, count = drive.cycle, []
+
+        def one():
+            count.append(1)
+            for s in port.servos.values():
+                s.set("Present_Voltage", 69 if 20 < len(count) <= 75 else 78)
+            return cycle()
+        drive.cycle = one
+        return real(drive, *args, **kwargs)
+    monkeypatch.setattr(stage_arm, "jog_until_refused", sags)
+    assert take(rig, 3, "refusals") != 0
+    record = stopped(rig, 3, "battery low")
+    assert "Charge the battery" in record["do"], record["do"]
+
+
+def test_every_jog_of_stage_3_keeps_the_guards_own_support(tmp_path, monkeypatch):
+    """Free control runs at the hub before the first of them, and took the new figure only when it started again."""
+    kept, real = [], stage_arm.jog_until_refused
+    monkeypatch.setattr(stage_arm, "jog_until_refused", lambda drive, *args, **kwargs: (real(drive, *args, **kwargs), kept.append(drive.machine.free.keeps))[0])
+    rig, _ = duck(tmp_path, 3)
+    assert take(rig, 3, "refusals") == 0, tail(rig)
+    assert kept == [(0.005, 0.005)] * 7
+
+
+@pytest.mark.parametrize("unseen", ["arm against itself", "body or legs"])
+def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monkeypatch, unseen):
+    """With what free control keeps on the feet, five of the six jogs ended at the support, so this passed with a guard that sees no body.
+    With the guard's own support none of the six ended at the body, so it still passed with one that sees the arm and no body."""
     from soduck import guard
-    real, words = guard.Arm.check, "what stops the jog right is the arm coming near the robot"
+    real, words = guard.Arm.check, f"comes to {unseen!r} first: no"
 
     def blind(self, *args, **kwargs):
         found = real(self, *args, **kwargs)
-        reasons = [r for r in found[1] if r not in stage_arm.NEAR]
+        reasons = [r for r in found[1] if r != unseen]
         return (not reasons, reasons, *found[2:])
     monkeypatch.setattr(guard.Arm, "check", blind)
     rig, _ = duck(tmp_path, 3)

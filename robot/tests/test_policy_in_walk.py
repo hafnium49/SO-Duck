@@ -300,16 +300,22 @@ def test_a_policy_not_cleared_in_the_simulation_is_refused(tmp_path):
         policy.load_cleared(file)
 
 
-def test_a_file_beside_the_policy_does_not_widen_the_clearance_that_ships(tmp_path, monkeypatch):
+def test_a_clearance_beside_the_policy_that_is_not_the_one_that_ships_stops_the_program(tmp_path, monkeypatch):
+    """Which of the two is meant is not for the program to guess: a wider one left by an earlier run, or one made again after a change."""
     file, shipped = tmp_path / "walk.onnx", tmp_path / "shipped"
     file.write_bytes(b"a policy")
     contract = policy.Contract(policy.digest(file), None, True, None, file_sha256="c" * 64)
     shipped.mkdir()
     cleared(tmp_path, policy.digest(file), x=[-0.05, 0.05], fast_gait=False).rename(shipped / f"{policy.digest(file)}.json")
     monkeypatch.setattr(policy, "CLEARED", shipped)
-    cleared(tmp_path, policy.digest(file))                            # left there by an earlier run: wider, and with the faster gait
     found = policy.load_cleared(file, contract)
     assert found.x == (-0.05, 0.05) and not found.fast_gait
+    for change in ({}, dict(x=[-0.05, 0.05], fast_gait=False, falls=0, trials=10)):       # wider; or only made again
+        beside = cleared(tmp_path, policy.digest(file), **change)
+        with pytest.raises(policy.Refused, match="walk.cleared.json beside the policy is not the clearance that ships with the program"):
+            policy.load_cleared(file, contract)
+    beside.write_bytes(next(shipped.iterdir()).read_bytes().replace(b", ", b",\r\n "))     # the same one, written another way
+    assert policy.load_cleared(file, contract) == found
 
 
 # ------------------------------------------------------------------ where the policy stops

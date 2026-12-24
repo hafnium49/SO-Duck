@@ -58,5 +58,5 @@
    "seconds": 5
   }
  ],
- "source": "spikes/walking/program.py --gate: the largest figures of 60 walks. Simulation only. The contract's and the model's checksums were added on 2026-12-24, from the commit that recorded the walks (d83cb87)"
+ "source": "spikes/walking/program.py --gate: the largest figures of 60 walks. Simulation only. The contract's and the model's checksums were added on 2026-12-24, from the commit that recorded the walks (d83cb87), and the commands' speed went from 0.6 to 0.67, the slowest that those walks tried"
 }

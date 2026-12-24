@@ -51,12 +51,12 @@ class Tipped(Exception):
 
 
 def play(job):
-    playground, motions, stance, name, robot, trimmed = job
+    playground, motions, stance, name, robot, trimmed, set_down = job
     stored = library.load(motions)[0][stance]
     motion = stored.library[name]
     s = sim.Sim(playground, (ROBOTS | OFF)[robot], stored.hub[10:], 0.0)
     data = json.loads(Path(motions).read_text(encoding="utf-8"))["sets"][stance]
-    stand = np.array((data.get("policy_stand") or {}).get("legs") or stored.hub[:10])
+    stand = np.array(not set_down and (data.get("policy_stand") or {}).get("legs") or stored.hub[:10])
     guard = armlib.load_arm()
     s.reset(stored.hub[10:], 0.0, legs=stand)
     m, d = s.m, s.d
@@ -117,7 +117,7 @@ def play(job):
 
 
 def heading(motions):
-    """The first line of an output that is kept (reach.txt, free.txt): which motions it is about."""
+    """The first line of an output that is kept (reach.txt, set_down.txt, free.txt, dead_ends.txt): which motions it is about."""
     return f"motions.json {hashlib.sha256(Path(motions).read_bytes()).hexdigest()}, MuJoCo {mujoco.__version__}. Simulation only."
 
 
@@ -129,19 +129,22 @@ def main():
     p.add_argument("--only")
     p.add_argument("--robots", default=";".join(ROBOTS), help="separated by semicolons; also: " + "; ".join(OFF))
     p.add_argument("--untrimmed", action="store_true")
+    p.add_argument("--set-down", action="store_true", help="the feet as a person sets them down at the hub (stage 4), not as the policy stops")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     args = p.parse_args()
     sets, robots, out, todo = library.load(args.motions)[0], args.robots.split(";"), {}, []
     for stance in args.stance.split(","):
         names = [n for n in sets[stance].library if args.only is None or n.removeprefix("hub_to_") in args.only.split(",")]
-        todo += [(str(args.playground.resolve()), args.motions, stance, n, r, not args.untrimmed) for r in robots for n in names]
+        todo += [(str(args.playground.resolve()), args.motions, stance, n, r, not args.untrimmed, args.set_down) for r in robots for n in names]
     with Pool(args.jobs) as pool:
-        for (_, _, stance, name, robot, _), result in zip(todo, pool.imap(play, todo)):
+        for (_, _, stance, name, robot, *_), result in zip(todo, pool.imap(play, todo)):
             out.setdefault(stance, {}).setdefault(robot, {})[name.removeprefix("hub_to_")] = result
     if args.out:
         args.out.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(heading(args.motions))
+    if args.set_down:
+        print("The feet as a person sets them down at the walking hub, not as the walking policy stops.")
     for stance, by_robot in out.items():
         for robot, results in by_robot.items():
             tipped = [n for n, r in results.items() if r["tipped"]]

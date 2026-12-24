@@ -80,7 +80,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
   - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
   - Check each path with the jaw at the angle the program holds on it, and each target over the jaw opening allowed there; the exported motions carry that jaw angle. The study checked them all with the jaw closed, and at park the open jaw runs into the mount ([hand-off spike](spikes/handoff/REPORT.md)).
-  - *Searched in simulation on 2026-12-10 ([report](spikes/stored_motions/REPORT.md)).* Stored with a checked path from the hub: 78 targets at the study's stance, with overhead, park and the pickup, and 75 at the walking stance, with overhead and park. Feet tolerance 2 mm and 1° at the study's stance, 10 mm and 5° at the walking stance. *Searched again on 2026-12-23,* with the walking hub where the first walk's policy stops: 78 at each stance, of which 59 and 59 are offered. The others tip the robot over on legs that give way.
+  - *Searched in simulation on 2026-12-10 ([report](spikes/stored_motions/REPORT.md)).* Stored with a checked path from the hub: 78 targets at the study's stance, with overhead, park and the pickup, and 75 at the walking stance, with overhead and park. Feet tolerance 2 mm and 1° at the study's stance, 10 mm and 5° at the walking stance. *Searched again on 2026-12-23,* with the walking hub where the first walk's policy stops: 78 at each stance, of which 59 and 59 are offered. The others tip the robot over on legs that give way. *On 2026-12-24* 50 and 53 were taken out at the walking stance, which leaves 57: they tipped a robot over when a person had set the feet down.
 - **Carry postures** (decision 3).
   - Choose them only from the postures and moves that the policy file in use has passed in the walking simulation, at the speeds it passed.
   - Check them against the legs over a recorded walking motion; the study's checks hold the legs fixed.
@@ -138,7 +138,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
   - Small steps of the gripper's position and angle are turned into joint targets by a damped least-squares solver, a few lines of NumPy.
   - Each step is checked by the guard of section 4 before it is sent. A refused step is not taken, and the gamepad rumbles.
   - Every accepted step is kept, so the way back to the hub is the jog's own path in reverse. After a stored motion it is that motion's own path back.
-  - It keeps 16 mm of support, and starts only where the legs lean the trunk by 10° at most. At a reach that leans it further, jogs tipped the robot over in simulation ([spikes/walking](spikes/walking/REPORT.md#free-control)).
+  - It keeps 34 mm of support to the front edge of the soles and 16 mm to the other sides, and starts only where the legs lean the trunk by 10° at most. With less, or from a reach that leans it further, jogs tipped the robot over in simulation ([spikes/walking](spikes/walking/REPORT.md#free-control)). Where no checked way leads back, it starts at any lean: there it is the only way out but the stop, and it keeps the support it starts with.
 - **Safety.**
   - **Lost link.** Without a fresh sample, the walking command goes to zero and the arm slows and holds.
     - Stage 1 measures how a lost link actually shows through pygame. The controller dropping off is clear, but samples that stop changing look the same as a stick held steady.
@@ -336,7 +336,7 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What was open 
 | The Pi's place (DESIGN 7.3) | Done in the model with 61 g and the cables; the fit is tried at the conversion | #23, #74, #79. B7 for the lights and speaker |
 | Power budget, voltage limits, diagram, stop rating | Done by calculation | #23, #49, #78. B4, B6 and B8 for the rest |
 | Weights for the walking model | Done: the hand-off file matches today's model, and the walking trials ran with it on the final parts | #24, #74, [report](spikes/walking/REPORT.md) |
-| Stored motions (DESIGN 7.6) | Done in simulation: 59 and 59 targets, all of which keep the robot on its feet on legs that give way | #26, #38, #74; B13 for the walking hub |
+| Stored motions (DESIGN 7.6) | Done in simulation: 59 targets at the study's stance and 57 at the walking stance, all of which keep the robot on its feet on legs that give way | #26, #38, #74; B13 for the walking hub |
 | Carry postures | Done in simulation: `fold_waypoint` | #24, [report](spikes/walking/REPORT.md) |
 | The guard | Done in simulation; the Pi is timed at stage 1 | #21, #35. B15 |
 | Accuracy budget | Done | #20. B10 for the program's part |

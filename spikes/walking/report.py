@@ -27,7 +27,7 @@ from soduck import arm as armlib  # noqa: E402
 
 FAST = "gait 1.3"
 REQUIRED = ("score", "carry", "stop", "command", "pause", "react")
-NOT_COVERED = "an IMU or a servo that dies while walking, a push, ankles set more than 3 deg off, a loaded gripper: REPORT.md"
+NOT_COVERED = "an IMU or a servo that dies while walking, a push, ankles set 3 deg off or more, a loaded gripper: REPORT.md"
 
 
 def wanted(family, name):

@@ -146,7 +146,8 @@ def main():
             raise SystemExit("the fit is of another search")
         leave_out(found, json.loads(args.tips.read_text(encoding="utf-8")))
     closed = stored["sets"]["study"]["hub_jaw"][0]
-    found["park_legs_rad"] = park_legs(check, stored["sets"]["study"]["park"], (closed, closed))
+    if not args.tips:            # leaving reaches out does not move the park: another processor's solver ends up to 0.5 degrees elsewhere
+        found["park_legs_rad"] = park_legs(check, stored["sets"]["study"]["park"], (closed, closed))
     for attempt in range(8):
         data = export_motions.export(stored)
         export_motions.refine(data, digest, found)
