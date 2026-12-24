@@ -417,6 +417,18 @@ def test_stage_2_runs_on_its_7v5_supply_and_says_what_is_wrong_with_another(tmp_
         assert "supply below 6.6 V: the arm holds and nothing starts; check the supply" in said
 
 
+def test_on_stage_2s_stand_a_typed_run_keeps_the_guards_own_support(tmp_path, monkeypatch):
+    from soduck import arm
+    made, real = [], arm.FreeControl
+
+    def kept(*a, **k):
+        made.append(real(*a, **k))
+        return made[-1]
+    monkeypatch.setattr(arm, "FreeControl", kept)
+    stage_2(tmp_path, 75, cycles=3)
+    assert [f.arm.margin_min for f in made] == [0.005]
+
+
 def test_a_12v_supply_is_refused_before_a_step_test():
     from soduck import servotools
     port = SimPort([SimServo(42, Present_Voltage=120)])

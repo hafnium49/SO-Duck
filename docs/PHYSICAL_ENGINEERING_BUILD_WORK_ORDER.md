@@ -18,7 +18,7 @@ These targets are met in simulation since 2026-12-23 ([strength](../hollow/STREN
 
 - Compare reinforcement candidates at the collar and upright with the three-wall baseline. Include the print orientation, wall count, mass and centre of mass. Update the model and regenerate affected exports before comparing candidates.
 - Rerun the [strength analysis](../hollow/strength.py) with loads from the revised model. Target a factor of at least 1.0 across the layers on the 0.75 mm mesh for default fall contacts. Report both layer directions, the stiffer-contact case, gravity, stalled push and screw loads. Flag residual risks even if the target passes.
-- Repeat the [support replay](../spikes/handoff/REPORT.md#reproduce-the-check) for all seven mass cases. Require at least 5 mm unloaded on stored rows and on 20 ms servo-grid playback, including the jaw ranges. The [current minima](../hollow/PRINT_REPLAY.md#the-chosen-profile) assume zero calibration offsets for playback. Check changed geometry for interference and rerun the affected load and motion checks.
+- Repeat the [support replay](../spikes/handoff/REPORT.md#reproduce-the-check) for all eleven mass cases. Require at least 5 mm unloaded on stored rows and on 20 ms servo-grid playback, including the jaw ranges. The [current minima](../hollow/PRINT_REPLAY.md#the-chosen-profile) assume zero calibration offsets for playback. Check changed geometry for interference and rerun the affected load and motion checks.
 - If no candidate meets both targets, retain the current CAD as the comparison baseline and report the limiting load and motion. Keep reinforcement open. Static replay cannot establish dynamic stability or physical fall survival.
 
 ## 2. Walking stance compatibility

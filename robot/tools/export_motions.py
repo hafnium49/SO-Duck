@@ -183,7 +183,8 @@ def refine(data, digest, fit=None):
         raw = (STORED.parent / "support_fit.json").read_bytes().replace(b"\r\n", b"\n")
         fit = json.loads(raw)
         if digest != fit["stored.json"]:
-            return
+            raise SystemExit("support_fit.json is of another search: without it the file would offer reaches that tip the robot over. "
+                             "Run spikes/stored_motions/fit_support.py for this one, or give --without-fit for a file that is not for the robot")
         data["source"]["support_fit.json"] = hashlib.sha256(raw).hexdigest()
     park = data["sets"]["study"]["motions"]["hub_to_park"]
     rows = park["postures"]
@@ -233,12 +234,17 @@ def refine(data, digest, fit=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--stored", default=str(STORED))
-    parser.add_argument("--out", default=str(library.MOTIONS))
+    parser.add_argument("--out", help="the robot's own file if not given")
+    parser.add_argument("--without-fit", action="store_true", help="the search's own postures, tips and all: to try a new search, never for the robot")
     args = parser.parse_args()
+    if args.without_fit and args.out is None:
+        parser.error("--without-fit is not for the robot's own file: say where it goes with --out")
+    args.out = args.out or str(library.MOTIONS)
     raw = Path(args.stored).read_bytes()
     data = export(json.loads(raw))
     data["source"]["stored.json"] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
-    refine(data, data["source"]["stored.json"])
+    if not args.without_fit:
+        refine(data, data["source"]["stored.json"])
     Path(args.out).write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
     sets, restance, _ = library.load(args.out)       # the program reads what was written
     for stance, s in sets.items():

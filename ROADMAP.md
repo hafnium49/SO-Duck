@@ -20,7 +20,7 @@ None.
 
 ### Walking repository
 
-None. Its questions were settled in simulation on 2026-12-23 ([report](spikes/walking/REPORT.md)). That repository is private, and nothing of it is copied here. Another policy file, or a change of the printed parts, means the [runs named there](spikes/walking/REPORT.md#another-policy-file) again.
+None. Its questions were settled in simulation on 2026-12-23 ([report](spikes/walking/REPORT.md)). That repository is private: the policy, its contract and its training are not here. Another policy file, or a change of the printed parts, means the [runs named there](spikes/walking/REPORT.md#another-policy-file) again.
 
 ## Gates
 
@@ -66,7 +66,7 @@ A finished or dropped item keeps its code here, and codes are never used again.
 | B10 | The [pickup's correction](robot/README.md#the-pickups-correction), and the jaw's squeeze, which was missing too | 2026-12-23, #104 |
 | B11 | A [second known network](robot/INSTALL.md#a-second-network) on the Pi | 2026-12-23, #104 |
 | B15 | [One guided command](BRINGUP.md#how-a-stage-is-run) for each bring-up stage | 2026-12-23, #104 |
-| B13 | The walking hub: it is where the first walk's policy stops, with the motions [searched and replayed](spikes/stored_motions/REPORT.md) from there. #106 | 2026-12-23 |
+| B13 | The walking hub: it is where the first walk's policy stops, with the motions [searched and replayed](spikes/stored_motions/REPORT.md) from there. The search ran on the parts before the final ones, and the replay on the final parts. 59 targets are offered at each stance: the other 19 with a posture tip the robot over on legs that give way. #106 | 2026-12-23 |
 | B14 | The program follows the walking answers: a policy is refused without its contract and clearance, the legs are never frozen in stride, and [the whole program](spikes/walking/REPORT.md#the-whole-program) runs in the walking simulation. #106 | 2026-12-23 |
 | W1 to W6 | The policy's inputs, its score on today's body, the carry posture, where it stops, the missing trials, and [the file for the first walk](spikes/walking/REPORT.md#the-answer). #106 | 2026-12-23 |
 | W7 | The walking trials, the stored motions' exact check and the whole program [on the final parts](spikes/walking/REPORT.md). #106 | 2026-12-23 |

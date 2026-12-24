@@ -129,7 +129,7 @@ def controller(rig, drive, stored, saved, arm, hub_name="study"):
     hwi = ArmOnly(rig.bus(), SimpleNamespace(json_config=saved), stored.hub[:10])
     hwi.record_electrical = True
     settle = Settle.predicted(arm, saturation_data())
-    made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm), terminal=drive, say=drive.say, settle=settle,
+    made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm, margin=0.0), terminal=drive, say=drive.say, settle=settle,
                       clock=rig.clock, feet_tolerance={hub_name: (2.0, 1.0)})
     failed = [text for _, ok, text in made.start_checks() if not ok]
     if failed:
@@ -365,6 +365,8 @@ def bus_cost(rig, ids, repeats=50):
     return float(a), float(b)
 
 
+TOWARDS_ITSELF = ("right", "up")                    # from the study hub these two bring the arm near itself before anything else ends them
+NEAR = ("arm against itself", "body or legs")
 JOGS = (("forward", (1, 0, 0)), ("back", (-1, 0, 0)), ("left", (0, 1, 0)), ("right", (0, -1, 0)), ("up", (0, 0, 1)), ("down", (0, 0, -1)))
 
 
@@ -385,15 +387,29 @@ def jog_until_refused(drive, direction, speed_mm_s=50, timeout_s=40.0):
     return reason
 
 
+def jog_all_ways(drive, sheet):
+    """Every one of JOGS to its refusal, with the support that the guard itself asks for: the robot is on its stand. With what free
+    control keeps on the feet, the support would end most jogs before anything came near the body, and a guard that sees no body
+    would pass."""
+    free = drive.machine.free
+    kept, free.arm.margin_min = free.arm.margin_min, free.guards_margin
+    try:
+        for name, direction in JOGS:
+            reason = jog_until_refused(drive, direction)
+            sheet.check(f"jogging {name} is refused before any contact", reason is not None, reason or "never refused")
+            if name in TOWARDS_ITSELF:
+                sheet.check(f"what stops the jog {name} is the arm coming near the robot", any(word in reason for word in NEAR), reason)
+            drive.rows.clear()
+    finally:
+        free.arm.margin_min = kept
+
+
 def refusals(rig, sheet):
     drive = arm_drive(rig)
     if drive.machine.free is None or (armprep.load_config(rig.config).get("stage_1") or {}).get("free_control") is False:
         sheet.note("free jogging", None, "off on this Pi (stage 1): nothing to test")
         return
-    for name, direction in JOGS:
-        reason = jog_until_refused(drive, direction)
-        sheet.check(f"jogging {name} is refused before any contact", reason is not None, reason or "never refused")
-        drive.rows.clear()
+    jog_all_ways(drive, sheet)
 
 
 def lower(rig, sheet):

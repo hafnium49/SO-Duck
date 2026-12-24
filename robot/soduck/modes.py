@@ -186,7 +186,7 @@ class StoredSet:
 class ModeMachine:
     """library, hub, park: one stored set, used in either stance; or sets: stance -> StoredSet.
     restance: (from stance, to stance) -> Motion between the two hubs, run only with the robot lifted.
-    free: an object with take_over(present, jaw), step(jog_value, jaw) -> (pose, jaw, refusal or None),
+    free: an object with leans(pose), take_over(present, jaw), step(jog_value, jaw) -> (pose, jaw, refusal or None),
     way_back() -> Motion or None, and jaw (arm.FreeControl). jaw_open, jaw_closed: jaw angles, rad."""
 
     def __init__(self, library=None, hub=None, park=None, jaw_open=0.9, jaw_closed=0.0, sets=None, restance=None,
@@ -414,7 +414,7 @@ class ModeMachine:
                     self.stance = name
                     self._use_set(stored)
                 return self._start(Motion([status.at, self.hub], speed=SETTLE_SPEED, name="settle at the hub"), status, out, after)
-        self._say(out, "no checked path back to the hub from here: jog back, or stop", True)
+        self._no_way_back(out)
         return False
 
     def _arrived(self, after, status, out):
@@ -431,7 +431,7 @@ class ModeMachine:
             return
         if after == "walk":
             if not _near(self.hold, self.hub):
-                self._say(out, "no checked path back to the hub from here: jog back, or stop", True)
+                self._no_way_back(out)
             elif "walking" in self.sets and self.stance != "walking":      # the way back ended at another hub
                 self._say(out, "Walk only from the walking stance: lift the robot off the template", True)
             elif self._carries(status, out):
@@ -790,9 +790,9 @@ class ModeMachine:
                 self.mode = "arm"
                 self._say(out, "stopped: holding")
             return out
-        if self.mode == "arm" and self.arm_mode == "stored" and self.rest_jaw is None and self.pending is None:
-            self._jaw_out_of_free(status)        # stored motions entered by a typed command
-        free_jaw = self.mode == "arm" and self.arm_mode == "free" and self.free is not None and self.pending is None
+        if self.mode == "arm" and self.rest_jaw is None and self.pending is None and (self.arm_mode == "stored" or self._leans()):
+            self._jaw_out_of_free(status)        # stored motions entered by a typed command, or free control that may not start here
+        free_jaw = self.mode == "arm" and self.arm_mode == "free" and self.free is not None and self.pending is None and not self._leans()
         self._jaw_intents(kinds)
         if not free_jaw:
             self.jaw = clamp_jaw(self.jaw, self._jaw_range())
@@ -827,6 +827,8 @@ class ModeMachine:
             return out
         if "arm_mode" in kinds and kinds["arm_mode"].value == "stored" and self.arm_mode == "free" and self._free_braking():
             self._stored_after_brake = True      # RB in the middle of a jog: it brakes first (_free), then this
+        elif "arm_mode" in kinds and kinds["arm_mode"].value == "free" and self.arm_mode != "free" and self._leans():
+            self._say_leans(out)
         elif "arm_mode" in kinds or (self._stored_after_brake and not self._free_braking()):
             self.arm_mode = kinds["arm_mode"].value if "arm_mode" in kinds else "stored"
             self._stored_after_brake = False
@@ -874,14 +876,36 @@ class ModeMachine:
         """Free control is still moving the arm: a jog, or the brake after it."""
         return self.free is not None and self.free_ready and bool(getattr(self.free, "moving", False))
 
+    def _leans(self):
+        """Free control has not started, and the held legs lean the trunk too far for it to."""
+        return self.free is not None and not self.free_ready and self.free.leans(self.hold)
+
+    def _say_leans(self, out):
+        if self.arm_mode == "free":              # after a walk stopped before its legs settled; there A does not go back
+            self._say(out, "the trunk leans too far for free control: back to the hub first (RB, then A)", True)
+        else:
+            self._say(out, "the trunk leans too far for free control: back to the hub first (A)", True)
+
+    def _no_way_back(self, out):
+        if self._leans():
+            self._say(out, "no checked path back to the hub from here, and the trunk leans too far to jog: "
+                           "hold the robot and the arm, then press the stop", True)
+        else:
+            self._say(out, "no checked path back to the hub from here: jog back, or stop", True)
+
     def _free(self, kinds, status, out):
         jog = kinds.get("jog")
         moving = jog is not None and (any(jog.value["move"]) or any(jog.value["turn"]))
         if self._stored_after_brake:
             moving = False                       # RB was pressed: the stick no longer jogs, the arm brakes
-        if self.free is None:
-            if moving:
+        if self.free is None or self._leans():
+            if moving and self.free is None:
                 self._say(out, "free control is not available", True)
+            elif moving and self._last_refusal != "leans":
+                self._last_refusal = "leans"
+                self._say_leans(out)
+            elif not moving and self._last_refusal == "leans":
+                self._last_refusal = None        # the stick is back: the next push is told again
             out.jaw = self.jaw = clamp_jaw(self.jaw, self.rest_jaw)
             out.pose = self.hold
             return out
@@ -1065,7 +1089,7 @@ class ModeMachine:
                     out.pose = self.player.step()
                     return out
             else:
-                self._say(out, "no checked path back to the hub from here: jog back, or stop", True)
+                self._no_way_back(out)
             out.pose = self.hold
             return out
         if to == self.stance:

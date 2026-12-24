@@ -276,25 +276,40 @@ def cleared(tmp_path, sha, **change):
 def test_a_policy_not_cleared_in_the_simulation_is_refused(tmp_path):
     file = tmp_path / "walk.onnx"
     file.write_bytes(b"a policy")
+    contract = policy.Contract(policy.digest(file), None, True, None, file_sha256="c" * 64)
     with pytest.raises(policy.Refused, match="not been cleared"):
-        policy.load_cleared(file)
+        policy.load_cleared(file, contract)
     cleared(tmp_path, "0" * 64)
     with pytest.raises(policy.Refused, match="another policy"):
-        policy.load_cleared(file)
+        policy.load_cleared(file, contract)
     cleared(tmp_path, policy.digest(file))
-    found = policy.load_cleared(file)
+    found = policy.load_cleared(file, contract)
     assert found.x == (-0.1, 0.15) and found.fast_gait
     for bad in (dict(x=[-0.1, 0.3]), dict(x=None), dict(yaw=[0.2, 1.0]), dict(y=[-0.1, float("nan")]), dict(y=[-0.1]),
                 dict(fast_gait="no"), dict(carry="overhead"), dict(carry=None), dict(falls=1), dict(falls=None), dict(trials=0),
-                dict(trials=True), dict(contract_sha256=None)):
+                dict(trials=True), dict(contract_sha256=None), dict(stand={"legs": [0.6] + [0.0] * 9}), dict(stand={"legs": [0.0] * 9}),
+                dict(stand={"legs": [0.0, 0.0, 0.6] + [0.0] * 7})):          # hip yaw and hip pitch past their ranges
         cleared(tmp_path, policy.digest(file), **bad)
         with pytest.raises(policy.Refused):
-            policy.load_cleared(file)
+            policy.load_cleared(file, contract)
     cleared(tmp_path, policy.digest(file))
-    contract = policy.Contract(policy.digest(file), None, True, None, file_sha256="c" * 64)
     assert policy.load_cleared(file, contract)
     with pytest.raises(policy.Refused, match="another contract"):    # the same policy, run in another way
         policy.load_cleared(file, dataclasses.replace(contract, file_sha256="d" * 64))
+    with pytest.raises(TypeError):                                    # which contract is never left open
+        policy.load_cleared(file)
+
+
+def test_a_file_beside_the_policy_does_not_widen_the_clearance_that_ships(tmp_path, monkeypatch):
+    file, shipped = tmp_path / "walk.onnx", tmp_path / "shipped"
+    file.write_bytes(b"a policy")
+    contract = policy.Contract(policy.digest(file), None, True, None, file_sha256="c" * 64)
+    shipped.mkdir()
+    cleared(tmp_path, policy.digest(file), x=[-0.05, 0.05], fast_gait=False).rename(shipped / f"{policy.digest(file)}.json")
+    monkeypatch.setattr(policy, "CLEARED", shipped)
+    cleared(tmp_path, policy.digest(file))                            # left there by an earlier run: wider, and with the faster gait
+    found = policy.load_cleared(file, contract)
+    assert found.x == (-0.05, 0.05) and not found.fast_gait
 
 
 # ------------------------------------------------------------------ where the policy stops

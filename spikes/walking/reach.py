@@ -17,6 +17,7 @@ program did until 2026-12-23. --out writes what fit_support.py reads to give the
 """
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -115,6 +116,11 @@ def play(job):
     return {k: round(v, 1) for k, v in seen.items()} | {"tipped": where}
 
 
+def heading(motions):
+    """The first line of an output that is kept (reach.txt, free.txt): which motions it is about."""
+    return f"motions.json {hashlib.sha256(Path(motions).read_bytes()).hexdigest()}, MuJoCo {mujoco.__version__}. Simulation only."
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("playground", type=Path)
@@ -135,6 +141,7 @@ def main():
             out.setdefault(stance, {}).setdefault(robot, {})[name.removeprefix("hub_to_")] = result
     if args.out:
         args.out.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    print(heading(args.motions))
     for stance, by_robot in out.items():
         for robot, results in by_robot.items():
             tipped = [n for n, r in results.items() if r["tipped"]]

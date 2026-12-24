@@ -19,6 +19,7 @@
  "carry": "fold_waypoint",
  "trials": 871,
  "falls": 0,
+ "not_covered": "an IMU or a servo that dies while walking, a push, ankles set more than 3 deg off, a loaded gripper: REPORT.md",
  "mass_kg": 2.2861,
  "model_sha256": "ef7b028f865f18963ddaf200f2d39d172146294202c5ff9a9ecd5b841339c003",
  "additions_sha256": "02fabafff72f3b03421ea3f84e1be7eee7a922e084a315ede4d4d654c145ab01",
