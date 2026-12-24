@@ -220,7 +220,7 @@ python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py -
 
 **On 64-bit ARM Linux** the same commands work. The usual CAD versions have no wheels there, so the requirements choose newer ones, and CI keeps the usual ones. On 2026-12-22 on such a PC the three parts rebuilt the same, the checks of `crosswise`, `coverage`, `stow` and `stock` and the guard check passed, and `hollow/tests` gave 206 passed and 4 failed in 16 minutes. The four are `test_stock_part_matches_its_display_mesh` for the four stock links: with these versions the fitted placements differ from the stored ones by up to 1.4 µm, and the test allows 0.1 µm. The usual versions, on x86, decide on these.
 
-**In a cloud session** NumPy, pytest and ONNX Runtime are enough for the robot program, the handoff and the Git tools: `python scripts/run_checks.py` runs those workflows. Only the CAD and mesh workflows (`--all`) need the packages above. A cloud session has no private term list and starts with another Git identity ([lessons](#tools-that-behave-unlike-they-look)).
+**In a cloud session** NumPy, pytest and ONNX Runtime are enough for the robot program, the handoff and the Git tools: `python scripts/run_checks.py` runs those workflows. The Jacobian check at the end of `checks` needs SciPy too. Only the CAD and mesh workflows (`--all`) need the packages above. A cloud session has no private term list and starts with another Git identity ([lessons](#tools-that-behave-unlike-they-look)).
 
 `python -m pytest robot/tests -q` needs only NumPy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, the tests of the walking script run too; `run_checks.py robot` clones it by itself. A part of the suite skips the count of criteria seen failing, which needs all of it.
 
@@ -233,8 +233,8 @@ What the workflows run, and for how long, so that a long wait is not read as a s
 | `centered-stow` | `stow/verify.py` and the diff with `stow/results` | 44 s | not recorded |
 | `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
 | `stock` | `stock/verify.py` | 33 s | not recorded |
-| `checks` | repository, handoff and owner-task checks, Git tooling, stand-in sitting and Jacobian | @@CHECKS@@ | not recorded |
-| `robot` | `robot/tests` with upstream's runtime cloned | @@ROBOT@@ | not recorded |
+| `checks` | repository, handoff and owner-task checks, Git tooling, stand-in sitting and Jacobian | about 90 s on 2026-12-24, 57 of them the Git tools' test | not recorded |
+| `robot` | `robot/tests` with upstream's runtime cloned | 22 min on 2026-12-24: the tests 17 min, the paths' replay 4 min | not recorded |
 | `smoke`, `study-integrity` | the structure check; restoring the assets and the inventory check | under 1 s each | not recorded |
 
 `hollow` is the one to wait for. Its tests and the stiffness check are most of it, and a job that has run 30 minutes there is still within its limit.

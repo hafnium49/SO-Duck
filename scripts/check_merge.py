@@ -2,7 +2,7 @@
 
     python scripts/check_merge.py origin/some-branch                  # one pull request
     python scripts/check_merge.py origin/first origin/second          # several, in the order they would land
-    python scripts/check_merge.py --full origin/some-branch           # the workflows' own quick commands too, about 10 minutes
+    python scripts/check_merge.py --full origin/some-branch           # the workflows' own quick commands too, about 25 minutes
 
 A branch can pass its own CI and still fail on main, because main has gained a check or another
 branch since. This fails on:
