@@ -11,6 +11,7 @@ exactly that commit, and that commit is what is pushed. It stops, and pushes not
     pull requests by its number. That is a guard against a slip. Whether the owner meant it is for the caller to know;
   - a pull request is not open, is a draft, is not based on main, or has an open demand or question of a review;
   - GitHub does not answer, anything check_merge.py looks for is wrong, or a commit would carry an address that is not a no-reply one;
+  - push_branch.py's private-details checks find anything in what would land, the merge's own message with the pull request's title included;
   - main or one of the branches moved meanwhile.
 It never forces. Afterwards it asks GitHub whether the pull requests show as merged.
 """
@@ -19,7 +20,7 @@ import argparse, os, re, sys, tempfile, time
 
 import check_merge
 from check_merge import git, github
-from push_branch import git as send, owners_login
+from push_branch import git as send, owners_login, private_details
 
 
 def told(numbers, word, asked):
@@ -87,6 +88,9 @@ def main(args):
             landed = git("rev-parse", "HEAD", cwd=copy).stdout.strip()
             if old := check_merge.personal_addresses([landed]):
                 raise SystemExit(f"STOP: {', '.join(old)} would carry an address that is not a no-reply one. Nothing was pushed.")
+            sys.stdout.flush()
+            if why := private_details(f"{heads['origin/main']}..{landed}"):     # the merge's message has a title that only GitHub had
+                raise SystemExit(f"STOP: {why}. A title or a commit would put a private detail into main for good. Nothing was pushed.")
             git("fetch", "-q", "origin")
             if moved := [r for r, sha in heads.items() if git("rev-parse", r).stdout.strip() != sha]:
                 raise SystemExit(f"STOP: {', '.join(moved)} moved while the checks ran. Nothing was pushed. Run it again")

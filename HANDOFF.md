@@ -163,7 +163,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **A branch's own checks do not say that it can merge.** `main` may have gained a check, a commit may carry a personal address, and two branches that each merge may not merge one after the other. `check_merge.py` finds each.
 - **Every session made the merge by hand,** with the same traps: the identity, the generated inventory, a `main` that moved. `land.py` is that procedure, once.
 - **A handoff is old when the next pull request lands.** This one stopped at #102 while #104 to #106 landed. So the state is asked for, by `state.py`, and only what cannot be asked for is written here.
-- **A check that is not tied to the next step does not stop it.** A privacy check once said BLOCKED and the push ran anyway. Hence one command for both, and a hook that refuses a bare `git push` in a Claude Code session ([guard.py](.claude/hooks/guard.py)).
+- **A check that is not tied to the next step does not stop it.** A privacy check once said BLOCKED and the push ran anyway. Hence one command for both, and a hook that refuses a bare `git push` in a Claude Code session ([guard.py](.claude/hooks/guard.py)). The merge needs it too: its message carries the pull request's title, which no push has looked at, so `land.py` runs the same checks on what would land.
 - **A rule that cannot be followed is passed over.** `push_branch.py` stopped in every cloud session for want of the private term list, so those sessions pushed around it, each with a pattern search of its own. The search is now part of the tool.
 
 ### Planning the work

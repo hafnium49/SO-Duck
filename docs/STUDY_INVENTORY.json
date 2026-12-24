@@ -32,8 +32,8 @@
     },
     {
       "path": ".claude/skills/so-duck-ship/SKILL.md",
-      "bytes": 3471,
-      "sha256": "17dd5394dc574bf60aba16e2795e29160cb2d685a0a941f8fbb44e2e35054b47"
+      "bytes": 3566,
+      "sha256": "20bf9a39d49878a8803268cd94da8c043a3b56636202e6ddf6c9cee786c7b8fb"
     },
     {
       "path": ".gitattributes",
@@ -122,8 +122,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 34154,
-      "sha256": "a78a0dcd4fb61699b5cc18bcf614de7f4fc4f92e33d23a645cbeca433909a4dd"
+      "bytes": 34307,
+      "sha256": "ecf2f9bce17fff57c6fe64d53a4e105eec298d10a908d56bfdb37837e54dd183"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1992,8 +1992,8 @@
     },
     {
       "path": "scripts/land.py",
-      "bytes": 6835,
-      "sha256": "7ba5bd13b96e1cad3f62d14b0cd7101fb17fcff166a98fccf8edec19a4aaa372"
+      "bytes": 7297,
+      "sha256": "f1f73dc9e26e63924e60a6a46f75e994ebfcd01ae28ddd66ac462044ceaba211"
     },
     {
       "path": "scripts/privacy_scan.py",
@@ -2002,8 +2002,8 @@
     },
     {
       "path": "scripts/push_branch.py",
-      "bytes": 3865,
-      "sha256": "aa1769131f3ff4bcbac3775ca0d2e91391427217f8aba17279f9148af2dcf382"
+      "bytes": 4151,
+      "sha256": "27da01821729529662ebc9119d37034b934f03a34d2702afc005f1981793954e"
     },
     {
       "path": "scripts/restore_assets.py",
@@ -2027,8 +2027,8 @@
     },
     {
       "path": "scripts/test_git_tools.py",
-      "bytes": 30002,
-      "sha256": "fea1ca11a4c6a3cf212ed039503a776a007e5522f2d5ed9019b4d31f9ebc14fc"
+      "bytes": 30759,
+      "sha256": "fe48740e1c52d8dbcd59dede20a4acc63a650a172ad68d6a3b4336389676fcd0"
     },
     {
       "path": "scripts/test_handoff.py",
@@ -3141,5 +3141,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105906717
+  "total_bytes": 105908470
 }

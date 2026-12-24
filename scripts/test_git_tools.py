@@ -280,6 +280,19 @@ def test_this_computers_own_address_does_not_reach_the_merge():
         assert code == 0 and on_main(c).startswith(f"someone|{GOOD}|{GOOD}|"), (out, on_main(c))
 
 
+def test_a_private_detail_in_a_title_does_not_reach_main():
+    with Case() as c:
+        c.branch("good", {"c.txt": "new\n"})
+        before = on_main(c)
+        c.github("good", title="Fix for me@" + "posteo.de")      # the title is on GitHub only, so no push has looked at it
+        code, out = tool("land.py", c.repo, "7", "--word", "Merge 7")
+        assert code != 0 and "privacy_scan.py did not pass" in out and "posteo" not in out and on_main(c) == before, out
+        c.github("good")
+        c.hook(1)                                                   # the owner's own terms
+        code, out = tool("land.py", c.repo, "7", "--word", "Merge 7")
+        assert code != 0 and "privacy_check.py did not pass" in out and on_main(c) == before, out
+
+
 def test_a_failed_check_lands_nothing():
     with Case() as c:
         c.branch("green", {"a.txt": "one\nTASK\n"})

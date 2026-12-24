@@ -29,6 +29,6 @@ python scripts/land.py NUMBER [NUMBER ...] --word "what the owner wrote"      # 
 # a short answer such as "Yes" needs the question that names the pull requests: --asked "..."
 ```
 
-It makes the merge commit here with the no-reply identity, tests that commit, and pushes it only if neither `main` nor the branch has moved. Never use `gh pr merge` or the button: they write a personal address into the public history. If it stops, do what it says and start it again.
+It makes the merge commit here with the no-reply identity, tests that commit, looks through all that would land for private details, the title of the pull request included, and pushes it only if neither `main` nor the branch has moved. Never use `gh pr merge` or the button: they write a personal address into the public history. If it stops, do what it says and start it again.
 
 Afterwards run `python scripts/state.py`, and tell the owner what is on `main` and what their next step is.
