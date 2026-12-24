@@ -237,6 +237,16 @@ def test_stage_3_stops(tmp_path, keys, change, words):
     stopped(rig, 3, *words)
 
 
+@pytest.mark.parametrize("before", ["Release the stop", "Release it again"])
+def test_the_servos_get_no_power_while_the_sellers_program_runs(tmp_path, before):
+    """It can have started after stage.sh looked for it: two programs on one bus."""
+    rig, port = duck(tmp_path, 3)
+    rig.old_program = lambda: before == "Release the stop" or any("Press the stop." in t for t in rig.hands.asked)
+    assert take(rig, 3, "stop") == 1
+    stopped(rig, 3, "the seller's program does not run")
+    assert not any(before in t for t in rig.hands.asked)
+
+
 def test_a_reach_the_battery_refuses_is_no_posture_reached(tmp_path):
     """At rest at the hub the arm looks as it does at a target: on its goal, in Arm mode, nothing waiting."""
     rig, _ = duck(tmp_path, 3, targets=("20", "29"), volts=72)
@@ -286,6 +296,26 @@ def test_the_moved_feet_start_from_where_the_robots_feet_are(tmp_path):
     rig.on_say["and turned by"] = lambda r: (set_down.append(1), len(set_down) == 2 and turned(r))
     assert take(rig, 4, "feet") == 1, tail(rig)
     stopped(rig, 4, "the feet read as the walking stance")
+
+
+@pytest.mark.parametrize("degrees", [-3.5, 3.5])
+def test_feet_that_stand_a_little_turned_are_not_turned_back_by_the_step(tmp_path, degrees):
+    """Inside the tolerance the stage accepts them. A turn added the other way would bring the foot nearer to its place."""
+    rig, _ = duck(tmp_path, 4)
+
+    def turned(r):
+        read = r.controller.hwi.posture16
+
+        def posture16():
+            out = read()
+            if out is not None:
+                out = out.copy()
+                out[config.STUDY_LEGS.index("right_hip_yaw")] += math.radians(degrees)
+            return out
+        r.controller.hwi.posture16 = posture16
+    set_down = []
+    rig.on_say["and turned by"] = lambda r: (set_down.append(1), len(set_down) == 2 and turned(r))
+    assert take(rig, 4, "feet") == 0, tail(rig)
 
 
 def test_stage_4_passes(tmp_path):

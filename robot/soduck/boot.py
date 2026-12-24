@@ -25,6 +25,7 @@ WALK = re.compile(r"v2_rl_walk|rl_walk_mujoco|Open_Duck_Mini_Runtime\S*\.(py|sh)
 OFF = ":  # switched off for the SO-Duck: "
 KEPT = ".before-soduck"
 WALKING = "v2_rl_walk"
+RUNS = "the seller's program runs on the Duck"       # stage.sh knows these words
 SETTLE_S = 40.0                         # the console has logged in by then
 WATCH_S = float(os.environ.get("SODUCK_BOOT_WATCH", 30.0))     # and what waits for the network has started
 
@@ -91,7 +92,11 @@ def walking():
     return subprocess.run(["pgrep", "-f", WALKING], capture_output=True, stdin=subprocess.DEVNULL).returncode == 0
 
 
-def check(say=print, walking=walking, wait=time.sleep, uptime=lambda: float(Path("/proc/uptime").read_text().split()[0])):
+def up_for():
+    return float(Path("/proc/uptime").read_text().split()[0])
+
+
+def check(say=print, walking=walking, wait=time.sleep, uptime=up_for):
     """True when nothing walks for half a minute once the console has logged in, nor after a login of its own."""
     while uptime() < SETTLE_S:
         wait(1.0)
@@ -113,13 +118,17 @@ def check(say=print, walking=walking, wait=time.sleep, uptime=lambda: float(Path
     return True
 
 
-def look(say=print, walking=walking):
-    """True when nothing walks now. What starts later than the check watched, or was switched on since, shows here."""
-    if walking():
-        say("the seller's program runs on the Duck")
-        return False
-    say("nothing walks on the Duck")
-    return True
+def look(say=print, walking=walking, wait=time.sleep, uptime=up_for):
+    """True when nothing walks now, nor starts in the first minute after the Duck was switched on: ssh answers before the console has
+    logged in. What starts later still is seen when the stage looks again, before the servos get their power (stage_robot.the_stop)."""
+    while True:
+        if walking():
+            say(RUNS)
+            return False
+        if uptime() >= SETTLE_S + WATCH_S:
+            say("nothing walks on the Duck")
+            return True
+        wait(1.0)
 
 
 if __name__ == "__main__":

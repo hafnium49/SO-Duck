@@ -55,6 +55,8 @@ class SimRig(stage.Rig):
         super().__init__(port="sim", config=tmp_path / "duck_config.json", record=tmp_path / "record", hands=person,
                          say=self.said.append, wait=self.pass_time, clock=lambda: self.now, **kwargs)
 
+    old_program = staticmethod(lambda: False)       # not this PC's processes
+
     def pass_time(self, seconds):
         """The bus moves on. For two seconds after a prompt to hold the arm, a hand holds every joint where it is."""
         if any("keep holding" in t for t in self.hands.asked[-1:]) and self.held_for != len(self.hands.asked):

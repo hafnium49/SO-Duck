@@ -165,6 +165,13 @@ def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
     assert not (desk.pi / "asked").exists() and not (desk.home / "so_duck_record/stage1/boot_checked").exists()
 
 
+def test_a_lost_connection_is_not_taken_for_the_sellers_program(desk):
+    (desk.pi / "walking").unlink()
+    write(desk.pi / "bin" / "pgrep", "#!/bin/bash\ntouch $PI/down\nkill -9 $PPID\n")          # the look breaks off, and nothing answers any more
+    code, out = desk("4", "\nn\n")
+    assert code == 1 and "STOP: the Duck could not be asked" in out and "take the arm off" not in out and "Run the same command again" in out, out
+
+
 @pytest.mark.parametrize("fault, words", [
     ("walks-on", "did not stop within 30 s"),
     ("card", "the card is not copied, so nothing on it was changed"),

@@ -199,6 +199,11 @@ class Rig:
     def port(self, value):
         self._port = value
 
+    def old_program(self):
+        """Whether the seller's walking program runs on this Pi."""
+        from .boot import walking
+        return walking()
+
     # stage 1's measurements of this Pi (stage_pi.py), here so that a test can replace them
     def guard_ms(self):
         from .stage_pi import guard_ms
