@@ -10,6 +10,8 @@
 
 **Nothing has been built.** No SO-Duck part has been printed, wired or powered. Each figure about the SO-Duck comes from simulation, CAD or reading code. The report says "in simulation" or "in CAD" where a sentence could be read as a measurement.
 
+**See the robot in 3D:** the [SO-Duck blueprint](https://claude.ai/artifact/2Q2Hr99Yo1LUBqsmTmyLM3) is an interactive page with drawing sheets and a parts list. It was made on 2026-12-24, after the cut, so it is not in any count here. It shows the printed parts as they were finished after the cut: 76.3, 47.9 and 28.2 g, against 75.1, 47.8 and 28.0 g in this report.
+
 **Terms**
 - **The Duck** is the owner's Open Duck Mini V2, a walking biped bought assembled. **The SO-Duck** is that robot with its head removed and an SO-101 arm on the neck socket: 17 servos, 10 in the legs and 7 in the arm. It does not exist yet.
 - **The 96 targets** are the study's fixed list of gripper poses, 64 in front and 32 in a broad range of directions, to be reached with both feet planted. A target is **reached** when a posture passes the checks, and **covered** when that posture also stays within the shoulder load limit: the worst load that the stock SO-101 arm puts on the same servo.
@@ -837,6 +839,7 @@ Two things stay outside the repository: upstream's walking program, which publis
 
 - **Current state:** [ROADMAP.md](../ROADMAP.md), [HANDOFF.md](../HANDOFF.md), [OWNER_TASKS.md](../OWNER_TASKS.md) and [STAGE_REVIEW.md](STAGE_REVIEW.md).
 - **The arm:** [hollow/README.md](https://github.com/hafnium49/SO-Duck/blob/96ac6f1/hollow/README.md), [hollow/BUILD.md](https://github.com/hafnium49/SO-Duck/blob/96ac6f1/hollow/BUILD.md), [hollow/STRENGTH.md](https://github.com/hafnium49/SO-Duck/blob/96ac6f1/hollow/STRENGTH.md), and the offline viewer `hollow/viewer.html`.
+- **The whole robot in 3D:** the [SO-Duck blueprint](https://claude.ai/artifact/2Q2Hr99Yo1LUBqsmTmyLM3), made on 2026-12-24, after the cut.
 - **The program:** [robot/README.md](https://github.com/hafnium49/SO-Duck/blob/96ac6f1/robot/README.md), [robot/INSTALL.md](https://github.com/hafnium49/SO-Duck/blob/96ac6f1/robot/INSTALL.md), [robot/OPERATOR.md](https://github.com/hafnium49/SO-Duck/blob/96ac6f1/robot/OPERATOR.md).
 - **The cut:** [`96ac6f1`](https://github.com/hafnium49/SO-Duck/commit/96ac6f1fcaec02f7504920aafdf6e8dfca240013). Links that contain `96ac6f1` keep showing what was read. Relative links, such as the one to the roadmap, show the current version.
 - **Upstream sources read by the design:** Open_Duck_Mini at `b23317a`, Open_Duck_Mini_Runtime at `c1876c5` and `376de65`, Open_Duck_Playground at `b9be205`.
