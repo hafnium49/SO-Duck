@@ -582,6 +582,11 @@ class ModeMachine:
                 self._say(out, "fallen: nothing moves until the stop and a restart")
             return out
 
+        # A person's B holds the arm, also where the battery turns critical, or reads a little better, just then, and a stop typed while
+        # the link is lost. A trip has no hand there.
+        held = "stop" in kinds and self.mode in ("arm", "moving") and getattr(kinds["stop"], "why", None) != "watch"
+        if held:
+            self._park_again_s, self._again_said = PARK_AGAIN_S, False
         if status.link_lost:
             if self.leg_goal is not None or self.player.motion is None and (self.pending is not None or self.parking):
                 self.leg_goal, self.pending, self.parking = None, None, False     # the press that restores the link must not start it
@@ -619,11 +624,8 @@ class ModeMachine:
             self.parking = True
             self.pending = None
             self._say(out, "parking")
-        # A person's B holds the arm, also where the battery turns critical, or reads a little better, just then. A trip has no hand there.
-        if "stop" in kinds and self.mode in ("arm", "moving") and getattr(kinds["stop"], "why", None) != "watch":
-            self._park_again_s, self._again_said = PARK_AGAIN_S, False
-            if status.battery == "critical":
-                self._say_again(status, out)
+        if held and status.battery == "critical":
+            self._say_again(status, out)
         if self.parking and "stop" in kinds and self.mode in ("arm", "moving"):
             self.parking = False                 # B or a watch ends a park, waiting or moving; the stop itself
             self.pending = None                  # is then handled as for any motion (slowing, or holding)
