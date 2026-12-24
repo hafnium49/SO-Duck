@@ -237,7 +237,149 @@ def test_stage_3_stops(tmp_path, keys, change, words):
     stopped(rig, 3, *words)
 
 
+@pytest.mark.parametrize("before", ["Release the stop", "Release it again"])
+def test_the_servos_get_no_power_while_the_sellers_program_runs(tmp_path, before):
+    """It can have started after stage.sh looked for it: two programs on one bus."""
+    rig, port = duck(tmp_path, 3)
+    rig.old_program = lambda: before == "Release the stop" or any("Press the stop." in t for t in rig.hands.asked)
+    assert take(rig, 3, "stop") == 1
+    stopped(rig, 3, "the seller's program does not run")
+    assert not any(before in t for t in rig.hands.asked)
+
+
+def test_a_reach_the_battery_refuses_is_no_posture_reached(tmp_path):
+    """At rest at the hub the arm looks as it does at a target: on its goal, in Arm mode, nothing waiting."""
+    rig, _ = duck(tmp_path, 3, targets=("20", "29"), volts=72)
+    when(rig, "study 20: the legs", lambda r: sag(r, 69, config.ALL_IDS.values()))
+    assert take(rig, 3, "study") == 1, tail(rig)
+    record = stopped(rig, 3, "motion to 29", "battery low")
+    assert "Charge the battery" in record["do"]
+    assert stage.Progress(rig.record, stage.program_digest()).parts(3) == ["study 20"]          # the one that was
+    assert not any("every stored posture" in t for t in rig.said)
+
+
+def test_a_reach_that_does_not_set_off_stops_whatever_the_program_says(tmp_path):
+    rig, _ = duck(tmp_path, 3)
+    when(rig, "The stored postures, the study", lambda r: setattr(r.held.machine, "_run", lambda *a, **k: False))
+    assert take(rig, 3, "study") == 1, tail(rig)
+    stopped(rig, 3, "motion to 20", "did not set off")
+
+
+def test_a_delay_without_the_walking_simulations_limit_is_only_noted(tmp_path):
+    rig, _ = duck(tmp_path, 3)
+    rig.gate_file = tmp_path / "none.json"
+    assert take(rig, 3, "study", "walking", "delays") == 0, tail(rig)
+    row = next(r for r in rig.verdict(3)[1]["readings"] if r["name"].startswith("the longest"))
+    assert "ok" not in row and row["value"] > 0, row
+
+
 # ------------------------------------------------------------------ stage 4
+def test_a_foot_turned_in_the_readings_is_in_no_stance_the_program_knows():
+    """The program reads the walking stance in two places, at the hub and where the policy stops. Wherever the feet stand when they
+    pass as that stance, and however the leg servos read, the turned joint has to take them out of both."""
+    import numpy as np
+    from soduck import arm as armlib
+    sets, _, data = LOADED
+    arm, hubs, rng = armlib.load_arm(), {name: s.hub[:10] for name, s in sets.items()}, np.random.default_rng(3)
+
+    def read(legs):
+        return armlib.stance_of(arm, legs, hubs, library.feet_tolerance(data), library.stands(data))
+    for around in (hubs["walking"], library.stands(data)["walking"][0]):
+        for spread, count in ((0.0, 1), (0.8, 100), (2.0, 100)):
+            while count:
+                legs = np.array(around) + np.radians(rng.uniform(-spread, spread, 10))
+                if read(legs) == "walking":
+                    count -= 1
+                    turned = stage_robot.displaced(arm, legs, hubs["walking"])
+                    assert [read(moved) for _, moved in turned] == [None, None]
+                    before = armlib.feet_offset(arm, legs, hubs["walking"])                    # and further off, not back towards the place
+                    after = [armlib.feet_offset(arm, moved, hubs["walking"])[measure] for measure, (_, moved) in enumerate(turned)]
+                    assert after[0] > before[0] and after[1] > before[1]
+
+
+def test_from_feet_off_their_place_the_arm_does_not_reach(tmp_path):
+    """The foot is planted there, a leg joint more than the 5 degrees off its goal that a held leg may sag (controller.LEG_SAG_DEG)."""
+    from soduck import arm as armlib
+    from soduck import feetech as ft
+    rig, port = duck(tmp_path, 4)
+
+    def planted(rig, sheet):
+        drive = stage_robot.onto_floor(rig, sheet, "walking")
+        servo = port.servos[config.LEG_IDS["right_hip_yaw"]]
+        step, there = servo.step, servo.true_position + 12.0 * ft.STEPS_PER_TURN / 360
+
+        def held(dt):
+            step(dt)
+            servo.true_position = there
+            servo.set("Present_Position", int(round(there)))
+        servo.step = held
+        drive.watching = False
+        drive.run(2.0)
+        c = drive.controller
+        assert armlib.stance_of(c.arm, c.hwi.posture16()[:10], c.hubs, c.feet_tolerance, c.stands) is None
+        before = c.hwi.posture16()[10:]
+        drive.lines.append("go 20")
+        drive.run(10.0)
+        sheet.check("the arm stays", bool(abs(c.hwi.posture16()[10:] - before).max() < math.radians(1.0)))
+    steps = [s for s in stage_robot.STAGES[4] if s.every and s.key == "stop"] + [stage.Step("planted", "a foot off its place", planted)]
+    assert stage.run(4, steps, rig) == 0, tail(rig)
+
+
+def test_the_moved_feet_are_read_as_the_program_reads_them(tmp_path, monkeypatch):
+    from soduck import arm as armlib
+    seen, real = [], armlib.stance_of
+    rig, _ = duck(tmp_path, 4)
+    monkeypatch.setattr(armlib, "stance_of", lambda *a: (seen.append(a[4] if len(a) > 4 else None), real(*a))[1])
+    assert take(rig, 4, "feet") == 0, tail(rig)
+    assert seen and all(stands == library.stands(LOADED[2]) for stands in seen)
+
+
+def test_the_moved_feet_start_from_where_the_robots_feet_are(tmp_path):
+    """The step reads the legs. Feet that already stand off their place are no proof that a moved one is refused."""
+    rig, _ = duck(tmp_path, 4)
+    assert take(rig, 4, "feet") == 0, tail(rig)
+    assert any("the feet read as the walking stance" in t for t in rig.said)
+    (tmp_path / "again").mkdir()
+    rig, _ = duck(tmp_path / "again", 4)
+
+    def turned(r):
+        read = r.controller.hwi.posture16
+
+        def posture16():
+            out = read()
+            if out is not None:
+                out = out.copy()
+                out[config.STUDY_LEGS.index("right_hip_yaw")] += math.radians(8.0)
+            return out
+        r.controller.hwi.posture16 = posture16
+    set_down = []                                        # in the study's stance, then in the walking one: from then on
+    rig.on_say["and turned by"] = lambda r: (set_down.append(1), len(set_down) == 2 and turned(r))
+    assert take(rig, 4, "feet") == 1, tail(rig)
+    stopped(rig, 4, "the feet read as the walking stance")
+
+
+@pytest.mark.parametrize("off", [{"right_hip_yaw": -3.5}, {"right_hip_yaw": 3.5}, {"left_hip_yaw": -3.5, "right_hip_yaw": -0.1},
+                                 {"left_hip_yaw": 3.5, "right_hip_yaw": 0.1}], ids=str)
+def test_feet_that_stand_a_little_turned_are_not_turned_back_by_the_step(tmp_path, off):
+    """Inside the tolerance the stage accepts them. A turn added the other way would bring the foot nearer to its place."""
+    rig, _ = duck(tmp_path, 4)
+
+    def turned(r):
+        read = r.controller.hwi.posture16
+
+        def posture16():
+            out = read()
+            if out is not None:
+                out = out.copy()
+                for joint, degrees in off.items():
+                    out[config.STUDY_LEGS.index(joint)] += math.radians(degrees)
+            return out
+        r.controller.hwi.posture16 = posture16
+    set_down = []
+    rig.on_say["and turned by"] = lambda r: (set_down.append(1), len(set_down) == 2 and turned(r))
+    assert take(rig, 4, "feet") == 0, tail(rig)
+
+
 def test_stage_4_passes(tmp_path):
     rig, port = duck(tmp_path, 4, targets=("20", "27", "43"))           # 27 and 43 lean the trunk by 55 and 36 degrees, as stored
     assert take(rig, 4) == 0, tail(rig)
@@ -452,6 +594,14 @@ def test_stage_6_stops(tmp_path, change, words):
     change(rig)
     assert take(rig, 6) == 1
     stopped(rig, 6, *words)
+
+
+def test_a_pickup_the_battery_refuses_says_so_at_once(tmp_path):
+    rig, _ = duck(tmp_path, 6, volts=72)
+    when(rig, "and turned by", lambda r: sag(r, 69, config.ALL_IDS.values()))
+    assert take(rig, 6) == 1, tail(rig)
+    record = stopped(rig, 6, "the pickup did not start", "battery low")
+    assert "Charge the battery" in record["do"]
 
 
 def test_a_stage_begun_again_has_not_passed_until_it_passes(tmp_path):

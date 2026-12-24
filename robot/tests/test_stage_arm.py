@@ -196,3 +196,19 @@ def test_stage_2_waits_for_stage_1(tmp_path):
     assert stage.run(2, stage_arm.STEPS, rig) == 1
     stopped(rig, 2, "stage 1 has not passed")
     assert not rig.hands.asked
+
+
+def test_a_reach_that_a_sagging_supply_refuses_names_the_supply(tmp_path):
+    """Stage 2 has no battery: the Duck is off."""
+    rig, port = at(tmp_path, "postures")
+    say = rig.say
+
+    def sags(text):
+        say(text)
+        if "The stored postures" in text:
+            for s in port.servos.values():
+                s.set("Present_Voltage", 69)
+    rig.say = sags
+    assert stage.run(2, only("set_up", "postures", "lower"), rig) == 1
+    record = stopped(rig, 2, "battery low")
+    assert "7.5 V supply" in record["do"], record["do"]

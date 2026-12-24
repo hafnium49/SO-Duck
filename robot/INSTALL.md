@@ -23,14 +23,14 @@ On the owner's Duck the walking program starts from the console's automatic logi
 
 1. `python3 -m soduck.boot off` puts a `:` in front of every line of the login files that starts it, so that the shell does nothing there. It keeps each file as it was beside it (`~/.bashrc.before-soduck`), and changes nothing if the file would no longer read as a shell file.
 2. The automatic login may stay: it then starts nothing.
-3. Restart. **Check:** `python3 -m soduck.boot check` waits until the console has logged in, sees that nothing walks, logs in once itself and looks again. Whatever else might start the program is found so, and stops stage 1.
+3. Restart. **Check:** `python3 -m soduck.boot check` waits until the console has logged in, watches for half a minute that nothing walks, logs in once itself and looks again. Whatever else might start the program is found so, and stops stage 1. Stages 3 to 6 look again (`python3 -m soduck.boot look`), until the Duck has been on for 70 seconds, for what was switched on since. For what starts later still they look once more each time before the servos get their power.
 
 ### A second network
 
-The Pi knows the network at home. With no other it cannot be reached anywhere else (DESIGN 7.5), so stage 1's command asks for a second one, such as a phone's hotspot. Pressing Enter goes on without. By hand it is one ssh command, with the network's own name and password in the two places:
+The Pi knows the network at home. With no other it cannot be reached anywhere else (DESIGN 7.5), so stage 1's command asks for a second one, such as a phone's hotspot. Pressing Enter goes on without. By hand it is one ssh command, with the network's own name in its place. It asks for the password, which so stands neither in the PC's history nor in the Pi's log:
 
 ```
-ssh <the Duck> 'sudo nmcli connection add type wifi con-name so-duck-second ssid "<name>" connection.autoconnect yes connection.autoconnect-priority -10 wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<password>"'
+ssh -t <the Duck> 'sudo bash -c "IFS= read -rsp Password: p; nmcli connection add type wifi con-name so-duck-second ssid \"<name>\" connection.autoconnect yes connection.autoconnect-priority -10 wifi-sec.key-mgmt wpa-psk wifi-sec.psk \"\$p\""'
 ```
 
 The lower priority makes the Pi take the network at home when both are there. **Check:** `nmcli -g connection.autoconnect connection show so-duck-second` says `yes`. The name and the password go to the Pi and into no file of this repository or of the record. On a system without NetworkManager nothing is added, and the command says so.

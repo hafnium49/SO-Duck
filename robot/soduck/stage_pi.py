@@ -8,6 +8,7 @@ What a person does: tip the robot three ways, press each sole, use each control 
 and put them back.
 """
 
+import itertools
 import json
 import math
 import os
@@ -28,6 +29,7 @@ CLOSED = "Press the stop, so that no servo has power"
 IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header"
 MEMORY_MB = 60.0                        # (call) free with everything loaded, on a 512 MB Pi
 HOTTEST_C = 80.0                        # the Pi slows itself down from here
+PACE = 50.0                             # (call) % of the minute's cycles, its loading included: less is no load test
 BUSY_S = 60.0
 WEAK = "Fit the 5 V regulator of the next rating that WIRING.md names"
 STRAIN_S = 20.0                         # (call) every core busy: more than the program ever asks of the 5 V regulator
@@ -383,35 +385,42 @@ def guard_time(rig, sheet):
     sheet.note("free control", bool(fits), "on" if fits else f"off on this Pi (more than {GUARD_MS:g} ms): the stored motions do everything")
 
 
-def guard_ms(steps=1500):
-    """Times (ms) of free control's step, jogging in changing directions."""
+def guard_steps():
+    """Free control's step again and again, jogging in changing directions: the time (ms) of each."""
     from . import library
     from .arm import FreeControl, load_arm
-    free, rng, out = FreeControl(load_arm()), np.random.default_rng(2), []
-    hub = library.load()[0]["study"].hub
-    free.take_over(hub, 0.0)
-    for n in range(steps):
+    free, rng, n = FreeControl(load_arm()), np.random.default_rng(2), 0
+    free.take_over(library.load()[0]["study"].hub, 0.0)
+    while True:
         if n % 50 == 0:
             move = rng.uniform(-1, 1, 3)
+        n += 1
         t0 = time.perf_counter()
         free.step({"move": tuple(move), "turn": (0.0, 0.0, 0.0)}, 0.0)
-        out.append(1e3 * (time.perf_counter() - t0))
-    return out
+        yield 1e3 * (time.perf_counter() - t0)
+
+
+def guard_ms(steps=1500):
+    return list(itertools.islice(guard_steps(), steps))
 
 
 def busy(rig):
-    """The policy and the guard once per 20 ms on this Pi, until told to stop, with its memory and temperature watched."""
+    """The policy, and the guard where free control is on, once per 20 ms on this Pi, until told to stop, with its memory and temperature watched."""
     stop, seen = threading.Event(), {"free_mb": [], "temperature": [], "ran": 0, "error": None}
+
+    from .armprep import load_config
+    on = (load_config(rig.config).get("stage_1") or {}).get("free_control") is not False
 
     def work():
         try:
             import onnxruntime
             session = onnxruntime.InferenceSession(str(rig.policy), providers=["CPUExecutionProvider"])
             name, zeros = session.get_inputs()[0].name, [np.zeros(101, np.float32)]
-            guard_ms(10)
+            guard = guard_steps() if on else itertools.repeat(None)
             while not stop.is_set():
                 t0 = time.monotonic()
                 session.run(None, {name: zeros})
+                next(guard)
                 seen["ran"] += 1
                 if seen["ran"] % 25 == 1:
                     seen["free_mb"].append(rig.free_mb())
@@ -443,6 +452,7 @@ def load(rig, sheet):
     flags = re.search(r"0x([0-9a-fA-F]+)", text)
     sheet.check("the Pi did not slow itself down", code == 0 and flags is not None and not int(flags[1], 16) & NO_THROTTLE, text.strip(),
                 "Stick the heatsink of WIRING.md's list on the Pi, switch it off and on, and run it again")
+    sheet.reading("of its 20 ms cycles it kept", 100 * seen["ran"] * config.LOOP_S / BUSY_S, "%", low=PACE, digits=0)
 
 
 def supply(rig, sheet):
