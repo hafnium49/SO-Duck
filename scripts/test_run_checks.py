@@ -1,5 +1,6 @@
 """Tests of run_checks.py: that it reads every command the workflows run, and that a failure cannot look like a pass."""
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -55,7 +56,31 @@ class RunChecksTests(unittest.TestCase):
         self.assertEqual(run_checks.reads("hollow", ["hollow/params.py", "search/arm_model.py"]), ["hollow/params.py", "search/arm_model.py"])
         for name in ("hollow", "stock", "coverage"):
             self.assertEqual(run_checks.reads(name, ["scripts/land.py", "robot/soduck/stage.py", "docs/PULL_REQUESTS.md"]), [])
-        self.assertIsNotNone(run_checks.changed())
+
+    def test_what_changed_is_told_or_said_to_be_unknown(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, run_checks, "ROOT", run_checks.ROOT)
+        run_checks.ROOT = root = Path(folder.name)
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@users.noreply.github.com", *args], cwd=root, check=True, capture_output=True)
+
+        def write(name, text):
+            (root / name).write_text(text, encoding="utf-8")
+        git("init", "-q")
+        for name in ("same", "committed", "open"):
+            write(name, "1")
+        git("add", "-A")
+        git("commit", "-q", "-m", "start")
+        self.assertIsNone(run_checks.changed())         # no origin/main: a checkout of one commit, as on GitHub
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assertEqual(run_checks.changed(), [])
+        write("committed", "2")
+        git("commit", "-q", "-a", "-m", "more")
+        write("open", "2")
+        write("new", "1")
+        self.assertEqual(run_checks.changed(), ["committed", "new", "open"])
 
     def test_a_pass(self):
         self.flow('test "$THREADS" = 1 && test -d "$RUNNER_TEMP" && test -z "$OWN"')
