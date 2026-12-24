@@ -1,6 +1,6 @@
 """Run here what the workflows in .github/workflows run on GitHub, so that nothing waits on hosted CI.
 
-    python scripts/run_checks.py                  # the quick ones: everything but the CAD and mesh workflows, about 10 minutes
+    python scripts/run_checks.py                  # the quick ones: everything but the CAD and mesh workflows, about 25 minutes
     python scripts/run_checks.py --all            # all of them; the hollow one alone takes about 30 minutes
     python scripts/run_checks.py robot checks     # these workflows
     python scripts/run_checks.py --list           # the commands, nothing run

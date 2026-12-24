@@ -122,8 +122,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 33995,
-      "sha256": "6193d17ffbb4aeeeedc62cb15377ae701ba093b1428a303654b9f61466d8232e"
+      "bytes": 34154,
+      "sha256": "a78a0dcd4fb61699b5cc18bcf614de7f4fc4f92e33d23a645cbeca433909a4dd"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1978,7 +1978,7 @@
     {
       "path": "scripts/check_merge.py",
       "bytes": 9356,
-      "sha256": "fc061aa6fd7bc14a234cdfdfafc1aa0f9044a3a45ffe331781f6021410ef1cd7"
+      "sha256": "3364b545c85fc28afb86fec77d404842e7974d9a9756d11fa135f3b015c1096b"
     },
     {
       "path": "scripts/check_owner_tasks.py",
@@ -2013,7 +2013,7 @@
     {
       "path": "scripts/run_checks.py",
       "bytes": 6901,
-      "sha256": "cac1ebb83fe98b6f8301f6a1b1415ea344ae6aee58d9c5c1e4d6d2931486b1ce"
+      "sha256": "ccd873cd52d5a3c52a583ce87e075c9d65ed934b38132512996992c024824b5b"
     },
     {
       "path": "scripts/state.py",
@@ -3141,5 +3141,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105906444
+  "total_bytes": 105906603
 }
