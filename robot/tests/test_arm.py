@@ -809,6 +809,24 @@ def test_b_gives_its_time_though_the_battery_turns_critical_only_afterwards(arm,
     assert r.m.mode == "moving"
 
 
+def test_a_stop_typed_while_the_link_is_lost_gives_its_time_too(arm):
+    """The gamepad's own buttons do not count until its link is confirmed, but the terminal's stop does."""
+    r = Standing(arm)
+    r.go("13", 150)
+    r.cycle(intent("stop"), n=100)                                   # at rest part way
+    r.cycle(n=600)                                                   # the time that this B gave is over
+    assert r.m.mode == "arm"
+    r.st.link_lost, r.st.battery = True, "critical"
+    said = r.cycle(n=100) + r.cycle(intent("stop"), n=25)
+    assert not any("tried again" in t for t in said)                 # nothing sets off while the link is lost
+    r.st.link_lost, stands = False, r.st.present.copy()
+    said = r.cycle(n=450)
+    assert r.m.mode == "arm" and np.array_equal(r.st.present, stands)
+    assert said == ["battery critical: the park is tried again in 10 s"]
+    r.cycle(n=80)
+    assert r.m.mode == "moving"
+
+
 def test_b_against_a_reach_gives_its_time_too_where_the_pack_wavers(arm):
     r = Standing(arm)
     r.go("13", 100)
