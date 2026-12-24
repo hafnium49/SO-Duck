@@ -72,7 +72,7 @@ def test_the_official_policys_contract_ships_with_the_program():
 
 
 def test_the_centre_of_mass_can_count_the_mount():
-    """The walking repository's "arm" is everything on the trunk's neck socket, the mount included; without it the inputs are off by centimetres."""
+    """A contract may count everything on the trunk's neck socket as the arm, the mount included; without it the inputs are off by centimetres."""
     arm, q = load_arm(), np.array([-0.73, 0.23, -0.53, -0.15, -0.08, 0.54])
     alone, m_alone = arm_centre(arm, q)
     both, m_both = arm_centre(arm, q, bodies="mount and arm")
@@ -105,6 +105,8 @@ def test_the_shipped_clearances_are_of_their_files_names_and_of_todays_body():
         cleared = policy.parse_cleared(data)
         assert cleared.policy_sha256 == file.stem and data["falls"] == 0 and data["trials"] > 800
         assert data["mass_kg"] == pytest.approx(now, rel=0.03)        # the trials tried the arm and the trunk 10 % off
+        assert data["model_sha256"] == policy.digest(ROBOT.parent / "hollow" / "robot.xml")     # run spikes/walking again when the parts change
+        assert data["additions_sha256"] == hashlib.sha256(json.dumps(additions, sort_keys=True).encode()).hexdigest()
 
 
 def test_the_stored_walking_motions_start_where_the_first_walks_policy_stops():
@@ -120,5 +122,6 @@ def test_stage_5_waits_for_the_policy_that_is_cleared():
     gate = stage_robot.gate(SimpleNamespace())                       # Stop, if anything in it is missing
     cleared = json.loads((policy.CLEARED / f"{gate['policy_sha256']}.json").read_text(encoding="utf-8"))
     ways = {(c["axis"], c["sign"]) for c in gate["commands"]}
+    assert all(gate[k] == cleared[k] for k in ("model_sha256", "contract_sha256"))        # walked with the parts and the contract it was cleared with
     assert gate["policy_sha256"] == FIRST_WALK and ways == {(a, s) for a in ("x", "y", "yaw") for s in (-1, 1)}
     assert cleared["policy_sha256"] == FIRST_WALK and gate["delay_ms_max"] <= 60      # the trials' 60 ms, REPORT.md

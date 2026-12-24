@@ -31,10 +31,12 @@ it (spikes/walking), and so what the program may ask of it:
      "carry": "fold_waypoint",                                   the arm posture it was cleared with
      "contract_sha256": "<of the contract file it was scored with>",
      "trials": 1640, "falls": 0,
+     "model_sha256": "<of hollow/robot.xml as it was tried>",    may be missing
      "stand": {"legs": [...10...]}}                              where it stops, rad; may be missing
 
-load_cleared() looks beside the policy file (walk.cleared.json), then in data/cleared. Without one the
-policy is refused, and so is one with another contract file than the one it was scored with.
+load_cleared() looks in data/cleared, then beside the policy file (walk.cleared.json): a file left beside
+the policy never widens what ships with the program. Without one the policy is refused, and so is one with
+another contract file than the one it was scored with.
 spikes/walking/report.py writes the clearance from a trials file, for a policy with no falls.
 """
 
@@ -52,6 +54,9 @@ CLEARED = Path(__file__).resolve().parent / "data" / "cleared"
 CARRY = "fold_waypoint"              # the arm posture the program walks in: every hub's
 PHASES = {"before the observation": True, "after the observation": False}
 PAST_ACTIONS = "newest first"
+_LEG = ((-0.5236, 0.5236), (-0.4364, 0.4364), (-1.2218, 0.5236), (-1.5708, 1.5708), (-1.5708, 1.5708))      # rad: yaw, roll, pitch, knee, ankle
+LEG_RANGES = _LEG + _LEG[:2] + ((-0.5236, 1.2218),) + _LEG[3:]       # hollow/robot.xml's, left then right
+AT_THE_END = 0.01                    # rad: a joint pressed against its end reads a little past it
 KEYS = ("policy_sha256", "inputs", "frame", "units", "bodies", "phase", "past_actions", "target_speed_rad_s")
 
 
@@ -82,6 +87,7 @@ class Cleared:
     source: str = ""
     contract_sha256: str = ""
     stand: tuple = None      # the ten leg angles after a stop, or None
+    model_sha256: str = ""   # of the body it was tried on
 
     def clip(self, walk):
         """A walking command (x, y, yaw, fast) inside the limits."""
@@ -175,14 +181,15 @@ def parse_cleared(data, where="the clearance"):
     stand = data.get("stand")
     if stand is not None:
         legs = stand.get("legs") if isinstance(stand, dict) else None
-        if not (isinstance(legs, list) and len(legs) == 10 and all(type(v) in (int, float) and abs(v) < math.pi for v in legs)):
-            raise Refused(f"{where}: stand does not give ten leg angles")
+        if not (isinstance(legs, list) and len(legs) == 10 and all(
+                type(v) in (int, float) and low - AT_THE_END <= v <= high + AT_THE_END for v, (low, high) in zip(legs, LEG_RANGES))):
+            raise Refused(f"{where}: stand does not give ten leg angles inside the legs' ranges")
         stand = tuple(float(v) for v in legs)
     return Cleared(str(data.get("policy_sha256")), **ranges, fast_gait=data["fast_gait"], source=str(data.get("source", "")),
-                   contract_sha256=data["contract_sha256"], stand=stand)
+                   contract_sha256=data["contract_sha256"], stand=stand, model_sha256=str(data.get("model_sha256", "")))
 
 
-def load_cleared(policy, contract=None):
+def load_cleared(policy, contract):
     """What this policy file, run by this contract, was cleared for in the walking simulation. Raises Refused when
     nothing says so."""
     policy = Path(policy)
@@ -191,7 +198,8 @@ def load_cleared(policy, contract=None):
     except OSError as exc:
         raise Refused(f"policy file {policy}: not read ({exc})") from exc
     beside = policy.with_name(policy.stem + ".cleared.json")
-    path = beside if beside.exists() else CLEARED / f"{sha}.json"
+    shipped_one = CLEARED / f"{sha}.json"
+    path = shipped_one if shipped_one.exists() else beside
     if not path.exists():
         raise Refused(f"the policy file {policy} (SHA-256 {sha[:8]}...) has not been cleared in the walking simulation: "
                       f"no {beside.name} beside it, and it is not one the program knows. It is not started.")
@@ -202,7 +210,7 @@ def load_cleared(policy, contract=None):
     found = parse_cleared(data, f"clearance {path}")
     if found.policy_sha256 != sha:
         raise Refused(f"clearance {path} is of another policy file (SHA-256 {found.policy_sha256[:8]}..., not {sha[:8]}...)")
-    if contract is not None and found.contract_sha256 != contract.file_sha256:
+    if found.contract_sha256 != contract.file_sha256:
         raise Refused(f"clearance {path}: the policy was scored with another contract file "
                       f"(SHA-256 {found.contract_sha256[:8]}..., not {contract.file_sha256[:8]}...)")
     return found

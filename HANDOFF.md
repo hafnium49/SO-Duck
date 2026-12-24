@@ -2,7 +2,7 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `23aea4a` on 2026-12-23. PRs #97–101 are merged. No other PR was open when this update (#102) was written. No private training run or new walking policy is part of this handoff.
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `86b6bce` on 2026-12-24. PRs #97–102 and #104–107 are merged. Open when this update (#109) was written: #108 and this one, the rest of the fixes from the review of #104–106. The first walk has a policy of the owner's, named by its checksum; the file itself and its training are not here.
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** This file has where the work stands, the merged pull requests, the owner's decisions and rules, and the lessons.
 
@@ -20,11 +20,11 @@
   - the design, [DESIGN.md](DESIGN.md);
   - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
 - **The parts to print** are those of 2026-12-23: a 76.3 g mount with a saddle on the trunk, a 47.9 g forearm and a 28.2 g wrist link, in [one project file](hollow/BUILD.md#printing) with their settings. The [strength](hollow/STRENGTH.md), [screw](hollow/SOCKET_LOADS.md), [stiffness](hollow/LINK_STIFFNESS.md) and [support](hollow/PRINT_REPLAY.md#the-chosen-profile) records are simulation. None establishes physical strength. The [earlier studies](hollow/LINK_PROFILES.md) compare other profiles.
-- **Last integration:** the hosted checks on `23aea4a` passed. #97–101 changed the handoff checks, the command for the original Duck, the line endings of the CSV files and the setup on ARM. They changed no part, motion, limit or robot program. The last run with the pinned runtime was on #95–96: 209 robot tests, 32 focused print and stiffness tests and the stand-in sequence.
+- **Last integration:** the five hosted workflows that run on `main` passed on `86b6bce`, which has the same files as #107's last commit. #107 made the stages' checks stricter. #104–106 changed the parts, the motions, the limits and the robot's program: the guided stages, the final parts with one print project, and the walking results with the program that follows them.
 
 ## The pull requests merged since 2026-12-11
 
-All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. Since the address exposure in #46–47, explicit no-reply metadata has been used for merges. The #91–96 merges used verified two-parent commits via the GitHub API. Engineering figures come from CAD and simulation.
+All changes up to #102 landed with explicit authorization. #104–107 were merged from the owner's account. #65 and #66 were closed after their changes landed as single commits. Since the address exposure in #46–47, explicit no-reply metadata has been used for merges. The #91–96 merges used verified two-parent commits via the GitHub API. Engineering figures come from CAD and simulation.
 
 | PR | What | Merged |
 | --- | --- | --- |
@@ -68,6 +68,12 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #100 | Keep the study's CSV files byte for byte | 2026-12-23 |
 | #101 | Count only finished reviews, check every local link, and set up CAD on 64-bit ARM | 2026-12-23 |
 | #102 | [ROADMAP.md](ROADMAP.md) is the one roadmap, and nothing is left for the owner before the build | 2026-12-23 |
+| #104 | One guided command for each bring-up stage, the stand, stage 2's supply, the stop's wiring, a purchase list to order from, the servo commands and the pickup's correction | 2026-12-24 |
+| #105 | The final printed parts: a stiffer forearm, a saddle for the neck, seats opened in CAD, one print project | 2026-12-24 |
+| #106 | Walking, stops, stored motions and the whole program in simulation on the final parts, and the file stage 5 waits for | 2026-12-24 |
+| #107 | The stages' checks from the review of #104: a refused reach, a mirrored direction, a failed look and the feet no longer pass | 2026-12-24 |
+
+#104–106 went into `main` before their review was finished. What it found is fixed in three later PRs: #107 for the stages, #108 for the strength records, #109 for the walking record, free control and the policy's checks.
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
@@ -318,7 +324,7 @@ One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, exp
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-  6. The [support replay](spikes/handoff/REPORT.md) covers the 9.6 g of cables and four provisional electronics layouts, all at 5 mm or more. It runs on the parts of 2026-12-23 ([result](hollow/PRINT_REPLAY.md#the-chosen-profile)).
+  6. The [support replay](spikes/handoff/REPORT.md) covers the 9.6 g of cables and eight provisional electronics layouts, all at 8.2 mm or more with the motions and the final parts of 2026-12-23. What a heavier print does is in the [print replay](hollow/PRINT_REPLAY.md#the-chosen-profile).
 - **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
-- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the 78 stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and which stored targets are offered, item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.

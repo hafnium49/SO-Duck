@@ -423,8 +423,9 @@ def cleared(rig, **change):
     rig.policy.write_bytes(b"a policy")
     data = {"policy_sha256": hashlib.sha256(b"a policy").hexdigest(), "tilt_deg_max": 12, "seconds_at_limit_max": 0.6,
             "arm_error_deg_max": dict.fromkeys(config.ARM, 12.0), "delay_ms_max": 90, "stop_s_max": 2.0,
-            "commands": [{"say": "forward, slowly", "axis": "x", "sign": 1, "seconds": 2}], "source": "a test"} | change
-    policy_files(rig.policy)
+            "commands": [{"say": "forward, slowly", "axis": "x", "sign": 1, "seconds": 2}], "source": "a test"}
+    contract, _ = policy_files(rig.policy, cleared={"model_sha256": "a" * 64})
+    data |= {"model_sha256": "a" * 64, "contract_sha256": hashlib.sha256(contract.read_bytes()).hexdigest()} | change
     rig.gate_file = rig.config.with_name("walk_gate.json")
     rig.gate_file.write_text(json.dumps(data))
     (rig.record / "stage3").mkdir(parents=True, exist_ok=True)
@@ -557,6 +558,9 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: cleared(r, policy_sha256="0" * 64), ("policy on the Pi",), id="another policy"),
     pytest.param(lambda r: cleared(r, tilt_deg_max=float("nan")), ("not complete", "tilt_deg_max"), id="a limit that is no number"),
     pytest.param(lambda r: cleared(r, commands=[]), ("not complete", "commands"), id="no command"),
+    pytest.param(lambda r: cleared(r, model_sha256="b" * 64), ("walked with the parts", ), id="walked with other parts"),
+    pytest.param(lambda r: cleared(r, contract_sha256="b" * 64), ("walked with the contract", ), id="walked with another contract"),
+    pytest.param(lambda r: cleared(r, model_sha256=None), ("not complete", "model_sha256"), id="walked with unknown parts"),
     pytest.param(lambda r: cleared(r, delay_ms_max=40), ("longest delay",), id="slower servos than simulated"),
     pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("longest delay", "nan"), id="no measured delay"),
     pytest.param(lambda r: (cleared(r), when(r, "forward, slowly for", lambda q: None), r.hands.answers.update(

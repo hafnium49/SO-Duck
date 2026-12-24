@@ -253,13 +253,20 @@ def test_no_stored_motion_reaches_a_torque_limit_or_an_error_stop():
 
 
 def test_support_fit_reproduces_the_shipped_paths_only_for_its_search(tmp_path, monkeypatch):
+    import json
     from soduck import library
     monkeypatch.syspath_prepend(str(ROBOT / "tools"))
     import export_motions
 
-    other = stored_result()
-    export_motions.refine(other, "0" * 64)
-    assert other == stored_result()
+    with pytest.raises(SystemExit, match="another search"):    # else the reaches that tip the robot over would be back
+        export_motions.refine(stored_result(), "0" * 64)
+    stored = tmp_path / "stored.json"
+    stored.write_text(json.dumps(stored_result()))
+    command = [sys.executable, str(ROBOT / "tools/export_motions.py"), "--stored", str(stored), "--out", str(tmp_path / "new.json")]
+    refused = subprocess.run(command, capture_output=True, text=True)
+    assert refused.returncode != 0 and "another search" in refused.stderr and not (tmp_path / "new.json").exists()
+    subprocess.run([*command, "--without-fit"], check=True)     # the first export of a new search, which fit_support.py starts from
+    assert "support_fit.json" not in json.loads((tmp_path / "new.json").read_text())["source"]
     output = tmp_path / "motions.json"
     subprocess.run([sys.executable, str(ROBOT / "tools/export_motions.py"), "--out", str(output)], check=True)
     assert output.read_text() == library.MOTIONS.read_text()

@@ -70,9 +70,8 @@ These simulations use the parts of 2026-12-23 ([print files](../../hollow/BUILD.
 ## The rule: option 1, unless the owner changes it ([OWNER_TASKS.md](../../OWNER_TASKS.md#decisions-that-wait-on-no-one))
 
 **Option 1:** when the fall watch acts, the arm holds where it is, with every arm servo's `Torque_Limit` capped at 15 % of full duty or its lower startup limit (written with the lock on, so a power cycle restores the servo's own). The walking policy stops, the legs hold where they are, and no new motion starts until the operator has used the stop. Then, before the stage goes on:
-- the robot is lifted;
-- each arm servo gets stage 2's step test (`python -m soduck step`) and is listened to for a gear sound;
-- each joint's backlash is checked by hand with the servo off.
+- the robot is lifted and inspected as [MAINTENANCE.md](../../MAINTENANCE.md#inspection) says, with each joint's backlash checked by hand and the servo off;
+- stage 3 is run again: it takes every arm joint through the stored postures. (Until 2026-12-23 this was stage 2's step test of each servo.)
 
 The program's side, the fall watch, is in the robot program (BUILD_PLAN section 5).
 

@@ -129,7 +129,7 @@ def controller(rig, drive, stored, saved, arm, hub_name="study"):
     hwi = ArmOnly(rig.bus(), SimpleNamespace(json_config=saved), stored.hub[:10])
     hwi.record_electrical = True
     settle = Settle.predicted(arm, saturation_data())
-    made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm), terminal=drive, say=drive.say, settle=settle,
+    made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm, margin=0.0), terminal=drive, say=drive.say, settle=settle,
                       clock=rig.clock, feet_tolerance={hub_name: (2.0, 1.0)})
     failed = [text for _, ok, text in made.start_checks() if not ok]
     if failed:

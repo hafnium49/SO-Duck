@@ -101,6 +101,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | supply below 6.6 V: the arm holds and nothing starts; check the supply | Stage 2 only: the arm's 7.5 V supply reads low at the servos | Cut the power with the arm supported. Check the supply's plugs, then start again |
 | pickup stopped, not corrected: … | At the cube the sag could not be corrected within its bounds; what stopped it follows. The jaw stays open | B, then A in stored motions goes back to the hub. Report it if it happens twice |
 | the pickup's correction is in the arm: back to the hub before free control (A) | RB after a pickup was corrected: free control starts only from an uncorrected posture | A goes back to the hub; then RB |
+| the trunk leans too far for free control: back to the hub first (A) | RB, or the stick in free control, where the legs lean the trunk by more than 10°, as at most reaches. There a jog can tip the robot over, in the simulation (`spikes/walking/free.py`), though the guard finds enough support | In stored motions A goes back to the hub; then RB |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts | Park, and charge |
 | free control is not available | The guard did not load | Use stored motions. Report it |
 | refused: … ahead | The guard refuses the next step: joint limit, wrist roll band, body or legs, arm against itself, floor, support margin, shoulder load | Jog the other way |
