@@ -23,5 +23,10 @@ assert step.startswith("ISO-10303-21;") and "END-ISO-10303-21;" in step
 stored = subprocess.run(["git", "ls-files", "--eol"], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout
 clash = [line.split("\t")[1] for line in stored.splitlines() if line.startswith(("i/crlf", "i/mixed")) and "eol=lf" in line]
 assert not clash, f"{len(clash)} files are stored with other line endings than .gitattributes gives them: {clash[:3]}"
+# hollow/tests/test_docs.py holds these pages to the same, but needs the CAD packages: on #109 only GitHub noticed.
+for page in ("README.md", "hollow/README.md", "hollow/BUILD.md"):
+    text = (root / page).read_text(encoding="utf-8").lower()
+    claims = [claim for claim in ("ready to print", "ready to build") if claim in text]
+    assert not claims, f"{page} says {claims}: a reader takes that for a tested robot. Say what is finished, and in what"
 print(check_handoff(root))
 print(f"PASS: {len(required)} required files and Python syntax")

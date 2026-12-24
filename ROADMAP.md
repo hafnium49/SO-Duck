@@ -2,7 +2,7 @@
 
 This is the only roadmap: every open item, the order of work, and the gates from the first print to the first pickup. Other documents link here and keep the detail, the evidence and the history. **Nothing has been built.** The SO-Duck does not exist yet, and every figure about it comes from simulation, CAD or reading code.
 
-**0 items are left before the SO-Duck is ready to build: 0 for the builder (B) and 0 for the walking repository (W). None is the owner's.** The list was checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`, and finished the same day by #104, #105 and #106 ([below](#codes-taken-off)). What comes next is the [gates](#gates), and the first are the owner's: print, and buy.
+**0 items are left before the SO-Duck is ready to build: 0 for the builder (B) and 0 for the walking repository (W). None is the owner's.** The list was checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`, and finished by #104, #105 and #106 ([below](#codes-taken-off)). #107 then closed seven gaps in the stage commands, and #108 corrected the strength records. What comes next is the [gates](#gates), and the first are the owner's: print, and buy.
 
 **Ready to build** means what [DESIGN.md](DESIGN.md#2-what-ready-to-build-means) section 2 says. Everything that can be settled without the SO-Duck's hardware is settled and checked, and everything else is on the [bring-up checklist](BRINGUP.md) with a pass criterion and a stop rule. No step by hand counts as preparation.
 
