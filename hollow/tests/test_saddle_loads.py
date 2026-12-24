@@ -91,4 +91,5 @@ def test_slivers_of_wall_are_left_out_only_where_walls_are_not_whole_cells():
     body = SimpleNamespace(skin=np.array([0.0, 0.04, 0.2, 1.0]))
     assert strength.judged_cubes(body, None).tolist() == [False, True, True, True]
     assert strength.judged_cubes(body, (1, 0.8)).tolist() == [False, False, True, True]
-    assert strength.judged_cubes(body, (1, 0.8), slivers=True).tolist() == [False, True, True, True]
+    assert strength.judged_cubes(body, (1, 0.8), sliver=0).tolist() == [False, True, True, True]
+    assert strength.judged_cubes(body, (1, 0.8), sliver=1 / 3).tolist() == [False, False, False, True]
