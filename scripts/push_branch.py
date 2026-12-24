@@ -36,6 +36,16 @@ def owners_login():
     return [], None
 
 
+def private_details(new):
+    """What stops the commits of this range from being published, or None: the general patterns, and the owner's own terms if this clone has them."""
+    check = Path(git("rev-parse", "--git-path", "hooks").stdout.strip()) / "privacy_check.py"
+    scan = Path(__file__).resolve().with_name("privacy_scan.py")
+    if not check.exists():
+        print("this clone lacks the owner's private term list: only the general patterns are looked for", flush=True)
+    failed = [s.name for s in [scan] + [check] * check.exists() if subprocess.run([sys.executable, "-I", str(s), "--range", new]).returncode]
+    return f"{' and '.join(failed)} did not pass" if failed else None
+
+
 def main():
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     if branch in ("main", "HEAD"):
@@ -54,13 +64,8 @@ def main():
         new = f"{there}..{head}"
     else:
         new = f"origin/main..{head}"
-    check = Path(git("rev-parse", "--git-path", "hooks").stdout.strip()) / "privacy_check.py"
-    scan = Path(__file__).resolve().with_name("privacy_scan.py")
-    if not check.exists():
-        print("this clone lacks the owner's private term list: only the general patterns are looked for", flush=True)
-    for script in [scan] + [check] * check.exists():
-        if subprocess.run([sys.executable, "-I", str(script), "--range", new]).returncode:
-            raise SystemExit("STOP: nothing was pushed.")
+    if why := private_details(new):
+        raise SystemExit(f"STOP: {why}. Nothing was pushed.")
     options, env = owners_login()
     git(*options, "push", "-q", "origin", f"{head}:refs/heads/{branch}", env=env)
     print(f"pushed {branch} {head[:7]}")
