@@ -29,6 +29,7 @@ CLOSED = "Press the stop, so that no servo has power"
 IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header"
 MEMORY_MB = 60.0                        # (call) free with everything loaded, on a 512 MB Pi
 HOTTEST_C = 80.0                        # the Pi slows itself down from here
+PACE = 50.0                             # (call) % of the minute's cycles, its loading included: less is no load test
 BUSY_S = 60.0
 WEAK = "Fit the 5 V regulator of the next rating that WIRING.md names"
 STRAIN_S = 20.0                         # (call) every core busy: more than the program ever asks of the 5 V regulator
@@ -404,15 +405,18 @@ def guard_ms(steps=1500):
 
 
 def busy(rig):
-    """The policy and the guard once per 20 ms on this Pi, until told to stop, with its memory and temperature watched."""
+    """The policy, and the guard where free control is on, once per 20 ms on this Pi, until told to stop, with its memory and temperature watched."""
     stop, seen = threading.Event(), {"free_mb": [], "temperature": [], "ran": 0, "error": None}
+
+    from .armprep import load_config
+    on = (load_config(rig.config).get("stage_1") or {}).get("free_control") is not False
 
     def work():
         try:
             import onnxruntime
             session = onnxruntime.InferenceSession(str(rig.policy), providers=["CPUExecutionProvider"])
             name, zeros = session.get_inputs()[0].name, [np.zeros(101, np.float32)]
-            guard = guard_steps()
+            guard = guard_steps() if on else itertools.repeat(None)
             while not stop.is_set():
                 t0 = time.monotonic()
                 session.run(None, {name: zeros})
@@ -442,6 +446,7 @@ def load(rig, sheet):
     rig.wait(BUSY_S)
     seen = end()
     sheet.check("the policy ran meanwhile", seen["error"] is None and seen["ran"] > 0, seen["error"] or f"{seen['ran']} times")
+    sheet.reading("of its 20 ms cycles it kept", 100 * seen["ran"] * config.LOOP_S / BUSY_S, "%", low=PACE, digits=0)
     sheet.reading("free memory at least", min(seen["free_mb"], default=math.nan), "MB", low=MEMORY_MB, digits=0, do="Switch the robot off and on, then run it again")
     sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi")
     code, text = rig.shell("vcgencmd", "get_throttled")

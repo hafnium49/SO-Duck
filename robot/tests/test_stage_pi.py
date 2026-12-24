@@ -310,3 +310,36 @@ def test_a_load_ended_by_hand_says_nothing_of_the_regulator(tmp_path):
         stage_pi.supply(rig, sheet)
     rig.strain = works
     stage_pi.supply(rig, sheet)
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_the_load_is_the_robots_own(tmp_path, monkeypatch, on):
+    """Without free control the program never runs its guard, so the minute does not either."""
+    import sys
+    import time
+    from types import SimpleNamespace
+    session = SimpleNamespace(get_inputs=lambda: [SimpleNamespace(name="obs")], run=lambda *a: None)
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session))
+    steps = []
+    monkeypatch.setattr(stage_pi, "guard_steps", lambda: iter(lambda: steps.append(1), 0))
+    rig = pi(tmp_path)
+    rig.free_mb, rig.temperature = lambda: 100.0, lambda: 50.0
+    stage_pi.stage_1(rig, free_control=on)
+    end, until = stage_pi.busy(rig), time.monotonic() + 30
+    time.sleep(0.3)
+    while time.monotonic() < until and not steps and on:
+        time.sleep(0.05)
+    seen = end()
+    assert seen["error"] is None and seen["ran"] > 0 and bool(steps) is on
+
+
+@pytest.mark.parametrize("ran, code", [(1600, 0), (900, 1), (1, 1)])
+def test_a_minute_that_hardly_ran_does_not_pass(tmp_path, ran, code):
+    rig = pi(tmp_path)
+    rig.busy = lambda: lambda: {"error": None, "ran": ran, "free_mb": [150.0], "temperature": [61.0]}
+    sheet = stage.Sheet(rig.say)
+    if code:
+        with pytest.raises(stage.Stop):
+            stage_pi.load(rig, sheet)
+    else:
+        stage_pi.load(rig, sheet)

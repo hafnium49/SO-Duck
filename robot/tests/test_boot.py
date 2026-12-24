@@ -77,5 +77,15 @@ def test_a_program_that_starts_late_is_seen(tmp_path, monkeypatch, starts_at):
 @pytest.mark.parametrize("walks", [True, False])
 def test_a_later_stage_looks_again(walks):
     said = []
-    assert boot.look(said.append, lambda: walks) is not walks
+    assert boot.look(said.append, lambda: walks, uptime=lambda: 500.0) is not walks
     assert ("runs on the Duck" in said[-1]) is walks
+
+
+@pytest.mark.parametrize("up_s, starts_at, seen", [(35.0, 39.0, True), (35.0, 65.0, True), (35.0, 1e9, False), (500.0, 1e9, False), (500.0, 0.0, True)])
+def test_the_later_look_does_not_come_before_the_console_has_logged_in(up_s, starts_at, seen):
+    """Stages 3 to 6 begin with switching the Duck on, and ssh answers before the login files have run."""
+    said, times = [], []
+    uptime = lambda: up_s + sum(times)                                            # noqa: E731
+    assert boot.look(said.append, lambda: uptime() >= starts_at, times.append, uptime) is not seen
+    assert ("runs on the Duck" in said[-1]) is seen
+    assert up_s < 100 or not times                       # a Duck that has been on for a while is not waited for

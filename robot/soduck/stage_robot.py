@@ -147,9 +147,16 @@ def finish(rig, sheet):
 
 
 # ------------------------------------------------------------------ stage 3
+def alone(rig, sheet):
+    """Before the servos get their power: two programs must not write to one bus. stage.sh has looked, but that was a while ago."""
+    sheet.check("the seller's program does not run", not rig.old_program(),
+                do="Leave the stop pressed. See what starts it: robot/INSTALL.md, section 1, or a session on this repository")
+
+
 def the_stop(rig, sheet):
     """The independent stop, before anything has torque: with it released all seventeen answer, pressed none does."""
     bus, every = rig.bus(), list(config.ALL_IDS.values())
+    alone(rig, sheet)
     rig.ask("Release the stop.")
     rig.wait(1.0)
     sheet.check("all seventeen servos answer", [i for i in every if bus.ping(i)] == every, f"silent: {[i for i in every if not bus.ping(i)] or 'none'}", PLUGS)
@@ -160,6 +167,7 @@ def the_stop(rig, sheet):
     rig.wait(1.0)
     left = [i for i in every if bus.ping(i)]
     sheet.check("the stop cuts all seventeen", not left, f"still answering: {left or 'none'}", "Switch the Duck off at its own switch. The stop is not in the servos' supply: WIRING.md, the stop")
+    alone(rig, sheet)
     rig.ask("Release it again. It stays within reach from now on.")
     rig.wait(1.0)
     sheet.check("all seventeen answer again", [i for i in every if bus.ping(i)] == every, do=PLUGS)
@@ -549,8 +557,8 @@ def reach_walking(rig, sheet):
 
 
 def feet_moved(rig, sheet):
-    """A foot set down off its place, in the numbers alone: the legs' angles as they read now, with one joint turned. Read so, the feet
-    are in no stance, and from none the program refuses to reach (robot/tests). No foot is moved."""
+    """A foot set down off its place, in the numbers alone: the legs' angles as they read now, with one joint turned
+    further the way it is off already, for a turn the other way would bring it nearer. Read so, the feet are in no stance, and from none the program refuses to reach (robot/tests). No foot is moved."""
     drive = onto_floor(rig, sheet, "walking")
     c, now = drive.controller, drive.controller.hwi.posture16()
     if now is None:
@@ -560,7 +568,8 @@ def feet_moved(rig, sheet):
                 "Hold the robot by its body, park, and set the soles into their outlines anew")
     for name, joint, degrees in (("a step wide", "left_hip_roll", 6.0), ("a foot turned", "right_hip_yaw", 8.0)):
         legs = np.array(now[:10])
-        legs[config.STUDY_LEGS.index(joint)] += math.radians(degrees)
+        n = config.STUDY_LEGS.index(joint)
+        legs[n] += math.copysign(math.radians(degrees), now[n] - c.hubs["walking"][n])
         seen = armlib.stance_of(c.arm, legs, c.hubs, c.feet_tolerance)
         sheet.check(f"{name}, in the readings, is beyond the feet's tolerance", seen is None, seen or "neither stance")
 

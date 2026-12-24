@@ -118,7 +118,7 @@ The first half is about the card. **Nothing on it is changed until the copy on t
 | --- | --- | --- |
 | Stop the seller's walking program; copy the Pi's card to the PC | The archive | Complete, and it reads to its end. Without the right to read the whole card, the copy is an archive of the home folder with the system's settings and package lists: it holds the seller's program, configuration and calibration, which going back needs, but it is not an image of the card. Restoring from either is unverified |
 | List the Pi's system and what starts by itself (`duck_capture.py`, without the servos) | File | Filed |
-| Put the program beside the seller's copy; switch off the line that starts the old program at login; restart the Pi | What runs in the half minute after a restart, and after a login | Nothing walks. Stages 3 to 6 look again before they run anything |
+| Put the program beside the seller's copy; switch off the line that starts the old program at login; restart the Pi | What runs in the half minute after a restart, and after a login | Nothing walks. Stages 3 to 6 look again before they run anything, and each time before the servos get their power |
 | A second Wi-Fi network, if one is typed in ([INSTALL.md](robot/INSTALL.md#a-second-network)) | The stored connection | It is stored and joins by itself. Going on without is not a STOP |
 
 The second half runs on the Pi.
@@ -136,7 +136,7 @@ The second half runs on the Pi.
 | After a lost link | What A does | With a stick over, nothing; with the sticks centred, the link is back. The triggers rest at zero |
 | The new program against the seller's: both on the Pi, the same made-up observations | The ten leg goals | Within one servo step |
 | Free control's step on this Pi | ms, 99th percentile | At most 10 ms (call). Otherwise free control stays off and the stored motions do everything |
-| The Pi for a minute with the policy and free control's guard both running every 20 ms | Free memory; temperature; the throttling flag | At least 60 MB (call); at most 80 °C; not slowed down |
+| The Pi for a minute with the policy, and free control's guard where that is on, running every 20 ms | How many of those cycles it kept; free memory; temperature; the throttling flag | At least half, the loading included (call); at least 60 MB (call); at most 80 °C; not slowed down |
 | **The Pi's own supply:** every core busy for 20 s, more than the program ever asks | Whether the IMU keeps answering and the Pi stays on the network | No reading missed. No voltage is measured: a Pi of the Zero range [has no circuit that reports a low one](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/raspberry-pi/power-supplies.adoc), and a meter would need two wires brought out of the body |
 
 ## Stage 2: the arm on the robot, on its stand

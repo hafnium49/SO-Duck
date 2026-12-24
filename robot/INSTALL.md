@@ -23,7 +23,7 @@ On the owner's Duck the walking program starts from the console's automatic logi
 
 1. `python3 -m soduck.boot off` puts a `:` in front of every line of the login files that starts it, so that the shell does nothing there. It keeps each file as it was beside it (`~/.bashrc.before-soduck`), and changes nothing if the file would no longer read as a shell file.
 2. The automatic login may stay: it then starts nothing.
-3. Restart. **Check:** `python3 -m soduck.boot check` waits until the console has logged in, watches for half a minute that nothing walks, logs in once itself and looks again. Whatever else might start the program is found so, and stops stage 1. Stages 3 to 6 look again before anything runs (`python3 -m soduck.boot look`), for what starts later still or was switched on since.
+3. Restart. **Check:** `python3 -m soduck.boot check` waits until the console has logged in, watches for half a minute that nothing walks, logs in once itself and looks again. Whatever else might start the program is found so, and stops stage 1. Stages 3 to 6 look again (`python3 -m soduck.boot look`), until the Duck has been on for 70 seconds, for what was switched on since. For what starts later still they look once more each time before the servos get their power.
 
 ### A second network
 
