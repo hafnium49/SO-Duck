@@ -41,6 +41,16 @@ def test_the_clearances_in_the_report_are_the_runs(stand):
         assert float(arm) > 15 or int(up) > 30
 
 
+def test_the_jogs_that_the_stages_make_keep_clear_of_the_stand(stand):
+    sys.path.insert(0, str(stand.parents[1] / "robot"))
+    from soduck.stage_arm import JOGS
+    found = re.findall(r"^  (\S.*?) +([\d.]+)  (\S.*?) +\d+ postures; refused: (.*) ahead$", (stand / "guard_jogs.txt").read_text(encoding="utf-8"), re.M)
+    assert [name for name, *_ in found] == [name for name, *_ in JOGS]
+    assert all(ends_at is None or ends_at == reason for (_, _, ends_at), (*_, reason) in zip(JOGS, found))
+    nearest = min(float(mm) for _, mm, *_ in found)
+    assert nearest > 40 and f"at least {nearest:.0f} mm from every piece" in (stand / "REPORT.md").read_text(encoding="utf-8")
+
+
 def test_what_the_stand_can_say_of_a_legs_zero(stand):
     """The limits of stage 3's check lie above what a trunk off its place does by itself, and below one ankle that is 6 degrees off."""
     sys.path.insert(0, str(stand.parents[1] / "robot"))

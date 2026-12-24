@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from conftest import ROBOT
-from soduck import policy
+from soduck import config, policy
 from soduck.arm import load_arm
 from soduck.com import HeadInputs, arm_centre
 
@@ -91,6 +91,12 @@ def test_the_mounts_mass_is_the_models():
 
 
 FIRST_WALK = "1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea"      # spikes/walking/REPORT.md
+
+
+def test_the_legs_ranges_are_the_models():
+    joints = {j.get("name"): j.get("range") for j in ET.parse(ROBOT.parent / "hollow" / "robot.xml").iter("joint")}
+    for name, held in zip(config.STUDY_LEGS, policy.LEG_RANGES, strict=True):
+        assert held == pytest.approx([float(v) for v in joints[name].split()], abs=1e-3), name
 
 
 def test_the_shipped_clearances_are_of_their_files_names_and_of_todays_body():

@@ -426,7 +426,7 @@ def test_on_stage_2s_stand_a_typed_run_keeps_the_guards_own_support(tmp_path, mo
         return made[-1]
     monkeypatch.setattr(arm, "FreeControl", kept)
     stage_2(tmp_path, 75, cycles=3)
-    assert [f.arm.margin_min for f in made] == [0.005]
+    assert [f.margins for f in made] == [(0.005, 0.005)]
 
 
 def test_a_12v_supply_is_refused_before_a_step_test():

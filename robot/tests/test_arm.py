@@ -111,7 +111,7 @@ def test_free_control_keeps_more_support_than_a_park_and_both_hubs_leave_it_room
     Every jog starts at a hub or comes back to one."""
     from soduck import library, support
     free = armlib.FreeControl(arm)
-    assert free.arm.margin_min == armlib.MARGIN == 0.016 and support.PARK_MARGIN == 0.012
+    assert free.margins == (armlib.FRONT, armlib.MARGIN) == (0.034, 0.016) and support.PARK_MARGIN == 0.012
     for stance, stored in library.load()[0].items():
         hub = np.asarray(stored.hub, float)
         free.arm.set_stance(hub[:10])
@@ -126,42 +126,914 @@ def test_free_control_starts_within_ten_degrees_of_level(arm):
     assert lean[far] < 11.0 and not free.leans(way.at(near)) and free.leans(way.at(far))
 
 
+class Standing:
+    """The real motions and guard under the mode machine, on a robot that does what it is told, but for `off` (sixteen joints, rad)."""
+
+    def __init__(self, arm, stance="walking"):
+        from soduck import library
+        from soduck.modes import ModeMachine, Status
+        self.stored = library.load()[0][stance]
+        self.m = ModeMachine(sets={stance: self.stored}, free=armlib.FreeControl(arm))
+        self.m.mode, self.m.arm_mode = "arm", "stored"
+        self.st, self.off = Status(present=self.stored.hub.copy(), jaw=0.0, stance=stance), np.zeros(16)
+
+    def cycle(self, *intents, n=1):
+        said = []
+        for k in range(n):
+            out = self.m.cycle(list(intents) if k == 0 else [], self.st)
+            self.st.present, self.st.jaw = out.pose + self.off, out.jaw
+            said += out.messages
+        return said
+
+    def go(self, target, n=2000):
+        self.m.selected = self.m.targets.index(target)
+        return self.cycle(intent("go"), n=n)
+
+    def tripped(self, joint, deg):
+        """Something holds one joint this far off its goal, and the lag watch stops the arm where it reads."""
+        stands = self.st.present.copy()
+        stands[joint] += math.radians(deg)
+        self.st.present = stands.copy()
+        out = self.m.cycle([intent("stop", why="watch")], self.st)
+        self.off = stands - out.pose                                 # it stays where it is held, whatever goal the trip leaves
+        self.st.present = stands
+        return out.messages
+
+
+def intent(*args, **kwargs):
+    from soduck import gamepad as gp
+    return gp.Intent(*args, **kwargs)
+
+
+def push(*way):
+    return intent("jog", {"move": tuple(float(v) for v in way), "turn": (0.0, 0.0, 0.0)})
+
+
+LEANS = "the trunk leans too far for free control: back to the hub first"
+
+
 def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
     """On legs that give way a jog from a reach that leans the trunk could tip the robot over, whatever support its guard kept
     (spikes/walking/free.py). So at such a reach RB is refused, the stick moves nothing, and at the hub free control starts again."""
-    from soduck import gamepad as gp
+    r = Standing(arm)
+    r.go("13")                                                       # its legs lean the trunk by 19 degrees
+    there = r.stored.library["hub_to_13"].at(1e9)
+    assert r.m.mode == "arm" and np.allclose(r.st.present, there)
+    assert LEANS + " (A)" in r.cycle(intent("arm_mode", "free")) and r.m.arm_mode == "stored"
+    r.m.arm_mode = "free"                                            # however it came to that
+    said = LEANS + " (RB, then A)"
+    assert said in r.cycle(push(0, 0, 1)) and said not in r.cycle(push(0, 0, 1))       # once while the stick is held
+    r.cycle()
+    assert said in r.cycle(push(0, 0, 1))                            # and again at the next push
+    assert np.allclose(r.st.present, there) and not r.m.free_ready
+    r.m.arm_mode = "stored"
+    r.cycle(intent("go"), n=2000)
+    assert np.allclose(r.st.present, r.stored.hub)
+    assert "arm: free" in r.cycle(intent("arm_mode", "free"))
+    for _ in range(20):
+        r.cycle(push(0, 0, 1))
+    assert r.m.free_ready and np.abs(r.st.present - r.stored.hub).max() > 0.01
+
+
+NO_WAY = "no checked path back to the hub from here: jog back, or stop"
+
+
+@pytest.mark.parametrize("stance, target, n, joint, deg", [("walking", "13", 600, 12, 8.0), ("walking", "13", 600, 11, -8.0),
+                                                           ("study", "75", 740, 11, -8.0)])     # 7.4 mm of support, less than other jogs keep
+def test_a_reach_stopped_off_every_checked_way_can_be_jogged_out_of(arm, stance, target, n, joint, deg):
+    """Something stopped the arm on its way to a leaning reach, off its path: it holds there, with no checked way back. Without a jog
+    only the stop is left, and that drops the arm. The guard still checks each step."""
+    r = Standing(arm, stance)
+    r.go(target, n)
+    r.tripped(joint, deg)
+    held = r.st.present.copy()
+    least = [min(there - 0.0005, whole) - 1e-6 for there, whole in zip(edges(held), (armlib.FRONT, armlib.MARGIN))]
+    assert r.m.free.leans(held) and r.m.mode == "arm" and np.allclose(r.m.hold, held)
+    assert NO_WAY in r.cycle(intent("go"))
+    assert "arm: free" in r.cycle(intent("arm_mode", "free"))
+    moved = 0.0
+    for way in ((0, 0, 1), (0, 0, -1), (-1, 0, 0), (1, 0, 0), (0, 1, 0), (0, -1, 0)):
+        for _ in range(50):
+            r.cycle(push(*way))
+            assert all(there > kept for there, kept in zip(edges(r.st.present), least))
+        moved = max(moved, float(np.abs(r.st.present - held).max()))
+        r.cycle(n=50)
+    assert r.m.free_ready and moved > math.radians(2)
+
+
+def test_an_arm_pushed_off_a_reach_is_no_dead_end(arm):
+    """At rest a trip keeps the goal, which is on the checked path. So a hand on the arm opens no free control where the trunk leans, and
+    once it is let go A goes back."""
+    r = Standing(arm)
+    r.go("13")
+    r.tripped(12, 8.0)
+    assert LEANS + " (A)" in r.cycle(intent("arm_mode", "free")) and r.m.arm_mode == "stored"
+    said = r.cycle(intent("go"))
+    assert NO_WAY not in said and any(t.startswith("held off its path: clear what holds the arm or a leg, then again") for t in said)
+    r.off[:] = 0.0
+    r.cycle(n=2)
+    r.cycle(intent("go"), n=2000)
+    assert np.allclose(r.st.present, r.stored.hub)
+
+
+def test_a_jog_out_of_a_dead_end_keeps_the_support_it_starts_with(arm):
+    """With the whole margin of other jogs none could start from less; with the guard's own 5 mm it could make a poor place worse."""
     from soduck import library
-    from soduck.modes import ModeMachine, Status
-    walking = library.load()[0]["walking"]
-    m = ModeMachine(sets={"walking": walking}, free=armlib.FreeControl(arm))
-    m.mode, m.arm_mode, m.selected = "arm", "stored", m.targets.index("13")          # its legs lean the trunk by 19 degrees
-    st = Status(present=walking.hub.copy(), jaw=0.0, stance="walking")
+    stored = library.load()[0]["study"]
+    poor = stored.library["hub_to_75"].at(740 * LOOP_S)
+    poor[11] -= math.radians(8.0)
+    fc = armlib.FreeControl(arm)
+    whole = (armlib.FRONT, armlib.MARGIN)
+    front, others = edges(poor)
+    assert min(front, others) < 0.008
+    for posture, stuck, kept in ((poor, True, (min(front - 0.0005, armlib.FRONT), min(others - 0.0005, armlib.MARGIN))),
+                                 (stored.hub, True, whole), (poor, False, whole), (stored.hub, False, whole)):
+        fc.take_over(posture, 0.0, stuck=stuck)
+        assert fc.keeps == pytest.approx(kept, abs=1e-6)
+    assert armlib.FreeControl(arm, margins=armlib.ON_STAND).margins == (0.005, 0.005)      # on the stand; never below the guard's own
+
+
+def edges(posture, jaw=0.0):
+    """How far the centre of mass is inside the soles' front edge and inside the others, m, on rigid legs."""
+    g = armlib.load_arm()
+    g.set_stance(posture[:10])
+    Rs, ps = g.fk(posture[10:], jaw)
+    com = (g.static_moment + g.m @ (np.einsum("nij,nj->ni", Rs[:7], g.c) + ps[:7])) / g.total_m
+    inside, x = -(g.support_n @ (g.basis @ com) + g.support_d), g.basis @ [1.0, 0.0, 0.0]
+    front = g.support_n @ x > 0.5 * np.linalg.norm(x)
+    assert min(inside) == pytest.approx(float(g.balance(Rs, ps)[0]), abs=1e-9)
+    return float(inside[front].min()), float(inside[~front].min())
+
+
+def support(r):
+    return min(edges(r.st.present, r.st.jaw))
+
+
+@pytest.mark.parametrize("stance", ["study", "walking"])
+def test_a_jog_keeps_more_room_to_the_front_than_to_the_sides(arm, stance):
+    """In the simulation every robot that a jog tipped over went over its toes, from up to 26 mm inside the front edge."""
+    r = Standing(arm, stance)
+    r.cycle(intent("arm_mode", "free"))
+    least = [1.0, 1.0]
+    for way in ((1, 0, 0), (1, 1, 0), (1, -1, 0), (0, 0, -1), (-1, 0, 0), (-1, 1, 0)):
+        for _ in range(500):
+            r.cycle(push(*way))
+            least = [min(a, b) for a, b in zip(least, edges(r.st.present))]
+    assert 0.034 - 1e-6 <= least[0] < 0.036 and 0.016 - 1e-6 <= least[1] < 0.018      # both limits were reached, and kept
+
+
+def test_a_level_robot_keeps_the_whole_margin_wherever_a_jog_was_left(arm):
+    """B on the way back along a jog leaves the arm on no checked way, though nothing has stopped it and the trunk is level."""
+    r = Standing(arm, "study")
+    assert "arm: free" in r.cycle(intent("arm_mode", "free"))
+    for _ in range(150):
+        r.cycle(push(0.8, 0, 0))
+    r.cycle(n=50)
+    r.cycle(intent("arm_mode", "stored"))
+    r.cycle(intent("go"), n=40)
+    r.cycle(intent("stop"), n=50)
+    assert r.m.mode == "arm" and NO_WAY in r.cycle(intent("go"))
+    r.cycle(intent("arm_mode", "free"))
+    least = support(r)
+    for _ in range(600):
+        r.cycle(push(-0.8, 0, 0))
+        least = min(least, support(r))
+    assert r.m.free_ready and r.m.free.keeps == (armlib.FRONT, armlib.MARGIN) and least > armlib.MARGIN - 1e-6
+
+
+def test_on_a_checked_path_a_jog_keeps_the_whole_margin_though_it_starts_with_less(arm):
+    """B in the middle of the study's reach 92: level, with 12 mm of support. A leads back from there, so no jog makes it worse."""
+    r = Standing(arm, "study")
+    r.go("92", round(5.6 / LOOP_S))
+    r.cycle(intent("stop"), n=50)
+    held, least = r.st.present.copy(), support(r)
+    assert r.m.mode == "arm" and armlib.CLEARANCE < least < 0.013 and not r.m._stuck()
+    assert "arm: free" in r.cycle(intent("arm_mode", "free"))
+    for way in ((0, 0, -1), (1, 0, 0), (0, 1, 0), (0, -1, 0)):
+        for _ in range(50):
+            r.cycle(push(*way))
+            assert support(r) >= least - 1e-6
+    assert r.m.free.keeps == (armlib.FRONT, armlib.MARGIN)
+    r.cycle(intent("arm_mode", "stored"))
+    r.cycle(intent("go"), n=2000)
+    assert np.allclose(r.st.present, r.stored.hub) and not np.allclose(held, r.stored.hub)
+
+
+def test_the_hub_is_no_dead_end_before_the_stance_is_read():
+    from soduck import library
+    from soduck.modes import ModeMachine
+    sets = library.load()[0]
+    m = ModeMachine(sets=sets)
+    m.mode, m.hold = "arm", m.hub.copy()
+    for m.stance in (None, *sets):
+        assert not m._stuck()
+
+
+def steer(r, arm, posture):
+    """The stick that takes the gripper towards where this posture has it."""
+    from soduck.guard import matrix_to_rotvec
+    (R1, p1), (R0, p0) = ((Rs[7], ps[7]) for Rs, ps in (arm.fk(posture[10:]), arm.fk(r.m.hold[10:])))
+    move, turn = (p1 - p0) / armlib.TOOL_SPEED / 0.3, matrix_to_rotvec(R1 @ R0.T) / armlib.TURN_SPEED / 0.3
+    share = max(1.0, np.abs(np.r_[move, turn]).max())
+    return intent("jog", {"move": tuple(move / share), "turn": tuple(turn / share)})
+
+
+@pytest.mark.parametrize("then", ["go", "park"])
+def test_a_jog_out_of_a_dead_end_leads_on_to_the_hub_and_not_back_into_it(arm, then):
+    r = Standing(arm)
+    r.go("13", 600)
+    on_path = r.st.present.copy()
+    r.tripped(12, 8.0)
+    assert "arm: free" in r.cycle(intent("arm_mode", "free"))
+    for _ in range(400):
+        r.cycle(steer(r, arm, on_path))
+    r.cycle(n=50)
+    assert np.abs(r.st.present - on_path).max() < math.radians(1)
+    if then == "park":                                                # from free control itself
+        r.cycle(intent("park"), n=4000)
+        assert r.m.mode == "park"
+        return
+    r.cycle(intent("arm_mode", "stored"))
+    assert LEANS + " (A)" in r.cycle(intent("arm_mode", "free"))        # on the path again: no dead end any more
+    r.cycle(intent("go"), n=2000)
+    assert np.allclose(r.st.present, r.stored.hub)
+
+
+def test_feet_that_read_off_their_place_open_no_free_control(arm):
+    """After Walk the trunk leans by 15 degrees until the settle. A leg that someone touches, or a foot turned under it, is no dead end:
+    the park still goes from there."""
+    from soduck import library
+    r = Standing(arm)
+    stand = np.r_[library.stands(library.load()[2])["walking"][0], r.stored.hub[10:]]
+    r.m.hold = r.st.present = stand.copy()
+    r.m.arm_mode = "free"
+    assert r.m.free.leans(stand)
+    for feet in (True, False, True):
+        r.st.feet_in_tolerance = feet
+        for _ in range(3):
+            r.cycle(push(-1, 0, 0))
+        assert not r.m.free_ready and np.allclose(r.st.present, stand)
+    r.st.feet_in_tolerance, r.m.arm_mode = False, "stored"
+    assert any(t.startswith("the feet are off their place: hold Y to park") for t in r.cycle(intent("go")))
+    r.cycle(intent("park"), n=2500)
+    assert r.m.mode == "park"
+
+
+def test_with_a_critical_battery_the_jaw_opens_through_the_guard_at_its_own_pace(arm):
+    """The park that a critical battery starts is refused here. What the jaw holds can still be let go, step by step and checked."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    r.cycle(intent("arm_mode", "free"), n=3)
+    assert r.m.free_ready
+    r.st.battery = "critical"
+    r.cycle(n=3)                                                      # no park goes from here
+    r.cycle(intent("jaw", "toggle"))
+    before, widest = r.st.jaw, 0.0
+    for _ in range(200):
+        r.cycle()
+        widest, before = max(widest, abs(r.st.jaw - before)), r.st.jaw
+    assert r.m.mode == "arm" and r.st.jaw > 0.5 and widest <= armlib.JAW_SPEED * LOOP_S + 1e-9
+
+
+@pytest.mark.parametrize("battery", ["low", "critical"])
+def test_a_low_battery_leaves_the_way_out_of_a_dead_end_open(arm, battery):
+    """Elsewhere it refuses jogs. Here the stick is the only way to the pad but the stop, which drops the arm."""
+    r = Standing(arm)
+    r.cycle(intent("arm_mode", "free"))
+    r.st.battery = battery if battery == "low" else "ok"
+    r.cycle(push(0.5, 0, 0), n=1)
+    assert np.allclose(r.st.present, r.stored.hub) or battery == "critical"       # no new jog from the hub
+    r = Standing(arm)
+    r.go("13", 600)
+    on_path = r.st.present.copy()
+    r.tripped(12, 8.0)
+    r.st.battery = battery
+    r.cycle(n=3)
+    assert r.m.mode == "arm"
+    r.cycle(intent("arm_mode", "free"), n=3)
+    assert r.m.arm_mode == "free" and r.m.free_ready
+    for _ in range(400):
+        if r.m.mode != "arm":
+            break                                                     # critical: once a way is there, the park starts by itself
+        r.cycle(steer(r, arm, on_path))
+    r.cycle(*([] if battery == "critical" else [intent("park")]), n=4000)
+    assert r.m.mode == "park"
+
+
+def test_a_low_battery_ends_the_jog_once_a_checked_way_is_back(arm):
+    """The dead end lifts the rule against jogs, and only as long as it is one."""
+    r = Standing(arm)
+    r.go("13", 600)
+    on_path = r.st.present.copy()
+    r.tripped(12, 8.0)
+    r.st.battery = "low"
+    r.cycle(intent("arm_mode", "free"), n=3)
+    for _ in range(400):
+        if "battery low: no new reach" in r.cycle(steer(r, arm, on_path)):
+            break
+    assert not r.m._stuck()
+    r.cycle(n=50)
+    back = r.st.present.copy()
+    for _ in range(300):
+        r.cycle(push(0, 0, 1))
+    assert np.abs(r.st.present - back).max() < math.radians(1)
+    assert r.cycle(intent("arm_mode", "stored")) and r.cycle(intent("go"), n=3000) is not None
+    assert np.allclose(r.st.present, r.stored.hub)
+
+
+def test_the_way_back_is_not_searched_for_in_every_cycle_of_a_jog(arm):
+    """The search takes milliseconds here and more on the robot, whose whole cycle has 20."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    r.st.battery = "low"
+    r.cycle(intent("arm_mode", "free"), n=3)
+    searched, real = [], r.m._way_to_hub
+    r.m._way_to_hub = lambda *a: (searched.append(1), real(*a))[1]
+    held = r.st.present.copy()
+    for _ in range(100):
+        r.cycle(push(0, 0, -1))
+    assert np.abs(r.st.present - held).max() > math.radians(5) and 5 <= len(searched) <= 12
+
+
+def test_a_battery_that_turns_low_ends_a_jog_from_the_hub_and_says_so_once(arm):
+    """In the middle of a jog no checked way leads back but the jog's own: that is no dead end."""
+    r = Standing(arm)
+    r.cycle(intent("arm_mode", "free"))
+    for _ in range(100):
+        r.cycle(push(1, 0, 0))
+    r.st.battery, before = "low", r.st.present.copy()
+    said = [t for _ in range(200) for t in r.cycle(push(1, 0, 0))]
+    assert said.count("battery low: no new reach") == 1 and np.abs(r.st.present - before).max() < math.radians(2)
+    r.cycle()
+    assert "battery low: no new reach" in r.cycle(push(1, 0, 0))      # and again at the next push
+
+
+@pytest.mark.parametrize("what", ["park", "critical at the hub", "critical at a dead end"])
+def test_a_park_in_the_middle_of_a_jog_waits_for_the_brake(arm, what):
+    """It stopped the goal within one cycle, and at a dead end, where no park goes, again and again under the held stick."""
+    r = Standing(arm)
+    if what == "critical at a dead end":
+        r.go("13", 600)
+        r.tripped(12, 8.0)
+    r.cycle(intent("arm_mode", "free"))
+    goals, said = [r.m.hold.copy()], []
+    for k in range(300):
+        if k == 60 and what != "park":
+            r.st.battery = "critical"
+        said += r.cycle(push(0, 0, -1), *([intent("park")] if k == 60 and what == "park" else []))
+        goals.append(r.st.present - r.off)
+        if r.m.mode == "moving":
+            break
+    faster = np.abs(np.diff(goals, n=2, axis=0)).max() / LOOP_S ** 2
+    assert faster <= math.radians(60.0) * 1.01, math.degrees(faster)
+    assert (r.m.mode == "moving") == (what != "critical at a dead end")
+    if what == "critical at a dead end":
+        assert np.abs(goals[-1] - goals[60]).max() > math.radians(5)   # the jog goes on
+        assert sum("battery critical" in t for t in said) == 1       # and the person is told of it once, though the arm is not at rest
+
+
+def test_a_reach_that_waited_for_the_jaw_does_not_start_on_a_critical_battery(arm):
+    r = Standing(arm)
+    r.m.selected = r.m.targets.index("27")
+    r.st.jaw = 0.9
+    ran = set()
+    for k in range(3000):
+        out = r.m.cycle([intent("go")] if k == 0 else [], r.st)
+        r.st.present, r.st.jaw = out.pose.copy(), max(out.jaw, 0.9) if k < 50 else out.jaw       # something holds the jaw open for a second
+        if k == 20:
+            assert r.m.pending is not None
+            r.st.battery = "critical"
+        if r.m.mode == "moving":
+            ran.add(r.m.player.motion)
+    assert r.m.mode == "park" and ran == {r.stored.library["hub_to_park"]}
+
+
+def test_with_a_critical_battery_b_leaves_time_to_open_the_jaw(arm):
+    """The park waits at the hub until the jaw closes. With a finger in it, or an object, X has to open it first, and the park would
+    begin again with the next cycle."""
+    r = Standing(arm)
+    r.m.jaw = r.st.jaw = 0.44
+
+    def cycle(*intents, n=1, held=0.44):
+        said = []
+        for k in range(n):
+            out = r.m.cycle(list(intents) if k == 0 else [], r.st)
+            r.st.present, r.st.jaw = out.pose.copy(), max(out.jaw, held)
+            said += out.messages
+        return out, said
+    r.st.battery = "critical"
+    out, said = cycle(n=20)
+    assert any("empty the gripper" in t for t in said) and out.jaw < 0.1
+    out, said = cycle(intent("stop"), n=5)
+    assert any("X opens the jaw" in t for t in said)
+    out, _ = cycle(intent("jaw", "toggle"), n=100, held=0.0)
+    assert out.jaw > 0.8 and r.m.mode == "arm"
+    cycle(intent("arm_mode", "stored"), intent("go"), n=20, held=0.0)
+    assert r.m.mode == "arm"                                          # nothing else starts meanwhile
+    cycle(n=2500, held=0.0)
+    assert r.m.mode == "park"                                         # and it goes on by itself
+
+
+@pytest.mark.parametrize("stance, way", [("study", (-1, 0, 0)), ("75", (1, 0, 0)), ("75", (0, 1, 0)), ("75", (0, 0, -1))])
+def test_the_support_kept_at_a_dead_end_does_not_wear_down(arm, stance, way):
+    """RB again after a refusal is what a person tries first: each time free control starts from where the last jog was refused."""
+    r = Standing(arm, "study")
+    if stance == "75":                                                # leaning, with 7.4 mm of support
+        r.go("75", 740)
+        r.tripped(11, -8.0)
+        r.off[:] = 0.0
+    else:                                                             # level, B on the way back along a jog
+        r.cycle(intent("arm_mode", "free"))
+        for _ in range(150):
+            r.cycle(push(0.8, 0, 0))
+        r.cycle(n=50)
+        r.cycle(intent("arm_mode", "stored"))
+        r.cycle(intent("go"), n=40)
+        r.cycle(intent("stop"), n=50)
+    assert r.m._stuck()
+    first = [min(there - 0.0005, whole) for there, whole in zip(edges(r.st.present), (armlib.FRONT, armlib.MARGIN))]
+    for again in range(6):
+        r.cycle(intent("arm_mode", "free"))
+        for _ in range(400 if again == 0 else 40):
+            if "refused: support margin" in r.cycle(push(*way)):
+                break
+        r.cycle(*([intent("stop", why="watch")] if again % 2 else []), n=30)
+        for now in (r.m.free.keeps, edges(r.st.present)):
+            assert all(a >= b - 1e-6 for a, b in zip(now, first))
+        r.cycle(intent("arm_mode", "stored"))
+    r.m.hold = r.st.present = r.stored.hub.copy()
+    r.cycle(intent("arm_mode", "free"))
+    assert r.m.free.keeps == (armlib.FRONT, armlib.MARGIN)             # from a hub the whole margin again
+
+
+def test_a_dead_end_does_not_inherit_the_support_kept_at_an_earlier_one(arm):
+    from soduck import library
+    stored = library.load()[0]
+    poor = stored["study"].library["hub_to_75"].at(740 * LOOP_S)
+    poor[11] -= math.radians(8.0)
+    good, fresh = stored["walking"].hub, armlib.FreeControl(arm)
+    fresh.take_over(poor, 0.0, stuck=True)
+    fc = armlib.FreeControl(arm)
+    fc.take_over(good, 0.0, stuck=True)
+    assert min(fc.keeps) > 2 * min(fresh.keeps)
+    fc.take_over(good, 0.0)                                           # a jog from a hub in between; a stored motion does the same (below)
+    fc.take_over(poor, 0.0, stuck=True)
+    assert fc.keeps == fresh.keeps                                    # with more than the place has, hardly a step would pass
+    r = Standing(arm)
+    r.m.free.kept = (0.006, 0.006)
+    r.go("27", 10)
+    assert r.m.mode == "moving" and r.m.free.kept is None
+
+
+def test_with_turned_feet_the_toes_still_count_as_the_front_and_the_sides_do_not(arm):
+    from soduck import library
+    turned = library.load()[0]["walking"].hub.copy()
+    turned[0] += math.radians(28.0)                                   # the left hip's yaw: its toes look 28 degrees aside, its sides 62
+    turned[5] += math.radians(28.0)
+    fc = armlib.FreeControl(arm)
+    fc.take_over(turned, 0.0)
+    normals = fc.arm.support_n @ fc.arm.basis
+    along = normals[:, 0] / np.hypot(normals[:, 0], normals[:, 1])
+    front, _ = fc._edges(turned[10:], 0.0)
+    assert front.tolist() == (along > 0.6).tolist() and ((along > 0.6) & (along < 0.89)).any() and ((along > 0.2) & (along < 0.6)).any()
+
+
+@pytest.mark.parametrize("where", ["part way", "in free control", "at the hub"])
+def test_b_says_that_x_opens_the_jaw_only_where_it_does(arm, where):
+    """Stopped part way along a stored motion the jaw keeps that path's range, which is shut: nobody is to reach for it."""
+    r = Standing(arm)
+    r.st.battery = "ok"
+    if where == "part way":
+        r.go("27", 200)
+    elif where == "in free control":
+        r.cycle(intent("arm_mode", "free"))
+        for _ in range(150):
+            r.cycle(push(1, 0, 0))
+        r.cycle(n=50)
+    else:
+        r.m.jaw = r.st.jaw = 0.44
+        r.m.rest_jaw = r.stored.hub_jaw
+    r.st.battery = "critical"
+    if where == "at the hub":                                        # the jaw is held open: the park waits
+        for _ in range(5):
+            out = r.m.cycle([], r.st)
+        assert r.m.parking and r.m.mode == "arm"
+        r.st.present = out.pose.copy()
+    said = r.cycle(intent("stop"), n=60)
+    told = [t for t in said if t.startswith("battery critical: the park is tried again in 10 s")]
+    assert len(told) == 1 and r.m.mode == "arm"
+    before = r.st.jaw
+    r.cycle(intent("jaw", "toggle"), n=60)
+    assert ("X opens the jaw" in told[0]) == (where == "at the hub")   # in free control the guard decides, and says so
+    assert (r.st.jaw > before + 0.3) == (where != "part way")
+
+
+def test_only_a_person_makes_the_park_of_a_critical_battery_wait(arm):
+    """A trip has no hand that opens the jaw: the park goes on with the next cycle, as it did."""
+    for why, waits in ((None, True), ("watch", False)):
+        r = Standing(arm)
+        r.st.battery = "critical"
+        r.cycle(n=100)
+        assert r.m.mode == "moving"
+        said = r.cycle(intent("stop", why=why), n=50)
+        assert any("the park is tried again in 10 s" in t for t in said) == waits
+        assert r.m.mode == ("arm" if waits else "moving")
+        r.cycle(n=2500)
+        assert r.m.mode == "park"
+
+
+def test_one_better_reading_does_not_shorten_the_time_that_b_gives(arm):
+    """The pack reads 6.6 V once and 6.5 again: one step of the reading, with a hand at the open jaw."""
+    r = Standing(arm)
+    r.st.battery, r.st.jaw = "critical", 0.44
+    r.m.jaw, r.m.rest_jaw = 0.44, r.stored.hub_jaw
+    r.st.present = r.m.cycle([], r.st).pose.copy()
+    r.cycle(intent("stop"), n=100)
+    r.st.battery = "low"
+    r.cycle(n=50)
+    r.st.battery = "critical"
+    r.cycle(n=300)                                                   # nine of the ten seconds
+    assert r.m.mode == "arm" and not r.m.parking
+    r.cycle(n=80)
+    assert r.m.parking or r.m.mode == "moving"
+
+
+@pytest.mark.parametrize("pushes", [5, 10, 15])
+def test_jogged_back_to_the_path_in_short_pushes_the_arm_parks(arm, pushes):
+    """The path is often within 2 degrees of where the last park was refused, and there no other was tried."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    r.off[:] = 0.0
+    r.st.present = r.m.hold.copy()
+    path = r.m.stopped.postures
+    there = min(path, key=lambda p: np.abs(p - r.m.hold).max())
+    r.st.battery = "critical"
+    r.cycle(n=5)
+    r.cycle(intent("arm_mode", "free"), n=3)
+    for _ in range(80):
+        for _ in range(pushes):
+            if r.m.mode == "arm" and not r.m.parking:
+                r.cycle(steer(r, arm, there))
+        r.cycle(n=50)
+        if r.m.mode != "arm" or not r.m._stuck():
+            break
+    assert r.m.mode != "arm" or not r.m._stuck()
+    r.cycle(n=200)
+    assert r.m.mode in ("moving", "park")
+
+
+def test_a_jog_that_crosses_the_path_is_caught_there(arm):
+    """Close to where the park was refused too: a second later a jog would be past it again."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(14, 2.5)
+    r.off[:] = 0.0
+    r.st.present = r.m.hold.copy()
+    there = min(r.m.stopped.postures, key=lambda p: np.abs(p - r.m.hold).max())
+    assert r.m._stuck()
+    r.st.battery = "critical"
+    r.cycle(n=5)
+    r.cycle(intent("arm_mode", "free"), n=3)
+    back = None
+    for k in range(400):
+        r.cycle(steer(r, arm, there))
+        if r.m.parking or r.m.mode != "arm":
+            break
+        if back is None and not r.m._stuck():
+            back = k
+    assert (r.m.parking or r.m.mode != "arm") and (back is None or k - back <= 12), (back, k)
+
+
+def test_an_arm_that_comes_back_to_the_hub_by_a_little_parks_too(arm):
+    """With the feet off their place no way leads to the hub, but at the hub the park needs none."""
+    r = Standing(arm)
+    r.st.feet_in_tolerance = False
+    r.m.hold = r.stored.hub.copy()
+    r.m.hold[11] += math.radians(3.0)
+    r.st.present, r.st.battery = r.m.hold.copy(), "critical"
+    said = r.cycle(n=60)
+    assert r.m.mode == "arm" and not r.m.parking and "battery critical: parking" in said
+    r.m.hold = r.m.hold.copy()
+    r.m.hold[11] -= math.radians(1.5)                                # as a jog leaves it
+    r.st.present = r.m.hold.copy()
+    r.cycle(n=60)
+    assert r.m.mode == "moving"
+
+
+def test_an_arm_that_comes_back_to_its_path_by_a_little_parks_too(arm):
+    """Held 2.5 degrees off its path the park is refused; 1.5 degrees off there is a way, but the arm has moved by one degree only."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.cycle(intent("stop"), n=600)                                   # and the ten seconds that B gives
+    r.off[14] = math.radians(2.5)
+    r.st.present = r.m.hold + r.off
+    r.st.battery = "critical"
+    r.cycle(n=200)
+    assert r.m.mode == "arm"
+    r.off[14] = math.radians(1.5)
+    r.cycle(n=100)
+    assert r.m.mode == "moving"
+
+
+def test_a_park_that_is_refused_with_a_way_open_is_not_tried_in_every_second(arm):
+    """Lifted or not, with the feet off their place: the message comes once, or it would hide every other."""
+    r = Standing(arm)
+    r.m.library = {k: v for k, v in r.m.library.items() if k != "hub_to_park"}
+    r.st.battery = "critical"
+    said = r.cycle(n=1000)
+    assert r.m.mode == "arm" and sum(t == "battery critical: parking" for t in said) == 1
+
+
+def test_at_a_critical_battery_a_press_that_starts_nothing_is_answered(arm):
+    r = Standing(arm)
+    r.st.battery = "critical"
+    r.cycle(intent("stop"), n=5)
+    for press in (intent("go"), intent("mode", "walk"), intent("stance", "study")):
+        assert "battery low: no new reach" in r.cycle(press) and r.m.mode == "arm"
+
+
+def test_a_park_does_not_open_the_jaw_that_the_guard_holds(arm):
+    """Asked open at a dead end the jaw follows at the guard's pace. The press on Y sent it the whole way in one cycle."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    r.cycle(intent("arm_mode", "free"), n=3)
+    r.cycle(intent("jaw_to", 1.5))
+    sent = [r.cycle(intent("park")) and r.st.jaw] + [r.cycle() is not None and r.st.jaw for _ in range(20)]
+    assert max(np.abs(np.diff([0.0] + sent))) <= 2 * armlib.JAW_SPEED * LOOP_S + 1e-9
+
+
+@pytest.mark.parametrize("press", [("mode", "walk"), ("stance", "study")])
+def test_a_press_that_a_jog_cannot_follow_does_not_jerk_the_arm(arm, press):
+    """Refused, it held the goal still for one cycle in the middle of the jog; taken, it ended the jog within one."""
+    r = Standing(arm)
+    r.cycle(intent("arm_mode", "free"))
+    goals, said = [r.m.hold.copy()], []
+    for k in range(150):
+        said += r.cycle(push(0, 0, -1), *([intent(*press)] if k == 60 else []))
+        goals.append(r.st.present.copy())
+    faster = np.abs(np.diff(goals, n=2, axis=0)).max() / LOOP_S ** 2
+    assert faster <= math.radians(60.0) * 1.01, math.degrees(faster)
+    assert "the arm still moves: stop, or wait, then again" in said and r.m.mode == "arm"
+
+
+def test_b_against_a_park_gives_its_time_whatever_the_battery_reads_just_then(arm):
+    """The pack read 6.6 V in the second in which B was pressed, and the arm set off again within the next."""
+    r = Standing(arm)
+    r.st.battery = "critical"
+    r.cycle(n=60)
+    assert r.m.mode == "moving"
+    r.st.battery = "low"
+    said = r.cycle(intent("stop"), n=60)
+    assert r.m.mode == "arm" and not any("critical" in t for t in said)
+    r.st.battery, stands = "critical", r.st.present.copy()
+    r.cycle(n=400)
+    assert r.m.mode == "arm" and np.array_equal(r.st.present, stands)
+    r.cycle(n=100)
+    assert r.m.mode != "arm" or r.m.parking
+
+
+@pytest.mark.parametrize("after", [40, 250])
+def test_b_gives_its_time_though_the_battery_turns_critical_only_afterwards(arm, after):
+    r = Standing(arm)
+    r.go("13", 150)
+    r.cycle(intent("stop"), n=after)
+    r.st.battery, stands = "critical", r.st.present.copy()
+    said = r.cycle(n=490 - after)
+    assert r.m.mode == "arm" and np.array_equal(r.st.present, stands)
+    assert len(said) == 1 and said[0].startswith("battery critical: the park is tried again in ")
+    r.cycle(n=80)
+    assert r.m.mode == "moving"
+
+
+def test_b_against_a_reach_gives_its_time_too_where_the_pack_wavers(arm):
+    r = Standing(arm)
+    r.go("13", 100)
+    r.st.battery = "critical"
+    r.cycle(n=50)
+    r.st.battery = "low"
+    r.cycle(intent("stop"), n=100)
+    r.st.battery, stands = "critical", r.st.present.copy()
+    said = r.cycle(n=380)
+    assert r.m.mode == "arm" and np.array_equal(r.st.present, stands)
+    assert said == ["battery critical: the park is tried again in 9 s"]          # said now, for at B it was not critical
+    r.cycle(n=100)
+    assert r.m.mode == "moving"
+
+
+def test_a_park_that_waits_for_the_jaw_ends_once_a_hand_moves_the_arm(arm):
+    """It said that something holds the arm off its path 50 times a second."""
+    r = Standing(arm)
+    r.go("13", 150)
+    r.cycle(intent("stop"), n=60)
 
     def cycle(*intents, n=1):
         said = []
         for k in range(n):
-            out = m.cycle(list(intents) if k == 0 else [], st)
-            st.present, st.jaw = out.pose.copy(), out.jaw
+            out = r.m.cycle(list(intents) if k == 0 else [], r.st)
+            r.st.present, r.st.jaw = out.pose + r.off, max(out.jaw, math.radians(20.0))
             said += out.messages
         return said
+    r.st.jaw = math.radians(20.0)
+    said = cycle(intent("park"), n=50)
+    assert r.m.parking and any(t.startswith("waiting for the jaw") for t in said), said
+    r.off[14] = math.radians(6.0)
+    said = cycle(n=100)
+    assert len(said) == 1 and said[0].startswith("held off its path") and not r.m.parking, said
 
-    cycle(gp.Intent("go"), n=2000)
-    there = walking.library["hub_to_13"].at(1e9)
-    assert m.mode == "arm" and np.allclose(st.present, there)
-    refusal = "the trunk leans too far for free control: back to the hub first (A)"
-    assert refusal in cycle(gp.Intent("arm_mode", "free")) and m.arm_mode == "stored"
-    m.arm_mode = "free"                                                              # however it came to that
-    push = gp.Intent("jog", {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)})
-    refusal = refusal.replace("(A)", "(RB, then A)")
-    assert refusal in cycle(push) and refusal not in cycle(push)                     # said once
-    assert np.allclose(st.present, there) and not m.free_ready
-    m.arm_mode = "stored"
-    cycle(gp.Intent("go"), n=2000)
-    assert np.allclose(st.present, walking.hub)
-    assert "arm: free" in cycle(gp.Intent("arm_mode", "free"))
-    for _ in range(20):
-        cycle(push)
-    assert m.free_ready and np.abs(st.present - walking.hub).max() > 0.01
+
+def test_b_against_a_park_that_waits_for_the_jaw_does_not_spring_it_open(arm):
+    """The jaw was opened there under free control, and B went back to that range: 52 degrees in one cycle, on what is in it."""
+    r = Standing(arm)
+    r.cycle(intent("park"), n=100)
+    r.cycle(intent("stop"), n=60)
+    assert r.m.mode == "arm" and r.m.stopped is not None
+    r.cycle(intent("arm_mode", "free"), n=3)
+    r.cycle(intent("jaw", "toggle"), n=100)
+    r.cycle(intent("arm_mode", "stored"), n=3)
+    assert r.st.jaw > 0.5
+    goals = []
+    for k in range(60):
+        out = r.m.cycle([intent("park")] if k == 0 else [intent("stop")] if k == 20 else [], r.st)
+        r.st.present, r.st.jaw = out.pose.copy(), max(out.jaw, 0.4)
+        goals.append(out.jaw)
+    assert r.m.mode == "arm" and not r.m.parking and goals[19] < 0.05
+    assert max(goals[20:]) < 0.05, max(goals[20:])
+
+
+def test_a_refused_park_does_not_loosen_the_grip(arm):
+    """Something in the jaw holds it 15 degrees open. Free control started again from that reading, so the goal let go for a moment."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    r.off[:] = 0.0
+    r.st.present = r.m.hold.copy()
+    goals = []
+
+    def cycle(*intents, n=1):
+        for k in range(n):
+            out = r.m.cycle(list(intents) if k == 0 else [], r.st)
+            r.st.present, r.st.jaw = out.pose.copy(), max(out.jaw, math.radians(15.0))
+            goals.append(out.jaw)
+    cycle(n=2)
+    cycle(intent("arm_mode", "free"), n=30)
+    goals.clear()
+    cycle(intent("park"), n=60)
+    r.st.battery = "critical"
+    cycle(n=200)
+    assert r.m.mode == "arm" and max(goals) < math.radians(1.0), math.degrees(max(goals))
+
+
+def test_a_hand_on_the_arm_does_not_make_the_park_repeat_itself(arm):
+    """The goal is back on the path, but the arm reads beside it: the park was tried again in every cycle, and only B still worked."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(14, 2.5)
+    r.off[:] = 0.0
+    r.st.present = r.m.hold.copy()
+    there = min(r.m.stopped.postures, key=lambda p: np.abs(p - r.m.hold).max())
+    r.st.battery = "critical"
+    r.cycle(n=5)
+    r.cycle(intent("arm_mode", "free"), n=3)
+    r.off[14] = math.radians(-6.0)
+    said = [t for _ in range(300) for t in r.cycle(steer(r, arm, there))]
+    assert r.m.mode == "arm" and not r.m._stuck()
+    assert sum(t == "battery critical: parking" for t in said) <= 3
+
+
+def test_x_is_named_only_where_the_jaw_is_the_ranges_own(arm):
+    """Just off the hub on the way to the pad: near the hub, but on a path that was checked with the jaw shut."""
+    r = Standing(arm)
+    r.st.battery = "critical"
+    for _ in range(200):
+        r.cycle()
+        if r.m.mode == "moving":
+            break
+    r.cycle(n=8)
+    r.cycle(intent("stop"), n=30)
+    assert r.m.mode == "arm" and np.abs(r.st.present - r.m.hub).max() < math.radians(2)
+    said = r.cycle(intent("stop"))
+    before = r.st.jaw
+    r.cycle(intent("jaw", "toggle"), n=60)
+    assert any("in 10 s" in t for t in said)
+    assert any("X opens the jaw" in t for t in said) == (r.st.jaw > before + 0.3), (said, r.st.jaw)
+
+
+def test_beside_the_hub_in_free_control_x_is_not_said_to_open(arm):
+    """There the guard decides, and with less room than at the hub it may refuse."""
+    r = Standing(arm)
+    r.cycle(intent("arm_mode", "free"), n=3)
+    for _ in range(7):
+        r.cycle(push(0, 0, -1))
+    r.cycle(n=30)
+    off = np.abs(r.m.hold - r.stored.hub).max()
+    assert math.radians(0.3) < off < math.radians(2)
+    r.m.rest_jaw, r.m.free_ready, r.st.battery = (0.0, 1.3), False, "critical"
+    said = r.cycle(intent("stop"))
+    assert any("in 10 s" in t for t in said) and not any("X opens" in t for t in said)
+
+
+def test_a_jaw_that_x_would_close_is_not_said_to_open(arm):
+    """X goes to the other end: from more than half open it closes."""
+    r = Standing(arm)
+    r.st.battery = "critical"
+    r.m.jaw, r.m.rest_jaw = 0.0, r.stored.hub_jaw
+    assert any("X opens the jaw" in t for t in r.cycle(intent("stop"), n=5))
+    top = min(r.m.jaw_open, r.stored.hub_jaw[1])
+    r.cycle(intent("jaw_to", max(r.m.jaw_open / 2 + 0.05, top - 0.35)), n=60)
+    said, before = r.cycle(intent("stop")), r.st.jaw
+    r.cycle(intent("jaw", "toggle"), n=60)
+    assert r.st.jaw < before and not any("X opens the jaw" in t for t in said)
+
+
+def test_no_park_is_promised_where_none_goes(arm):
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    r.off[:] = 0.0
+    r.st.present = r.m.hold.copy()
+    r.st.battery = "critical"
+    r.cycle(n=5)
+    said = r.cycle(intent("stop"), n=5)
+    assert "stopped: holding" in said and not any("in 10 s" in t for t in said)
+
+
+@pytest.mark.parametrize("press", [("mode", "walk"), ("stance", "study")])
+def test_a_press_while_the_jaw_opens_does_not_hurry_it(arm, press):
+    """At rest in free control: for one cycle the jaw was sent where it had been asked to, 46 degrees on."""
+    r = Standing(arm)
+    r.st.jaw_open = False                                            # it does not read open yet, so Walk is refused
+    r.cycle(intent("arm_mode", "free"), n=3)
+    r.cycle(intent("jaw", "toggle"), n=5)
+    goals = [r.st.jaw]
+    for k in range(10):
+        r.cycle(*([intent(*press)] if k == 2 else []))
+        goals.append(r.st.jaw)
+    assert 0.0 < goals[0] < 0.3 and np.abs(np.diff(goals)).max() <= armlib.JAW_SPEED * LOOP_S * 1.01, goals
+
+
+def test_on_stage_2s_fixture_no_park_is_tried(arm):
+    """The supply reads low there, and the pad is out of bounds: the park was started and cancelled 25 times a second."""
+    r = Standing(arm, "study")
+    r.st.fixture, r.st.battery = "study", "critical"
+    said = r.cycle(n=200)
+    assert not any("parking" in t for t in said) and r.m.mode == "arm" and np.allclose(r.st.present, r.stored.hub)
+
+
+def test_a_critical_battery_tries_the_park_again_after_it_was_charged(arm):
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    for _ in range(2):
+        r.st.battery = "critical"
+        assert r.cycle(n=20).count("battery critical: parking") == 1
+        r.st.battery = "ok"
+        r.cycle(n=5)
+
+
+def test_the_jaw_does_not_move_with_the_park_that_a_critical_battery_tries(arm):
+    """The park is refused here, and free control's guard has not seen where the jaw was asked to go in the same cycle."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.tripped(12, 8.0)
+    r.cycle(intent("arm_mode", "free"), n=3)
+    before, r.st.battery = r.st.jaw, "critical"
+    for k in range(5):
+        r.cycle(*([intent("jaw_to", 1.5)] if k == 0 else []))
+        assert abs(r.st.jaw - before) <= armlib.JAW_SPEED * LOOP_S + 1e-9
+        before = r.st.jaw
+
+
+def test_a_jog_never_keeps_less_than_the_guards_own_margin(arm):
+    from soduck import library
+    poor = library.load()[0]["study"].library["hub_to_75"].at(740 * LOOP_S)
+    fc = armlib.FreeControl(arm)
+    for deg in np.arange(-8.0, -20.0, -0.1):
+        q = poor.copy()
+        q[11] += math.radians(deg)
+        guard_ = armlib.load_arm()
+        guard_.set_stance(q[:10])
+        if guard_.balance(*guard_.fk(q[10:], 0.0))[0] < 0.0053:
+            break
+    fc.take_over(q, 0.0, stuck=True)
+    assert min(edges(q)) < 0.0055 and min(fc.keeps) == 0.005 == fc.arm.margin_min
+    q[11] -= math.radians(3.0)                                        # and where there is less than that to start with
+    for _ in range(2):
+        fc.take_over(q, 0.0, stuck=True)
+        assert min(edges(q)) < 0.005 and min(fc.keeps) == 0.005
+
+
+def test_an_arm_and_feet_off_their_place_name_what_holds_the_arm(arm):
+    """The feet's own message is for an arm at the carry posture, where the park still goes."""
+    r = Standing(arm)
+    r.go("13", 600)
+    r.cycle(intent("stop"), n=50)
+    r.st.feet_in_tolerance, r.off[12] = False, math.radians(8.0)
+    r.st.present = r.m.hold + r.off
+    assert any(t.startswith("held off its path: clear what holds the arm or a leg") for t in r.cycle(intent("go")))
 
 
 def leaning(arm, arm_mode, off_deg=0.0, jaw=0.9):
@@ -201,18 +1073,6 @@ def test_a_push_of_the_stick_is_told_again_and_names_the_buttons_that_work(arm):
         out = m.cycle([], st)
         st.present, st.jaw = out.pose.copy(), out.jaw
     assert np.allclose(st.present, walking.hub)
-
-
-def test_off_its_path_at_a_lean_the_robot_does_not_send_the_person_round_in_a_circle(arm):
-    """Free control may not start there, so "jog back" would be no advice: only the stop is left."""
-    from soduck import gamepad as gp
-    m, st, _ = leaning(arm, "stored", off_deg=20.0)
-    said = m.cycle([gp.Intent("go")], st).messages
-    assert any("the trunk leans too far to jog: hold the robot and the arm, then press the stop" in t for t in said), said
-    assert not any("jog back" in t for t in said)
-    m, st, _ = leaning(arm, "stored", off_deg=20.0)
-    m.free = None                                                      # without free control the older words stay
-    assert any("jog back, or stop" in t for t in m.cycle([gp.Intent("go")], st).messages)
 
 
 def test_letting_go_of_the_stick_brakes_to_a_stop(arm, stored):

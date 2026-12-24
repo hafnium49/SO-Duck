@@ -45,10 +45,10 @@ The support check does not depend on moving the regulator or lights forward. The
 
 ### Reproduce the check
 
-From the repository root run `python robot/tools/export_motions.py`, then `python spikes/handoff/as_built.py`, then `python spikes/handoff/check_paths.py`. The last command runs in the robot workflow. It checks the XML, guard and export hashes and regenerates the eleven mass cases in memory to compare with the program's table.
+From the repository root run `python robot/tools/export_motions.py`, then `python spikes/handoff/as_built.py`, then `python spikes/handoff/check_paths.py`. The second one prints the wide sweep of the legs instead of the walks in `handoff.txt`: those need `--walk` and the private trace. The last command runs in the robot workflow. It checks the XML, guard and export hashes and regenerates the eleven mass cases in memory to compare with the program's table.
 
-- The first pass covers 30,472 stored rows of all paths, and the pickup return with its own jaw angle.
-- The second pass covers 91,074 samples at the 20 ms program interval, rounded to 4,096 steps per turn assuming zero calibration offsets.
+- The first pass covers 29,888 stored rows of all paths, and the pickup return with its own jaw angle.
+- The second pass covers 89,252 samples at the 20 ms program interval, rounded to 4,096 steps per turn assuming zero calibration offsets.
 - Both passes include the allowed jaw intervals at hubs and reach endpoints. Each signed edge distance has the form `a + b cos(jaw) + c sin(jaw)`. The check takes both endpoints and any interior minimum.
 - When the program substitutes the measured leg angles into a park path it checks all eleven models at those angles before starting. If any sample falls below 12 mm it refuses, and goes to the hub first where the feet allow it. The nominal path is used when the start is already within the program's joint tolerance.
 

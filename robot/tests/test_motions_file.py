@@ -13,7 +13,7 @@ import pytest
 from soduck import config, library
 from soduck.motions import MAX_ACCEL, MAX_SPEED
 
-WALKING_TARGETS = 59     # filled in from the search: the number of targets with a path at the walking stance
+WALKING_TARGETS = 57     # filled in from the search: the number of targets with a path at the walking stance
 STUDY_TARGETS = 59       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
 #                            stored target must also keep 5 mm between the arm's bodies, lie on the hub's side of
 #                            the wrist-roll stop and have a path, so fewer than 85 are stored
@@ -128,18 +128,53 @@ def test_the_file_is_simulation_only_and_names_its_inputs():
     assert "hollow/targets.csv" in data["source"]["inputs"]
 
 
-@pytest.mark.parametrize("name", ["reach.txt", "free.txt"])
-def test_the_kept_replays_are_of_this_file_and_nothing_tips_over_in_them(name):
-    """Run spikes/walking/reach.py and free.py again when the motions or free control's margin change."""
+NINE = ("nominal", "floor 0.5", "arm 10 % heavier", "battery low", "mount gives way", "all together 1", "all together 2",
+        "all together 3, half the twist", "all together 4, half the twist")
+
+
+def kept(name):
+    """The lines of a kept output, once it is known to be of today's motions."""
     import hashlib
     from conftest import ROBOT
+    first, *lines = (ROBOT.parent / "spikes/walking" / name).read_text(encoding="utf-8").splitlines()
+    assert first.startswith(f"motions.json {hashlib.sha256(library.MOTIONS.read_bytes()).hexdigest()}, "), first
+    return lines
+
+
+@pytest.mark.parametrize("name", ["reach.txt", "set_down.txt"])
+def test_in_the_kept_replays_every_motion_keeps_every_robot_up(loaded, name):
+    """Run spikes/walking/reach.py again when the motions change, also with --set-down: from there 50 and 53 tipped a robot over."""
+    lines = kept(name)
+    assert (lines[0].startswith("The feet as a person sets them down")) == (name == "set_down.txt")
+    rows = [line.split(" tip over")[0] for line in lines if " tip over" in line]
+    assert rows == [f"{stance}, {robot}: 0 of {len(loaded[0][stance].library)}" for stance in ("walking", "study") for robot in NINE]
+
+
+@pytest.mark.parametrize("name, sticks", [("free.txt", "random sticks"), ("forward.txt", "sticks pushed to the front")])
+def test_in_the_kept_jogs_no_robot_tips_over_and_most_of_them_moved(loaded, name, sticks):
+    """Run spikes/walking/free.py again when the motions, free control's margins or its lean change."""
+    import re
     from soduck import arm
-    text = (ROBOT.parent / "spikes/walking" / name).read_text(encoding="utf-8")
-    assert f"motions.json {hashlib.sha256(library.MOTIONS.read_bytes()).hexdigest()}, " in text
-    rows = [line for line in text.splitlines() if "tip over" in line]
-    assert rows and all(": 0 of " in line for line in rows)
-    if name == "free.txt":
-        assert f"Free control keeps {1000 * arm.MARGIN:g} mm of support and starts where the trunk leans {arm.LEAN_DEG:g} degrees at most." in text
+    rule, *rows = kept(name)
+    assert rule.startswith(f"Free control keeps {1000 * arm.FRONT:g} mm of support to the front and {1000 * arm.MARGIN:g} mm to the other sides, "
+                           f"and starts where the trunk leans {arm.LEAN_DEG:g} degrees at most.") and sticks in rule
+    assert [row.split(":")[0] for row in rows] == ["walking", "study"]
+    for stance, row in zip(("walking", "study"), rows):
+        jogs = len(NINE) * (1 + sum(n.startswith("hub_to_") for n in loaded[0][stance].library))
+        assert f": 0 of {jogs} jogs tip over;" in row and int(re.search(r"; (\d+) jogs moved a joint", row)[1]) > 0.9 * jogs
+
+
+def test_the_report_gives_the_falls_of_the_kept_jogs_out_of_a_dead_end():
+    """These do tip some robots over, and the operator is told to hold the robot there: the figures come from the kept run."""
+    import re
+    from conftest import ROBOT
+    from soduck import arm
+    rule, *rows = kept("dead_ends.txt")
+    assert rule.startswith("Jogs out of a dead end:") and f"up to {1000 * arm.FRONT:g} mm to the front and {1000 * arm.MARGIN:g} mm to the other sides" in rule
+    report = (ROBOT.parent / "spikes" / "walking" / "REPORT.md").read_text(encoding="utf-8")
+    assert [row.split(":")[0] for row in rows] == ["walking", "study"]
+    for row in rows:
+        assert re.search(r": (\d+ of \d+) jogs tip over", row)[1] in report
 
 
 def test_park_checks_the_legs_actually_held(loaded):

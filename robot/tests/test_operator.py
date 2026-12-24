@@ -22,14 +22,22 @@ def card():
 
 
 def pieces(node):
-    """The fixed text of a message node: a string, the fixed parts of an f-string, or the left of a + ."""
+    """The fixed text of a message node: a string, the fixed parts of an f-string, or those of a + and of an if."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return [node.value]
     if isinstance(node, ast.JoinedStr):
         return [v.value for v in node.values if isinstance(v, ast.Constant)]
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        return pieces(node.left)
+        return pieces(node.left) + pieces(node.right)
+    if isinstance(node, ast.IfExp):
+        return pieces(node.body) + pieces(node.orelse)
     return []
+
+
+def named(path):
+    """Fixed texts of the messages that a module keeps in constants: those with more than one word."""
+    texts = [t for node in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(node, ast.Assign) for t in pieces(node.value)]
+    return [t for t in texts if t.strip().count(" ") > 1]
 
 
 def said(path, method, position):
@@ -59,8 +67,8 @@ def missing(card, texts):
 
 
 def test_every_mode_message_is_on_the_card(card):
-    texts = said(SODUCK / "modes.py", "_say", 1)
-    assert len(texts) > 40
+    texts = said(SODUCK / "modes.py", "_say", 1) + named(SODUCK / "modes.py")
+    assert len(texts) > 40 and any("no checked path back" in t for t in texts) and any("X opens the jaw" in t for t in texts)
     assert missing(card, texts) == []
 
 
