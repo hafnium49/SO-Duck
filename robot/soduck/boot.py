@@ -1,0 +1,112 @@
+"""The seller's walking program at boot, switched off and shown to be off (BRINGUP.md stage 1). robot/stage.sh runs it on the Pi.
+
+    python -m soduck.boot off       the lines of the login files that start it are switched off, each file copied first
+    python -m soduck.boot check     after a restart: nothing walks, and a login starts nothing
+    python -m soduck.boot on        the login files as they were (the way back to the seller's program)
+
+On the owner's Duck the console logs in by itself and a line in ~/.bashrc starts the program (DESIGN 7.12). Only the line is
+switched off: the automatic login may stay, because it then starts nothing. A line is switched off by a `:` in front, the
+shell's command that does nothing, so that an `if` around it stays whole. Whatever else could start the program is found by
+the check, after a restart.
+"""
+
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+LOGIN = (".bashrc", ".profile", ".bash_profile", ".bash_login")
+WALK = re.compile(r"v2_rl_walk|rl_walk_mujoco|Open_Duck_Mini_Runtime\S*\.(py|sh)\b|open-duck-mini-runtime/bin/python|(python3?|bash|sh|\./)\s*\S*(walk|duck)\S*\.(py|sh)\b")
+OFF = ":  # switched off for the SO-Duck: "
+KEPT = ".before-soduck"
+WALKING = "v2_rl_walk"
+SETTLE_S = 40.0                         # the console has logged in by then
+
+
+def switched_off(text):
+    """(text with every line that starts the walk switched off, those lines). A line continued with a backslash goes as one."""
+    out, found, lines = [], [], text.splitlines()
+    n = 0
+    while n < len(lines):
+        block = [lines[n]]
+        while block[-1].endswith("\\") and n + len(block) < len(lines):
+            block.append(lines[n + len(block)])
+        n += len(block)
+        whole = " ".join(line.rstrip("\\").strip() for line in block)
+        if WALK.search(whole) and not whole.startswith(("#", ":")):
+            found.append(whole)
+            indent = block[0][:len(block[0]) - len(block[0].lstrip())]
+            out += [indent + OFF + whole]
+        else:
+            out += block
+    return "\n".join(out) + "\n", found
+
+
+def off(home=HOME, say=print):
+    """True when every login file that started the walk no longer does, and still reads as a shell file."""
+    any_found = False
+    for name in LOGIN:
+        path = home / name
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="surrogateescape")
+        new, found = switched_off(text)
+        if not found:
+            continue
+        any_found = True
+        kept = path.with_name(name + KEPT)
+        if not kept.exists():
+            shutil.copy2(path, kept)
+        trial = path.with_name(name + ".soduck-new")
+        shutil.copy2(path, trial)
+        trial.write_text(new, encoding="utf-8", errors="surrogateescape")
+        good = subprocess.run(["bash", "-n", str(trial)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        if good.returncode != 0:
+            trial.unlink()
+            say(f"~/{name} would not read as a shell file afterwards; it is as it was: {good.stderr.strip()}")
+            return False
+        trial.replace(path)
+        say(f"switched off in ~/{name}: {len(found)} line{'s' * (len(found) != 1)}; the file as it was is ~/{kept.name}")
+    if not any_found:
+        say("no login file starts the walking program")
+    return True
+
+
+def on(home=HOME, say=print):
+    for name in LOGIN:
+        kept = home / (name + KEPT)
+        if kept.exists():
+            kept.replace(home / name)
+            say(f"~/{name} is as it was")
+    return True
+
+
+def walking():
+    return subprocess.run(["pgrep", "-f", WALKING], capture_output=True, stdin=subprocess.DEVNULL).returncode == 0
+
+
+def check(say=print, walking=walking, wait=time.sleep, uptime=lambda: float(Path("/proc/uptime").read_text().split()[0])):
+    """True when nothing walks once the console has logged in, nor after a login of its own."""
+    while uptime() < SETTLE_S:
+        wait(1.0)
+    if walking():
+        say("the seller's program still starts at boot")
+        return False
+    try:                                # what the login files do, with nobody typing
+        subprocess.run(["bash", "-lic", ":"], capture_output=True, stdin=subprocess.DEVNULL, timeout=20)
+    except subprocess.TimeoutExpired:
+        pass
+    wait(2.0)
+    if walking():
+        subprocess.run(["pkill", "-INT", "-f", WALKING], stdin=subprocess.DEVNULL)
+        say("a login still starts the seller's program")
+        return False
+    say("nothing walks after a restart, nor after a login")
+    return True
+
+
+if __name__ == "__main__":
+    sys.exit(0 if {"off": off, "on": on, "check": check}[sys.argv[1]]() else 1)

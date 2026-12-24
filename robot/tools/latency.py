@@ -50,8 +50,9 @@ def series(rows):
             present[k] = np.asarray(row["present"], float)
         if row.get("legs") is not None:
             current[:10] = np.asarray(row["legs"], float)
-        if row.get("arm") is not None:
-            current[10:] = np.asarray(row["arm"], float)
+        sent = row.get("arm_goal") if row.get("arm_goal") is not None else row.get("arm")    # the servos' goals, not the targets
+        if sent is not None:
+            current[10:] = np.asarray(sent, float)
     return t, goal, present
 
 

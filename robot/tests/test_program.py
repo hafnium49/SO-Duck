@@ -421,6 +421,21 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     assert np.allclose(out.pose, sent) and not np.allclose(out.pose, HUB)
 
 
+def test_a_slower_motion_goes_on_and_back_at_its_own_speed_after_a_stop():
+    slow = Motion(np.linspace(HUB, T1, 9), speed=math.radians(12), through=True, jaw=(0.0, 0.1))
+    for target in ("1", None):                           # on to the target, or back to the hub by Park
+        m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True, jaw=(0.0, 0.1)), "hub_to_1": slow}, HUB, PARK)
+        st = Status(present=HUB.copy(), jaw=0.0)
+        run(m, st, [gp.Intent("start")])
+        m.arm_mode = "stored"
+        run(m, st, [gp.Intent("go", 1)], cycles=40)
+        run(m, st, [gp.Intent("stop")], cycles=100)
+        assert m.stopped is not None and 0.0 < abs(st.present[10]) < 0.3
+        run(m, st, [gp.Intent("go", 1) if target else gp.Intent("park")])
+        sent = [st.present.copy()] + [run(m, st).pose.copy() for _ in range(40)]
+        assert 0 < np.abs(np.diff(sent, axis=0)).max() / config.LOOP_S <= math.radians(12) * 1.01
+
+
 def test_park_pressed_while_b_slows_the_arm_parks_once_it_holds_and_a_trip_keeps_the_jaw_closed():
     m = ModeMachine({"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True, jaw=(0.0, 0.1)),
                      "hub_to_1": Motion([HUB, T1])}, HUB, PARK)
@@ -686,13 +701,42 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
 def test_leaving_park_after_a_restart_with_the_legs_at_neither_stance_is_refused():
     sets, restance, study_hub = half_way_setup()
     m = ModeMachine(sets=sets, restance=restance)
-    on_pad = np.r_[((study_hub + HUB) / 2)[:10], PARK[10:]]
-    st = Status(present=on_pad.copy(), jaw=0.0, stance="none", feet_in_tolerance=False)
+    on_pad = np.r_[study_hub[:10] + math.radians(20), PARK[10:]]
+    st = Status(present=on_pad.copy(), jaw=0.0, stance="none", feet_in_tolerance=False, feet_off_ground=True)
     run(m, st, [gp.Intent("start")])
     assert m.mode == "park"
     out = run(m, st, [gp.Intent("unpark")])
     assert "the legs stand at neither stance" in out.messages[-1] and m.mode == "park" and np.allclose(st.present, on_pad)
     st.stance, st.feet_in_tolerance = m.stance, True    # the feet read the set's stance, as after a park from Walk
+    run(m, st, [gp.Intent("unpark")])
+    assert m.mode == "moving"
+
+
+def test_legs_a_few_degrees_off_their_stance_go_there_first_with_the_feet_in_the_air():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    study = m.sets["study"].hub[:10]
+    on_pad = np.r_[study + math.radians(6) * np.array([1, -1] * 5), PARK[10:]]
+    st = Status(present=on_pad.copy(), jaw=0.0, stance="none", feet_in_tolerance=False)
+    run(m, st, [gp.Intent("start")])
+    out = run(m, st, [gp.Intent("unpark")])
+    assert "both feet in the air" in out.messages[-1] and np.allclose(st.present, on_pad)
+    st.feet_off_ground = True
+    legs = []
+    run(m, st, [gp.Intent("unpark")])
+    for _ in range(30):                                 # B on the way: they hold where they are
+        run(m, st)
+    out = run(m, st, [gp.Intent("stop")])
+    held = st.present.copy()
+    run(m, st, cycles=20)
+    assert "the legs hold" in out.messages[-1] and np.allclose(st.present, held) and not np.allclose(held[:10], study, atol=0.01)
+    run(m, st, [gp.Intent("unpark")])
+    for _ in range(100):
+        legs.append(st.present[:10].copy())
+        run(m, st)
+    assert np.allclose(st.present, np.r_[study, PARK[10:]]) and m.mode == "park" and m.stance == "study"
+    assert np.abs(np.diff(legs, axis=0)).max() <= math.radians(5) / 50 + 1e-9                 # 5 degrees a second
+    st.stance = "study"
     run(m, st, [gp.Intent("unpark")])
     assert m.mode == "moving"
 
@@ -877,7 +921,7 @@ def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
 def test_the_controller_reads_the_stance_with_the_tolerance_it_was_given(monkeypatch):
     from soduck import arm as armlib
     seen = []
-    monkeypatch.setattr(armlib, "stance_of", lambda arm, legs, hubs, tolerance: seen.append(tolerance) or "walking")
+    monkeypatch.setattr(armlib, "stance_of", lambda arm, legs, hubs, tolerance, stands=None: seen.append(tolerance) or "walking")
     port = duck(config.ALL_IDS.values())
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
     c = Controller(HWI(bus=Bus(port)), sets, arm=armlib.load_arm(), terminal=Lines(), say=lambda text: None,
@@ -959,9 +1003,13 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
     lines, said = Lines(), []
     port.servos[46].set("Torque_Limit", jaw_limit)
-    accel = [np.array([0.0, 0.0, 9.81])]
-    c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append,
-                   imu=lambda: np.r_[0.01 * np.random.default_rng().standard_normal(3), accel[0]], feet=lambda: (True, True))
+    accel, turn = [np.array([0.0, 0.0, 9.81])], [0.0]               # turn: rad about y, in the next cycle
+
+    def imu():
+        gyro = 0.01 * np.random.default_rng().standard_normal(3) - [0.0, turn[0] / config.LOOP_S, 0.0]
+        turn[0] = 0.0
+        return np.r_[gyro, accel[0]]
+    c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append, imu=imu, feet=lambda: (True, True))
     assert all(ok for _, ok, _ in c.start_checks())
     t = 0.0
 
@@ -980,11 +1028,12 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw
     cycle("walk")
     step = cycle("pause")
     assert c.machine.mode == "walk" and step.policy and c.fall.reference is not None
-    tilt = math.radians(30)
+    turn[0] = tilt = math.radians(30)
     accel[0] = 9.81 * np.array([math.sin(tilt), 0.0, math.cos(tilt)])
     step = cycle(n=20)
     assert c.machine.mode == "walk" and step.policy                    # 30 degrees: still walking
     tilt = math.radians(50)
+    turn[0] = math.radians(20)
     accel[0] = 9.81 * np.array([math.sin(tilt), 0.0, math.cos(tilt)])
     step = cycle(n=20)
     assert c.machine.mode == "fallen" and not step.policy
@@ -1057,7 +1106,7 @@ def test_run_in_simulation_starts_on_the_pad_and_unparks(tmp_path):
     assert len(rows) == 400 and json.loads(rows[-1])["mode"] == "arm"
 
 
-@pytest.mark.parametrize("pose, expected", [("initial", "walk"), ("hub", "arm"), ("study", "walk")])
+@pytest.mark.parametrize("pose, expected", [("initial", "walk"), ("hub", "arm"), ("stand", "moving"), ("study", "walk")])
 def test_walk_to_arm_with_shipped_feet_and_stationary_bus(pose, expected):
     from soduck import arm as armlib, feetech
     from soduck.controller import STILL_S
@@ -1070,17 +1119,45 @@ def test_walk_to_arm_with_shipped_feet_and_stationary_bus(pose, expected):
     model = armlib.load_arm()
     hub = sets["walking"].hub
     initial = [hwi.init_pos[name] for name in config.STUDY_LEGS]
-    assert armlib.feet_offset(model, initial, hub[:10]) == pytest.approx((21., 6.8), abs=.05)
-    legs = {"initial": initial, "hub": hub[:10], "study": sets["study"].hub[:10]}[pose]
+    assert armlib.feet_offset(model, initial, hub[:10]) == pytest.approx((52.9, 25.5), abs=.05)      # upstream's own standing pose
+    legs = {"initial": initial, "hub": hub[:10], "stand": library.stands(data)["walking"][0], "study": sets["study"].hub[:10]}[pose]
     for name, value in zip(config.JOINTS_16, np.r_[legs, hub[10:]], strict=True):
         port.servos[config.ALL_IDS[name]].set("Present_Position", feetech.rad_to_steps(value))
     port.servos[46].set("Present_Position", feetech.rad_to_steps(.9))
     lines, messages = Lines(), []
-    c = Controller(hwi, sets, restance, arm=model, terminal=lines, say=messages.append, feet_tolerance=feet)
+    c = Controller(hwi, sets, restance, arm=model, terminal=lines, say=messages.append, feet_tolerance=feet, stands=library.stands(data))
     c.machine._use_set(sets["walking"])
     c.machine.stance, c.machine.mode, c.machine.paused = "walking", "walk", True
-    c.cycle(now=0.)
+    for k in range(round(STILL_S * config.LOOP_HZ) + 1):
+        c.cycle(now=k * config.LOOP_S)
     lines.queue.append("arm")
     c.cycle(now=STILL_S + config.LOOP_S)
     assert c.machine.mode == expected, messages
     assert ("not standing still with the feet in place: staying in Walk" in messages) == (expected == "walk")
+
+
+def test_the_press_that_restores_the_link_starts_nothing_that_was_waiting_for_the_jaw_or_the_legs():
+    def lost_and_back(m, st):
+        st.link_lost = True
+        out = run(m, st)
+        assert m.pending is None and not m.parking and m.leg_goal is None and "nothing goes on by itself" in " ".join(out.messages)
+        st.link_lost, held = False, st.present.copy()
+        run(m, st, cycles=300)
+        assert np.allclose(st.present, held)
+
+    library = {"hub_to_park": Motion(np.linspace(HUB, PARK, 9), through=True), "hub_to_1": Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1))}
+    for kind in (gp.Intent("go"), gp.Intent("park")):
+        m = ModeMachine(library, HUB, PARK)
+        st = Status(present=HUB.copy(), jaw=0.0)
+        m.mode, m.arm_mode, m.jaw = "arm", "stored", 1.0
+        st.jaw = 1.0                                    # something in the gripper
+        run(m, st, [kind], cycles=3, jaw_follows=False)
+        assert m.pending is not None or m.parking
+        st.jaw = 0.0                                    # taken out, the link gone meanwhile
+        lost_and_back(m, st)
+    m = ModeMachine(library, HUB, PARK)
+    st = Status(present=PARK.copy(), jaw=0.0)
+    run(m, st, [gp.Intent("start")])
+    st.feet_off_ground = True
+    m.leg_goal = m.hold[:10] + 0.1
+    lost_and_back(m, st)

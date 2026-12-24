@@ -1,4 +1,8 @@
-"""Static support and shoulder sensitivity to independent print mass changes."""
+"""Static support and shoulder sensitivity to independent print mass changes.
+
+    python hollow/print_variation.py --project     # about the parts of the print project; the output is print_variation_project.txt
+    python hollow/print_variation.py --settings mixed --fill 18 --modifier band9    # about a study's slices
+"""
 import argparse
 from itertools import product
 import json
@@ -10,6 +14,18 @@ import numpy as np
 import print_replay as prints
 from print_replay import as_built
 import check_paths  # spikes/handoff, added by print_replay
+
+
+def project_parts():
+    """Grams and centre of each part as the model has them."""
+    import cadquery as cq
+
+    params, out = prints.profiles.params, {}
+    for name in prints.PARTS:
+        solid = cq.importers.importStep(str(prints.profiles.ROOT / "hollow" / "parts" / f"{name}.step")).val()
+        out[name] = params.part_grams(name, solid), list(params.part_centre_mm(name, solid))
+        print(f"{name} {out[name][0]:.2f} g at {np.round(out[name][1], 2).tolist()} mm")
+    return out
 
 
 def corners(data, parts, amount):
@@ -69,6 +85,7 @@ def study(work, parts, amounts):
         raise ValueError("review the target list")
     data = prints.prepare(work, parts)
     equipment = as_built.additions()
+    layouts = len(as_built.support_models(data, equipment))
     models, results, groups = {}, {}, {}
     for amount in [0., *amounts]:
         cases = corners(data, parts, amount) if amount else [("000", data)]
@@ -80,11 +97,11 @@ def study(work, parts, amounts):
                 installed = dict(variant, mass=dict(variant["mass"], **model))
                 results[key] = target_checks(installed, targets)
                 groups[amount].append(key)
-        if len(groups[amount]) != (56 if amount else 7):
+        if len(groups[amount]) != (8 * layouts if amount else layouts):
             raise ValueError("unexpected equipment or print combinations")
 
     replays = paths(work, models)
-    for rows, expected in zip(replays, (41294, 51310), strict=True):
+    for rows, expected in zip(replays, (30472, 91074), strict=True):
         if rows.keys() != models.keys() or any(
             sum(r[5] for r in samples if r[3] in ("out", "return")) != expected
             for samples in rows.values()
@@ -110,16 +127,19 @@ def study(work, parts, amounts):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--slicer", default="prusa-slicer")
     parser.add_argument("--settings", choices=prints.LINKS, default="mixed")
-    parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT", required=True)
-    parser.add_argument("--modifier", choices=prints.strength.MODIFIERS, required=True)
+    parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT")
+    parser.add_argument("--modifier", choices=prints.strength.MODIFIERS)
+    parser.add_argument("--project", action="store_true", help="vary about the masses of the model, which are those of the sliced print project")
     parser.add_argument("--grams", type=float, nargs="+", default=[.25, .5, 1.])
     args = parser.parse_args()
     if not all(np.isfinite(x) and x > 0 for x in args.grams) or len(set(args.grams)) != len(args.grams):
         parser.error("use distinct positive mass changes")
-    parts = prints.estimates(args.slicer, args.settings, args.fill, args.modifier)
+    if args.project == bool(args.fill or args.modifier):
+        parser.error("give either --project or --fill and --modifier")
+    parts = project_parts() if args.project else prints.estimates(args.slicer, args.settings, args.fill, args.modifier)
     with tempfile.TemporaryDirectory() as folder:
         if not study(Path(folder), parts, args.grams):
             raise SystemExit("at least one print variation failed the static checks")

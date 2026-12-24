@@ -7,8 +7,8 @@ itself, the support margin and the shoulder load, with the motion of the step in
 refused step is not taken. The jaw moves through the same check.
 
 Speeds: the gripper moves at up to TOOL_SPEED and turns at up to TURN_SPEED at full stick
-(30 % with LB held). No joint moves faster than the stored motions' 30 deg/s, and no joint's
-speed changes by more than 60 deg/s^2: the limits whose reason robot/README.md gives. So the
+(30 % with LB held). No joint moves faster than JOINT_SPEED, and no joint's
+speed changes by more than 60 deg/s^2: robot/README.md gives the reasons. So the
 arm does not stop dead when the stick is let go or a step is refused: it brakes, and a step is
 taken only if the arm could still brake to a stop on postures the guard accepts. While it
 brakes, `moving` is True and the caller keeps stepping with the stick at zero.
@@ -20,6 +20,7 @@ guard accepted. The trail restarts when the arm comes back to where the jog bega
 The guard's frame is the trunk's, and the bindings move the gripper in it (section 9).
 """
 
+import copy
 import json
 import math
 from pathlib import Path
@@ -28,13 +29,17 @@ import numpy as np
 
 from . import guard
 from .config import LOOP_S
-from .motions import MAX_ACCEL, MAX_SPEED, Motion
+from .motions import MAX_ACCEL, Motion
 
 DATA = Path(__file__).resolve().parent / "data"
 GUARD_DATA = DATA / "guard_data.json"
 CLEARANCE = 0.005                   # m: the guard's clearance, as the stored postures' self-clearance
 TOOL_SPEED = 0.05                   # m/s at full stick
 TURN_SPEED = math.radians(30.0)     # rad/s at full stick
+# On legs that give way (spikes/walking/reach.py) reaches with less than 10 mm of support tip the robot over at any speed, and
+# faster ones with more, so a jog keeps 12 mm where the guard's own rule is 5, and turns no joint faster than the slow reaches.
+MARGIN = 0.012                      # m
+JOINT_SPEED = math.radians(12.0)    # rad/s
 JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
 TRAIL_STEP = math.radians(0.25)     # a trail point whenever a joint or the jaw has moved this far
 TRAIL_MAX = 3000                    # beyond this many points the trail keeps every other one
@@ -47,7 +52,8 @@ def load_arm(path=GUARD_DATA):
 
 class FreeControl:
     def __init__(self, arm=None, clearance=CLEARANCE, dt=LOOP_S):
-        self.arm = arm if arm is not None else load_arm()
+        self.arm = copy.copy(arm if arm is not None else load_arm())       # with a margin of its own; the tables are shared
+        self.arm.margin_min = max(self.arm.margin_min, MARGIN)
         self.clearance, self.dt = clearance, dt
         self.jogger = None
         self.legs = None
@@ -68,7 +74,7 @@ class FreeControl:
         self.legs = present[:10].copy()
         self.arm.set_stance(self.legs)
         jaw = float(np.clip(jaw, self.arm.jaw_low, self.arm.jaw_high))
-        self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=MAX_SPEED * self.dt,
+        self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=JOINT_SPEED * self.dt,
                                    max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
                                    jaw_step=JAW_SPEED * self.dt)
         self.trail = [(present.copy(), jaw)]
@@ -114,7 +120,7 @@ class FreeControl:
         jaws = np.array([j for _, j in points])
         if max(np.abs(poses - poses[0]).max(), np.abs(jaws - jaws[0]).max()) < 1e-9:
             return None
-        return Motion(poses, name="back along the jog", through=True, jaw_path=jaws)
+        return Motion(poses, speed=JOINT_SPEED, name="back along the jog", through=True, jaw_path=jaws)
 
 
 # ------------------------------------------------------------------ where the feet are
@@ -148,13 +154,15 @@ def feet_offset(arm, legs, reference_legs):
     return mm, deg
 
 
-def stance_of(arm, legs, hubs, tolerance):
+def stance_of(arm, legs, hubs, tolerance, stands=None):
     """The name of the hub whose feet the legs match within tolerance (mm, deg), nearest first; or None.
-    tolerance: one (mm, deg) for every hub, or a dict of them by hub."""
+    tolerance: one (mm, deg) for every hub, or a dict of them by hub. stands: name -> (legs, (mm, deg)),
+    a second place to read that stance at: where the walking policy stops (library.stands)."""
     best = None
-    for name, hub_legs in hubs.items():
-        mm, deg = feet_offset(arm, legs, hub_legs)
-        limit = tolerance[name] if isinstance(tolerance, dict) else tolerance
+    places = [(name, legs_there, tolerance[name] if isinstance(tolerance, dict) else tolerance) for name, legs_there in hubs.items()]
+    places += [(name, there, limit) for name, (there, limit) in (stands or {}).items()]
+    for name, there, limit in places:
+        mm, deg = feet_offset(arm, legs, there)
         if mm <= limit[0] and deg <= limit[1] and (best is None or mm < best[1]):
             best = (name, mm)
     return None if best is None else best[0]

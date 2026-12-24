@@ -19,8 +19,8 @@ expression features are stubbed; in replay the policy sees the recorded observat
 The first program is the reference. Each other one passes when every goal of every write is
 within --tolerance of the reference's (default: one servo step, 2 pi / 4096 rad).
 --script-for NAME=FILE runs another script of that program's scripts folder: the fork's is
-soduck_walk.py (robot/fork). --contract-for NAME=training passes contract="training" to that
-program's RLWalk (soduck.walk), to see what BUILD_PLAN section 10's two changes do to the legs.
+soduck_walk.py (robot/fork). --contract-for NAME=FILE gives that program's RLWalk
+(soduck.walk) the policy's contract file, to see what its two timing changes do to the legs.
 Needs numpy and onnxruntime, and the runtime's own requirements other than hardware libraries.
 A policy ending in .npy is a test policy instead: tanh of that matrix times the observation, and
 onnxruntime is not needed.
@@ -192,7 +192,7 @@ def capture(program, args, config_path, script=None, contract=None):
     if args.cutoff_frequency is not None:
         cmd += ["--cutoff-frequency", str(args.cutoff_frequency)]
     if contract is not None:
-        cmd += ["--contract", contract]
+        cmd += ["--contract", str(Path(contract).resolve())]
     done = subprocess.run(cmd, capture_output=True, text=True)
     if done.returncode != 0:
         raise RuntimeError(f"{program}: the walking script failed:\n{done.stderr[-2000:]}")
@@ -228,7 +228,7 @@ def main(argv=None):
     p.add_argument("--program", action="append", help="name=path of a runtime checkout; the first is the reference")
     p.add_argument("--script", default="v2_rl_walk_mujoco.py")
     p.add_argument("--script-for", action="append", default=[], help="NAME=FILE: that program's walking script")
-    p.add_argument("--contract-for", action="append", default=[], help="NAME=CONTRACT for soduck.walk's RLWalk")
+    p.add_argument("--contract-for", action="append", default=[], help="NAME=FILE: the policy's contract file, for soduck.walk's RLWalk")
     p.add_argument("--contract", help=argparse.SUPPRESS)
     p.add_argument("--cutoff-frequency", type=float)
     p.add_argument("--action-scale", type=float, default=0.25)

@@ -30,6 +30,8 @@ LINKS = {
     "wrist12": ((3, .45, 12), (3, .40, 12)),
     "wrist15": ((3, .45, 12), (3, .40, 15)),
     "caps2": ((2, .45, 15), (3, .40, 15)),
+    # What the print project holds (params.PRINT_PROFILE). The mount's infill and solid zones come with it.
+    "print": tuple((p["caps"], profiles.params.LINE_MM, round(100 * p["infill"])) for p in list(profiles.params.PRINT_PROFILE.values())[1:]),
 }
 
 
@@ -92,7 +94,7 @@ def prepare(work, prints):
     for name, body, index in zip(PARTS, BODIES, (None, 2, 3), strict=True):
         node = tree.find(f".//body[@name='{body}']/inertial")
         step = cq.importers.importStep(str(work / "hollow/parts" / (name + ".step"))).val()
-        before = cq.Shape.centerOfMass(step).toTuple()
+        before = profiles.params.part_centre_mm(name, step)
         if index is not None:
             if not np.allclose(mass["arm_c"][index], np.fromstring(node.get("pos"), sep=" "), atol=1e-9, rtol=0) \
                     or abs(mass["arm_m"][index] - float(node.get("mass"))) > 1e-9:
@@ -208,8 +210,9 @@ def check_links(work, prints, settings, *, layered=False):
         grams = prints[name][0]
         caps, width, fill = slice_settings(settings, name, None)
         axis = 1 if name == PARTS[1] else 0
-        grid = layer_grid(axis, caps) if layered else stiffness.Voxels
-        _, worst, tool = stiffness.measure(solid, clamp, seat, load, 2 * width, fill / 100, grid=grid)
+        # The studies round the end layers to the grid (layer_grid); the kept profile is judged as stiffness.py judges it.
+        how = {"layers": (axis, caps * 0.2)} if settings == "print" else {"grid": layer_grid(axis, caps)}
+        _, worst, tool = stiffness.measure(solid, clamp, seat, load, 2 * width, fill / 100, **(how if layered else {}))
         ok = link_passes(name, grams, worst, tool, max(stock))
         print(f"{name}: {grams:.6f} g, worst {worst:.7f} deg/Nm, tool {tool:.7f} mm, "
               f"{'PASS' if ok else 'FAIL'}", flush=True)
@@ -258,7 +261,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--slicer", default="prusa-slicer")
     parser.add_argument("--settings", choices=[*SETTINGS, *LINKS], required=True)
-    parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT", default=19)
+    parser.add_argument("--fill", type=int, choices=range(1, 100), metavar="PERCENT", help="infill of the mount (default 19)")
     parser.add_argument("--modifier", choices=strength.MODIFIERS)
     parser.add_argument("--strength", action="store_true", help="also calculate loads, including rejected controls")
     parser.add_argument("--socket", action="store_true", help="check shear with frictionless bearing")
@@ -267,6 +270,14 @@ if __name__ == "__main__":
     links.add_argument("--check-links", action="store_true", help="screen link stiffness with uniform walls")
     links.add_argument("--check-layers", action="store_true", help="screen link stiffness with separate end layers")
     args = parser.parse_args()
-    settings = (args.settings, args.fill, args.modifier)
+    if args.settings == "print":
+        mount = profiles.params.PRINT_PROFILE[PARTS[0]]
+        chosen = (round(100 * mount["infill"]), "print")
+        if args.fill not in (None, chosen[0]) or args.modifier not in (None, "print"):
+            parser.error("--settings print brings the mount's infill and solid zones with it")
+        if (mount["walls"], mount["caps"], profiles.params.LINE_MM) != (3, *SETTINGS["standard"]):
+            parser.error("estimates() slices the mount with other walls or end layers than the profile")
+        args.fill, args.modifier = chosen
+    settings = (args.settings, args.fill or 19, args.modifier)
     replay(estimates(args.slicer, *settings), settings if args.strength else None, socket=args.socket, verify=args.verify,
            link_settings=args.settings if args.check_links or args.check_layers else None, layered=args.check_layers)
