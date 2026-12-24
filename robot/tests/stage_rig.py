@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from soduck import arm as armlib
-from soduck import armprep, config, stage
+from soduck import armprep, config, library, stage
 from soduck import feetech as ft
 from soduck.bus import Bus
 from soduck.simbus import DUTY_LOAD, SimPort, SimServo, World
@@ -170,7 +170,7 @@ class RobotRig(SimRig):
         pad = SimpleNamespace(latest=None)
         drive.controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), terminal=drive, say=drive.say, clock=lambda: self.now,
                                       settle=settle.Settle.predicted(arm, saturation_data()), feet_tolerance=tolerance, imu=lambda: self.body.imu(),
-                                      feet=lambda: self.body.feet, pad=pad if self.pad_there else None)
+                                      feet=lambda: self.body.feet, pad=pad if self.pad_there else None, stands=library.stands(library.load()[2]))
         self.pad = pad
         self.controller = drive.controller
         self.body.up = lambda: settle.up_in_trunk(arm, np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) for n in config.STUDY_LEGS]))
