@@ -225,6 +225,10 @@ STAGE_3 = [
     ("the shutdown leaves a servo on", ("off",), lambda r: when(r, "until everything lets go", lambda q: setattr(servo(q, 43), "write_bytes", lambda a, d: 0)), ("torque off all",)),
     ("the gamepad goes while the arm moves", ("study",), lambda r: r.hands.answers.update({"it comes off its pad": lambda p: setattr(r, "pad_gone", True)}), ("link lost",)),
     ("no gamepad", ("off",), lambda r: setattr(r, "pad_there", False), ("gamepad is connected",)),
+    ("torque on as the power comes", ("stop",), lambda r: r.hands.answers.update({"Release the stop": lambda p: (switch(p, True), p.servos[44].set("Torque_Enable", 1))}), ("no torque after power-on",)),
+    ("a servo that does not come back", ("stop",), lambda r: r.hands.answers.update({"Release it again": lambda p: (switch(p, True), setattr(p.servos[21], "mute", True))}), ("all seventeen answer again",)),
+    ("a leg setting that is not taken", ("legs",), lambda r: setattr(servo(r, 13), "write_bytes", lambda a, d: 0), ("return delay is 0",)),
+    ("a delay longer than the walking simulation's", ("study", "walking", "delays"), lambda r: cleared(r, delay_ms_max=1), ("the longest", "at most 1 wanted")),
     ("Y never held", ("off",), lambda r: r.on_say.pop("hold Y until"), ("did not park",)),
 ]
 
@@ -274,6 +278,17 @@ def test_a_delay_without_the_walking_simulations_limit_is_only_noted(tmp_path):
 
 
 # ------------------------------------------------------------------ stage 4
+def test_a_moved_foot_that_the_program_would_take_for_a_stance_stops(tmp_path):
+    """Two ways to be fooled: a tolerance too wide, and the policy's own stopping place, which the program reads as the stance too."""
+    for n, change in enumerate((lambda c: setattr(c, "feet_tolerance", {"study": (2.0, 1.0), "walking": (100.0, 60.0)}),
+                                lambda c: setattr(c, "stands", {"walking": (tuple(c.hubs["walking"]), (100.0, 60.0))}))):
+        (tmp_path / str(n)).mkdir()
+        rig, _ = duck(tmp_path / str(n), 4)
+        when(rig, "the feet read as the walking stance", lambda r: change(r.controller))
+        assert take(rig, 4, "feet") == 1, tail(rig)
+        stopped(rig, 4, "a step wide", "beyond the feet's tolerance")
+
+
 def test_the_moved_feet_start_from_where_the_robots_feet_are(tmp_path):
     """The step reads the legs. Feet that already stand off their place are no proof that a moved one is refused."""
     rig, _ = duck(tmp_path, 4)

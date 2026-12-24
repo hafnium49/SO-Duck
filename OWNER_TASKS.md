@@ -7,7 +7,7 @@ This is the whole list of what a person must do for the SO-Duck. Everything else
 - Before a task is added, it is designed away if it can be: computed, taken at its worst case, replaced by an option that works either way, measured by the robot anyway, or folded into a step the owner takes anyway. Nothing is weighed, read off a label or measured by hand for the builder.
 - What is left is told to the owner, not only written down.
 
-**Nothing here comes before building.** Every task is a part of the build itself, and none is needed for the design, the program or the print files to go on. Each item says why it cannot be removed. The ones taken off, and how, are at the end: [on 2026-12-23](#taken-off-on-2026-12-23) and [on 2026-12-10](#taken-off-on-2026-12-10). The numbers stay as they were, because other documents link to them; 1 and 2 are off the list.
+**Nothing here comes before building.** Every task is a part of the build itself, and none is needed for the design, the program or the print files to go on. Each item says why it cannot be removed. The ones taken off, and how, are at the end: [on 2026-12-24](#taken-off-on-2026-12-24), [on 2026-12-23](#taken-off-on-2026-12-23) and [on 2026-12-10](#taken-off-on-2026-12-10). The numbers stay as they were, because other documents link to them; 1 and 2 are off the list.
 
 ## 3. Print and buy
 
@@ -61,7 +61,6 @@ Each happens only if the builder finds the condition, and the builder says so at
 - **The Pi with its board does not fit the pocket** at the conversion's step 5: send a photograph. The builder gives another place from it and the step 1 photograph.
 - **The yaw servo's plugs touch `Rotation_Pitch_SO101`** at shoulder yaw's ends, in the build's first hand sweep (`hollow/BUILD.md`, the checklist's item 9): tell the builder, who limits shoulder yaw to ±100°.
 - **A part needs a printed holder** because nothing else holds it safely (the Pi's expansion board, or a part kept by decision 5): say yes or no. A fourth printed part is a non-goal of DESIGN section 3, so this stays yours. The builder gives its weight and cost first.
-- **The builder moves to a new PC:** give it the privacy hook's term list, which is private and not in the repository (HANDOFF.md, rules).
 
 ## Decisions that wait on no one
 
@@ -84,6 +83,12 @@ The work goes on with these as they stand. Say if you want one changed.
 - **Who runs commands on the Duck:** you, always. Settled on 2026-12-11: the builder gets no access to the Duck.
 - **Where heavy computing runs:** yours alone to choose, and no place is recommended here. Until you say otherwise, nothing moves: the search of the stored motions runs where it ran on 2026-12-10 (1 hour 21 minutes on one thread, 2.8 GB, no GPU; work order in [spikes/stored_motions](spikes/stored_motions/README.md)), and the walking repository's runs stay where that repository already runs them.
 - **Which policy walks first:** your own, by the checksum in the [walking report](spikes/walking/REPORT.md). It is decision 1's recommendation, and in simulation it did not fall in any walk, stop or pause. Another file can take its place: the report says what is run again.
+
+## Taken off on 2026-12-24
+
+| Was the owner's | Now |
+| --- | --- |
+| Give the builder the private term list of the privacy hook on each new PC | Not needed. `scripts/push_branch.py` looks for general patterns of private details in every clone. The hook with your own terms stays on the PC that has it, and is run there too |
 
 ## Taken off on 2026-12-23
 

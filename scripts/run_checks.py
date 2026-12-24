@@ -1,0 +1,124 @@
+"""Run here what the workflows in .github/workflows run on GitHub, so that nothing waits on hosted CI.
+
+    python scripts/run_checks.py                  # the quick ones: everything but the CAD and mesh workflows, about 10 minutes
+    python scripts/run_checks.py --all            # all of them; the hollow one alone takes about 30 minutes
+    python scripts/run_checks.py robot checks     # these workflows
+    python scripts/run_checks.py --list           # the commands, nothing run
+
+The commands are read from the workflow files themselves, so there is no second list to keep. Package installs are left
+out and named: what a check then lacks shows as its failure. The end says what passed, failed and was not run, for the
+pull request. As root, the stand-in test of the sitting is run as the user `nobody`, since root can read every file.
+"""
+from pathlib import Path
+import os, re, shutil, subprocess, sys, tempfile, time
+
+ROOT = Path(__file__).resolve().parents[1]
+FLOWS = ROOT / ".github" / "workflows"
+LONG = {"hollow", "coverage", "crosswise", "centered-stow", "stock"}     # need the CAD and mesh packages
+INSTALL = re.compile(r"^python -m pip install\b[^\n;&|]*$")
+AS_USER = "test_sitting.sh"
+
+
+def read(path):
+    """The commands of one workflow, in order: [(command, its env)]. Only the shapes these files use; test_run_checks.py holds
+    it to every `run:` line there is."""
+    lines, steps, shared, n = path.read_text(encoding="utf-8").splitlines(), [], {}, 0
+    while n < len(lines):
+        line = lines[n]
+        n += 1
+        if m := re.match(r"^(\s*)(- )?run:\s*(.*)$", line):
+            depth, text = len(m[1]) + len(m[2] or ""), m[3]
+            if text in ("|", "|-", ">", ">-"):
+                block = []
+                while n < len(lines) and (not lines[n].strip() or len(lines[n]) - len(lines[n].lstrip()) > depth):
+                    block.append(lines[n])
+                    n += 1
+                margin = min(len(b) - len(b.lstrip()) for b in block if b.strip())
+                text = "\n".join(b[margin:] for b in block).strip()
+            steps.append((text, {}))
+        elif m := re.match(r"^(\s*)env:\s*$", line):
+            depth, found = len(m[1]), {}
+            while n < len(lines) and len(lines[n]) - len(lines[n].lstrip()) > depth:
+                name, value = lines[n].strip().split(":", 1)
+                found[name] = value.strip().strip("'\"").replace("${{ runner.temp }}", "$RUNNER_TEMP")
+                n += 1
+            (steps[-1][1] if steps else shared).update(found)            # before the first step it is the job's
+    return [(text, {**shared, **own}) for text, own in steps]
+
+
+def flows():
+    return {p.stem: read(p) for p in sorted(FLOWS.glob("*.yml"))}
+
+
+def command(text):
+    """How to start it: through bash, with pipefail besides what GitHub sets, and for the sitting's test as an ordinary user."""
+    start = [shutil.which("bash") or "bash", "-eo", "pipefail", "-c", text]
+    if AS_USER in text and hasattr(os, "geteuid") and os.geteuid() == 0:
+        if not shutil.which("setpriv"):
+            return None
+        return ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", *start]
+    return start
+
+
+def run(names, say=print):
+    """Run the workflows named. Returns [(workflow, command, "passed" | "FAILED" | why it was not run, seconds)]."""
+    known, results = flows(), []
+    with tempfile.TemporaryDirectory(prefix="run_checks_", ignore_cleanup_errors=True) as temp:
+        os.chmod(temp, 0o777)
+        shim = Path(temp) / "bin"                       # `python` is this one, whatever the PATH says
+        shim.mkdir(mode=0o755)
+        (shim / "python").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8", newline="\n")
+        (shim / "python").chmod(0o755)
+        for name in names:
+            broken = False
+            for text, env in known[name]:
+                short = text.splitlines()[0][:110]
+                if INSTALL.match(text):
+                    results.append((name, short, "not run: an install", 0))
+                    continue
+                if broken:                              # GitHub skips the rest of a job too
+                    results.append((name, short, "not run: a step before it failed", 0))
+                    continue
+                start = command(text)
+                if start is None:
+                    results.append((name, short, "not run: needs an ordinary user", 0))
+                    continue
+                env = {k: v.replace("$RUNNER_TEMP", temp) for k, v in env.items()}
+                say(f"== {name}: {short}")
+                t0 = time.monotonic()
+                done = subprocess.run(start, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                                      env={**os.environ, **env, "RUNNER_TEMP": temp, "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"})
+                broken = done.returncode != 0
+                if broken:
+                    say(done.stdout[-4000:])
+                results.append((name, short, "FAILED" if broken else "passed", round(time.monotonic() - t0)))
+    return results
+
+
+def main(args):
+    known = flows()
+    names = [a for a in args if not a.startswith("-")]
+    if set(args) - set(names) - {"--all", "--list"} or set(names) - set(known):
+        raise SystemExit(f"{__doc__}\nWorkflows: {', '.join(known)}")
+    names = names or [n for n in known if "--all" in args or n not in LONG]
+    if "--list" in args:
+        for name in names:
+            print(f"{name}:", *(text.replace("\n", "\n    ") for text, _ in known[name]), sep="\n  ")
+        return 0
+    results = run(names, lambda text: print(text, flush=True))
+    revision = subprocess.run(["git", "describe", "--always", "--dirty", "--abbrev=7", "--exclude=*"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if "dirty" not in revision and subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip():
+        revision += "-dirty"                            # a new file is not in git's own account of it
+    print(f"\nAt {revision}, on this computer:\n\n| Workflow | Command | Result |\n| --- | --- | --- |")
+    for name, short, verdict, seconds in results:
+        print(f"| `{name}` | `{short.replace('|', chr(92) + '|')}` | {verdict}{f', {seconds} s' if seconds else ''} |")
+    for name in sorted(set(known) - set(names)):
+        print(f"| `{name}` | all of it | not run: not asked for |")
+    if left := sum(verdict.startswith("not run") and "install" not in verdict for _, _, verdict, _ in results):
+        print(f"\n{left} command(s) of the workflows asked for did not run.")
+    return 1 if any(verdict == "FAILED" for _, _, verdict, _ in results) else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    raise SystemExit(main(sys.argv[1:]))
