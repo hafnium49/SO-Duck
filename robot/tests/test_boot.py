@@ -89,3 +89,13 @@ def test_the_later_look_does_not_come_before_the_console_has_logged_in(up_s, sta
     assert boot.look(said.append, lambda: uptime() >= starts_at, times.append, uptime) is not seen
     assert ("runs on the Duck" in said[-1]) is seen
     assert up_s < 100 or not times                       # a Duck that has been on for a while is not waited for
+
+
+@pytest.mark.parametrize("code, walks", [(0, True), (1, False), (3, None), (-9, None)])
+def test_a_look_that_failed_does_not_say_that_nothing_walks(monkeypatch, code, walks):
+    monkeypatch.setattr(boot.subprocess, "run", lambda *a, **k: boot.subprocess.CompletedProcess(a, code))
+    if walks is None:
+        with pytest.raises(RuntimeError):
+            boot.walking()
+    else:
+        assert boot.walking() is walks

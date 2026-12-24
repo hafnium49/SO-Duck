@@ -1567,8 +1567,8 @@
     },
     {
       "path": "robot/soduck/boot.py",
-      "bytes": 5712,
-      "sha256": "ae8a4f213a05911f396246b88fdd90e2ab62a318e8b6c3b5ecbc200312f8255e"
+      "bytes": 5912,
+      "sha256": "04c9890f287be9f9ea152f67a010ff1fbbe0b7ee3b939c2634be210e246494c1"
     },
     {
       "path": "robot/soduck/bus.py",
@@ -1727,8 +1727,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 48958,
-      "sha256": "2ff863f0f5626178f7b6478bc07ca58c2134ed7c4109771c8688ec4feb111495"
+      "bytes": 49087,
+      "sha256": "bddc2781a5ee350fd57a1387c3be0aff1227fb45152ca3e85592b3279685558e"
     },
     {
       "path": "robot/soduck/support.py",
@@ -1777,8 +1777,8 @@
     },
     {
       "path": "robot/tests/test_boot.py",
-      "bytes": 4603,
-      "sha256": "9eca4a82fd5932a6696b05d4c1804ab788626c86fae625c596d235614c35b280"
+      "bytes": 5027,
+      "sha256": "f4305bd30837ab97e0828df7dee257df8b54a9ddbaa020a52ed4e178795e4905"
     },
     {
       "path": "robot/tests/test_bringup.py",
@@ -1852,8 +1852,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 34138,
-      "sha256": "20a28a11bb43ecac737839f22e3e30d778a1b1f1d52a7a893e4f203d81c78ddb"
+      "bytes": 34347,
+      "sha256": "36cdb9dad39649dfe610537c02a53f2c94aec34ae6ec0289e4a610b783a641cd"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -3071,5 +3071,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105815724
+  "total_bytes": 105816686
 }

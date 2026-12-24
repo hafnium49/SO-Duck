@@ -557,8 +557,8 @@ def reach_walking(rig, sheet):
 
 
 def feet_moved(rig, sheet):
-    """A foot set down off its place, in the numbers alone: the legs' angles as they read now, with one joint turned
-    further the way it is off already, for a turn the other way would bring it nearer. Read so, the feet are in no stance, and from none the program refuses to reach (robot/tests). No foot is moved."""
+    """A foot set down off its place, in the numbers alone: the legs' angles as they read now, with one joint turned,
+    whichever way takes the feet further off: the other way can bring feet that stand a little off nearer. Read so, the feet are in no stance, and from none the program refuses to reach (robot/tests). No foot is moved."""
     drive = onto_floor(rig, sheet, "walking")
     c, now = drive.controller, drive.controller.hwi.posture16()
     if now is None:
@@ -566,10 +566,10 @@ def feet_moved(rig, sheet):
     here = armlib.stance_of(c.arm, now[:10], c.hubs, c.feet_tolerance)
     sheet.check("where they stand the feet read as the walking stance", here == "walking", here or "neither stance",
                 "Hold the robot by its body, park, and set the soles into their outlines anew")
-    for name, joint, degrees in (("a step wide", "left_hip_roll", 6.0), ("a foot turned", "right_hip_yaw", 8.0)):
-        legs = np.array(now[:10])
-        n = config.STUDY_LEGS.index(joint)
-        legs[n] += math.copysign(math.radians(degrees), now[n] - c.hubs["walking"][n])
+    for name, joint, degrees, measure in (("a step wide", "left_hip_roll", 6.0, 0), ("a foot turned", "right_hip_yaw", 8.0, 1)):    # mm, deg
+        turned = np.tile(np.array(now[:10], float), (2, 1))
+        turned[:, config.STUDY_LEGS.index(joint)] += np.radians([degrees, -degrees])
+        legs = max(turned, key=lambda q: armlib.feet_offset(c.arm, q, c.hubs["walking"])[measure])
         seen = armlib.stance_of(c.arm, legs, c.hubs, c.feet_tolerance)
         sheet.check(f"{name}, in the readings, is beyond the feet's tolerance", seen is None, seen or "neither stance")
 

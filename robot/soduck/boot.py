@@ -89,7 +89,10 @@ def on(home=HOME, say=print):
 
 
 def walking():
-    return subprocess.run(["pgrep", "-f", WALKING], capture_output=True, stdin=subprocess.DEVNULL).returncode == 0
+    code = subprocess.run(["pgrep", "-f", WALKING], capture_output=True, stdin=subprocess.DEVNULL).returncode
+    if code not in (0, 1):                  # it failed: that says nothing of what runs
+        raise RuntimeError(f"pgrep could not look for the seller's program (its code: {code})")
+    return code == 0
 
 
 def up_for():

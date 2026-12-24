@@ -298,8 +298,9 @@ def test_the_moved_feet_start_from_where_the_robots_feet_are(tmp_path):
     stopped(rig, 4, "the feet read as the walking stance")
 
 
-@pytest.mark.parametrize("degrees", [-3.5, 3.5])
-def test_feet_that_stand_a_little_turned_are_not_turned_back_by_the_step(tmp_path, degrees):
+@pytest.mark.parametrize("off", [{"right_hip_yaw": -3.5}, {"right_hip_yaw": 3.5}, {"left_hip_yaw": -3.5, "right_hip_yaw": -0.1},
+                                 {"left_hip_yaw": 3.5, "right_hip_yaw": 0.1}], ids=str)
+def test_feet_that_stand_a_little_turned_are_not_turned_back_by_the_step(tmp_path, off):
     """Inside the tolerance the stage accepts them. A turn added the other way would bring the foot nearer to its place."""
     rig, _ = duck(tmp_path, 4)
 
@@ -310,7 +311,8 @@ def test_feet_that_stand_a_little_turned_are_not_turned_back_by_the_step(tmp_pat
             out = read()
             if out is not None:
                 out = out.copy()
-                out[config.STUDY_LEGS.index("right_hip_yaw")] += math.radians(degrees)
+                for joint, degrees in off.items():
+                    out[config.STUDY_LEGS.index(joint)] += math.radians(degrees)
             return out
         r.controller.hwi.posture16 = posture16
     set_down = []
