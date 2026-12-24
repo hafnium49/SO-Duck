@@ -446,13 +446,13 @@ def load(rig, sheet):
     rig.wait(BUSY_S)
     seen = end()
     sheet.check("the policy ran meanwhile", seen["error"] is None and seen["ran"] > 0, seen["error"] or f"{seen['ran']} times")
-    sheet.reading("of its 20 ms cycles it kept", 100 * seen["ran"] * config.LOOP_S / BUSY_S, "%", low=PACE, digits=0)
     sheet.reading("free memory at least", min(seen["free_mb"], default=math.nan), "MB", low=MEMORY_MB, digits=0, do="Switch the robot off and on, then run it again")
     sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi")
     code, text = rig.shell("vcgencmd", "get_throttled")
     flags = re.search(r"0x([0-9a-fA-F]+)", text)
     sheet.check("the Pi did not slow itself down", code == 0 and flags is not None and not int(flags[1], 16) & NO_THROTTLE, text.strip(),
                 "Stick the heatsink of WIRING.md's list on the Pi, switch it off and on, and run it again")
+    sheet.reading("of its 20 ms cycles it kept", 100 * seen["ran"] * config.LOOP_S / BUSY_S, "%", low=PACE, digits=0)
 
 
 def supply(rig, sheet):
