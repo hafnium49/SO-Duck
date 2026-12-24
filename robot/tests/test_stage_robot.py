@@ -229,7 +229,57 @@ def test_stage_3_stops(tmp_path, keys, change, words):
     stopped(rig, 3, *words)
 
 
+def test_a_reach_the_battery_refuses_is_no_posture_reached(tmp_path):
+    """At rest at the hub the arm looks as it does at a target: on its goal, in Arm mode, nothing waiting."""
+    rig, _ = duck(tmp_path, 3, targets=("20", "29"), volts=72)
+    when(rig, "study 20: the legs", lambda r: sag(r, 69, config.ALL_IDS.values()))
+    assert take(rig, 3, "study") == 1, tail(rig)
+    record = stopped(rig, 3, "motion to 29", "battery low")
+    assert "Charge the battery" in record["do"]
+    assert stage.Progress(rig.record, stage.program_digest()).parts(3) == ["study 20"]          # the one that was
+    assert not any("every stored posture" in t for t in rig.said)
+
+
+def test_a_reach_that_does_not_set_off_stops_whatever_the_program_says(tmp_path):
+    rig, _ = duck(tmp_path, 3)
+    when(rig, "The stored postures, the study", lambda r: setattr(r.held.machine, "_run", lambda *a, **k: False))
+    assert take(rig, 3, "study") == 1, tail(rig)
+    stopped(rig, 3, "motion to 20", "did not set off")
+
+
+def test_a_delay_without_the_walking_simulations_limit_is_only_noted(tmp_path):
+    rig, _ = duck(tmp_path, 3)
+    rig.gate_file = tmp_path / "none.json"
+    assert take(rig, 3, "study", "walking", "delays") == 0, tail(rig)
+    row = next(r for r in rig.verdict(3)[1]["readings"] if r["name"].startswith("the longest"))
+    assert "ok" not in row and row["value"] > 0, row
+
+
 # ------------------------------------------------------------------ stage 4
+def test_the_moved_feet_start_from_where_the_robots_feet_are(tmp_path):
+    """The step reads the legs. Feet that already stand off their place are no proof that a moved one is refused."""
+    rig, _ = duck(tmp_path, 4)
+    assert take(rig, 4, "feet") == 0, tail(rig)
+    assert any("the feet read as the walking stance" in t for t in rig.said)
+    (tmp_path / "again").mkdir()
+    rig, _ = duck(tmp_path / "again", 4)
+
+    def turned(r):
+        read = r.controller.hwi.posture16
+
+        def posture16():
+            out = read()
+            if out is not None:
+                out = out.copy()
+                out[config.STUDY_LEGS.index("right_hip_yaw")] += math.radians(8.0)
+            return out
+        r.controller.hwi.posture16 = posture16
+    set_down = []                                        # in the study's stance, then in the walking one: from then on
+    rig.on_say["and turned by"] = lambda r: (set_down.append(1), len(set_down) == 2 and turned(r))
+    assert take(rig, 4, "feet") == 1, tail(rig)
+    stopped(rig, 4, "the feet read as the walking stance")
+
+
 def test_stage_4_passes(tmp_path):
     rig, port = duck(tmp_path, 4)
     assert take(rig, 4) == 0, tail(rig)
@@ -439,6 +489,14 @@ def test_stage_6_stops(tmp_path, change, words):
     change(rig)
     assert take(rig, 6) == 1
     stopped(rig, 6, *words)
+
+
+def test_a_pickup_the_battery_refuses_says_so_at_once(tmp_path):
+    rig, _ = duck(tmp_path, 6, volts=72)
+    when(rig, "and turned by", lambda r: sag(r, 69, config.ALL_IDS.values()))
+    assert take(rig, 6) == 1, tail(rig)
+    record = stopped(rig, 6, "the pickup did not start", "battery low")
+    assert "Charge the battery" in record["do"]
 
 
 def test_a_stage_begun_again_has_not_passed_until_it_passes(tmp_path):

@@ -251,6 +251,23 @@ def test_the_strain_keeps_every_core_busy_and_counts_what_the_imu_misses(tmp_pat
     assert not subprocess.run(["pgrep", "-f", "while True: pass"], capture_output=True, text=True).stdout.split()
 
 
+def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeypatch):
+    import sys
+    import time
+    from types import SimpleNamespace
+    from soduck.arm import FreeControl
+    session = SimpleNamespace(get_inputs=lambda: [SimpleNamespace(name="obs")], run=lambda *a: None)
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session))
+    steps, step = [], FreeControl.step
+    monkeypatch.setattr(FreeControl, "step", lambda self, *a: (steps.append(1), step(self, *a))[1])
+    rig = pi(tmp_path)
+    rig.free_mb, rig.temperature = lambda: 100.0, lambda: 50.0
+    end = stage_pi.busy(rig)
+    time.sleep(1.5)
+    seen = end()
+    assert seen["error"] is None and seen["ran"] > 20 and len(steps) >= seen["ran"], (seen["error"], seen["ran"], len(steps))
+
+
 def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
     """Upstream's reader hides an error on the bus and gives the last reading again, for ever."""
     import time

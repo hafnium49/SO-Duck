@@ -10,7 +10,7 @@ import re
 import numpy as np
 
 from . import config
-from .stage import Stop
+from .stage import BUILDER, Stop
 
 TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped|IMU not working)")
 WHAT_TO_DO = (                              # the first that matches the message
@@ -18,12 +18,16 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
-    (r"battery critical", "Charge the battery"),
+    (r"battery critical|battery low", "Charge the battery"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", "Press the stop, then check the arm as BRINGUP.md's rule after any fall says"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
+
+
+def what_to_do(text, otherwise="See that nothing touches the arm"):
+    return next((do for pattern, do in WHAT_TO_DO if re.search(pattern, text)), otherwise)
 
 
 def named(text):
@@ -40,6 +44,7 @@ class Drive:
         self.rig, self.record = rig, record
         self.controller, self.once = None, None
         self.lines, self.heard = [], []
+        self.answer = []                                 # what the program said to the line typed last
         self.halted, self.finish = False, None
         self.watching, self.told = True, None
 
@@ -84,7 +89,7 @@ class Drive:
             self.rig.wait(max(0.0, config.LOOP_S - (self.rig.clock() - t)))
         for text in self.heard:
             if self.watching and (TRIPS.match(text) or moving and text.startswith("link lost")):
-                raise Stop(named(text), next((do for pattern, do in WHAT_TO_DO if re.search(pattern, text)), "See that nothing touches the arm"))
+                raise Stop(named(text), what_to_do(text))
         return self.rows[-1] if self.rows else None
 
     def moving(self):
@@ -141,12 +146,14 @@ class Drive:
         """Type a line, then cycle until until() holds. A refusal, or the time running out, raises Stop."""
         self.linked()
         done = until()                               # already so: then its being so says nothing of the line
+        self.answer = []
         self.lines.append(line)
         left = round(timeout_s * config.LOOP_HZ)
         while left > 0:
             left -= 1
             n = round(timeout_s * config.LOOP_HZ) - left
             self.cycle()
+            self.answer += [t for t in self.heard if t not in self.answer]
             if self.controller.link.lost and not self.halted:   # nothing moved, or cycle() had raised: once more when it is back
                 self.linked()
                 if not done and until():             # the line had taken effect before the link went, and "pause" is a toggle
@@ -168,8 +175,13 @@ class Drive:
         return m.mode == "arm" and m.pending is None and not m.stopping
 
     def go(self, target):
-        """To a stored target, from the hub."""
+        """To a stored target, from the hub. The arm rests at the hub just as it does at a target, on its goal and with nothing
+        waiting, so a reach that the program refused would look like one that arrived: the goal must be the target's own."""
         self.type(f"go {target}", self.resting, f"motion to {target}")
+        motion, hold = self.machine.library.get(f"hub_to_{target}"), self.machine.hold
+        if motion is None or hold is None or not np.allclose(hold[10:], motion.postures[-1][10:], atol=1e-4):
+            why = "; ".join(self.answer) or "the arm did not set off"
+            raise Stop(f"motion to {target}: {why}", what_to_do(why, BUILDER))
         self.settle(target)
 
     def back(self):
