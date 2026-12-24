@@ -107,7 +107,7 @@ def test_the_commands_show_the_count_and_record_an_inspection(tmp_path):
     walk(hours, 3700)
     hours.save()
     assert cli.cmd_hours(cli.parser().parse_args(["hours", "--file", path]), say=said.append) == 1
-    assert said[-1].startswith("INSPECTION DUE")
+    assert said[-2].startswith("INSPECTION DUE")
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--interval", "nan", "--file", path]),
                              say=said.append) == 2
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", path]), say=said.append) == 0
@@ -135,3 +135,37 @@ def test_a_count_that_cannot_be_written_says_due_and_never_raises(tmp_path, monk
     monkeypatch.setattr(upkeep.os, "replace", refuse)
     assert hours.save() is False and "PermissionError" in hours.problem
     assert not good.exists() and not list(tmp_path.glob("*.tmp"))
+
+
+def test_the_runs_are_summed_up_and_compared_with_the_inspection_before(tmp_path):
+    path = tmp_path / "h.json"
+    hours = Hours(path)
+    assert hours.summary() == (True, ["no run recorded since the last inspection"])
+    hours.saw({41: 45, 42: 40, 10: float("nan")}, {}, False)
+    for wait in (0.2, 0.22, 0.24):                                     # one trip that lasts three cycles
+        hours.saw({41: 47, 42: 40}, {41: f"at its torque limit for {wait:.2f} s"}, False)
+    hours.saw({41: 46}, {}, False)
+    hours = Hours(path)                                                # it is in the file at once, not only at the end
+    clean, lines = hours.summary()
+    assert not clean and lines == ["warmest servo: shoulder pitch, 47 C", "shoulder pitch at its torque limit: 1 time, 0 before the last inspection",
+                                   "LOOK AT THIS FIRST: shoulder pitch: at its torque limit"]
+    hours.inspected()
+    assert hours.summary()[0]
+
+    hours.saw({41: 51, 42: 40}, {41: "at its torque limit for 0.31 s"}, False)
+    assert hours.summary()[0]                                          # 4 C and one trip: as before
+    hours.saw({41: 51, 42: 45}, {}, True)
+    hours.saw({41: 51, 42: 45}, {}, True)                              # one low battery
+    clean, lines = hours.summary()
+    assert not clean and "stopped by a low battery: 1 time" in lines
+    assert [line for line in lines if line.startswith("LOOK")] == [
+        "LOOK AT THIS FIRST: forearm pitch ran 5 C hotter than before the last inspection",
+        "LOOK AT THIS FIRST: the battery: charge it, and if a full one stops the robot again, do not walk"]
+
+
+@pytest.mark.parametrize("since", ["{}", "3", '{"hottest": {"41": NaN}, "trips": {}, "voltage_stops": 0}',
+                                   '{"hottest": {}, "trips": {"41: too hot": "many"}, "voltage_stops": 0}'])
+def test_a_summary_that_cannot_be_trusted_makes_the_inspection_due(tmp_path, since):
+    path = tmp_path / "h.json"
+    path.write_text('{"walked_s": 1.0, "fall": false, "inspections": [], "since": %s}' % since)
+    assert Hours(path).status()[0]

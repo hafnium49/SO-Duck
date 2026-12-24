@@ -96,10 +96,12 @@ class Motion:
             turns = np.abs(np.diff(directions, axis=0)).max(axis=1) if len(steps) > 1 else np.zeros(0)
             stops = [0] + [k + 1 for k, c in enumerate(turns) if c > CORNER_STOP] + [len(path) - 1]
             self._stops = np.array(sorted(set(stops)))
+            self.stops = [int(i) for i in np.nonzero(keep)[0][self._stops]] if keep.sum() >= 2 else [0, len(postures) - 1]   # as postures' indices
             self._cumulative = np.r_[0.0, np.cumsum(self._lengths)]
             self.durations = np.array([self._run_duration(a, b) for a, b in zip(self._stops[:-1], self._stops[1:])])
         else:
             self.durations = np.array([segment_duration(d, speed, accel) for d in np.diff(self._full, axis=0)])
+            self.stops = list(range(len(postures)))
         self.starts = np.r_[0.0, np.cumsum(self.durations)]
         self.duration = float(self.starts[-1])
 
@@ -144,6 +146,16 @@ class Motion:
     def jaw_at(self, t):
         """The jaw's angle at time t along jaw_path, or None when the motion carries a range instead."""
         return None if self.jaw_path is None else float(self._at_full(t)[self._k])
+
+    @property
+    def widest_t(self):
+        """When the jaw stands widest open along jaw_path: what comes after is the closing. 0 without a jaw_path."""
+        if self.jaw_path is None:
+            return 0.0
+        if getattr(self, "_widest_t", None) is None:
+            jaws = [self.jaw_at(i * LOOP_S) for i in range(int(math.ceil(self.duration / LOOP_S)) + 1)]
+            self._widest_t = int(np.argmax(np.array(jaws) >= max(jaws) - 1e-9)) * LOOP_S
+        return self._widest_t
 
     def samples(self, dt=LOOP_S):
         n = int(math.ceil(self.duration / dt))
@@ -206,11 +218,15 @@ class Player:
         self.paused = False
         self.rate = 1.0          # the path's time runs at this share of real time
         self.slope = 0.0         # change of rate per second while slowing or speeding up
+        self.rests = None        # motion -> the times at which it waits for release() (settle.rests, the pickup's), if set
+        self.gates = []
+        self.waiting = False     # at such a rest
 
     def start(self, motion, present):
         if not can_start(present, motion):
             raise ValueError(f"the arm is not at the start of {motion.name or 'the motion'}")
         self.motion, self.t, self.paused, self.rate, self.slope = motion, 0.0, False, 1.0, 0.0
+        self.gates, self.waiting = (list(self.rests(motion)) if self.rests is not None else []), False
 
     def _ramp_s(self):
         """Time to slow from (or speed up to) the path's speed at t, so the change adds at most half the limit."""
@@ -227,7 +243,15 @@ class Player:
             if self.rate in (0.0, 1.0):
                 self.slope = 0.0
         self.t += dt * self.rate
+        if self.gates and self.t >= self.gates[0] - 1e-9:
+            self.t, self.waiting = self.gates[0], True
         return self.motion.at(self.t)
+
+    def release(self):
+        """On from the rest it waits at."""
+        if self.waiting:
+            self.gates.pop(0)
+            self.waiting = False
 
     @property
     def done(self):
@@ -256,4 +280,4 @@ class Player:
         self.slope = (1.0 - rate) / ramp if rate < 1.0 else 0.0
 
     def stop(self):
-        self.motion = None
+        self.motion, self.gates, self.waiting = None, [], False

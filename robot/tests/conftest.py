@@ -8,6 +8,12 @@ if str(ROBOT) not in sys.path:
 
 import pytest  # noqa: E402
 
+import criteria  # noqa: E402
+
+
+def pytest_configure(config):
+    criteria.watch()                    # before any test module takes hold of the stages
+
 
 @pytest.fixture(autouse=True)
 def _hours_file_outside_home(tmp_path, monkeypatch):

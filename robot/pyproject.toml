@@ -17,4 +17,4 @@ test = ["pytest"]
 packages = ["soduck"]
 
 [tool.setuptools.package-data]
-soduck = ["data/*.json"]
+soduck = ["data/*.json", "data/contracts/*.json", "data/cleared/*.json"]

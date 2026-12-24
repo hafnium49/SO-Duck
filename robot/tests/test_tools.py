@@ -236,14 +236,40 @@ def test_the_saturation_figures_follow_the_servo_model_and_the_stored_postures()
     assert data["joints"]["shoulder_pitch"]["error_held_deg"] > 5          # above stage 2's own 5 degrees: why the figures exist
 
 
+def test_no_stored_motion_reaches_a_torque_limit_or_an_error_stop():
+    sys.path.insert(0, str(ROBOT / "tools"))
+    import json
+    import saturation
+    from soduck import arm as armlib
+    arm = armlib.load_arm()
+    rows = saturation.stored_motions(every=40)
+    assert len({name.rpartition(", row")[0] for name, _ in rows}) > 100      # both stances' motions, and the way between
+    found, over = saturation.check(arm, rows)
+    assert over == [] and set(found) == set(saturation.config.ARM)
+    # The check can fail: against a stop just under the prediction.
+    figures = json.loads(saturation.OUT.read_text(encoding="utf-8"))["joints"]
+    tight = {k: dict(v, max_error_deg=found[k]["error_moving_deg"]) for k, v in figures.items()}
+    assert len(saturation.check(arm, rows, tight)[1]) == 6
+
+
 def test_support_fit_reproduces_the_shipped_paths_only_for_its_search(tmp_path, monkeypatch):
+    import json
     from soduck import library
     monkeypatch.syspath_prepend(str(ROBOT / "tools"))
     import export_motions
 
-    other = stored_result()
-    export_motions.refine(other, "0" * 64)
-    assert other == stored_result()
+    with pytest.raises(SystemExit, match="another search"):    # else the reaches that tip the robot over would be back
+        export_motions.refine(stored_result(), "0" * 64)
+    stored = tmp_path / "stored.json"
+    stored.write_text(json.dumps(stored_result()))
+    command = [sys.executable, str(ROBOT / "tools/export_motions.py"), "--stored", str(stored), "--out", str(tmp_path / "new.json")]
+    refused = subprocess.run(command, capture_output=True, text=True)
+    assert refused.returncode != 0 and "another search" in refused.stderr and not (tmp_path / "new.json").exists()
+    subprocess.run([*command, "--without-fit"], check=True)     # the first export of a new search, which fit_support.py starts from
+    assert "support_fit.json" not in json.loads((tmp_path / "new.json").read_text())["source"]
+    before = library.MOTIONS.read_bytes()
+    onto_the_robot = subprocess.run([*command[:-2], "--without-fit"], capture_output=True, text=True)
+    assert onto_the_robot.returncode != 0 and "say where it goes" in onto_the_robot.stderr and library.MOTIONS.read_bytes() == before
     output = tmp_path / "motions.json"
     subprocess.run([sys.executable, str(ROBOT / "tools/export_motions.py"), "--out", str(output)], check=True)
     assert output.read_text() == library.MOTIONS.read_text()

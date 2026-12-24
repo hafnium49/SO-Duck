@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SO-Duck blueprint</title>
+<meta name="claude:search" content="Interactive 3D blueprint of the SO-Duck, a small two-legged robot with a six-axis arm and gripper on its neck. Turn it, change its posture, take it apart with a slider, hide groups and tap a part for its name, size, mass and source. Six drawing sheets and a parts list. White lines on cyanotype blue. Also: exploded view, assembly drawing, CAD viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f3f7f">
+<!-- The page of blueprint/build.py, without its data. Change template.html, then run: python blueprint/build.py --page -->
+<style>
+:root{color-scheme:dark;--paper:#0f3f7f;--deep:#0a2f63;--line:#fff;--soft:#b4d0ef;--rule:#ffffff38;--rough:#ffb3a1;--pick:#ffe27a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--line);font:16px/1.5 "DIN Alternate","Bahnschrift","Barlow Semi Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.05}h2{font-size:28px;line-height:1.1}h3{font-size:18px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 13px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--line);color:var(--deep);border-color:var(--line)}
+button:focus-visible,input:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+a{color:inherit}
+#work{display:grid;grid-template-columns:minmax(0,1fr) 372px;height:min(100vh,1000px);height:min(100svh,1000px);min-height:640px}
+#stage{position:relative;overflow:hidden;background:var(--paper) linear-gradient(#ffffff0d 1px,#0000 1px) 0 0/40px 40px}
+#stage::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ffffff0d 1px,#0000 1px) 0 0/40px 40px}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#view{touch-action:none;cursor:grab}#view:active{cursor:grabbing}#over{pointer-events:none}
+#head{position:absolute;left:20px;top:18px;right:20px;pointer-events:none}
+#head p{color:var(--soft);margin-top:5px;max-width:44ch;line-height:1.35}
+#views{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap}
+#views button{background:#0f3f7fcc}
+#wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px}
+#card{position:absolute;right:16px;bottom:16px;width:min(360px,calc(100% - 32px));background:var(--deep);border:1px solid var(--rule);border-radius:4px;padding:14px 16px;max-height:calc(100% - 32px);overflow:auto}
+#card[hidden]{display:none}#card h3{padding-right:44px;line-height:1.2}#card .shut{position:absolute;right:4px;top:4px;border:0;width:44px;padding:0;font-size:24px}
+#card dl{display:grid;grid-template-columns:74px minmax(0,1fr);gap:3px 10px;margin:9px 0 0;font-size:15px;line-height:1.35}
+#card dt{color:var(--soft)}#card dd{margin:0;overflow-wrap:anywhere}#card .flag{color:var(--rough);margin-top:5px;line-height:1.3}
+#card .do{display:flex;gap:6px;margin-top:11px}
+#side{background:var(--deep);padding:18px 18px 22px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+#side h3{margin-bottom:7px}.row{display:flex;flex-wrap:wrap;gap:6px}
+#pose{color:var(--soft);font-size:15px;line-height:1.35;margin-top:8px;min-height:3.9em}
+label.slide{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;font-size:18px;font-weight:700}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer;touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-12px;border-radius:50%;background:var(--line);border:0}input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--line);border:0}
+#groups{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+#groups li{display:flex;align-items:center;border-bottom:1px solid var(--rule)}
+#groups label{flex:1;display:flex;align-items:center;gap:11px;min-height:44px;cursor:pointer;line-height:1.2}
+#groups input{appearance:none;-webkit-appearance:none;width:22px;height:22px;border:1.5px solid var(--line);border-radius:3px;margin:0;flex:none;cursor:pointer;display:grid;place-items:center}
+#groups input:checked{background:var(--line)}#groups input:checked::after{content:"";width:6px;height:11px;border:solid var(--deep);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
+#groups button{border:0;color:var(--soft);padding:0 6px;font-size:15px}
+.band{padding:clamp(34px,5vw,64px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}.deep{background:var(--deep)}
+.band>p{margin-top:10px;color:var(--soft)}.band>p span{display:block;max-width:70ch}
+#tabs{margin-top:20px}#sheet{overflow:auto;margin-top:14px;border:1px solid var(--rule);background:var(--paper)}#sheet img{display:block;width:100%;height:auto}#sheet.large img{width:1900px;max-width:none}
+table{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px;line-height:1.35}
+th{text-align:left;color:var(--soft);font-weight:400;padding:6px 10px 6px 0}td{border-top:1px solid var(--rule);padding:8px 10px 8px 0;vertical-align:top;overflow-wrap:anywhere}
+th.n,td.n{text-align:right;width:3.4em;padding-right:14px}tr.g td{padding-top:22px;font-size:18px;font-weight:700;border:0}
+tr[data-id]{cursor:pointer}tr[data-id]:hover td{background:#ffffff12}tr.rough td{color:var(--rough)}td button{min-height:0;border:0;padding:0;text-align:left;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:30px 44px;margin-top:22px}.cols ul{margin:8px 0 0;padding-left:1.1em}.cols li{margin:5px 0}.rough{color:var(--rough)}
+code{font:inherit;overflow-wrap:anywhere}
+@media(max-width:900px){
+ #work{display:block;height:auto;min-height:0}#stage{height:66vh;height:66svh;min-height:400px}
+ #head{left:16px;top:14px}#head h1{font-size:26px}#head p{font-size:15px}
+ #views{left:10px;bottom:10px;gap:5px}#views button{padding:0 10px}
+ #card{left:10px;right:10px;bottom:10px;width:auto;max-height:62%}
+ #side{overflow:visible;padding:16px}#pose{min-height:2.7em}
+}
+@media(max-width:640px){
+ table,tbody,tr,td{display:block}thead{display:none}tr[data-id]{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:0 8px;border-top:1px solid var(--rule);padding:9px 0}
+ td{border:0;padding:0}td.n{width:auto;padding:0;text-align:left}td.name{grid-column:2;grid-row:1}td.count{grid-column:3;grid-row:1}td.item{grid-column:1;grid-row:1}td.file,td.mass{grid-column:2/4;color:var(--soft);font-size:14px}tr.rough td.file,tr.rough td.mass{color:var(--rough)}td:empty{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="work" aria-label="3D blueprint">
+ <div id="stage">
+  <canvas id="view" tabindex="0" aria-label="The robot in 3D. Drag to turn it, pinch or scroll to zoom, tap a part to see what it is. With the keyboard: arrows turn, plus and minus zoom."></canvas>
+  <canvas id="over" aria-hidden="true"></canvas>
+  <div id="wait" role="status">Unpacking the drawing</div>
+  <div id="head"><h1>SO-Duck blueprint</h1><p>Nothing is built yet. Sizes are from CAD and simulation. Coral is approximate.</p></div>
+  <div id="views" role="group" aria-label="Look from"></div>
+  <aside id="card" aria-live="polite" hidden></aside>
+ </div>
+ <div id="side">
+  <label class="slide" for="apart">Take apart<input id="apart" type="range" min="0" max="100" value="0"></label>
+  <div><h3>Posture</h3><div class="row" id="poses" role="group" aria-label="Posture"></div><p id="pose"></p></div>
+  <div><h3>Show</h3><div class="row" id="modes" role="group" aria-label="Drawing"></div></div>
+  <div><h3>Groups</h3><ul id="groups"></ul></div>
+ </div>
+</section>
+<section class="band" id="sheets"><h2>Drawing sheets</h2><p><span>Six A3 sheets with dimensions. Enlarge one to read its small print, then drag it.</span></p>
+ <div class="row" id="tabs" role="group" aria-label="Sheet"></div><div id="sheet" tabindex="0" role="region" aria-label="The sheet"><img id="paper" alt=""></div></section>
+<section class="band deep" id="parts"><h2>Parts list</h2><p><span>Pick a part to find it in the 3D view. A mass stands here where the repository gives one for the part itself.</span></p>
+ <table><thead><tr><th class="n">Item</th><th>Part</th><th class="n">Count</th><th>Part number or file</th><th>Mass</th></tr></thead><tbody id="bill"></tbody></table></section>
+<section class="band" id="limits"><h2>What this drawing can and cannot tell</h2>
+ <div class="cols">
+  <div><h3>Taken from the model</h3><ul><li>The body, legs, arm, gripper, servos, new printed parts and parking pad, in every posture.</li><li>The screws of the new parts: place, thread and length.</li><li>Both plugs of each arm cable, and the arm lead's first 111 mm.</li><li>The stand and the foot blocks.</li></ul></div>
+  <div class="rough"><h3>Approximate or provisional</h3><ul><li>The Pi and its expansion board: a box for the pocket that is kept free for them.</li><li>The speaker, regulator, foot switches, lever connectors and XT60 plug: markers without a size.</li><li>The stop: a flat outline, drawn closer than its 2 m lead lets it be.</li><li>The paths of the cables, apart from the arm lead's first 111 mm.</li></ul></div>
+  <div><h3>Not confirmed</h3><ul><li>The cells, protection board, charger, switch, servo board and IMU are where upstream's CAD has them. The owner's Duck was bought and differs from upstream's in places.</li><li>In that CAD none of them reaches into the Pi's pocket. Only the opened body can show whether the same holds there.</li></ul></div>
+  <div><h3>Not drawn</h3><ul><li>The head with its shell, antennas, eyes and projector: it comes off, and the repository has no mesh of it.</li><li>The Duck's own wires and screws, the screws of the stock SO-101 joints, the horns' centre screws, screw heads, cable ties and the stand's tape, screws and feet.</li><li>The tether, the floor template and the 7.5 V supply of stage 2.</li></ul></div>
+  <div><h3>Where it comes from</h3><ul><li>Geometry of the Duck: <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini v2</a>, Apache-2.0.</li><li>Geometry of the arm, gripper and servos: <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100 by TheRobotStudio</a>, Apache-2.0. The three new parts contain regions of it.</li><li>Meshes are simplified for this page and lie within <span id="within"></span> mm of the originals.</li><li>Generated by <code>blueprint/build.py</code> in <a href="https://github.com/hafnium49/SO-Duck">SO-Duck</a>.</li></ul></div>
+ </div></section>
+</main>
+<script id="data" type="application/octet-stream">@DATA@</script>
+<script>
+{
+'use strict'
+const $ = id => document.getElementById(id)
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0))
+
+// 3x4 matrices: a rotation and a move, by rows.
+const mul = (A, B) => { const o = new Array(12); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[4 * r + c] = A[4 * r] * B[c] + A[4 * r + 1] * B[4 + c] + A[4 * r + 2] * B[8 + c] + (c === 3 ? A[4 * r + 3] : 0); return o }
+const at = (M, p) => [0, 4, 8].map(r => M[r] * p[0] + M[r + 1] * p[1] + M[r + 2] * p[2] + M[r + 3])
+const dir = (M, p) => [0, 4, 8].map(r => M[r] * p[0] + M[r + 1] * p[1] + M[r + 2] * p[2])
+const add = (a, b, k = 1) => a.map((v, i) => v + k * b[i])
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const len = a => Math.hypot(...a)
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+const spin = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), k = 1 - c; return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, 0, y * x * k + z * s, c + y * y * k, y * z * k - x * s, 0, z * x * k - y * s, z * y * k + x * s, c + z * z * k, 0] }
+const square = M => { // makes a blended rotation a rotation again
+  let x = [M[0], M[4], M[8]], y = [M[1], M[5], M[9]]; x = x.map(v => v / len(x)); y = add(y, x, -dot(x, y)); y = y.map(v => v / len(y))
+  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+  return [x[0], y[0], z[0], M[3], x[1], y[1], z[1], M[7], x[2], y[2], z[2], M[11]] }
+
+function start(D) {
+  const canvas = $('view'), over = $('over'), pen = over.getContext('2d')
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true })
+  if (!gl) throw new Error('no WebGL 2')
+  const build = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a) } return { p, u } }
+  const VS = 'in vec3 p; uniform mat4 M; uniform float lift; out vec3 e; void main(){ vec4 q = M * vec4(p, 1.); e = q.xyz; gl_Position = q; gl_Position.z -= lift; }'
+  const face = build(VS + '', 'in vec3 e; uniform vec4 colour; uniform vec3 aspect; out vec4 o; void main(){ vec3 q = e * aspect; vec3 n = normalize(cross(dFdx(q), dFdy(q))); if (n.z < 0.) n = -n; float l = .60 + .46 * max(0., dot(n, normalize(vec3(-.38, .55, .74)))); o = vec4(colour.rgb * l * colour.a, colour.a); }')
+  const plain = build(VS, 'in vec3 e; uniform vec4 colour; out vec4 o; void main(){ o = vec4(colour.rgb * colour.a, colour.a); }')
+
+  // Meshes: triangles, and the lines where two faces meet at more than 28 degrees.
+  const meshes = D.meshes.map(m => {
+    const raw = bytes(m.v), v = new Int16Array(raw.buffer), f = new Uint16Array(bytes(m.f).buffer), n = v.length / 3
+    const P = new Float32Array(v.length); for (let i = 0; i < v.length; i++) P[i] = v[i] * D.grid
+    const low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { low[i % 3] = Math.min(low[i % 3], P[i]); high[i % 3] = Math.max(high[i % 3], P[i]) }
+    const N = new Float32Array(f.length), edge = new Map()
+    for (let t = 0; t < f.length; t += 3) {
+      const [a, b, c] = [f[t] * 3, f[t + 1] * 3, f[t + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2]
+      const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, l = Math.hypot(x, y, z) || 1; N[t] = x / l; N[t + 1] = y / l; N[t + 2] = z / l
+      for (let k = 0; k < 3; k++) { const i = f[t + k], j = f[t + (k + 1) % 3], key = i < j ? i * n + j : j * n + i, one = edge.get(key); if (one === undefined) edge.set(key, t); else if (one >= 0) edge.set(key, N[one] * N[t] + N[one + 1] * N[t + 1] + N[one + 2] * N[t + 2] < .883 ? -2 : -1) }
+    }
+    const lines = []; for (const [key, what] of edge) if (what !== -1) lines.push(Math.floor(key / n), key % n)
+    const vao = gl.createVertexArray(), buffer = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
+    const faces = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, f, gl.STATIC_DRAW)
+    const lao = gl.createVertexArray(); gl.bindVertexArray(lao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
+    const wires = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wires); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(lines), gl.STATIC_DRAW)
+    gl.bindVertexArray(null)
+    return { vao, count: f.length, lao, edges: lines.length, corners: Array.from({ length: 8 }, (_, i) => [0, 1, 2].map(k => i >> k & 1 ? high[k] : low[k])) }
+  })
+  D.meshes = null
+
+  const part = Object.fromEntries(D.parts.map(p => [p.id, p])), body = Object.fromEntries(D.bodies.map((b, i) => [b.name, i]))
+  for (const p of D.parts) { // the middle of each part, in its body's frame
+    const all = p.meshes.flatMap(([m, F]) => meshes[m].corners.map(c => at(F, c)))
+    const low = [0, 1, 2].map(k => Math.min(...all.map(c => c[k]))), high = [0, 1, 2].map(k => Math.max(...all.map(c => c[k])))
+    p.box = Array.from({ length: 8 }, (_, i) => [0, 1, 2].map(k => i >> k & 1 ? high[k] : low[k])); p.middle = mix(low, high, .5)
+  }
+  const on = Object.fromEntries(D.groups.map(g => [g.id, !['links', 'stand', 'off'].includes(g.id)]))
+  let wanted = null; const S = { posture: 0, q: D.postures[0].q.slice(), base: D.postures[0].base.slice(), apart: 0, az: 35, el: 17, zoom: 1, pan: [0, 0], see: false, sizes: true, colour: false, pick: null, solo: false, centre: [0, 0, 340], half: 400 }
+  wanted = { ...S, centre: S.centre, half: S.half }
+  let frames = [], glide = null, dirty = true
+  const place = () => { frames = []; D.bodies.forEach((b, i) => { let T = b.parent < 0 ? mul(S.base, b.frame) : mul(frames[b.parent], b.frame); if (b.joint >= 0) T = mul(T, spin(b.axis, S.q[b.joint])); frames[i] = T }) }
+  const trunk = () => frames[0]
+  const posed = p => { const T = frames[p.body].slice(), d = dir(T, p.apart); T[3] += S.apart * d[0]; T[7] += S.apart * d[1]; T[11] += S.apart * d[2]; return T }
+  const middle = id => { const p = part[id]; return at(posed(p), p.middle) }
+  const shown = p => S.solo ? p.id === S.pick : on[p.group]
+
+  // Cables, drawn as points in the world. A dashed one is a schematic.
+  function runs() {
+    const out = []
+    if (on.wiring && !S.solo && S.apart < .02) {
+      for (const c of D.cables) {
+        const [a, b] = c.ends.map((e, k) => at(frames[c.bodies[k]], e)), [u, w] = c.out.map((o, k) => dir(frames[c.bodies[k]], o)), reach = Math.min(45, .45 * len(add(b, a, -1)) + 12), p1 = add(a, u, reach), p2 = add(b, w, reach), pts = []
+        for (let i = 0; i <= 18; i++) { const t = i / 18, s = 1 - t; pts.push([0, 1, 2].map(k => s * s * s * a[k] + 3 * s * s * t * p1[k] + 3 * s * t * t * p2[k] + t * t * t * b[k])) }
+        out.push({ id: c.id, pts, colour: [1, 1, 1], solid: true })
+      }
+      const T = trunk(), w = p => at(T, p); out.push({ id: 'lead', pts: D.lead.points.map(w), colour: [1, 1, 1], solid: true }, { id: 'lead', pts: [D.lead.points.at(-1), D.lead.to].map(w), colour: [1, .7, .63], dash: true }, { id: 'stop', pts: D.stop.map(w), colour: [1, .7, .63], dash: true })
+    }
+    if (on.links && !S.solo) for (const [kind, a, b] of D.links) out.push({ pts: [middle(a), middle(b)], colour: { power: [1, .45, .4], data: [.55, .95, .75], bus: [1, .86, .4] }[kind], thin: true })
+    return out
+  }
+
+  // The camera is a parallel projection, as on the sheets.
+  const axes = () => { const a = S.az * Math.PI / 180, e = S.el * Math.PI / 180, to = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)], right = [-Math.sin(a), Math.cos(a), 0]; return { to, right, up: [to[1] * right[2] - to[2] * right[1], to[2] * right[0] - to[0] * right[2], to[0] * right[1] - to[1] * right[0]] } }
+  let W = 1, H = 1, ratio = 1
+  const clear = () => ({ top: W > 900 ? 34 : 98, low: 70, side: S.sizes && wanted.apart < .02 && !S.solo ? 50 : 22 })
+  const scale = () => { const c = clear(); return Math.min((H - c.top - c.low) / 2, (W - 2 * c.side) / 2) / S.half * S.zoom }
+  const lens = () => { const { to, right, up } = axes(), k = scale(), c = clear(), x0 = W / 2 + S.pan[0], y0 = c.top + (H - c.top - c.low) / 2 + S.pan[1]; return { to, right, up, k, x0, y0, screen: p => { const d = add(p, S.centre, -1); return [x0 + k * dot(d, right), y0 - k * dot(d, up), dot(d, to)] } } }
+  function matrix(L, T) { // clip space from a part's own millimetres
+    const sx = 2 * L.k / W, sy = 2 * L.k / H, sz = -1 / 2600, rows = [[L.right, sx, 2 * L.x0 / W - 1], [L.up, sy, 1 - 2 * L.y0 / H], [L.to, sz, 0]], m = new Float32Array(16)
+    rows.forEach(([v, s, o], r) => { for (let c = 0; c < 3; c++) m[4 * c + r] = s * (v[0] * T[c] + v[1] * T[4 + c] + v[2] * T[8 + c]); m[12 + r] = s * dot(v, [T[3] - S.centre[0], T[7] - S.centre[1], T[11] - S.centre[2]]) + o }); m[15] = 1; return m }
+
+  // What the view should hold: everything shown, as it stands or taken apart.
+  function fit(now) {
+    const L = axes(), low = [1e9, 1e9], high = [-1e9, -1e9]; let any = false
+    const keep = [S.q, S.base, S.apart]; S.q = wanted.q; S.base = wanted.base; S.apart = wanted.apart; place()
+    for (const p of D.parts) if (shown(p) && p.id !== 'stop') { any = true; const T = posed(p); for (const c of p.box) { const w = at(T, c); [L.right, L.up].forEach((v, k) => { const s = dot(w, v); low[k] = Math.min(low[k], s); high[k] = Math.max(high[k], s) }) } }
+    ;[S.q, S.base, S.apart] = keep; place()
+    if (!any) return
+    const c = clear(), wide = (W - 2 * c.side) / (H - c.top - c.low), small = Math.min(1, wide)
+    const half = Math.max((high[0] - low[0]) / 2 / wide * small, (high[1] - low[1]) / 2 * small, 12) * (S.sizes && wanted.apart < .02 ? 1.09 : 1.04)
+    const x = (low[0] + high[0]) / 2, y = (low[1] + high[1]) / 2, centre = [0, 1, 2].map(k => L.right[k] * x + L.up[k] * y)
+    wanted.centre = centre; wanted.half = half; if (now) { S.centre = centre; S.half = half }
+  }
+  // Move smoothly to what is wanted.
+  function go(time = 550) {
+    if (still.matches || !time) { for (const k of ['q', 'base', 'apart', 'centre', 'half', 'zoom', 'pan', 'az', 'el']) S[k] = structuredClone(wanted[k]); glide = null; place(); draw(); return }
+    glide = { from: structuredClone({ q: S.q, base: S.base, apart: S.apart, centre: S.centre, half: S.half, zoom: S.zoom, pan: S.pan, az: S.az, el: S.el }), start: performance.now(), time }; draw()
+  }
+  function step(now) {
+    if (!glide) return
+    let t = Math.min(1, (now - glide.start) / glide.time); const f = glide.from; if (t >= 1) glide = null; t = t * t * (3 - 2 * t)
+    for (const k of ['q', 'centre', 'pan']) S[k] = mix(f[k], wanted[k], t); for (const k of ['apart', 'half', 'zoom', 'az', 'el']) S[k] = f[k] + (wanted[k] - f[k]) * t
+    S.base = square(mix(f.base, wanted.base, t)); place(); if (glide) draw()
+  }
+  const hold = () => { for (const k of ['q', 'base', 'apart', 'centre', 'half', 'zoom', 'pan', 'az', 'el']) wanted[k] = structuredClone(S[k]) }
+  const release = () => { if (glide) { const w = structuredClone({ q: wanted.q, base: wanted.base, apart: wanted.apart }); hold(); Object.assign(wanted, w); Object.assign(S, structuredClone(w)); glide = null; place() } }
+
+  const BLUE = { shell: [.30, .47, .74], legs: [.27, .44, .71], printed: [.93, .96, 1], arm: [.42, .59, .84], servos: [.16, .29, .52], screws: [.85, .9, 1], electronics: [.36, .62, .72], wiring: [.9, .7, .6], stand: [.35, .48, .66], off: [.4, .5, .66] }
+  const ROUGH = [1, .70, .63], PICK = [1, .87, .42]
+  function render() {
+    dirty = false; step(performance.now())
+    const L = lens(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE)
+    const solid = [], thin = []
+    for (const p of D.parts) if (shown(p)) (p.approx || p.group === 'off' || (S.see && p.id !== S.pick && ['shell', 'legs'].includes(p.group) && !p.id.startsWith('trunk')) ? thin : solid).push(p)
+    if (D.postures[S.posture].cube && on.arm && !S.solo && !glide && S.apart < .02) solid.push({ id: 'cube', group: 'stand', frame: D.cube.frame, meshes: [[D.cube.mesh, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], [.8, .62, .42]]] })
+    const paint = (list, alpha) => {
+      for (const p of list) { const T = p.frame || posed(p), glass = p.approx ? .42 : p.group === 'off' ? .34 : alpha, picked = p.id === S.pick && !S.solo
+        for (const [m, F, own] of p.meshes) { const M = matrix(L, mul(T, F)), g = meshes[m]; let c = picked ? PICK : p.approx ? ROUGH : S.colour ? own.map(v => .1 + .9 * v) : BLUE[p.group]
+          gl.useProgram(face.p); gl.uniformMatrix4fv(face.u.M, false, M); gl.uniform1f(face.u.lift, 0); gl.uniform3f(face.u.aspect, W / L.k / 2, H / L.k / 2, -2600); gl.uniform4f(face.u.colour, ...c, picked ? Math.max(glass, .8) : glass); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_SHORT, 0); gl.disable(gl.POLYGON_OFFSET_FILL)
+          gl.useProgram(plain.p); gl.uniformMatrix4fv(plain.u.M, false, M); gl.uniform1f(plain.u.lift, .0002); const dark = S.colour && !p.approx && p.group !== 'off'; gl.uniform4f(plain.u.colour, ...(p.approx ? ROUGH : dark ? [.03, .09, .2] : p.group === 'printed' ? [.06, .22, .47] : [1, 1, 1]), alpha < 1 && !p.approx ? .28 : dark ? .55 : .78); gl.bindVertexArray(g.lao); gl.drawElements(gl.LINES, g.edges, gl.UNSIGNED_SHORT, 0) } } }
+    paint(solid, 1); gl.depthMask(false); paint(thin, .13); gl.depthMask(true); gl.bindVertexArray(null)
+    cord(L); sketch(L)
+  }
+  // Cables: ribbons 3.6 mm wide that face the viewer. What is only schematic also shows through the parts, faintly.
+  const strip = gl.createBuffer(), ribbon = gl.createVertexArray(); gl.bindVertexArray(ribbon); gl.bindBuffer(gl.ARRAY_BUFFER, strip); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null)
+  function cord(L) {
+    gl.useProgram(plain.p); gl.uniformMatrix4fv(plain.u.M, false, matrix(L, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])); gl.uniform1f(plain.u.lift, 0); gl.bindVertexArray(ribbon); gl.bindBuffer(gl.ARRAY_BUFFER, strip)
+    for (const r of runs()) {
+      const picked = r.id && r.id === S.pick, half = Math.max(r.thin ? .75 / L.k : 1.8, .8 / L.k) * (picked ? 1.6 : 1), out = []
+      for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], d = add(b, a, -1), l = len(d); if (l < .01) continue
+        let n = [d[1] * L.to[2] - d[2] * L.to[1], d[2] * L.to[0] - d[0] * L.to[2], d[0] * L.to[1] - d[1] * L.to[0]]; const s = len(n); if (s < 1e-6) continue; n = n.map(v => v / s * half)
+        const bits = r.dash ? Math.max(1, Math.round(l / 9)) : 1, end = r.solid ? 1.2 / l : 0
+        for (let k = 0; k < bits; k++) { const p = add(a, d, k / bits - end), q = add(a, d, (k + (r.dash ? .6 : 1)) / bits + end), c = [add(p, n), add(p, n, -1), add(q, n), add(q, n, -1)]; out.push(...c[0], ...c[1], ...c[2], ...c[2], ...c[1], ...c[3]) } }
+      if (!out.length) continue
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); const c = picked ? PICK : r.colour
+      if (!r.solid) { gl.disable(gl.DEPTH_TEST); gl.uniform4f(plain.u.colour, ...c, r.thin ? .75 : .4); gl.drawArrays(gl.TRIANGLES, 0, out.length / 3); gl.enable(gl.DEPTH_TEST) }
+      gl.uniform4f(plain.u.colour, ...c, 1); gl.drawArrays(gl.TRIANGLES, 0, out.length / 3)
+    }
+    gl.bindVertexArray(null)
+  }
+  // Dimensions, over the 3D view.
+  function sketch(L) {
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0); pen.clearRect(0, 0, W, H); pen.lineJoin = pen.lineCap = 'round'
+    const sizes = S.sizes && S.apart < .02 && !S.solo && !glide; over.style.visibility = sizes ? 'visible' : 'hidden'; if (sizes) measure(L)
+  }
+  const font = getComputedStyle(document.body).fontFamily
+  function measure(L) {
+    const P = D.postures[S.posture], lo = P.low, hi = P.high, boxes = [], label = (x, y, words) => {
+      pen.font = `600 14px ${font}`; const w = pen.measureText(words).width + 10; x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x))
+      for (let n = 0; n < 6 && boxes.some(b => Math.abs(b[0] - x) < (b[2] + w) / 2 && Math.abs(b[1] - y) < 20); n++) y += 20
+      boxes.push([x, y, w]); pen.fillStyle = '#0a2f63e6'; pen.fillRect(x - w / 2, y - 10, w, 20); pen.fillStyle = '#fff'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText(words, x, y + .5) }
+    const bar = (a, b, off, words, least) => { const A = L.screen(add(a, off)), B = L.screen(add(b, off)), a0 = L.screen(a), b0 = L.screen(b); if (Math.hypot(A[0] - B[0], A[1] - B[1]) < (least || 14)) return
+      pen.strokeStyle = '#b4d0ef88'; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(a0[0], a0[1]); pen.lineTo(A[0], A[1]); pen.moveTo(b0[0], b0[1]); pen.lineTo(B[0], B[1]); pen.stroke()
+      pen.strokeStyle = pen.fillStyle = '#fff'; pen.lineWidth = 1.3; pen.beginPath(); pen.moveTo(A[0], A[1]); pen.lineTo(B[0], B[1]); pen.stroke()
+      const t = Math.atan2(B[1] - A[1], B[0] - A[0]); for (const [p, s] of [[A, 1], [B, -1]]) { pen.beginPath(); pen.moveTo(p[0], p[1]); for (const k of [.3, -.3]) pen.lineTo(p[0] + s * 9 * Math.cos(t + k), p[1] + s * 9 * Math.sin(t + k)); pen.fill() } label((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, words) }
+    if (on.shell && on.legs && on.arm) { // The box over the floor. Each size goes to the edge of the box that is clear of the robot from here.
+    const c = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2), left = p => L.screen(p)[0]
+    const e = 26, up = [[lo[0], lo[1], c[2]], [lo[0], hi[1], c[2]], [hi[0], lo[1], c[2]], [hi[0], hi[1], c[2]]].reduce((a, b) => left(b) < left(a) ? b : a), o = [Math.sign(up[0] - c[0]) * e, Math.sign(up[1] - c[1]) * e, 0]
+    bar([up[0], up[1], 0], [up[0], up[1], hi[2]], o, `${P.size[2]} high`)
+    const fx = L.to[0] >= 0 ? hi[0] : lo[0], fy = L.to[1] >= 0 ? hi[1] : lo[1], down = L.el < -5 ? hi[2] : 0
+    bar([lo[0], fy, down], [hi[0], fy, down], [0, Math.sign(fy - c[1]) * e * 1.6, 0], `${P.size[0]} long`); bar([fx, lo[1], down], [fx, hi[1], down], [Math.sign(fx - c[0]) * e * 1.6, 0, 0], `${P.size[1]} wide`) }
+    for (const d of D.dims) if (d.shows.every(g => on[g])) { const [a, b] = [d.a, d.b].map(q => at(frames[q[0]], q.slice(1))); let from = a, to = b; if (d.along === 'z') { from = [b[0], b[1], a[2]] }
+      const gap = add(to, from, -1); let side = [gap[1] * L.to[2] - gap[2] * L.to[1], gap[2] * L.to[0] - gap[0] * L.to[2], gap[0] * L.to[1] - gap[1] * L.to[0]]; const s = len(side); if (s < 1) continue; if (dot(side, L.right) < 0) side = side.map(v => -v); 
+      bar(from, to, side.map(v => v / s * d.offset), String(Math.round((d.along === 'z' ? Math.abs(gap[2]) : len(gap)) * 10) / 10), 62) }
+  }
+  const draw = () => { if (!dirty) { dirty = true; requestAnimationFrame(render) } }
+
+  // Which part is under a point: one drawing with a colour to a part, read back.
+  const target = gl.createFramebuffer(), tint = gl.createTexture(), deep = gl.createRenderbuffer()
+  function under(x, y) {
+    const w = canvas.width, h = canvas.height, L = lens(); gl.bindTexture(gl.TEXTURE_2D, tint); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.bindRenderbuffer(gl.RENDERBUFFER, deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tint, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.useProgram(plain.p); gl.uniform1f(plain.u.lift, 0)
+    D.parts.forEach((p, i) => { if (!shown(p) || (S.see && ['shell', 'legs'].includes(p.group) && !p.id.startsWith('trunk'))) return; const T = posed(p); gl.uniform4f(plain.u.colour, (i + 1) / 255, 0, 0, 1); for (const [m, F] of p.meshes) { gl.uniformMatrix4fv(plain.u.M, false, matrix(L, mul(T, F))); gl.bindVertexArray(meshes[m].vao); gl.drawElements(gl.TRIANGLES, meshes[m].count, gl.UNSIGNED_SHORT, 0) } })
+    const r = Math.round(9 * ratio), n = 2 * r + 1, px = new Uint8Array(4 * n * n), cx = Math.round(x * ratio), cy = Math.round(h - y * ratio); gl.readPixels(cx - r, cy - r, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.BLEND)
+    let best = null, far = 1e9 // the part under the finger, or the nearest one that a finger could have meant
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = px[4 * (j * n + i)]; if (v) { const d = Math.hypot(i - r, j - r); if (d < far) { far = d; best = v } } }
+    let cable = null, near = 10; for (const c of runs()) if (c.id) { const P = c.pts.map(L.screen); for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], ux = b[0] - a[0], uy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1))), d = Math.hypot(x - a[0] - t * ux, y - a[1] - t * uy); if (d < near) { near = d; cable = c.id } } }
+    return cable && (!best || far > 3 || near < 4) ? cable : best ? D.parts[best - 1].id : null
+  }
+
+  // The card of the picked part.
+  const cables = Object.fromEntries([...D.cables, D.lead].map(c => [c.id, c]))
+  function pick(id) {
+    S.pick = id; if (!id) S.solo = false
+    const p = part[id] || cables[id], card = $('card'); card.hidden = !p; if (!p) { draw(); return }
+    const rows = [['Item', p.item], ['Number', p.number], ['Material', p.material], ['Size', p.size], ['Mass', p.mass], ['Source', p.source]].filter(r => r[1])
+    card.innerHTML = `<button class="shut" aria-label="Close">×</button><h3>${esc(p.name)}</h3>${p.approx ? '<p class="flag">Approximate or provisional</p>' : p.confirm ? '<p class="flag">Place not confirmed</p>' : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${p.note ? `<p style="margin-top:8px;font-size:15px;line-height:1.35">${esc(p.note)}</p>` : ''}${part[id] ? `<div class="do"><button id="solo" aria-pressed="${S.solo}">Only this part</button></div>` : ''}`
+    card.scrollTop = 0; card.querySelector('.shut').onclick = () => { const was = S.solo; pick(null); if (was) { fit(); go() } canvas.focus({ preventScroll: true }) }
+    if (part[id]) $('solo').onclick = () => { S.solo = !S.solo; wanted.zoom = 1; wanted.pan = [0, 0]; fit(); go(); $('solo').setAttribute('aria-pressed', S.solo) }
+    draw()
+  }
+
+  // Controls.
+  const press = (box, list, chosen, act) => { $(box).innerHTML = list.map(([id, name]) => `<button id="${box}-${id}" data-k="${id}">${esc(name)}</button>`).join(''); const mark = () => $(box).querySelectorAll('button').forEach(b => { const v = chosen(b.dataset.k); if (v !== null) b.setAttribute('aria-pressed', v) }); $(box).onclick = e => { const b = e.target.closest('button'); if (b) { act(b.dataset.k); mark() } }; mark(); return mark }
+  function posture(k) { S.posture = k; const P = D.postures[k]; wanted.q = P.q.slice(); wanted.base = P.base.slice(); $('pose').textContent = `${P.note} ${P.size[2]} mm high.` }
+  const boxes = () => D.groups.forEach(g => { $('g-' + g.id).checked = on[g.id] })
+  const markPose = press('poses', D.postures.map((p, i) => [String(i), p.name]), k => +k === S.posture, k => { release(); posture(+k); if (on.stand && +k) { on.stand = false; boxes() } fit(); go() })
+  posture(0)
+  press('views', [['iso', '3D'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['top', 'Top']], () => null, k => { release(); [wanted.az, wanted.el] = { iso: [35, 17], front: [0, 0], side: [-90, 0], back: [180, 0], top: [-90, 90] }[k]; while (wanted.az - S.az > 180) wanted.az -= 360; while (S.az - wanted.az > 180) wanted.az += 360
+    wanted.zoom = 1; wanted.pan = [0, 0]; const was = [S.az, S.el]; S.az = wanted.az; S.el = wanted.el; fit(); [S.az, S.el] = was; go() })
+  press('modes', [['sizes', 'Dimensions'], ['see', 'See inside'], ['colour', 'Part colours']], k => S[k], k => { S[k] = !S[k]; if (k === 'sizes') { release(); fit(); go(250) } else draw() })
+  $('groups').innerHTML = D.groups.map(g => `<li><label title="${esc(g.note)}"><input type="checkbox" id="g-${g.id}">${esc(g.name)}</label><button data-g="${g.id}" aria-label="Show only: ${esc(g.name)}">Only</button></li>`).join(''); boxes()
+  const regroup = () => { S.solo = false; const p = part[S.pick]; if (S.pick && (p ? !on[p.group] : !on.wiring)) pick(null); else if (p) $('solo').setAttribute('aria-pressed', false); if (on.stand && S.posture) { posture(0); markPose() } wanted.zoom = 1; wanted.pan = [0, 0]; boxes(); fit(); go() }
+  $('groups').onchange = e => { release(); on[e.target.id.slice(2)] = e.target.checked; regroup() }
+  $('groups').onclick = e => { const g = e.target.dataset.g; if (!g) return; release(); const alone = on[g] && D.groups.every(o => o.id === g || !on[o.id]); for (const o of D.groups) on[o.id] = alone ? !['links', 'stand', 'off'].includes(o.id) : o.id === g; regroup() }
+  $('apart').oninput = e => { release(); wanted.apart = S.apart = e.target.value / 100; place(); fit(true); wanted.centre = S.centre; wanted.half = S.half; draw() }
+
+  // Turning, moving and zooming, with a mouse or with fingers.
+  const fingers = new Map(); let moved = 0, gap = 0, mid = null
+  const spot = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
+  const zoomAt = (f, [x, y]) => { const L = lens(), z = Math.max(.5, Math.min(14, S.zoom * f)), k = z / S.zoom; S.pan = [S.pan[0] + (x - L.x0) * (1 - k), S.pan[1] + (y - L.y0) * (1 - k)]; S.zoom = z; hold(); draw() }
+  canvas.onpointerdown = e => { release(); canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, spot(e)); if (fingers.size === 1) moved = 0; else moved = 99; gap = 0 }
+  canvas.onpointermove = e => { const was = fingers.get(e.pointerId); if (!was) return; const now = spot(e), d = [now[0] - was[0], now[1] - was[1]]; moved += Math.hypot(...d); fingers.set(e.pointerId, now)
+    if (fingers.size === 1) { if (moved < 5) return; if (e.shiftKey || e.buttons & 6) S.pan = [S.pan[0] + d[0], S.pan[1] + d[1]]; else { S.az -= d[0] * .45; S.el = Math.max(-90, Math.min(90, S.el + d[1] * .45)) } hold(); draw(); return }
+    const [a, b] = [...fingers.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (gap) { S.pan = [S.pan[0] + m[0] - mid[0], S.pan[1] + m[1] - mid[1]]; zoomAt(g / gap, m) } gap = g; mid = m }
+  const lift = e => { const p = fingers.get(e.pointerId); fingers.delete(e.pointerId); gap = 0; if (p && e.type === 'pointerup' && moved < 6 && !e.button) pick(under(...p)) }
+  canvas.onpointerup = canvas.onpointercancel = lift
+  canvas.oncontextmenu = e => e.preventDefault()
+  canvas.addEventListener('wheel', e => { e.preventDefault(); release(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), spot(e)) }, { passive: false })
+  canvas.onkeydown = e => { const k = { ArrowLeft: [6, 0], ArrowRight: [-6, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key]; if (k) { release(); S.az += k[0]; S.el = Math.max(-90, Math.min(90, S.el + k[1])); hold(); draw() } else if ('+=-'.includes(e.key)) { release(); zoomAt(e.key === '-' ? .85 : 1.18, [W / 2, H / 2]) } else if (e.key === 'Escape') pick(null); else return; e.preventDefault() }
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('wait').hidden = false; $('wait').style.display = ''; $('wait').textContent = 'The 3D view was put away to save memory. Reload the page to bring it back.' })
+
+  // Below the view: the sheets and the parts list.
+  let sheet = 0; const links = []
+  const paper = k => { sheet = k; links[k] ||= URL.createObjectURL(new Blob([D.sheets[k].svg], { type: 'image/svg+xml' })); $('paper').src = links[k]; $('paper').alt = `Sheet ${k + 1}: ${D.sheets[k].title}` }
+  press('tabs', [...D.sheets.map((s, i) => [String(i), s.title]), ['large', 'Enlarge']], k => k === 'large' ? $('sheet').classList.contains('large') : +k === sheet, k => k === 'large' ? $('sheet').classList.toggle('large') : paper(+k)); paper(0)
+  let group = ''; $('bill').innerHTML = D.bill.map(r => { const head = r.group === group ? '' : `<tr class="g"><td colspan="5">${esc(group = r.group)}</td></tr>`; return head + `<tr data-id="${esc(r.ids[0])}"${r.place === 'approximate' ? ' class="rough"' : ''}><td class="n item">${r.item}</td><td class="name"><button>${esc(r.name)}</button></td><td class="n count">${r.count}</td><td class="file">${esc(r.number)}</td><td class="mass">${esc(r.mass.startsWith('In its link') ? '' : r.mass)}</td></tr>` }).join('')
+  $('bill').onclick = e => { const r = e.target.closest('tr[data-id]'); if (!r) return; const id = r.dataset.id, g = part[id] ? part[id].group : 'wiring'; release(); S.solo = false; if (!on[g]) { on[g] = true; regroup() } pick(id); $('work').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }) }
+  $('within').textContent = D.within
+
+  const size = () => { const r = $('stage').getBoundingClientRect(); W = r.width; H = r.height; ratio = Math.min(2.5, devicePixelRatio || 1); for (const c of [canvas, over]) { c.width = Math.round(W * ratio); c.height = Math.round(H * ratio) } fit(true); glide = null; hold(); render() }
+  const watch = new ResizeObserver(size); watch.observe($('stage'))
+  $('wait').style.display = 'none'
+  window.blueprint = { D, S, place, frames: () => frames, pick, part } // for checks
+}
+
+const fail = why => { $('wait').textContent = 'The 3D view needs a browser with WebGL 2 and gzip support, such as Safari 16.4 or later. The parts and sheets are also in the repository, under blueprint/.'; console.error(why) }
+;(async () => {
+  const packed = new Blob([bytes($('data').textContent.trim())]).stream().pipeThrough(new DecompressionStream('gzip'))
+  start(JSON.parse(await new Response(packed).text()))
+})().catch(fail)
+}
+</script>
+</body>
+</html>

@@ -15,5 +15,6 @@ jobs:
       - run: python scripts/check_owner_tasks.py
       - run: python scripts/test_handoff.py
       - run: python scripts/test_git_tools.py
+      - run: python scripts/test_run_checks.py
       - run: bash spikes/ready-to-build/test_sitting.sh
       - run: python search/check_jacobian.py

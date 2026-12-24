@@ -31,7 +31,7 @@ def arm_paths(stored, arm):
                 break
             previous = q
         else:
-            paths[key] = Motion(path, name=motion.name, through=True, jaw=closed, start_jaw=closed, end_jaw=closed)
+            paths[key] = Motion(path, speed=motion.speed, name=motion.name, through=True, jaw=closed, start_jaw=closed, end_jaw=closed)
     return StoredSet(paths, stored.hub, stored.park, closed)
 
 

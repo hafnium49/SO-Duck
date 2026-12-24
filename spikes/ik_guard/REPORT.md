@@ -14,10 +14,10 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
    - At a joint limit it holds the joint exactly at the limit for 50 steps while the other joints carry on: the tool covers 101 of 102 mm.
    - It stops the wrist roll at −113.0°, the edge of the band the guard refuses.
 3. **The guard is conservative wherever it was compared with exact mesh distances.** That covers the 91 stored postures, every pair of arm bodies at each, and the postures where the solver demo stopped. Its bound was never above the exact distance.
-4. **It accepts 36 of the 91 stored postures that pass the study** (`stored.txt`), and refuses 55:
+4. **It accepts 36 of the 91 stored postures that pass the study** (`stored.txt`), and refuses 55, some for more than one reason. The parts of 2026-12-23 left both counts as they were, once the forearm's capsules kept their axes (`fit_guard.AXES_MM`):
    - 48 for the arm against itself;
    - 6 for the shoulder load, which are the study's own `OVER_LIMIT` targets;
-   - 3 for the body or legs;
+   - 2 for the body or legs;
    - 1 for the wrist roll band.
 
    **Most of the self-refusals are the postures themselves, not the guard's shapes** (`stored_exact.txt`). The study checks the arm against itself for intersection only, with no clearance. The guard asks for 5 mm. In the exact meshes:
@@ -33,14 +33,14 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
 7. **Timing.** On this PC (Intel i7-1265U, under WSL, NumPy 2.5.5, one thread) one full cycle of solver step and guard takes 0.59 ms at the median and 2.4 ms at the 99th percentile, 3 % and 12 % of the 20 ms budget at 50 Hz.
    - **The Pi Zero 2 W has not been timed.** `bench_pi.py` is one file, with NumPy only. It runs on the Pi at [stage 1](../../BRINGUP.md#stage-1-the-pi-in-the-body). It also checks itself: 40 postures computed on the PC must give the same tool pose and the same verdicts there.
 8. **Random postures against exact meshes: no false accept** (`check_guard.py`, `guard_check.txt`; in CI since 2026-12-09, `.github/workflows/hollow.yml`, about 4 minutes). The six arm joints were drawn uniformly inside the guard's limits and the jaw over −8° to 98°, with the legs at the reference stance, and the guard's verdict compared with python-fcl on the model's triangles.
-   - **5000 random postures.** In 788 the meshes touch: 743 arm against itself, 57 against body or legs, none against the floor.
-     - At the guard's 5 mm clearance it accepts 3840 on geometry, none of them closer than 5 mm in the exact meshes. The nearest accepted posture is 6.68 mm clear.
-     - At 0 mm clearance it accepts 3965, again with no posture touching; the nearest is 3.48 mm clear.
-     - It refuses 232 of the 4072 postures that are at least 5 mm clear (5.7 %): 209 on the arm against itself, where the capsules are loose, and 28 on the body or legs.
-     - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2497 (49.9 %).
+   - **5000 random postures.** In 788 the meshes touch: 743 arm against itself, 56 against body or legs, none against the floor.
+     - At the guard's 5 mm clearance it accepts 3842 on geometry, none of them closer than 5 mm in the exact meshes. The nearest accepted posture is 6.68 mm clear.
+     - At 0 mm clearance it accepts 3966, again with no posture touching; the nearest is 3.48 mm clear.
+     - It refuses 230 of the 4072 postures that are at least 5 mm clear (5.6 %): 209 on the arm against itself, where the capsules are loose, and 25 on the body or legs.
+     - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2502 (50.0 %).
      - Neighbours across one joint, which the guard leaves to the joint limits, touch in 56 postures, all of them wrist roll link against gripper inside the wrist-roll band the guard refuses.
    - **1000 boundary postures**, found by bisection just on the accepting side of the guard's 5 mm boundary, where a false accept would be: none touches, and the nearest is 5.30 mm clear.
-   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 58 s for the random postures and 8 s for the boundary ones.
+   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 63 s for the random postures and 11 s for the boundary ones.
 
 ## How the guard works
 

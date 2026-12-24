@@ -124,6 +124,15 @@ def test_mount_clears_the_trunk(mesh, trunk):
         assert checks.clearance_mm(mesh, part) >= 0.05, name
 
 
+@pytest.mark.parametrize("shift", [(0.1, 0, 0), (0, 0, -0.25)])
+def test_saddle_and_hook_stand_close_to_the_block(mesh, trunk, shift):
+    """The hook's ribs meet the block's rear face, and the saddle its top, after these small moves."""
+    block = next(part for name, part in trunk if name == "trunk_top")
+    saddle = mesh.slice_plane([-25, 0, 0], [-1, 0, 0])  # behind the socket: nothing else is there to touch
+    assert checks.clearance_mm(saddle, block) >= 0.05
+    assert checks.clearance_mm(saddle, block, move_b=trimesh.transformations.translation_matrix(np.negative(shift))) == 0
+
+
 def test_yaw_turn_keeps_clearance(mesh):
     position, quaternion = params.FRAME["shoulder_yaw"]
     frame = np.eye(4)

@@ -26,6 +26,9 @@ from . import feetech as ft
 NO_LOAD_STEPS_S = 52 / 60 * ft.STEPS_PER_TURN     # 52 rpm at 7.4 V (Feetech STS3215 specification, A/0)
 STALL_NM = 19.5 * 0.0980665                       # 19.5 kg.cm at 7.4 V (same)
 STIFFNESS_NM_RAD_PER_P = 0.661                    # BAM m6 at 7.4 V: 7.4 * kt / R * 0.166 * ratio
+NM_PER_A = 8 * 0.0980665                          # 8 kg.cm per A at 7.4 V (the same specification)
+A_PER_COUNT = 0.0065                              # Present_Current
+DUTY_LOAD = 0.558                                 # a real reading per simulated one, at rest at 7.4 V (data/saturation.json)
 FACTORY_RETURN_DELAY = 250                        # 500 us, as LeRobot's driver states (feetech.py, v0.3.3)
 
 FACTORY = {                                       # register values of a new servo
@@ -51,6 +54,8 @@ class SimServo:
         self.saved = bytearray(self.mem)             # the EEPROM area as it survives a power cycle
         self.true_position = float(position)
         self.external_nm = lambda servo: 0.0     # a test's load on the output, N m, signed
+        self.load_scale = 1.0                    # Present_Load for the same torque: DUTY_LOAD reads as a real servo at rest does
+        self.friction_nm = 0.0                   # the gears' friction: a smaller push than this does not move it
         self.mute = False                        # answers nothing
         self.overloaded_s = 0.0
 
@@ -92,13 +97,17 @@ class SimServo:
             p_gain = max(self.get("P_Coefficient"), 1)
             sag = load_nm / (STIFFNESS_NM_RAD_PER_P * p_gain) * ft.STEPS_PER_TURN / (2 * math.pi)
             target = goal + sag
+            band = self.friction_nm / (STIFFNESS_NM_RAD_PER_P * p_gain) * ft.STEPS_PER_TURN / (2 * math.pi)
+            off = target - self.true_position
+            target = self.true_position if abs(off) <= band else target - math.copysign(band, off)
             limit = self.get("Torque_Limit") / 1000 * STALL_NM
             if abs(load_nm) > limit:              # the motor cannot hold: it is pushed by the load
                 target = self.true_position + math.copysign(NO_LOAD_STEPS_S * dt, load_nm)
             move = max(-NO_LOAD_STEPS_S * dt, min(NO_LOAD_STEPS_S * dt, target - self.true_position))
             self.true_position += move
             load_share = min(abs(load_nm) / STALL_NM, 1.0)
-            self.set("Present_Load", int(round(math.copysign(load_share * 1000, -load_nm))))
+            self.set("Present_Load", int(round(math.copysign(min(load_share * self.load_scale, 1.0) * 1000, -load_nm))))
+            self.set("Present_Current", int(round(abs(load_nm) / NM_PER_A / A_PER_COUNT)))
             self.set("Present_Velocity", int(round(move / dt)) if dt else 0)
             if load_share * 100 > self.get("Overload_Torque"):
                 self.overloaded_s += dt
@@ -108,6 +117,7 @@ class SimServo:
                 self.overloaded_s = 0.0
         else:
             self.set("Present_Load", 0)
+            self.set("Present_Current", 0)
             self.set("Present_Velocity", 0)
         self.set("Present_Position", int(round(self.true_position)) % ft.STEPS_PER_TURN)
 
@@ -127,6 +137,7 @@ class SimPort:
         self.pending = bytearray()
         self.wire_s = 0.0
         self.log = []                              # (instruction, address) of every packet, for tests
+        self.world = None                          # called at each step, before the servos move (World)
 
     def reset_input_buffer(self):
         self.pending.clear()
@@ -137,6 +148,8 @@ class SimPort:
         return out
 
     def step(self, dt):
+        if self.world is not None:
+            self.world(self)
         for s in self.servos.values():
             s.step(dt)
 
@@ -179,6 +192,30 @@ class SimPort:
                     self.servos[s.id] = self.servos.pop(servo_id)
                 self._answer(s, err)
         return len(data)
+
+
+class World:
+    """Gravity on the simulated arm, from the guard's masses: each arm servo carries its joint's torque where the arm
+    truly stands. scale: how much heavier the arm is than the model says. friction_nm: at every arm joint."""
+
+    def __init__(self, arm, scale=1.0, friction_nm=0.0, payload=0.0, signs=None, offsets=None, load_scale=1.0):
+        self.arm, self.scale, self.friction_nm, self.payload = arm, scale, friction_nm, payload
+        self.signs, self.offsets = signs or {}, offsets or {}
+        self.load_scale = load_scale
+
+    def angles(self, port):
+        from . import config
+        return [self.signs.get(n, 1) * (ft.steps_to_rad(port.servos[config.ARM_IDS[n]].true_position) - self.offsets.get(n, 0.0))
+                for n in config.ARM + (config.JAW,)]
+
+    def __call__(self, port):
+        from . import config
+        from .settle import gravity
+        q = self.angles(port)
+        for name, torque in zip(config.ARM, self.scale * gravity(self.arm, q[:6], q[6], self.payload)):
+            servo = port.servos[config.ARM_IDS[name]]
+            servo.friction_nm, servo.load_scale = self.friction_nm, self.load_scale
+            servo.external_nm = lambda _, load=self.signs.get(name, 1) * float(torque): load
 
 
 def duck(ids, **registers):

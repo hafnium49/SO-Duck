@@ -8,15 +8,17 @@ An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm g
 
 ## Where it stands
 
-**[ROADMAP.md](ROADMAP.md) is the one roadmap:** what is still open, in what order, and the gates up to the first pickup. The [seven engineering reviews](HANDOFF.md#the-seven-offline-reviews) cover CAD, simulation and code. None of the [six physical stages](docs/STAGE_REVIEW.md) has been run.
+**Nothing is open before the build, in simulation and CAD.** [ROADMAP.md](ROADMAP.md) is the one roadmap, and its gates go from printing and buying to the first pickup. The [seven engineering reviews](HANDOFF.md#the-seven-offline-reviews) cover CAD, simulation and code. None of the [six physical stages](docs/STAGE_REVIEW.md) has been run.
 
-[HANDOFF.md](HANDOFF.md) says where the work stands and what has been merged. [BUILD_PLAN.md](BUILD_PLAN.md) has the detail of each step from the owner's Duck and an SO-101 follower to a working robot, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the draft checklist for first powering it, stage by stage. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
+[HANDOFF.md](HANDOFF.md) says where the work stands, and [what each pull request did](docs/PULL_REQUESTS.md). [BUILD_PLAN.md](BUILD_PLAN.md) has the detail of each step from the owner's Duck and an SO-101 follower to a working robot, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the checklist for first powering it, stage by stage, with one command for each. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
 
 ## The current design: a hollow three-part arm at the original neck socket
 
 The neck mount, elbow-to-forearm-roll link and forearm-roll-to-wrist link are drawn from the SO-101 donor solids and have STEP and STL print files. The mount uses the four original neck screws, and its holder wall is trimmed so that the Duck's shell passes over it. With a required gap between the legs and the trunk, 91 of the 96 published grasp targets pass the replay, 85 of them without loading the shoulder servo more than the stock SO-101 arm does. The parts are not yet printed.
 
 [The three parts, loads and checks](hollow/README.md) · [parts list, printing and assembly](hollow/BUILD.md) · [download the assembly viewer](hollow/viewer.html).
+
+**[The whole robot as a blueprint](blueprint/README.md):** body, legs, arm, servos, electronics, wiring and stand in one 3D page, with six dimensioned drawing sheets and a parts list.
 
 ## Earlier six-part grasp-coverage design
 

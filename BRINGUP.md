@@ -2,19 +2,16 @@
 
 **Nothing in this checklist has been run.** The SO-Duck does not exist yet. This is the checklist of [DESIGN.md](DESIGN.md) package 7.8, written before the hardware, as [BUILD_PLAN.md](BUILD_PLAN.md) section 4 asks. It covers the stages of BUILD_PLAN section 8, in the same order.
 
-Some limits cannot be known yet: they come from the power budget, from the servos' own settings, or from what an earlier stage measures. Each such limit is written as **[set by …]**, naming the step that supplies it. A stage does not start while any of its own limits is still open. Fill each in, with its source, before the stage starts.
-
 The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the physical evidence still missing at each stage.
 
 ## Rules for every stage
 
 - **Entry.** A stage starts only after the one before has passed and its record is filed. A result with the robot supported does not count as unsupported.
 - **The stop.**
-  - In stage 2 the arm runs from the follower arm's own supply. A switch within reach on that supply is the stop.
-  - From stage 3 on, the stop is the independent switch or relay of decision 9, in the servos' supply. It does not depend on the Pi.
+  - It is one push button on a lead, the independent switch of decision 9 ([WIRING.md](WIRING.md#the-independent-stop)). In the arm's preparation and stage 2 it is in the arm's own supply, from stage 3 on in the servos' supply. It does not depend on the Pi. To release it, its lever is pushed back in.
   - Cutting the power drops the arm from wherever it is. Whenever the stop may be used, hands stay clear of the arm and the robot is held by its stand or tether.
-- **Hands.** No wiring is changed and no connector is pulled while anything is powered, on the robot or on the bench. What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
-- **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. Where exactly the hands go is fixed in stage 1, from the body as converted, and written here. Until then, the model's places are the working assumption ([spike](spikes/handling/REPORT.md)):
+- **Hands.** No wiring is changed and no connector is pulled while anything is powered, on the robot or on the bench. Inside the body, that means the battery disconnected. The few plugs outside it that a stage's command asks to move are moved with the stop pressed, the Duck's switch off and the 7.5 V supply's mains plug pulled. What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
+- **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. The places come from the model ([spike](spikes/handling/REPORT.md)) and are tried whenever the robot is put on its stand:
   - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 54 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
   - **To change stance**, when the legs move with the robot lifted: hold it at the tail, on the upper half of the sides over the rearmost 40 mm. That is at least 33 mm from the legs in every stored stance and 38 mm from the arm.
 - **Power-off.** In normal use, the arm is parked before the main power switch is touched. Shutdown from the gamepad or the command line parks first.
@@ -25,17 +22,26 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
   Either way no new motion starts, and the operator uses the stop. The simulated falls favour option 1 ([spikes/falls](spikes/falls/REPORT.md)); the arm's servo settings found in stage 2 are checked against it.
 
   **Working assumption until then: option 1**, from simulation ([spike](spikes/falls/REPORT.md)):
-  - **Limp is the worst option.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to twice as fast before it lands. It puts the largest torque through the gears in 7 of 8 falls with the default contacts and 6 of 8 with stiffer contacts.
+  - **Limp is the worst option with the default contacts, and no better than the others with stiffer ones.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to 1.7 times as fast before it lands. It puts the largest torque through the gears in 7 of 8 falls with the default contacts and 3 of 8 with stiffer contacts.
   - **The lowered limit barely changes the impact.** Most of the impact is the rotor being stopped, which no motor setting changes. The lowered limit stops the arm pushing at full torque while the robot lies on it.
   - **The program's side.** When the trunk has tilted 35°, the walking policy stops, the legs and the arm hold where they are, and all seven arm servos including the gripper have `Torque_Limit` capped at 15 % of full duty or their lower startup limit. The 35° and 15 % are assumed figures.
-- **After any fall.** Every option puts several times the stall torque through the arm's gears, and no figure for their strength is known. So a fall stops the stage. The robot is lifted, and each arm servo then gets stage 2's step test and is listened to for a gear sound, and each joint's backlash is checked by hand with the servo off. Only then does the stage go on.
+- **After any fall.** Every option puts several times the stall torque through the arm's gears, and no figure for their strength is known. So a fall stops the stage. The robot goes back onto its stand and is inspected as [MAINTENANCE.md](MAINTENANCE.md#inspection) says, each link rocked against its horn. Then stage 3 is run again: it takes every arm joint through the stored postures against its error and torque limits, and is listened to for a gear sound. Its pass takes back those of the later stages, which follow again.
 - **The saturation stop's figures, and how a load reading compares with a torque limit.**
   - **Comparing a reading with a limit.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %. Its `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So a reading is compared with the servo's own limit directly, as the program's saturation watch does.
   - **Comparing a reading with a simulation's torque.** A torque *T* (N·m) at speed *ω* (rad/s) on a bus at *V* volts reads `1000 × ((|T| + friction) R / (kt V) + kt |ω| / V)`, with Rhoban's BAM m6 figures for the STS3215 (kt 1.275, R 2.753 Ω; friction as `robot/tools/saturation.py` on the robot program's branch, PR #29). At rest, before friction, that is about 0.56 of the share of the datasheet's stall torque, which the simulated bus and `torque_limits.json` use. Moving at the program's 30°/s adds about 90 to the reading at 7.4 V, and 100 at 6.6 V.
-  - **The predicted figures.** `saturation.py` predicts both figures from every stored posture at the 6.6 V stop, moving at 30°/s with the payload. No stored motion reaches 95 % of its servo's limit. The wrist flex comes closest: 25.8 % duty moving out of the fold at 6.6 V, against its limit of 30 %. The largest position errors are those of P 16 under gravity: the shoulder pitch sags 10.6° holding a stored posture and errs 14.5° moving into the overhead reach. The error figures are the predicted moving error times 1.5, at least 3°. Stage 2's own figures replace them, kept in `~/duck_config.json` as `"saturation"`, and the start check says which set is in use.
-  - **Walk mode (stage 5).** The arm holds a carry posture while the policy walks, and the walking repository's simulation scores those moves. There the arm sits at its simulated torque limit for much of each move (BUILD_PLAN section 4), so a fixed time at the limit cannot be the rule. For each move the policy file has passed, the simulation gives the time at its limit and the largest position error. Its torque limit converts to a reading by the formula above. A move on the robot that stays above that reading longer than the simulation's time, or lags further, by a margin stated with the figures, stops progression. These figures are written in before stage 5.
+  - **The predicted figures.** `saturation.py` predicts both figures from every stored posture at the 6.6 V stop, moving at 30°/s with the payload. No stored motion reaches 95 % of its servo's limit. The wrist flex comes closest: 26.4 % duty moving to the overhead reach at 6.6 V, against its limit of 30 %. The largest position errors are those of P 16 under gravity: the shoulder pitch sags 10.6° holding a stored posture and errs 14.5° moving into the overhead reach. The error figures are the predicted moving error times 1.5, at least 3°. Stage 2's own figures replace them, kept in `~/duck_config.json` as `"saturation"`, and the start check says which set is in use.
+  - **Walk mode (stage 5).** The arm holds a carry posture while the policy walks, and the walking repository's simulation scores those moves. There the arm sits at its simulated torque limit for much of each move (BUILD_PLAN section 4), so a fixed time at the limit cannot be the rule. For each move the policy file has passed, the [simulation](spikes/walking/REPORT.md#arm-moves-while-walking) gives the time at its limit and the largest position error. Its torque limit converts to a reading by the formula above. A move on the robot that stays above that reading longer than the simulation's time, or lags further, by more than half as much again, stops progression. The figures for the first walk's policy, moving at the program's own speed limits:
+
+    | Move while walking | Takes | Longest at the limit | Largest error |
+    | --- | --- | --- | --- |
+    | `fold_waypoint` to `overhead` | 2.83 s | 1.10 s | 5.4° |
+    | `overhead` to `fold_waypoint` | 2.83 s | 1.84 s | 3.5° |
+    | `fold_waypoint` to `park` | 1.95 s | 1.26 s | 2.6° |
+    | `park` to `fold_waypoint` | 1.95 s | 0.54 s | 6.3° |
+
+    The program offers none of these in Walk yet (decision 3): it holds `fold_waypoint`.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
-  - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo in the arm's preparation (the program's temperature watch, [WIRING.md](WIRING.md));
+  - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo at start (the program's temperature watch, [WIRING.md](WIRING.md));
   - battery voltage below **6.6 V at the bus**, 3.3 V a cell, as the median of the servos' readings ([WIRING.md](WIRING.md)'s second threshold);
   - an arm joint's position error above **its figure**. Stage 2's measurements set it. Until then the program uses the predicted figures (above, "The saturation stop's figures"): 12°, 22°, 15.5°, 11°, 9° and 6°, from the shoulder yaw to the wrist roll;
   - an arm servo at its torque limit for longer than **0.2 s**: any sustained time at the limit, since no stored motion is predicted to reach it. Stage 2 may change this. "At its limit" is a load reading of 95 % of the servo's own `Torque_Limit`, as the program reads it from the servo at start;
@@ -55,138 +61,179 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 | The IMU's error state | Every start | Stage 1; the program refuses to start on an error |
 | The guard's timing on the Pi | Free jogging | Stage 1. No part depends on it |
 | The new program's leg goals against the seller's | The legs' path unchanged before stage 5 | Stage 1, on the Pi, where both programs are, with made-up observations |
-| The Pi's supply | Stage 1 | Stage 1's voltage. The load does not rise with the conversion |
+| The Pi's supply | Stage 1 | Stage 1: every core busy at once, which is more than the program asks. The load does not rise with the conversion |
 | Offsets, limits and return delay of the ten leg servos | The legs' zeros and the bus timing | Stage 3, read and filed before the return delay is written. The zeros are checked there too, before the arm moves |
 | The same of the four head servos | Only a head servo used in the arm | The arm's preparation reads every servo before writing |
 | Bus timing | Whether 17 servos fit one bus | Predicted from the arm's seven at stage 2, measured with all 17 at stage 3 before anything moves |
-| Loop overruns and temperatures while walking | Stage 5 | Measured at stage 5: the loop against stage 3's 15 ms at the 99th percentile, the temperatures against the stop rules |
+| Loop overruns and temperatures while walking | Stage 5 | Stage 5: the loop's period, at most 25 ms at the 99th percentile. The temperatures are held against the stop rules by the program's watch all the while |
 | A walk of the Duck as it was | A comparison at stage 5 | **Not recoverable, and optional** ([what is lost](OWNER_TASKS.md#decisions-that-wait-on-no-one)) |
 
 Commands on the Duck are single ssh commands, never an interactive login, which starts the walking program.
 
-## Stage 1: the Pi in the body
+## How a stage is run
 
-Nothing is powered but the Pi. The robot is on its stand. The independent stop is open, so no servo has power: until the first change below, the seller's program still starts at boot.
+One command on the owner's PC runs a stage ([OWNER_TASKS.md](OWNER_TASKS.md#5-bring-up)):
 
-| Step | Reading | Pass |
-| --- | --- | --- |
-| **First, before any change:** stop the seller's walking program with one ssh command, which changes nothing on the card; then copy the Pi's card, `~/duck_config.json` and the IMU's calibration file to the owner's PC, and run [`duck_capture.py`](spikes/ready-to-build/duck_capture.py) without `--bus` | Files | The copy completed and its archive reads to the end. Otherwise nothing on the card is changed. Without the right to read the whole card, the copy is an archive of the home folder with the system's settings and package lists: it holds the seller's program, configuration and calibration, which going back needs, but it is not an image of the card. Restoring from either is unverified. A missing IMU file is reported and the IMU calibrated below |
-| Install the program beside the seller's copy; switch off the automatic login and the line in `~/.bashrc` that starts the old program | What starts at boot | Nothing moves at boot; the program starts idle |
-| The program's start checks: policy file, gait file, the IMU's calibration file where the program loads it, I2C on, servo board present | One message per check | Every check reports. With servo power off, missing replies give a nonzero exit from `check`. This is expected at this stage only. No powered start is cleared by that result. |
-| Peak memory of the program, idle and replaying made-up observations | MB | Fits in 512 MB with margin |
-| The new program against the seller's: `compare_legs.py` with both programs on the Pi, the official policy and made-up observations | The ten leg goals | Within one servo step ([robot/INSTALL.md](robot/INSTALL.md)) |
-| The guard's cycle: [`bench_pi.py`](spikes/ik_guard/REPORT.md) | ms | Fits the 20 ms loop with the policy off. Otherwise free jogging gets a lower rate or stays off, and stored motions are used |
-| The Pi's temperature in the closed body, idle and during replay, and the throttling flag | °C, flag | No throttling (the Pi has reached 82 °C in the Duck as it is) |
-| The 5 V supply at the Pi under load, on a voltmeter ([OWNER_TASKS.md](OWNER_TASKS.md#5-bring-up)) | V | At or above 4.75 V ([WIRING.md](WIRING.md)'s 5 V budget). The Pi's under-voltage flag cannot replace the meter: [no Pi of the Zero range has the circuit](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/raspberry-pi/power-supplies.adoc) |
-| Gamepad: pairing and `identify` | Every control's index | Matches the mapping table, or the table is corrected |
-| Rumble and, if a speaker is fitted, sound | Which channels exist | Written on the operator's card |
-| **The lost link**: switch the controller off; take it out of range; and hold a stick still, to see whether a frozen link can be told from a steady stick | How each shows through pygame, and the time to detect it | Detected within 0.3 s (DESIGN 7.10), or the measured time is stated and the walking speed limited to suit it |
-| Sticks centred: after a lost link, nothing resumes until both sticks are centred and A is pressed; triggers count only after each has been seen at rest | Program log | Both rules hold |
-| The IMU: status at start, its frame (upstream's `imu_server.py` and `imu_client.py`), and the watch for all-zero or frozen readings, tested by injecting such readings in software (not by unplugging anything) | Frame signs; watch output | Frame correct; the watch fires; with a dead IMU the program refuses to walk |
-| Calibrate the IMU if it needs it, now, with the head off and the arm not yet on | Calibration status | Calibrated, or kept as it was |
-| The foot switches (`fc_test.py`) | Each switch | Both read correctly |
-| Where the hands go to lift the converted robot, and where the sling and the tether hold it: the rules' places from the model, checked on the body (a grip, an edge for each line) | Each place can be held, or cannot | Confirmed, or corrected in the rules above and in stages 3 to 5 |
+```
+bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
+```
+
+- It says what to do by hand and waits for Enter. It then takes the readings, holds each against its limit in the tables below, and ends in **PASS** or **STOP**. A STOP says in one line what to do, and the same command goes on from the step that stopped. Nobody reads a log.
+- What is done with plugs, it asks for before the power comes on. No plug inside the closed body is touched after the conversion.
+- Stage 2 runs on the PC itself, with the arm's own board at its USB. The others run on the Duck, over ssh. What stage 2 found goes onto the Duck when stage 3 starts.
+- The steps that make the robot safe or put it in its place are taken again at every start. The others are not repeated once they have passed, unless the program has changed since. A pass of stage 3 or a later one counts only for the program and the stored motions it was made with: after a change of either, stage 3 comes first again, then the others. A new `walk_gate.json` alone asks only for stage 5 anew. Stages 1 and 2 measured the hardware, and their passes stay.
+- A stage starts only when the one before it has passed. A stage that is begun again has not passed until it passes anew, and neither has any stage after it.
+- When the stage itself stops a walk, or Ctrl-C does, the walking command goes to zero and the robot comes to a stand before the program ends. When the connection to the PC is lost, the PC says so within about 20 seconds, but the program on the Duck can go on for minutes and keeps obeying the gamepad: press the stop. The next command ends whatever still runs there. A lost gamepad or a dead IMU brings the robot to a stand the same way, and then the legs are held. With a dead IMU it can still fall ([walking simulation](spikes/walking/REPORT.md#what-the-program-does-differently-now)): keep the tether in hand.
+- An answer that is missing, not a number, or of the wrong kind is a STOP, never a pass.
+- The results are on the PC, in `~/so-duck-record`, readable by its user alone.
+
+The stages are [`robot/soduck/stage_pi.py`](robot/soduck/stage_pi.py), [`stage_arm.py`](robot/soduck/stage_arm.py) and [`stage_robot.py`](robot/soduck/stage_robot.py). Every one has run on the simulated bus, to its PASS and into failures of many kinds. The pass criteria that no test has seen fail are [listed](robot/tests/criteria_never_seen_failing.txt). **None has run on hardware.** Limits marked (call) are the author's, without a measurement behind them.
 
 ## The arm, prepared off the robot
 
-On the follower arm's own bus board and supply, never on the Duck's bus. Its switch is within reach. All seven servos are prepared in one go before the conversion, out of any arm. Until [B9](ROADMAP.md#fewer-steps-by-hand) gives the command that does the follower's six in one chain, `setup` takes them one at a time, and it refuses a second servo on the bus. In either case only one servo moves at once.
+On the follower arm's own bus board and its [7.5 V supply](WIRING.md#power-for-stage-2), never on the Duck's bus. The board's USB goes to the owner's PC. All seven servos are prepared in one go before the conversion, out of any arm, by one command:
+
+```
+bash robot/stage.sh prepare
+```
+
+It finds the board. The six of the follower arm are done in one chain when each answers on its own ID, and the new seventh alone; otherwise one at a time. Only one servo moves at once.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
 | Read every setting of the servo before writing anything, including offsets, limits and the protection registers | The full register dump, filed | Read |
 | Set the ID: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46 | ID | Answers on its new ID only |
 | Clear old offsets and limits, centre at 2048 | Position | 2048 |
-| Write the settings table (7.4): P 16, I 0, D 32, LeRobot's three gripper limits, the protection registers set explicitly, the return delay at its minimum, the torque limit from the study's largest static torque for that joint with margin | Read-back | Read-back equals the table, every register |
-| Build the arm on the mount, on the trunk since the conversion, the robot on its stand and the Duck's battery disconnected: `hollow/BUILD.md` steps 4 to 9, indexing each horn | — | Every step done |
+| Write the [settings table](robot/README.md#the-arm-servos-settings): P 16, I 0, D 32, the protection registers, the return delay at its minimum, the torque limit for that joint | Read-back | Read-back equals the table, every register |
 
-The temperature limit for the stop rules is set here, from the protection limit just read.
+The arm itself is built on the mount later, **after stage 1 has passed and before stage 2**, with the robot on its stand and nothing powered: `hollow/BUILD.md` steps 4 to 10, indexing each horn. Stage 1 may have to turn the robot over every side to calibrate the IMU, which the built arm forbids.
+
+## Stage 1: the Pi in the body
+
+Nothing is powered but the Pi. The robot is on its [stand](spikes/stand/REPORT.md), the arm not yet built on its mount, the independent stop pressed, so no servo has power.
+
+The first half is about the card. **Nothing on it is changed until the copy on the PC has been read to its end.**
+
+| Step | Reading | Pass |
+| --- | --- | --- |
+| Stop the seller's walking program; copy the Pi's card to the PC | The archive | Complete, and it reads to its end. Without the right to read the whole card, the copy is an archive of the home folder with the system's settings and package lists: it holds the seller's program, configuration and calibration, which going back needs, but it is not an image of the card. Restoring from either is unverified |
+| List the Pi's system and what starts by itself (`duck_capture.py`, without the servos) | File | Filed |
+| Put the program beside the seller's copy; switch off the line that starts the old program at login; restart the Pi | What runs in the half minute after a restart, and after a login | Nothing walks. Stages 3 to 6 look again before they run anything, and each time before the servos get their power |
+| A second Wi-Fi network, if one is typed in ([INSTALL.md](robot/INSTALL.md#a-second-network)) | The stored connection | It is stored and joins by itself. Going on without is not a STOP |
+
+The second half runs on the Pi.
+
+| Step | Reading | Pass |
+| --- | --- | --- |
+| The stop is pressed | Servos answering | None |
+| The program's start checks: policy file, gait file, stored motions, guard data, I2C, servo board | One line per check | Every one reports. (`soduck check` by itself has a nonzero exit here, because no servo answers. That clears no powered start.) |
+| The IMU | Its status and error registers | Works, no error. Without the seller's calibration file, the IMU is calibrated here first |
+| The IMU's directions: the robot tipped nose down, onto its left side, and turned left, by hand | Accelerometer and gyro | Each reads as what it is; level, 8.8 to 10.8 m/s² down |
+| A dead and a frozen IMU, both made up in software | The watch | Noticed within 1 s, and the real one is not taken for dead |
+| The foot switches, each sole pressed with a finger | Each switch | Left reads left, right reads right, neither when untouched |
+| The gamepad, each control once | Its index | Matches the mapping, or the program's mapping is written to match |
+| **The lost link**: a stick held still, then the batteries taken out while it moves | How long a steady stick keeps one value; when the loss shows | Noticed within 0.3 s (DESIGN 7.10); otherwise the walking speed is lowered in proportion, down to a quarter. A stick against its rim reads one value with the link and without, so there the speed is lowered by what the system alone takes to report the loss |
+| After a lost link | What A does | With a stick over, nothing; with the sticks centred, the link is back. The triggers rest at zero |
+| The new program against the seller's: both on the Pi, the same made-up observations | The ten leg goals | Within one servo step |
+| Free control's step on this Pi | ms, 99th percentile | At most 10 ms (call). Otherwise free control stays off and the stored motions do everything |
+| The Pi for a minute with the policy, and free control's guard where that is on, running every 20 ms | How many of those cycles it kept; free memory; temperature; the throttling flag | At least half, the loading included (call); at least 60 MB (call); at most 80 °C; not slowed down |
+| **The Pi's own supply:** every core busy for 20 s, more than the program ever asks | Whether the IMU keeps answering and the Pi stays on the network | No reading missed. No voltage is measured: a Pi of the Zero range [has no circuit that reports a low one](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/raspberry-pi/power-supplies.adoc), and a meter would need two wires brought out of the body |
 
 ## Stage 2: the arm on the robot, on its stand
 
-The mount is on the trunk since the conversion, and the robot is on its stand with the Duck's battery disconnected. Power comes from the follower arm's supply through its own board, and its switch within reach is the stop. The Duck's servos are not powered.
+The Duck is switched off and on its stand, the soles in their outlines on the blocks. The arm runs from its own [7.5 V supply](WIRING.md#power-for-stage-2) through the follower's board, and the stop is in that supply. The board's USB goes to the owner's PC, where this stage's program runs. So nothing inside the closed body has to be reached, and no leg can have power.
 
-Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). Only the targets listed at startup are available. The study trajectories are rechecked with the legs fixed. In simulation 27 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and remains a full-bus check. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
+Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). The study trajectories are rechecked with the legs fixed. In simulation 23 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and is left to stage 3. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
 
-For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.003 N m), 29 (0.270 N m) and 34 (0.490 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
-
-| Step | Reading | Pass |
-| --- | --- | --- |
-| Indexing check with all servos at 2048 | The checks of `hollow/BUILD.md` | Every check within one tooth's table entry |
-| Each joint's play, by hand, its servo's torque off: rock the link gently and watch its far end | Movement at the far end, per joint | Recorded: the first reading that [MAINTENANCE.md](MAINTENANCE.md)'s inspections and the check after any fall compare with |
-| Offsets, one joint at a time, the arm supported by hand. Not upstream's `find_soft_offsets.py`, which moves every joint at once | Offset per joint | Stored in `~/duck_config.json` |
-| Direction of each joint against the model's signs, before any limit that is not symmetric | Sign per joint | Matches, or the table is corrected |
-| Angle limits written into each servo, worked out from its offset, at the ends of the study's ranges | Read-back | Every stored posture stays 2° inside |
-| Step test per joint: `python3 -m soduck step --port PORT --id N --config ~/duck_config.json` (the robot program, PR #28), in place of upstream's one-servo recorder `record_data.py` | Rise time, overshoot, final error, load, per joint | Gains chosen and the reason written |
-| **The load reading against the motor model.** Hold the arm in three stored postures whose gravity torque on the shoulder pitch the model gives: the smallest, a middle one and the largest. Approach each from above and from below, and read every servo's load | Readings against `saturation.py`'s prediction | Each reading inside the band the model's friction gives. Otherwise the model's kt/R is refitted to the readings, and `saturation.py` and the figures are run again |
-| Slow sweep within the connected clear range of each joint. Wrist roll stays strictly above −115°. The meshes cross from −117.5° to −115° | Load and position error along the sweep | No contact. Any sustained time at the torque limit stops the move. |
-| The arm's part of the stored postures, and holding the worst one | Load, position error, temperature after holding | Within the limits written in the arm's preparation |
-| **The figures for the saturation stop.** From the sweeps and the stored postures: each servo's load and position error, against the torque limit written into it | Per joint, against the predicted figures | Written into `~/duck_config.json` as `"saturation"` and into the stop rules above, replacing the predicted figures |
-| The bus timing of the seven, on the Pi through the follower's board: `bus_probe.py --preset arm7 --sweep`, then `--backend raw --registers` | Cost of one more servo; each return delay | Recorded; `model.py --from-probe` predicts the seventeen from it |
-| The guard at its limits: free jogging into each joint limit and into the arm's own links | Refusals | The guard refuses before any contact |
-
-## Mounting the arm on the robot
-
-The battery is disconnected. The mount went into the neck socket at the conversion (`hollow/BUILD.md` step 3). Now `hollow/BUILD.md` step 10: the pad glued to the roof, and the arm's chain on its own lead from the servo board, not hung off a leg's chain ([WIRING.md](WIRING.md): through a leg's chain, the drop at the gripper servo is two to three times larger). The arm does not move at stage 3, and nothing walks, until the legs' settings are read and filed and their zeros pass there.
-
-## Stage 3: the robot hanging, feet off the floor
-
-The robot hangs from a two-line sling ([spike](spikes/handling/REPORT.md)), placed as stage 1 confirmed:
-- each line runs from the top edge of a side over the centre of mass (40 mm behind the arm's mount), out at 60° from vertical to a frame's two posts or a spreader bar;
-- the lines clear the arm by 37 mm and the legs by 26 mm in every stored posture;
-- lines straight up, or nearer vertical than 60°, are crossed by the arm's stored postures;
-- a post under the belly is crossed by the legs.
+For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.002 N m), 57 (0.225 N m) and 77 (0.746 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
-| **First, the independent stop**: with the arm low and hands clear, the switch must cut every servo | Every servo unpowered | All seventeen cut |
-| The ten leg servos, read before the return delay is written: offset, angle limits, return delay (`bus_probe.py --preset legs10 --backend raw --registers --seconds 0`) | Registers | All ten read and filed on the owner's PC. The conversion writes to no leg servo, so these are the values the Duck walked with. A servo that gives no offset or limits stops the stage. Then the return delay is written to its minimum ([B9](ROADMAP.md#builder) has the command) |
-| **The legs' zeros, before the arm moves.** The arm stays low. The legs take the study's stance, and the sling lowers the robot until its soles rest on the [floor template](hollow/template/floor_template.svg), its scale bars measured, with the sling still holding it | Sole outlines; both soles' contact; the trunk's tilt from the IMU | Each sole inside its outline to 1 mm and 0.5°, flat with no gap at toe or heel, both foot switches closed, and the trunk within 2° of the model's tilt **(call)**. In simulation an ankle that is 6° off makes the stock Duck fall. Outside it, the zeros are found again with the robot hanging, and this row is repeated |
-| Bus timing: `bus_probe.py --backend raw --electrical --preset soduck17 --sweep --seconds 120 --onnx <policy>`, a read-only probe with the 15-byte recording pattern at 50 Hz. The sweep still uses two bytes | Loop time distribution, missed answers | No missed answer in the 120 s; the 99th percentile of loop plus modelled write at or below 15 ms; the median within 2 ms of `model.py --from-probe`'s prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
-| [Gripper voltage against an independent meter at the board](WIRING.md#recording-under-load), with the arm holding study target 66 (its heaviest covered posture) with 100 g and the gripper squeezing | V | Drop at most 0.5 V. More, and the arm's own lead is made heavier ([WIRING.md](WIRING.md)). |
-| Stored postures, from the hub and back | Position error, load | Within the limits; no contact |
-| Free jogging near the body | Refusals | The guard refuses before any contact |
-| Mode switches: Walk, Arm, Park and back, with the legs unloaded | Program log | Each switch only where its conditions hold |
-| Park and shutdown from the gamepad | — | Parks first, then releases torque with the finger on the pad, then halts |
-| The battery watch reads the voltage once a second | Readings | Matches the board meter's reading taken for the gripper's voltage above, within the modelled cable drop. No second reading is needed |
-| Record what stage 5 needs: zeros and signs of every joint as built, timestamped telemetry with command against actual, foot contacts, the servos' limits, and the loop's latency | Files | Filed |
+| The arm's servos and their supply | Which answer; volts | All seven, and no leg's; 7.0 to 8.0 V. The supply is a regulated one, so this also tests the voltage readings that stage 3 relies on |
+| The settings table | Every register | As the preparation wrote it |
+| Each joint's zero and direction: a hand swings the joint the way the command says and sets it on its mark. Then, hands off, the joint turns itself 8° that way and back | Offset and sign per joint; a yes or no whether it went that way first | Within 8.2°, half a tooth of the horn and a degree, and moving; yes. After a no the joint is swung again. Stored in `~/duck_config.json` |
+| Each servo's own angle limits, worked out from its offset | Read-back | As written; every stored posture stays 2° inside |
+| Nothing loose: each link rocked by hand against its horn | A yes or no | No link moves against its horn. The first of [MAINTENANCE.md](MAINTENANCE.md)'s inspections |
+| One small step of each joint | Rise, overshoot, where it rests | 0.6 s, 25 % (call), and off its goal by no more than gravity and friction explain |
+| **The load reading against the motor model**: three stored postures, from above and from below | The shoulder's load | Inside the band that the model's friction gives |
+| A slow sweep of each joint, 15°/s, inside its clear range | Load; distance from the target | At most 1° off at rest with the sag corrected (call); the program's own watches do not trip, among them 0.2 s at the torque limit |
+| The stored postures, each and back | The same | The same; a reach that the program refuses, for a low supply or anything else, stops the stage |
+| The heaviest held for a minute | The warmest servo | 10 °C below its own limit; at most 15 °C warmer (call) |
+| **The saturation stop's figures**, from the sweeps and postures just run | Per joint, with an allowance for a 100 g payload | Stored in `~/duck_config.json` as `"saturation"`, replacing the predicted figures |
+| The bus | Time of one read; each servo's share | Seventeen servos worked out from it take at most 15 ms |
+| The guard at its limits: jogging in six directions | Refusals | Refused before any contact; to the right and up because the arm comes near itself, the body or the legs |
+
+## Stage 3: the whole robot on its stand
+
+From here on the robot runs on its own battery and servo board, and the stop is in the servos' supply. The robot stays on the stand: the belly on the front bar, the tail on the shelf, the feet first on the blocks and then, with the blocks pulled out, off the ground.
+
+| Step | Reading | Pass |
+| --- | --- | --- |
+| **First, the independent stop** | Every servo, pressed and released | All seventeen answer with it released, none with it pressed; none has torque after the power comes on; none answers on an old head ID |
+| The servos' voltage readings with nothing drawing current | All seventeen, half a second | Within 0.3 V of each other (call), so the legs' readings are as good as the arm's, which stage 2 held against a regulated supply; the battery at 7.0 V or more |
+| The ten leg servos, read and filed before anything is written to them: offset, angle limits, return delay | Registers | All ten read. The conversion writes to no leg servo, so these are the values the Duck walked with. Then the return delay is set to its minimum |
+| **The legs' zeros, before the arm moves**: the legs without torque, both soles in their outlines on the blocks, which are the study stance's places | Each leg joint against its twin in the other leg, and against the model's posture | Within 4° of its twin and 8° of the posture. The trunk's place on the stand is good to some millimetres, which moves both legs alike by [up to 7.4°](spikes/stand/REPORT.md#the-legs-zeros), so the twin is the close test: it finds the 6° ankle that makes the stock Duck fall in simulation. The same readings give the tilt of one sole against the other. Over 1° it is told, for the reaches were tried with 1°, and with 2° the robot [fell in simulation](spikes/walking/REPORT.md#the-whole-program). Nothing is stored: these are the zeros the Duck walked with. Outside, the feet are set in once more; then the stage stops |
+| The foot switches and the trunk | Both switches; the tilt | Both closed; within 5° of level (call) |
+| The bus with all seventeen, 120 s at 50 Hz with the recording's pattern, the policy running beside it | Missed answers; loop time | None missed; 15 ms at the 99th percentile with the write. The reads are filed against stage 2's prediction. Otherwise, in this order: return delays at their minimum (7.4), the combined read (7.5), and last the second bus of section 4 |
+| The legs hold themselves; then the blocks are pulled out, and with the feet hanging free the legs go the last few degrees to the study's stance | Each leg joint, before and after | Within 5° (call) |
+| The stored postures of the study's stance, each and back | Arm and legs against their targets; the foot switches | 1° and 5° (call); no contact |
+| [The arm's lead and the battery](WIRING.md#recording-under-load), the arm holding study target 66 (its heaviest covered posture) with 100 g on a thread | Each servo's own voltage against its readings before the load. The legs hang and draw next to nothing: what they lose is the battery's sag, and what the gripper loses beyond it is the lead's | The battery sags at most 0.4 V (call); the lead drops at most 0.4 V, where good plugs give 0.2 to 0.3 V by calculation |
+| The guard near the body: jogging in six directions | Refusals | Refused before any contact; to the right and up because the arm comes near itself, the body or the legs |
+| The change to the walking stance, and its stored postures | As above | As above |
+| Walk, Arm and Park | What the program allows | Walk is refused in the study's stance and with the jaw closed; it starts paused; the arm comes back to its hub, parks and leaves the pad |
+| The servos' delay, from the recordings just made | Each arm joint, ms | At most 60 ms, readings and goals together: beyond that the policy fell in [simulation](spikes/walking/REPORT.md#what-this-does-not-show) |
+| Park and off with the gamepad: Y held, then B | Every servo's torque | Parks first; none left on |
 
 ## Stage 4: standing on the floor, on a tether
 
-The tether is one line from the top of the tail, leading up and back at 45° to 60° from vertical, slack while the robot stands. It clears the arm by 30 to 43 mm in every stored posture and the legs by 121 mm ([spike](spikes/handling/REPORT.md)).
+The tether is a 5 mm cord folded round the foot of the arm's mount, led over the roof's right rear edge and held behind the robot to its right, no more than 30° above level, slack while the robot stands. In every stored posture the arm then stays 17 mm or more from the taut cord, and 11 mm from the cord round the mount's foot ([stand](spikes/stand/REPORT.md)). The stop's lead is tied along it, and held up with it: the robot is not to carry its weight ([why](WIRING.md#the-independent-stop)).
 
 | Step | Reading | Pass |
 | --- | --- | --- |
-| Set down on the floor template ([`hollow/template`](hollow/template/floor_template.svg), its scale bars measured) in the study's stance, each sole inside its outline to 1 mm and 0.5°; reaching, starting with the postures with the largest support margin | Position error, foot switches, load | Both feet stay planted; no contact; errors within the limits |
-| The walking set from its hub, the robot placed by hand at the walking stance | The same | The same |
-| The feet's tolerance for reaching after walking (7.6) | How far the feet sit from the walking set's anchors | The program refuses to reach beyond the walking limits of 10 mm or 5°. The study limits are 2 mm and 1° |
-| Recording, as in stage 3 | Files | Filed |
+| Set down on the [floor template](hollow/template/floor_template.svg), both its 100 mm bars measured, in the study's stance | Foot switches; the feet from their stored places by the leg joints | Both closed; within 2 mm and 1° |
+| Reaching through every stored posture, the largest support margin first | The soles; the trunk; arm and legs against their targets | No sole off the floor for longer than 0.1 s; the trunk at most 3° (call) from where its legs have it on flat soles (far reaches lean it on purpose, by up to 55°); 1° and 5° |
+| The same from the walking stance, lifted for the change | The same; the feet within 10 mm and 5° | The same |
+| The feet off their place, in software alone: the legs' own readings, then the same with one joint turned past the stance's tolerance | Which stance the program reads | The walking stance as they stand; neither with the joint turned. A foot that stands so far off that a leg joint is held more than 5° from its goal stops every reach, which its tests cover. Nearer, the program takes the difference for sag and reaches: the soles belong in their outlines. No foot is moved |
+| Parked, back on the stand, off | Torque | None left on |
 
 What the arm does when the robot falls is option 1 of the rules above, unless the owner has changed it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 
 ## Stage 5: walking on a tether
 
-The tether is stage 4's, held behind the robot as it walks.
+The tether is stage 4's, held short behind the robot as it walks.
 
-Entered only when every entry condition of BUILD_PLAN stage 5 holds: section 10's items settled; the as-built masses checked in the walking repository; recorded inputs replayed offline with stale-data handling and the stop path verified; the arm's centre of mass on the robot agreeing with the simulation's; and the walking repository's transfer tests repeated with the measured values, latency among them.
+**It does not start until a policy has been cleared for this robot in simulation.** The answer is one file, `robot/soduck/data/walk_gate.json`: the policy, its contract and the parts it was tried on by their checksums, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file there is of 2026-12-23: the owner's policy file, walked by the whole program in the [simulation](spikes/walking/REPORT.md#the-whole-program) on the final printed parts. A change of the policy file or of the parts means a new one ([how](spikes/walking/REPORT.md#another-policy-file)). It gives the simulation's word and no more. The other entry conditions of BUILD_PLAN stage 5 come from the robot: stage 3's delay, which the command holds against the file's limit; and, by the builder before the stage, stages 3 and 4's telemetry replayed offline with stale data and the stop path, and the arm's centre of mass against the simulation's.
+
+The policy file and its contract are the owner's and not in this repository. The command finds them by the policy's checksum anywhere in the PC's home folder, and sends them along.
 
 Then, in order:
 
-1. A supported stand.
-2. A stop and unload check.
-3. A slow walk with the arm in the carry posture, where the program's Walk mode holds it, and the jaw empty (DESIGN 7.8). Not with the arm parked: park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
-4. Slow arm motion, without load.
-5. Moving between carry postures while walking, only as decision 3 allows.
-6. The switch from Walk to Arm and back, on the floor.
+1. The policy file on the Duck, by its checksum, with its contract and its clearance; the delay from stage 3 against the policy's limit.
+2. The robot lifted off its stand and set down on a clear, flat floor in the walking stance. Then a stand by the policy, ten seconds, the tether held short. In the simulation this policy stands and walks **leaning 15° to the left**. That is not a fault.
+3. Slow walks with the arm in the carry posture and the jaw open and empty (DESIGN 7.8), one for each cleared command, each with its stop. The stick is pushed well over in that direction alone, not against its rim; less than about 70 % of the way does not count as walked, because the simulation's limits come from no slower walk. Not with the arm parked: park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
+4. From Walk to Arm and back, on the floor. The legs first move from the lean to the level hub, at 6°/s, and in the simulation the feet slide by up to 9 mm as they do.
+5. Parked, back on the stand, off.
 
-**Progression stops** on a slip, an unexpected contact, a servo at its limit as defined above (in Walk, against the walking simulation's figures for the same move), a dropout of telemetry, or a loss of balance. Each step is compared with the walking simulation, and with the Duck's earlier walk where the optional check was done.
+| Reading, for each | Pass |
+| --- | --- |
+| The trunk's tilt; each arm joint behind its target; its time at the torque limit | The file's limits |
+| The time to stand still after the sticks are let go, seen standing still for half a second | The file's limit |
+| The loop's period, 99th percentile; and its longest wait for a cycle | 25 ms; 0.1 s (call) |
+| Every servo, every cycle | Answered |
+| The IMU | No gap longer than 0.1 s; the program's own watch stops the walk, and only A starts it again |
+
+Moving between carry postures while walking waits for decision 3. Between the steps the stop rules above apply as always: a slip, an unexpected contact or a loss of balance is the operator's stop.
 
 ## Stage 6: the floor pickup
 
 With the legs held and the policy off, gated by the study's checks and DESIGN 7.8. The stored study motion follows the [21 mm far-face approach](spikes/accuracy/REPORT.md). The clearance below 0.05 mm belongs to the earlier viewer clip. The [path search](spikes/stored_motions/REPORT.md) omits the held cube. Sideways placement error and physical clearance remain unverified.
 
+Before the jaw closes, the program reads the joints at rest and solves the arm again, so that the tool is where the model has it; each corrected posture passes the guard, or the pickup stops ([robot/README.md](robot/README.md#the-pickups-correction)).
+
 | Step | Reading | Pass |
 | --- | --- | --- |
-| The pickup, repeated | Tool-point error against the accuracy budget, contacts | The cube is lifted with no contact other than the planned one |
+| Set down on the template in the study's stance, as at stage 4 | The feet's places | Within 2 mm and 1° |
+| The pickup of a 20 mm cube from its square, five times (call) | The correction; the jaw on the cube; the legs | Corrected each time; the jaw stopped at least 2° open by the cube, at the floor and again at the hub, so the cube is held and not lost on the way |
 
 Walking with a load is a separate gate. It waits until the walking repository has cleared a load.
 

@@ -1,0 +1,348 @@
+"""The arm and the held legs where their targets say they are: the sag taken out, and the pickup solved again for what the joints read
+(BUILD_PLAN section 5; spikes/accuracy).
+
+A servo on P alone rests away from its goal: gravity's torque over the gain, up to 8 degrees at the shoulder pitch in a
+stored posture. Two things follow. The arm does not follow the path that was checked, and once it sags by more than the
+2 degrees that a motion may start from, it cannot go back. So the goals sent are not the targets:
+
+    goal = target + feed-forward + trim
+
+- Feed-forward: the model's gravity torque at the target over the servo's stiffness (gain, voltage), at every cycle.
+- Trim: what the feed-forward leaves. With the target still, each joint's goal is moved until its reading is on the
+  target. It is kept while the arm moves, bounded per joint, and dropped when a watch stops the arm. A joint that is still
+  off its target at the bound is held by something: that is a stop.
+
+Neither is used in Walk, whose policy was trained with the plain servo. On the pad there is no trim: the finger touches it.
+
+The held legs give way too, by a few degrees, and there it is worse than a miss: the trunk leans towards the arm, which
+loads the legs more. In the walking simulation the robot tipped over in nearly every far reach (spikes/walking, reach.py). So
+their goals are trimmed to the readings as well, at every cycle and slowly (Legs): fully along the four ways in which ten joints
+can move with both soles planted. The rest of the error is one leg against the other: a zero that is a degree off, a sole not
+quite flat. There the trim is held back, or it lifts a sole's edge until the robot tips (every reach did, in simulation, with
+the ankles' zeros a degree off in opposite directions). There is no feed-forward: how the feet share the load is not known. The
+policy walks without all this.
+
+The pickup needs more: a trunk that still sits lower or tilted carries the gripper with it. At each rest
+of the pickup from the hover over the cube on, once the arm and the legs are still, the arm is solved again so that the
+gripper stands where it was stored, seen from the soles as the legs now read. The whole rest of the path, moved by that
+correction, passes the guard before the arm takes it. What no reading shows stays: the feet's placement, the gears' play
+and the zeros' own error.
+"""
+
+import copy
+import math
+
+import numpy as np
+
+from . import config, guard
+from .motions import MAX_SPEED
+
+KT, R_OHM = 1.2753202369175398, 2.753421214375944      # Rhoban BAM m6, the 7.4 V STS3215 (tools/saturation.py)
+DUTY_PER_RAD_P = 0.166 * 1.1616979929275297            # duty per radian of error per unit of the servo's P
+STILL_S = 0.2                                          # the target unchanged this long: the arm may be trimmed
+TRIM_GAIN = 0.1                                        # share of the error taken into the trim each cycle
+TRIM_RATE = math.radians(10.0)                         # rad/s
+DEAD = 1.5 * 2 * math.pi / 4096                        # rad: the reading is on its target
+SLEW = math.radians(20.0)                              # rad/s: how fast the whole bias may change
+ON_TARGET = 4.5 * 2 * math.pi / 4096                   # rad: four steps, settled
+HELD_BACK = math.radians(2.0)                          # rad off target with the trim at its bound: something holds it
+
+
+def stiffness(volts, p=None):
+    """N m per radian that a servo gives for its position error."""
+    return volts * KT / R_OHM * DUTY_PER_RAD_P * (config.ARM_GAINS["P_Coefficient"] if p is None else p)
+
+
+def gravity(arm, q, jaw=0.0, payload=0.0):
+    """Gravity's torque about each arm joint (N m, signed as the joint's angle) at the six angles q."""
+    Rs, ps = arm.fk(q, jaw)
+    centres = np.einsum("nij,nj->ni", Rs[:7], arm.c) + ps[:7]
+    g = -guard.G * arm.up
+    out = np.empty(6)
+    for k in range(6):
+        moment = (np.cross(centres[k:] - ps[k], g) * arm.m[k:, None]).sum(axis=0) + payload * np.cross(ps[7] - ps[k], g)
+        out[k] = Rs[k][:, 2] @ moment
+    return out
+
+
+LEG_GAIN = 0.03                                        # share of the legs' error taken into their trim each cycle. With every fault at once (spikes/walking) 0.05
+#                                                        let one settle in eight swing into a fall, and 0.018 follows a reach too slowly
+LEG_RATE = math.radians(20.0)                          # rad/s
+STIFFER = 4.0                                          # against each other the legs become 1 + this times as stiff, not rigid
+PLANTED_RAD = math.radians(2.0)
+LEG_BOUND = math.radians(8.0)                          # rad (call): the trim reaches 6.6 degrees in simulation
+
+
+class Legs:
+    """The ten held legs' goals: each target, and a trim that brings the readings onto them, fully where planted soles let the joints move."""
+
+    def __init__(self, arm, dt=config.LOOP_S):
+        self.arm, self.dt, self.trim = arm, dt, np.zeros(10)
+        self.free, self.at = None, None
+
+    def planted(self, legs):
+        """The matrix that keeps of ten small joint moves what leaves the soles where they are to each other. Renewed for
+        legs more than 2 degrees from the last ones: it changes slowly with the posture."""
+        if self.at is None or np.abs(legs - self.at).max() > PLANTED_RAD:
+            axes, points = [], []
+            for side in range(2):
+                R, p = np.eye(3), np.zeros(3)
+                for i in range(5 * side, 5 * side + 5):
+                    p, R = p + R @ self.arm.leg_p[i], R @ self.arm.leg_R[i] @ guard._rz(legs[i])
+                    axes.append(R[:, 2])
+                    points.append(p)
+            sign = np.repeat([-1.0, 1.0], 5)[:, None]
+            z, foot = sign * np.array(axes), p                       # the right sole as the left one sees it
+            J = np.vstack([np.cross(z, foot - np.array(points)).T / 0.1, z.T])
+            self.free, self.at = np.eye(10) - np.linalg.pinv(J) @ J, np.array(legs, float)
+        return self.free
+
+    def take_over(self, goals, present):
+        """The legs were somebody else's until now, with these goals in force: nothing jumps."""
+        self.trim = np.zeros(10) if goals is None or present is None else \
+            np.clip(np.asarray(goals) - present, -LEG_BOUND, LEG_BOUND)
+
+    def goals(self, target, present, trim=True):
+        """trim: False while the legs are still soft."""
+        if trim and present is not None:
+            free = self.planted(np.asarray(target, float))
+            leak = (self.trim - free @ self.trim) / STIFFER
+            step = np.clip(LEG_GAIN * (np.asarray(target) - present - leak), -LEG_RATE * self.dt, LEG_RATE * self.dt)
+            self.trim = np.clip(self.trim + step, -LEG_BOUND, LEG_BOUND)
+        return np.asarray(target) + self.trim
+
+
+def up_in_trunk(arm, legs):
+    """The world's up in the trunk's frame with the left sole flat on the floor, for the ten leg angles."""
+    from .arm import sole_frames
+    return arm.anchor_left[2, :3] @ sole_frames(arm, legs)[0][:3, :3].T
+
+
+class Settle:
+    """bounds: rad per arm joint, how far the trim may go."""
+
+    def __init__(self, arm, bounds, dt=config.LOOP_S):
+        self.arm = copy.copy(arm)                      # its own legs and floor; the tables are shared
+        self.bounds, self.dt = np.asarray(bounds, float), dt
+        self.trim, self.bias = np.zeros(6), np.zeros(6)
+        self.last, self.still_s, self.on_s = None, 0.0, 0.0
+        self.volts = 7.4
+        self.stands, self.on_the_stand = None, self.arm.up
+
+    def stand(self, legs):
+        """How the trunk stands, and so how gravity pulls at the arm: by the held legs' targets, or, with both feet in the
+        air (None), as the stand or a hand holds it, near the study's stance."""
+        if legs is None:
+            self.stands, self.arm.up = None, self.on_the_stand
+        elif self.stands is None or not np.array_equal(legs, self.stands):
+            self.stands, self.arm.up = np.array(legs, float), up_in_trunk(self.arm, legs)
+
+    @classmethod
+    def predicted(cls, arm, saturation):
+        """Bounds from data/saturation.json: the largest error predicted for each joint."""
+        return cls(arm, [math.radians(saturation["joints"][j]["error_moving_deg"]) for j in config.ARM])
+
+    def drop(self):
+        self.trim[:] = 0.0
+
+    def reset(self):
+        """Torque goes on: the first goals carry the whole feed-forward, so that the arm does not drop into its sag."""
+        self.trim, self.bias = np.zeros(6), np.zeros(6)
+        self.last, self.still_s, self.on_s = None, 0.0, 0.0
+
+    def goals(self, target, present, jaw=0.0, volts=None, on=True, trim=True):
+        """The six goals for the six targets. present: the six readings, or None. on: False in Walk.
+        trim: False on the pad, and after a fall, when the arm's torque is lowered."""
+        target = np.asarray(target, float)
+        first = self.last is None
+        if volts:
+            self.volts += (1.0 if first else 0.02) * (volts - self.volts)
+        moved = first or np.abs(target - self.last).max() > 1e-9
+        self.last = target.copy()
+        self.still_s = 0.0 if moved else self.still_s + self.dt
+        error = None if present is None else target - np.asarray(present, float)
+        want = np.zeros(6)
+        if on:
+            if trim and error is not None and self.still_s >= STILL_S:
+                step = np.clip(TRIM_GAIN * error, -TRIM_RATE * self.dt, TRIM_RATE * self.dt)
+                self.trim = np.clip(self.trim + np.where(np.abs(error) > DEAD, step, 0.0), -self.bounds, self.bounds)
+            want = -gravity(self.arm, target, jaw or 0.0) / stiffness(self.volts) + self.trim
+        self.bias = want if first else self.bias + np.clip(want - self.bias, -SLEW * self.dt, SLEW * self.dt)
+        on_target = error is not None and not moved and np.abs(error).max() <= ON_TARGET
+        self.on_s = self.on_s + self.dt if on_target else 0.0
+        return target + self.bias
+
+    def held_back(self, target, present):
+        """The arm joints (0..5) that stay off their target with the trim at its bound."""
+        if present is None or self.still_s < STILL_S:
+            return []
+        off = np.abs(np.asarray(target, float) - present) > HELD_BACK
+        return [int(k) for k in np.nonzero(off & (np.abs(self.trim) >= self.bounds - 1e-9))[0]]
+
+
+# ------------------------------------------------------------------ the pickup's correction
+SHIFT_MAX = math.radians(12.0)                         # rad, any joint
+MOVE_MAX = 0.040                                       # m: more than the feet's and the legs' errors can explain
+NEAR, FADE = math.radians(4.0), math.radians(3.0)      # rad: the correction holds with the legs this near the pickup's
+#                                                        crouch (they read their sag), then fades over the next three degrees
+CHECK_EVERY = 6                                        # postures of the path between two checks
+SAME = math.radians(0.1)                               # rad: solved again to the same correction
+TIMEOUT_S = 12.0
+CLEARANCE = 0.005
+RESERVE = math.radians(0.5)                            # the stored postures keep 2 degrees from each range's end, and the
+#                                                        pickup lies on that line at two joints: the correction may use the rest
+POINT_LEFT, TURN_LEFT = 0.0015, math.radians(4.0)      # what a joint at its end may leave: the cube forgives a small turn
+TURN_WEIGHT = 0.001 / math.radians(5.0)                # 5 degrees of turn count as much as 1 mm
+
+
+class Correction:
+    """The pickup's correction: one shift of the six arm angles, solved at the path's rests and faded with the legs.
+
+    The rest of the program keeps to the stored angles: the controller adds `shift(pose)` to what is sent and takes it off
+    what is read."""
+
+    def __init__(self, arm, dt=config.LOOP_S):
+        self.arm, self.dt = copy.copy(arm), dt
+        ends = [(low, high) for low, high in (config.ARM_RANGES_DEG[j] for j in config.ARM)]
+        build = [config.BUILD_LIMITS_DEG.get(j, (None, None)) for j in config.ARM]
+        self.arm.low = np.radians([a if b is None else max(a, b) for (a, _), (b, _) in zip(ends, build)]) + RESERVE
+        self.arm.high = np.radians([a if b is None else min(a, b) for (_, a), (_, b) in zip(ends, build)]) - RESERVE
+        self.applied = np.zeros(6)                     # at full weight, where the arm is now
+        self.crouch = None
+        self._clear()
+
+    def _clear(self):
+        self.legs, self.wanted, self.queue, self.waited_s, self.rounds = [], None, None, 0.0, 0
+
+    @property
+    def active(self):
+        return bool(np.abs(self.applied).max() > 0)
+
+    def weight(self, legs):
+        """The correction's share at each row of leg angles."""
+        away = np.abs(legs - self.crouch).max(axis=1)
+        return np.clip(1.0 - (away - NEAR) / FADE, 0.0, 1.0)
+
+    def shift(self, pose):
+        """What to add to the arm's angles at this stored pose (sixteen joints)."""
+        if pose is None or self.crouch is None or not self.active:
+            return np.zeros(6)
+        weight = float(self.weight(np.asarray(pose, float)[None, :10])[0])
+        if weight == 0.0:
+            self.applied = np.zeros(6)
+            self._clear()
+        return weight * self.applied
+
+    def solve(self, target, legs_stored, legs_now):
+        """The six angles that put the gripper where `target` puts it on the stored legs, seen from the soles, with the legs
+        as they read. Each sole gives one place; the feet stand on both, so the middle is taken. (angles, metres moved)."""
+        from .arm import sole_frames
+        Rs, ps = self.arm.fk(target)
+        want_p, want_R = [], []
+        for stored, now in zip(sole_frames(self.arm, legs_stored), sole_frames(self.arm, legs_now)):
+            T = now @ np.linalg.inv(stored)
+            want_p.append(T[:3, :3] @ ps[7] + T[:3, 3])
+            want_R.append(T[:3, :3])
+        p = (want_p[0] + want_p[1]) / 2
+        half = guard.rotvec_to_matrix(guard.matrix_to_rotvec(want_R[1] @ want_R[0].T) / 2)
+        R = half @ want_R[0] @ Rs[7]
+        q = np.array(target, float)
+        low, high = np.minimum(self.arm.low, q), np.maximum(self.arm.high, q)
+        weight = np.r_[np.ones(3), np.full(3, TURN_WEIGHT)]
+        for _ in range(60):
+            Rs, ps = self.arm.fk(q)
+            error = np.r_[p - ps[7], guard.matrix_to_rotvec(R @ Rs[7].T)]
+            J = self.arm.jacobian(Rs, ps) * weight[:, None]
+            free, step = np.ones(6, bool), np.zeros(6)
+            for _ in range(6):                         # joints that would pass their end stay there, the others make up for it
+                rest = error * weight - J[:, ~free] @ step[~free]
+                A = J[:, free]
+                step[free] = A.T @ np.linalg.solve(A @ A.T + 1e-10 * np.eye(6), rest)
+                over = free & ((q + step < low - 1e-12) | (q + step > high + 1e-12))
+                if not over.any():
+                    break
+                step[over] = np.clip(q + step, low, high)[over] - q[over]
+                free &= ~over
+            step = np.clip(step, -0.1, 0.1)
+            q = np.clip(q + step, low, high)
+            if np.abs(step).max() < 1e-7:
+                break
+        Rs, ps = self.arm.fk(q)
+        if np.linalg.norm(p - ps[7]) > POINT_LEFT or np.linalg.norm(guard.matrix_to_rotvec(R @ Rs[7].T)) > TURN_LEFT:
+            return None, None
+        return q, float(np.linalg.norm(p - self.arm.fk(target)[1][7]))
+
+    def at_rest(self, motion, t, present, settled):
+        """One cycle at a rest of the pickup. present: the sixteen readings. Returns ("wait", None), ("go", mm) or
+        ("stop", why)."""
+        self.waited_s += self.dt
+        if self.waited_s > TIMEOUT_S:
+            why = "the arm did not settle on it" if self.wanted is not None else "the arm did not settle"
+            self._clear()
+            return "stop", why
+        if self.queue is not None:                     # the guard, one posture a cycle
+            if self.queue:
+                legs, q, jaw = self.queue.pop()
+                self.arm.set_stance(legs)
+                ok, reasons = self.arm.check(q, jaw, *self.arm.fk(q, jaw), clearance=CLEARANCE)
+                if not ok:
+                    self._clear()
+                    return "stop", "the guard refuses it: " + ", ".join(reasons)
+                return "wait", None
+            self.queue = None
+        if self.wanted is not None:                    # taken at the arm's own speed
+            step = np.clip(self.wanted - self.applied, -MAX_SPEED / 3 * self.dt, MAX_SPEED / 3 * self.dt)
+            self.applied = self.applied + step
+            if np.abs(self.wanted - self.applied).max() > 1e-9:
+                return "wait", None
+            self.wanted, self.legs = None, []
+            return "wait", None
+        if not settled or present is None:
+            self.legs = []
+            return "wait", None
+        self.legs.append(np.asarray(present, float)[:10])
+        if len(self.legs) < 15:
+            return "wait", None
+        pose = motion.at(t)
+        q, moved = self.solve(pose[10:], pose[:10], np.mean(self.legs, axis=0))
+        now, self.legs = np.mean(self.legs, axis=0), []
+        if q is None:
+            self._clear()
+            return "stop", "the arm cannot reach it"
+        shift = q - pose[10:]
+        if np.abs(shift).max() > SHIFT_MAX or moved > MOVE_MAX:
+            self._clear()
+            return "stop", f"{1000 * moved:.0f} mm off, more than sag explains: check the feet on the sheet"
+        if np.abs(shift - self.applied).max() <= SAME or self.rounds >= 3:
+            self._clear()
+            return "go", 1000 * moved
+        self.rounds += 1
+        self.crouch, self.wanted = pose[:10].copy(), shift
+        self.queue = self._path(motion, shift, now - pose[:10])
+        return "wait", None
+
+    def _path(self, motion, shift, legs_off):
+        """Every posture the shift will be used at, the legs as they read, the last one first (popped from the end)."""
+        weight = self.weight(motion.postures[:, :10])
+        rows = [i for i in range(len(weight)) if weight[i] > 0]
+        rows = sorted(set(rows[::CHECK_EVERY]) | {rows[-1]} | {i for i in motion.stops if weight[i] > 0})
+        out = []
+        for i in rows:
+            q = motion.postures[i, 10:] + weight[i] * shift
+            jaws = {float(motion.jaw_path[i])} | ({motion.back_jaw} if motion.back_jaw is not None else set())
+            out += [(motion.postures[i, :10] + legs_off, q, jaw) for jaw in jaws]
+        return out[::-1]
+
+
+def rests(motion):
+    """The times at which the pickup rests with the legs in their last place and the jaw not yet closed on the cube:
+    where the correction is solved. Empty for any motion that is not a pickup on its way to the cube."""
+    if motion.jaw_path is None or motion.back_jaw is None or not motion.through:
+        return []
+    legs_there = np.abs(motion.postures[:, :10] - motion.postures[-1, :10]).max(axis=1) < 1e-3
+    out = []
+    for k, i in enumerate(motion.stops[:-1]):
+        closed = np.allclose(motion.jaw_path[i:], motion.jaw_path[-1])
+        if legs_there[i:].all() and not closed:
+            out.append(float(motion.starts[k]))
+    return out

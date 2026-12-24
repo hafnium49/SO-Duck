@@ -1,0 +1,115 @@
+"""What the PC takes from the Pi for stage 2, and the Pi from the PC after it (soduck/handover.py)."""
+
+import json
+
+import pytest
+
+from soduck import handover, stage
+
+FIRST = {"at": "2026-12-24 10:00:00", "digest": "a"}
+FOUND = {"arm_signs": {"shoulder_yaw": -1}, "arm_offsets": {"shoulder_yaw": 0.1}, "saturation": {"max_time_s": 0.2}}
+
+
+@pytest.fixture
+def two(tmp_path):
+    """The Pi after stage 1 and the PC with what was fetched from it."""
+    pi, pc, fetched = tmp_path / "pi", tmp_path / "pc", tmp_path / "fetched"
+    for f in (pi / "stage2", pc / "stage2", fetched):
+        f.mkdir(parents=True)
+    (pi / "duck_config.json").write_text(json.dumps({"start_paused": True, "stage_1": {"free_control": False}}))
+    there = stage.Progress(pi, "a")
+    there.data["passed"]["1"] = FIRST
+    there.save()
+    for name in ("duck_config.json", "stages.json"):
+        (fetched / name).write_bytes((pi / name).read_bytes())
+    return pi, pc, fetched
+
+
+def on_pc(pc, fetched):
+    here = stage.Progress(pc, "a")
+    handover.to_pc(fetched, pc / "duck_config.json", here)
+    return here
+
+
+def after_stage_2(pi, pc, fetched, when="2026-12-24 12:00:00"):
+    here = on_pc(pc, fetched)
+    config = pc / "duck_config.json"
+    config.write_text(json.dumps(json.loads(config.read_text()) | FOUND))
+    here.set_passed(2, when)
+    sent = handover.pack(config, here, pc / "stage2")
+    (pi / "stage2" / handover.FILE).write_bytes(sent.read_bytes())
+
+
+def take(pi):
+    there = stage.Progress(pi, "a")
+    return handover.to_pi(pi, pi / "duck_config.json", there, say=lambda text: None), stage.Progress(pi, "a")
+
+
+def test_there_and_back(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    taken, there = take(pi)
+    data = json.loads((pi / "duck_config.json").read_text())
+    assert taken and there.passed(2) and data == {"start_paused": True, "stage_1": {"free_control": False}} | FOUND
+    there.set_passed(3, "later")
+    assert take(pi)[0] is False and take(pi)[1].passed(3)                   # once: a later stage's pass stays
+    after_stage_2(pi, pc, fetched, "2026-12-25 09:00:00")                   # stage 2 passed again: stage 3 has to follow again
+    taken, there = take(pi)
+    assert taken and there.passed(2) and not there.passed(3)
+
+
+def test_the_pc_keeps_what_stage_2_stored_and_takes_the_rest(two):
+    pi, pc, fetched = two
+    on_pc(pc, fetched)
+    (pc / "duck_config.json").write_text(json.dumps(FOUND | {"start_paused": False}))
+    on_pc(pc, fetched)
+    assert json.loads((pc / "duck_config.json").read_text()) == {"start_paused": True, "stage_1": {"free_control": False}} | FOUND
+
+
+def test_nothing_passes_without_stage_1_or_after_another(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    there = stage.Progress(pi, "a")
+    there.set_passed(1, "2026-12-26 08:00:00")                              # stage 1 anew: the old stage 2 does not count
+    taken, there = take(pi)
+    assert taken is False and not there.passed(2)
+    (fetched / "stages.json").write_bytes((pi / "stages.json").read_bytes())
+    here = on_pc(pc, fetched)
+    assert here.passed(1) and not here.passed(2)
+    (fetched / "stages.json").write_text("not json")
+    assert not on_pc(pc, fetched).passed(1)
+
+
+def test_a_stage_2_begun_again_takes_the_pass_back_on_the_duck_too(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    there = take(pi)[1]
+    there.set_passed(3, "later")
+    there.set_steps(4, ["down"])
+    here = on_pc(pc, fetched)
+    handover.begun(here, pc / "stage2")
+    (pi / "stage2" / handover.FILE).write_bytes((pc / "stage2" / handover.FILE).read_bytes())
+    taken, there = take(pi)
+    assert taken is False and there.passed(1) and not there.passed(2) and not there.passed(3) and there.steps(4) == []
+
+
+def test_new_zeros_have_every_later_step_taken_again(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    there = take(pi)[1]
+    there.set_steps(3, ["legs", "study"])                                   # stage 3 stopped half way on the old zeros
+    after_stage_2(pi, pc, fetched, "2026-12-25 09:00:00")
+    assert take(pi)[1].steps(3) == []
+    there = take(pi)[1]
+    there.set_steps(4, ["down"])
+    there.set_passed(3, "now")
+    assert stage.Progress(pi, "a").steps(4) == []
+
+
+@pytest.mark.parametrize("damage", ["not json", "[]", "{}", json.dumps({"after": FIRST, "passed": {"at": "x"}, "config": {"arm_signs": {}}})])
+def test_a_damaged_file_gives_no_pass(two, damage):
+    pi, _, _ = two
+    before = (pi / "duck_config.json").read_bytes()
+    (pi / "stage2" / handover.FILE).write_text(damage)
+    taken, there = take(pi)
+    assert taken is False and not there.passed(2) and (pi / "duck_config.json").read_bytes() == before

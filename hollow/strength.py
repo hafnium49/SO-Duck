@@ -19,7 +19,9 @@ The loads:
   joint, and no harder than the robot's weight;
 - falls: spikes/falls/falls.py, rerun recording the force the trunk puts into the mount.
 
-Run from the repository root: python hollow/strength.py [--element 1.0]. About 15 minutes.
+Run from the repository root: python hollow/strength.py [--element 1.0] [--layers]. About 15 minutes.
+Without --wall, --infill and --modifier it judges the mount as it is printed (params.PRINT_PROFILE
+and MOUNT_ZONES_MM). What the socket and the saddle do is in saddle_loads.py.
 """
 
 import argparse
@@ -75,11 +77,16 @@ MODIFIERS = {
     **{name: (SHELF,) for name in BANDS},
     "shelf": (SHELF,), "tail": (TAIL,), "collar": ((-49, -20, 132, 161),),
     "paired": (SHELF, UPRIGHT), "extended": (TAIL, UPRIGHT),
+    "print": params.MOUNT_ZONES_MM,  # what the mount is printed with; the others are the studies' trials
 }
 
 
 def modifier_boxes(name, low=-np.inf, high=np.inf):
     """Common half-open boxes for the slicer and the element model, in trunk mm."""
+    if name == "print":
+        for x0, x1, y0, y1, z0, z1 in params.MOUNT_ZONES_MM:
+            yield from ((x0, x1, y0, y1, z0, z1), (x0, x1, -y1, -y0, z0, z1))
+        return
     gap = BANDS.get(name)
     spans = [(low, -gap), (gap, high)] if gap else [(low, high)]
     for x0, x1, z0, z1 in MODIFIERS[name]:
@@ -99,14 +106,18 @@ def extra_material(centres, core, h, infill, modifier):
     return grams
 
 
-def grid(mesh, h, wall):
-    """Use identical clipping, grid placement and wall fractions for mass and stress."""
+def grid(mesh, h, wall, layers=None):
+    """Use identical clipping, grid placement and wall fractions for mass and stress. layers: stiffness.layered_skin."""
     pitch = h / s.CELLS
     low = np.floor(mesh.bounds[0] - 2 * h)
     count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
     inside = s.cells_inside(mesh, pitch, low, count * s.CELLS)
-    skin = s.Voxels.wall_cells(inside, pitch, wall)
-    core = inside & ~skin
+    if layers is None:
+        skin = s.Voxels.wall_cells(inside, pitch, wall)
+        core = inside & ~skin
+    else:
+        skin = s.layered_skin(inside, pitch, wall, *layers)
+        core = inside - skin
     blocks = (count[0], s.CELLS, count[1], s.CELLS, count[2], s.CELLS)
     skin, core = skin.reshape(blocks).mean(axis=(1, 3, 5)), core.reshape(blocks).mean(axis=(1, 3, 5))
     active = skin + core >= 0.2
@@ -124,13 +135,19 @@ def added_mass(solid, h, wall, infill, modifier):
     return extra.sum(), np.average(centres, axis=0, weights=extra)
 
 
+# With the layers counted apart a cube on the inner edge of a wall can hold a sliver of it, down to
+# a hundredth. Such a cube strains as the infill in it does, not as the wall beside it, so its stress is
+# not read. (In the other model walls are whole cells, and every cube with any wall is read.)
+SLIVER = 0.1
+
+
 class StressVoxels(s.Voxels):
     """stiffness.Voxels that also keeps each cube's centre and wall fraction, to read stress."""
 
-    def __init__(self, mesh, h, wall=None, infill=None, modifier=None):
+    def __init__(self, mesh, h, wall=None, infill=None, modifier=None, layers=None):
         wall = params.PRINT_WALL_MM if wall is None else wall
         infill = params.PRINT_INFILL if infill is None else infill
-        low, count, cells, skin, core = grid(mesh, h, wall)
+        low, count, cells, skin, core = grid(mesh, h, wall, layers)
         self.centres = low + h * (cells + 0.5)
         self.density = skin + infill * core
         self.extra = np.zeros_like(core)
@@ -175,12 +192,17 @@ def fit_weight(centres, initial, grams, centre):
     return adjusted
 
 
-def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None):
+def judged_cubes(body, layers, sliver=SLIVER):
+    """The cubes whose stress is read as that of solid plastic: with the layers apart, those with more than `sliver` of wall."""
+    return body.skin > (0 if layers is None else sliver)
+
+
+def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None, layers=None, sliver=SLIVER, tol=1e-7):
     """Wall stress of the nine unit cases (9, n, 6) MPa, the judged cubes' centres, the seat centre, the grams."""
     solid = parts.neck_mount()
     wall = params.part_wall_mm("neck_socket_mount") if wall is None else wall
     infill = params.part_infill("neck_socket_mount") if infill is None else infill
-    body = StressVoxels(stock.tessellate(solid, 0.05, 0.2), h, wall, infill, modifier)
+    body = StressVoxels(stock.tessellate(solid, 0.05, 0.2), h, wall, infill, modifier, layers)
     yaw = stock.mesh("shoulder_yaw_case")
     seat = (yaw.bounds[0] - s.SEAT_PAD_MM, yaw.bounds[1] + s.SEAT_PAD_MM)
     fixed = body.nodes[:, 2] < CLAMP_BELOW_MM
@@ -203,9 +225,9 @@ def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None):
         loads = np.zeros(3 * len(body.nodes))
         np.add.at(loads, body.freedoms[:, axis::3].ravel(), np.repeat(per_cube / 8, 8))
         cases.append(loads.reshape(-1, 3))
-    judged = (body.skin > 0) & (body.centres[:, 2] > JUDGED_ABOVE_MM)
+    judged = judged_cubes(body, layers, sliver) & (body.centres[:, 2] > JUDGED_ABOVE_MM)
     strain = b_centre(h)
-    stress = np.array([(body.solve(f).ravel()[body.freedoms[judged]] @ strain.T) @ hooke().T for f in cases])
+    stress = np.array([(body.solve(f, tol=tol).ravel()[body.freedoms[judged]] @ strain.T) @ hooke().T for f in cases])
     return stress, body.centres[judged], centre, grams
 
 
@@ -421,13 +443,20 @@ def main():
     ap.add_argument("--wall", type=float, default=None, help="wall thickness, mm (default the mount's, params.part_wall_mm)")
     ap.add_argument("--infill", type=float, default=None, help="infill fraction (default the mount's, params.part_infill)")
     ap.add_argument("--modifier", choices=MODIFIERS, help="use via mount_profiles.py with matching mass properties")
+    ap.add_argument("--layers", action="store_true", help="count the solid end layers apart from the perimeters: the cautious model")
+    ap.add_argument("--sliver", type=float, default=SLIVER, help=f"with --layers, the share of wall up to which a cube is not read (default {SLIVER:g}; 0 reads all)")
     ap.add_argument("--carry", action="store_true", help="add the exported stationary walking hub")
     ap.add_argument("--sliced", type=Path, help="mass properties from print_replay.py in the reweighted copy")
     ap.add_argument("--out", default=str(HERE / "strength.txt"))
     args = ap.parse_args()
 
-    sliced = json.loads(args.sliced.read_text())["neck_socket_mount"] if args.sliced else None
-    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill, args.modifier, sliced)
+    name = "neck_socket_mount"
+    sliced = json.loads(args.sliced.read_text())[name] if args.sliced else None
+    if args.wall is args.infill is args.modifier is sliced is None:  # the mount as it is printed
+        solid = parts.neck_mount()
+        args.modifier, sliced = "print", (params.part_grams(name, solid), params.part_centre_mm(name, solid))
+    layers = params.part_layers(name) if args.layers else None
+    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill, args.modifier, sliced, layers, args.sliver)
     robot = model.robot_model()
     if args.modifier or sliced is not None:
         mass = robot.model.body("upper_mount").mass[0]
@@ -443,10 +472,14 @@ def main():
         "| --- | --- | --- | --- | --- | --- |",
     ]
 
+    if layers is not None:
+        read = f"Cubes with less than {args.sliver:.3g} of wall are not read." if args.sliver > 0 else "Every cube with any wall is read."
+        lines.insert(1, f"The perimeters and {layers[1]:g} mm of solid end layers are counted apart. {read}")
     if sliced is not None:
         lines.insert(1, "Sliced mass and first moment, idealized stiffness. Equipment omitted.")
     if args.modifier:
-        lines.insert(1, f"Solid core modifier: {args.modifier}, bounds x and z (mm) {MODIFIERS[args.modifier]}")
+        bounds = "x, y and z, on both sides of y = 0" if args.modifier == "print" else "x and z"
+        lines.insert(1, f"Solid core modifier: {args.modifier}, bounds {bounds} (mm) {MODIFIERS[args.modifier]}")
 
     if args.modifier in BANDS:
         lines.insert(2, f"Sparse central strip between y = +-{BANDS[args.modifier]} mm")

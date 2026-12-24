@@ -9,6 +9,8 @@ import stock
 
 ROLL_TURN_DEG = range(-155, 156, 5)
 
+SEAT_TOUCH_MM = 0.01  # the band is opened by the stock holder's 0.40 mm overlap, so the servo may not cut into it
+
 
 @pytest.fixture(scope="module")
 def link():
@@ -30,7 +32,7 @@ def test_wrist_servo_sits_at_the_chosen_offset(mesh):
     frame = parts.wrist_servo_frame()
     moved = stock.placement("wrist_flex_case")[:3, 3] + [1000 * params.WRIST_SIDE_SHORTEN, 0, -1000 * params.WRIST_AXIAL_SHORTEN]
     assert np.allclose(frame[:3, 3], moved)
-    assert checks.servo_penetration_mm(mesh, "wrist_flex_case", placement=frame) <= checks.SERVO_ALLOWANCE_MM
+    assert checks.servo_penetration_mm(mesh, "wrist_flex_case", placement=frame) <= SEAT_TOUCH_MM
     seated = stock.servo_mesh().copy()
     seated.apply_transform(frame)
     assert checks.clearance_mm(mesh, seated) < 0.3
@@ -39,7 +41,7 @@ def test_wrist_servo_sits_at_the_chosen_offset(mesh):
 def test_wrist_servo_can_be_inserted(mesh):
     for out in range(4, 44, 4):
         depth = checks.servo_penetration_mm(mesh, "wrist_flex_case", shift=(out, 0, 0), placement=parts.wrist_servo_frame())
-        assert depth <= checks.SERVO_ALLOWANCE_MM, (out, depth)
+        assert depth <= SEAT_TOUCH_MM, (out, depth)
 
 
 def test_wrist_servo_is_screwed_to_its_seat(link):
