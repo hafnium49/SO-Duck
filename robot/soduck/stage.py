@@ -66,6 +66,8 @@ class Sheet:
 
     def reading(self, name, value, unit="", low=None, high=None, do=BUILDER, digits=2, redo=None):
         """A number against its limits, both ends included. Anything that is not a finite number is outside."""
+        if low is None and high is None:
+            raise ValueError(f"{name}: a reading with no limit cannot fail; note() is for a figure without a criterion")
         number = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
         ok = number and (low is None or value >= low) and (high is None or value <= high)
         limits = " and ".join(t for t in (None if low is None else f"at least {low:g}", None if high is None else f"at most {high:g}") if t)

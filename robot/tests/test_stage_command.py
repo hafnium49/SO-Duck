@@ -352,7 +352,8 @@ def test_a_stage_that_still_runs_on_the_duck_is_ended_before_its_program_is_repl
     folder = desk.home / "so_duck/robot"
     folder.mkdir(parents=True)
     (desk.pi / "walking").unlink()
-    wait = "import signal, sys, time; " + ("" if obeys else "signal.signal(signal.SIGINT, signal.SIG_IGN); ") + "print('here', flush=True); time.sleep(60)"
+    wait = "import signal, sys, time; " + f"signal.signal(signal.SIGINT, signal.{'default_int_handler' if obeys else 'SIG_IGN'}); " + "print('here', flush=True); time.sleep(60)"
+    # set either way: a suite started with & hands an ignored SIGINT down to it
     old = subprocess.Popen([sys.executable, "-c", wait, "soduck", "stage", "5"], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:
         assert "here" in old.stdout.readline()
