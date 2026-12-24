@@ -83,6 +83,7 @@ CARRY_RAD = math.radians(5)              # how far from the carry posture an arm
 SETTLE_SPEED = math.radians(6.0)         # rad/s
 RISE_CYCLES = 150                        # 3 s: the arm hangs a few degrees below its target in Walk (settle.py)
 PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
+PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
 PARK_LOOKS = 50                          # cycles: how often a refused park looks whether a checked way has come back
 STILL_MOVES = "the arm still moves: stop, or wait, then again"
 NO_WAY_BACK = "no checked path back to the hub from here: jog back, or stop"
@@ -591,7 +592,8 @@ class ModeMachine:
             self._stop_owed = self._stop_owed or held
         elif self._stop_owed:
             from .gamepad import Intent
-            self._stop_owed, held, kinds = False, True, {"stop": kinds.get("stop", Intent("stop"))}
+            self._stop_owed, held = False, True
+            kinds = {k: v for k, v in kinds.items() if k not in ("go", "pause")} | {"stop": kinds.get("stop", Intent("stop"))}
         self._park_again_s = max(0.0, self._park_again_s - LOOP_S)
         if held:
             self._park_again_s, self._again_said, self._look_say = PARK_AGAIN_S, False, 0
@@ -632,8 +634,8 @@ class ModeMachine:
             self.parking = True
             self.pending = None
             self._say(out, "parking")
-        if held and status.battery == "critical":
-            self._say_again(status, out)
+        if held and status.battery == "critical" and not status.fixture and not any(i.kind == "stop" and i.why == "watch" for i in intents):
+            self._say_again(status, out)         # not while a trip lasts: it stops every park. It is told once the trip is over
         if self.parking and "stop" in kinds and self.mode in ("arm", "moving"):
             self.parking = False                 # B or a watch ends a park, waiting or moving; the stop itself
             self.pending = None                  # is then handled as for any motion (slowing, or holding)
@@ -975,11 +977,12 @@ class ModeMachine:
         if self._again_said or refused is not None and refused[2] and refused[0] == bool(status.feet_off_ground) and _near(status.at, refused[1]):
             return
         self._look_say -= 1
-        if self._look_say > 0:
+        if self._look_say > 0 and self._park_again_s > LOOP_S:       # the last cycle of the wait looks once more
             return
         self._look_say = PARK_LOOKS
         if self.mode == "moving" or self._leads_home(status):
             self._again_said = True
+            self._park_again_s = max(self._park_again_s, PARK_NOTICE_S)
             self._say(out, f"battery critical: the park is tried again in {math.ceil(self._park_again_s - 1e-9)} s"
                       + ("; until then X opens the jaw" if self._x_opens() else ""))
 
