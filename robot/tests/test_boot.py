@@ -52,12 +52,30 @@ def test_a_file_that_would_break_stays_as_it_was(tmp_path):
     assert (tmp_path / ".bashrc").read_text().startswith("python walk.py") and "it is as it was" in said[-1]
 
 
-@pytest.mark.parametrize("walks, good, words", [((False, False), True, "nothing walks"), ((True,), False, "still starts at boot"),
+@pytest.mark.parametrize("walks, good, words", [((False, False), True, "nothing walks"), ((True, True), False, "still starts at boot"),
                                                 ((False, True), False, "a login still starts")])
 def test_the_check_after_a_restart(tmp_path, monkeypatch, walks, good, words):
     monkeypatch.setenv("HOME", str(tmp_path))
     ran = []
     monkeypatch.setattr(boot.subprocess, "run", lambda command, **k: ran.append(command[0]))
-    said, times, answers = [], [], iter(walks)
-    assert boot.check(said.append, lambda: next(answers), times.append, lambda: 38.0 + sum(times)) is good
+    said, times = [], []
+    assert boot.check(said.append, lambda: walks[bool(ran)], times.append, lambda: 38.0 + sum(times)) is good
     assert words in said[-1] and times[:2] == [1.0, 1.0]
+
+
+@pytest.mark.parametrize("starts_at", [41.0, 55.0, 69.0])
+def test_a_program_that_starts_late_is_seen(tmp_path, monkeypatch, starts_at):
+    """A service may wait for the network before it starts the walk: one look says nothing of it."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(boot.subprocess, "run", lambda command, **k: None)
+    said, times = [], []
+    uptime = lambda: 38.0 + sum(times)                                            # noqa: E731
+    assert boot.check(said.append, lambda: uptime() >= starts_at, times.append, uptime) is False
+    assert "still starts at boot" in said[-1]
+
+
+@pytest.mark.parametrize("walks", [True, False])
+def test_a_later_stage_looks_again(walks):
+    said = []
+    assert boot.look(said.append, lambda: walks) is not walks
+    assert ("runs on the Duck" in said[-1]) is walks

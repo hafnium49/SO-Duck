@@ -2,6 +2,7 @@
 
     python -m soduck.boot off       the lines of the login files that start it are switched off, each file copied first
     python -m soduck.boot check     after a restart: nothing walks, and a login starts nothing
+    python -m soduck.boot look      before a later stage: nothing walks now
     python -m soduck.boot on        the login files as they were (the way back to the seller's program)
 
 On the owner's Duck the console logs in by itself and a line in ~/.bashrc starts the program (DESIGN 7.12). Only the line is
@@ -10,6 +11,7 @@ shell's command that does nothing, so that an `if` around it stays whole. Whatev
 the check, after a restart.
 """
 
+import os
 import re
 import shutil
 import subprocess
@@ -24,6 +26,7 @@ OFF = ":  # switched off for the SO-Duck: "
 KEPT = ".before-soduck"
 WALKING = "v2_rl_walk"
 SETTLE_S = 40.0                         # the console has logged in by then
+WATCH_S = float(os.environ.get("SODUCK_BOOT_WATCH", 30.0))     # and what waits for the network has started
 
 
 def switched_off(text):
@@ -89,12 +92,14 @@ def walking():
 
 
 def check(say=print, walking=walking, wait=time.sleep, uptime=lambda: float(Path("/proc/uptime").read_text().split()[0])):
-    """True when nothing walks once the console has logged in, nor after a login of its own."""
+    """True when nothing walks for half a minute once the console has logged in, nor after a login of its own."""
     while uptime() < SETTLE_S:
         wait(1.0)
-    if walking():
-        say("the seller's program still starts at boot")
-        return False
+    for _ in range(max(1, round(WATCH_S))):
+        if walking():
+            say("the seller's program still starts at boot")
+            return False
+        wait(1.0)
     try:                                # what the login files do, with nobody typing
         subprocess.run(["bash", "-lic", ":"], capture_output=True, stdin=subprocess.DEVNULL, timeout=20)
     except subprocess.TimeoutExpired:
@@ -108,5 +113,14 @@ def check(say=print, walking=walking, wait=time.sleep, uptime=lambda: float(Path
     return True
 
 
+def look(say=print, walking=walking):
+    """True when nothing walks now. What starts later than the check watched, or was switched on since, shows here."""
+    if walking():
+        say("the seller's program runs on the Duck")
+        return False
+    say("nothing walks on the Duck")
+    return True
+
+
 if __name__ == "__main__":
-    sys.exit(0 if {"off": off, "on": on, "check": check}[sys.argv[1]]() else 1)
+    sys.exit(0 if {"off": off, "on": on, "check": check, "look": look}[sys.argv[1]]() else 1)

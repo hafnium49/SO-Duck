@@ -26,7 +26,7 @@ class Person:
 
     def ask(self, text):
         self.asked.append(text)
-        return self.act(text) or ""
+        return self.act(text) or ("y" if "Type y or n" in text else "")
 
     def watch(self, text, sample, wait=None, period_s=0.02):
         self.asked.append(text)
@@ -275,6 +275,44 @@ def test_offsets_asks_again_when_the_swing_says_nothing(tmp_path):
     code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(tmp_path / "c.json"), "--joint", "shoulder_pitch"),
                            Bus(port), said.append, person, waiter(port))
     assert code == 0 and "the swing was too small or went both ways: once more" in said and small
+
+
+def test_a_joint_swung_the_wrong_way_is_seen_when_it_turns_itself(tmp_path):
+    """One swing by hand settles a direction, and a person can swing the wrong way. The joint then shows what was stored."""
+    port, joint = arm_port(), "wrist_roll"
+    servo = port.servos[config.ARM_IDS[joint]]
+    act, swing = swinger(port)
+    swings, been = [], []
+
+    def mirrored_once(text):
+        swings.append(text)
+        way = swing(text)
+        end = way[-1][1]
+        return way if len(swings) > 1 else [(i, 2 * end - at) for i, at in way]
+
+    def watching(text):
+        act(text)
+        if "turns itself" in text:
+            been.clear()
+        if "Type y or n" in text:
+            degrees = [(at - servo.true_position) * 360 / ft.STEPS_PER_TURN * TRUE_SIGNS[joint] for at in been]
+            assert max(abs(d) for d in degrees) == pytest.approx(armprep.NOD_DEG, abs=0.5)
+            return "y" if max(degrees) > -min(degrees) else "n"
+
+    step = port.step
+    port.step = lambda dt: (step(dt), been.append(servo.true_position))[0]
+    path, said = tmp_path / "c.json", []
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path), "--joint", joint), Bus(port), said.append,
+                           Person(port, watching, mirrored_once), waiter(port))
+    assert code == 0 and len(swings) == 2, said
+    assert json.loads(path.read_text())["arm_signs"] == {joint: TRUE_SIGNS[joint]}
+    assert any("once more" in t for t in said)
+
+
+def test_the_joints_may_turn_themselves_that_far():
+    for joint, *_ in armprep.ZERO:
+        low, high = config.JAW_RANGE_DEG if joint == config.JAW else config.ARM_RANGES_DEG[joint]
+        assert low < 0 < armprep.NOD_DEG < high
 
 
 @pytest.mark.parametrize("samples, want", [([2048, 2300, 2048], 1), ([2048, 1800, 2048], -1), ([2048, 2100, 2048], None),

@@ -37,6 +37,7 @@ TOOTH_DEG = 360 / 25                        # the output shaft's 25 teeth
 OFFSET_MAX_DEG = TOOTH_DEG / 2 + 1.0        # more than half a tooth from zero: the horn is a tooth off
 STILL_DEG = 0.3                             # a joint held on its mark moves less than this over the samples
 SWING_MIN_DEG = 10.0                        # the swing by hand that shows a joint's direction
+NOD_DEG = 8.0                               # what a joint turns itself to show the direction that was stored
 
 # Where a hand sets each joint, and which way is positive in the model. The robot is on its stand, its trunk level. "The
 # gauge" is the purchase list's angle gauge, zeroed on the flat roof; "the thread" is a thread with the 100 g weight on it.
@@ -358,6 +359,21 @@ def direction(samples, final):
     return 1 if up > down else -1
 
 
+def _nods(bus, joint, positive, zero, sign, hands, wait):
+    """The joint turns itself its positive way and back, and a person says whether that was it. One swing by hand settles the
+    direction, and a hand can swing the wrong way: a joint taken the wrong way round would pass every check of a load or an
+    error, which are the same mirrored, and then reach to the other side."""
+    i = config.ARM_IDS[joint]
+    hands.ask(f"Hands off: on Enter {joint} turns itself {NOD_DEG:g} degrees and back. Watch which way it goes first.")
+    out = zero + round(sign * NOD_DEG * ft.STEPS_PER_TURN / 360)
+    _glide(bus, i, zero, out, wait)
+    _glide(bus, i, out, zero, wait)
+    while True:
+        said = hands.ask(f"Did it go {positive} first? Type y or n, then press Enter.").lower()
+        if said in ("y", "yes", "n", "no"):
+            return said[0] == "y"
+
+
 def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     """Each joint's zero and direction. The arm holds itself; only the joint in hand is free. Returns (signs, offsets)."""
     from .servotools import turn_on
@@ -399,12 +415,14 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                 say(f"it moved {shake:.1f} deg while it was read: once more")
             elif sign is None:
                 say("the swing was too small or went both ways: once more")
+            elif abs(math.degrees(offset)) > OFFSET_MAX_DEG:
+                raise Refused(f"{joint} sits {math.degrees(offset):+.1f} deg from its servo's middle, more than half a tooth "
+                              f"({TOOTH_DEG / 2:.1f}): its horn is a tooth off. Support the arm, switch off, index that horn again "
+                              "(hollow/BUILD.md), then run offsets again")
+            elif not _nods(bus, joint, positive, zero, sign, hands, wait):
+                say("then the hand swung it the other way: once more")
             else:
                 break
-        if abs(math.degrees(offset)) > OFFSET_MAX_DEG:
-            raise Refused(f"{joint} sits {math.degrees(offset):+.1f} deg from its servo's middle, more than half a tooth "
-                          f"({TOOTH_DEG / 2:.1f}): its horn is a tooth off. Support the arm, switch off, index that horn again "
-                          "(hollow/BUILD.md), then run offsets again")
         signs[joint], offs[joint] = sign, round(offset, 6)
         merge_config(path, arm_signs=signs, arm_offsets=offs)
         say(f"{joint}: zero {math.degrees(offset):+.2f} deg, direction {'+' if sign > 0 else '-'}; stored")

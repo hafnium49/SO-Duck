@@ -8,6 +8,7 @@ What a person does: tip the robot three ways, press each sole, use each control 
 and put them back.
 """
 
+import itertools
 import json
 import math
 import os
@@ -383,20 +384,23 @@ def guard_time(rig, sheet):
     sheet.note("free control", bool(fits), "on" if fits else f"off on this Pi (more than {GUARD_MS:g} ms): the stored motions do everything")
 
 
-def guard_ms(steps=1500):
-    """Times (ms) of free control's step, jogging in changing directions."""
+def guard_steps():
+    """Free control's step again and again, jogging in changing directions: the time (ms) of each."""
     from . import library
     from .arm import FreeControl, load_arm
-    free, rng, out = FreeControl(load_arm()), np.random.default_rng(2), []
-    hub = library.load()[0]["study"].hub
-    free.take_over(hub, 0.0)
-    for n in range(steps):
+    free, rng, n = FreeControl(load_arm()), np.random.default_rng(2), 0
+    free.take_over(library.load()[0]["study"].hub, 0.0)
+    while True:
         if n % 50 == 0:
             move = rng.uniform(-1, 1, 3)
+        n += 1
         t0 = time.perf_counter()
         free.step({"move": tuple(move), "turn": (0.0, 0.0, 0.0)}, 0.0)
-        out.append(1e3 * (time.perf_counter() - t0))
-    return out
+        yield 1e3 * (time.perf_counter() - t0)
+
+
+def guard_ms(steps=1500):
+    return list(itertools.islice(guard_steps(), steps))
 
 
 def busy(rig):
@@ -408,10 +412,11 @@ def busy(rig):
             import onnxruntime
             session = onnxruntime.InferenceSession(str(rig.policy), providers=["CPUExecutionProvider"])
             name, zeros = session.get_inputs()[0].name, [np.zeros(101, np.float32)]
-            guard_ms(10)
+            guard = guard_steps()
             while not stop.is_set():
                 t0 = time.monotonic()
                 session.run(None, {name: zeros})
+                next(guard)
                 seen["ran"] += 1
                 if seen["ran"] % 25 == 1:
                     seen["free_mb"].append(rig.free_mb())
