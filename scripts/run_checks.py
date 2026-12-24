@@ -7,7 +7,7 @@
 
 The commands are read from the workflow files themselves, so there is no second list to keep. Package installs are left
 out and named: what a check then lacks shows as its failure. The end says what passed, failed and was not run, for the
-pull request. As root, the stand-in test of the sitting is run as the user `nobody`, since root can read every file.
+pull request, and for a workflow left out which of the changed files it may read. As root, the stand-in test of the sitting is run as the user `nobody`, since root can read every file.
 """
 from pathlib import Path
 import os, re, shutil, subprocess, sys, tempfile, time
@@ -17,6 +17,7 @@ FLOWS = ROOT / ".github" / "workflows"
 LONG = {"hollow", "coverage", "crosswise", "centered-stow", "stock"}     # need the CAD and mesh packages
 INSTALL = re.compile(r"^python -m pip install\b[^\n;&|]*$")
 AS_USER = "test_sitting.sh"
+GENERATED = {"docs/STUDY_INVENTORY.json", "docs/SHA256SUMS.txt"}         # change with every commit; restore_assets.py, which reads the first, runs in `study-integrity`
 
 
 def read(path):
@@ -48,6 +49,40 @@ def read(path):
 
 def flows():
     return {p.stem: read(p) for p in sorted(FLOWS.glob("*.yml"))}
+
+
+def changed():
+    """The files that differ from where this branch left origin/main, those not committed included. None if that cannot be told."""
+    def git(*args):
+        return subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    base, new = git("merge-base", "origin/main", "HEAD"), git("ls-files", "--others", "--exclude-standard")
+    if base.returncode or new.returncode:
+        return None
+    return sorted({*git("diff", "--name-only", base.stdout.strip()).stdout.splitlines(), *new.stdout.splitlines()})
+
+
+def reads(name, files):
+    """Which of these files a workflow may read: those in the folders its commands run, and those that the code there names or
+    imports. By name only, so it says too many rather than too few."""
+    folders, code = set(), set()
+    for text, _ in read(FLOWS / f"{name}.yml"):
+        for word in re.findall(r"[\w.-]+(?:/[\w.-]+)+", text):
+            path = ROOT / word
+            if path.is_file() and path.parent == ROOT / "scripts":
+                code.add(path)                          # one tool of many, not all of them
+            elif path.exists():
+                folders.add(path if path.is_dir() else path.parent)
+    for folder in folders:
+        code.update(folder.rglob("*.py"))
+    source = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted(code))
+    found = []
+    for file in sorted(set(files) - GENERATED):
+        path = ROOT / file
+        named = re.search(rf"[\"'/]{re.escape(path.name)}[\"']", source)
+        imported = path.suffix == ".py" and re.search(rf"^\s*(?:import|from)\s[^\n#]*\b{re.escape(path.stem)}\b", source, re.M)
+        if path in code or folders & set(path.parents) or named or imported or path == FLOWS / f"{name}.yml":
+            found.append(file)
+    return found
 
 
 def command(text):
@@ -112,8 +147,14 @@ def main(args):
     print(f"\nAt {revision}, on this computer:\n\n| Workflow | Command | Result |\n| --- | --- | --- |")
     for name, short, verdict, seconds in results:
         print(f"| `{name}` | `{short.replace('|', chr(92) + '|')}` | {verdict}{f', {seconds} s' if seconds else ''} |")
+    files, open_ = changed(), []
     for name in sorted(set(known) - set(names)):
-        print(f"| `{name}` | all of it | not run: not asked for |")
+        hit = reads(name, files or [])
+        open_ += [name] * bool(hit)
+        why = "what changed cannot be told" if files is None else f"it may read {', '.join(hit[:4])}{' ...' * (len(hit) > 4)}, changed here" if hit else "it names no file changed here"
+        print(f"| `{name}` | all of it | not run: not asked for; {why} |")
+    if open_:
+        print(f"\nNot covered: {', '.join(open_)}. Run them too, or say in the pull request that they were not run and why. Not that nothing of theirs changed.")
     if left := sum(verdict.startswith("not run") and "install" not in verdict for _, _, verdict, _ in results):
         print(f"\n{left} command(s) of the workflows asked for did not run.")
     return 1 if any(verdict == "FAILED" for _, _, verdict, _ in results) else 0

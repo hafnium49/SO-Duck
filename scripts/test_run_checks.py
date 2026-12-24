@@ -49,6 +49,14 @@ class RunChecksTests(unittest.TestCase):
         self.assertEqual(steps[1][1], {"THREADS": "1", "OWN": "$RUNNER_TEMP/up"})
         self.assertEqual(steps[2], ("true", {"THREADS": "1"}))
 
+    def test_a_workflow_left_out_names_what_it_may_read(self):
+        """On #109 the top README changed, `hollow` was left out as untouched, and one of its tests reads that page."""
+        self.assertEqual(run_checks.reads("hollow", ["README.md"]), ["README.md"])
+        self.assertEqual(run_checks.reads("hollow", ["hollow/params.py", "search/arm_model.py"]), ["hollow/params.py", "search/arm_model.py"])
+        for name in ("hollow", "stock", "coverage"):
+            self.assertEqual(run_checks.reads(name, ["scripts/land.py", "robot/soduck/stage.py", "docs/PULL_REQUESTS.md"]), [])
+        self.assertIsNotNone(run_checks.changed())
+
     def test_a_pass(self):
         self.flow('test "$THREADS" = 1 && test -d "$RUNNER_TEMP" && test -z "$OWN"')
         self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)], ["not run: an install", "passed", "passed", "passed"])
