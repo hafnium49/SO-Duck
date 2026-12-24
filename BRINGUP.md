@@ -161,7 +161,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 | The heaviest held for a minute | The warmest servo | 10 °C below its own limit; at most 15 °C warmer (call) |
 | **The saturation stop's figures**, from the sweeps and postures just run | Per joint, with an allowance for a 100 g payload | Stored in `~/duck_config.json` as `"saturation"`, replacing the predicted figures |
 | The bus | Time of one read; each servo's share | Seventeen servos worked out from it take at most 15 ms |
-| The guard at its limits: jogging in six directions | Refusals | Refused before any contact |
+| The guard at its limits: jogging in six directions | Refusals | Refused before any contact; to the right and up because the arm comes near itself, the body or the legs |
 
 ## Stage 3: the whole robot on its stand
 
@@ -178,7 +178,7 @@ From here on the robot runs on its own battery and servo board, and the stop is 
 | The legs hold themselves; then the blocks are pulled out, and with the feet hanging free the legs go the last few degrees to the study's stance | Each leg joint, before and after | Within 5° (call) |
 | The stored postures of the study's stance, each and back | Arm and legs against their targets; the foot switches | 1° and 5° (call); no contact |
 | [The arm's lead and the battery](WIRING.md#recording-under-load), the arm holding study target 66 (its heaviest covered posture) with 100 g on a thread | Each servo's own voltage against its readings before the load. The legs hang and draw next to nothing: what they lose is the battery's sag, and what the gripper loses beyond it is the lead's | The battery sags at most 0.4 V (call); the lead drops at most 0.4 V, where good plugs give 0.2 to 0.3 V by calculation |
-| The guard near the body: jogging in six directions | Refusals | Refused before any contact |
+| The guard near the body: jogging in six directions | Refusals | Refused before any contact; to the right and up because the arm comes near itself, the body or the legs |
 | The change to the walking stance, and its stored postures | As above | As above |
 | Walk, Arm and Park | What the program allows | Walk is refused in the study's stance and with the jaw closed; it starts paused; the arm comes back to its hub, parks and leaves the pad |
 | The servos' delay, from the recordings just made | Each arm joint, ms | At most 60 ms, readings and goals together: beyond that the policy fell in [simulation](spikes/walking/REPORT.md#what-this-does-not-show) |
@@ -202,7 +202,7 @@ What the arm does when the robot falls is option 1 of the rules above, unless th
 
 The tether is stage 4's, held short behind the robot as it walks.
 
-**It does not start until the walking repository has cleared a policy for this robot.** Its answer arrives as one file, `robot/soduck/data/walk_gate.json`: the policy by its checksum, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file there is of 2026-12-23: the owner's policy file, walked by the whole program in the [simulation](spikes/walking/REPORT.md#the-whole-program) on the final printed parts. A change of the policy file or of the parts means a new one ([how](spikes/walking/REPORT.md#another-policy-file)). It gives the simulation's word and no more. The other entry conditions of BUILD_PLAN stage 5 come from the robot: stage 3's delay, which the command holds against the file's limit; and, by a session on this repository before the stage, stages 3 and 4's telemetry replayed offline with stale data and the stop path, and the arm's centre of mass against the simulation's.
+**It does not start until a policy has been cleared for this robot in simulation.** The answer is one file, `robot/soduck/data/walk_gate.json`: the policy, its contract and the parts it was tried on by their checksums, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file there is of 2026-12-23: the owner's policy file, walked by the whole program in the [simulation](spikes/walking/REPORT.md#the-whole-program) on the final printed parts. A change of the policy file or of the parts means a new one ([how](spikes/walking/REPORT.md#another-policy-file)). It gives the simulation's word and no more. The other entry conditions of BUILD_PLAN stage 5 come from the robot: stage 3's delay, which the command holds against the file's limit; and, by the builder before the stage, stages 3 and 4's telemetry replayed offline with stale data and the stop path, and the arm's centre of mass against the simulation's.
 
 The policy file and its contract are the owner's and not in this repository. The command finds them by the policy's checksum anywhere in the PC's home folder, and sends them along.
 
@@ -210,7 +210,7 @@ Then, in order:
 
 1. The policy file on the Duck, by its checksum, with its contract and its clearance; the delay from stage 3 against the policy's limit.
 2. The robot lifted off its stand and set down on a clear, flat floor in the walking stance. Then a stand by the policy, ten seconds, the tether held short. In the simulation this policy stands and walks **leaning 15° to the left**. That is not a fault.
-3. Slow walks with the arm in the carry posture and the jaw open and empty (DESIGN 7.8), one for each cleared command, each with its stop. The stick is pushed well over in that direction alone, not against its rim; less than half way does not count as walked, and in the simulation the robot hardly moves for a stick pushed only a little. Not with the arm parked: park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
+3. Slow walks with the arm in the carry posture and the jaw open and empty (DESIGN 7.8), one for each cleared command, each with its stop. The stick is pushed well over in that direction alone, not against its rim; less than about 70 % of the way does not count as walked, because the simulation's limits come from no slower walk. Not with the arm parked: park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
 4. From Walk to Arm and back, on the floor. The legs first move from the lean to the level hub, at 6°/s, and in the simulation the feet slide by up to 9 mm as they do.
 5. Parked, back on the stand, off.
 

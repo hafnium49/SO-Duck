@@ -2,14 +2,14 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `0b9abf6` on 2026-12-24, with everything up to #108 in it. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `cc936ba` on 2026-12-24, with everything up to #109 in it, and #111 on top. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. **Two pull requests from other sessions were open when this was written.** #111, on the walking record, is the last of three from a review of #104 to #106; #107 and #108, on the strength records, are in. #111 reports that free control as it is on `main` can tip the simulated robot over, and tightens its limits, so it comes before the first free jog. #110 draws the whole robot as one blueprint. Both were made before this handoff, so each needs `main` brought in and `python scripts/study_inventory.py` before it can land.
+4. **One pull request from another session was open when this was written:** #110, which draws the whole robot as one blueprint. It was made before this handoff, so it needs `main` brought in and `python scripts/study_inventory.py` before it can land. #111, the last of three from a review of #104 to #106, tightened free control: a jog keeps 16 mm of support and starts only where the legs lean the trunk by 10° at most ([why](spikes/walking/REPORT.md#free-control)).
 5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).
@@ -27,7 +27,7 @@
 - **What the simulation says can still go wrong,** so that nobody has to find it again:
   - the mount has no margin in the default falls: its cautious strength factor is about 1 and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall, if the arm is parked or reaching, can stretch the neck screws' holes and overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md));
   - the robot can still fall with an IMU that dies in mid-walk, a leg servo that goes silent in mid-step, ankle zeros 6° off, or soles twisted 2° against each other ([report](spikes/walking/REPORT.md));
-  - 48 of the stage commands' 106 pass criteria have never been seen to fail in a test ([list](robot/tests/criteria_never_seen_failing.txt), [lesson](#a-pass-that-cannot-fail)). Some of them stand behind another watch that stops first.
+  - 46 of the stage commands' 108 pass criteria have never been seen to fail in a test ([list](robot/tests/criteria_never_seen_failing.txt), [lesson](#a-pass-that-cannot-fail)). Some of them stand behind another watch that stops first.
 - **Not tried anywhere:** the stage commands on Windows' Git Bash, and anything on hardware.
 
 ### What a change brings with it
@@ -262,7 +262,7 @@ One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, exp
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-  6. The [support replay](spikes/handoff/REPORT.md) covers every equipment layout, eleven since #104, all at 5 mm or more. It runs on the parts of 2026-12-23 ([result](hollow/PRINT_REPLAY.md#the-chosen-profile)).
+  6. The [support replay](spikes/handoff/REPORT.md) covers every equipment layout, eleven since #104, all at 8.2 mm or more with the motions and the final parts of 2026-12-23. What a heavier print does is in the [print replay](hollow/PRINT_REPLAY.md#the-chosen-profile).
 - **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
-- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and which stored targets are offered, item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.

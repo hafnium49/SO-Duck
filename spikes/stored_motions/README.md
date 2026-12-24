@@ -8,7 +8,7 @@ BUILD_PLAN section 4, "Stored motions": search the stored postures and their che
 
 - **Two stances** (DESIGN 7.6):
   - *study*: the study's stance on the floor template, feet 184 mm apart and turned out 10° each;
-  - *walking*: where the walking policy stands. Until the walking simulation of 7.7 measures where the feet stand after a stop, this is upstream's standing posture (`init_pos` at `c1876c5`) moved to the nearest posture with both soles flat on one floor and the trunk level. That is within 3.7° of `init_pos` at every joint, with the feet parallel and 181 mm apart.
+  - *walking*: where the walking policy stands. It is the stance the first walk's policy stops in ([measured](../walking/REPORT.md#where-it-stops)), with the trunk level and both soles flat on one floor: the feet 185 mm apart, the toes turned in by 25° in all. Until 2026-12-23 it was upstream's standing posture, with the feet parallel and 181 mm apart.
 - **The hub of each stance:** its legs, with the arm in the carry posture `fold_waypoint`, which `spikes/handoff` (#24) proposes. Every motion starts there.
 - **The targets.** The study's 96 targets. A target is covered when it passes the study's checks within the shoulder load limit and the build limits, with 5 mm between the arm's own bodies, on the hub's side of the wrist-roll stop (below).
   - *The study's own count comes first.* At the study's stance the postures as stored must give the study's 85 (reached within the shoulder load limit). That is the test that the model is the study's; the search stops by itself if it fails. The count of covered targets is lower than 85, because this search asks more of a target than the study did.
@@ -148,7 +148,7 @@ From the repository root. They were carried out on 2026-12-09, on 2026-12-10 and
    ```
 
    Then the first three again, with `reach.py` on the new export, and `python spikes/stored_motions/fit_support.py --tips reach.json` leaves out what still tips over. `firmer.py` needs step 1's setup.
-5. Export with `python robot/tools/export_motions.py`. The exporter applies [support_fit.json](support_fit.json) only to the matching SHA-256 of `stored.json`. A different search uses its own postures. Refresh the mass tables and replay both sets with `python spikes/handoff/as_built.py` and `python spikes/handoff/check_paths.py` ([equipment replay](../handoff/REPORT.md)).
+5. Export with `python robot/tools/export_motions.py`. The exporter applies [support_fit.json](support_fit.json) only to the matching SHA-256 of `stored.json`, and refuses another search: its reaches have not been fitted, and some would tip the robot over. Refresh the mass tables and replay both sets with `python spikes/handoff/as_built.py` and `python spikes/handoff/check_paths.py` ([equipment replay](../handoff/REPORT.md)).
 6. In `robot/tests/test_motions_file.py`, set `WALKING_TARGETS` and `STUDY_TARGETS` to the counts of targets the export prints. Then `python -m pytest robot/tests` must pass. Then replay the file through the checks: `OPENBLAS_NUM_THREADS=1 python spikes/stored_motions/replay.py`, 35 minutes. It gives every posture of the exported file, as rounded, the full check again, and must end with none failing.
 7. Write `REPORT.md` here:
    - the counts for each stance, and the targets without a path and why;
@@ -167,7 +167,7 @@ What the first runs taught, for whoever changes `search.py` next:
 - **The quick run to its end, first.** Every one of the six faults above showed only when a run got past the stage before it. A run that stops early says nothing about the stages after.
 - **The file's tests are skipped until the file exists.** `robot/tests/test_motions_file.py` skips without `robot/soduck/data/motions.json`, and a skipped test has checked nothing. To try them before a full run:
   1. copy `stored_quick.json` to a place outside the repository and set `"quick"` to `false` in the copy;
-  2. `python robot/tools/export_motions.py --stored <the copy>`;
+  2. `python robot/tools/export_motions.py --stored <the copy> --without-fit --out robot/soduck/data/motions.json`;
   3. `python -m pytest robot/tests/test_motions_file.py`: the test of the counts and the test that every target is stored or listed fail on a quick result, and the others must pass;
   4. delete `robot/soduck/data/motions.json` again. It is committed only from a full run.
 - **A second reader before the long run.** Finish the changes, run the tests and the quick run, have the change read by someone who did not write it, and start the full run last. The full run takes over an hour, and a change to `search.py` means running it again.
@@ -185,6 +185,6 @@ What the first runs taught, for whoever changes `search.py` next:
 
 On the final printed parts (#105) every stored posture had the exact check again on 2026-12-23, and passed. Settled on 2026-12-23 by the [walking trials](../walking/REPORT.md): the walking hub is where the first walk's policy stops, with its trunk level, and the carry posture is `fold_waypoint`. Still open:
 
-- **What the feet reading does not see.** The program reads only where the right sole is against the left (`arm.feet_offset`). Both legs bent alike, as with the trunk lower, read as no offset at all. Each tolerance level was tried with the legs nearest to the hub's that give that reading, at most 2.5° from the hub's at any joint. A stance that reads inside the tolerance with its legs further from the hub's was not tried. The policy stops with every leg joint within 0.41° of the same angle, so the program needs no second limit on the leg angles.
+- **What the feet reading does not see.** The program reads only where the right sole is against the left (`arm.feet_offset`). Both legs bent alike, as with the trunk lower, read as no offset at all. Each tolerance level was tried with the legs nearest to the hub's that give that reading, at most 2.5° from the hub's at any joint. A stance that reads inside the tolerance with its legs further from the hub's was not tried. The policy stops with every leg joint within 0.44° of the same angle, so the program needs no second limit on the leg angles.
   - The reading is also sharp at the study's stance. With every leg joint read within ±0.25° of the hub's, the feet read inside 2 mm and 1° 99 % of the time; within ±0.5°, 51 %; within ±1°, 9 %. One hip joint off by 1° is outside already. The walking stance's 10 mm and 5° hold at ±1°. Start finds a hub by the legs themselves and a stance change takes the new set on arrival, so a missed reading at the study's hub mostly costs the settle there. Bring-up should measure the reading at the study's hub, after calibration, before relying on it.
 - **Cable weight.** If one of the kit's cables weighs more than 6.5 g a metre (#22), the cables join the model and targets 65 and 90 are searched again.

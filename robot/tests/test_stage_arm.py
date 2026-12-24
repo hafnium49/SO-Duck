@@ -10,8 +10,8 @@ from stage_rig import Person, Port, SimRig, arm_servos, passed, world
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, swinger
 
 
-def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoulder_yaw",), **load):
-    port = Port(arm_servos(volts))
+def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoulder_yaw",), stood=None, **load):
+    port = Port(arm_servos(volts, stood))
     port.world = world(**load)
     act, swing = swinger(port)
     rig = SimRig(tmp_path, port, Person(port, answers, swing, act))
@@ -105,6 +105,13 @@ def test_something_loose(tmp_path):
     rig, _ = at(tmp_path, "loose", answers={"rock it gently": "n"})
     assert stage.run(2, only("set_up", "loose", "lower"), rig) == 1
     stopped(rig, 2, "tight on its horn", "tighten that horn")
+
+
+def test_an_arm_stood_a_little_back_starts_all_the_same(tmp_path):
+    """Nobody stands an arm upright to the degree. 4 degrees back at two joints leaves 11 mm of support, which a robot on its feet
+    would be refused for (12 mm on an earlier version, 16 now). This one is on its stand."""
+    rig, _ = at(tmp_path, "loose", stood={"shoulder_pitch": -4.0, "forearm_pitch": -4.0})
+    assert stage.run(2, only("set_up", "loose", "lower"), rig) == 0, "\n".join(rig.said[-20:])
 
 
 def test_a_joint_that_binds_fails_its_step(tmp_path):
@@ -212,3 +219,29 @@ def test_a_reach_that_a_sagging_supply_refuses_names_the_supply(tmp_path):
     assert stage.run(2, only("set_up", "postures", "lower"), rig) == 1
     record = stopped(rig, 2, "battery low")
     assert "7.5 V supply" in record["do"], record["do"]
+
+
+def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monkeypatch):
+    """With what free control keeps on the feet, five of the six jogs ended at the support, so this passed with a guard that sees no body."""
+    from soduck import guard
+    real, words = guard.Arm.check, "what stops the jog right is the arm coming near the robot"
+
+    def blind(self, *args, **kwargs):
+        found = real(self, *args, **kwargs)
+        reasons = [r for r in found[1] if r not in stage_arm.NEAR]
+        return (not reasons, reasons, *found[2:])
+    monkeypatch.setattr(guard.Arm, "check", blind)
+    rig, _ = at(tmp_path, "refusals")
+    code = stage.run(2, only("set_up", "refusals"), rig)
+    assert code != 0 and any(words in t for t in rig.said), "\n".join(rig.said[-30:])
+
+
+def test_a_jog_that_nothing_refuses_stops_stage_2(tmp_path, monkeypatch):
+    from functools import partial
+    from soduck import guard
+    real = guard.Arm.check
+    monkeypatch.setattr(guard.Arm, "check", lambda self, *args, **kwargs: (True, [], *real(self, *args, **kwargs)[2:]))
+    monkeypatch.setattr(stage_arm, "jog_until_refused", partial(stage_arm.jog_until_refused, timeout_s=2.0))     # 40 s would leave the way back too long
+    rig, _ = at(tmp_path, "refusals")
+    assert stage.run(2, only("set_up", "refusals"), rig) != 0
+    assert any("jogging forward is refused before any contact: no (never refused)" in t for t in rig.said), "\n".join(rig.said[-30:])

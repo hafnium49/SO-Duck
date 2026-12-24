@@ -37,8 +37,11 @@ CLEARANCE = 0.005                   # m: the guard's clearance, as the stored po
 TOOL_SPEED = 0.05                   # m/s at full stick
 TURN_SPEED = math.radians(30.0)     # rad/s at full stick
 # On legs that give way (spikes/walking/reach.py) reaches with less than 10 mm of support tip the robot over at any speed, and
-# faster ones with more, so a jog keeps 12 mm where the guard's own rule is 5, and turns no joint faster than the slow reaches.
-MARGIN = 0.012                      # m
+# faster ones with more, so a jog turns no joint faster than the slow reaches. And it keeps 16 mm where the guard's own rule is 5:
+# with 12, 6 of 1,125 random jogs tipped the robot over (spikes/walking/free.py). The study's hub has 16.9. Where the legs lean the
+# trunk by 14 degrees or more even 16 did not keep the robot up, so a jog starts only near a level trunk.
+MARGIN = 0.016                      # m, on its feet
+LEAN_DEG = 10.0                     # how far the legs may lean the trunk where a jog starts
 JOINT_SPEED = math.radians(12.0)    # rad/s
 JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
 TRAIL_STEP = math.radians(0.25)     # a trail point whenever a joint or the jaw has moved this far
@@ -51,9 +54,12 @@ def load_arm(path=GUARD_DATA):
 
 
 class FreeControl:
-    def __init__(self, arm=None, clearance=CLEARANCE, dt=LOOP_S):
+    def __init__(self, arm=None, clearance=CLEARANCE, dt=LOOP_S, margin=MARGIN):
+        """margin: the support a jog keeps. On stage 2's stand 0, which leaves the guard's own rule: there the stand carries the robot,
+        and the arm starts where a hand stood it."""
         self.arm = copy.copy(arm if arm is not None else load_arm())       # with a margin of its own; the tables are shared
-        self.arm.margin_min = max(self.arm.margin_min, MARGIN)
+        self.guards_margin = self.arm.margin_min                           # the guard's own rule
+        self.arm.margin_min = max(self.arm.margin_min, margin)
         self.clearance, self.dt = clearance, dt
         self.jogger = None
         self.legs = None
@@ -78,6 +84,12 @@ class FreeControl:
                                    max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
                                    jaw_step=JAW_SPEED * self.dt)
         self.trail = [(present.copy(), jaw)]
+
+    def leans(self, posture):
+        """Whether the legs lean the trunk too far to start from `posture` (sixteen joints, or the ten legs)."""
+        from .settle import up_in_trunk
+        up = up_in_trunk(self.arm, np.asarray(posture, float)[:10])
+        return not up[2] >= math.cos(math.radians(LEAN_DEG))
 
     def posture(self):
         return np.r_[self.legs, self.jogger.q]

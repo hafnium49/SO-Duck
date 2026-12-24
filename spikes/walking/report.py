@@ -27,6 +27,7 @@ from soduck import arm as armlib  # noqa: E402
 
 FAST = "gait 1.3"
 REQUIRED = ("score", "carry", "stop", "command", "pause", "react")
+NOT_COVERED = "an IMU or a servo that dies while walking, a push, ankles set more than 3 deg off, a loaded gripper: REPORT.md"
 
 
 def wanted(family, name):
@@ -144,7 +145,7 @@ def clearance(data, source):
     count = sum(wanted(f, n) and (fast or FAST not in n) for f in REQUIRED for n in data[f])
     return {"policy_sha256": data["policy_sha256"], "contract_sha256": data["contract_sha256"], "source": source, "simulation_only": True,
             "x": [-x, x], "y": [-y, y], "yaw": [-yaw, yaw], "fast_gait": fast, "carry": data["posture"],
-            "trials": count, "falls": 0, "mass_kg": data["mass_kg"], "model_sha256": data["model_sha256"],
+            "trials": count, "falls": 0, "not_covered": NOT_COVERED, "mass_kg": data["mass_kg"], "model_sha256": data["model_sha256"],
             "additions_sha256": data["additions_sha256"], "stand": stand(data)}, []
 
 

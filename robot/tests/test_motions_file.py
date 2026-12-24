@@ -128,6 +128,20 @@ def test_the_file_is_simulation_only_and_names_its_inputs():
     assert "hollow/targets.csv" in data["source"]["inputs"]
 
 
+@pytest.mark.parametrize("name", ["reach.txt", "free.txt"])
+def test_the_kept_replays_are_of_this_file_and_nothing_tips_over_in_them(name):
+    """Run spikes/walking/reach.py and free.py again when the motions or free control's margin change."""
+    import hashlib
+    from conftest import ROBOT
+    from soduck import arm
+    text = (ROBOT.parent / "spikes/walking" / name).read_text(encoding="utf-8")
+    assert f"motions.json {hashlib.sha256(library.MOTIONS.read_bytes()).hexdigest()}, " in text
+    rows = [line for line in text.splitlines() if "tip over" in line]
+    assert rows and all(": 0 of " in line for line in rows)
+    if name == "free.txt":
+        assert f"Free control keeps {1000 * arm.MARGIN:g} mm of support and starts where the trunk leans {arm.LEAN_DEG:g} degrees at most." in text
+
+
 def test_park_checks_the_legs_actually_held(loaded):
     from soduck.modes import ModeMachine
 
