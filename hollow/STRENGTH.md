@@ -4,7 +4,7 @@ Computed on 2026-12-23 for the mount as it is now printed ([settings](BUILD.md#p
 
 ## The answer
 
-**The 76.3 g mount just meets the target in every default fall: its factor across the layers is 1.05, and 1.03 in the more cautious model.** The target was 1. Before, it was 0.72. In a stalled push it is 1.68. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part reads 1.07 on 1 mm cubes and 0.97 on 0.75 mm cubes, at the hook's inner corner, and less right under the hook's two ribs. Those edges can yield a little in a default fall; the hook itself is far from breaking.
+**In the default falls the 76.3 g mount is at the target with no margin to speak of: its factor across the layers is 1.05, and 1.03 in the more cautious model.** The target was 1, and the factor still falls as the mesh gets finer, so [it is to be read as about 1](#limits). Before, it was 0.72. In a stalled push it is 1.68. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part reads 1.07 on 1 mm cubes and 0.97 on 0.75 mm cubes, at the hook's inner corner, and less right under the hook's two ribs. Those edges can yield a little in a default fall; the hook itself is far from breaking.
 
 **A harder fall can still crack it.** With the stiffer contacts the factor is 0.54, or 0.44 in the cautious model (before: 0.36).
 
@@ -39,7 +39,7 @@ The mount before had a factor of 0.72 across the layers in a default fall and 0.
 ## How it was computed
 
 - **Mesh.** As [`stiffness.py`](stiffness.py): cubes of 1 mm or 0.75 mm, each averaged from 27 cells, a 1.35 mm wall of solid PLA (3000 MPa; three walls of 0.45 mm, `params.part_wall_mm`), 12 % infill inside and the solid zones of `params.MOUNT_ZONES_MM`, clamped below z 70 mm where the plug sits in the socket. The saddle's contact is left out here, so the plug takes the whole load; [`saddle_loads.py`](saddle_loads.py) judges the lower part with the saddle in contact. It is loaded through the plastic within 2 mm of the yaw servo's box. Stress is read in the wall cubes above the plug, at each cube's centre, as solid PLA strained as the cube is.
-- **The cautious model.** `--layers` counts the 1.35 mm perimeters and the 0.8 mm of solid end layers apart, as [the stiffness study](LINK_STIFFNESS.md) does. The thicknesses are then not whole cells, and some cubes at the inner edge of a wall hold a sliver of it. Such a cube strains as the infill in it does, so cubes with less than a tenth of wall are not read. That choice was made after a first run had read them all and given 0.77 in the default falls, at a cube with 4 % of wall between the driver's bore and the front of the upright. `--slivers` repeats that run. With a limit of a third instead of a tenth a quick trial gave 1.15.
+- **The cautious model.** `--layers` counts the 1.35 mm perimeters and the 0.8 mm of solid end layers apart, as [the stiffness study](LINK_STIFFNESS.md) does. The thicknesses are then not whole cells, and some cubes at the inner edge of a wall hold a sliver of it. Such a cube strains as the infill in it does, so cubes with less than a tenth of wall are not read. **The factor depends on that choice, which was made after a first run had read them all.** Reading every cube (`--sliver 0`) the default falls give [0.77](strength_layers_all.txt), at a cube with 4 % of wall between the driver's bore and the front of the upright. Leaving out those with less than a third of wall (`--sliver 0.3333`) they give [1.07](strength_layers_third.txt), but that also drops cubes at the outer surface that are solid and lie only partly inside the part. The worst cubes behind 1.03 and 0.44 are such cubes, so 1.07 is no better estimate. In the stiffer falls the three choices give 0.44, 0.44 and 0.52.
 - **Layers.** The mount prints on its side ([BUILD.md](BUILD.md#printing)), so its layers are planes of constant y. Across them, the normal stress σyy and the shear on those planes are combined against 27.0 MPa and 27.0/√3 MPa; along them, von Mises against 50.8 MPa.
 - **Gravity.** Everything the mount carries in [`robot.xml`](robot.xml) (567 g), the yaw servo, and 100 g at the gripper, in every reached posture of `targets.csv`, `pickup.csv`, the fold path, park and overhead, with the trunk tilted as each posture has it (up to 58.5°).
 - **Stalled push.** At each target, 3000 directions of push at the tool, each as strong as the joint torque limits in `robot/soduck/data/torque_limits.json` allow (1.91 N m at 100 %) and at most the robot's weight; the 30 with the largest moment at the seat.
@@ -51,6 +51,8 @@ The mount before had a factor of 0.72 across the layers in a default fall and 0.
 python hollow/strength.py
 python hollow/strength.py --element 0.75 --carry --out hollow/strength_075.txt
 python hollow/strength.py --element 0.75 --carry --layers --out hollow/strength_layers.txt
+python hollow/strength.py --element 0.75 --carry --layers --sliver 0 --out hollow/strength_layers_all.txt
+python hollow/strength.py --element 0.75 --carry --layers --sliver 0.3333 --out hollow/strength_layers_third.txt
 python hollow/saddle_loads.py
 ```
 
