@@ -122,8 +122,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 6479,
-      "sha256": "eb5239c5261c6ebcb299ad89583e2761b9be1713e8483f1ff53a8144ff34af54"
+      "bytes": 6664,
+      "sha256": "8754f91b935fa4bf6feea317c5337fda55b932f77f91822a21aba2665a2f2b52"
     },
     {
       "path": "ROADMAP.md",
@@ -149,6 +149,76 @@
       "path": "archives/README.md",
       "bytes": 1196,
       "sha256": "5fe063db1aa683fc070cca16d6c30526ded310a8b39d2cf20e351d79e38ff859"
+    },
+    {
+      "path": "blueprint/README.md",
+      "bytes": 5450,
+      "sha256": "6295f6b3c967d96f52db1b816977cf33554e15670b6a2c51786067620e73fc95"
+    },
+    {
+      "path": "blueprint/blueprint.html",
+      "bytes": 1289233,
+      "sha256": "b10c45964ed0fab915abc6436214348d82c2f77216082894f36ac1d7300263c0"
+    },
+    {
+      "path": "blueprint/bp_scene.py",
+      "bytes": 40052,
+      "sha256": "394f497557d133845aea71aad5b585fcab1c0381fa5d5ba8e8dd33d3adb29c60"
+    },
+    {
+      "path": "blueprint/bp_set.py",
+      "bytes": 21322,
+      "sha256": "e3cd4e8c1a739e0c6aadf1a98a1473d4c14c50359a4e39e5e89e6ddfe6ae482f"
+    },
+    {
+      "path": "blueprint/bp_sheets.py",
+      "bytes": 10833,
+      "sha256": "539c8f54d5df36e7bfbf223982c300dba26f4a16cff70e8321bdfe1fe43ee121"
+    },
+    {
+      "path": "blueprint/build.py",
+      "bytes": 17787,
+      "sha256": "cf1d3a33bf483fee876d64cdf8434309ae51c2a96bf1d9c4538877c9389f949f"
+    },
+    {
+      "path": "blueprint/parts.csv",
+      "bytes": 11183,
+      "sha256": "a1e7234ee5bc07be102b65afba67409f29833a1f13bd106b18648008e1d29c65"
+    },
+    {
+      "path": "blueprint/sheets/1-general.svg",
+      "bytes": 125028,
+      "sha256": "82dd059dcfbc55a17b5dd6e56b3a3ef528190d403fa49b743e4bacff99057004"
+    },
+    {
+      "path": "blueprint/sheets/2-exploded.svg",
+      "bytes": 143051,
+      "sha256": "48617e92dddee40963d7d6a3de18f118c6e6a7ce0b866f176a14bab1934c3425"
+    },
+    {
+      "path": "blueprint/sheets/3-parts-list.svg",
+      "bytes": 30991,
+      "sha256": "8b5cea98b24732eeec7ef14307e4c34f5bd2624c800a625e2f28aee3e83ba262"
+    },
+    {
+      "path": "blueprint/sheets/4-on-the-stand.svg",
+      "bytes": 62060,
+      "sha256": "c99a4831b62ed671a70d557c3edb7d05a9144bf4828cb7d82e59c59bb876b07e"
+    },
+    {
+      "path": "blueprint/sheets/5-inside.svg",
+      "bytes": 29425,
+      "sha256": "9d89dde6cd02c1b15d706c535a9a7af98354ef0b754f62568325e0a11e6a9b6a"
+    },
+    {
+      "path": "blueprint/sheets/6-printed-parts.svg",
+      "bytes": 56383,
+      "sha256": "af41d8fe8be3d7176e322d7fea89b905709798db8493c7f5490a2cf0fe76ef1b"
+    },
+    {
+      "path": "blueprint/template.html",
+      "bytes": 42259,
+      "sha256": "fe501a1a664824026c1a09e4783ff573bd4fac45866fb1bba1b6cbd2cc3bb8d1"
     },
     {
       "path": "cad/Case_mounted_forearm.step",
@@ -687,8 +757,8 @@
     },
     {
       "path": "docs/PROVENANCE.md",
-      "bytes": 3504,
-      "sha256": "d4051c258b3bfd75cdd51d69fa9dc13c50adb0b73f5374a14f46b4fdf1876287"
+      "bytes": 3794,
+      "sha256": "d52f960718a12bb1dc4a131fe14665ebf488a96f0ef045967eec8ba6f9200c7e"
     },
     {
       "path": "docs/REPRODUCIBILITY.md",
@@ -742,8 +812,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 22490,
-      "sha256": "d1fbe73eabb9aac696378fc4256646111cece7e24dc8196729c291189a2ec23a"
+      "bytes": 22619,
+      "sha256": "d4b79ca835cd4d2f333a5382824ef34fa604c51464c2ce433c12bbf7c5ca6e39"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1264,6 +1334,11 @@
       "path": "hollow/tests/conftest.py",
       "bytes": 1039,
       "sha256": "a6e496ca6b67be4ade8e4b09281e1282ff0459ad9ea335e258fb28e188d3d6d5"
+    },
+    {
+      "path": "hollow/tests/test_blueprint.py",
+      "bytes": 8304,
+      "sha256": "1600752b9edd71b573edb4f874821347832ae8052626a670f6dc6c1673f5012e"
     },
     {
       "path": "hollow/tests/test_build.py",
@@ -3071,5 +3146,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105820559
+  "total_bytes": 107714524
 }
