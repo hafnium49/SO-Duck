@@ -77,8 +77,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 54546,
-      "sha256": "48a0f6d8fa67661d674b36baf16caf658ad80de59bd47138352cd20598f4cfa2"
+      "bytes": 54582,
+      "sha256": "e1c80de39f54e4646abfce286e2de3742f9bab55ce07ed78f76104997c97e48b"
     },
     {
       "path": "CLAUDE.md",
@@ -127,8 +127,8 @@
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 9524,
-      "sha256": "93e494a9c9536e358baaa59729000a52a5901d393a162ffaae111ceab340f497"
+      "bytes": 9566,
+      "sha256": "bd29ee63356dc512ee06fc0e818d38673dc1bacd8f8d8930514aa543c58133ad"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -773,7 +773,7 @@
     {
       "path": "hollow/MOUNT_PROFILES.md",
       "bytes": 9037,
-      "sha256": "7caea9e7d80ba1ea1fea3675c5f71718075be6b11226cb9d1dc246f33ad802b6"
+      "sha256": "594888c7253f3d590dee5e631b90354808f71c544c87adcd67396e526dc2dd95"
     },
     {
       "path": "hollow/NECK_MOUNT_DENSITY.md",
@@ -807,8 +807,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 31749,
-      "sha256": "a1cfab479887394cf69fe462199c48f576cb78a5dcabbb7d5daa45c34e2a5181"
+      "bytes": 31804,
+      "sha256": "e861133fdb8c9fc528ecb00e757d03db6e1d5673ebd3cf130b7f81cdbdc818ac"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -822,8 +822,8 @@
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 20853,
-      "sha256": "a9b2a703a09154bb092641c0350d0fd22840499c7a04db673ca5607713bf11b8"
+      "bytes": 21151,
+      "sha256": "2c6519cff5cdc0ebd568f59fbfffe559717f8009225893a90f9e5899ac42d653"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1402,8 +1402,8 @@
     },
     {
       "path": "hollow/tests/test_strength_records.py",
-      "bytes": 7029,
-      "sha256": "e3b94c322ae8db6b907d7d8db01e9207bf51ac0751c4c7541ac9de6439250e0d"
+      "bytes": 8722,
+      "sha256": "064a358b72f45988d6969b6eada24681d1c183323706d4375527181aed7e5d5c"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -3086,5 +3086,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105834858
+  "total_bytes": 105836982
 }
