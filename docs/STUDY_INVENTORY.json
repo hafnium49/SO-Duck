@@ -122,8 +122,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 35467,
-      "sha256": "6b0d17c8c795e66b8565a258696d78edfd684f5e25b68944dfca637aad053c1b"
+      "bytes": 35469,
+      "sha256": "c528db7af884c6497e5f6216a1dab4d1a3ec3a6ac986d3851681ec0ea5943fc1"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -3156,5 +3156,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105930861
+  "total_bytes": 105930863
 }
