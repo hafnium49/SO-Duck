@@ -161,6 +161,7 @@ def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
     assert (desk.pi / "walking").exists()
     code, out = desk("3", "\nn\n")
     assert code == 1 and "STOP: the seller's program runs on the Duck" in out and "bash robot/stage.sh 1" in out, out
+    assert "take the arm off" in out and "MAINTENANCE.md" in out, out        # stage 1 tips the robot
     assert not (desk.pi / "asked").exists() and not (desk.home / "so_duck_record/stage1/boot_checked").exists()
 
 

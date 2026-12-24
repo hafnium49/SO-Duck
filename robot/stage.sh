@@ -320,7 +320,7 @@ else
     send_program
     # Two programs on one servo bus. Stage 1 looked once after a restart; what starts later, or was switched on since, shows here.
     found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot look || { rm -f ~/so_duck_record/stage1/boot_checked; exit 1; }') ||
-        stop "$found" "Run stage 1 again: bash robot/stage.sh 1. It restarts the Duck and finds what starts by itself."
+        stop "$found" "First take the arm off, for stage 1 tips the robot (MAINTENANCE.md, Inside the body; the shell stays on). Then: bash robot/stage.sh 1. It restarts the Duck and finds what starts by itself. Stages 2 and 3 follow."
     mine=$HOME/so-duck-record/arm/stage2
     if [[ -s $mine/for_the_duck.json ]]; then
         remote <<<'mkdir -p ~/so_duck_record/stage2'
