@@ -165,12 +165,14 @@ class FallWatch:
     A walking policy may stand with the trunk leaning, by 15 degrees in the first walk's case. expect()
     moves the reference there as the policy is switched on, or nearly half the limit would be used up
     before the first step. turn() moves it with the trunk when the held legs are told to lean it: the far reaches do, by up
-    to 55 degrees."""
+    to 55 degrees. From there 35 more would be the floor, so past over_deg from upright it counts as a fall wherever it was
+    told to be: 20 degrees beyond the furthest lean, where the replays allow 10 (spikes/walking/reach.py)."""
 
     G = 9.81
 
-    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5):
+    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5, over_deg=75.0):
         self.cos_limit = math.cos(math.radians(tilt_deg))
+        self.cos_over = math.cos(math.radians(over_deg))
         self.time_const_s = time_const_s
         self.settle_s = settle_s
         self.drift_rad_s = math.radians(drift_deg_s)
@@ -212,7 +214,7 @@ class FallWatch:
                     axis = here - (here @ self.reference) * self.reference
                     axis /= np.linalg.norm(axis)
                     self.reference = math.cos(step) * self.reference + math.sin(step) * axis
-        if self.reference is not None and self.up @ self.reference < self.cos_limit:
+        if self.reference is not None and (self.up @ self.reference < self.cos_limit or self.up[2] < self.cos_over):
             self.fallen = True
         return self.fallen
 

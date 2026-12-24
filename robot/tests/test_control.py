@@ -457,6 +457,32 @@ def test_the_fall_watch_expects_the_policys_lean():
     assert w.tilt_deg() < 0.1
 
 
+def test_the_fall_watch_sees_a_fall_out_of_a_deep_lean():
+    """A far reach leans the trunk by up to 55 degrees. 35 more would be the floor: the watch has to act before that."""
+    def up(deg):
+        return np.array([math.sin(math.radians(deg)), 0.0, math.cos(math.radians(deg))])
+
+    def leaning(deg):
+        w = FallWatch(35.0)
+        for _ in range(30):
+            w.update(0.02, 9.81 * up(0), standing=True, gyro=np.zeros(3))
+        for k in range(100):                                    # the held legs lean it, and it follows
+            w.turn(up(deg * k / 100), up(deg * (k + 1) / 100))
+            w.update(0.02, 9.81 * up(deg * (k + 1) / 100), standing=False, gyro=np.array([0.0, -math.radians(deg / 100) / 0.02, 0.0]))
+        return w
+    w = leaning(55)
+    for _ in range(50):                                         # as far off its lean as the replays allow (spikes/walking/reach.py)
+        assert not w.update(0.02, 9.81 * up(65), standing=False, gyro=np.zeros(3))
+    w = leaning(55)
+    for _ in range(100):                                        # it lies on something, short of flat
+        w.update(0.02, 9.81 * up(80), standing=False, gyro=np.zeros(3))
+    assert w.fallen
+    w = leaning(55)
+    for _ in range(100):                                        # it stands up out of the lean by itself: 35 degrees still count
+        w.update(0.02, 9.81 * up(15), standing=False, gyro=np.zeros(3))
+    assert w.fallen
+
+
 def test_let_go_and_imu_watches():
     assert "overload" in LetGoWatch.check({41: 0}, [41], {41: 1 << 5})[41]
     w = ImuWatch(frozen_s=0.1)

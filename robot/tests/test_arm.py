@@ -106,6 +106,63 @@ def test_free_control_keeps_the_limits_and_every_posture_is_accepted(arm, stored
     assert np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2 <= MAX_ACCEL * (1 + 1e-6)
 
 
+def test_free_control_keeps_more_support_than_a_park_and_both_hubs_leave_it_room(arm):
+    """On its feet the robot tipped over in 6 of 1,125 random jogs with 12 mm kept, and in none with 16 (spikes/walking/free.py).
+    Every jog starts at a hub or comes back to one."""
+    from soduck import library, support
+    free = armlib.FreeControl(arm)
+    assert free.arm.margin_min == armlib.MARGIN == 0.016 and support.PARK_MARGIN == 0.012
+    for stance, stored in library.load()[0].items():
+        hub = np.asarray(stored.hub, float)
+        free.arm.set_stance(hub[:10])
+        assert float(free.arm.balance(*free.arm.fk(hub[10:], 0.0))[0]) > armlib.MARGIN, stance
+
+
+def test_free_control_starts_within_ten_degrees_of_level(arm):
+    from soduck import library, settle
+    free, way = armlib.FreeControl(arm), library.load()[0]["study"].library["hub_to_66"]
+    lean = {t: math.degrees(math.acos(min(1.0, settle.up_in_trunk(arm, way.at(t)[:10])[2]))) for t in np.arange(0.0, way.duration, 0.02)}
+    near, far = max(t for t in lean if lean[t] < 9.9), min(t for t in lean if lean[t] > 10.1)
+    assert lean[far] < 11.0 and not free.leans(way.at(near)) and free.leans(way.at(far))
+
+
+def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
+    """On legs that give way a jog from a reach that leans the trunk could tip the robot over, whatever support its guard kept
+    (spikes/walking/free.py). So at such a reach RB is refused, the stick moves nothing, and at the hub free control starts again."""
+    from soduck import gamepad as gp
+    from soduck import library
+    from soduck.modes import ModeMachine, Status
+    walking = library.load()[0]["walking"]
+    m = ModeMachine(sets={"walking": walking}, free=armlib.FreeControl(arm))
+    m.mode, m.arm_mode, m.selected = "arm", "stored", m.targets.index("13")          # its legs lean the trunk by 19 degrees
+    st = Status(present=walking.hub.copy(), jaw=0.0, stance="walking")
+
+    def cycle(*intents, n=1):
+        said = []
+        for k in range(n):
+            out = m.cycle(list(intents) if k == 0 else [], st)
+            st.present, st.jaw = out.pose.copy(), out.jaw
+            said += out.messages
+        return said
+
+    cycle(gp.Intent("go"), n=2000)
+    there = walking.library["hub_to_13"].at(1e9)
+    assert m.mode == "arm" and np.allclose(st.present, there)
+    refusal = "the trunk leans too far for free control: back to the hub first (A)"
+    assert refusal in cycle(gp.Intent("arm_mode", "free")) and m.arm_mode == "stored"
+    m.arm_mode = "free"                                                              # however it came to that
+    push = gp.Intent("jog", {"move": (0.0, 0.0, 1.0), "turn": (0.0, 0.0, 0.0)})
+    assert refusal in cycle(push) and refusal not in cycle(push)                     # said once
+    assert np.allclose(st.present, there) and not m.free_ready
+    m.arm_mode = "stored"
+    cycle(gp.Intent("go"), n=2000)
+    assert np.allclose(st.present, walking.hub)
+    assert "arm: free" in cycle(gp.Intent("arm_mode", "free"))
+    for _ in range(20):
+        cycle(push)
+    assert m.free_ready and np.abs(st.present - walking.hub).max() > 0.01
+
+
 def test_letting_go_of_the_stick_brakes_to_a_stop(arm, stored):
     fc, _ = free_from(arm, stored)
     for _ in range(40):
@@ -188,11 +245,12 @@ def test_head_inputs_are_zero_without_a_contract_and_follow_one(arm, stored):
 
 
 def free_machine(arm, stored):
-    """A mode machine at a stored posture the guard accepts, with the real free control, in free control."""
+    """A mode machine at the walking hub, where the trunk is level, with the real free control, in free control."""
     from soduck import gamepad as gp
+    from soduck import library
     from soduck.modes import ModeMachine, Status
     from soduck.motions import Motion
-    fc, q = free_from(arm, stored)
+    fc, q = free_from(arm, [np.array(library.load()[0]["walking"].hub, float)])
     park = q.copy()
     park[10:] += 0.2
     m = ModeMachine({"hub_to_park": Motion([q, park])}, q, park, free=fc, hub_jaw=(0.0, 1.71))

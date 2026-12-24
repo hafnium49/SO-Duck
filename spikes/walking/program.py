@@ -60,7 +60,8 @@ LEG_P = 30                           # the P gain upstream's model stands for (i
 ARM_P = 16                           # the arm servos' P (robot/soduck/servotools.py)
 NOTICED = 6                          # cycles in which a frozen IMU may reach the policy before it is noticed (0.1 s)
 WALK, SIDE, TURN = 3.0, 2.0, 2.0     # s of stick
-GATE_SPEED = 0.6                     # the least share of the stick's full way that counts as one of stage 5's walks
+GATE_PUSHES = (0.7, 1.0)             # how far the stick is over in the walks of --gate
+GATE_SPEED = math.floor(100 * gp.dead_zone(GATE_PUSHES[0])) / 100     # what the least of them asks for: a slower walk was not tried, and does not count
 GATE_WALKS = [dict(say=say, axis=axis, sign=sign, speed=GATE_SPEED, seconds=seconds) for say, axis, sign, seconds in (
     ("forward", "x", 1, 8), ("backward", "x", -1, 5), ("sideways to its left", "y", 1, 5), ("sideways to its right", "y", -1, 5),
     ("round to its left", "yaw", 1, 5), ("round to its right", "yaw", -1, 5))]
@@ -547,7 +548,7 @@ def stage_5(spec, args):
     from trials import SOFT_ARM, WORST
     robots = {"nominal": sim.Robot(accel_bias=0.0, arm_kp=SOFT_ARM)} | WORST
     todo = [(f"{walk['say']}, the stick {push:g} over; {r}", (spec, robot, ("gate_walk", (k, push))))
-            for r, robot in robots.items() for k, walk in enumerate(GATE_WALKS) for push in (0.7, 1.0)]
+            for r, robot in robots.items() for k, walk in enumerate(GATE_WALKS) for push in GATE_PUSHES]
     with get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:
         found = dict(zip([name for name, _ in todo], pool.imap(one, [job for _, job in todo])))
     failed = [name for name, r in found.items() if r["failure"]]
@@ -557,12 +558,15 @@ def stage_5(spec, args):
     if args.out:
         args.out.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
     if failed:
+        args.gate.unlink(missing_ok=True)                      # one of an earlier run would clear what has just failed
         return 1
     seen = [r["notes"] for r in found.values()]
 
     def up(values, step):
         return round(math.ceil(max(values) / step - 1e-9) * step, 3)
-    data = dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(),
+    from soduck import policy as policylib
+    data = dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(), contract_sha256=policylib.load(spec[2]).file_sha256,
+                model_sha256=policylib.digest(sim.MODEL),
                 tilt_deg_max=up([s["tilt_deg"] for s in seen], 1.0),
                 arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) for j in config.ARM},
                 seconds_at_limit_max=max(0.1, up([t for s in seen for t in s["at_limit_s"].values()], 0.1)),

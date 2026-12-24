@@ -600,9 +600,10 @@ def gate(rig):
     """data/walk_gate.json, what the walking simulation says of the first walks (spikes/walking/program.py --gate), or None:
 
     {"policy_sha256": "...", "tilt_deg_max": 12, "arm_error_deg_max": {"shoulder_yaw": .., ...}, "seconds_at_limit_max": 0.6, "delay_ms_max": 90,
-     "stop_s_max": 2.0, "commands": [{"say": "forward, slowly", "axis": "x", "sign": 1, "speed": 0.6, "seconds": 15}, ...],
+     "model_sha256": "...", "contract_sha256": "...", "stop_s_max": 2.0, "commands": [{"say": "forward, slowly", "axis": "x", "sign": 1, "speed": 0.6, "seconds": 15}, ...],
      "source": "where it is shown"}
 
+    model_sha256, contract_sha256: of the body (hollow/robot.xml) and of the contract file those walks were run with.
     stop_s_max: from the command going to zero until the program sees the robot stand still, its half second of watching included.
     speed: the least share of the stick's full way that counts as that walk, 0.5 where it is not given."""
     path = getattr(rig, "gate_file", GATE)
@@ -615,8 +616,7 @@ def gate(rig):
     errors = data.get("arm_error_deg_max")
     if not isinstance(errors, dict) or not all(number(errors.get(j)) for j in config.ARM):
         wrong.append("arm_error_deg_max")
-    if not isinstance(data.get("policy_sha256"), str) or len(data["policy_sha256"]) != 64:
-        wrong.append("policy_sha256")
+    wrong += [k for k in ("policy_sha256", "model_sha256", "contract_sha256") if not isinstance(data.get(k), str) or len(data[k]) != 64]
     commands = data.get("commands")
     if not isinstance(commands, list) or not commands or not all(
             isinstance(c, dict) and c.get("say") and c.get("axis") in ("x", "y", "yaw") and c.get("sign") in (-1, 1) and number(c.get("seconds")) for c in commands):
@@ -637,9 +637,12 @@ def cleared(rig, sheet):
     sheet.check("the policy on the Pi is the one cleared", digest == data["policy_sha256"], digest[:12], POLICY_FILES.format(data["policy_sha256"][:12]))
     try:
         contract = policy.load(rig.policy)
-        policy.load_cleared(rig.policy, contract)
+        clearance = policy.load_cleared(rig.policy, contract)
     except policy.Refused as why:
         raise Stop(str(why), POLICY_FILES.format(data["policy_sha256"][:12]))
+    # the clearance's trials and the walks of this stage's file are two runs: both of the same body, by the same contract
+    sheet.check("the simulation walked with the parts it was cleared on", data["model_sha256"] == clearance.model_sha256, data["model_sha256"][:12])
+    sheet.check("the simulation walked with the contract it was cleared with", data["contract_sha256"] == clearance.contract_sha256, data["contract_sha256"][:12])
     try:
         worst = max(j["delay_ms"] for j in json.loads((rig.record / "stage3" / "delays.json").read_text(encoding="utf-8")).values())
     except (OSError, ValueError, KeyError):

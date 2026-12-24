@@ -351,6 +351,9 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     class Jog:                                          # free control: a jog's goal runs ahead of the arm
         jaw, moving = 0.0, True
 
+        def leans(self, pose):
+            return False
+
         def take_over(self, pose, jaw):
             self.goal = np.asarray(pose, float)
 
@@ -563,6 +566,9 @@ def test_walk_is_refused_half_way_and_never_starts_at_the_study_stance():
 
     class Jog:                                          # free control's way back: the jog's own path, reversed
         jaw, moving = 0.0, False
+
+        def leans(self, pose):
+            return False
 
         def take_over(self, pose, jaw):
             pass
@@ -837,6 +843,9 @@ class FakeFree:
     @property
     def moving(self):
         return self.coast > 0
+
+    def leans(self, present):
+        return False
 
     def take_over(self, present, jaw):
         self.q, self.start, self.jaw = np.array(present, float), np.array(present, float), jaw

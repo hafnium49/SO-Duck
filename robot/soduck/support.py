@@ -11,7 +11,7 @@ import numpy as np
 
 from . import arm as armlib
 
-PARK_MARGIN = armlib.MARGIN          # m, as free control keeps
+PARK_MARGIN = 0.012                  # m: what a park on other legs than the stored ones has to keep. Free control keeps more: it moves on from there
 MODELS = Path(__file__).resolve().parent / "data" / "park_masses.json"
 
 

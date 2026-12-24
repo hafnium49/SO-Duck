@@ -10,8 +10,8 @@ from stage_rig import Person, Port, SimRig, arm_servos, passed, world
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, swinger
 
 
-def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoulder_yaw",), **load):
-    port = Port(arm_servos(volts))
+def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoulder_yaw",), stood=None, **load):
+    port = Port(arm_servos(volts, stood))
     port.world = world(**load)
     act, swing = swinger(port)
     rig = SimRig(tmp_path, port, Person(port, answers, swing, act))
@@ -105,6 +105,13 @@ def test_something_loose(tmp_path):
     rig, _ = at(tmp_path, "loose", answers={"rock it gently": "n"})
     assert stage.run(2, only("set_up", "loose", "lower"), rig) == 1
     stopped(rig, 2, "tight on its horn", "tighten that horn")
+
+
+def test_an_arm_stood_a_little_back_starts_all_the_same(tmp_path):
+    """Nobody stands an arm upright to the degree. 4 degrees back at two joints leaves 11 mm of support, which a robot on its feet
+    would be refused for (12 mm on an earlier version, 16 now). This one is on its stand."""
+    rig, _ = at(tmp_path, "loose", stood={"shoulder_pitch": -4.0, "forearm_pitch": -4.0})
+    assert stage.run(2, only("set_up", "loose", "lower"), rig) == 0, "\n".join(rig.said[-20:])
 
 
 def test_a_joint_that_binds_fails_its_step(tmp_path):
