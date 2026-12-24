@@ -77,8 +77,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 54254,
-      "sha256": "838cad99ecab3ec5423075e2b2d374521fb94d4fe52aa1eb7c2db99fcf5abce5"
+      "bytes": 54546,
+      "sha256": "48a0f6d8fa67661d674b36baf16caf658ad80de59bd47138352cd20598f4cfa2"
     },
     {
       "path": "CLAUDE.md",
@@ -97,8 +97,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 38104,
-      "sha256": "df955fd9d2f32eb6d56a7b70d64d6040c80ab76500a00ab2bd358b6362b46d26"
+      "bytes": 38464,
+      "sha256": "dea1e8553f2065df2d2d6f6c01975cfc51ae184572d8135f51841d92cb840d19"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -127,8 +127,8 @@
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 9349,
-      "sha256": "3620119e545af5fca7b733f04ab6acbdcd52d149743d50436b4785676081a47f"
+      "bytes": 9524,
+      "sha256": "93e494a9c9536e358baaa59729000a52a5901d393a162ffaae111ceab340f497"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -772,8 +772,8 @@
     },
     {
       "path": "hollow/MOUNT_PROFILES.md",
-      "bytes": 8947,
-      "sha256": "f66a4897ef0ca98ac2e7c602f849e4cadfe28ba350dc8f367d5f394cd3e8678c"
+      "bytes": 9037,
+      "sha256": "7caea9e7d80ba1ea1fea3675c5f71718075be6b11226cb9d1dc246f33ad802b6"
     },
     {
       "path": "hollow/NECK_MOUNT_DENSITY.md",
@@ -817,13 +817,13 @@
     },
     {
       "path": "hollow/SOCKET_LOADS.md",
-      "bytes": 10934,
-      "sha256": "6606f101bd7a5049d4752dd81e1d3053da2bb6f439a0bdeb35d99aa0de80ad1e"
+      "bytes": 11065,
+      "sha256": "8c353d576625545f4334460ca5ae70a12709c12c35aeb3951c98df5b0ae40f8a"
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 20466,
-      "sha256": "252d2ebf954363b574866de7e4819dfc67a293e2a717c5afd6318bbd8c05c7c4"
+      "bytes": 20853,
+      "sha256": "a9b2a703a09154bb092641c0350d0fd22840499c7a04db673ca5607713bf11b8"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1177,8 +1177,8 @@
     },
     {
       "path": "hollow/saddle_loads.py",
-      "bytes": 17583,
-      "sha256": "b4c712fbc17c8195292d6a7e80382afb7a8ab81416cda7e94844da8e8d336c45"
+      "bytes": 18093,
+      "sha256": "33eb7aefe1d20ff3ad23e79016d068b885f210d7dfdd6b4c5be085ce2ff26f07"
     },
     {
       "path": "hollow/saddle_loads.txt",
@@ -1222,8 +1222,8 @@
     },
     {
       "path": "hollow/strength.py",
-      "bytes": 27347,
-      "sha256": "4dbe3cafa003c155878ade1340c3726d72028e353999bc790929abfe30af8a32"
+      "bytes": 27445,
+      "sha256": "b37688e80cd14f8051888cb7e151840696674cb347e62b941a3e699fd837859d"
     },
     {
       "path": "hollow/strength.txt",
@@ -1239,6 +1239,16 @@
       "path": "hollow/strength_layers.txt",
       "bytes": 2571,
       "sha256": "d51d31c12e2ac147979edb65a73e7498aa4860f2c69c8c08909dca6ca0c26177"
+    },
+    {
+      "path": "hollow/strength_layers_all.txt",
+      "bytes": 2556,
+      "sha256": "6a985bf97e4ff9982d6c3eb2874055d64a0e3efbd1131e09469fd187ffd35521"
+    },
+    {
+      "path": "hollow/strength_layers_third.txt",
+      "bytes": 2572,
+      "sha256": "a8969a8624f9a2f115031f73e508ad53113d0031cbc7e88725dbdfe929fa9e91"
     },
     {
       "path": "hollow/targets.csv",
@@ -1362,8 +1372,8 @@
     },
     {
       "path": "hollow/tests/test_saddle_loads.py",
-      "bytes": 4983,
-      "sha256": "83f48009f5596b1027deaf7b8877ab49e0adabba8e3e54f03caacb4d41de2c11"
+      "bytes": 5082,
+      "sha256": "50b0c32e7799df0b8e3d23dba7ee78fb5ea9fe44abf8e69e7824ce73625a4f7d"
     },
     {
       "path": "hollow/tests/test_seat_review.py",
@@ -1389,6 +1399,11 @@
       "path": "hollow/tests/test_stock.py",
       "bytes": 1803,
       "sha256": "cb18823a69abe3593d5fef36ee1dbe0e64050bdded940523a2bbc8128a61e7f8"
+    },
+    {
+      "path": "hollow/tests/test_strength_records.py",
+      "bytes": 7029,
+      "sha256": "e3b94c322ae8db6b907d7d8db01e9207bf51ac0751c4c7541ac9de6439250e0d"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -3071,5 +3086,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105820559
+  "total_bytes": 105834858
 }

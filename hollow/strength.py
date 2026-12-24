@@ -192,12 +192,12 @@ def fit_weight(centres, initial, grams, centre):
     return adjusted
 
 
-def judged_cubes(body, layers, slivers=False):
-    """The cubes whose stress is read as that of solid plastic."""
-    return body.skin > (0 if layers is None or slivers else SLIVER)
+def judged_cubes(body, layers, sliver=SLIVER):
+    """The cubes whose stress is read as that of solid plastic: with the layers apart, those with more than `sliver` of wall."""
+    return body.skin > (0 if layers is None else sliver)
 
 
-def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None, layers=None, slivers=False):
+def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None, layers=None, sliver=SLIVER, tol=1e-7):
     """Wall stress of the nine unit cases (9, n, 6) MPa, the judged cubes' centres, the seat centre, the grams."""
     solid = parts.neck_mount()
     wall = params.part_wall_mm("neck_socket_mount") if wall is None else wall
@@ -225,9 +225,9 @@ def unit_cases(h, wall=None, infill=None, modifier=None, sliced=None, layers=Non
         loads = np.zeros(3 * len(body.nodes))
         np.add.at(loads, body.freedoms[:, axis::3].ravel(), np.repeat(per_cube / 8, 8))
         cases.append(loads.reshape(-1, 3))
-    judged = judged_cubes(body, layers, slivers) & (body.centres[:, 2] > JUDGED_ABOVE_MM)
+    judged = judged_cubes(body, layers, sliver) & (body.centres[:, 2] > JUDGED_ABOVE_MM)
     strain = b_centre(h)
-    stress = np.array([(body.solve(f, tol=1e-7).ravel()[body.freedoms[judged]] @ strain.T) @ hooke().T for f in cases])
+    stress = np.array([(body.solve(f, tol=tol).ravel()[body.freedoms[judged]] @ strain.T) @ hooke().T for f in cases])
     return stress, body.centres[judged], centre, grams
 
 
@@ -444,7 +444,7 @@ def main():
     ap.add_argument("--infill", type=float, default=None, help="infill fraction (default the mount's, params.part_infill)")
     ap.add_argument("--modifier", choices=MODIFIERS, help="use via mount_profiles.py with matching mass properties")
     ap.add_argument("--layers", action="store_true", help="count the solid end layers apart from the perimeters: the cautious model")
-    ap.add_argument("--slivers", action="store_true", help=f"with --layers, also read the cubes that hold less than {SLIVER:g} of wall")
+    ap.add_argument("--sliver", type=float, default=SLIVER, help=f"with --layers, the share of wall up to which a cube is not read (default {SLIVER:g}; 0 reads all)")
     ap.add_argument("--carry", action="store_true", help="add the exported stationary walking hub")
     ap.add_argument("--sliced", type=Path, help="mass properties from print_replay.py in the reweighted copy")
     ap.add_argument("--out", default=str(HERE / "strength.txt"))
@@ -456,7 +456,7 @@ def main():
         solid = parts.neck_mount()
         args.modifier, sliced = "print", (params.part_grams(name, solid), params.part_centre_mm(name, solid))
     layers = params.part_layers(name) if args.layers else None
-    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill, args.modifier, sliced, layers, args.slivers)
+    stress, cubes, centre, grams = unit_cases(args.element, args.wall, args.infill, args.modifier, sliced, layers, args.sliver)
     robot = model.robot_model()
     if args.modifier or sliced is not None:
         mass = robot.model.body("upper_mount").mass[0]
@@ -473,7 +473,7 @@ def main():
     ]
 
     if layers is not None:
-        read = "Every cube with any wall is read." if args.slivers else f"Cubes with less than {SLIVER:g} of wall are not read."
+        read = f"Cubes with less than {args.sliver:.3g} of wall are not read." if args.sliver > 0 else "Every cube with any wall is read."
         lines.insert(1, f"The perimeters and {layers[1]:g} mm of solid end layers are counted apart. {read}")
     if sliced is not None:
         lines.insert(1, "Sliced mass and first moment, idealized stiffness. Equipment omitted.")

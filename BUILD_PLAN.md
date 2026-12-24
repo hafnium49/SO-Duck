@@ -340,7 +340,7 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What was open 
 | The guard | Done in simulation; the Pi is timed at stage 1 | #21, #35. B15 |
 | Accuracy budget | Done | #20. B10 for the program's part |
 | Bring-up checklist, falls, lifting (DESIGN 7.8) | Written and reviewed | #16, #30, #32, #33, #83. B5 for the stand |
-| Strength of the printed parts, added since | Settled in simulation on 2026-12-23: the mount and its neck screws pass the default falls; stiffer falls, and the two screws under the yaw servo in any fall, stay a risk | #62, #64, #76, #85 to #90, #93, #95, #105 |
+| Strength of the printed parts, added since | Settled in simulation on 2026-12-23, with thin margins. In the default falls the mount's factor is about 1 (1.05 and 1.03), and still falls as the mesh gets finer. The neck screws stay within their allowance only if their holes give by up to 0.84 mm, and the edges of the saddle's hook can yield (0.46 under a rib). Stiffer falls, and the two screws under the yaw servo in any fall, stay a risk ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md)) | #62, #64, #76, #85 to #90, #93, #95, #105 |
 | Hardware layer, arm program, free control (section 5, DESIGN 7.5) | Done on the simulated bus | #19, #25, #27, #51, #57, #78 |
 | The policy's inputs | Done: each policy file brings its contract | #27, [report](spikes/walking/REPORT.md) |
 | Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. An IMU that dies while walking: [report](spikes/walking/REPORT.md#what-the-program-does-differently-now) |
