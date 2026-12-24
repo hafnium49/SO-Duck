@@ -2,128 +2,41 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `23aea4a` on 2026-12-23. PRs #97–101 are merged. No other PR was open when this update (#102) was written. No private training run or new walking policy is part of this handoff.
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `@@MAIN@@` on 2026-12-24, with everything up to #107 in it. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
-**What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** This file has where the work stands, the merged pull requests, the owner's decisions and rules, and the lessons.
+**What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
-1. Read the [shared rules](AGENTS.md). Run `git fetch origin`, `gh pr list`, `git status --short --branch` and `git log -1 --oneline origin/main`. Compare that revision with the snapshot. Recheck changed inputs before reusing a conclusion.
-2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions. The [review skill](.claude/skills/so-duck-review/SKILL.md) gives the commands for each kind of change.
-3. No physical step comes before the build ([OWNER_TASKS.md](OWNER_TASKS.md)). The check of the original Duck is [optional](BRINGUP.md#before-the-conversion-the-duck-as-it-is) since 2026-12-23. Keep any actual records outside this public tree.
-4. Start with the first open items of the [order of work](ROADMAP.md#order-of-work). The printed parts are settled in simulation ([BUILD.md](hollow/BUILD.md#printing)); a change to them reruns stiffness, strength, support, the guard and the motions. Keep the existing stance limits and [walking prerequisites](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle). No new hardware, computing or merge decision was made.
+1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
+2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
+3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
+4. Nothing waits on the builder. What can come next:
+   - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
+   - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).
+   - **A change to a part, a mass or the policy file.** Each has [runs that come again](#what-a-change-brings-with-it).
 
 ## Where things stand
 
 - **Goal, set by the owner on 2026-12-04:** prepare the SO-Duck so that it is ready to build in the real world, as an update of the owner's existing Open Duck Mini v2, covering all bases.
 - **Nothing has been built, printed, wired or run on a robot. The SO-Duck does not exist.** Every figure about it comes from simulation, CAD or reading code, and every result says so.
-- **On `main`:**
-  - the hollow arm's CAD and posture study;
-  - the design, [DESIGN.md](DESIGN.md);
-  - the build list, [BUILD_PLAN.md](BUILD_PLAN.md) (PR #15, merged on 2026-12-07). It splits the work between the **owner** (hands-on work, everything powered, the decisions) and the **builder** (software, CAD, simulation, documents).
-- **The parts to print** are those of 2026-12-23: a 76.3 g mount with a saddle on the trunk, a 47.9 g forearm and a 28.2 g wrist link, in [one project file](hollow/BUILD.md#printing) with their settings. The [strength](hollow/STRENGTH.md), [screw](hollow/SOCKET_LOADS.md), [stiffness](hollow/LINK_STIFFNESS.md) and [support](hollow/PRINT_REPLAY.md#the-chosen-profile) records are simulation. None establishes physical strength. The [earlier studies](hollow/LINK_PROFILES.md) compare other profiles.
-- **Last integration:** the hosted checks on `23aea4a` passed. #97–101 changed the handoff checks, the command for the original Duck, the line endings of the CSV files and the setup on ARM. They changed no part, motion, limit or robot program. The last run with the pinned runtime was on #95–96: 209 robot tests, 32 focused print and stiffness tests and the stand-in sequence.
+- **On `main`, finished in simulation and CAD on 2026-12-23 and 24:**
+  - the parts to print: a 76.3 g mount with a saddle on the trunk, a 47.9 g forearm and a 28.2 g wrist link, in [one project file](hollow/BUILD.md#printing) with their settings;
+  - the arm's supply, the stand, the independent stop and [one purchase list](WIRING.md#purchase-list);
+  - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
+  - one walking policy cleared by its checksum, the hub where it stops, and 59 stored targets at each stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
+- **What the simulation says can still go wrong,** so that nobody has to find it again:
+  - a fall harder than the default ones can crack the mount, and any fall can overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md));
+  - the robot can still fall with an IMU that dies in mid-walk, a leg servo that goes silent in mid-step, ankle zeros 6° off, or soles twisted 2° against each other ([report](spikes/walking/REPORT.md));
+  - 48 of the stage commands' 106 pass criteria have never been seen to fail in a test ([list](robot/tests/criteria_never_seen_failing.txt), [lesson](#a-pass-that-cannot-fail)). Some of them stand behind another watch that stops first.
+- **Not tried anywhere:** the stage commands on Windows' Git Bash, and anything on hardware.
 
-## The pull requests merged since 2026-12-11
+### What a change brings with it
 
-All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. Since the address exposure in #46–47, explicit no-reply metadata has been used for merges. The #91–96 merges used verified two-parent commits via the GitHub API. Engineering figures come from CAD and simulation.
-
-| PR | What | Merged |
-| --- | --- | --- |
-| #46 | `scripts/check_merge.py` and `scripts/push_branch.py`: check a branch against `main` before calling it ready, push only after the privacy check | 2026-12-11 |
-| #47 | The sitting's record is readable by its owner only | 2026-12-11 |
-| #17 | Stage 5's first tethered walk has the arm in the carry posture, not parked. Landed as one commit, `ada3760` | 2026-12-11 |
-| #48 | The mount's holder wall trimmed by 1.3 mm, so the bare mount passes the roof opening | 2026-12-11 |
-| #49 | I_walk and I_stand from the walking simulation | 2026-12-11 |
-| #50 | The program counts the hours walked and says when an inspection is due | 2026-12-11 |
-| #51 | RB in the middle of a jog waits until the arm has braked | 2026-12-11 |
-| #52 | Wording fixes in `stow/`, `stock/` and `hollow/cad/params.py` | 2026-12-11 |
-| #53 | The limits section of `hollow/README.md` | 2026-12-11 |
-| #54 | Each CI workflow's running time | 2026-12-11 |
-| #55 | The parity table of BUILD_PLAN §11 against the program | 2026-12-11 |
-| #56 | This roadmap brought up to date | 2026-12-11 |
-| #57 | The pickup keeps the cube when it stops just after its grasp | 2026-12-11 |
-| #58 | The README leads with the render | 2026-12-11 |
-| #59 | The wrist bridge tapered into the SO-101 servo seat ([hollow/README.md](hollow/README.md#stiffness)). Landed as `15d2ebc` | 2026-12-13 |
-| #60 | The neck's print profiles and the straight against the tapered wrist ([hollow/NECK_WRIST_REVIEW.md](hollow/NECK_WRIST_REVIEW.md)). Landed as `fd12d71` | 2026-12-13 |
-| #61 | The forearm's plates carried to the roll servo's seat, at nearly the same weight (47.8 g); 85 of 85 targets within the load limit. Landed as `7fb2169`, rebuilt on #59 and #60 | 2026-12-13 |
-| #62 | The mount's strength check, and its three most stressed inside corners rounded: the plastic now holds the arm pushing at full torque, by a small margin; a fall can still crack it ([hollow/STRENGTH.md](hollow/STRENGTH.md)). 60.4 g, seat 0.370° per N m | 2026-12-14 |
-| #63 | This roadmap brought up to date through #62, and the accuracy budget run again with the revised parts | 2026-12-14 |
-| #64 | Three-wall [neck mount](hollow/STRENGTH.md). The simulated default fall factor across the layers rose from 0.53 to 0.72 | 2026-12-15 |
-| #65 | [CAD density comparison](hollow/NECK_MOUNT_DENSITY.md) with the SO-101 donor and links (`46c0375`) | 2026-12-17 |
-| #66 | [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) and simulated bus acceptance criteria (`27ac004`) | 2026-12-17 |
-| #67–69 | Validate saved calibration, check wrist steps for interference and isolate the seven-servo stand test | 2026-12-17 |
-| #70–72 | Stop arm motion on lost feedback, include the gripper in the fall limit and record current and voltage per servo | 2026-12-17 |
-| #73–74 | Replay seven mass cases and revise five reaches and study park to keep at least 5 mm of unloaded static support in simulation | 2026-12-17 |
-| #75 | Order of engineering checks for the build | 2026-12-18 |
-| #76–84 | Neck and support comparison, stance, wiring, assembly, faults, manufacturing, stage review and roadmap | 2026-12-21 |
-| #85–90 | Sliced mass replay, hub impacts, socket bearing, corrected meshes, shelf bands and full impact histories | 2026-12-21 |
-| #91 | Stop before the floor prompt on incomplete replies, calibration fields or timing | 2026-12-22 |
-| #92 | Preserve prior images and publish each fallback archive and system list together | 2026-12-22 |
-| #94 | Check fresh observations and retain the first post-walk temperatures on retry | 2026-12-22 |
-| #93 | Test independent print mass changes and keep close input values distinct | 2026-12-22 |
-| #95 | Compare seven profiles under nominal impacts, static variation and two stiffness models | 2026-12-22 |
-| #96 | Report refusal or loss of connection during shutdown without a switch-off prompt | 2026-12-22 |
-| #97 | Save this handoff for Claude Code, with a check of the review and stage tables | 2026-12-22 |
-| #98 | Read the Duck's servo calibration as stored, and reject an empty walk record | 2026-12-23 |
-| #99 | Keep the evidence and give the right switch-off order when the command for the original Duck fails | 2026-12-23 |
-| #100 | Keep the study's CSV files byte for byte | 2026-12-23 |
-| #101 | Count only finished reviews, check every local link, and set up CAD on 64-bit ARM | 2026-12-23 |
-| #102 | [ROADMAP.md](ROADMAP.md) is the one roadmap, and nothing is left for the owner before the build | 2026-12-23 |
-
-On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
-
-Two earlier results matter for revisions. The [access study](spikes/mount_access/REPORT.md) found 1.00 mm clearance for the shell over the bare mount after the trim in #48. The [power budget](WIRING.md) uses the simulated walking current from #49. Recheck the affected results when the geometry or loads change.
-
-## The pull requests merged on 2026-12-09
-
-- Both lines went into `main` oldest first, each with a merge commit, as #15 did.
-- First, `main` was merged into the robot line. Only the generated inventory conflicted, and CI passed again on each of its PRs.
-- The tables say which PR covers what.
-
-**The spike line** (plan, spikes, documents):
-
-| PR | What | Build list |
-| --- | --- | --- |
-| #16 | The draft bring-up checklist, [BRINGUP.md](BRINGUP.md) | §4 checklist, §8 |
-| #18 | Bus timing and mount access, folded into the design | §2, §4 order of parts |
-| #20 | Accuracy budget for the tool point, and a pickup that keeps clearance | §4 |
-| #21 | Guard and jog solver for free arm control, checked and timed | §4, decision 2 |
-| #22 | Cable hops for the arm: lengths, routes, weight | §4 cable route |
-| #23 | Wiring and power, the Pi's place, the independent stop ([WIRING.md](WIRING.md)) | §4, decision 9 |
-| #24 | The walking model's hand-off, carry candidates, the jaw at park | §4 walking model |
-| #30 | What the arm does when the robot falls (simulated) | §4, §5 safety |
-| #32 | Where the robot is held when lifted, hung and tethered | §8 |
-| #33 | The saturation stop's figures in the checklist | §4 checklist |
-| #34 | The floor template for the study's stance | §4, DESIGN 7.9 |
-| #35 | CI: the arm guard against the exact meshes | §5 tests in CI |
-| #36 | `hollow/BUILD.md`: IDs 40 to 46, cables, print and fit checklist | DESIGN 7.9 |
-| #37 | The conversion guide, [CONVERSION.md](CONVERSION.md) | §7, DESIGN 7.9 |
-| #40 | The maintenance page, [MAINTENANCE.md](MAINTENANCE.md) | §6, DESIGN 7.9 |
-| #41 | This handoff, the working rules for assistants, the inventory scripts on Windows. Merged on 2026-12-10 | |
-
-**The robot line** (the robot's program, `robot/`). It branched from #18:
-
-| PR | What | Build list |
-| --- | --- | --- |
-| #19 | Program part 1: bus, hardware layer, gamepad, modes, watches | §5 |
-| #25 | Program part 2: free control, two stances, the main loop, tools, install steps | §5 |
-| #27 | Program part 3: the walking script, a fork that changes no upstream file, telemetry and latency | §5, decision 7 |
-| #28 | Status, on, off and the step test for seventeen servos | §5 tools |
-| #29 | The watches' limits read from the servos; the saturation stop's predicted figures | §5 safety |
-| #31 | The fall watch | §5 safety |
-| #39 | The operator's card, `robot/OPERATOR.md`, held to the program's messages by a test | DESIGN 7.9 |
-
-**Not part of either line:**
-- **#26 and #38** delivered the search, its review fixes and the full results for both stances on 2026-12-10. See [Stored motions](#stored-motions-where-the-search-stands) for subsequent revisions.
-- **#17:** the first tethered walk has the arm in the carry posture, not parked. The program's Walk mode holds the arm at the hub's carry posture, and park is not proven clear of the moving legs. The walking repository's own hardware order does walk with the arm parked first, and its training includes that pose; BUILD_PLAN stage 5 states the difference. Brought into `main` on 2026-12-11 as one commit, since four of its commits had an author address that is not GitHub's no-reply one.
-
-
-**Review.**
-- On 2026-12-09, the session that wrote #35, #36, #37, #39 and #40 reviewed them against the code, the CAD and the spikes.
-- What it found is fixed in new commits on each, named "Review: …". The PR descriptions were not rewritten.
-- Each fixed branch of the spike line is merged into the one above it, so the line stays stacked.
-- No independent review has been done.
-
-**CI.** The `hollow` workflow took 25 minutes on #34. #35 adds the guard check (about 4 minutes and 3.1 GB of memory in a trial run). On #35 the whole job passed on 2026-12-09 in 27 minutes, against its limit of 40. Every workflow's running time is under [Setting up on another PC](#setting-up-on-another-pc).
+| Changed | Runs that come again |
+| --- | --- |
+| A printed part's shape, mass or print settings | Stiffness, strength, screws, support, the guard, torque limits, falls, the stored motions' replay and the accuracy budget ([BUILD.md](hollow/BUILD.md#printing)). Then the walking trials, the whole program and `walk_gate.json` ([which runs](spikes/walking/REPORT.md#another-policy-file)) |
+| Equipment or wiring aboard | The support replay in every layout (`python spikes/handoff/check_paths.py`), and the walking trials if it moves the balance |
+| The policy file | The [three runs](spikes/walking/REPORT.md#another-policy-file) of the walking report. Where it stops is the walking hub |
+| The robot's program or its stored motions | `python scripts/run_checks.py robot`. On hardware, stage 3 and those after it are passed again |
 
 ## The seven offline reviews
 
@@ -167,6 +80,7 @@ All from simulation, CAD or reading; none from hardware.
    - Parked, the robot does not walk ahead, and with a dead IMU it falls backward.
    - With the arm's weight over the old head position and as low as possible, it walks 1.74 m in 20 s, against 1.91 m for the stock Duck, with more drift.
    - Of four other postures with the weight over the old head position, three fall in every run with a dead IMU (`spikes/ready-to-build/walk_arm.txt`, rerun on 2026-12-07).
+   - These runs chose the posture. The figures for the final parts are in the [walking report](spikes/walking/REPORT.md).
 3. **The cable passage into the trunk** is settled in CAD. The mount's plug fills the neck socket, so the arm's lead goes in front of the mount's upright and down through the roof opening, with no cut in the mount (#18). #22 gives each hop's length, and #36 the route.
 4. **The reaching stance is not the walking stance**, and no motion with planted feet joins them.
 5. **The Duck's computer is in the head**, with its 5 V regulator and every optional light, speaker, antenna and camera. The Pi's provisional place is the pocket behind the hips (#23).
@@ -183,30 +97,31 @@ All from simulation, CAD or reading; none from hardware.
 These came up over many sessions and are easy to break without knowing them.
 
 **Git and GitHub**
-- **Every finished item goes up as its own pull request, without asking.**
-  - Run `gh pr list` first: other sessions work on this repository.
-  - Base each PR on the one it builds on.
-  - Add files by name.
-  - **Never merge without the owner's word.** A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis.
-- **Never add the CSV files under `collision/`, `legs/`, `search/` and `study/` that show as changed only by their line endings.** Since `.gitattributes` keeps them byte for byte, that happens only on an older branch. Elsewhere a change shown there is real, and `scripts/verify_repository.py` fails if the two disagree again.
-- **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`. Both now run the same on Windows as on Linux.
+- **Every finished item goes up as its own pull request, without asking,** and complete: no step of it is left open. The [ship skill](.claude/skills/so-duck-ship/SKILL.md) has the commands.
+  - Run `python scripts/state.py` first: other sessions work on this repository, and one on another PC shows in no list of sessions.
+  - Base each PR on the one it builds on. Add files by name.
+- **Never merge without the owner's word for those pull requests.**
+  - A question such as "do you want to merge?" is a question: answer with a recommendation and its tested basis. "Save", "finish" and "pr" are not the word either.
+  - Work goes on meanwhile. A finding of a review is fixed, not left waiting.
+- **Nothing waits on hosted CI** (2026-11-09). `python scripts/run_checks.py` runs the workflows' own commands here, and its table goes into the pull request. Never report a hosted check or its billing as what holds the work up.
+- **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`.
 - **One roadmap** (2026-12-23): open work, its order and its gates are in [ROADMAP.md](ROADMAP.md) and nowhere else.
-- **To push:** `python scripts/push_branch.py`. It runs the privacy check and pushes only if that passes, and stops if another session has pushed to the branch.
-- **Before saying that a pull request is ready:** `python scripts/check_merge.py origin/<branch>`, with several branches in the order they would land. It merges them into the newest `main` in a scratch copy and runs `main`'s checks there.
-- **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository.
-  - On the PC this work was done on, a pre-push hook in `.git/hooks` blocks a push that carries such a detail.
-  - Its term list is itself private, so it is not in the repository. On a new clone, ask the owner for it before pushing ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
+- **No progress reports here** (2026-12-24): #103 was closed for that. This handoff is kept up to date instead.
+- **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository: not its name, its files, its training or the policy's contract. The policy's checksum is public.
+  - `python scripts/push_branch.py` is the only way to push. It looks for general patterns of such details in every new commit, and on the owner's PC for the owner's own terms too, which are private and stay in a hook there. A cloud session has the general patterns alone, so the writer reads the diff for the rest.
   - Never push past it with `--no-verify` without the owner's word.
+- **Commits and merges carry a GitHub no-reply address.** GitHub's own merge, by the button or the API, writes the account's personal one. `python scripts/land.py` makes the merge here, tests that commit and pushes it.
 - **Never type or store passwords, tokens or keys**, and do not change any login.
 
 **The robot**
+- **The builder gets no access to the Duck** (2026-12-11), not to look and not later. Never ask for it or plan on it.
 - **Nothing an assistant produces goes onto the robot except by the owner's hand.** Commands for the robot are written as one ssh command each, never for an interactive login: the Duck starts its walking program at every interactive login.
 - **The robot is never opened or wired while powered.** All wiring and assembly happen with the battery disconnected. The only exceptions are the plugs outside the body that a stage's command names: the switch off, the stop pressed, the 7.5 V supply's mains plug pulled.
 
 **The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.
 - **Three custom printed parts, no fourth** without asking. Their servo seats are the stock SO-101 seats with all four screws.
-- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 8 g more together, or the mount about 24 g more (`hollow/BUILD.md`, last worked out on 2026-12-23). With all equipment aboard the room is about 1 g in the links. Check targets and paths together with all seven equipment layouts and [vary the three masses independently](hollow/PRINT_VARIATION.md).
+- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 8 g more together, or the mount about 24 g more (`hollow/BUILD.md`, last worked out on 2026-12-23). With all equipment aboard the room is about 1 g in the links. Check targets and paths together in every equipment layout and [vary the three masses independently](hollow/PRINT_VARIATION.md).
 - **Learn from the stock parts first:** measure how the stock SO-101 parts carry a load before proposing a shape of one's own.
 
 **How to work and report**
@@ -219,47 +134,71 @@ These came up over many sessions and are easy to break without knowing them.
 
 ## Lessons from the work so far
 
-### What the last reviews changed
+### A pass that cannot fail
 
-- **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets. It reaches 91 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 59 study and 59 walking targets. Neither count measures physical grasps.
+#104 brought the six stage commands. Three independent reviews and the whole green suite let it through, and an automatic review read the same code again in #106 and found nothing. A later review then found seven gaps, closed in #107, and the readers of #107 found seven smaller faults in the fixes. In every one the stage could say PASS, or carry on, over the fault it was there for:
 
-- **Read the calibration fields.** Presence and a correct ID alone missed failed register reads. [Step 1](spikes/ready-to-build/check_baseline.py) needs an offset and two limits for all 14 original servos. Zero is a reading. Only the subsequent review can establish whether calibration is usable.
-- **Keep the first sample.** In the [stand-in](spikes/ready-to-build/test_sitting.sh), a retry once replaced a simulated 25 °C reading with 19 °C. A failed first reading now remains incomplete. A fresh file alone cannot establish two minutes of usable observations.
-- **Separate stop, transfer and shutdown.** The stand-in exercises failed stop, truncated streams, failed publication and a lost shutdown connection. Fallback files move as a pair. A successful shutdown request provides no direct observation of power state.
-- **Keep exact case identities.** The [mass regression](hollow/tests/test_print_variation.py) gives 187 cases for two close radii, including eleven nominal layouts. With seven layouts there were 119, and six significant digits collapsed those into 63. Use full precision for keys and decisions. Round only for display.
-- **Vary the modeling assumptions.** A nominal 5 mm pass or a default fall factor above 1 leaves separate questions about print centroids, screw bearing, impact stiffness and end layers. Report the limiting motion, load and model alongside a proposed improvement.
-- **Recheck the commit actually landing.** Review comments can name an older revision after a push. Compare the PR head, the live base and the tested tree. Rehearse stacked PRs in order. Resolve only generated inventory conflicts by regeneration and verify that the source files still match the reviewed changes.
+| The gap | Why nothing showed it | What finds its kind now |
+| --- | --- | --- |
+| A reach that the program refused was taken for one that arrived | At the hub the arm rests just as it does at a target. No test let the program refuse | Asking what else looks like success ([stage breaker](.claude/agents/so-duck-stage-breaker.md)) |
+| One swing by hand set a joint's direction | A swing the wrong way mirrors every later reading too, so they all agree | Asking which fault turns the check round with it (same) |
+| The Wi-Fi password was an argument of `sudo`, which logs it | The comment beside it spoke of this PC only | Following a secret to every place it is written (same) |
+| The check for the old program looked once | What starts later was not there yet | Asking what is true a minute later (same) |
+| The load test ran less than the robot does | Its criterion held for what it ran | Comparing a test's load with the real one (same) |
+| The moved foot was worked out from the stored posture, not the robot's | Two constants were compared, so it could not fail | `robot/tests/test_zz_criteria.py` |
+| A delay was held against a limit that was missing | A reading without a limit passed | `Sheet.reading` refuses it, and the same test |
 
-### Earlier lessons
+- **See every criterion fail.** The suite now counts, for each pass criterion of the stages, whether any test has seen it fail. A new one that has not fails the suite. Run on `main` as #104 landed in it, the count names the last two gaps and 51 other criteria, out of 103. The [list](robot/tests/criteria_never_seen_failing.txt) has 48 left after five were tried here. It is there to get shorter: a new line in it is a decision that a reviewer can see.
+- **The other five it cannot find.** They were missing or too weak, not unable to fail. For those the [stage breaker](.claude/agents/so-duck-stage-breaker.md) asks the five questions and proves each fault with a run.
+- **Ask the program, not a copy of its rule.** While writing this down, the moved foot turned out to be judged without the place where the policy stops, which the program itself counts as the stance. The step now reads the stance as the program does.
+- **A review that finds nothing says little.** Say what it read and what it tried to break. The tools of this handoff had 27 passing tests when an independent reader, asked to break them, got a personal address and an unanswered review past them within minutes.
 
-- **Tasks for the owner piled up silently.** Reports and table cells had given the owner a cable to weigh, a script to run on the Pi, a material to look at, an unplug test and a shell to try. The owner learned of them only by asking what waited on them, and said: never create silent human tasks; minimize them. Since 2026-12-10 `OWNER_TASKS.md` is the one list, most of those tasks are designed away, and CI checks the other documents against it. Its patterns cannot catch every phrasing: a new task written another way is still the writer's to list.
-- **Make every new check fail once on purpose before trusting it.** Examples:
-  - The CI guard check, given a guard loosened by 20 mm, must fail. Its first version missed meshes that touch (a distance of exactly 0).
-  - The operator's card test, given a card with one row cut, must fail. Its first version missed a message fragment that starts with a space.
-- **Check what a document tells someone to do against the code that does it.**
-  - The operator's card first said "go back to the hub" for a missing park path. The code shows the cause is a set with no stored park motion, which the gamepad cannot fix.
-  - The conversion guide first fitted the mount after the legs went back, but its rear screws need the hip yaw servos out.
-- **Read what a check covered before relying on its conclusion.** The mount spike computed a raised shell for the front screws only, yet three documents relied on it for the rear pair. Computed on 2026-12-09, it holds for them too (8.0 and 11.5 mm), and the documents now say so.
-- **A branch's own checks do not say that it can merge.** All three cases are from 2026-12-10, and `scripts/check_merge.py` now finds each:
-  - #38 was green and failed a check that `main` had gained;
-  - a branch was green and held old commits without a GitHub no-reply address, which a merge would have put into `main`;
-  - #17 and #38 each merge, but not one after the other: both change this file's list of open pull requests.
-- **A check that is not tied to the next step does not stop it.** The privacy check said BLOCKED and the push ran anyway, because the two commands were only written one after the other. Nothing new was exposed. `scripts/push_branch.py` is one command that cannot go on.
-- **Look for newer pushes before fixing someone's branch.** On 2026-12-10 one session resolved #26's conflicts while another was pushing the same fix to #38. The list of running sessions did not show the other one; `git fetch` and the commit times did.
-- **Do not guess facts the repository does not hold** (a material, a rating, a weight), and do not ask a person for them first either. Design the need away: a worst case, an option that works either way, a figure the training already varies, or a measurement the robot takes anyway. Only what is left goes into [OWNER_TASKS.md](OWNER_TASKS.md).
-- **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** On such a PC the `hollow` tests that load the robot error. Run them under WSL or leave them to CI.
+### Landing and reviewing
+
+- **#104 landed while a review of it was still running** on another computer. Its fixes were pushed to the landed branch a minute later, where no open pull request showed them, and needed #107. Now:
+  - a pull request under review is a draft, and `check_merge.py` and `land.py` stop on a draft ([how](.claude/skills/so-duck-ship/SKILL.md#to-a-pull-request) it is set and taken off);
+  - they also stop on a review comment without an answer, and say which commit the last review read and what changed since. On #104, #105 and #107 it was not the last commit;
+  - `push_branch.py` stops on a branch that has landed.
+- **A branch's own checks do not say that it can merge.** `main` may have gained a check, a commit may carry a personal address, and two branches that each merge may not merge one after the other. `check_merge.py` finds each.
+- **Every session made the merge by hand,** with the same traps: the identity, the generated inventory, a `main` that moved. `land.py` is that procedure, once.
+- **A handoff is old when the next pull request lands.** This one stopped at #102 while #104 to #106 landed. So the state is asked for, by `state.py`, and only what cannot be asked for is written here.
+- **A check that is not tied to the next step does not stop it.** A privacy check once said BLOCKED and the push ran anyway. Hence one command for both, and a hook that refuses a bare `git push` in a Claude Code session ([guard.py](.claude/hooks/guard.py)).
+- **A rule that cannot be followed is passed over.** `push_branch.py` stopped in every cloud session for want of the private term list, so those sessions pushed around it, each with a pattern search of its own. The search is now part of the tool.
+
+### Planning the work
+
+- **Settle what others build on first.** The walking trials, the motions and their exact checks ran before the parts were final, and ran again when they were (W7). Masses, shapes and the equipment aboard come first, and their owner says so with a commit.
+- **Take a count from the data.** The print variation checked seven equipment layouts while another branch made them eleven. It passed, on the wrong seven.
+- **Try the whole, not only its pieces.** 5 mm of static support did not keep the robot on its feet once the leg servos gave way under the reaching arm. That came out when the whole program ran in the walking simulation, and 38 of 156 reaches went.
+- **A file carries its own settings.** A printer's default profile would have made the parts 7 g lighter without a word. The print project now holds every setting.
+- **For a safety part, the published rating comes before the shop.** The stop was once chosen because a Japanese shop had it, with no interrupting capacity stated anywhere, and had to be chosen again.
+- **Tasks for the owner piled up silently.** They are kept in one list ([OWNER_TASKS.md](OWNER_TASKS.md)), and most could be designed away: three before the build became none. The check's patterns cannot catch every phrasing: a new task written another way is still the writer's to list.
+- **Use words that cannot be taken for something else.** A "recording" of the Duck was read as a video to be watched. It meant servo readings that a command files by itself.
+
+### Evidence
+
+- **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets, reaches 91 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 59 study and 59 walking targets. None of these counts physical grasps.
+- **Make every new check fail once on purpose before trusting it.** The guard's check first missed meshes that touch (a distance of exactly 0). The operator's card test first missed a message fragment that starts with a space.
+- **Check what a document tells someone to do against the code that does it.** The operator's card first gave a cure that the gamepad cannot carry out, and the conversion guide an order in which two screws cannot be reached.
+- **Read what a check covered before relying on its conclusion.** The mount spike computed a raised shell for the front screws only, yet three documents relied on it for the rear pair.
+- **Read the calibration fields.** Presence and a correct ID alone missed failed register reads. Zero is a reading.
+- **Keep the first sample.** A retry once replaced a simulated 25 °C reading with 19 °C.
+- **Separate stop, transfer and shutdown.** Each fails in its own way, and a shutdown that was asked for is not one that was seen.
+- **Keep exact case identities.** Six significant digits once folded 119 mass cases into 63. Use full precision for keys and decisions, and round only for display.
+- **Vary the modeling assumptions.** A nominal pass leaves separate questions about print centroids, screw bearing, impact stiffness and end layers. Report the limiting motion, load and model alongside a proposed improvement.
+- **Do not guess facts the repository does not hold** (a material, a rating, a weight), and do not ask a person for them first either. Design the need away: a worst case, an option that works either way, or a measurement the robot takes anyway.
+- **Fetch another repository before quoting it,** and name the commit read. A local copy seven commits behind once gave this file a wrong statement.
+- **A fix to the mode machine brings its own edge cases.** In #38 the third to the ninth reading of `robot/soduck/modes.py` each found something in the fixes of the one before. What ended it: a fresh reader for each change, asked only about that change; each fix broken on purpose; and tests with the real free control instead of a stand-in.
+
+### Tools that behave unlike they look
+
+- **`gh pr` does not work in a cloud session:** the GraphQL behind it is refused. `gh api repos/OWNER/REPO/pulls` does, and the scripts here use only that.
+- **A cloud session commits as someone else** until its Git identity is set. `state.py` and the hook give the two commands.
+- **The sitting's test needs an ordinary user,** since root can read every file. `run_checks.py` sees to it.
+- **A test that waits a fixed time fails on a busy computer.** Wait for the event, with a limit far above it.
+- **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** Run those tests under WSL.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.
-- **An older branch may still have the old `scripts/study_inventory.py`,** which lists a `.venv` inside the clone. Merge `main` into it, or run `main`'s copy against the clone: `python <temp>/inv.py .`.
-- **Fetch the walking repository before quoting it.** On 2026-12-10 a local copy seven commits behind gave this file a wrong statement about its training poses. Read the newest branch, and name the commit read.
 - **Check the inventory's entry count before committing.** A run that fails part-way can leave generated files that git ignores but the inventory lists, such as `spikes/mount_access/build/`.
-- **Keep merge identities private.** The normal merge command rejected explicit no-reply addresses for #91. Preserve no-reply author and committer metadata, verify the parents and resulting tree, and stop on a moved branch. Never fall back to an unchecked personal identity or force an update.
-
-- **A fix to the mode machine brings its own edge cases.** In #38, the third to the ninth reading of `robot/soduck/modes.py` each looked at the fixes of the one before. Each found something in them, down to two small faults in the last. What brought it to an end:
-  - a fresh reader for each change, asked only about that change and to prove each fault with a run;
-  - each fix broken on purpose: a break that no test noticed showed, several times, a test that never reached the code it was written for;
-  - tests with the real free control (`free_machine` in `robot/tests/test_arm.py`). A stand-in hid that the way back along a jog was lost.
-- **`gh` has its own `--jq`; Git Bash has no `jq`.** A CI watch that piped to `jq` reported nothing for 30 minutes.
-- **Long CI runs:** ask GitHub once with `gh run view <run id>` rather than keeping a watch open. A background watch on the assistant's side can be stopped when the PC runs short of memory.
 
 ## Setting up on another PC
 
@@ -277,11 +216,13 @@ python -m pytest hollow/tests -q
 python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check   # about 4 min, 3.1 GB
 ```
 
-**On 64-bit ARM Linux** the same commands work. The usual CAD versions have no wheels there, so the requirements choose newer ones, and CI keeps the usual ones. On 2026-12-22 on such a PC the three parts rebuilt the same, the checks of `crosswise`, `coverage`, `stow` and `stock` and the guard check passed, and `hollow/tests` gave 206 passed and 4 failed in 16 minutes. The four are `test_stock_part_matches_its_display_mesh` for the four stock links: with these versions the fitted placements differ from the stored ones by up to 1.4 µm, and the test allows 0.1 µm. CI decides on these.
+**On 64-bit ARM Linux** the same commands work. The usual CAD versions have no wheels there, so the requirements choose newer ones, and CI keeps the usual ones. On 2026-12-22 on such a PC the three parts rebuilt the same, the checks of `crosswise`, `coverage`, `stow` and `stock` and the guard check passed, and `hollow/tests` gave 206 passed and 4 failed in 16 minutes. The four are `test_stock_part_matches_its_display_mesh` for the four stock links: with these versions the fitted placements differ from the stored ones by up to 1.4 µm, and the test allows 0.1 µm. The usual versions, on x86, decide on these.
 
-`python -m pytest robot/tests -q` needs only numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, two more tests run.
+**In a cloud session** NumPy, pytest and ONNX Runtime are enough for the robot program, the handoff and the Git tools: `python scripts/run_checks.py` runs those workflows. Only the CAD and mesh workflows (`--all`) need the packages above. A cloud session has no private term list and starts with another Git identity ([lessons](#tools-that-behave-unlike-they-look)).
 
-The checks CI runs on a pull request are in `.github/workflows/`. Their running times, so a long wait is not read as a stuck job. "Here" is the steps after the installs, measured on 2026-12-11 on a 4-core Linux machine with 15 GB, one BLAS thread, the 1.3 mm mount trim in the tree; "GitHub" is a whole job, installs included, where one was recorded.
+`python -m pytest robot/tests -q` needs only NumPy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, the tests of the walking script run too; `run_checks.py robot` clones it by itself. A part of the suite skips the count of criteria seen failing, which needs all of it.
+
+What the workflows run, and for how long, so that a long wait is not read as a stuck job. "Here" is the steps after the installs, on a 4-core Linux machine with 15 GB and one BLAS thread, measured on 2026-12-11 where no other day is named. "GitHub" is a whole job, installs included, where one was recorded.
 
 | Workflow | What it runs | Here | GitHub |
 | --- | --- | --- | --- |
@@ -290,8 +231,8 @@ The checks CI runs on a pull request are in `.github/workflows/`. Their running 
 | `centered-stow` | `stow/verify.py` and the diff with `stow/results` | 44 s | not recorded |
 | `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
 | `stock` | `stock/verify.py` | 33 s | not recorded |
-| `checks` | repository, handoff and owner-task checks, Git tooling, stand-in sitting and Jacobian | 13 s, 12 of them the sitting's test | not recorded |
-| `robot` | `robot/tests` with upstream's runtime cloned | 11 s | not recorded |
+| `checks` | repository, handoff and owner-task checks, Git tooling, stand-in sitting and Jacobian | @@CHECKS@@ | not recorded |
+| `robot` | `robot/tests` with upstream's runtime cloned | @@ROBOT@@ | not recorded |
 | `smoke`, `study-integrity` | the structure check; restoring the assets and the inventory check | under 1 s each | not recorded |
 
 `hollow` is the one to wait for. Its tests and the stiffness check are most of it, and a job that has run 30 minutes there is still within its limit.
@@ -318,7 +259,7 @@ One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, exp
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-  6. The [support replay](spikes/handoff/REPORT.md) covers the 9.6 g of cables and four provisional electronics layouts, all at 5 mm or more. It runs on the parts of 2026-12-23 ([result](hollow/PRINT_REPLAY.md#the-chosen-profile)).
+  6. The [support replay](spikes/handoff/REPORT.md) covers every equipment layout, eleven since #104, all at 5 mm or more. It runs on the parts of 2026-12-23 ([result](hollow/PRINT_REPLAY.md#the-chosen-profile)).
 - **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
-- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the 78 stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
+- **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and the stored targets of item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.

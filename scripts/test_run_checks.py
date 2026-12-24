@@ -1,0 +1,69 @@
+"""Tests of run_checks.py: that it reads every command the workflows run, and that a failure cannot look like a pass."""
+from pathlib import Path
+import tempfile
+import unittest
+
+import run_checks
+
+FLOW = """name: A flow
+jobs:
+  one:
+    env:
+      THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install numpy
+      - name: Two lines
+        run: |
+          echo "threads $THREADS"
+          python -c "import os; print('own', os.environ.get('OWN'))"
+        env:
+          OWN: ${{ runner.temp }}/up
+      # a comment
+      - run: MIDDLE
+      - run: echo the last
+"""
+
+
+class RunChecksTests(unittest.TestCase):
+    def flow(self, middle):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, run_checks, "FLOWS", run_checks.FLOWS)
+        run_checks.FLOWS = Path(folder.name)
+        (run_checks.FLOWS / "one.yml").write_text(FLOW.replace("MIDDLE", middle), encoding="utf-8")
+
+    def test_every_command_of_the_real_workflows_is_read(self):
+        for path in run_checks.FLOWS.glob("*.yml"):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path.name):
+                self.assertEqual(len(run_checks.read(path)), text.count("run: "))
+                self.assertTrue(all(command and "${{" not in command + str(env) for command, env in run_checks.read(path)))
+        self.assertLessEqual(run_checks.LONG, set(run_checks.flows()))
+
+    def test_blocks_and_variables(self):
+        self.flow("true")
+        steps = run_checks.flows()["one"]
+        self.assertEqual(len(steps), 4)
+        self.assertEqual(steps[1][0].count("\n"), 1)
+        self.assertEqual(steps[1][1], {"THREADS": "1", "OWN": "$RUNNER_TEMP/up"})
+        self.assertEqual(steps[2], ("true", {"THREADS": "1"}))
+
+    def test_a_pass(self):
+        self.flow('test "$THREADS" = 1 && test -d "$RUNNER_TEMP" && test -z "$OWN"')
+        self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)], ["not run: an install", "passed", "passed", "passed"])
+
+    def test_a_failure_is_told_and_what_comes_after_is_not_called_passed(self):
+        for middle in ("false", "false | cat", "no_such_command"):
+            with self.subTest(middle):
+                self.flow(middle)
+                self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)][2:], ["FAILED", "not run: a step before it failed"])
+                self.assertEqual(run_checks.main(["one"]), 1)
+
+    def test_an_unknown_name_is_refused(self):
+        with self.assertRaises(SystemExit):
+            run_checks.main(["no-such-flow"])
+
+
+if __name__ == "__main__":
+    unittest.main()
