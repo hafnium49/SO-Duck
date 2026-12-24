@@ -219,3 +219,18 @@ def test_a_reach_that_a_sagging_supply_refuses_names_the_supply(tmp_path):
     assert stage.run(2, only("set_up", "postures", "lower"), rig) == 1
     record = stopped(rig, 2, "battery low")
     assert "7.5 V supply" in record["do"], record["do"]
+
+
+def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monkeypatch):
+    """With what free control keeps on the feet, five of the six jogs ended at the support, so this passed with a guard that sees no body."""
+    from soduck import guard
+    real, words = guard.Arm.check, "what stops the jog right is the arm coming near the robot"
+
+    def blind(self, *args, **kwargs):
+        found = real(self, *args, **kwargs)
+        reasons = [r for r in found[1] if r not in stage_arm.NEAR]
+        return (not reasons, reasons, *found[2:])
+    monkeypatch.setattr(guard.Arm, "check", blind)
+    rig, _ = at(tmp_path, "refusals")
+    code = stage.run(2, only("set_up", "refusals"), rig)
+    assert code != 0 and any(words in t for t in rig.said), "\n".join(rig.said[-30:])

@@ -58,6 +58,7 @@ class FreeControl:
         """margin: the support a jog keeps. On stage 2's stand 0, which leaves the guard's own rule: there the stand carries the robot,
         and the arm starts where a hand stood it."""
         self.arm = copy.copy(arm if arm is not None else load_arm())       # with a margin of its own; the tables are shared
+        self.guards_margin = self.arm.margin_min                           # the guard's own rule
         self.arm.margin_min = max(self.arm.margin_min, margin)
         self.clearance, self.dt = clearance, dt
         self.jogger = None
@@ -88,7 +89,7 @@ class FreeControl:
         """Whether the legs lean the trunk too far to start from `posture` (sixteen joints, or the ten legs)."""
         from .settle import up_in_trunk
         up = up_in_trunk(self.arm, np.asarray(posture, float)[:10])
-        return bool(up[2] < math.cos(math.radians(LEAN_DEG)))
+        return not up[2] >= math.cos(math.radians(LEAN_DEG))
 
     def posture(self):
         return np.r_[self.legs, self.jogger.q]
