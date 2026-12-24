@@ -1,0 +1,64 @@
+item,count,name,group,part number or file,material,mass,place in the drawing,source
+1,1,Front shell,Duck body,body_front,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_front.stl
+2,1,Rear shell,Duck body,body_back,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_back.stl
+3,1,Lower shell,Duck body,body_middle_bottom,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_middle_bottom.stl
+4,1,Battery lid,Duck body,battery_pack_lid,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/battery_pack_lid.stl
+5,1,Upper shell (roof),Duck body,body_middle_top,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_middle_top.stl
+6,2,Hip yaw bearing,Duck body,roll_bearing,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/roll_bearing.stl
+7,1,"Trunk frame, lower",Duck body,trunk_bottom,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/trunk_bottom.stl
+8,1,"Trunk frame, upper, with the neck socket",Duck body,trunk_top,Not stated in the repository,"In its link's 644 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/trunk_top.stl
+9,2,"Hip roll servo holder, lower",Duck legs,roll_motor_bottom,Not stated in the repository,"In its link's 66.5 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/roll_motor_bottom.stl
+10,2,"Hip roll servo holder, upper",Duck legs,roll_motor_top,Not stated in the repository,"In its link's 66.5 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/roll_motor_top.stl
+11,1,"Hip bracket, left",Duck legs,left_roll_to_pitch,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/left_roll_to_pitch.stl
+12,1,"Thigh cover, left",Duck legs,left_cache,Not stated in the repository,"In its link's 124 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/left_cache.stl
+13,4,Leg spacer,Duck legs,leg_spacer,Not stated in the repository,"In its link's 124 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/leg_spacer.stl
+14,4,"Leg plate, horn side",Duck legs,left_knee_to_ankle_right_sheet,Not stated in the repository,"In its link's 124 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/left_knee_to_ankle_right_sheet.stl
+15,4,"Leg plate, idler side",Duck legs,left_knee_to_ankle_left_sheet,Not stated in the repository,"In its link's 124 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/left_knee_to_ankle_left_sheet.stl
+16,2,"Foot, side",Duck legs,foot_side,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/foot_side.stl
+17,2,"Sole, TPU",Duck legs,foot_bottom_tpu,"TPU, by its file name","In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/foot_bottom_tpu.stl
+18,2,"Sole plate, PLA",Duck legs,foot_bottom_pla,"PLA, by its file name","In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/foot_bottom_pla.stl
+19,2,"Foot, top",Duck legs,foot_top,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/foot_top.stl
+20,1,"Hip bracket, right",Duck legs,right_roll_to_pitch,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/right_roll_to_pitch.stl
+21,1,"Thigh cover, right",Duck legs,right_cache,Not stated in the repository,"In its link's 124 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/right_cache.stl
+22,1,Parking pad,New printed parts,park_pad,"PLA, printed",0.0 g in the model,from the model,crosswise/park_pad.stl
+23,1,Neck socket mount,New printed parts,neck_socket_mount,"PLA, printed",76.3 g as printed,from the model,hollow/parts/neck_socket_mount.step and .stl
+24,1,Elbow-to-forearm-roll link,New printed parts,elbow_to_forearm_roll,"PLA, printed",47.9 g as printed,from the model,hollow/parts/elbow_to_forearm_roll.step and .stl
+25,1,Forearm-roll-to-wrist link,New printed parts,forearm_roll_to_wrist,"PLA, printed",28.2 g as printed,from the model,hollow/parts/forearm_roll_to_wrist.step and .stl
+26,1,Shoulder servo holder,SO-101 arm and gripper,Motor_holder_SO101_Base,"Printed, stock SO-101","45 g for the shoulder bracket and its holder together, less the servo",from the model,"TheRobotStudio/SO-ARM100, Motor_holder_SO101_Base"
+27,1,Shoulder bracket,SO-101 arm and gripper,Rotation_Pitch_SO101,"Printed, stock SO-101","45 g for the shoulder bracket and its holder together, less the servo",from the model,"TheRobotStudio/SO-ARM100, Rotation_Pitch_SO101"
+28,1,Upper arm,SO-101 arm and gripper,Upper_arm_SO101,"Printed, stock SO-101","48 g: its link in the model, less the 55 g servo",from the model,"TheRobotStudio/SO-ARM100, Upper_arm_SO101"
+29,1,Wrist bracket,SO-101 arm and gripper,Wrist_Roll_Pitch_SO101,"Printed, stock SO-101","24 g: its link in the model, less the 55 g servo",from the model,"TheRobotStudio/SO-ARM100, Wrist_Roll_Pitch_SO101"
+30,1,Gripper body with the fixed jaw,SO-101 arm and gripper,Wrist_Roll_Follower_SO101,"Printed, stock SO-101","32 g: its link in the model, less the 55 g servo",from the model,"TheRobotStudio/SO-ARM100, Wrist_Roll_Follower_SO101"
+31,1,Moving jaw,SO-101 arm and gripper,Moving_Jaw_SO101,"Printed, stock SO-101",12 g in the model,from the model,"TheRobotStudio/SO-ARM100, Moving_Jaw_SO101"
+32,10,"Servo with its horns, STS3215, in the legs",Servos,,"Feetech STS3215, 7.4 V, 1/345",55 g (hollow/cad/params.py),from the model,hollow/robot.xml; IDs: WIRING.md
+33,7,"Servo with its horn, STS3215, in the arm",Servos,,"Feetech STS3215, 7.4 V, 1/345",55 g (hollow/cad/params.py),from the model,hollow/BUILD.md; IDs: WIRING.md
+34,4,"Screw M2 × 10, thread-forming",Screws of the new parts,M2 × 10,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
+35,10,Screw M2 × 6,Screws of the new parts,M2 × 6,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
+36,12,Screw M3 × 6,Screws of the new parts,M3 × 6,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
+37,1,USB-C charger,Electronics in the body,usb_c_charger,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/usb_c_charger.stl"
+38,1,Power switch,Electronics in the body,power_switch,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/power_switch.stl"
+39,1,2S protection board,Electronics in the body,bms,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/bms.stl"
+40,1,"IMU, BNO055",Electronics in the body,bno055,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/bno055.stl"
+41,1,Servo board (bus servo adapter A),Electronics in the body,board,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/board.stl"
+42,2,18650 cell,Electronics in the body,cell,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/cell.stl"
+43,1,Battery holder,Electronics in the body,holder,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/holder.stl"
+44,1,Raspberry Pi Zero 2 W with its expansion board,Electronics in the body,Provisional place,,"26 g, assumed",approximate,"WIRING.md, The Pi's place"
+45,1,Speaker with its amplifier,Electronics in the body,"Marker, no size",,"15 g, assumed",approximate,WIRING.md; spikes/handoff/handoff.json
+46,1,5 V regulator,Electronics in the body,"Marker, no size",,"10 g, assumed",approximate,WIRING.md; spikes/handoff/handoff.json
+47,2,Foot switch,Electronics in the body,"Marker, no size",,Not given,approximate,WIRING.md; DESIGN.md section 4
+48,1,Lever connectors of the stop and the arm's lead,Cables and the stop,"WAGO 221-612, 221-613, 221-413",,"45 g with their wires, estimated",approximate,"WIRING.md, The independent stop, step 5"
+49,1,XT60 plug of the stop,Cables and the stop,"XT60, 12 AWG",,In the connectors' 45 g,approximate,"WIRING.md, The independent stop, step 6"
+50,1,Independent stop,Cables and the stop,Blue Sea Systems 7182,"Circuit breaker, 40 A, push to open",Not given; not carried by the robot,approximate,"WIRING.md, The independent stop and Purchase list"
+51,5,"Servo cable, 3-pin, 150 mm",Cables and the stop,26 AWG,,"9.6 g for all six at their least lengths, assumed","plugs computed, path schematic","WIRING.md, Purchase list; spikes/cables"
+52,1,"Servo cable, 3-pin, 200 mm",Cables and the stop,26 AWG,,"9.6 g for all six at their least lengths, assumed","plugs computed, path schematic","WIRING.md, Purchase list; spikes/cables"
+53,1,The arm's lead,Cables and the stop,"300 mm, from a 400 mm cable",,"1.5 g, assumed","first 111 mm computed, the rest schematic","WIRING.md, The arm's lead; spikes/mount_access"
+54,1,Stand's board,Stand and foot blocks,,Plywood or MDF,Not given,from the model,spikes/stand/REPORT.md and stand.txt
+55,1,Front post,Stand and foot blocks,,2×2 timber,Not given,from the model,spikes/stand/REPORT.md and stand.txt
+56,1,"Front bar, under the belly",Stand and foot blocks,,2×4 timber,Not given,from the model,spikes/stand/REPORT.md and stand.txt
+57,1,Rear post,Stand and foot blocks,,2×2 timber,Not given,from the model,spikes/stand/REPORT.md and stand.txt
+58,1,"Rear shelf, under the tail",Stand and foot blocks,,2×4 timber,Not given,from the model,spikes/stand/REPORT.md and stand.txt
+59,2,"Foot block, two layers of 2×4",Stand and foot blocks,Four 2×4 offcuts for both feet,2×4 timber,Not given,from the model,spikes/stand/REPORT.md and stand.txt
+60,1,"Servo 30, neck pitch",Comes off the Duck,ID 30,Feetech STS3215,55 g (hollow/cad/params.py),from the model,stock/robot.xml
+61,1,"Neck plate, left",Comes off the Duck,neck_left_sheet,,Part of the 582 g of head and neck,from the model,collision/inputs/duck_meshes/neck_left_sheet.stl
+62,1,"Neck plate, right",Comes off the Duck,neck_right_sheet,,Part of the 582 g of head and neck,from the model,collision/inputs/duck_meshes/neck_right_sheet.stl
+63,1,Head bracket,Comes off the Duck,head_pitch_to_yaw,,Part of the 582 g of head and neck,from the model,collision/inputs/duck_meshes/head_pitch_to_yaw.stl
