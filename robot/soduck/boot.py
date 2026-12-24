@@ -2,6 +2,7 @@
 
     python -m soduck.boot off       the lines of the login files that start it are switched off, each file copied first
     python -m soduck.boot check     after a restart: nothing walks, and a login starts nothing
+    python -m soduck.boot look      before a later stage: nothing walks now
     python -m soduck.boot on        the login files as they were (the way back to the seller's program)
 
 On the owner's Duck the console logs in by itself and a line in ~/.bashrc starts the program (DESIGN 7.12). Only the line is
@@ -10,6 +11,7 @@ shell's command that does nothing, so that an `if` around it stays whole. Whatev
 the check, after a restart.
 """
 
+import os
 import re
 import shutil
 import subprocess
@@ -23,7 +25,9 @@ WALK = re.compile(r"v2_rl_walk|rl_walk_mujoco|Open_Duck_Mini_Runtime\S*\.(py|sh)
 OFF = ":  # switched off for the SO-Duck: "
 KEPT = ".before-soduck"
 WALKING = "v2_rl_walk"
+RUNS = "the seller's program runs on the Duck"       # stage.sh knows these words
 SETTLE_S = 40.0                         # the console has logged in by then
+WATCH_S = float(os.environ.get("SODUCK_BOOT_WATCH", 30.0))     # and what waits for the network has started
 
 
 def switched_off(text):
@@ -85,16 +89,25 @@ def on(home=HOME, say=print):
 
 
 def walking():
-    return subprocess.run(["pgrep", "-f", WALKING], capture_output=True, stdin=subprocess.DEVNULL).returncode == 0
+    code = subprocess.run(["pgrep", "-f", WALKING], capture_output=True, stdin=subprocess.DEVNULL).returncode
+    if code not in (0, 1):                  # it failed: that says nothing of what runs
+        raise RuntimeError(f"pgrep could not look for the seller's program (its code: {code})")
+    return code == 0
 
 
-def check(say=print, walking=walking, wait=time.sleep, uptime=lambda: float(Path("/proc/uptime").read_text().split()[0])):
-    """True when nothing walks once the console has logged in, nor after a login of its own."""
+def up_for():
+    return float(Path("/proc/uptime").read_text().split()[0])
+
+
+def check(say=print, walking=walking, wait=time.sleep, uptime=up_for):
+    """True when nothing walks for half a minute once the console has logged in, nor after a login of its own."""
     while uptime() < SETTLE_S:
         wait(1.0)
-    if walking():
-        say("the seller's program still starts at boot")
-        return False
+    for _ in range(max(1, round(WATCH_S))):
+        if walking():
+            say("the seller's program still starts at boot")
+            return False
+        wait(1.0)
     try:                                # what the login files do, with nobody typing
         subprocess.run(["bash", "-lic", ":"], capture_output=True, stdin=subprocess.DEVNULL, timeout=20)
     except subprocess.TimeoutExpired:
@@ -108,5 +121,18 @@ def check(say=print, walking=walking, wait=time.sleep, uptime=lambda: float(Path
     return True
 
 
+def look(say=print, walking=walking, wait=time.sleep, uptime=up_for):
+    """True when nothing walks now, nor starts in the first minute after the Duck was switched on: ssh answers before the console has
+    logged in. What starts later still is seen when the stage looks again, before the servos get their power (stage_robot.the_stop)."""
+    while True:
+        if walking():
+            say(RUNS)
+            return False
+        if uptime() >= SETTLE_S + WATCH_S:
+            say("nothing walks on the Duck")
+            return True
+        wait(1.0)
+
+
 if __name__ == "__main__":
-    sys.exit(0 if {"off": off, "on": on, "check": check}[sys.argv[1]]() else 1)
+    sys.exit(0 if {"off": off, "on": on, "check": check, "look": look}[sys.argv[1]]() else 1)

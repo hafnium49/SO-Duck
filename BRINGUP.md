@@ -118,7 +118,7 @@ The first half is about the card. **Nothing on it is changed until the copy on t
 | --- | --- | --- |
 | Stop the seller's walking program; copy the Pi's card to the PC | The archive | Complete, and it reads to its end. Without the right to read the whole card, the copy is an archive of the home folder with the system's settings and package lists: it holds the seller's program, configuration and calibration, which going back needs, but it is not an image of the card. Restoring from either is unverified |
 | List the Pi's system and what starts by itself (`duck_capture.py`, without the servos) | File | Filed |
-| Put the program beside the seller's copy; switch off the line that starts the old program at login; restart the Pi | What runs after a restart, and after a login | Nothing walks |
+| Put the program beside the seller's copy; switch off the line that starts the old program at login; restart the Pi | What runs in the half minute after a restart, and after a login | Nothing walks. Stages 3 to 6 look again before they run anything, and each time before the servos get their power |
 | A second Wi-Fi network, if one is typed in ([INSTALL.md](robot/INSTALL.md#a-second-network)) | The stored connection | It is stored and joins by itself. Going on without is not a STOP |
 
 The second half runs on the Pi.
@@ -136,7 +136,7 @@ The second half runs on the Pi.
 | After a lost link | What A does | With a stick over, nothing; with the sticks centred, the link is back. The triggers rest at zero |
 | The new program against the seller's: both on the Pi, the same made-up observations | The ten leg goals | Within one servo step |
 | Free control's step on this Pi | ms, 99th percentile | At most 10 ms (call). Otherwise free control stays off and the stored motions do everything |
-| The Pi for a minute with the policy running | Free memory; temperature; the throttling flag | At least 60 MB (call); at most 80 °C; not slowed down |
+| The Pi for a minute with the policy, and free control's guard where that is on, running every 20 ms | How many of those cycles it kept; free memory; temperature; the throttling flag | At least half, the loading included (call); at least 60 MB (call); at most 80 °C; not slowed down |
 | **The Pi's own supply:** every core busy for 20 s, more than the program ever asks | Whether the IMU keeps answering and the Pi stays on the network | No reading missed. No voltage is measured: a Pi of the Zero range [has no circuit that reports a low one](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/raspberry-pi/power-supplies.adoc), and a meter would need two wires brought out of the body |
 
 ## Stage 2: the arm on the robot, on its stand
@@ -151,13 +151,13 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 | --- | --- | --- |
 | The arm's servos and their supply | Which answer; volts | All seven, and no leg's; 7.0 to 8.0 V. The supply is a regulated one, so this also tests the voltage readings that stage 3 relies on |
 | The settings table | Every register | As the preparation wrote it |
-| Each joint's zero and direction: a hand sets the joint on its mark, then moves it the way the command says | Offset and sign per joint | Within 8.2°, half a tooth of the horn and a degree, and moving. Stored in `~/duck_config.json` |
+| Each joint's zero and direction: a hand swings the joint the way the command says and sets it on its mark. Then, hands off, the joint turns itself 8° that way and back | Offset and sign per joint; a yes or no whether it went that way first | Within 8.2°, half a tooth of the horn and a degree, and moving; yes. After a no the joint is swung again. Stored in `~/duck_config.json` |
 | Each servo's own angle limits, worked out from its offset | Read-back | As written; every stored posture stays 2° inside |
 | Nothing loose: each link rocked by hand against its horn | A yes or no | No link moves against its horn. The first of [MAINTENANCE.md](MAINTENANCE.md)'s inspections |
 | One small step of each joint | Rise, overshoot, where it rests | 0.6 s, 25 % (call), and off its goal by no more than gravity and friction explain |
 | **The load reading against the motor model**: three stored postures, from above and from below | The shoulder's load | Inside the band that the model's friction gives |
 | A slow sweep of each joint, 15°/s, inside its clear range | Load; distance from the target | At most 1° off at rest with the sag corrected (call); the program's own watches do not trip, among them 0.2 s at the torque limit |
-| The stored postures, each and back | The same | The same |
+| The stored postures, each and back | The same | The same; a reach that the program refuses, for a low supply or anything else, stops the stage |
 | The heaviest held for a minute | The warmest servo | 10 °C below its own limit; at most 15 °C warmer (call) |
 | **The saturation stop's figures**, from the sweeps and postures just run | Per joint, with an allowance for a 100 g payload | Stored in `~/duck_config.json` as `"saturation"`, replacing the predicted figures |
 | The bus | Time of one read; each servo's share | Seventeen servos worked out from it take at most 15 ms |
@@ -193,7 +193,7 @@ The tether is a 5 mm cord folded round the foot of the arm's mount, led over the
 | Set down on the [floor template](hollow/template/floor_template.svg), both its 100 mm bars measured, in the study's stance | Foot switches; the feet from their stored places by the leg joints | Both closed; within 2 mm and 1° |
 | Reaching through every stored posture, the largest support margin first | The soles; the trunk; arm and legs against their targets | No sole off the floor for longer than 0.1 s; the trunk at most 3° (call) from where its legs have it on flat soles (far reaches lean it on purpose, by up to 55°); 1° and 5° |
 | The same from the walking stance, lifted for the change | The same; the feet within 10 mm and 5° | The same |
-| The feet off their place: the readings moved in software past each stance's tolerance | What the program answers | Reaching is refused |
+| The feet off their place, in software alone: the legs' own readings, then the same with one joint turned past the stance's tolerance | Which stance the program reads | The walking stance as they stand; neither with the joint turned. A foot that stands so far off that a leg joint is held more than 5° from its goal stops every reach, which its tests cover. Nearer, the program takes the difference for sag and reaches: the soles belong in their outlines. No foot is moved |
 | Parked, back on the stand, off | Torque | None left on |
 
 What the arm does when the robot falls is option 1 of the rules above, unless the owner has changed it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
