@@ -556,21 +556,34 @@ def reach_walking(rig, sheet):
     play(rig, sheet, drive, "walking", floor=True)
 
 
+def displaced(arm, legs, hub):
+    """[(name, the ten legs' angles with one joint turned)], whichever way takes the feet further off the hub's: the other way can bring
+    feet that stand a little off nearer. By enough to leave both places that the program takes as the walking stance, the hub and where
+    the policy stops (library.stands)."""
+    out = []
+    for name, joint, measure in (("a step wide", "left_hip_roll", 0), ("a foot turned", "right_hip_yaw", 1)):       # mm, deg
+        turned = np.tile(np.array(legs, float), (2, 1))
+        turned[:, config.STUDY_LEGS.index(joint)] += np.radians([12.0, -12.0])
+        out.append((name, max(turned, key=lambda q: armlib.feet_offset(arm, q, hub)[measure])))
+    return out
+
+
 def feet_moved(rig, sheet):
-    """A foot set down off its place, in the numbers alone: the legs' angles as they read now, with one joint turned,
-    whichever way takes the feet further off: the other way can bring feet that stand a little off nearer. Read so, the feet are in no stance, and from none the program refuses to reach (robot/tests). No foot is moved."""
+    """A foot set down off its place, in the numbers alone: the legs' angles as they read now, with one joint turned. Read as the program
+    reads them, the feet are then in no stance. From there it refuses to reach (robot/tests), unless each leg joint is so near its goal
+    (controller.LEG_SAG_DEG) that it takes the difference for sag. No foot is moved."""
     drive = onto_floor(rig, sheet, "walking")
     c, now = drive.controller, drive.controller.hwi.posture16()
     if now is None:
         raise Stop(f"servos not answering: {c.hwi.missing}", PLUGS)
-    here = armlib.stance_of(c.arm, now[:10], c.hubs, c.feet_tolerance)
+
+    def read(legs):
+        return armlib.stance_of(c.arm, legs, c.hubs, c.feet_tolerance, c.stands)
+    here = read(now[:10])
     sheet.check("where they stand the feet read as the walking stance", here == "walking", here or "neither stance",
                 "Hold the robot by its body, park, and set the soles into their outlines anew")
-    for name, joint, degrees, measure in (("a step wide", "left_hip_roll", 6.0, 0), ("a foot turned", "right_hip_yaw", 8.0, 1)):    # mm, deg
-        turned = np.tile(np.array(now[:10], float), (2, 1))
-        turned[:, config.STUDY_LEGS.index(joint)] += np.radians([degrees, -degrees])
-        legs = max(turned, key=lambda q: armlib.feet_offset(c.arm, q, c.hubs["walking"])[measure])
-        seen = armlib.stance_of(c.arm, legs, c.hubs, c.feet_tolerance)
+    for name, legs in displaced(c.arm, now[:10], c.hubs["walking"]):
+        seen = read(legs)
         sheet.check(f"{name}, in the readings, is beyond the feet's tolerance", seen is None, seen or "neither stance")
 
 
