@@ -27,7 +27,7 @@
 - **What the simulation says can still go wrong,** so that nobody has to find it again:
   - the mount has no margin in the default falls: its cautious strength factor is about 1 and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall, if the arm is parked or reaching, can stretch the neck screws' holes and overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md));
   - the robot can still fall with an IMU that dies in mid-walk, a leg servo that goes silent in mid-step, ankle zeros 6° off, or soles twisted 2° against each other ([report](spikes/walking/REPORT.md));
-  - 48 of the stage commands' 106 pass criteria have never been seen to fail in a test ([list](robot/tests/criteria_never_seen_failing.txt), [lesson](#a-pass-that-cannot-fail)). Some of them stand behind another watch that stops first.
+  - 46 of the stage commands' 108 pass criteria have never been seen to fail in a test ([list](robot/tests/criteria_never_seen_failing.txt), [lesson](#a-pass-that-cannot-fail)). Some of them stand behind another watch that stops first.
 - **Not tried anywhere:** the stage commands on Windows' Git Bash, and anything on hardware.
 
 ### What a change brings with it

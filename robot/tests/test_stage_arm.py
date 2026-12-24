@@ -234,3 +234,14 @@ def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monke
     rig, _ = at(tmp_path, "refusals")
     code = stage.run(2, only("set_up", "refusals"), rig)
     assert code != 0 and any(words in t for t in rig.said), "\n".join(rig.said[-30:])
+
+
+def test_a_jog_that_nothing_refuses_stops_stage_2(tmp_path, monkeypatch):
+    from functools import partial
+    from soduck import guard
+    real = guard.Arm.check
+    monkeypatch.setattr(guard.Arm, "check", lambda self, *args, **kwargs: (True, [], *real(self, *args, **kwargs)[2:]))
+    monkeypatch.setattr(stage_arm, "jog_until_refused", partial(stage_arm.jog_until_refused, timeout_s=2.0))     # 40 s would leave the way back too long
+    rig, _ = at(tmp_path, "refusals")
+    assert stage.run(2, only("set_up", "refusals"), rig) != 0
+    assert any("jogging forward is refused before any contact: no (never refused)" in t for t in rig.said), "\n".join(rig.said[-30:])
