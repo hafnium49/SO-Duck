@@ -598,7 +598,8 @@ class Controller:
             status.link_lost = False
             # Park can switch off torque without motion, even with a silent servo.
             shutdown = self.machine.mode == "park" and any(i.kind == "shutdown" for i in intents)
-            intents = [gp.Intent("shutdown") if shutdown else gp.Intent("stop", why="watch")]
+            typed = [i for i in intents if i.kind == "stop" and i.why != "watch"]       # a person's own stop still counts as one
+            intents = [gp.Intent("shutdown")] if shutdown else [*typed, gp.Intent("stop", why="watch")]
         self.feedback_fault = fault
         out = self.machine.cycle(intents, status)
         if self.repeat and self.machine.need_centre:

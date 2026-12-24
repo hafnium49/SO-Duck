@@ -822,8 +822,74 @@ def test_a_stop_typed_while_the_link_is_lost_gives_its_time_too(arm):
     r.st.link_lost, stands = False, r.st.present.copy()
     said = r.cycle(n=450)
     assert r.m.mode == "arm" and np.array_equal(r.st.present, stands)
-    assert said == ["battery critical: the park is tried again in 10 s"]
+    assert said == ["battery critical: the park is tried again in 10 s", "stopped: holding"]
     r.cycle(n=80)
+    assert r.m.mode == "moving"
+
+
+def test_a_stop_in_the_same_cycle_as_a_trip_gives_its_time_too(arm):
+    r = Standing(arm)
+    r.go("13", 150)
+    r.cycle(intent("stop"), n=700)                                   # at rest part way, and the time that this B gave is over
+    r.st.battery = "critical"
+    said = r.cycle(intent("stop", why="command line"), intent("stop", why="watch"), n=480)
+    assert r.m.mode == "arm" and "battery critical: the park is tried again in 10 s" in said
+    r.cycle(n=50)
+    assert r.m.mode == "moving"
+
+
+def test_a_stop_typed_while_a_lost_link_pauses_a_reach_ends_the_reach(arm):
+    """It is carried out when the link is back: the next A goes to the hub, as after any stop, and not on to the target."""
+    r = Standing(arm)
+    r.go("13", 100)
+    r.st.link_lost = True
+    r.cycle(n=100)
+    r.cycle(intent("stop"), n=50)
+    r.st.link_lost, stands = False, r.st.present.copy()
+    said = r.cycle(n=50)
+    assert r.m.mode == "arm" and "stopped: holding" in said and np.allclose(r.st.present, stands, atol=math.radians(0.1))
+    assert "back to the hub first: press A again there" in r.cycle(intent("go"), n=2000)
+    assert np.allclose(r.st.present, r.stored.hub)
+
+
+def test_the_time_that_b_gives_runs_on_while_the_arm_moves(arm):
+    r = Standing(arm)
+    r.cycle(intent("stop"))
+    r.m.selected = r.m.targets.index("13")
+    r.cycle(intent("go"))
+    arrives = next(k for k in range(2, 2000) if r.cycle() is not None and r.m.mode == "arm")
+    r.st.battery = "critical"
+    parks = next(k for k in range(arrives, 3000) if r.cycle() is not None and r.m.mode == "moving")
+    assert parks <= max(arrives, 500) + 5
+
+
+def test_the_wait_is_told_where_the_park_goes_with_the_legs_as_walk_left_them(arm):
+    r = Standing(arm)
+    legs = r.stored.hub.copy()
+    legs[[2, 7]] += math.radians(4) * np.array([1, 1 if abs(legs[2] - legs[7]) < 0.3 else -1])
+    r.m.mode = "walk"
+    r.st = type(r.st)(present=legs, jaw=r.m.jaw_open, stance="none", feet_in_tolerance=False, standing_still=True, battery="critical")
+    for k in range(200):                                             # an object keeps the jaw 20 degrees open: the park waits for it
+        r.cycle(*([intent("park")] if k == 0 else []))
+        r.st.jaw = max(r.st.jaw, math.radians(20))
+    said = r.cycle(intent("stop"), n=480)
+    assert r.m.mode == "arm" and any("the park is tried again in 10 s" in t for t in said)
+    r.cycle(n=60)
+    assert r.m.mode == "moving"
+
+
+def test_the_wait_is_told_once_a_hand_lets_the_arm_go(arm):
+    r = Standing(arm)
+    r.go("13", 150)
+    r.cycle(intent("stop"), n=700)
+    r.st.battery, r.off[13] = "critical", math.radians(9)
+    r.st.present = r.st.present + r.off
+    said = r.cycle(intent("stop"), n=100)                            # no way goes from where the hand holds it
+    assert not any("tried again" in t for t in said)
+    r.off[13] = 0.0
+    said = r.cycle(n=380)
+    assert r.m.mode == "arm" and sum("the park is tried again in" in t for t in said) == 1
+    r.cycle(n=60)
     assert r.m.mode == "moving"
 
 
@@ -837,7 +903,7 @@ def test_b_against_a_reach_gives_its_time_too_where_the_pack_wavers(arm):
     r.st.battery, stands = "critical", r.st.present.copy()
     said = r.cycle(n=380)
     assert r.m.mode == "arm" and np.array_equal(r.st.present, stands)
-    assert said == ["battery critical: the park is tried again in 9 s"]          # said now, for at B it was not critical
+    assert said == ["battery critical: the park is tried again in 8 s"]          # said now, for at B, 2 s ago, it was not critical
     r.cycle(n=100)
     assert r.m.mode == "moving"
 

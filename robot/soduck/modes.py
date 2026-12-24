@@ -251,6 +251,8 @@ class ModeMachine:
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
         self._park_again_s = 0.0         # how long that park still waits after B
         self._again_said = False         # that wait was told
+        self._look_say = 0               # the cycles until it is looked up again whether there is a park to tell of
+        self._stop_owed = False          # a stop typed while the link is lost
         self._look_again = 0             # the cycles until a refused park looks again whether a checked way has come back
         self._critical_said = False      # a critical battery was told during a jog out of a dead end
         self._still, self._look_in = False, 0    # a dead end during a jog, and the cycles until it is looked up again: see _still_stuck
@@ -582,11 +584,17 @@ class ModeMachine:
                 self._say(out, "fallen: nothing moves until the stop and a restart")
             return out
 
-        # A person's B holds the arm, also where the battery turns critical, or reads a little better, just then, and a stop typed while
-        # the link is lost. A trip has no hand there.
-        held = "stop" in kinds and self.mode in ("arm", "moving") and getattr(kinds["stop"], "why", None) != "watch"
+        # A person's B holds the arm, also where the battery turns critical, or reads a little better, just then, or a watch trips in the
+        # same cycle. A trip alone has no hand there. A stop typed while the link is lost is carried out once it is back.
+        held = self.mode in ("arm", "moving") and any(i.kind == "stop" and getattr(i, "why", None) != "watch" for i in intents)
+        if status.link_lost:
+            self._stop_owed = self._stop_owed or held
+        elif self._stop_owed:
+            from .gamepad import Intent
+            self._stop_owed, held, kinds = False, True, {"stop": kinds.get("stop", Intent("stop"))}
+        self._park_again_s = max(0.0, self._park_again_s - LOOP_S)
         if held:
-            self._park_again_s, self._again_said = PARK_AGAIN_S, False
+            self._park_again_s, self._again_said, self._look_say = PARK_AGAIN_S, False, 0
         if status.link_lost:
             if self.leg_goal is not None or self.player.motion is None and (self.pending is not None or self.parking):
                 self.leg_goal, self.pending, self.parking = None, None, False     # the press that restores the link must not start it
@@ -859,7 +867,6 @@ class ModeMachine:
                 out.pose = self.player.step()
             return out
         waits = self._park_again_s > 0           # whatever the battery reads meanwhile: a single better reading does not end it
-        self._park_again_s = max(0.0, self._park_again_s - LOOP_S)
         if status.battery != "critical" or status.fixture:           # on stage 2's stand the supply reads low, and there is no pad
             self._park_refused, self._critical_said = None, False
         else:
@@ -962,11 +969,19 @@ class ModeMachine:
         return self._stuck_at[1]
 
     def _say_again(self, status, out):
-        """After B, once: when the park of a critical battery is tried again. Not where none goes from here."""
-        if not self._again_said and (self.mode == "moving" or self._leads_home(status)):
+        """After B, once: when the park of a critical battery is tried again. Not where none goes from here, or where it was refused for
+        something that has not changed, such as a robot to be lifted first. Looked up once a second: a hand may let the arm go."""
+        refused = self._park_refused
+        if self._again_said or refused is not None and refused[2] and refused[0] == bool(status.feet_off_ground) and _near(status.at, refused[1]):
+            return
+        self._look_say -= 1
+        if self._look_say > 0:
+            return
+        self._look_say = PARK_LOOKS
+        if self.mode == "moving" or self._leads_home(status):
+            self._again_said = True
             self._say(out, f"battery critical: the park is tried again in {math.ceil(self._park_again_s - 1e-9)} s"
                       + ("; until then X opens the jaw" if self._x_opens() else ""))
-        self._again_said = True
 
     def _x_opens(self):
         """Whether X opens the jaw where the arm rests now. On a stored path the jaw keeps that path's range, which is mostly shut,
@@ -1001,7 +1016,11 @@ class ModeMachine:
         return self._leads_home(status)
 
     def _leads_home(self, status):
-        return _near(status.at, self.hub) or callable(self._way_to_hub(status))
+        """Whether a park goes from here: at the hub, along a checked way to it, or with the legs as Walk left them, as _to_park has it."""
+        if _near(status.at, self.hub) or callable(self._way_to_hub(status)):
+            return True
+        return _arm_near(status.at, self.hub) and self._between_hubs(status) is None and self._on_stopped(status) is None and \
+            self._park_motion(status.at) is not None
 
     def _say_leans(self, out):
         how = "RB, then A" if self.arm_mode == "free" else "A"       # in free control A does not go back

@@ -723,6 +723,20 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
     assert m.mode == "park" and np.allclose(st.present, np.r_[study_hub[:10], PARK[10:]])
 
 
+def test_b_promises_no_park_where_the_robot_has_to_be_lifted_first():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(m, st, [gp.Intent("start")])
+    stop_half_way(m, st, "walking", study_hub)
+    run(m, st, cycles=400)
+    st.feet_off_ground, st.battery, said = False, "critical", []
+    for k in range(1200):
+        said += m.cycle([gp.Intent("stop")] if k == 100 else [], st).messages
+    assert m.mode == "arm" and sum("lift the robot first" in s for s in said) == 1
+    assert not any("tried again" in s for s in said)
+
+
 def test_leaving_park_after_a_restart_with_the_legs_at_neither_stance_is_refused():
     sets, restance, study_hub = half_way_setup()
     m = ModeMachine(sets=sets, restance=restance)
