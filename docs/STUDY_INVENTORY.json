@@ -123,7 +123,7 @@
     {
       "path": "HANDOFF.md",
       "bytes": 35498,
-      "sha256": "01dcd754277818c90f66ed16317e1645fb2230f44caad28c346ebcd73ae18895"
+      "sha256": "e2d4b033f17b71a2b5b540e5174bd1e00ac46dc9003368592933a498ee0e955c"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1812,8 +1812,8 @@
     },
     {
       "path": "robot/tests/criteria_never_seen_failing.txt",
-      "bytes": 3326,
-      "sha256": "321ed751124597eb3d8be78c5d5d838f3529dcadc11cfd660ceb973020fd72e0"
+      "bytes": 3188,
+      "sha256": "a81398aae0b1991f962711cb6fb1dba0d8474dcbb7383a82e64250b3968d8a05"
     },
     {
       "path": "robot/tests/stage_rig.py",
@@ -1892,8 +1892,8 @@
     },
     {
       "path": "robot/tests/test_stage_arm.py",
-      "bytes": 10358,
-      "sha256": "6135668a1389c4f31f900250b012eb2e6e5dd652e5a8835f73df097df1510018"
+      "bytes": 11032,
+      "sha256": "df206d4d543f148b249f3f2b4e0507d87679639e4f7aab69a2438bde19c3cc62"
     },
     {
       "path": "robot/tests/test_stage_command.py",
@@ -3166,5 +3166,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 105688665
+  "total_bytes": 105689201
 }

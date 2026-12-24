@@ -8,7 +8,6 @@ stage_arm.py lower: the arm's torque is off
 stage_arm.py own_limits: each servo's own angle limits read back as written
 stage_arm.py postures: every stored posture of this stage was reached
 stage_arm.py postures: posture {name}: off its target
-stage_arm.py refusals: jogging {name} is refused before any contact
 stage_arm.py step_tests: {joint}: overshoot
 stage_arm.py step_tests: {joint}: rests off its goal by
 stage_arm.py step_tests: {joint}: time to rise
@@ -46,7 +45,6 @@ stage_robot.py pickups: pickup {n}: the legs off their posture
 stage_robot.py play: every stored posture of the {stance} stance was reached
 stage_robot.py play: {stance} {name}: the arm off its target
 stage_robot.py play: {stance} {name}: the legs off theirs
-stage_robot.py refusals: jogging {name} is refused before any contact
 stage_robot.py soles_and_level: both foot switches close on the blocks
 stage_robot.py standing: and turned by
 stage_robot.py standing: the feet from their stored places
