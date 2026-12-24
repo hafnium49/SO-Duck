@@ -1,7 +1,7 @@
 """No silent human tasks: every line that gives the owner something to do links OWNER_TASKS.md.
 
 OWNER_TASKS.md is the one list of what a person must do for the SO-Duck. A line of any
-other tracked Markdown file that hands the owner a task, a question or a decision must
+other Markdown file, a new one that git does not track yet included, that hands the owner a task, a question or a decision must
 link a heading of that list, and every such link must name a heading that exists.
 
 The patterns catch the ways this repository has phrased such tasks. They cannot catch every
@@ -49,7 +49,7 @@ def anchors(text):
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # a Windows console's code page cannot print every line
     listed = anchors((ROOT / LIST).read_text(encoding="utf-8"))
-    files = subprocess.run(["git", "ls-files", "*.md"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "*.md"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     problems = []
     for name in files:
         if name == LIST or name.startswith(SKIP):

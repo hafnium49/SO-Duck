@@ -289,6 +289,67 @@ def test_a_moved_foot_that_the_program_would_take_for_a_stance_stops(tmp_path):
         stopped(rig, 4, "a step wide", "beyond the feet's tolerance")
 
 
+def test_a_foot_turned_in_the_readings_is_in_no_stance_the_program_knows():
+    """The program reads the walking stance in two places, at the hub and where the policy stops. Wherever the feet stand when they
+    pass as that stance, and however the leg servos read, the turned joint has to take them out of both."""
+    import numpy as np
+    from soduck import arm as armlib
+    sets, _, data = LOADED
+    arm, hubs, rng = armlib.load_arm(), {name: s.hub[:10] for name, s in sets.items()}, np.random.default_rng(3)
+
+    def read(legs):
+        return armlib.stance_of(arm, legs, hubs, library.feet_tolerance(data), library.stands(data))
+    for around in (hubs["walking"], library.stands(data)["walking"][0]):
+        for spread, count in ((0.0, 1), (0.8, 100), (2.0, 100)):
+            while count:
+                legs = np.array(around) + np.radians(rng.uniform(-spread, spread, 10))
+                if read(legs) == "walking":
+                    count -= 1
+                    turned = stage_robot.displaced(arm, legs, hubs["walking"])
+                    assert [read(moved) for _, moved in turned] == [None, None]
+                    before = armlib.feet_offset(arm, legs, hubs["walking"])                    # and further off, not back towards the place
+                    after = [armlib.feet_offset(arm, moved, hubs["walking"])[measure] for measure, (_, moved) in enumerate(turned)]
+                    assert after[0] > before[0] and after[1] > before[1]
+
+
+def test_from_feet_off_their_place_the_arm_does_not_reach(tmp_path):
+    """The foot is planted there, a leg joint more than the 5 degrees off its goal that a held leg may sag (controller.LEG_SAG_DEG)."""
+    from soduck import arm as armlib
+    from soduck import feetech as ft
+    rig, port = duck(tmp_path, 4)
+
+    def planted(rig, sheet):
+        drive = stage_robot.onto_floor(rig, sheet, "walking")
+        servo = port.servos[config.LEG_IDS["right_hip_yaw"]]
+        step, there = servo.step, servo.true_position + 12.0 * ft.STEPS_PER_TURN / 360
+
+        def held(dt):
+            step(dt)
+            servo.true_position = there
+            servo.set("Present_Position", int(round(there)))
+        servo.step = held
+        drive.watching = False
+        drive.run(2.0)
+        c = drive.controller
+        assert armlib.stance_of(c.arm, c.hwi.posture16()[:10], c.hubs, c.feet_tolerance, c.stands) is None
+        before = c.hwi.posture16()[10:]
+        drive.lines.append("go 20")
+        drive.run(10.0)
+        sheet.check("the arm stays", bool(abs(c.hwi.posture16()[10:] - before).max() < math.radians(1.0)))
+    steps = [s for s in stage_robot.STAGES[4] if s.every and s.key == "stop"] + [stage.Step("planted", "a foot off its place", planted)]
+    assert stage.run(4, steps, rig) == 0, tail(rig)
+
+
+def test_the_moved_feet_are_read_as_the_program_reads_them(tmp_path, monkeypatch):
+    from soduck import arm as armlib
+    seen, real = [], armlib.stance_of
+    rig, _ = duck(tmp_path, 4)
+    monkeypatch.setattr(armlib, "stance_of", lambda *a: (seen.append(a[4] if len(a) > 4 else None), real(*a))[1])
+    assert take(rig, 4, "feet") == 0, tail(rig)
+    assert seen and all(stands == library.stands(LOADED[2]) for stands in seen)
+
+
+
 def test_the_moved_feet_start_from_where_the_robots_feet_are(tmp_path):
     """The step reads the legs. Feet that already stand off their place are no proof that a moved one is refused."""
     rig, _ = duck(tmp_path, 4)
