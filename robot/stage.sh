@@ -190,22 +190,24 @@ restart() {  # the Pi, and wait until it is another boot that answers
 }
 
 network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: without it, the Duck can only be reached at home
-    local count name pass
+    local count name pass add
     count=$(remote <<<'command -v nmcli >/dev/null || { echo none; exit 0; }; nmcli -t -f TYPE connection show | grep -c wireless || true')
     if [[ $count == none ]]; then net="not added: this system has no NetworkManager"; return; fi
     if ((count >= 2)); then net="$count networks known"; return; fi
     printf '\n>>> The Duck knows one Wi-Fi network. A second one, such as your phone'\''s hotspot, lets you reach it elsewhere.\n    Type its name, or only press Enter to go on without: '
-    read -r name
+    IFS= read -r name
     if [[ -z $name ]]; then net="one network known, no second one wanted"; return; fi
     printf '    Its password (not shown; Enter alone for an open network): '
-    read -rs pass
+    IFS= read -rs pass
     echo
-    # On ssh's input, never on a command line of this PC, and in no file of this record.
-    if printf '%s\n%s\n' "$name" "$pass" | ssh "${opts[@]}" "$target" 'IFS= read -r name; IFS= read -r pass; key=()
+    # On the input of ssh and of the one shell that sudo starts: never on a command line of this PC, in no file of this record,
+    # and not in the Pi's log, where sudo writes what it was called with. nmcli has it as an argument for the moment it runs.
+    add='IFS= read -r name; IFS= read -r pass; key=()
         [[ -z $pass ]] || key=(wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$pass")
-        sudo -n nmcli connection delete so-duck-second >/dev/null 2>&1
-        sudo -n nmcli connection add type wifi con-name so-duck-second ssid "$name" connection.autoconnect yes connection.autoconnect-priority -10 "${key[@]}" >/dev/null &&
-        [[ $(nmcli -g connection.autoconnect connection show so-duck-second) == yes ]]'; then
+        nmcli connection delete so-duck-second >/dev/null 2>&1
+        nmcli connection add type wifi con-name so-duck-second ssid "$name" connection.autoconnect yes connection.autoconnect-priority -10 "${key[@]}" >/dev/null &&
+        [[ $(nmcli -g connection.autoconnect connection show so-duck-second) == yes ]]'
+    if printf '%s\n%s\n' "$name" "$pass" | ssh "${opts[@]}" "$target" "sudo -n bash -c $(printf %q "$add")"; then
         net="a second network is stored; the Duck joins it when the first is not there"
     else
         net="not added: the Pi refused it. Going on without; nothing in the bring-up needs it"
@@ -316,6 +318,9 @@ else
     reach
     echo "== bringing the program on the Duck up to date"
     send_program
+    # Two programs on one servo bus. Stage 1 looked once after a restart; what starts later, or was switched on since, shows here.
+    found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot look || { rm -f ~/so_duck_record/stage1/boot_checked; exit 1; }') ||
+        stop "$found" "Run stage 1 again: bash robot/stage.sh 1. It restarts the Duck and finds what starts by itself."
     mine=$HOME/so-duck-record/arm/stage2
     if [[ -s $mine/for_the_duck.json ]]; then
         remote <<<'mkdir -p ~/so_duck_record/stage2'

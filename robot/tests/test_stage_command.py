@@ -31,13 +31,14 @@ exec cp "${args[@]}"
 """
 PI = {
     "sudo": """#!/bin/bash
+printf '%s\\n' "$*" >> "$PI/sudo.log"
 shift
 case $1 in
     true) [[ $FAULT != no-sudo ]];;
     dd) [[ $FAULT != card ]] || { printf part; exit 1; }; head -c 100000 /dev/zero;;
     reboot) [[ $FAULT == no-restart ]] || echo second > "$PI/boot"; [[ $FAULT != starts-again ]] || touch "$PI/walking";;
     poweroff) touch "$PI/down";;
-    nmcli) [[ $FAULT != network ]] || exit 4; "$@";;
+    nmcli | bash) [[ $FAULT != network ]] || exit 4; "$@";;
 esac
 """,
     "systemctl": "#!/bin/bash\nexit 1\n",
@@ -105,7 +106,7 @@ def desk(tmp_path):
 
     def run(what, typed="", fault="", **more):
         env = os.environ | {"HOME": str(pc), "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "PI": str(pi), "FAULT": fault, "SODUCK_WAIT": "1",
-                            "SODUCK_UPSTREAM": str(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_OFF_WAIT": "40",
+                            "SODUCK_UPSTREAM": str(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_BOOT_WATCH": "1", "SODUCK_OFF_WAIT": "40",
                             "SODUCK_GATE": str(tmp_path / "no policy is cleared")} | more      # the tests that need one bring their own
         done = subprocess.run(["bash", str(ROBOT / "stage.sh"), *what.split()], input=typed, capture_output=True, text=True, env=env, timeout=110)
         return done.returncode, done.stdout + done.stderr
@@ -144,6 +145,25 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     assert (desk.pi / "down").exists() and "Switch the power off now" in out
 
 
+def test_the_networks_password_is_no_argument_of_sudo_and_keeps_its_blanks(desk):
+    """sudo writes its arguments into the Pi's log."""
+    code, out = desk("1", "\n my phone \n  hot spot 1 \nn\n")
+    assert code == 0, out
+    log = (desk.pi / "sudo.log").read_text()
+    assert "nmcli" in log and "hot spot" not in log and "my phone" not in log, log
+    added = (desk.pi / "added").read_text().splitlines()
+    assert added[added.index("ssid") + 1] == " my phone " and added[added.index("wifi-sec.psk") + 1] == "  hot spot 1 "
+
+
+def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
+    (desk.home / "so_duck_record/stage1").mkdir(parents=True)
+    (desk.home / "so_duck_record/stage1/boot_checked").touch()
+    assert (desk.pi / "walking").exists()
+    code, out = desk("3", "\nn\n")
+    assert code == 1 and "STOP: the seller's program runs on the Duck" in out and "bash robot/stage.sh 1" in out, out
+    assert not (desk.pi / "asked").exists() and not (desk.home / "so_duck_record/stage1/boot_checked").exists()
+
+
 @pytest.mark.parametrize("fault, words", [
     ("walks-on", "did not stop within 30 s"),
     ("card", "the card is not copied, so nothing on it was changed"),
@@ -177,6 +197,7 @@ def test_without_the_right_to_read_the_card_the_home_folder_is_copied(desk):
 def test_a_later_stage_brings_the_program_up_to_date_and_takes_the_cleared_policy(desk):
     write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
     (desk.home / "so_duck").mkdir()
+    (desk.pi / "walking").unlink()
     code, out = desk("3", "\nn\n")
     assert code == 0 and "stop's lead back into the Duck" in out and "Before anything is plugged" in out, out
     assert (desk.home / "so_duck/policy.onnx").read_text() == "the cleared policy"
@@ -192,6 +213,7 @@ def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksu
     write(desk.pc / "Downloads/walk 3.onnx", "the cleared policy")
     write(desk.pc / "Downloads/other.contract.json", json.dumps({"policy_sha256": "0" * 64}))
     write(desk.pc / "Downloads/walk.contract (1).json", json.dumps({"policy_sha256": sha}))
+    (desk.pi / "walking").unlink()                                       # stage 1 has seen to that
     code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
     assert code == 0 and "the walking policy: " in out and "its contract: " in out, out
     assert (desk.home / "so_duck/policy.onnx").read_text() == "the cleared policy"
@@ -208,6 +230,7 @@ def test_the_contract_is_the_one_the_policy_was_scored_with(desk, tmp_path):
     write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
     write(desk.pc / ".so-duck/policy.contract.json", json.dumps({"policy_sha256": "0" * 64}))
     write(desk.pc / "a/walk.contract.json", json.dumps({"policy_sha256": sha, "scored": 0}))
+    (desk.pi / "walking").unlink()
     code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
     assert code == 1 and "contract file is not on this PC" in out and not (desk.pi / "asked").exists(), out
     write(desk.pc / "z/walk.contract.json", right)
@@ -235,6 +258,7 @@ def test_a_policy_put_there_by_hand_is_left_alone(desk, tmp_path):
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": hashlib.sha256(b"the cleared policy").hexdigest()}))
     write(desk.pc / "walk.onnx", "the cleared policy")
     write(desk.pc / ".so-duck/policy.onnx", "my own")
+    (desk.pi / "walking").unlink()
     assert desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))[0] == 0
     assert (desk.home / "so_duck/policy.onnx").read_text() == "my own"
 
@@ -319,6 +343,7 @@ def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
 def test_a_stage_that_still_runs_on_the_duck_is_ended_before_its_program_is_replaced(desk, obeys):
     folder = desk.home / "so_duck/robot"
     folder.mkdir(parents=True)
+    (desk.pi / "walking").unlink()
     wait = "import signal, sys, time; " + ("" if obeys else "signal.signal(signal.SIGINT, signal.SIG_IGN); ") + "print('here', flush=True); time.sleep(60)"
     old = subprocess.Popen([sys.executable, "-c", wait, "soduck", "stage", "5"], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:

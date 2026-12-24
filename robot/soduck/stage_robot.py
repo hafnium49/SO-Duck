@@ -13,6 +13,7 @@ in every live run (soduck/policy.py).
 import hashlib
 import json
 import math
+import re
 import statistics
 import sys
 import time
@@ -27,7 +28,7 @@ from . import gamepad as gp
 from . import library as stored_motions
 from . import policy, watches
 from . import settle as settling
-from .drive import Drive
+from .drive import Drive, what_to_do
 from .stage import BUILDER, Step, Stop
 from .stage_arm import JOGS, ON_TARGET_DEG, jog_until_refused, save_rows
 
@@ -290,7 +291,6 @@ def hold_up(rig, sheet):
 
 def play(rig, sheet, drive, stance, floor=False):
     """Every stored posture of one stance, from the hub and back."""
-    import re
     names = [t for t in drive.machine.targets if t != "pickup"]
     chosen = getattr(rig, "targets", None)
     names = [t for t in names if chosen is None or t in chosen]
@@ -484,7 +484,11 @@ def delays(rig, sheet):
     for name, j in found.items():
         sheet.note(name, j["delay_ms"], f"{j['delay_ms']:.0f} ms")
     worst = max(j["delay_ms"] for j in found.values())
-    sheet.reading("the longest", worst, "ms", high=(gate(rig) or {}).get("delay_ms_max"), digits=0)
+    cleared_for = gate(rig)
+    if cleared_for is None:                              # no limit yet: stage 5 holds this delay against it before anything walks
+        sheet.note("the longest, with no limit to hold it against yet", worst, f"{worst:.0f} ms")
+    else:
+        sheet.reading("the longest", worst, "ms", high=cleared_for["delay_ms_max"], digits=0)
 
 
 # ------------------------------------------------------------------ stage 4
@@ -545,15 +549,20 @@ def reach_walking(rig, sheet):
 
 
 def feet_moved(rig, sheet):
-    """A foot set down off its place: the program refuses to reach from there."""
+    """A foot set down off its place, in the numbers alone: the legs' angles as they read now, with one joint turned. Read so, the feet
+    are in no stance, and from none the program refuses to reach (robot/tests). No foot is moved."""
     drive = onto_floor(rig, sheet, "walking")
-    hub, arm = drive.controller.hubs["walking"], drive.controller.arm
-    tolerance = drive.controller.feet_tolerance
+    c, now = drive.controller, drive.controller.hwi.posture16()
+    if now is None:
+        raise Stop(f"servos not answering: {c.hwi.missing}", PLUGS)
+    here = armlib.stance_of(c.arm, now[:10], c.hubs, c.feet_tolerance)
+    sheet.check("where they stand the feet read as the walking stance", here == "walking", here or "neither stance",
+                "Hold the robot by its body, park, and set the soles into their outlines anew")
     for name, joint, degrees in (("a step wide", "left_hip_roll", 6.0), ("a foot turned", "right_hip_yaw", 8.0)):
-        legs = np.array(hub)
+        legs = np.array(now[:10])
         legs[config.STUDY_LEGS.index(joint)] += math.radians(degrees)
-        seen = armlib.stance_of(arm, legs, drive.controller.hubs, tolerance)
-        sheet.check(f"{name} is beyond the feet's tolerance", seen is None, seen or "refused")
+        seen = armlib.stance_of(c.arm, legs, c.hubs, c.feet_tolerance)
+        sheet.check(f"{name}, in the readings, is beyond the feet's tolerance", seen is None, seen or "neither stance")
 
 
 def park_low(rig, sheet):
@@ -766,8 +775,9 @@ def pickups(rig, sheet):
         for _ in range(round(90 * config.LOOP_HZ)):
             drive.cycle()
             corrected += [t for t in drive.heard if t.startswith("pickup corrected")]
-            if any("no checked" in t or "waiting" in t or "no stored" in t for t in drive.heard):
-                raise Stop(f"the pickup did not start: {drive.heard[-1]}", "See that the jaw is empty and closed at the start")
+            why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low", t)), None)
+            if why is not None:
+                raise Stop(f"the pickup did not start: {why}", what_to_do(why, "See that the jaw is empty and closed at the start"))
             if corrected and drive.resting():
                 break
         else:
