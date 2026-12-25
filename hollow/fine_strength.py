@@ -5,7 +5,7 @@ STRENGTH.md, the figures fine_strength.txt.
     python hollow/fine_strength.py --quick               # 0.5 mm cubes and the cautious model alone, not written
     python hollow/fine_strength.py --repo <checkout>     # the mount of another checkout, for a comparison, not written
 
-About an hour on four cores and 15 GB of memory. It needs gcc: fine_solver.c is compiled into a temporary folder.
+About two hours on four cores and 15 GB of memory. It needs gcc: fine_solver.c is compiled into a temporary folder.
 
 strength.py reads the stress at the one most stressed cube. Beside an inside corner that stress has no limit: it rises as
 the cubes get smaller, so its factor never settles. A crack does not start on a point. Under the theory of critical distances
@@ -18,6 +18,9 @@ strength, whatever the corner's shape. Here the average is taken over the solid 
   Technol. 2023, doi 10.1007/s00170-023-12223-1) is 0.74 kJ/m2, which with 3000 MPa is 1.6 MPa m^0.5, and with 27 MPa a length
   L = (K / strength)^2 / pi of 1.1 mm. The method reads the stress at a point L / 2 from the corner.
   AVERAGE_MM is that half, for both, and the average is taken from the surface on, so it reads more than the stress at that depth.
+
+How a fall goes hangs on small things: a push a few per cent stronger turns the robot over another edge. So the falls are also
+run with the push 2 % and 5 % weaker and stronger (PUSHES), on 0.5 mm cubes and the cautious model, and the lowest factor counts.
 
 The mesh, the skin, the infill, the solid zones, the two models of the print, the loads and the strengths are strength.py's.
 Two parts are judged:
@@ -63,6 +66,7 @@ FOOT_BELOW_MM = 100.0
 UPPER_ABOVE_MM = 92.0  # the two parts overlap; below, the plug held fast would stand in for the contacts, and the edge of the clamp for the foot
 SERVO_HEAD_MM = 2.25  # round a yaw servo screw, the plastic between its head and the servo, which the screw clamps
 NEAR_SERVO_SCREW_MM = 4.0  # within this of a screw's axis counts as at the screw
+PUSHES = (0.95, 0.98, 1.0, 1.02, 1.05)  # of falls.PUSH_N
 SEAT_CENTRE_MM = np.array([-11.17, 1.52, 154.42])  # about which the falls' moments are given; any fixed point near the seat does
 
 _folder = None
@@ -484,6 +488,23 @@ GROUPS = {  # strength.impact_cases' names and saddle_loads.fall_groups'
 }
 
 
+def pushed(push, centre):
+    """strength.fall_loads() with every fall's push that much stronger."""
+    import falls
+
+    usual = falls.PUSH_N
+    falls.PUSH_N = push * usual
+    try:
+        return strength.fall_loads(centre, carry=True)
+    finally:
+        falls.PUSH_N = usual
+
+
+def upper_corners(histories):
+    cases = strength.impact_cases(histories)
+    return {name: rows[strength.fall_vertices(rows[:, :6])][:, :6] for name, (rows, _) in ((name, cases[key]) for name, (key, _) in GROUPS.items())}
+
+
 def place(point):
     return "[" + ", ".join(f"{abs(v) if i == 1 else v:.1f}" for i, v in enumerate(point)) + "]"
 
@@ -512,11 +533,15 @@ def main():
     say(f"Above z = {UPPER_ABOVE_MM:.0f} mm, the plug held fast")
     say("| Model | Cubes mm | Load | Factor of one cube | at | Factor averaged | at | Limited |")
     say("| --- | ---: | --- | ---: | --- | ---: | --- | --- |")
-    cases = strength.impact_cases(strength.fall_loads(SEAT_CENTRE_MM, carry=True))
-    corners = {name: rows[strength.fall_vertices(rows[:, :6])][:, :6] for name, (rows, _) in ((name, cases[key]) for name, (key, _) in GROUPS.items())}
+    several = {push: upper_corners(pushed(push, SEAT_CENTRE_MM)) for push in ((1.0,) if args.quick else PUSHES)}
+    corners = several[1.0]
     for h, layered in models:
         for name, ((cube, where), (average, there, across)) in upper_half(h, layered, corners).items():
             say(f"| {named[layered]} | {h} | {name} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
+    varied = {}  # {(part, load): the averaged factor at each of PUSHES}
+    if not args.quick:
+        found = upper_half(0.5, True, {(name, push): rows for push, groups in several.items() for name, rows in groups.items()})
+        varied.update({("above the foot", name): [found[name, push][1][0] for push in PUSHES] for name in GROUPS})
     if not args.upper:
         say()
         say("The same with the yaw servo as a rigid box clamped at its four screws alone")
@@ -535,7 +560,19 @@ def main():
                 for name, (_, key) in GROUPS.items():
                     slip, ((cube, where), (average, there, across)) = foot.judge(groups[key], saddle.GAPS_MM[gaps])
                     say(f"| {named[layered]} | {h} | {gaps} | {name} | {slip:.2f} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
+            if h == 0.5 and not args.quick:
+                for push in PUSHES:
+                    others = saddle.fall_groups(pushed(push, saddle.CENTRE), saddle.LARGEST)
+                    for name, (_, key) in GROUPS.items():
+                        varied.setdefault(("the foot", name), []).append(foot.judge(others[key], saddle.GAPS_MM["as drawn"])[1][1][0])
             del foot
+    if varied:
+        say()
+        say("The averaged factor with the push that starts each fall a little weaker or stronger, layers apart, 0.5 mm cubes")
+        say("| Part | Load | " + " | ".join(f"{100 * push:.0f} % of the push" for push in PUSHES) + " |")
+        say("| --- | --- |" + " ---: |" * len(PUSHES))
+        for (part, name), factors in varied.items():
+            say(f"| {part} | {name} | " + " | ".join(f"{factor:.2f}" for factor in factors) + " |")
     if not (args.quick or args.repo or args.upper):
         OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
