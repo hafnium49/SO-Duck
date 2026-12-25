@@ -52,7 +52,7 @@ Seven Feetech STS3215, each with its horn. A follower kit holds six, so one more
 
 ### Screws for the three printed parts
 
-Sizes follow the holes. Lengths are worked out from the wall each screw passes through and have not been tried.
+Sizes follow the holes. Lengths are worked out from the wall each screw passes through and have not been tried. All M2 screws are thread-forming, since each goes into plastic.
 
 | Screws | Where | Traced to |
 | --- | --- | --- |
