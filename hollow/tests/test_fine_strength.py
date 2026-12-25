@@ -75,3 +75,50 @@ def test_the_length_is_the_one_the_sources_give():
     toughness = np.sqrt(740 * s.E_PLASTIC_MPA * 1e6 / (1 - s.POISSON**2)) / 1e6  # MPa m^0.5, plane strain
     length = 1000 * (toughness / strength.YIELD_Z_MPA) ** 2 / np.pi
     assert fine.AVERAGE_MM == pytest.approx(length / 2, abs=0.01)
+
+
+def test_a_rigid_box_clamped_to_the_part_passes_on_what_acts_on_it(bracket):
+    """Its nodes move as one, its forces add up to 1 N and 1 N m, and the same forces on the part without the box give the same moves."""
+    cells, modulus = bracket
+    h, end = 0.7, lambda nodes: nodes[:, 0] < 1e-6
+    box = lambda nodes: (nodes[:, 0] > 9 * h - 1e-6) & (np.abs(nodes[:, 1] - 2.5 * h) > 2 * h)
+    body = fine.Cubes(h, np.zeros(3), cells, modulus, lambda nodes: end(nodes) | box(nodes), coarsest=150)
+    tied, centre = np.flatnonzero(box(body.nodes)), np.array([8.0, 2.0, 1.0])
+    moves, forces = fine.clamped_units(body, tied, centre)
+    body.free()
+    arm = body.nodes[tied] - centre
+    assert np.allclose(forces.sum(axis=0), np.eye(3, 6), atol=1e-6)
+    assert np.allclose(np.cross(arm[:, :, None], forces, axis=1).sum(axis=0), 1000 * np.eye(3, 6, 3), atol=1e-3)
+    first = np.c_[np.tile(np.eye(3), (len(tied), 1)), -np.array([np.cross(a, np.eye(3)).T for a in arm]).reshape(-1, 3)]
+    left = np.linalg.lstsq(first, moves[tied].reshape(-1, 6), rcond=None)[1]
+    assert np.all(left < 1e-8 * (moves[tied] ** 2).sum(axis=(0, 1)))
+    free = fine.Cubes(h, np.zeros(3), cells, modulus, end, coarsest=150)
+    again = free.solve([(tied, forces[:, :, k]) for k in range(6)], tol=1e-8)
+    free.free()
+    assert np.allclose(again, moves, rtol=0, atol=1e-3 * abs(moves).max(axis=(0, 1)))
+
+
+def test_the_mounts_loads_add_up_to_what_was_asked():
+    nodes = np.random.default_rng(2).random((200, 3)) * 30
+
+    class Body:
+        pass
+
+    body = Body()
+    body.nodes, body.weight = nodes, np.random.default_rng(3).random(200) * (nodes[:, 0] > 10)
+    force, moment, centre = np.array([1.0, -2.0, 3.0]), np.array([40.0, 5.0, -60.0]), np.array([3.0, 4.0, 5.0])
+    rows, each = fine.spread(body, force, moment, centre)
+    assert np.allclose(each.sum(axis=0), force) and np.allclose(np.cross(nodes[rows] - centre, each).sum(axis=0), moment)
+
+
+def test_the_slabs_give_the_same_cubes_as_the_studys_grid(monkeypatch):
+    """A tube on its side, cut into slabs of eight layers, in both models of the print."""
+    import trimesh
+
+    monkeypatch.setattr(fine, "CELLS_AT_ONCE", 1)
+    tube = trimesh.creation.annulus(6.0, 11.0, 18.0, sections=64, transform=trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+    for layers in (None, fine.params.part_layers(fine.NAME)):
+        low, cells, skin, core = fine.grid(tube, 1.0, 1.35, layers)
+        first, _, theirs, their_skin, their_core = strength.grid(tube, 1.0, 1.35, layers)
+        assert np.array_equal(low, first) and np.array_equal(cells, theirs) and len(cells) > 1000
+        assert np.allclose(skin, their_skin, atol=1e-6) and np.allclose(core, their_core, atol=1e-6)

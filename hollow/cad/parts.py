@@ -553,7 +553,8 @@ SERVO_WAY_MM = (
 # Behind its place the way is 0.5 mm wider than the servo below and 0.4 mm above, so that it slides in loosely. At the servo's place
 # floor and roof stand YAW_SERVO_GAP_MM from its two faces, where the four screws pull it: this is how far that narrowing takes.
 SERVO_WAY_RAMP_MM = 1.0
-SERVO_SEAT_ROUND_MM = 1.0  # radius of the four long corners of that place, as round as the servo's own edges let them be
+SERVO_SEAT_ROUND_MM = 1.0  # radius of the four long corners of that place
+SERVO_SEAT_CORNER_MM = ((12.1, 143.25), (12.1, 173.35))  # y and z of the same rounds moved outward there, because the servo's own edge is sharp near its tail
 SERVO_WAY_ROUND_MM = ((9.5, 145.3, 5.0), (8.25, 139.0, 1.0))  # y, z and radius of a round groove along each lower corner, and along those of the idler's disc: sharp corners there were the mount's weakest places
 SERVO_WAY_TOP_ROUND_MM = ((12.0, 173.7, 1.4), (3.8, 178.5, 1.0))  # the same along its upper corners, and along the slot for the shaft
 SERVO_WAY_REAR_ROUND_MM = (10.8, 172.6, 3.2, -46.0)  # wider along the upper corners of the window in the rear wall, up to this x
@@ -802,6 +803,7 @@ def _saddle():
 def _servo_way():
     """The space the yaw servo passes on its way in from behind, without its horn."""
     (_, z0, z1, end), (half, floor, roof, seat_end) = SERVO_WAY_MM[:2]
+    end_wide = end - 1.0
     yield _seat_box(-90, seat_end, half, floor, roof)
     for wide, low, high, to in (SERVO_WAY_MM[0], *SERVO_WAY_MM[2:]):
         yield _box(-90, to, -wide, wide, low, high)
@@ -814,6 +816,9 @@ def _servo_way():
     y, z, radius, end = SERVO_WAY_REAR_ROUND_MM
     for side in (1, -1):
         yield cq.Solid.makeCylinder(radius, 90 + end, cq.Vector(-90, side * y, z), cq.Vector(1, 0, 0))
+    for y, z in SERVO_SEAT_CORNER_MM:
+        for side in (1, -1):
+            yield cq.Solid.makeCylinder(SERVO_SEAT_ROUND_MM, seat_end - end_wide, cq.Vector(end_wide, side * y, z), cq.Vector(1, 0, 0))
     for a, b, half, z0, z1 in SERVO_WAY_EDGES_MM:
         yield _box(a, b, -half, half, z0, z1)
 

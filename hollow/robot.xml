@@ -209,7 +209,7 @@
           <geom type="mesh" mesh="park_pad" density="1200" rgba=".64 .17 .23 1" />
         </body>
         <body name="upper_mount">
-          <inertial pos="-0.02260653303 3.00372565e-05 0.136386286" mass="0.144371558" diaginertia="1e-5 1e-5 1e-5" />
+          <inertial pos="-0.02260659756 3.003660206e-05 0.1363914293" mass="0.144373168" diaginertia="1e-5 1e-5 1e-5" />
           <geom type="mesh" mesh="shoulder_yaw_case" name="shoulder_yaw_case" rgba=".24 .26 .29 1" />
           <geom type="mesh" mesh="shoulder_mount" name="shoulder_mount" rgba=".12 .57 .55 1" />
           <body name="shoulder_yaw_linkage" pos="0.001000000011 9.999971545e-05 0.177000007" quat="1 -6.177711678e-10 2.242059479e-10 2.750608807e-06">
