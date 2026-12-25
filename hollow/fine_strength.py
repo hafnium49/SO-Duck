@@ -22,7 +22,7 @@ strength, whatever the corner's shape. Here the average is taken over the solid 
 The mesh, the skin, the infill, the solid zones, the two models of the print, the loads and the strengths are strength.py's.
 Two parts are judged:
 
-- above the socket, with the plug held fast below z = 69.5 mm, as strength.py does;
+- above z = 92 mm, with the plug held fast below z = 69.5 mm, as strength.py does;
 - the foot, below z = 100 mm, with the socket and the saddle in contact and the screws yielding at their allowance, by the
   contact calculation of saddle_loads.py. There a squeeze across the layers does not count as pulling them apart; von Mises
   still judges it. The spots under the hook's two ribs, where the plastic is meant to give, are left out of the cubes named.
@@ -57,6 +57,7 @@ AVERAGE_MM = 0.55
 LOADS_AT_ONCE = 8  # right-hand sides the solver takes together
 OUT = HERE / "fine_strength.txt"
 FOOT_BELOW_MM = 100.0
+UPPER_ABOVE_MM = 92.0  # the two parts overlap; below, the plug held fast would stand in for the contacts, and the edge of the clamp for the foot
 SEAT_CENTRE_MM = np.array([-11.17, 1.52, 154.42])  # about which the falls' moments are given; any fixed point near the seat does
 
 _folder = None
@@ -339,12 +340,12 @@ def weakest(stress, loads, centres, skin, squeeze_parts=True, leave=None):
 
 
 def upper_half(h, layered, groups):
-    """{group of falls: weakest()} for the mount above the socket, with the plug held fast."""
+    """{group of falls: weakest()} for the mount above UPPER_ABOVE_MM, with the plug held fast."""
     body = mount(h, layered)
     units = [spread(body, force, np.zeros(3), SEAT_CENTRE_MM) for force in np.eye(3)]
     units += [spread(body, np.zeros(3), moment, SEAT_CENTRE_MM) for moment in 1000 * np.eye(3)]
     moves = body.solve(units)
-    pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME) if layered else None, 0) & (body.centres[:, 2] > strength.JUDGED_ABOVE_MM))
+    pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME) if layered else None, 0) & (body.centres[:, 2] > UPPER_ABOVE_MM))
     stress = body.stress(moves, pick)
     body.free()
     return {group: weakest(stress, loads, body.centres[pick], body.skin[pick]) for group, loads in groups.items()}
@@ -431,7 +432,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--quick", action="store_true", help="0.5 mm cubes and the cautious model alone; does not write fine_strength.txt")
     parser.add_argument("--repo", help="judge the mount of this checkout; does not write fine_strength.txt")
-    parser.add_argument("--upper", action="store_true", help="above the socket alone; does not write fine_strength.txt")
+    parser.add_argument("--upper", action="store_true", help="the upper part alone; does not write fine_strength.txt")
     args = parser.parse_args()
     lines = []
 
@@ -446,7 +447,7 @@ def main():
     say(f"The neck mount in the simulated falls. Factor = strength / stress: at the most stressed cube, and with the stress averaged over the plastic within {AVERAGE_MM} mm.")
     say("Places in the trunk frame, mm, with y as its size.")
     say()
-    say("Above the socket, the plug held fast")
+    say(f"Above z = {UPPER_ABOVE_MM:.0f} mm, the plug held fast")
     say("| Model | Cubes mm | Load | Factor of one cube | at | Factor averaged | at | Limited |")
     say("| --- | ---: | --- | ---: | --- | ---: | --- | --- |")
     cases = strength.impact_cases(strength.fall_loads(SEAT_CENTRE_MM, carry=True))

@@ -594,7 +594,7 @@ HOOK_RIB_GAP_MM = 0.07  # between the ribs and the block
 # Its underside in front runs along the block's chamfer, this far above it, and is rounded where it leaves the plug and where it
 # turns level: a fall bends the mount there. The larger radius asks for that distance, to clear the block's edge.
 SADDLE_OVER_CHAMFER_MM = 2.45
-SADDLE_UNDER_ROUND_MM = (12.0, 8.0)
+SADDLE_UNDER_ROUND_MM = (9.0, 8.0)
 SADDLE_REAR_MM = ((-66.0, 91.0), (-60.4, 104.0), (-58.4, 110.0), (-59.0, 116.0), (-61.2, 122.5), (-62.4, 128.0))  # the rear edge, curving into the upright's own
 SADDLE_TOP_MM = ((104.0, SADDLE_HALF_MM), (122.0, 20.0))  # (z, half-width): over this height it widens to the upright, so that no notch is left where they meet
 HOOK_CORNER_MM = 2.0  # radius of the round groove in the corner between saddle and hook, cut into the saddle more than into the hook

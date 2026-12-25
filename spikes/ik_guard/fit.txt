@@ -8,7 +8,7 @@ Capsules (radius, length, mm), fitted to triangles split to edges of at most 4 m
   moving_jaw_so101_v1      r 12.0 L 26.3; r 8.1 L 41.5; r 14.7 L 25.9; r 10.5 L 36.2 | every triangle inside (worst vertex -0.0001 mm) | overshoot max 15.5 mm, mean 4.1 mm | union volume 63 cm3 vs convex hull 48 cm3
 Polytopes (26 faces), enclosure and overshoot:
   trunk                        1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 28.9 mm, mean 2.9 mm | volume 2740 cm3 vs convex hull 2615 cm3
-  shoulder_mount               1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 29.0 mm, mean 7.1 mm | volume 457 cm3 vs convex hull 380 cm3
+  shoulder_mount               1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 30.6 mm, mean 6.8 mm | volume 470 cm3 vs convex hull 389 cm3
   shoulder_yaw_case            1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 3.5 mm, mean 0.7 mm | volume 42 cm3 vs convex hull 40 cm3
   park_pad                     1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 0.4 mm, mean 0.1 mm | volume 0 cm3 vs convex hull 0 cm3
   hip_roll_assembly            1 piece(s) | every vertex inside (worst -0.0001 mm) | overshoot max 5.6 mm, mean 1.4 mm | volume 72 cm3 vs convex hull 68 cm3
