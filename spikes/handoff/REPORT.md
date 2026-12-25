@@ -78,12 +78,12 @@ Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of t
 | --- | --- |
 | `fold_waypoint` | 77.0 mm |
 | `overhead` | 77.0 mm |
-| `park` | 75.0 mm |
+| `park` | 75.5 mm |
 
 - **`fold_waypoint` is the carry posture.** The first walk's policy did not fall in it. It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
 - **`overhead`** also clears the legs, but loads the shoulder twice as much, and its centre of mass is the highest, which leaves the walking policy less room.
 - **`park`** rests on the pad, so contact with the pad is intended.
-  - Its bound against the legs is negative somewhere in the wide sweep, at the ends of the leg ranges, which no walk comes near. Over the walks it clears them by 75.0 mm. `as_built.py --walk` is run again with stage 5's telemetry.
+  - Its bound against the legs is negative somewhere in the wide sweep, at the ends of the leg ranges, which no walk comes near. Over the walks it clears them by 75.5 mm. `as_built.py --walk` is run again with stage 5's telemetry.
   - With the jaw open it touches the mount, which the next section measures, so in Walk the arm is not parked.
 - Which of these the policy passed, and at what speed of change, is in the [walking report](../walking/REPORT.md).
 

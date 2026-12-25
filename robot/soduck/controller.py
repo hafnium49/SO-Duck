@@ -654,7 +654,7 @@ class Controller:
                     pass
             trips.update(LetGoWatch.check(enabled, asked, self.hwi.errors))
         for i in self.hwi.missing:
-            trips[i] = SILENT
+            trips[i] = "did not answer"          # SILENT
         if trips and self.machine.mode in ("arm", "moving"):
             self.inject.append(gp.Intent("stop", why="watch"))
         again = t >= self.next_told
