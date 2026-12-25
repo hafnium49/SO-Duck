@@ -521,15 +521,18 @@ def onto_floor(rig, sheet, stance="study"):
         rig.ask("Lift the robot by the upper half of its sides, off the stand, and set it down on the floor template, each sole "
                 "inside its outline. The tether hangs slack over its right rear, the stop is within reach.")
     else:
+        # The legs change on the stand, as in stage 3: held in the air by both hands, the robot leaves none for Enter.
         unpark(drive)
         drive.back()
-        how = ("Lift the robot by the tail end of its sides, both feet clear of the floor, and hold it there" if getattr(rig, "on_floor", None) else
-               "Fold the tether's cord round the foot of the arm's mount, over the roof's right rear. Then lift the robot by the tail end of its sides, off "
-               "the stand, and hold it over a clear, flat floor, both feet in the air")
-        sheet.check("both feet are in the air for the change of stance", lifted(rig, drive, f"{how}: on Enter the legs change their stance. The arm stays as it is."),
-                    do="Hold it so that nothing touches the soles, and press Enter only then")
+        tether = "Fold the tether's cord round the foot of the arm's mount, over the roof's right rear. Then lift"
+        if getattr(rig, "on_floor", None):
+            tether = "Lift"
+            sheet.check("both feet are in the air for the change of stance", lifted(rig, drive, "Lift the robot by the tail end of its sides and set it on its stand, the belly "
+                        "on the front bar and the feet hanging free. Then hands clear: on Enter the legs change their stance. The arm stays as it is."),
+                        do="Set it on its stand so that nothing touches the soles, and press Enter only then")
         drive = hub_at(rig, sheet, "walking")
-        rig.ask("Set it down on the floor, both soles flat. Then take your hands off, clear of the arm: it moves next.")
+        rig.ask(f"{tether} the robot by the tail end of its sides, off the stand. Set it down on the floor, clear and flat around it, both soles flat. Then take your "
+                "hands off, clear of the arm: it moves next.")
     standing(rig, sheet, drive, stance)
     rig.on_floor = stance
     return drive

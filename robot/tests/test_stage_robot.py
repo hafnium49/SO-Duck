@@ -511,7 +511,7 @@ def test_stage_4_passes(tmp_path):
                  ("the torque is off all seventeen", "[43]"), id="the shutdown leaves a servo on"),
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: onto_the_stand(r, lambda: when(r, "torque off with the finger", lambda q: setattr(servo(q, 43), "mute", True)))}),
                  ("servo 43",), id="a servo goes silent as the torque goes"),
-    pytest.param(lambda r: r.hands.answers.update({"on Enter the legs change their stance": lambda p: None}), ("in the air for the change of stance", "nothing touches the soles"), id="Enter without lifting it for the other stance"),
+    pytest.param(lambda r: r.hands.answers.update({"on Enter the legs change their stance": lambda p: None}), ("in the air for the change of stance", "nothing touches the soles"), id="Enter without putting it on the stand for the other stance"),
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: None}), ("lifted off the floor", "standing, it would fall"), id="Enter without lifting it"),
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("lifted off the floor",), id="one foot still on the floor"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
@@ -579,10 +579,21 @@ def walking(rig, axes, seconds=2.2):
 def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
-    take(rig, 5)
-    asked = rig.hands.asked
-    lift, down, policy = [next(n for n, t in enumerate(asked) if part in t) for part in ("off the stand, and hold it over a clear, flat floor", "Set it down on the floor", "the policy runs")]
-    assert lift < down < policy and "tether" in asked[lift]
+    assert take(rig, 5) == 0
+    down, policy = [next(n for n, t in enumerate(rig.hands.asked) if part in t) for part in ("Set it down on the floor", "the policy runs")]
+    assert down < policy and "tether" in rig.hands.asked[down] and "off the stand" in rig.hands.asked[down]
+
+
+@pytest.mark.parametrize("number", [4, 5])
+def test_the_legs_change_their_stance_on_the_stand(tmp_path, number):
+    """Not in the hands: they would both be at the robot, and none at Enter."""
+    rig, _ = duck(tmp_path, number)
+    if number == 5:
+        cleared(rig)
+    seen, answers = [], rig.hands.answers
+    answers["Set it down on the floor"] = lambda p, down=answers["Set it down on the floor"]: (seen.append((rig.held.machine.stance, rig.body.feet)), down(p))[1]
+    assert take(rig, number) == 0
+    assert seen == [("walking", (False, False))]
 
 
 @pytest.mark.parametrize("fault, words", [
