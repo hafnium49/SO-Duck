@@ -154,6 +154,65 @@ def test_a_jaw_shut_by_hand_is_closed(tmp_path):
     assert abs(math.degrees(rig.held.controller.hwi.jaw() if rig.held else 0.0)) < 1.0
 
 
+def jaw_zero_off(rig, degrees, closed=False):
+    """The program reads the jaw this much further shut than it stands. closed: and it lies closed on the pad, as the program reads it."""
+    if closed:
+        jaw = servo(rig, 46)
+        jaw.true_position += config.ARM_SIGNS[config.JAW] * degrees * 4096 / 360
+        jaw.set("Present_Position", round(jaw.true_position))
+    data = json.loads(rig.config.read_text())
+    data["arm_offsets"][config.JAW] = data["arm_offsets"].get(config.JAW, 0.0) + config.ARM_SIGNS[config.JAW] * math.radians(degrees)
+    rig.config.write_text(json.dumps(data))
+
+
+@pytest.mark.parametrize("off", [0.0, 0.7, 1.4])
+def test_the_robot_does_not_park_with_the_cube_in_its_jaws(tmp_path, off):
+    """On the cube the jaw stands 3.3 degrees open. Closed was once taken up to 3.0: a zero 0.4 degrees off was enough to park with it."""
+    rig, _ = duck(tmp_path, 6)
+    jaw_zero_off(rig, off)
+    seen = []
+
+    def parks(p):
+        rig.held.lines.append("park")
+        for _ in range(500):
+            rig.held.cycle()
+            seen.extend(rig.held.heard)
+        seen.append(rig.held.machine.mode)
+        raise KeyboardInterrupt
+    rig.hands.answers["Is the cube in the gripper"] = parks
+    assert take(rig, 6, "down", "pickups") == 1
+    assert any("waiting for the jaw to close" in t for t in seen) and seen[-1] != "park", (seen, tail(rig))
+
+
+def test_a_stop_with_the_weight_on_the_arm_says_to_take_it_off(tmp_path):
+    rig, _ = duck(tmp_path, 3)
+    rig.hands.answers["Does the weight hang free"] = "n"
+    assert take(rig, 3, "voltage") == 1
+    assert any("Take the weight and its thread off the jaw." in t for t in rig.said[-3:]), tail(rig)
+    (tmp_path / "again").mkdir()
+    rig, _ = duck(tmp_path / "again", 3)
+    rig.on_say["Walk is refused in the study"] = lambda r: (_ for _ in ()).throw(KeyboardInterrupt())
+    assert take(rig, 3, "voltage", "modes") == 1
+    assert not any("Take the weight" in t for t in rig.said[-3:]), tail(rig)
+
+
+def test_a_start_with_the_jaw_open_says_what_to_do(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    jaw_zero_off(rig, -3.0)
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "close the jaw by hand first", "press its tips together", "take stage 2 again")
+
+
+def test_a_jaw_that_does_not_move_is_found_as_the_arm_leaves_its_pad(tmp_path):
+    rig, port = duck(tmp_path, 4)
+    jaw = port.servos[46]
+    jaw.true_position += config.ARM_SIGNS[config.JAW] * config.JAW_SHUT_DEG * 4096 / 360
+    jaw.set("Present_Position", round(jaw.true_position))
+    gives_way(jaw, 0.0)
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "the jaw closes: not done")
+
+
 def test_the_arm_may_trail_its_goal_as_it_arrives_with_the_weight(tmp_path):
     """100 g pull the arm some 4 degrees behind on the way back. The stage once looked at the first moment of rest and stopped a sound robot there."""
     rig, port = duck(tmp_path, 3)
@@ -839,6 +898,7 @@ def test_stage_6_passes(tmp_path):
 
 @pytest.mark.parametrize("change, words", [
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p: None}), ("jaw stands open on the cube",), id="no cube"),
+    pytest.param(lambda r: jaw_zero_off(r, -3.0, closed=True), ("jaw stands open on the cube", "16 mm apart"), id="the jaw's zero off the other way"),
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p, cube=r.hands.answers["20 mm cube into its square"]:
                  (cube(p), setattr(r.controller.machine.player, "rests", lambda motion: []))}), ("corrected at the cube", "0 of 4", "stored angles alone"), id="a pickup without its correction"),
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p, cube=r.hands.answers["20 mm cube into its square"]:

@@ -5,7 +5,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -18,7 +17,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32" or not shutil.which("git
 SSH = """#!/bin/bash
 while [[ $1 == -* ]]; do case $1 in -o|-i) shift 2;; *) shift;; esac; done
 host=$1; shift
-[[ $host != *@old ]] || exit 255
+[[ $host != *@old* ]] || exit 255
 [[ ! -e $PI/down ]] || exit 255
 export HOME=$PI/home PATH=$PI/bin:$PATH
 cd "$HOME"
@@ -319,16 +318,30 @@ exec {sys.executable} "$@"
     assert code == 0 and "PASS" in out, out
 
 
-def test_the_settings_as_windows_writes_them():
+def settings(folder, text):
+    """What duck_ssh.sh makes of a settings file: its exit code, the address, the key and all it printed."""
+    path = Path(folder) / "sitting.env"
+    path.write_bytes(text.encode("utf-8"))
+    out = subprocess.run(["bash", "-c", f'set -euo pipefail; source "{ROBOT}/duck_ssh.sh"; printf "%s|" "$SODUCK_TARGET" "${{SODUCK_KEY:-}}" "${{opts[@]}}"'],
+                         env=os.environ | {"SODUCK_SETTINGS": str(path)}, capture_output=True, text=True)
+    return out.returncode, *(out.stdout.split("|") + ["", ""])[:2], out.stdout + out.stderr
+
+
+@pytest.mark.parametrize("line, key", [
+    ("SODUCK_KEY=C:\\keys\\.ssh\\duck_key", "C:/keys/.ssh/duck_key"), ("SODUCK_KEY=C:\\my keys\\.ssh\\k  ", "C:/my keys/.ssh/k"),
+    ('SODUCK_KEY="C:\\my keys\\k"', "C:/my keys/k"), ("export SODUCK_KEY='C:/my keys/k'", "C:/my keys/k"),
+    ("SODUCK_KEY=/srv/my\\ keys/k", "/srv/my keys/k"), ('SODUCK_KEY="$HOME/k"', os.environ["HOME"] + "/k"), ("# no key", "")])
+def test_the_settings_as_windows_writes_them(tmp_path, line, key):
     """A line's carriage return would become part of the address, a backslash would vanish from the key's path."""
-    text = '\ufeffSODUCK_TARGET="me@duck.example me@duck.test"\r\nSODUCK_KEY=C:\\Users\\me\\.ssh\\duck_key\r\n'
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "sitting.env"
-        path.write_bytes(text.encode("utf-8"))
-        out = subprocess.run(["bash", "-c", f'set -euo pipefail; source "{ROBOT}/duck_ssh.sh"; printf "%s|" "$SODUCK_TARGET" "$SODUCK_KEY" "${{opts[@]}}"'],
-                             env=os.environ | {"SODUCK_SETTINGS": str(path)}, capture_output=True, text=True)
-    assert out.stdout.split("|")[:2] == ["me@duck.example me@duck.test", "C:/Users/me/.ssh/duck_key"], out
-    assert out.stdout.split("|")[-5:-1] == ["-i", "C:/Users/me/.ssh/duck_key", "-o", "IdentitiesOnly=yes"]
+    code, target, found, out = settings(tmp_path, f'\ufeffSODUCK_TARGET="me@duck.example me@duck.test"\r\n{line}\r\n')
+    assert (code, target, found) == (0, "me@duck.example me@duck.test", key), out
+    assert (f"-i|{key}|-o|IdentitiesOnly=yes" in out) == bool(key)
+
+
+@pytest.mark.parametrize("line", ["SODUCK_TARGET = me@duck.example", "me@duck.example", "SODUCK_KEY=/srv/my keys/k"])
+def test_settings_that_are_none_stop_with_what_they_should_be(tmp_path, line):
+    code, _, _, out = settings(tmp_path, line + "\nSODUCK_TARGET=me@duck.example\n")
+    assert code == 2 and "STOP" in out and "holds two lines" in out
 
 
 def test_a_silent_duck_and_a_missing_address(desk):
@@ -337,15 +350,16 @@ def test_a_silent_duck_and_a_missing_address(desk):
     assert code == 1 and "does not answer" in out
 
 
-def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk):
-    settings = desk.pc / ".so-duck/sitting.env"
-    settings.unlink()
-    other = "old"
-    write(desk.pi / "bin/hostname", f"#!/bin/bash\necho {other}\n")               # its other name does not answer (SSH)
-    code, out = desk("3", "\nmy duck\n")
-    assert code == 1 and "is not a user name and an address" in out and not settings.exists()
-    code, out = desk("1", "\ntest@pi\n\n")
-    assert code == 0 and settings.read_text() == f'SODUCK_TARGET="test@pi test@{other}.local"\n', out
+@pytest.mark.parametrize("name, stored", [("pi", "test@pi test@{}.local"), ("old", "test@pi")])          # the second name does not answer (SSH)
+def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk, name, stored):
+    env = desk.pc / ".so-duck/sitting.env"
+    env.write_text('SODUCK_KEY="/k/duck_key"')                                    # a key alone stays, and has no line end
+    write(desk.pi / "bin/hostname", f"#!/bin/bash\necho {name}\n")
+    for typed in ("my duck", "ssh me", "me@$(id)", "me@h;id", "me@pi:22", ""):
+        code, out = desk("3", f"\n{typed}\n")
+        assert code == 1 and "is not a user name and an address" in out and "SODUCK_TARGET" not in env.read_text(), out
+    code, out = desk("1", "\n ssh test@pi \n\n")
+    assert code == 0 and env.read_text().split("\n") == ['SODUCK_KEY="/k/duck_key"', f'SODUCK_TARGET="{stored.format(name)}"', ""], out
     assert not (desk.home / ".ssh").exists() and not (desk.pc / ".ssh").exists()           # no login is changed, on either side
     code, out = desk("1", "\n\n")
     assert code == 0 and "does not know the Duck" not in out, out

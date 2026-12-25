@@ -375,6 +375,16 @@ def _nods(bus, joint, positive, zero, sign, hands, wait):
             return said[0] == "y"
 
 
+def _gap(bus, i, mark, zero, hands, wait):
+    """The jaw goes from its mark to its zero, and a ruler says whether that is where the model has it."""
+    hands.ask("Hands off: on Enter the jaw opens a little.")
+    _glide(bus, i, mark, zero, wait)
+    while True:
+        said = hands.ask("Hold a ruler to the gripper's two tips. Are they 15 to 17 mm apart where they are closest? Type y or n, then press Enter.").lower()
+        if said in ("y", "yes", "n", "no"):
+            return said[0] == "y"
+
+
 def _hold(bus, ids, wait):
     from .servotools import turn_on
     try:
@@ -408,6 +418,7 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             there = ft.rad_to_steps(signs[other] * math.radians(degrees) + offs[other])
             _glide(bus, config.ARM_IDS[other], home, there, wait)
             posed.append((config.ARM_IDS[other], there, home))
+        gaps = 0
         while True:
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
@@ -430,13 +441,17 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                               "(hollow/BUILD.md), then run offsets again")
             elif not _nods(bus, joint, positive, zero, sign, hands, wait):
                 say("then the hand swung it the other way: once more")
+            elif joint in MARK_DEG and not _gap(bus, i, zero, ft.rad_to_steps(offset), hands, wait):
+                gaps += 1
+                if gaps == 3:
+                    raise Refused("the gripper's tips do not stand 16 mm apart at its zero, three times over: write down what the ruler says, "
+                                  "and start a session on this repository with it")
+                say("then its tips did not touch when it was read: once more, and press them together")
             else:
                 break
         signs[joint], offs[joint] = sign, round(offset, 6)
         merge_config(path, arm_signs=signs, arm_offsets=offs)
         say(f"{joint}: zero {math.degrees(offset):+.2f} deg, direction {'+' if sign > 0 else '-'}; stored")
-        if joint in MARK_DEG:                            # from its mark to its zero: it holds itself, and nothing hangs on it
-            _glide(bus, i, zero, ft.rad_to_steps(offset), wait)
         for other, there, home in posed:
             hands.ask("Hands off: the forearm goes back up. Press Enter.")
             _glide(bus, other, there, home, wait)

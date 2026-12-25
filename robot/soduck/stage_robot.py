@@ -52,7 +52,8 @@ PROBE_S = 120.0
 PAD_AWAKE_S = 480.0                     # (call) gamepads switch themselves off after some quarter of an hour untouched
 LEAN_DEG = 3.0                          # (call) standing, while the arm moves
 PICKUPS = 5                             # (call)
-CUBE_JAW_DEG = 2.0                      # on the 20 mm cube the jaw stands 3.3 degrees open; empty, the squeeze takes it to 0.8
+CUBE_JAW_DEG = (config.JAW_CLOSED_DEG, 5.0)      # on the 20 mm cube the jaw stands 3.3 degrees open, as far from either end; empty, the squeeze takes it to 0.8
+ON_THE_CUBE = "Set the cube into its square anew, turned as the square is. If it repeats, close the empty jaw: its tips should then stand 16 mm apart. If they do not, take stage 2 again"
 
 
 # ------------------------------------------------------------------ the drive
@@ -130,14 +131,15 @@ def unpark(drive):
         drive.ask("\n>>> Hands clear of the robot: on Enter the arm comes off its pad.\n    Then press Enter.")
         drive.type("unpark", drive.resting, "the way off the pad")
     drive.settle("the hub")
+    jaw_closed(drive)                                    # a hand may have shut it further: does it move at all?
 
 
 def jaw_open(drive, rad):
     drive.type("jaw open", lambda: drive.controller.hwi.jaw() > rad, "the jaw opens", 10.0, do="See that nothing holds the jaw shut")
 
 
-def jaw_closed(drive, do="Take out what is still between the jaws. If nothing is, start a session on this repository and give it the record"):
-    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw closes", 10.0, do=do)
+def jaw_closed(drive, do="Take out what is still between the jaws, and see that nothing holds the jaw. If nothing does, start a session on this repository and give it the record"):
+    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(config.JAW_CLOSED_DEG), "the jaw closes", 10.0, do=do)
 
 
 def legs_off(drive):
@@ -391,6 +393,7 @@ def voltage(rig, sheet):
     hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's."""
     drive = hub_at(rig, sheet, "study")
     jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
+    rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
     before = drive.run(1.0)                              # just before: the battery's own discharge since the start is not sag
@@ -410,6 +413,7 @@ def voltage(rig, sheet):
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
                   do="With the battery disconnected, press every plug of the arm's lead home. If it repeats, make the arm's lead anew from a spare cable")
     rig.ask("Take the weight and its thread off the jaw, then your hands away.")
+    rig.leave = None
 
 
 def refusals(rig, sheet):
@@ -850,11 +854,11 @@ def pickups(rig, sheet):
         sheet.check(f"pickup {n}: corrected at the cube", len(corrected) == rests > 0,
                     f"{len(corrected)} of {rests} times: {'; '.join(corrected) or 'it went to the cube by the stored angles alone'}")
         jaw = math.degrees(drive.controller.hwi.jaw())
-        sheet.reading(f"pickup {n}: the jaw stands open on the cube", jaw, "deg", low=CUBE_JAW_DEG, do="Set the cube into its square anew, turned as the square is")
+        sheet.reading(f"pickup {n}: the jaw stands open on the cube", jaw, "deg", low=CUBE_JAW_DEG[0], high=CUBE_JAW_DEG[1], do=ON_THE_CUBE)
         sheet.reading(f"pickup {n}: the legs off their posture", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
         drive.back()
         jaw = math.degrees(drive.controller.hwi.jaw())
-        sheet.reading(f"pickup {n}: still held at the hub, the jaw open", jaw, "deg", low=CUBE_JAW_DEG, do="Set the cube into its square anew, turned as the square is")
+        sheet.reading(f"pickup {n}: still held at the hub, the jaw open", jaw, "deg", low=CUBE_JAW_DEG[0], high=CUBE_JAW_DEG[1], do=ON_THE_CUBE)
         rows = list(drive.rows)
         save_rows(rig, drive, f"pickup_{n}.jsonl")
         floor_check(sheet, rows, True, None, f"pickup {n}", drive.controller.arm)

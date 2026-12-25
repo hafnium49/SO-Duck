@@ -12,7 +12,8 @@
 #
 # Run in Git Bash or any shell with ssh and scp, from any folder. The Duck's address and key are
 # read from ~/.so-duck/sitting.env, outside the repository, which the builder writes:
-#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"    SODUCK_KEY=<path of the ssh key>
+#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"
+#   SODUCK_KEY="<path of the ssh key>"
 # The first target that answers is used, so the Duck's name on the network still finds it if its
 # address has changed. In PowerShell `bash` is WSL's, which has neither the key nor this file: use Git Bash.
 # Results go to ~/so-duck-record/<date> (SODUCK_RECORD changes it). They hold details of the

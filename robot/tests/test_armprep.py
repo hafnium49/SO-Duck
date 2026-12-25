@@ -238,6 +238,37 @@ def test_offsets_finds_each_zero_and_direction_and_keeps_the_file(tmp_path):
     validate_calibration(data, bench=True)
 
 
+@pytest.mark.parametrize("apart, tries", [((2.0, 0.0), 2), ((5.0, 5.0, 5.0), 3)])
+def test_tips_that_did_not_touch_are_found_with_a_ruler(tmp_path, apart, tries):
+    """The mark is a hand's, and the closed jaw stands open by design: only a measure shows that it stands where the model has it."""
+    port, path = arm_port(), tmp_path / "duck_config.json"
+    path.write_text("{}")
+    left, jaw = list(apart), port.servos[config.ARM_IDS[config.JAW]]
+    act, swing = swinger(port, zero=TRUE_ZERO_DEG | {config.JAW: TRUE_ZERO_DEG[config.JAW]})
+
+    def hand(text):
+        moves = swing(text)
+        if act.state["joint"] == config.JAW:
+            off = round(TRUE_SIGNS[config.JAW] * left.pop(0) * ft.STEPS_PER_TURN / 360)
+            moves = [(i, steps + off) for i, steps in moves]
+        return moves
+
+    def reads(text):
+        act(text)
+        if "Hold a ruler" in text:
+            open_deg = TRUE_SIGNS[config.JAW] * ((jaw.true_position - ft.CENTRE) * 360 / ft.STEPS_PER_TURN - TRUE_ZERO_DEG[config.JAW])
+            return "y" if 15 <= 15.8 + 1.39 * open_deg <= 17 else "n"              # 1.39 mm a degree, as from touching to 15.8 mm
+        return None
+    said, person = [], Person(port, reads, hand)
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path)), Bus(port), said.append, person, waiter(port))
+    assert sum("Hold a ruler" in t for t in person.asked) == tries
+    stored = json.loads(path.read_text())["arm_offsets"]
+    if tries == 3:
+        assert code == 1 and "three times over" in said[-1] and config.JAW not in stored, said[-3:]
+    else:
+        assert code == 0 and math.degrees(stored[config.JAW]) == pytest.approx(TRUE_ZERO_DEG[config.JAW], abs=0.05)
+
+
 def test_the_yaw_is_sighted_in_a_pose_the_guard_accepts():
     from soduck import bench
     guard = armlib.load_arm()

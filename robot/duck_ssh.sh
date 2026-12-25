@@ -1,14 +1,22 @@
 # Sourced by robot/stage.sh and spikes/ready-to-build/sitting.sh: how the owner's PC reaches the Duck's Pi.
 #
 # The Duck's address and key are read from ~/.so-duck/sitting.env, outside the repository:
-#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"    SODUCK_KEY=<path of the ssh key>
+#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"
+#   SODUCK_KEY="<path of the ssh key>"
 # The first target that answers is used, so the Duck's name on the network still finds it if its address has changed.
 # Every command is one ssh command: an interactive login on the owner's Duck starts the seller's walking program.
 # SODUCK_DRY=1, for sitting.sh alone, prints what would run, and runs nothing.
 
 env_file=${SODUCK_SETTINGS:-$HOME/.so-duck/sitting.env}
-# As Windows' Notepad writes it too: with a mark at its start, a carriage return at each line's end, and backslashes in the key's path.
-[[ -f $env_file ]] && eval "$(sed -e $'1s/^\xef\xbb\xbf//' -e $'s/\r$//' -e '/^[[:space:]]*\(export \)\{0,1\}SODUCK_KEY=/s#\\#/#g' "$env_file")"
+settings_stop() { echo "STOP: $env_file $1. It holds two lines, SODUCK_TARGET=\"user@address\" and SODUCK_KEY=\"the key's path\"." >&2; exit 2; }
+if [[ -f $env_file ]]; then
+    [[ -r $env_file ]] || settings_stop "cannot be read by this user"
+    # As Windows' Notepad writes it too: with a mark at its start, a carriage return at each line's end, and a path as Windows gives it.
+    settings=$(sed -E -e $'1s/^\xef\xbb\xbf//' -e $'s/\r$//' -e "/^[[:space:]]*(export )?SODUCK_KEY=[\"']?[A-Za-z]:[\\\\/]/{s#\\\\#/#g;s#[\"']|[[:space:]]+\$##g;s#=(.*)#=\"\1\"#;}" "$env_file")
+    trap 'settings_stop "has a line that is not a setting"' ERR
+    eval "$settings"
+    trap - ERR
+fi
 if [[ -z ${SODUCK_TARGET:-} ]] && ! declare -F first_contact > /dev/null; then   # stage.sh has one, and asks once the Duck is on
     echo "No Duck address: $env_file should set SODUCK_TARGET. Ask the builder." >&2
     exit 2
@@ -27,7 +35,7 @@ reach() {  # sets target: the first address that answers, within two minutes
         done
         [[ -n $target ]] && break
         if ((SECONDS >= deadline)); then
-            echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? Tell the builder." >&2
+            echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2
             exit 1
         fi
         echo "waiting for the Duck to start..."

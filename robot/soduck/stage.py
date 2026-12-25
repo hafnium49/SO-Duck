@@ -181,6 +181,7 @@ class Rig:
         self.i2c, self.python = "/dev/i2c-1", (sys.executable,)
         self.folder = self.record           # the stage's own folder, set by run()
         self.held = None                    # the drive with the arm under power, if any
+        self.leave = None                   # what the hands have to take off the robot if the stage stops now
         self.live = False                   # servos hold something without a drive (the offsets, the step tests)
         self._bus = None
         self.gate = {}                      # what the walking simulation cleared (stage_robot.gate), once read
@@ -375,6 +376,6 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
         return 0
     if held or stage == 1:
-        say(f"\n{AT_STOP[stage]}")
+        say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
     say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}. Then run the same command again: it goes on from here.")
     return 1

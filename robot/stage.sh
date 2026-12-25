@@ -52,18 +52,24 @@ prepare() {
 if [[ $what == prepare ]]; then prepare; exit 0; fi
 
 first_contact() {  # on a PC that does not know the Duck: asks for its address once and keeps it. It changes no login, on the PC or the Duck
-    local at name
+    local at name new
     printf '\n>>> This PC does not know the Duck yet. Type its user name, an @ and its address, as you use them for ssh: '
     IFS= read -r at || at=
-    at=${at//[[:space:]]/}
-    [[ $at =~ ^[A-Za-z0-9._-]+@[A-Za-z0-9.:_-]+$ ]] || stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them. The address is in your router's list of devices."
-    # one command, not a login: a login starts the seller's walking program
-    name=$(ssh "${opts[@]}" "$at" hostname < /dev/null) ||
-        stop "the Duck did not let this PC in without a password" "See that it is on and the address is right. If ssh asks for a password there, give this PC a key of its own with these two, then run the same command again: ssh-keygen -t ed25519 (only if this PC has no key yet), and ssh-copy-id $at"
-    SODUCK_TARGET=$at
-    [[ ! $name =~ ^[A-Za-z0-9-]+$ ]] || SODUCK_TARGET+=" ${at%%@*}@${name}.local"            # its name finds it when its address has changed
-    (umask 077 && mkdir -p "$own" && printf 'SODUCK_TARGET="%s"\n' "$SODUCK_TARGET" > "$env_file")
-    echo "   This PC knows the Duck from now on ($env_file)."
+    [[ $at =~ ^[[:space:]]*(ssh[[:space:]]+)?([A-Za-z0-9._-]+@[A-Za-z0-9._-]+)[[:space:]]*$ ]] ||
+        stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them. The address is in your router's list of devices."
+    at=${BASH_REMATCH[2]}
+    # one command, not a login: a login starts the seller's walking program. ssh itself asks whether it is the Duck, the first time
+    known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
+    echo "   If ssh asks whether to go on connecting, type yes."
+    name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
+        stop "this PC did not get into the Duck" "If the line above says \"Permission denied\", this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet), and then ssh-copy-id $at. Otherwise see that the Duck is on and that the address is right"
+    new=$at
+    if [[ $name =~ ^[A-Za-z0-9-]+$ ]]; then              # its name finds it when its address has changed, if this network knows names
+        ssh "${known[@]}" "${at%%@*}@${name}.local" true < /dev/null 2> /dev/null && new+=" ${at%%@*}@${name}.local"
+    fi
+    SODUCK_TARGET=$new
+    (umask 077 && mkdir -p "${env_file%/*}" && printf '\nSODUCK_TARGET="%s"\n' "$new" >> "$env_file")     # after a key that may stand there
+    echo "   This PC knows the Duck from now on. Its address is in $env_file."
 }
 
 # shellcheck source=duck_ssh.sh
