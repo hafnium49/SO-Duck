@@ -1,27 +1,27 @@
-Neck socket mount, 95.1 g printed, cubes of 1.0 mm, wall 1.35 mm, infill 12 %. Simulation; no part has been printed.
-Solid core modifier: print, bounds x, y and z, on both sides of y = 0 (mm) ((-44.0, -24.0, 7.0, 25.0, 139.0, 153.0), (-64.0, -24.0, 11.0, 21.0, 136.0, 146.0), (-31.0, -20.0, 11.0, 20.0, 123.0, 134.0), (-13.0, -4.0, 11.0, 21.0, 58.0, 92.0), (-68.0, -54.0, 0.0, 18.0, 78.0, 92.0), (-39.0, -12.0, 0.0, 20.0, 77.0, 93.0), (3.0, 15.0, 5.0, 25.0, 148.0, 173.0), (-38.0, -20.0, 11.0, 25.0, 168.0, 173.0))
+Neck socket mount, 89.2 g printed, cubes of 1.0 mm, wall 1.35 mm, infill 12 %. Simulation; no part has been printed.
+Solid core modifier: print, bounds x, y and z, on both sides of y = 0 (mm) ((-44.0, -24.0, 7.0, 25.0, 139.0, 153.0), (-46.0, -24.0, 11.0, 21.0, 136.0, 146.0), (-68.0, -59.0, 11.0, 20.0, 137.0, 146.0), (-31.0, -20.0, 11.0, 20.0, 123.0, 134.0), (-13.0, -4.0, 11.0, 21.0, 58.0, 92.0), (-68.0, -54.0, 0.0, 18.0, 78.0, 92.0), (-39.0, -12.0, 6.0, 20.0, 77.0, 91.0), (3.0, 15.0, 5.0, 25.0, 148.0, 173.0), (-38.0, -20.0, 11.0, 25.0, 168.0, 173.0))
 Sliced mass and first moment, idealized stiffness. Equipment omitted.
 Seat centre (trunk frame, mm): [-13.62, 0.0, 160.29]
 Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
 
 | Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
 | --- | --- | --- | --- | --- | --- |
-| gravity | targets 95, 100 g | 2.2 (1.7) | 21.46 | 16.56 | [13.5, 13.5, 73.5] |
-| gravity x 2 (motion) | targets 95, 100 g | 4.5 (3.3) | 10.73 | 8.28 | [13.5, 13.5, 73.5] |
-| gravity + stalled push at the tool | target 32 | 11.3 (8.6) | 3.88 | 3.24 | [-10.5, 10.5, 79.5] |
-| falls, default contacts | walking forward limp, t 1.448 s | 24.4 (16.9) | 2.08345 | 1.52797 | [13.5, 13.5, 73.5] |
-| falls, stiffer contacts | walking forward hold_low, t 1.448 s | 27.7 (21.6) | 1.55383 | 1.06582 | [-23.5, -21.5, 148.5] |
+| gravity | targets 83, 100 g | 2.2 (1.6) | 18.60 | 15.01 | [-63.5, 13.5, 142.5] |
+| gravity x 2 (motion) | targets 83, 100 g | 4.3 (3.2) | 9.30 | 7.50 | [-63.5, 13.5, 142.5] |
+| gravity + stalled push at the tool | target 32 | 15.2 (8.8) | 3.34 | 3.41 | [-11.5, 15.5, 76.5] |
+| falls, default contacts | walking forward hold_low, t 1.448 s | 27.0 (18.6) | 1.88323 | 1.48976 | [13.5, 13.5, 73.5] |
+| falls, stiffer contacts | walking forward limp, t 1.444 s | 42.9 (30.0) | 1.18455 | 0.91850 | [13.5, 13.5, 73.5] |
 
-default: 51 of 12032 loads evaluated for peak stress
-stiffer: 58 of 12032 loads evaluated for peak stress
+default: 60 of 12032 loads evaluated for peak stress
+stiffer: 55 of 12032 loads evaluated for peak stress
 
-Parked, the sustained load: von Mises at most 0.90 MPa (99.9th pct 0.50).
-Walking at park: a vertical bounce of +-4.7 g along the layers, +-5.0 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
+Parked, the sustained load: von Mises at most 1.04 MPa (99.9th pct 0.57).
+Walking at park: a vertical bounce of +-4.1 g along the layers, +-4.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
 
 Screws, the whole load on them alone, and on each pair of the yaw servo's alone (capacity: neck pull 240 N, neck shear 151 N, lower 293 N, upper 249 N):
 | Load | Neck screw pull N | Neck screw shear N | Yaw servo, lower screw pull N | Yaw servo, upper screw pull N |
 | --- | --- | --- | --- | --- |
 | gravity x 2 | 24 | 87 | 109 | 116 |
 | gravity + stalled push | 36 | 241 | 285 | 263 |
-| falls, default contacts | 146 | 462 | 470 | 517 |
-| falls, stiffer contacts | 326 | 605 | 1278 | 1134 |
+| falls, default contacts | 153 | 467 | 464 | 453 |
+| falls, stiffer contacts | 307 | 745 | 1264 | 1120 |
