@@ -203,6 +203,7 @@ def subclass(upstream):
             self.serial_port = serial_port
             self.controller = None
             self.halted = False
+            self.ahead = None                   # a list: look() fills it while the policy is off
             self.record = None
             self.hours = None
             self.motions = DATA / "motions.json"
@@ -317,6 +318,8 @@ def subclass(upstream):
                     return False
                 if not step.policy:
                     self.walked_t = None
+                    if self.ahead is not None and step.paused:
+                        self.look(step)
                     self.wait(t)
                     return True
                 if self.walked_t is not None:
@@ -351,6 +354,37 @@ def subclass(upstream):
                     print("BREAKING ")
                     return False
 
+            action_dict = self.goals_for(obs)
+            self.hwi.set_position_all(action_dict)
+            if self.controller is not None:
+                self.controller.recorder.note(legs=[float(action_dict[n]) for n in config.STUDY_LEGS], policy=True)
+            self.i += 1
+
+            took = time.time() - t
+            if (1 / self.control_freq - took) < 0:
+                print("Policy control budget exceeded by", np.around(took - 1 / self.control_freq, 3))
+            time.sleep(max(0, 1 / self.control_freq - took))
+            return True
+
+        def look(self, step):
+            """What the policy would ask of the legs on this cycle's readings, into self.ahead (rad, the study's order). Nothing of it is
+            sent: the controller holds the legs. The policy starts afresh when it is let on, as after every pause."""
+            if not self.ahead:
+                self.restart_policy()
+            self.imu.instead = step.imu
+            self.last_commands = list(step.commands)
+            if self.contract.phase_first:
+                self.advance_phase()
+            obs = self.get_obs()
+            if obs is None:
+                return
+            if not self.contract.phase_first:
+                self.advance_phase()
+            goals = self.goals_for(obs)
+            self.ahead.append([float(goals[n]) for n in config.STUDY_LEGS])
+
+        def goals_for(self, obs):
+            """The policy's step on an observation: the joints' goals, by name. Nothing is sent."""
             action = self.policy.infer(obs)
             self.last_last_last_action = self.last_last_action.copy()
             self.last_last_action = self.last_action.copy()
@@ -368,17 +402,7 @@ def subclass(upstream):
             self.prev_motor_targets = self.motor_targets.copy()
             if not self.live:
                 self.motor_targets[5:9] = self.last_commands[3:] + self.motor_targets[5:9]
-            action_dict = make_action_dict(self.motor_targets, list(self.hwi.joints.keys()))
-            self.hwi.set_position_all(action_dict)
-            if self.controller is not None:
-                self.controller.recorder.note(legs=[float(action_dict[n]) for n in config.STUDY_LEGS], policy=True)
-            self.i += 1
-
-            took = time.time() - t
-            if (1 / self.control_freq - took) < 0:
-                print("Policy control budget exceeded by", np.around(took - 1 / self.control_freq, 3))
-            time.sleep(max(0, 1 / self.control_freq - took))
-            return True
+            return make_action_dict(self.motor_targets, list(self.hwi.joints.keys()))
 
         def finish(self):
             """After the last cycle: what upstream's script saves, the recording and the hours."""

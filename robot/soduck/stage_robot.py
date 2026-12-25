@@ -41,6 +41,7 @@ POLICY_FILES = "Put the cleared policy file (its SHA-256 begins {}) and its .con
 TOUCH = "See that nothing touches the robot"
 PAIR_DEG = 4.0                          # a leg joint against the other leg's: height, place fore and aft and nose up or down do not show in it, and
                                         # 3 mm to one side with 1 degree of lean makes up to 3.5 (spikes/stand/REPORT.md)
+LOOK_DEG = 90.0                         # (call) unless the walking simulation gives a closer one (walk_gate.json, look_ahead_deg_max)
 SOLES_DEG = 1.0                         # the soles against each other: what the reaches were tried with in simulation
 APART_DEG = modes_at.SOLES_TWIST_DEG - 0.5      # (call) at stage 3: the program walks on no more than its own limit, and reads up to half a degree otherwise
 SEATED_DEG = 1.0                        # (call) the same twist on the blocks, read a second time: a heel that stood up the first time shows in it
@@ -94,7 +95,7 @@ def live(rig, drive):
     walker = upstream_rlwalk(rig.scripts)(str(rig.policy), duck_config_path=str(rig.config), action_scale=0.25, pid=[30, 0, 0], control_freq=50,
                                           pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say})
     walker.hwi.record_electrical = True
-    drive.controller, drive.once = walker.controller, walker.once
+    drive.controller, drive.once, drive.walker = walker.controller, walker.once, walker
     rig._bus = walker.hwi.bus
     walker.begin()
     drive.finish = walker.finish                         # the hours walked, saved when the drive closes
@@ -747,7 +748,7 @@ def gate(rig):
 
     {"policy_sha256": "...", "tilt_deg_max": 12, "arm_error_deg_max": {"shoulder_yaw": .., ...}, "seconds_at_limit_max": 0.6, "delay_ms_max": 90,
      "model_sha256": "...", "contract_sha256": "...", "stop_s_max": 2.0, "commands": [{"say": "forward, slowly", "axis": "x", "sign": 1, "speed": 0.6, "seconds": 15}, ...],
-     "source": "where it is shown"}
+     "look_ahead_deg_max": 40 (may be missing), "source": "where it is shown"}
 
     model_sha256, contract_sha256: of the body (hollow/robot.xml) and of the contract file those walks were run with.
     stop_s_max: from the command going to zero until the program sees the robot stand still, its half second of watching included.
@@ -758,7 +759,7 @@ def gate(rig):
     data = json.loads(path.read_text(encoding="utf-8"))
     number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0        # noqa: E731
     need = ("tilt_deg_max", "seconds_at_limit_max", "delay_ms_max", "stop_s_max")
-    wrong = [k for k in need if not number(data.get(k))]
+    wrong = [k for k in need if not number(data.get(k))] + [k for k in ("look_ahead_deg_max",) if k in data and not number(data[k])]
     errors = data.get("arm_error_deg_max")
     if not isinstance(errors, dict) or not all(number(errors.get(j)) for j in config.ARM):
         wrong.append("arm_error_deg_max")
@@ -852,8 +853,31 @@ def judge_walk(rig, sheet, rows, what):
     sheet.check(f"{what}: every servo answered every time", not any(r.get("missing") for r in walked), do=PLUGS)
 
 
+LOOK_S = 3.0
+
+
+def look_ahead(rig, sheet, drive):
+    """Before the policy first has the legs: it runs on what this robot's own sensors read, standing on held legs, and nothing it asks for
+    is sent. Whatever is wrong in what it is given shows here, where nothing moves."""
+    rig.say("   the policy runs on the robot's readings for three seconds, and the legs stay held: nothing moves")
+    drive.rows.clear()
+    drive.walker.ahead = []
+    try:
+        drive.run(LOOK_S)
+    finally:
+        goals, drive.walker.ahead = np.array(drive.walker.ahead, dtype=float).reshape(-1, 10), None
+    save_rows(rig, drive, "look_ahead.jsonl")
+    rig.file("look_ahead.json", goals.tolist())
+    sheet.reading("held: the policy answered on the robot's own readings for", len(goals) * config.LOOP_S, "s", low=0.9 * LOOK_S, do=BUILDER)
+    held = drive.controller.hubs["walking"]
+    far = np.degrees(np.abs(goals - held))
+    sheet.reading("held: its leg goals from the legs' posture by at most", float(far.max()), "deg", high=(rig.gate or gate(rig)).get("look_ahead_deg_max", LOOK_DEG),
+                  do="Nothing by hand: the policy is given something that its training never had. " + BUILDER)
+
+
 def supported_stand(rig, sheet):
     drive = walk_mode(rig, sheet)
+    look_ahead(rig, sheet, drive)
     rig.ask("Take the tether short in one hand. Three seconds after Enter the policy runs, and the robot stands by itself for ten seconds: by then the other hand is at the stop.")
     rig.say("   the other hand to the stop: the policy runs in three seconds")
     drive.run(3.0)

@@ -50,6 +50,7 @@ class Drive:
         self.lines, self.heard = [], []
         self.answer = []                                 # what the program said to the line typed last
         self.halted, self.finish = False, None
+        self.walker = None                               # the walking script itself, for its look(): what the policy would do
         self.watching, self.told = True, None
 
     # what the Controller calls
