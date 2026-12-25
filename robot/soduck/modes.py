@@ -91,9 +91,18 @@ OFF_ASKED_S = 30.0                       # s: a shutdown asked for with the sole
 PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
 PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
 PARK_LOOKS = 50                          # cycles: how often a refused park looks whether a checked way has come back
+# Presses and typed commands that are always answered: by what they start, by why not, or by one of these (_answer).
+ASKED = ("go", "park", "unpark", "mode", "stance", "start", "shutdown", "legs", "none")
+STARTED, START_FIRST = "it is started already", "start first: hold A, or type start"
+STILL_WAITS = "it waits for the jaw still: empty the gripper, or B"
+NOT_IN_PARK = "that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off"
+NOT_IN_WALK = "that does nothing in Walk: Y (arm) first"
+NOT_IN_ARM = "that does nothing in Arm: it is for Park"
 STILL_MOVES = "the arm still moves: stop, or wait, then again"
 LEG_OFF = "a leg stands far off its goal: no reach and no jog until it is back"
 NO_WAY_BACK = "no checked path back to the hub from here: jog back, or stop"
+NO_PATH_TO_PAD = ("no checked path to the pad with the legs as they stand: take hold of the robot by its body, set both feet flat, and hold Y again; "
+                  "if it is refused again, support the arm by hand and use the stop")
 HELD_OFF = "held off its path: clear what holds the arm or a leg, then again; if nothing does, support the arm by hand and use the stop"
 FEET_OFF = "the feet are off their place: hold Y to park; if that is refused too, support the arm by hand and use the stop"
 JAW_READ_TOLERANCE = math.radians(3.0)   # a jaw reading counts as inside a range within this of its ends
@@ -334,6 +343,9 @@ class ModeMachine:
         out.messages.append(text)
         out.rumble = out.rumble or rumble
 
+    def _no_torque(self, status, out):
+        self._say(out, f"no torque in servo {', '.join(map(str, status.let_go))}: nothing moves until a restart. Support the arm and the robot by hand and press the stop", True)
+
     def _legs_first(self, status, out, path):
         """Off the pad only from the legs that a stance's park ends with: the study's lean the trunk forward under the parked
         arm. A stand or a hand sets them to a few degrees: with the feet in the air they go the rest by themselves, slowly,
@@ -382,12 +394,12 @@ class ModeMachine:
         """Start a motion; if the jaw reads outside the motion's range, bring it in and wait (pending)."""
         if status.let_go:                        # it would move for up to a second, until the look at the torques stops it again
             self.pending = None
-            self._say(out, f"no torque in servo {', '.join(map(str, status.let_go))}: nothing moves until a restart. Support the arm and the robot by hand and press the stop", True)
+            self._no_torque(status, out)
             return False
         if not _read_inside(status.jaw, motion.start_jaw) or not _read_inside(status.jaw, motion.jaw):
             self.jaw = clamp_jaw(clamp_jaw(self.jaw, motion.start_jaw), motion.jaw)
             out.jaw = self.jaw
-            if self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name):
+            if self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name) or status.battery == "critical":    # then again and again
                 self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} (empty the gripper, or {'hold B to stay on the pad' if self.mode == 'park' else 'B'})")
             self.pending = (motion, after)
             out.pose = self.hold
@@ -529,7 +541,7 @@ class ModeMachine:
     def _start_park(self, status, out):
         motion = self._park_motion(status.at)
         if motion is None:
-            self._say(out, "no checked path to the pad", True)
+            self._say(out, NO_PATH_TO_PAD, True)
             return False
         if self._start(motion, status, out, after="park"):
             self.park_path = motion
@@ -564,7 +576,10 @@ class ModeMachine:
     def cycle(self, intents, status):
         before = self.mode
         status.at = self._where(status.present)
+        as_it_was = self._doing()
         out = self._cycle(intents, status)
+        if not out.messages and not out.torque_off and self._doing() == as_it_was:
+            self._answer([i for i in intents if i.kind in ASKED], out)
         self._sent = np.asarray(out.pose, float).copy() if out.pose is not None else np.full(16, np.nan)
         if out.pose is None and out.arm is not None:     # walking: the arm is the program's, the legs the policy's
             self._sent[ARM] = out.arm
@@ -577,6 +592,29 @@ class ModeMachine:
             self.free_ready = False
             self._free_goal = False              # the hold is this mode's own now
         return out
+
+    def _doing(self):
+        return self.mode, self.arm_mode, id(self.player.motion), self.player.paused, self.parking, self.pending is None, self.leg_goal is None, self._arm_asked
+
+    def _answer(self, asked, out):
+        """A press that did nothing gets a word, or it is pressed again and again."""
+        if not asked:
+            return
+        kind = asked[0].kind
+        if self.mode == "idle":
+            self._say(out, START_FIRST)
+        elif kind == "start":
+            self._say(out, STARTED)
+        elif self.pending is not None:
+            self._say(out, STILL_WAITS)
+        elif self.mode == "park":
+            self._say(out, NOT_IN_PARK)
+        elif self.mode == "walk":
+            self._say(out, NOT_IN_WALK)
+        elif self.mode == "moving" or self.parking or self.stopping:
+            self._say(out, STILL_MOVES)
+        elif self.mode == "arm" and kind in ("unpark", "shutdown", "legs"):
+            self._say(out, NOT_IN_ARM)
 
     def _cycle(self, intents, status):
         out = Output(jaw=self.jaw)
@@ -678,6 +716,11 @@ class ModeMachine:
             if _near(status.at, self.hub):  # at a hub: nothing is left part way
                 self.stopped, self.half_way, self._free_backs = None, False, []
 
+        if status.let_go and self.mode in ("arm", "moving", "park"):       # also a park that would wait for a jaw without torque, and a jog
+            jog = kinds.get("jog")
+            if {"go", "park", "unpark", "stance", "mode"} & set(kinds) or jog is not None and (any(jog.value["move"]) or any(jog.value["turn"])):
+                self._no_torque(status, out)
+            kinds = {k: v for k, v in kinds.items() if k not in ("go", "park", "unpark", "stance", "mode", "jog")}
         if "park" in kinds and self.mode != "park" and not self.parking:
             self.parking = True
             self.pending = None
@@ -1302,9 +1345,17 @@ class ModeMachine:
 
     def _note_stop(self):
         """A motion that stops before its end leaves the robot on its path: remembered, so that it can go on
-        or back along it. A move between the stances leaves the robot half way; a jog's way back, nothing."""
+        or back along it. A move between the stances leaves the robot half way. Of a jog's way back the rest is kept, as the latest one."""
         motion = self.player.motion
-        if motion is None or self.player.done or getattr(motion, "free", False):
+        if motion is None or self.player.done:
+            return
+        if getattr(motion, "free", False):
+            if self._free_backs and motion is self._free_backs[-1]:
+                self._free_backs.pop()
+            rest = motion.rest(self.player.t)
+            if rest is not None:
+                rest.free = True
+                self._free_backs.append(rest)
             return
         if getattr(motion, "between", False):
             self.half_way = True

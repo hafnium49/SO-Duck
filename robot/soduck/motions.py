@@ -181,6 +181,18 @@ class Motion:
                                         through=self.through, jaw_path=np.full(len(self.postures), self.back_jaw))
         return self._way_back
 
+    def rest(self, t):
+        """What is left of a through-motion with a jaw_path from time t on, as a motion of its own; None at its end."""
+        if not self.through or self.jaw_path is None or t >= self.duration:
+            return None
+        k = int(np.clip(np.searchsorted(self.starts, t, side="right") - 1, 0, len(self.durations) - 1))
+        a, b = self._stops[k], self._stops[k + 1]
+        gone = self._cumulative[a] + smooth_step((t - self.starts[k]) / self.durations[k]) * (self._cumulative[b] - self._cumulative[a])
+        rows = np.vstack([self._at_full(t), self._path[self._cumulative > gone + 1e-9]])
+        if len(rows) < 2:
+            return None
+        return Motion(rows[:, :self._k], self.speed, self.accel, name=self.name, through=True, jaw_path=rows[:, self._k])
+
     def reversed(self):
         if self.jaw_path is not None:
             return Motion(self.postures[::-1], self.speed, self.accel, name=self.name + " back", through=self.through,
