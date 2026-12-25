@@ -139,7 +139,7 @@ def imu_state(rig, sheet):
     calibration = Path(rig.scripts) / "imu_calib_data.pkl"
     if not calibration.exists():
         rig.say("   the seller left no calibration of the IMU: it is made now")
-        rig.ask("Lift the robot by its body. After Enter turn it slowly, over every side and then in a figure of eight, until this goes on.")
+        rig.ask("After Enter lift the robot by its body, with both hands, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
         code, text = rig.shell(*rig.python, "calibrate_imu.py", timeout=300, cwd=str(rig.scripts))
         sheet.check("the IMU calibrated itself", calibration.exists(), text.strip().splitlines()[-1] if text.strip() else code,
                     "Turn it slower, and once in a figure of eight")
@@ -170,7 +170,7 @@ def tilt(rig, name, axis, sign, how, sheet):
 
 def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
-    rig.ask("Hold the robot by its body with both hands: you tip it three times now. Leave it level on its stand until the first is asked.")
+    rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
     level = np.array([imu() for _ in range(25)])
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)

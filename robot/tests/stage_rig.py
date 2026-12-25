@@ -237,18 +237,21 @@ def gives_way(servo, by_deg):
     _after_each_step(servo, lambda: setattr(servo, "true_position", there))
 
 
-def onto_the_stand(rig, then=lambda: None):
-    """What the last prompt of stages 4 to 6 asks for: both feet in the air for half a second, then on the blocks."""
-    rig.body.feet = (False, False)
-    for _ in range(25):
-        rig.held.cycle()
-    rig.body.feet = (True, True)
-    then()
-
-
 def ignores_writes(servo):
     """It answers, and takes nothing it is told."""
     servo.write_bytes = lambda address, data: 0
+
+
+def loses_one(servo, register, value):
+    """One write to all of this value does not reach it. Such writes are never answered."""
+    write, left, at = servo.write_bytes, [1], ft.REGISTERS[register][0]
+
+    def lossy(address, data):
+        if address == at and data[0] == value and left:
+            left.clear()
+            return 0
+        return write(address, data)
+    servo.write_bytes = lossy
 
 
 def deaf_to(monkeypatch, *words):

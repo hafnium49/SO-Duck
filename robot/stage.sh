@@ -74,6 +74,7 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
         its_contract() { if [[ -n $cleared ]]; then [[ $(sha256sum < "$1") == "$cleared "* ]]; else grep -q "$want" "$1"; fi; }
         if [[ ! -f $own/policy.contract.json ]] || ! its_contract "$own/policy.contract.json"; then
             rm -f "$own/policy.contract.json"
+            echo "== looking for its contract file"
             while IFS= read -r -d '' f; do
                 its_contract "$f" || continue
                 cp "$f" "$own/policy.contract.json"

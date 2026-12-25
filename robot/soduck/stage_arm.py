@@ -172,6 +172,7 @@ def arm_drive(rig):
     start = StoredSet({"hub_to_start": closed_motion(way, legs, "the way to the start")}, np.r_[legs, here[10:]], study.park, (0.0, 0.0))
     first.controller = controller(rig, first, start, saved, arm)
     rig.held = first
+    rig.live = True                                      # until the second start below has succeeded: whatever stops in between is told what to hold
     first.type("start", lambda: first.resting() and first.powered, "the start")
     first.run(0.5)
     rig.ask("Let go: the arm holds itself. Hands clear of it: on Enter it goes to its start by itself, and through this stage's motions after that. "
@@ -180,8 +181,8 @@ def arm_drive(rig):
     drive = Drive(rig)
     drive.controller = controller(rig, drive, bench_set(arm, study, getattr(rig, "targets", None), getattr(rig, "sweeps", config.ARM)), saved, arm)
     rig.held = drive
-    rig.live = False
     drive.type("start", lambda: drive.resting() and drive.powered, "the start at the hub")
+    rig.live = False
     drive.settle("the hub")
     return drive
 
@@ -425,7 +426,7 @@ def refusals(rig, sheet):
 def lower(rig, sheet):
     drive = arm_drive(rig)
     drive.back()
-    rig.ask("The arm is done. Support it with one hand under the forearm.")
+    rig.ask("The arm is done. Support it with one hand under the forearm, and press Enter with the other: it goes limp in your hand.")
     drive.controller.hwi.torque(False)
     on = [i for i in config.ARM_IDS.values() if rig.bus().read_register(i, "Torque_Enable")]
     drive.controller.powered = bool(on)                  # whatever still holds, the stop's words tell the hand what to do with it
