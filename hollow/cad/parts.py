@@ -464,22 +464,28 @@ PLUG_X_MM = (-11.2, 15.5)
 PLUG_HALF_MM = 15.9
 PLUG_Z_MM = (55.0, 73.0)
 PLUG_TOP_MM = 74.0  # the plug runs on into the upright
+# Both side walls of the socket are recessed in the middle, 1.1 and 1.9 mm deep and open at the top. A pad on each side of the
+# plug fills its recess with the plug's own 0.2 mm to spare: (side, x from, to, outer |y|, z from). A sideways fall
+# presses the plug on these walls, and without the pads only on a few narrow strips of them (saddle_loads.py).
+PLUG_PADS_MM = ((1, -5.7, 7.65, 17.0, 55.0), (-1, -7.95, 9.95, 17.8, 60.5))
+PLUG_PAD_TOP_MM = 82.0  # inside the flare of the upright
 PLUG_TAB_MM = 4.9  # depth over which a neck screw holds, in the hand calculation of strength.py
 PILOT_TO_MM = 8.6  # half-width at which the pilot holes end: an M2 x 10 screw's tip reaches 9.6 mm from the middle
 NECK_PILOT_RADIUS_MM = 0.9  # an M2 screw cuts its own thread
 NECK_SCREW_ROWS_MM = (57.27, 61.02)  # either row may be the one a wall uses
 # The upright is one hollow body like the stock SO-101 links: as deep and as wide as the room
 # allows, bends rounded, long edges rounded, printed with walls and infill. Side profile, (x, z):
-# straight up from the plug, then leaning back to a neck behind the yaw servo. The shoulder stage
-# hooks under that servo and sweeps z 131 to 144 out to 51 mm from the yaw axis, except behind
-# x = -35, so the neck stays behind x = -36. Its back leans on out to the holder's rear wall.
+# straight up from the plug, then leaning back to a neck beside the yaw servo's tail. The shoulder stage
+# hooks under that servo at z 131 to 144. Over its whole turn, 108 degrees either way, it stays in front of
+# x = -24.4 within the neck's width. Its back leans on out to the holder's rear wall.
 HOLDER_ROOM_Z_MM = (146.6, 171.6)  # between the shoulder stage's two arms, which reach z 145.1 from below and z 173.1 from above
 HOLDER_REAR_MM = -65.05  # just outside the donor's rear wall
+NECK_FRONT_MM = -30.0
 UPRIGHT_PROFILE_MM = [
     (15.5, 71.0),
     (15.5, 84.0),
-    (-36.0, 127.5),
-    (-36.0, HOLDER_ROOM_Z_MM[0] + 1.0),
+    (NECK_FRONT_MM, 122.4),
+    (NECK_FRONT_MM, HOLDER_ROOM_Z_MM[0] + 1.0),
     (HOLDER_REAR_MM, HOLDER_ROOM_Z_MM[0] + 1.0),
     (-62.0, 125.8),
     (-11.2, 88.0),
@@ -506,6 +512,7 @@ COLLAR_FRONT_MM = -25.0  # forward of this the holder's walls step in to grip th
 COLLAR_EDGE_MM = 3.0  # radius of the box's top and rear edges
 HOLDER_INNER_HALF_MM = 14.34  # the holder walls' inside faces: the collar fills behind each wall right up to it
 HOLDER_TOP_MM = 181.75  # just over the donor's ears
+REAR_TOP_MM = 183.3  # the rear wall alone: over the slot for the servo's shaft it was 2.5 mm thin
 HOLDER_REAR_INNER_MM = -60.2  # the inside of its rear wall
 # The yaw servo is held as in the stock arm, by four M2 screws: two into its back face, from
 # below, and two into its horn face, from above. The STS3215 has the tapped holes near the tail.
@@ -519,11 +526,15 @@ YAW_SERVO_HORN_FACE_MM = 15.9
 SHELF_MM = 2.9  # below the servo's back face, the shelf that stands proud under its tail
 SHELF_SCREW_MM = 4.9  # of plastic between the servo's back face and each lower screw's head
 BRIDGE_X_MM = (-44.0, -23.9)  # over the servo's tail
+BRIDGE_ROOT_MM = 5.0  # radius of the inside corners of the opening behind it
 BRIDGE_FROM_MM = 174.3  # 0.1 mm above the servo's horn face
 BRIDGE_SCREW_MM = 2.9  # of plastic between the servo's horn face and each upper screw's head
 BRACKET_FROM_MM = 118.0  # the bracket under the tail starts at this z, inside the upright, so that no slot is left under it
 SHELF_X_MM = (-36.5, -29.2)  # the servo's back is flat only this far from the tail; then its cover stands proud
 BRACKET_FRONT_MM = -26.0  # below the shelf the bracket reaches further forward, under that cover
+# Below the turning stage's sweep (z = 131) the bracket is as wide as the upright, and it narrows to the shelf at 45 degrees.
+BRACKET_FLARE_MM = ((125.0, 20.0), (129.5, 15.5))  # (z, half-width)
+BRACKET_FOOT_MM = ((-26.0, 125.0), (-18.0, 112.5))  # (x, z): its front runs out onto the upright's slope
 SHELF_HALF_MM = 15.5
 SERVO_SCREW_RADIUS_MM = 1.2
 SERVO_HEAD_RADIUS_MM = 2.25  # the screw's head and the driver go up this bore
@@ -538,7 +549,12 @@ SERVO_WAY_MM = (
     (8.0, 170.0, 177.0, -20.0),
     (4.5, 170.0, 179.2, -20.0),
 )
-SERVO_WAY_ROUND_MM = (10.1, 144.6, 4.0)  # y, z and radius of a round groove along each lower corner: a sharp corner there was the mount's weakest place
+SERVO_WAY_ROUND_MM = ((9.5, 145.3, 5.0), (8.25, 139.0, 1.0))  # y, z and radius of a round groove along each lower corner, and along those of the idler's disc: sharp corners there were the mount's weakest places
+SERVO_WAY_TOP_ROUND_MM = ((12.0, 173.7, 1.4), (3.8, 178.5, 1.0))  # the same along its upper corners, and along the slot for the shaft
+SERVO_WAY_REAR_ROUND_MM = (11.3, 172.9, 2.4, -46.0)  # wider along the upper corners of the window in the rear wall, up to this x
+# The stock holder stands 1.8 mm off the servo's sides. The mount fills that to the width of the servo's way in, from its rear to
+# where the holder closes on the servo's nose: x from, to, |y| from, and the holder wall's own z from, to in front of the collar.
+HOLDER_LINING_MM = (-62.0, 4.0, 12.9, 150.6, 170.1)
 # The Duck's shell (body_middle_top) is lowered over the fitted mount; its opening is
 # y -25.0 to 25.0. The stock holder's left wall bulged to y 25.3, 0.30 mm beyond it, so
 # the mount is trimmed to this half-width, where its right side already was: 1.0 mm a
@@ -567,15 +583,23 @@ BLOCK_TOP_MM = 85.8
 BLOCK_REAR_MM = -59.11
 BLOCK_CHAMFER_X_MM = -21.4  # 45 degrees from here down to the back wall of the socket, x = -11.4
 SADDLE_GAP_MM = 0.17  # over the block and behind it
-SADDLE_HALF_MM = 15.6  # outside the driver's paths to the two shelf screws, which pass through it
+SADDLE_HALF_MM = 17.0  # outside the driver's paths to the two shelf screws, which pass through it
 SADDLE_ROOT_MM = ((-14.0, 19.8), (-36.0, SADDLE_HALF_MM))  # (x, half-width): as wide as the upright where it leaves it
-HOOK_MM = 5.5  # thickness, front to back
+HOOK_MM = 7.0  # thickness, front to back
 HOOK_TO_MM = 79.8  # the hook's lower end
 HOOK_LEAD_MM = 1.2  # 45 degree lead-in at that end
-HOOK_RIBS_MM = ((-11.5, -7.5), (7.5, 11.5))  # y; 4 mm wide, so that the ribs alone hold the hardest simulated fall
+HOOK_RIBS_MM = ((-12.0, -4.0), (4.0, 12.0))  # y; 8 mm wide, so that the hook's root behind each is not pulled in one spot
 HOOK_RIB_GAP_MM = 0.07  # between the ribs and the block
-SADDLE_FRONT_MM = ((PLUG_X_MM[0] + 1.0, 81.5), (-18.5, 83.2))  # its underside in front, above the block's chamfer
-SADDLE_REAR_MM = ((-64.65, 92.0), (-59.0, 105.0), (-57.5, 111.0), (-58.0, 116.5), (-60.5, 122.5))  # the rear edge, curving into the slope of the upright
+# Its underside in front runs along the block's chamfer, this far above it, and is rounded where it leaves the plug and where it
+# turns level: a fall bends the mount there. The larger radius asks for that distance, to clear the block's edge.
+SADDLE_OVER_CHAMFER_MM = 2.45
+SADDLE_UNDER_ROUND_MM = (4.0, 8.0)
+SADDLE_REAR_MM = ((-66.0, 91.0), (-60.4, 104.0), (-58.4, 110.0), (-59.0, 116.0), (-61.2, 122.5), (-62.4, 128.0))  # the rear edge, curving into the upright's own
+SADDLE_TOP_MM = ((104.0, SADDLE_HALF_MM), (122.0, 20.0))  # (z, half-width): over this height it widens to the upright, so that no notch is left where they meet
+HOOK_CORNER_MM = 2.0  # radius of the round groove in the corner between saddle and hook, cut into the saddle more than into the hook
+HOOK_CORNER_AT_MM = (1.7, -1.0)  # its middle, from that corner: x, z
+HOOK_FACE_TOP_MM = 83.9  # the groove takes the hook's face above this; the ribs end here
+HEEL_REAR_MM = -55.8  # and the saddle's underside behind this
 
 
 def _base_holder():
@@ -616,7 +640,16 @@ def _collar():
     body = low.fuse(high).intersect(_behind_servo(z0 - 1, top + 1).fuse(_box(-100, UPRIGHT_PROFILE_MM[2][0], -half, half, z0 - 1, top + 1))).clean()
     inner = HOLDER_INNER_HALF_MM
     body = body.cut(_box(HOLDER_REAR_INNER_MM, 100, -inner, inner, z0 - 5, BRIDGE_FROM_MM))
-    return body.cut(_box(HOLDER_REAR_INNER_MM, BRIDGE_X_MM[0], -inner, inner, BRIDGE_FROM_MM - 1, top + 5))
+    opening = _box(HOLDER_REAR_INNER_MM, BRIDGE_X_MM[0], -inner, inner, BRIDGE_FROM_MM - 1, top + 5)
+    opening = _round_edges("opening", opening, BRIDGE_ROOT_MM, lambda e: all(min(abs(p.x - BRIDGE_X_MM[0]), abs(p.x - HOLDER_REAR_INNER_MM)) < 0.01 and abs(abs(p.y) - inner) < 0.01 for p in e))
+    body = body.cut(opening)
+    x0, x1, y, low_z, high_z = HOLDER_LINING_MM
+    for side in (1, -1):
+        for a, b, c, d in ((x0, COLLAR_FRONT_MM, z0, BRIDGE_FROM_MM + 0.2), (COLLAR_FRONT_MM - 1, x1, low_z, high_z)):
+            body = body.fuse(_box(a, b, *sorted((side * y, side * (inner + 0.3))), c, d))
+    ridge = _box(back, HOLDER_REAR_INNER_MM, -14.0, 14.0, top - 4, REAR_TOP_MM)
+    ridge = _round_edges("rear wall's top", ridge, 1.5, lambda e: all(abs(p.z - REAR_TOP_MM) < 0.01 for p in e) or all(abs(abs(p.y) - 14.0) < 0.01 and abs(p.x - back) < 0.01 for p in e))
+    return body.fuse(ridge).clean()
 
 
 def _upright():
@@ -651,7 +684,10 @@ def _upright():
 #   where the collar reaches 2 mm beyond the upright;
 # - along the two lower corners of the servo's way in (SERVO_WAY_ROUND_MM).
 HOLDER_WALL_MM = (17.0, 20.76, 150.3, 170.3)  # a holder wall at the collar's face: y from, y to, z from, z to
+HOLDER_WALL_SLOPE = 0.125  # its outside closes in by this much per mm towards the front
 HOLDER_ROOT_FILLET_MM = 2.4
+HOLDER_WEB_X_MM = (-20.0, -5.0)  # the webs under the walls run out between these x
+HOLDER_ROOT_LONG_MM = 5.0  # its reach along the wall
 COLLAR_FLOOR_FILLET_MM = (3.6, 1.9)  # at the upright's front face, at its sides
 BEHIND_SERVO_MM = -37.5  # the servo's tail ends at x = -34.2
 # A fall loads the mount harder than anything else it carries (STRENGTH.md). Besides the
@@ -671,18 +707,21 @@ SHELF_CORNER_FILLET_MM = 3.0
 
 def _holder_root_fillets():
     """Round each holder wall's root into the collar's front face: lofted from the wall's section grown by the fillet's offset."""
-    y0, y1, z0, z1 = HOLDER_WALL_MM
+    y0, y1, _, z1 = HOLDER_WALL_MM
+    z0 = HOLDER_ROOM_Z_MM[0] + 0.6  # down to the web under the wall
     r = HOLDER_ROOT_FILLET_MM
-    steps = [(-0.4, r)] + [(r - r * np.cos(a), r - r * np.sin(a)) for a in np.radians(np.linspace(0, 90, 10))] + [(r + 0.4, 0.0)]
+    long = HOLDER_ROOT_LONG_MM
+    steps = [(-0.4, r)] + [(long - long * np.cos(a), r - r * np.sin(a)) for a in np.radians(np.linspace(0, 90, 10))] + [(long + 0.4, 0.0)]
     for side in (1, -1):
         sections = []
         for u, grow in steps:
-            plane = cq.Workplane("YZ", origin=(COLLAR_FRONT_MM + u, 0, 0)).center(side * (y0 + y1) / 2, (z0 + z1) / 2)
-            wall = plane.rect(y1 - y0, z1 - z0).val().offset2D(-1.0, "arc")[0].offset2D(1.0, "arc")[0]  # its corners are rounded 1 mm
+            outer = y1 - HOLDER_WALL_SLOPE * u
+            plane = cq.Workplane("YZ", origin=(COLLAR_FRONT_MM + u, 0, 0)).center(side * (y0 + outer) / 2, (z0 + z1) / 2)
+            wall = plane.rect(outer - y0, z1 - z0).val().offset2D(-1.0, "arc")[0].offset2D(1.0, "arc")[0]  # its corners are rounded 1 mm
             sections.append(wall.offset2D(grow, "arc")[0] if grow > 1e-6 else wall)
         root = cq.Solid.makeLoft(sections, False)
         inside = (HOLDER_INNER_HALF_MM, COLLAR_HALF_MM) if side > 0 else (-COLLAR_HALF_MM, -HOLDER_INNER_HALF_MM)
-        yield root.intersect(_box(COLLAR_FRONT_MM - 1, COLLAR_FRONT_MM + r + 1, *inside, *HOLDER_ROOM_Z_MM))
+        yield root.intersect(_box(COLLAR_FRONT_MM - 1, COLLAR_FRONT_MM + long + 1, *inside, *HOLDER_ROOM_Z_MM))
 
 
 def _quarter(r, steps=10):
@@ -698,7 +737,7 @@ def _grown(r, d):
 def _collar_floor_fillet():
     """Round the corner under the collar's floor, all round the upright: sections of the upright grown toward the floor, lofted."""
     front_r, side_r = COLLAR_FLOOR_FILLET_MM
-    back, front = min(x for x, _ in UPRIGHT_PROFILE_MM) + 3.0, -36.0  # inside the upright's rounded back edges, and its front face under the collar
+    back, front = min(x for x, _ in UPRIGHT_PROFILE_MM) + 3.0, NECK_FRONT_MM  # inside the upright's rounded back edges, and its front face under the collar
     half = 22.0
     floor = HOLDER_ROOM_Z_MM[0]
     sections = []
@@ -710,13 +749,14 @@ def _collar_floor_fillet():
         sections.append(wire)
     root = cq.Solid.makeLoft(sections, False)
     root = root.intersect(_box(back, COLLAR_FRONT_MM, -COLLAR_HALF_MM, COLLAR_HALF_MM, floor - front_r - 1, floor + 0.5))
-    return root.cut(_box(BEHIND_SERVO_MM, 100, -HOLDER_INNER_HALF_MM, HOLDER_INNER_HALF_MM, 0, 300))
+    inner = HOLDER_LINING_MM[2]
+    return root.cut(_box(BEHIND_SERVO_MM, 100, -inner, inner, 0, 300))
 
 
 def _shelf_corner_fillets(middle, seat):
     """Round the inside corners where the shelf's sides meet the upright's vertical front face, up to the shelf's top."""
     r, face = SHELF_CORNER_FILLET_MM, UPRIGHT_PROFILE_MM[2][0]
-    z0, z1 = SHELF_CORNER_FROM_MM, seat
+    z0, z1 = SHELF_CORNER_FROM_MM, seat - SHELF_MM  # above, the shelf is no longer than the neck
     for side in (1, -1):
         y = middle + side * SHELF_HALF_MM
         corner = _box(face - 0.2, face + r, min(y, y + side * r), max(y, y + side * r), z0, z1)
@@ -726,19 +766,24 @@ def _shelf_corner_fillets(middle, seat):
 def _saddle():
     """The part of the mount that sits on the trunk's block and hooks behind it, and the hook's two contact ribs."""
     bottom, inner = BLOCK_TOP_MM + SADDLE_GAP_MM, BLOCK_REAR_MM - SADDLE_GAP_MM
-    corner = BLOCK_CHAMFER_X_MM - 0.4 * SADDLE_GAP_MM  # the gap is the same square to the chamfer
-    root, outer = PLUG_X_MM[0] + 1.0, inner - HOOK_MM  # it starts 1 mm inside the upright
+    back, root, outer = PLUG_X_MM[0], PLUG_X_MM[0] + 1.0, inner - HOOK_MM  # it starts 1 mm inside the upright
+    chamfer = lambda z: BLOCK_CHAMFER_X_MM + BLOCK_TOP_MM - z + np.sqrt(2) * SADDLE_OVER_CHAMFER_MM  # x of the underside over the chamfer
+    foot = BLOCK_TOP_MM + BLOCK_CHAMFER_X_MM - back + np.sqrt(2) * SADDLE_OVER_CHAMFER_MM  # z where it meets the plug
     end = SADDLE_REAR_MM[-1]
-    profile = [
-        *SADDLE_FRONT_MM, (corner, bottom), (inner, bottom), (inner, HOOK_TO_MM + HOOK_LEAD_MM), (inner - HOOK_LEAD_MM, HOOK_TO_MM),
-        (outer, HOOK_TO_MM), *SADDLE_REAR_MM, (end[0] + 2.0, end[1] + 2.0), (root, 89.0),
+    points = [
+        (root, 73.0), (back, 73.0), (back, foot), (chamfer(bottom), bottom), (inner, bottom), (inner, HOOK_TO_MM + HOOK_LEAD_MM), (inner - HOOK_LEAD_MM, HOOK_TO_MM),
+        (outer, HOOK_TO_MM), *SADDLE_REAR_MM, (end[0] + 4.0, end[1] + 1.0), (root, 89.0),
     ]
+    radii = [0, 0, *SADDLE_UNDER_ROUND_MM] + [0] * (len(points) - 4)
     (x0, wide), (x1, narrow) = SADDLE_ROOT_MM
     outline = [(root, wide), (x0, wide), (x1, narrow), (outer - 1, narrow)]
     outline += [(x, -y) for x, y in reversed(outline)]
-    body = _extrude_xz(profile, wide).intersect(cq.Workplane("XY").workplane(offset=60).polyline(outline).close().extrude(80).val())
+    whole = _rounded("XZ", points, radii, 2 * wide, origin=(0, wide, 0))
+    body = whole.intersect(cq.Workplane("XY").workplane(offset=60).polyline(outline).close().extrude(80).val())
+    body = body.fuse(whole.intersect(_flared(SADDLE_TOP_MM, SADDLE_TOP_MM[0][0] - 1, end[1] + 2))).clean()
+    body = body.cut(cq.Solid.makeCylinder(HOOK_CORNER_MM, 80, cq.Vector(inner + HOOK_CORNER_AT_MM[0], -40, bottom + HOOK_CORNER_AT_MM[1]), cq.Vector(0, 1, 0)))
     body = body.intersect(_flared(UPRIGHT_FLARE_MM, 60.0, UPRIGHT_FLARE_MM[-1][0] + 1))
-    ribs = [_box(inner - 0.5, BLOCK_REAR_MM - HOOK_RIB_GAP_MM, y0, y1, HOOK_TO_MM + HOOK_LEAD_MM, bottom + 0.5) for y0, y1 in HOOK_RIBS_MM]
+    ribs = [_box(inner - 0.5, BLOCK_REAR_MM - HOOK_RIB_GAP_MM, y0, y1, HOOK_TO_MM + HOOK_LEAD_MM, HOOK_FACE_TOP_MM) for y0, y1 in HOOK_RIBS_MM]
     return body, *ribs
 
 
@@ -746,27 +791,47 @@ def _servo_way():
     """The space the yaw servo passes on its way in from behind, without its horn."""
     for half, z0, z1, end in SERVO_WAY_MM:
         yield _box(-90, end, -half, half, z0, z1)
-    y, z, radius = SERVO_WAY_ROUND_MM
+    ends = (SERVO_WAY_MM[0], SERVO_WAY_MM[0], SERVO_WAY_MM[0], SERVO_WAY_MM[5])  # the second ends before the lower screws
+    for (y, z, radius), (*_, end) in zip(SERVO_WAY_ROUND_MM + SERVO_WAY_TOP_ROUND_MM, ends):
+        for side in (1, -1):
+            yield cq.Solid.makeCylinder(radius, 90 + end, cq.Vector(-90, side * y, z), cq.Vector(1, 0, 0))
+    y, z, radius, end = SERVO_WAY_REAR_ROUND_MM
     for side in (1, -1):
-        yield cq.Solid.makeCylinder(radius, 90 + SERVO_WAY_MM[0][3], cq.Vector(-90, side * y, z), cq.Vector(1, 0, 0))
+        yield cq.Solid.makeCylinder(radius, 90 + end, cq.Vector(-90, side * y, z), cq.Vector(1, 0, 0))
+
+
+def _holder_wall_webs():
+    """Under each holder wall a web runs out from the collar, in the room the turning stage leaves below it."""
+    (x0, x1), low, high = HOLDER_WEB_X_MM, HOLDER_ROOM_Z_MM[0], HOLDER_WALL_MM[2] + 0.5
+    side_view = _extrude_xz([(COLLAR_FRONT_MM - 1, low), (x0, low), (x1, high), (COLLAR_FRONT_MM - 1, high)], 30.0)
+    y0, y1 = HOLDER_LINING_MM[2], HOLDER_WALL_MM[1] - 0.1
+    out = lambda x: y1 - HOLDER_WALL_SLOPE * (x - COLLAR_FRONT_MM)
+    a, b = COLLAR_FRONT_MM - 1, x1 + 1
+    for side in (1, -1):
+        plan = [(a, side * y0), (b, side * y0), (b, side * out(b)), (a, side * out(a))]
+        yield side_view.intersect(cq.Workplane("XY").workplane(offset=low - 5).polyline(plan).close().extrude(20).val())
 
 
 def neck_mount():
     """Neck socket mount: a plug in the trunk's neck socket, a hollow upright, the whole SO-101 base holder in a collar round its rear."""
     (x0, x1), (z0, _) = PLUG_X_MM, PLUG_Z_MM
     plug = _box(x0, x1, -PLUG_HALF_MM, PLUG_HALF_MM, z0, PLUG_TOP_MM)
+    pads = [_box(a, b, *sorted((side * (PLUG_HALF_MM - 1), side * y)), z, PLUG_PAD_TOP_MM) for side, a, b, y, z in PLUG_PADS_MM]
     frame = stock.placement("shoulder_yaw_case")
     middle, seat = frame[1, 3], frame[2, 3] + YAW_SERVO_BACK_FACE_MM - 0.1
     bracket = _box(SHELF_X_MM[0], SHELF_X_MM[1], middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat).fuse(
         _box(SHELF_X_MM[0], BRACKET_FRONT_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat - SHELF_MM)
     )
+    foot = [(-37.0, 110.0), (-37.0, BRACKET_FLARE_MM[-1][0]), (BRACKET_FRONT_MM, BRACKET_FLARE_MM[-1][0]), *BRACKET_FOOT_MM, (-18.0, 110.0)]
+    foot = _extrude_xz(foot, 30.0).intersect(_flared(BRACKET_FLARE_MM, 100.0, 140.0))
     tail_block = _box(*TAIL_BLOCK_X_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, seat, TAIL_BLOCK_TOP_MM)
     mount = _join(
-        "neck mount", _base_holder(), _collar(), _upright(), plug, bracket, tail_block, *_holder_root_fillets(),
+        "neck mount", _base_holder(), _collar(), _upright(), plug, *pads, bracket, foot, tail_block, *_holder_root_fillets(), *_holder_wall_webs(),
         *_saddle(), *_shelf_corner_fillets(middle, seat), _collar_floor_fillet(),
     )
     for space in _servo_way():
         mount = mount.cut(space)
+    mount = mount.cut(_box(SERVO_WAY_MM[0][3] - 1.0, NECK_FRONT_MM + 6.0, -SERVO_WAY_MM[0][0], SERVO_WAY_MM[0][0], seat, BRIDGE_FROM_MM))  # the servo's own place in the neck
     for x, y, z in YAW_SERVO_SCREWS_MM:
         head = seat - SHELF_SCREW_MM
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_SCREW_RADIUS_MM, SHELF_SCREW_MM + 2, cq.Vector(x, y, head - 1)))
