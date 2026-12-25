@@ -223,7 +223,7 @@ class Controller:
         if settle is not None:
             self.machine.player.rests = settling.rests
         self.grip_at, self.squeezed = None, 0.0      # the jaw's angle on the cube once the pickup has closed it
-        self.jaw_stood = None            # (its reading, for how long it has read that while short of its goal, s, that goal)
+        self.jaw_stood = None            # (its reading, for how long it has read that while short of its goal, s, which way that lies)
         self.leg_off_s, self.leg_told = 0.0, False   # for how long a held leg has been far off its target
         self.shift = np.zeros(6)         # the pickup's correction in the goals now sent
         self.hubs = {name: s.hub[:10] for name, s in sets.items()}
@@ -485,12 +485,13 @@ class Controller:
         if read is None or abs(goal - read) <= SQUEEZE:
             self.jaw_stood = None
             return goal
-        at, stood, asked = self.jaw_stood or (read, 0.0, goal)
-        if abs(goal - asked) > SQUEEZE:                  # asked elsewhere since: nothing is known to be in that way
-            at, stood, asked = read, 0.0, goal
+        side = math.copysign(1.0, goal - read)
+        at, stood, was = self.jaw_stood or (read, 0.0, side)
+        if side != was:                                  # asked the other way since: nothing is known to be in that way
+            at, stood = read, 0.0
         if stood >= BLOCKED_S:                           # eased until it has come near its goal: then it closes behind what is taken out
             return read + math.copysign(SQUEEZE, goal - read)
-        self.jaw_stood = (at, stood + config.LOOP_S, asked) if abs(read - at) < math.radians(0.5) else (read, 0.0, asked)
+        self.jaw_stood = (at, stood + config.LOOP_S, side) if abs(read - at) < math.radians(0.5) else (read, 0.0, side)
         return goal
 
     def _squeeze(self, jaw):
@@ -710,11 +711,12 @@ class Controller:
         if self.leg_off_s >= LEG_OFF_S and not self.leg_told:
             self.leg_told = True
             name = config.STUDY_LEGS[int(off.argmax())]
-            homeward = self.machine.mode == "moving" and not self.machine.outward      # there the arm goes on: on its pad the robot stands best
-            if not homeward:
+            heading = self.machine.heading           # on its way home the arm goes on: there the robot stands best
+            if heading is None:
                 self.inject.append(gp.Intent("stop", why="a leg"))
             self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body" +
-                       (", and keep it until the arm is on its pad" if homeward else ". If nothing holds that leg, support the arm too and press the stop"))
+                       {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there support it too and press the stop",
+                        None: ". If nothing holds that leg, support the arm too and press the stop"}[heading])
 
     def _power(self, t, out, reading):
         """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""

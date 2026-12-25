@@ -3,6 +3,7 @@ let the legs go, or left a person with a message that was not true. test_walk_fa
 
 import math
 from collections import Counter
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -12,9 +13,14 @@ from soduck import config, controller, library, settle
 from soduck import feetech as ft
 from soduck import gamepad as gp
 from soduck.bus import Bus
+from soduck.drive import Drive
 from soduck.hwi import HWI
+from soduck.modes import ModeMachine, Status
+from soduck.stage import Stop
+from soduck.stage_robot import policy_runs
 
-from test_settle import ARM, DATA, PREDICTED, STUDY, Run
+from test_program import HUB, half_way_setup
+from test_settle import ARM, DATA, PREDICTED, RESTANCE, SETS, STUDY, Run
 from test_walk import START, live_walker, needs_upstream
 
 JAW = config.ARM_IDS[config.JAW]
@@ -629,3 +635,254 @@ def test_a_second_slip_of_the_leg_is_told_again():
         assert sum("left_knee stands" in t for t in run.said) == times
         knee.step = step
         run.go(seconds=1.0)
+
+
+# ------------------------------------------------------------------ and one state further on
+TO_PAD = "keep it until the arm is on its pad"
+
+
+def told(run, n=0):
+    return [t for t in run.said[n:] if "stands" in t and "deg off its goal" in t]
+
+
+# ---------------------------------------------------------------- a leg that slips "on the way home"
+def test_an_arm_that_leaves_its_pad_stops_when_a_leg_slips():
+    run = begun("park", seconds=16.0)
+    m = run.c.machine
+    assert m.mode == "park"
+    run.go("unpark", seconds=1.0)
+    assert m.mode == "moving"
+    slips(run, "left_knee", 20.0)
+    run.go(seconds=30.0)
+    assert not (TO_PAD in " ".join(told(run)) and m.mode == "arm" and np.allclose(m.hold[10:], STUDY.hub[10:], atol=1e-3)), \
+        ("told to hold it until the arm is on its pad; the arm went off the pad, to the hub", m.mode, run.said[-4:])
+
+
+def test_a_leg_held_in_a_move_between_the_stances_is_told_truly():
+    """On the stand, both feet free, a block or a hand in the way: nothing goes to a pad."""
+    run = begun(seconds=0.2)
+    m = run.c.machine
+    m.sets, m.restance, m.stance = dict(SETS), dict(RESTANCE), "study"
+    for move in m.restance.values():
+        move.between = True                                  # as ModeMachine.__init__ has it
+    m._use_set(SETS["study"])
+    run.c.hubs = {k: s.hub[:10] for k, s in SETS.items()}
+    run.c.feet = lambda: (False, False)
+    run.go(seconds=0.5)
+    leg = run.port.servos[config.LEG_IDS[config.STUDY_LEGS[0]]]
+    step, at = leg.step, leg.true_position
+    leg.step = lambda dt: (step(dt), setattr(leg, "true_position", at), leg.set("Present_Position", round(at)))
+    run.go("stance walking", seconds=6.0)
+    assert told(run) and TO_PAD not in " ".join(told(run)), (m.mode, run.said[-3:])
+
+
+@pytest.mark.parametrize("how", ["B", "hub"])
+def test_a_person_is_not_told_to_wait_for_a_pad_that_the_arm_does_not_go_to(how):
+    run = begun("go 13", seconds=27.0)
+    m = run.c.machine
+    if how == "hub":                                         # A: back to the hub, and there it ends
+        run.go("go 13", seconds=2.0)
+        slips(run, "left_knee", 20.0)
+    else:                                                    # B, pressed at once by the one who sees the leg go
+        run.go("go 13", seconds=27.0)
+        run.go("go 13", seconds=2.5)
+        slips(run, "left_knee", 20.0, seconds=0.2)
+        run.go(seconds=0.45)
+        run.go("stop", seconds=0.02)
+    run.go(seconds=60.0)
+    assert told(run)
+    assert m.mode in ("park",) or TO_PAD not in " ".join(told(run)), (m.mode, told(run), run.said[-2:])
+
+
+def test_a_park_from_a_reach_with_a_slipped_leg_gets_to_the_pad_it_promises():
+    run = begun("go 13", seconds=27.0)
+    m = run.c.machine
+    run.go("park", seconds=2.0)
+    assert m.mode == "moving"
+    slips(run, "left_knee", 20.0)
+    run.go(seconds=80.0, until=lambda: m.mode == "park")
+    assert m.mode == "park" or TO_PAD not in " ".join(told(run)), (m.mode, m.parking, told(run), run.said[-4:])
+
+
+# ---------------------------------------------------------------- the critical battery and a paused arm
+def test_a_paused_arm_does_not_set_off_the_moment_the_battery_turns_critical():
+    """A pauses it, and a hand goes in. The line says that it parks 'after this motion', not that the motion goes on now."""
+    run = begun("go 13", seconds=27.0)
+    m = run.c.machine
+    run.go("go 13", seconds=2.0)
+    run.go("pause", seconds=2.0)
+    assert m.player.at_rest and m.mode == "moving"
+    volts(run, 64)
+    at = m._goal.copy()
+    assert run.go(seconds=8.0, until=lambda: any("battery critical" in t for t in run.said))
+    run.go(seconds=1.0)
+    moved = np.degrees(np.abs(m._goal - at)).max()
+    assert moved < 0.5, (f"{moved:.1f} deg within 1 s of the line", run.said[-1])
+
+
+def test_the_a_that_the_card_asks_for_after_a_lost_link_does_not_strand_the_arm():
+    """OPERATOR.md, link restored: 'press A once more to go on'. The arm has set off by itself by then, and A pauses it for good."""
+    run = begun("go 13", seconds=27.0)
+    m = run.c.machine
+    run.go("go 13", seconds=3.0)
+    run.c.pad.on = False
+    run.go(seconds=1.0)
+    volts(run, 64)
+    run.go(seconds=5.0)
+    run.c.pad.on = True
+    run.go(seconds=0.5)
+    run.c.pad.hold("A", 0.2)                                 # link restored
+    run.go(seconds=0.8)
+    run.c.pad.hold("A", 0.2)                                 # once more, to go on
+    n = len(run.said)
+    run.go(seconds=60.0, until=lambda: m.mode == "park")
+    assert m.mode == "park", (m.mode, "paused", m.player.paused, "said since:", run.said[n:])
+
+
+@pytest.mark.parametrize("what", ["park", "way back"])
+def test_y_held_parks_after_a_lost_link_on_a_critical_battery_as_the_line_says(what):
+    """'battery critical, and the link is lost: centre both sticks and press A, then hold Y to park.'"""
+    run = begun("go 13", seconds=27.0)
+    m = run.c.machine
+    volts(run, 71)
+    run.go("park" if what == "park" else "go 13", seconds=3.0)
+    if what == "way back":
+        volts(run, 64)
+        assert run.go(seconds=6.0, until=lambda: any("after this motion" in t for t in run.said))
+    run.c.pad.on = False
+    volts(run, 64)
+    run.go(seconds=5.0)
+    assert any("then hold Y to park" in t for t in run.said)
+    run.c.pad.on = True
+    run.go(seconds=0.5)
+    run.c.pad.hold("A", 0.2)
+    n = len(run.said)
+    run.go(seconds=1.0)
+    run.c.pad.hold("Y", 1.2)
+    run.go(seconds=80.0, until=lambda: m.mode == "park")
+    assert m.mode == "park", (m.mode, "parking", m.parking, "paused", m.player.paused, "said since:", run.said[n:])
+
+
+def test_an_arm_that_waited_for_its_jaw_does_not_leave_its_pad_on_a_critical_battery():
+    run = begun("park", seconds=16.0)
+    take_out = between_the_jaws(run, 4.0)
+    run.go(seconds=0.5)
+    run.go("unpark", seconds=1.0)
+    m = run.c.machine
+    assert m.pending is not None
+    volts(run, 64)
+    run.go(seconds=6.0)
+    assert run.c.battery.level == "critical"
+    take_out()
+    run.go(seconds=2.0)
+    assert m.mode == "park", run.said[-3:]
+
+
+def machine_at(half_way=False):
+    """A machine started at a hub, in stored motions."""
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=(study_hub if half_way else HUB).copy(), jaw=0.0, stance="study" if half_way else "walking", feet_off_ground=half_way)
+    step(m, st, [gp.Intent("start")], 5)
+    m.arm_mode = "stored"
+    return m, st
+
+
+def step(m, st, intents=(), cycles=1):
+    said = []
+    for k in range(cycles):
+        out = m.cycle(list(intents) if k == 0 else [], st)
+        if out.pose is not None:
+            st.present = np.asarray(out.pose, float).copy()
+        if out.jaw is not None:
+            st.jaw, st.jaw_open = out.jaw, out.jaw >= m.jaw_open - 0.05
+        said += out.messages
+    return said
+
+
+def test_the_arm_parks_after_this_motion_also_on_its_way_to_walk():
+    m, st = machine_at()
+    step(m, st, [gp.Intent("go")], 600)
+    assert m.mode == "arm" and not np.allclose(st.present, HUB)
+    st.jaw_open = True
+    said = step(m, st, [gp.Intent("mode", "walk")], 3)
+    assert m.mode == "moving" and m.after == "walk", said
+    st.battery = "critical"
+    said = step(m, st, cycles=3000)
+    assert "battery critical: the arm parks after this motion" not in said or m.mode == "park", (m.mode, list(dict.fromkeys(said)))
+
+
+def test_legs_paused_between_the_stances_do_not_set_off_by_themselves():
+    """A pauses the legs, to take a block out from between them; the battery turns critical, and in that cycle they go on."""
+    m, st = machine_at(half_way=True)
+    m.arm_mode = "free"
+    step(m, st, [gp.Intent("stance", "walking")], 15)
+    step(m, st, [gp.Intent("pause")], 200)
+    assert m.mode == "moving" and m.player.at_rest
+    at = st.present.copy()
+    st.battery = "critical"
+    said = step(m, st, cycles=50)
+    assert np.degrees(np.abs(st.present - at)).max() < 0.5, (round(float(np.degrees(np.abs(st.present - at)).max()), 1), said[:3])
+
+
+# ---------------------------------------------------------------- the jaw
+@pytest.mark.parametrize("pull", [0.12, 0.2, 0.3])
+def test_a_gentle_pull_of_the_trigger_on_a_large_object_does_not_push_the_gripper_off(pull):
+    """The goal walks away from the blocked jaw; each 2.5 degrees of that start the count of BLOCKED_S anew, at the full goal."""
+    run = begun("jaw open", seconds=2.0)
+    between_the_jaws(run, 30.0)
+    run.go(seconds=0.2)
+    run.c.pad.axes = {"left_trigger": -1.0, "right_trigger": -1.0}
+    run.go(seconds=0.1)
+    run.c.pad.axes = {"left_trigger": -1.0, "right_trigger": 2 * pull - 1}
+    jaw, short = run.port.servos[JAW], []
+    run.go(seconds=12.0, until=lambda: short.append((jaw.get("Present_Position") - jaw.get("Goal_Position")) * 360 / 4096) or not jaw.get("Torque_Enable"))
+    assert jaw.get("Torque_Enable"), (f"let go after {run.t:.1f} s, pushed {max(short):.0f} deg beyond", run.said[-2:])
+
+
+# ---------------------------------------------------------------- a stage's command that drives the program
+def driven(run, on_say=lambda text: None):
+    """The stages' own loop (drive.Drive) around this run."""
+    said = []
+
+    def wait(seconds):
+        run.port.step(config.LOOP_S)
+        run.t += config.LOOP_S
+    drive = Drive(SimpleNamespace(clock=lambda: run.t, wait=wait, say=lambda text: (said.append(text), on_say(text))))
+    drive.controller, run.c.terminal, run.c.say = run.c, drive, drive.say
+    return drive, said
+
+
+def test_the_stage_switches_off_though_the_gamepad_slept_meanwhile():
+    """stage_robot.park_low: 'on Enter everything lets go'. The gamepad must be woken first, which takes a person 15 s."""
+    run = begun("park", seconds=16.0)
+    run.c.feet = lambda: (True, True)                        # the blocks pushed under the feet
+    run.c.pad.on = False
+    run.go(seconds=0.5)
+    drive, said = driven(run)
+    woke = run.t + 15.0
+    cycle = drive.cycle
+
+    def awake():
+        run.c.pad.on = run.t >= woke
+        run.c.pad.buttons["A"] = woke + 0.5 <= run.t < woke + 0.7
+        return cycle()
+    drive.cycle = awake
+    drive.machine.off_asked_s = 180.0                         # as park_low has it
+    try:
+        drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
+    except Stop as stop:
+        pytest.fail(f"{stop.what}. What to do: {stop.do}; {said[-3:]}")
+    assert drive.halted
+
+
+def test_a_battery_too_low_for_the_walk_is_what_the_stage_stops_for():
+    run = begun(seconds=0.2)
+    m = run.c.machine
+    m.mode, m.paused, m.held, m.walks_from_v = "walk", True, True, 7.7
+    volts(run, 74)
+    run.go(seconds=2.0)
+    drive, _ = driven(run)
+    with pytest.raises(Stop) as stop:
+        policy_runs(drive, True)
+    assert "battery" in stop.value.do.lower(), (stop.value.what, stop.value.do)

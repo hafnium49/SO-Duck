@@ -813,7 +813,7 @@ def park_low(rig, sheet):
         sheet.check("the robot is back on its stand", on_its_stand(rig, drive, f"Lift the robot by the {'tail end' if rig.on_floor == 'walking' else 'upper half'} of its sides, back onto its stand, "
                     "the belly on the plate and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
     rig.ask("Push the blocks under its feet, wherever they hang. Then hands clear: on Enter everything lets go.")
-    drive.machine.off_asked_s = 10.0                     # asked and answered just now
+    drive.machine.off_asked_s = 180.0                    # asked and answered just now, but a gamepad that sleeps is woken first
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
     end(rig, sheet, drive)
 
