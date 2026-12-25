@@ -1992,8 +1992,8 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 26987,
-      "sha256": "b01e6eaac1dc7efa46f016fadf9fcad4e028b8f195b1b3b18ed1a79432c48c32"
+      "bytes": 27074,
+      "sha256": "28ad1862f6bad16a8a2aebda62c9bcc6d742388fd1d026c649b1493253decf30"
     },
     {
       "path": "robot/tests/test_soles.py",
@@ -2042,8 +2042,8 @@
     },
     {
       "path": "robot/tests/test_walk_faults.py",
-      "bytes": 21552,
-      "sha256": "4dc8956bcf7dff009be7ab6a5792d6e90de52c03d83d7355a170bb8514c38043"
+      "bytes": 21702,
+      "sha256": "23e6a27482fed9bd4c5993b67a206923dbd9f0e6a8a98b8d5bc3526615186b3e"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3351,5 +3351,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117077913
+  "total_bytes": 117078150
 }
