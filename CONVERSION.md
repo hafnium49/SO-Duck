@@ -7,7 +7,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 ## Before starting
 
 - **No record is needed first.** The Pi's card, the leg servos' settings and the IMU are read afterwards, at stages 1 and 3 ([BRINGUP.md](BRINGUP.md#before-the-conversion-the-duck-as-it-is)). Take the Pi out with its card in it, and keep the card in. A check of the Duck as it walks now is optional ([what is lost without it](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
-- **The mount, with its servo.** All seven of the arm's servos are prepared now, in one go, as [BRINGUP.md](BRINGUP.md)'s "The arm, prepared off the robot" gives. The shoulder yaw servo (ID 40, its settings, 2048) then goes into the mount (`hollow/BUILD.md` step 2): the two screws under it are reached only while the mount is off the robot.
+- **The mount, with its servo.** All seven of the arm's servos are prepared now, in one go, as [BRINGUP.md](BRINGUP.md)'s "The arm, prepared off the robot" gives. The shoulder yaw servo (ID 40, its settings, 2048) then goes into the mount (`hollow/BUILD.md` step 2): it slides in from behind without its horn, which goes on afterwards, and the two screws under it are reached only while the mount is off the robot.
 - **The program.** The SO-Duck's program passes its tests against the simulated bus ([gates](ROADMAP.md#gates)). Once the head is off, the Duck no longer walks on its old program.
 - **The battery** is disconnected for the whole conversion: the power switch off now, the two cells out of their holder at step 1. In upstream's design the holder is in the tail, behind `body_back`, with the protection board, the charger's socket and the switch. A robot that was bought may differ.
 - **What this guide calls the shell** is upstream's four pieces: `body_middle_top` (the roof), `body_middle_bottom`, `body_front` and `body_back` (the tail).
@@ -33,7 +33,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 | The Raspberry Pi with its expansion board, and the 5 V regulator | — | Into the body. |
 | The cables that ran up the neck | — | Rerouted to the Pi's new place, uncut, their slack tied: the USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed. They reach, since the new place is nearer than the head was. |
 
-The model counts 0.582 kg for the head that the arm and mount replace, and 0.698 kg for the arm and mount. Nothing is weighed: the SO-Duck walking training scales the arm's mass, and every other body's, by 0.9 to 1.1 (DESIGN 7.12).
+The model counts 0.582 kg for the head that the arm and mount replace, and 0.701 kg for the arm and mount. Nothing is weighed: the SO-Duck walking training scales the arm's mass, and every other body's, by 0.9 to 1.1 (DESIGN 7.12).
 
 ## Steps
 

@@ -118,8 +118,12 @@ def test_roll_turn_keeps_clearance(mesh):
         assert checks.clearance_mm(mesh, servo, skip=seat, move_b=turn) >= params.MOVING_CLEARANCE_MM, angle
 
 
-def test_bridge_flares_only_near_the_servo_seat(link):
-    # Three slopes carry the bridge into the seat. Keep the span below them narrow.
-    for x, y in ((0, -17), (0, 17), (-16, 0)):
-        assert link.isInside((x, y, 33))
-        assert not link.isInside((x, y, 29))
+def test_the_arm_is_shaped_and_hollow(link):
+    """Narrow at the round end, wide and leaning back at the seat, with one rounded hole through it."""
+    assert not link.isInside((0, 14, 13)) and not link.isInside((0, 19, 26))
+    for y in (-19, 19):
+        assert link.isInside((0, y, 34.5))
+    assert link.isInside((-16, 12, 33)) and not link.isInside((-16, 12, 22))
+    half, low, high, _ = parts.WRIST_HOLE_MM
+    assert not link.isInside((-8, 0, (low + high) / 2)) and not link.isInside((8, half - 1, (low + high) / 2))
+    assert link.isInside((0, half + 2.5, (low + high) / 2))

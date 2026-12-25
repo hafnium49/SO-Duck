@@ -1,11 +1,11 @@
 The links by three models of the printed skin, 1 mm cubes, the settings of params.PRINT_PROFILE. Simulation.
 | Part | Skin | Worst seat rotation, deg/Nm | Tool, mm |
 | --- | --- | ---: | ---: |
-| elbow_to_forearm_roll | as thick as the walls on every face | 0.326 | 0.511 |
-| elbow_to_forearm_roll | perimeters and end layers apart | 0.395 | 0.611 |
-| elbow_to_forearm_roll | the slicer's paths | 0.365 | 0.565 |
-| forearm_roll_to_wrist | as thick as the walls on every face | 0.234 | 0.302 |
-| forearm_roll_to_wrist | perimeters and end layers apart | 0.310 | 0.404 |
-| forearm_roll_to_wrist | the slicer's paths | 0.271 | 0.350 |
+| elbow_to_forearm_roll | as thick as the walls on every face | 0.309 | 0.485 |
+| elbow_to_forearm_roll | perimeters and end layers apart | 0.403 | 0.632 |
+| elbow_to_forearm_roll | the slicer's paths | 0.357 | 0.578 |
+| forearm_roll_to_wrist | as thick as the walls on every face | 0.213 | 0.281 |
+| forearm_roll_to_wrist | perimeters and end layers apart | 0.277 | 0.368 |
+| forearm_roll_to_wrist | the slicer's paths | 0.251 | 0.331 |
 
-Sliced mass: elbow_to_forearm_roll 47.79 g, forearm_roll_to_wrist 28.02 g
+Sliced mass: elbow_to_forearm_roll 47.73 g, forearm_roll_to_wrist 27.09 g

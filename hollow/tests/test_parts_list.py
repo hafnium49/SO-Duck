@@ -16,7 +16,7 @@ def test_assembly_hardware(root):
     screws = Counter()
     for count, size in re.findall(r"^\| (\d+) × (M[23] × \d+)", build, re.M):
         screws[size] += int(count)
-    assert screws == {"M2 × 10": 4, "M2 × 6": 10, "M3 × 6": 12}
+    assert screws == {"M2 × 10": 4, "M2 × 8": 2, "M2 × 6": 10, "M3 × 6": 12}
     for size, count in screws.items():
         for text in (plan, purchase):
             assert f"{count} × {size}" in text
