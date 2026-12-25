@@ -141,8 +141,8 @@ class Drive:
         return getattr(hands, "line", "")
 
     # ---------------------------------------------------------------- commands
-    def type(self, line, until, what, timeout_s=MOTION_TIMEOUT_S, refusals=True):
-        """Type a line, then cycle until until() holds. A refusal, or the time running out, raises Stop."""
+    def type(self, line, until, what, timeout_s=MOTION_TIMEOUT_S, refusals=True, do=BUILDER):
+        """Type a line, then cycle until until() holds. A refusal, or the time running out, raises Stop. do: what to do when the time ran out."""
         self.linked()
         done = until()                               # already so: then its being so says nothing of the line
         self.answer = []
@@ -167,7 +167,7 @@ class Drive:
                     raise Stop(f"{what}: {text}")
             if (n > 1 or self.halted) and until():
                 return
-        raise Stop(f"{what}: not done after {timeout_s:.0f} s")
+        raise Stop(f"{what}: not done after {timeout_s:.0f} s", do)
 
     def resting(self):
         m = self.machine

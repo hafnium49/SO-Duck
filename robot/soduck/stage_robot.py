@@ -132,6 +132,14 @@ def unpark(drive):
     drive.settle("the hub")
 
 
+def jaw_open(drive, rad):
+    drive.type("jaw open", lambda: drive.controller.hwi.jaw() > rad, "the jaw opens", 10.0, do="See that nothing holds the jaw shut")
+
+
+def jaw_closed(drive):
+    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw closes", 10.0, do="Take out what is still between the jaws")
+
+
 def legs_off(drive):
     present, hold = drive.controller.hwi.posture16(), drive.machine.hold
     if present is None or hold is None:
@@ -379,9 +387,9 @@ def voltage(rig, sheet):
     """The arm's lead and the battery, by the servos' own voltage readings against those without load (idle_volts). The legs
     hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's."""
     drive = hub_at(rig, sheet, "study")
-    drive.type("jaw open", lambda: drive.controller.hwi.jaw() > 0.5, "the jaw", 10.0)
+    jaw_open(drive, 0.5)
     rig.ask("Lay the thread with the 100 g weight between the jaws; hold it there. The jaw closes on Enter.")
-    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw closing on the thread", 10.0)
+    jaw_closed(drive)
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
     before = drive.run(1.0)                              # just before: the battery's own discharge since the start is not sag
     drive.go("66")
@@ -398,9 +406,9 @@ def voltage(rig, sheet):
     sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
                   do="With the battery disconnected, press every plug of the arm's lead home. If it repeats, make the arm's lead anew from a spare cable")
-    drive.type("jaw open", lambda: drive.controller.hwi.jaw() > 0.5, "the jaw", 10.0)
+    jaw_open(drive, 0.5)
     rig.ask("Take the weight away, and your hands: the jaw closes on Enter.")
-    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw", 10.0)
+    jaw_closed(drive)
 
 
 def refusals(rig, sheet):
@@ -429,7 +437,7 @@ def modes(rig, sheet):
     drive = hub_at(rig, sheet, "walking")
     ok, heard = refused(drive, "walk", "open the jaw before walking")
     sheet.check("Walk is refused with the jaw closed", ok, heard)
-    drive.type("jaw open", lambda: drive.controller.hwi.jaw() > 0.85, "the jaw", 10.0)
+    jaw_open(drive, 0.85)
     drive.type("walk", lambda: drive.machine.mode == "walk", "Walk", 10.0)
     policy = [r["policy"] for r in drive.run(1.0)]
     sheet.check("Walk starts paused: the policy does not run", drive.machine.paused is True and not any(policy))
@@ -515,9 +523,11 @@ def onto_floor(rig, sheet, stance="study"):
     else:
         unpark(drive)
         drive.back()
-        rig.ask(("Lift the robot by the tail end of its sides, both feet clear of the floor, and hold it there" if getattr(rig, "on_floor", None) else
-                 "Fold the tether's cord round the foot of the arm's mount, over the roof's right rear. Then lift the robot by the tail end of its sides, off "
-                 "the stand, and hold it over a clear, flat floor, both feet in the air") + ": on Enter the legs change their stance. The arm stays as it is.")
+        how = ("Lift the robot by the tail end of its sides, both feet clear of the floor, and hold it there" if getattr(rig, "on_floor", None) else
+               "Fold the tether's cord round the foot of the arm's mount, over the roof's right rear. Then lift the robot by the tail end of its sides, off "
+               "the stand, and hold it over a clear, flat floor, both feet in the air")
+        sheet.check("both feet are in the air for the change of stance", lifted(rig, drive, f"{how}: on Enter the legs change their stance. The arm stays as it is."),
+                    do="Hold it so that nothing touches the soles, and press Enter only then")
         drive = hub_at(rig, sheet, "walking")
         rig.ask("Set it down on the floor, both soles flat. Then take your hands off, clear of the arm: it moves next.")
     standing(rig, sheet, drive, stance)
@@ -606,10 +616,11 @@ def park_low(rig, sheet):
 
 
 def lifted(rig, drive, how):
-    """Asked until both soles were seen in the air: legs that let go under a standing robot drop it."""
+    """Asked until both soles were seen in the air, by the switches."""
     for again in ("", "Both feet were not seen in the air. ", "Both feet were not seen in the air. "):
         drive.rows.clear()
         rig.ask(again + how)
+        drive.run(0.3)                                   # for the hands that lift only as they press Enter
         air = 0
         for row in list(drive.rows):
             air = air + 1 if row.get("feet") == [False, False] else 0
@@ -679,7 +690,7 @@ def walk_mode(rig, sheet):
     if drive.machine.mode != "walk":
         unpark(drive)
         drive.back()
-        drive.type("jaw open", lambda: drive.controller.hwi.jaw() > 0.85, "the jaw", 10.0)
+        jaw_open(drive, 0.85)
         drive.type("walk", lambda: drive.machine.mode == "walk", "Walk", 10.0)
     return drive
 
@@ -793,7 +804,7 @@ def after_walk(rig, sheet):
     drive = walk_mode(rig, sheet)
     drive.type("arm", drive.resting, "Arm from Walk", 15.0)
     drive.settle("the hub")
-    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw", 10.0)
+    jaw_closed(drive)
     chosen, rig_targets = getattr(rig, "targets", None), None
     if chosen is None:
         rig_targets = drive.machine.targets[:3]
@@ -803,7 +814,7 @@ def after_walk(rig, sheet):
     finally:
         if rig_targets is not None:
             rig.targets = None
-    drive.type("jaw open", lambda: drive.controller.hwi.jaw() > 0.85, "the jaw", 10.0)
+    jaw_open(drive, 0.85)
     drive.type("walk", lambda: drive.machine.mode == "walk", "Walk again", 10.0)
     sheet.check("Walk again, paused", drive.machine.paused is True)
 
@@ -844,9 +855,9 @@ def pickups(rig, sheet):
         floor_check(sheet, rows, True, None, f"pickup {n}", drive.controller.arm)
         rig.yes("Is the cube in the gripper, and did the arm touch nothing but the cube on its way?", sheet, "Keep the record")
         rig.ask("Take hold of the cube. The jaw opens on Enter.")
-        drive.type("jaw open", lambda: drive.controller.hwi.jaw() > 0.5, "the jaw", 10.0)
+        jaw_open(drive, 0.5)
         rig.ask("Take the cube away: the jaw closes.")
-        drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw", 10.0)
+        jaw_closed(drive)
 
 
 # ------------------------------------------------------------------ the lists
