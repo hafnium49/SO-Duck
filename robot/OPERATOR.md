@@ -36,7 +36,7 @@ A hold is 1 s.
 | X | Nothing: the jaw stays open in Walk | Jaw open or close | Jaw open or close | Nothing | — |
 | Triggers | — | Jaw: right closes, left opens, by the pull | The same | — | — |
 | A | Pause or resume | Pause or resume | Go to the picked target; while moving, pause or resume | Nothing | Held: start |
-| B | A sound | **Stop and hold** | **Stop and hold** | Held: torque off with the finger on the pad, then halt | — |
+| B | A sound | **Stop and hold** | **Stop and hold** | Held: torque off with the finger on the pad, then halt. With a sole on something it asks first: hold it once more within 30 s | — |
 | Y | To Arm | To Walk, by the hub | To Walk, by the hub | Nothing | — |
 | Y held | Park | Park | Park | Out of Park, to the hub | — |
 
@@ -101,6 +101,9 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | held off its path: clear what holds the arm or a leg, then again; if nothing does, support the arm by hand and use the stop | A, Park or Walk. The way back is there, but a joint stands off its goal: something holds it, or its servo does not follow | Clear it, then the same button again. A joint that stays off by itself is a fault: support the arm by hand before the stop, which drops it |
 | no torque in servo …: nothing moves until a restart. Support the arm and the robot by hand and press the stop | A motion, or Park, asked for while a servo has let go by itself | As it says. Let the servo cool, clear what blocked it, then start the program again |
 | servo …: … stands … deg off its goal. Take hold of the robot by its body. If nothing holds that leg, support the arm too and press the stop | A held leg joint is more than 10° off: something holds it, its horn has slipped, or the leg gives way. The arm has stopped, and it parks only once the leg is back | As it says. Then look at that joint's horn screw |
+| servo …: … stands … deg off its goal. Take hold of the robot by its body, and keep it until the arm is on its pad | The same while the arm is on its way home. It goes on, for on its pad the robot stands best | As it says |
+| a leg stands far off its goal: no reach and no jog until it is back | A or the stick after that | See the line that named the leg |
+| battery critical: the arm stays on its pad. Charge it | Y in Park below 6.6 V | Hold B to switch off, and charge |
 | the feet are off their place: hold Y to park; if that is refused too, support the arm by hand and use the stop | A or Walk with the arm at the carry posture. A foot was turned or moved, so the legs may not go to the hub under load | Hold Y: the park goes from the legs as they stand. If it is refused, hold the robot by its body, support the arm, and use the stop |
 | the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
 | no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |

@@ -42,7 +42,8 @@ class BatteryWatch:
         self.volts = float(np.median(voltages))
         self.recent.append(self.volts)
         per_cell = float(np.median(self.recent)) / self.th.cells
-        self.level = "critical" if per_cell < self.th.critical else "low" if per_cell < self.th.low else "ok"
+        # one or two readings may both be a dip: of the first ones none sends the arm home yet
+        self.level = "critical" if per_cell < self.th.critical and len(self.recent) > self.RECENT // 2 else "low" if per_cell < self.th.low else "ok"
         return self.level
 
 
