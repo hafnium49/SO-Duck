@@ -13,7 +13,7 @@
 
 | File in [`parts/`](parts/) | Mass, printed as below | Size |
 | --- | ---: | --- |
-| `neck_socket_mount` | 89.2 g | 82 × 48 × 128 mm |
+| `neck_socket_mount` | 89.4 g | 82 × 48 × 128 mm |
 | `elbow_to_forearm_roll` | 47.6 g | 120 × 82 × 86 mm |
 | `forearm_roll_to_wrist` | 27.2 g | 36 × 56 × 72 mm |
 
@@ -78,7 +78,7 @@ These are the settings in it. All use a 0.4 mm nozzle, 0.2 mm layers, 0.45 mm li
 
 | Part | Walls | Solid layers at each end | Infill | Up on the bed | Sliced mass |
 | --- | ---: | ---: | ---: | --- | ---: |
-| `neck_socket_mount` | 3 | 4 | 12 % | +y | 89.2 g |
+| `neck_socket_mount` | 3 | 4 | 12 % | +y | 89.4 g |
 | `elbow_to_forearm_roll` | 2 | 3 | 8 % | +y | 47.6 g |
 | `forearm_roll_to_wrist` | 2 | 3 | 13 % | +x | 27.2 g |
 

@@ -1,6 +1,6 @@
 # Installation check for the three-wall mount
 
-**Run again on 2026-12-25** with the 89.2 g mount, whose holder closes round the servo. Every figure of the table is the same to 0.02 mm. The Pi's 61 g keep all 172 postures on their own too, since target 75 has a steadier posture: at least 5.09 mm.
+**Run again on 2026-12-25** with the 89.4 g mount, whose holder closes round the servo. Every figure of the table is the same to 0.02 mm. The Pi's 61 g keep all 172 postures on their own too, since target 75 has a steadier posture: at least 5.09 mm.
 
 SO-Duck `4ad9fa2`, 75.1 g comparison mount, Physical Engineering `7df7a41`. These are mesh checks and static simulations. The actual body, fasteners, wiring and board stack remain unverified under the [conversion gate](../../OWNER_TASKS.md#4-convert-the-body).
 

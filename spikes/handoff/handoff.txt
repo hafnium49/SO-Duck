@@ -4,4 +4,4 @@ Study targets and pickup CSV with all of them: support margin changes by at most
 Carry candidates against the legs (4320 frames of legs_parked.csv), the jaw at each of 0, 30, 60, 90, 98 deg (closed to fully open), worst of them. Guard bounds (lower bounds on the true distance):
   park           legs   75.0 mm, body  -31.1 mm; at the reference stance: margin 6.8 mm, shoulder 0.510 N m (59 % of the limit), centre of mass 223 mm above the floor
   fold_waypoint  legs   77.0 mm, body   15.0 mm; at the reference stance: margin 16.9 mm, shoulder 0.202 N m (23 % of the limit), centre of mass 253 mm above the floor
-  overhead       legs   77.0 mm, body   15.0 mm; at the reference stance: margin 42.7 mm, shoulder 0.417 N m (48 % of the limit), centre of mass 264 mm above the floor
+  overhead       legs   77.0 mm, body   15.0 mm; at the reference stance: margin 42.6 mm, shoulder 0.417 N m (48 % of the limit), centre of mass 264 mm above the floor

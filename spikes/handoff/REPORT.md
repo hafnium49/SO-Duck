@@ -4,7 +4,7 @@ BUILD_PLAN section 4 asks two things here:
 - hand the weights, the cables, the Pi and the kept parts to the owner's walking repository, so that its policy is checked against the robot as it will be built;
 - choose carry postures *(decision 3)* and check them against the legs over a walking motion.
 
-This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23 and twice on 2026-12-25, each time with the new printed parts, the last time with the 89.2 g mount.
+This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23 and twice on 2026-12-25, each time with the new printed parts, the last time with the 89.4 g mount.
 
 ## What is handed over
 
@@ -27,19 +27,19 @@ The first export failed the 5 mm requirement with all 61 g of electronics in the
 
 | Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
 | --- | ---: | ---: |
-| Bare model | 7.898 | 7.714 |
-| Six inter-servo leads | 8.041 | 7.857 |
-| Six leads and supply lead | 7.997 | 7.814 |
-| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 7.811 | 7.628 |
-| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 8.955 | 8.772 |
-| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 8.138 | 7.955 |
-| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 9.282 | 9.099 |
-| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 7.965 | 7.782 |
-| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 9.110 | 8.926 |
-| 117.1 g, both forward; connectors 40 mm behind the neck socket | 8.292 | 8.109 |
-| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 9.436 | 9.253 |
+| Bare model | 7.893 | 7.709 |
+| Six inter-servo leads | 8.035 | 7.852 |
+| Six leads and supply lead | 7.992 | 7.809 |
+| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 7.806 | 7.623 |
+| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 8.950 | 8.767 |
+| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 8.133 | 7.950 |
+| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 9.277 | 9.094 |
+| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 7.960 | 7.777 |
+| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 9.105 | 8.921 |
+| 117.1 g, both forward; connectors 40 mm behind the neck socket | 8.287 | 8.104 |
+| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 9.432 | 9.248 |
 
-Target 75 at the study's stance sets every one of them, and the least is 7.628 mm (7.860 mm with the 80.4 g mount, 8.225 mm with the parts of 2026-12-23). At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
+Target 75 at the study's stance sets every one of them, and the least is 7.623 mm (7.860 mm with the 80.4 g mount, 8.225 mm with the parts of 2026-12-23). At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
 
 The support check does not depend on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
 
