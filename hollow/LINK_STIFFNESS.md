@@ -10,14 +10,14 @@ A slicer lays two different skins. The perimeters run round each layer, 0.45 mm 
 
 | Part | Skin | Worst seat rotation, deg/Nm | Tool, mm |
 | --- | --- | ---: | ---: |
-| elbow_to_forearm_roll | as thick as the walls on every face | 0.304 | 0.479 |
-| elbow_to_forearm_roll | perimeters and end layers apart | 0.394 | 0.621 |
-| elbow_to_forearm_roll | the slicer's paths | 0.359 | 0.578 |
+| elbow_to_forearm_roll | as thick as the walls on every face | 0.309 | 0.485 |
+| elbow_to_forearm_roll | perimeters and end layers apart | 0.403 | 0.632 |
+| elbow_to_forearm_roll | the slicer's paths | 0.357 | 0.578 |
 | forearm_roll_to_wrist | as thick as the walls on every face | 0.213 | 0.281 |
 | forearm_roll_to_wrist | perimeters and end layers apart | 0.277 | 0.368 |
 | forearm_roll_to_wrist | the slicer's paths | 0.251 | 0.331 |
 
-On these cubes the slicer's paths fall between the two models in both links. The mount was not compared this way. A skin of one thickness makes both links look stiffer than their paths do, by 15 % to 17 %. Counting the end layers apart makes them look softer, by 7 % to 11 %, because the slicer adds solid plastic under sloping faces that the model leaves out. So on this grid the cautious model errs on the safe side and the other does not, and `stiffness.py` now counts the perimeters and the end layers of the three printed parts apart, each at its real thickness and not rounded to the grid. The stock links keep the old model, because their settings are not known. That makes the comparison with them hard on the printed parts.
+On these cubes the slicer's paths fall between the two models in both links. The mount was not compared this way. A skin of one thickness makes both links look stiffer than their paths do, by 13 % to 16 %. Counting the end layers apart makes them look softer, by 9 % to 13 %, because the slicer adds solid plastic under sloping faces that the model leaves out. So on this grid the cautious model errs on the safe side and the other does not, and `stiffness.py` now counts the perimeters and the end layers of the three printed parts apart, each at its real thickness and not rounded to the grid. The stock links keep the old model, because their settings are not known. That makes the comparison with them hard on the printed parts.
 
 ## Where the link gave way
 
@@ -46,12 +46,12 @@ The limits are those of [`tests/test_stiffness.py`](tests/test_stiffness.py). Th
 
 | Cubes | Model | Tool, before 2026-12-23 | Tool, 2026-12-23 | Tool, this forearm |
 | ---: | --- | ---: | ---: | ---: |
-| 1 mm | the slicer's paths | 0.82 mm | 0.56 mm | @P1@ mm |
-| 1 mm | end layers apart (adopted) | 0.84 mm | 0.61 mm | @A1@ mm |
-| 1 mm | one thickness | 0.69 mm | 0.51 mm | @O1@ mm |
-| 0.75 mm | the slicer's paths | 0.83 mm | 0.57 mm | @P75@ mm |
-| 0.75 mm | end layers apart (adopted) | 0.86 mm | 0.63 mm | @A75@ mm |
-| 0.75 mm | one thickness | 0.73 mm | 0.54 mm | @O75@ mm |
+| 1 mm | the slicer's paths | 0.82 mm | 0.56 mm | 0.58 mm |
+| 1 mm | end layers apart (adopted) | 0.84 mm | 0.61 mm | 0.63 mm |
+| 1 mm | one thickness | 0.69 mm | 0.51 mm | 0.49 mm |
+| 0.75 mm | the slicer's paths | 0.83 mm | 0.57 mm | 0.61 mm |
+| 0.75 mm | end layers apart (adopted) | 0.86 mm | 0.63 mm | 0.65 mm |
+| 0.75 mm | one thickness | 0.73 mm | 0.54 mm | 0.53 mm |
 | 0.5 mm | the slicer's paths | 0.95 mm | 0.63 mm | not run |
 | 0.5 mm | end layers apart (adopted) | 0.92 mm | 0.65 mm | not run |
 
