@@ -49,14 +49,14 @@ These simulations use the parts of 2026-12-25 ([print files](../../hollow/BUILD.
 
 | Contacts | Option | Worst | Median | Fastest joint | Largest arm contact |
 | --- | --- | --- | --- | --- | --- |
-| default | hold | 5.67 | 3.19 | 3.0 rad/s | 94 N |
-| default | hold_low | 5.67 | 3.12 | 3.0 rad/s | 94 N |
+| default | hold | 5.67 | 3.18 | 3.0 rad/s | 94 N |
+| default | hold_low | 5.67 | 3.11 | 3.0 rad/s | 94 N |
 | default | limp | 6.00 | 4.27 | 4.9 rad/s | 101 N |
 | default | damping | 5.59 | 3.03 | 3.0 rad/s | 85 N |
 | stiffer | hold | 10.02 | 6.98 | 3.2 rad/s | 161 N |
 | stiffer | hold_low | 10.02 | 6.90 | 3.2 rad/s | 161 N |
 | stiffer | limp | 11.09 | 7.72 | 4.9 rad/s | 146 N |
-| stiffer | damping | 10.68 | 6.27 | 3.4 rad/s | 214 N |
+| stiffer | damping | 10.68 | 6.26 | 3.4 rad/s | 214 N |
 
 - **Limp is the worst option by gear torque and speed, with either contact model.**
   - **Gear torque.** Case by case, limp gives the largest gear torque in 6 of 8 falls with either contact model. Its median and its largest single case are the largest with both. With the parts of 2026-12-23 it was 3 of 8 with the stiffer contacts, and the largest single case was damping's, so there the order is not firm.
