@@ -179,8 +179,8 @@ Each of these came out of the trials or of the review of this work. The program 
 | The walks of [stage 5](../../BRINGUP.md#stage-5-walking-on-a-tether), the stick at its rim and at its least | 12 of 12 | 48 of 48 |
 
 - **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, so no walk of the simulation could have failed them: they say what is unusual on the robot, not what is safe. The least stick was 0.7 of its way, which commands 0.67 of the range, and the stage counts no slower walk (until #111 the file asked for 0.6, which no walk had tried). The file names the parts and the contract it was made with, and the stage refuses it with others. Its 29° of tilt comes from one of the four worst robots; the nominal one never tilted by more than 18°. The parts of 2026-12-23 gave 34° and 19°.
-- **The fall watch** came to at most 27° of its 35° in the runs with a working IMU.
-- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: all 18 runs pass: they walked, stopped, settled and reached, and the fall watch read at most 23°. Before the program took the twist out by itself, 10 of 18 runs ended in a fall once the arm reached. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist too, on the stand.
+- **The fall watch** came to at most 25° of its 35° in the runs with a working IMU in which no servo went silent.
+- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: all 18 runs pass: they walked, stopped, settled and reached, and the fall watch read at most 25°. Before the program took the twist out by itself, 10 of 18 runs ended in a fall once the arm reached. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist too, on the stand.
 
 ## Another policy file
 
