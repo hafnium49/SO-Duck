@@ -49,6 +49,8 @@ SILENT_S = 0.2                       # a servo that has not answered for this lo
 JAW_OPEN_TOLERANCE = math.radians(3.0)
 STOOD_CYCLES = 50                    # 1 s of accelerometer readings while standing still ...
 STOOD_DOUBT = 1 + round(ImuWatch.WALKING_S * config.LOOP_HZ)   # ... of which the newest may be a frozen IMU's, not yet noticed
+TWIST_DEG = 1.0                      # the soles against each other: the reaches were tried with this much (spikes/walking/reach.py)
+UNTWIST_MOST_DEG, UNTWIST_DEG_S = 2.0, 0.5   # how far the program moves each ankle's zero for more than that, and how fast
 ARM_SAG_DEG = 1.0                    # ... an arm joint: its predicted error at rest and this, for backlash and offsets (ASSUMED)
 LEG_SAG_DEG = 5.0                    # how far a held leg may rest off its goal (ModeMachine.sag): twice what the walking simulation shows
 LOW_P, LOW_P_S = 2, 1.0              # stiffness at start-up and how long it is kept, as upstream's turn_on
@@ -196,7 +198,9 @@ class Controller:
         self.imu_watch = ImuWatch()
         self.stood = deque(maxlen=STOOD_CYCLES)      # the accelerometer's last readings while standing still
         self.leg_gyro = armlib.LegGyro(self.arm)     # stands in for a dead IMU's gyro
+        self.twist_said = False
         self.stood_s = 0.0               # for how long it has stood still without a break
+        self.untwist, self.untwisted = 0.0, 0.0      # deg still to go, and done: what the ankles' zeros are moved by, the left one up and the right one down
         self.soles = None                # how far each sole read off level when it last stood still, deg (arm.soles_off)
         self.fall = FallWatch(FALL_TILT_DEG)
         self.temperature = TemperatureWatch(temperature_limits or {})
@@ -500,6 +504,30 @@ class Controller:
         cycles = round(self.stood_s / config.LOOP_S)
         if cycles and cycles % STOOD_CYCLES == 0:
             self.soles = armlib.soles_off(self.arm, self.still.mean(), np.mean(self.stood, axis=0))
+            self._twist()
+
+    def _untwist(self):
+        """The soles' twist out of the ankles' zeros. Under the policy the feet lie flat on the floor, so a twist that the legs read
+        there is their zeros'. The held legs would press it into the floor, and then a far reach tips the robot over
+        (spikes/walking, twisted soles). Readings and goals move together, slowly: the robot itself hardly moves."""
+        step = float(np.clip(self.untwist, -UNTWIST_DEG_S * config.LOOP_S, UNTWIST_DEG_S * config.LOOP_S))
+        if step:
+            self.untwist, self.untwisted = self.untwist - step, self.untwisted + step
+            self.hwi.joints_offsets["left_ankle"] += math.radians(step)
+            self.hwi.joints_offsets["right_ankle"] -= math.radians(step)
+
+    def _twist(self):
+        """Told and corrected once the policy stands: only a twist that the reaches were not tried with, and only so far."""
+        twist = self.soles[0] - self.soles[1]
+        if self.machine.mode != "walk" or self.untwist or abs(twist) <= TWIST_DEG:
+            return
+        to = float(np.clip(self.untwisted + twist / 2, -UNTWIST_MOST_DEG, UNTWIST_MOST_DEG))
+        self.untwist = to - self.untwisted
+        if abs(self.untwist) > 1e-6:
+            self._tell(f"the soles read {abs(twist):.1f} deg twisted against each other: the ankles' zeros are moved by {abs(self.untwist):.1f} deg each")
+        elif not self.twist_said:
+            self.twist_said = True
+            self._tell(f"the soles still read {abs(twist):.1f} deg twisted: a leg's zero is off by more than the program corrects, and a far reach can tip the robot over")
 
     def _standing_reading(self):
         """What the IMU read while the robot last stood still: no turning, and gravity where it was. The newest
@@ -575,6 +603,7 @@ class Controller:
         start = time.perf_counter()
         if read:
             self.hwi.read()
+        self._untwist()
         reading, jaw = self.hwi.posture16(), self.hwi.jaw()
         present = reading                # as the stored motions have it: without the pickup's correction
         if reading is not None and self.shift.any():
