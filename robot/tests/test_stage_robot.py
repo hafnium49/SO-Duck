@@ -381,7 +381,8 @@ STAGE_3 = [
     ("a leg gives way as the feet hang", ("hold",), lambda r: when(r, "both feet hang free: yes", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("hanging, the legs hold their stance within",)),
     ("a foot touches during a reach", ("study",), lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("study 20: the feet touched nothing",)),
     ("the arm held short of a posture", ("study",), lambda r: when(r, "The stored postures, the study", lambda q: short_of(q, "20")), ("study 20: the arm off its target",)),
-    ("a leg gives way during a reach", ("study",), lambda r: on_the_way_to(r, "20", lambda q: gives_way(leg(q, "left_knee"), -5.6)), ("study 20: the legs off theirs",)),
+    ("a leg gives way during a reach", ("study",), lambda r: on_the_way_to(r, "20", lambda q: gives_way(leg(q, "left_knee"), -5.6)), ("left_knee stands", "horn slips")),
+    ("a leg gives way a little during a reach", ("study",), lambda r: on_the_way_to(r, "20", lambda q: gives_way(leg(q, "left_knee"), -1.5)), ("study 20: the legs off theirs",)),
     ("no stored posture", ("study",), lambda r: setattr(r, "targets", ()), ("every stored posture of the study stance was reached", "0")),
     ("nothing recorded", ("delays",), lambda r: None, ("each arm joint's delay is measured", "shoulder_yaw")),
     ("feet anywhere are the walking stance", ("modes",), lambda r: when(r, "Walk, Arm and Park", takes_any_feet), ("Walk is refused in the study's stance",)),
@@ -1294,7 +1295,7 @@ def test_a_battery_that_sags_in_a_jog_of_stage_3_is_named(tmp_path, monkeypatch)
         def one():
             count.append(1)
             for s in port.servos.values():
-                s.set("Present_Voltage", 69 if 20 < len(count) <= 75 else 78)
+                s.set("Present_Voltage", 69 if 20 < len(count) <= 250 else 78)
             return cycle()
         drive.cycle = one
         return real(drive, *args, **kwargs)
