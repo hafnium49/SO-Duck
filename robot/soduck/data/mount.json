@@ -1,9 +1,9 @@
 {
  "source": "hollow/robot.xml, upper_mount: the printed mount with the yaw servo in it",
- "mass_kg": 0.131338745,
+ "mass_kg": 0.144371558,
  "centre_m": [
-  -0.02101974554,
-  0.0001035583084,
-  0.1374574881
+  -0.02260653303,
+  3.00372565e-05,
+  0.136386286
  ]
 }

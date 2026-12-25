@@ -16,13 +16,16 @@ ROOT = Path(sys.argv[1]).resolve() if __name__ == '__main__' and len(sys.argv) >
 EXCLUDE = {'docs/SHA256SUMS.txt', 'docs/STUDY_INVENTORY.json', 'collision/bvh.so',
            'spikes/stored_motions/stored_quick.json'}      # written by search.py --quick; git ignores it
 
+# Made by other scripts here and ignored by git, so a fresh checkout has none of them.
+MADE = ('archives/study-assets.zip.part', 'hollow/parts/stock/', 'spikes/accuracy/model/', 'spikes/ik_guard/assets/', 'spikes/mount_access/build/')
+
 def tracked_files():
     # Sorted as Linux sorts paths: part by part, case-sensitive. Windows would ignore case.
     for p in sorted(ROOT.rglob('*'), key=lambda q: PurePosixPath(q.relative_to(ROOT).as_posix()).parts):
         if not p.is_file() or {'.git', '__pycache__', '.pytest_cache', '.superpowers', '.venv'} & set(p.relative_to(ROOT).parts):
             continue
         rel = p.relative_to(ROOT).as_posix()
-        if rel in EXCLUDE or rel.startswith(('archives/study-assets.zip.part', 'hollow/parts/stock/')) or p.suffix in {'.log', '.pyc', '.zip', '.tmp'}:
+        if rel in EXCLUDE or rel.startswith(MADE) or p.suffix in {'.log', '.pyc', '.zip', '.tmp'}:
             continue
         yield p, rel
 

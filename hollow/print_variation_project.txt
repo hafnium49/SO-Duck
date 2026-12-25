@@ -1,33 +1,32 @@
-neck_socket_mount 76.34 g at [-27.66, 0.1, 122.35] mm
-elbow_to_forearm_roll 47.87 g at [58.79, -31.29, 16.74] mm
-forearm_roll_to_wrist 28.16 g at [-6.44, -1.39, 41.21] mm
+neck_socket_mount 89.37 g at [-29.26, -0.02, 122.82] mm
+elbow_to_forearm_roll 47.59 g at [54.29, -29.63, 15.96] mm
+forearm_roll_to_wrist 27.22 g at [-6.59, -1.41, 41.91] mm
 Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
 Independent +/- 0 g, 11 cases
-  target mm: 5.2036097 at 75, 0 000 rear, connectors back
-  empty reserve mN m: 2.0583300 at 65, 0 000 both forward, connectors back
-  loaded reserve mN m: 106.3478849 at 66, 0 000 both forward, connectors back
-  stored mm: 8.4082171 at study hub_to_75 end jaw 0, 0 000 rear, connectors back
-  grid mm: 8.2252924 at study hub_to_75 end jaw 0, 0 000 rear, connectors back
+  target mm: 5.6563932 at 90, 0 000 six leads
+  empty reserve mN m: 5.5898219 at 65, 0 000 both forward, connectors back
+  loaded reserve mN m: 103.1718665 at 75, 0 000 both forward, connectors back
+  stored mm: 7.8059568 at study hub_to_75 end jaw 0, 0 000 rear, connectors back
+  grid mm: 7.6229939 at study hub_to_75 end jaw 0, 0 000 rear, connectors back
   PASS
 Independent +/- 0.25 g, 88 cases
-  target mm: 5.1826777 at 75, 0.25 +-- rear, connectors back
-  empty reserve mN m: 1.2115657 at 65, 0.25 +++ both forward, connectors back
-  loaded reserve mN m: 105.5428074 at 66, 0.25 +++ both forward, connectors back
-  stored mm: 8.3867022 at study hub_to_75 end jaw 0, 0.25 +-- rear, connectors back
-  grid mm: 8.2038105 at study hub_to_75 end jaw 0, 0.25 +-- rear, connectors back
+  target mm: 5.6079121 at 90, 0.25 -++ six leads
+  empty reserve mN m: 4.7498253 at 65, 0.25 +++ both forward, connectors back
+  loaded reserve mN m: 102.2982485 at 75, 0.25 +++ both forward, connectors back
+  stored mm: 7.7847655 at study hub_to_75 end jaw 0, 0.25 +-- rear, connectors back
+  grid mm: 7.6018354 at study hub_to_75 end jaw 0, 0.25 +-- rear, connectors back
   PASS
 Independent +/- 0.5 g, 88 cases
-  target mm: 5.1617412 at 75, 0.5 +-- rear, connectors back
-  empty reserve mN m: 0.3648015 at 65, 0.5 +++ both forward, connectors back
-  loaded reserve mN m: 104.7377298 at 66, 0.5 +++ both forward, connectors back
-  stored mm: 8.3651826 at study hub_to_75 end jaw 0, 0.5 +-- rear, connectors back
-  grid mm: 8.1823238 at study hub_to_75 end jaw 0, 0.5 +-- rear, connectors back
+  target mm: 5.5594421 at 90, 0.5 -++ six leads
+  empty reserve mN m: 3.9098287 at 65, 0.5 +++ both forward, connectors back
+  loaded reserve mN m: 101.4246306 at 75, 0.5 +++ both forward, connectors back
+  stored mm: 7.7635696 at study hub_to_75 end jaw 0, 0.5 +-- rear, connectors back
+  grid mm: 7.5806723 at study hub_to_75 end jaw 0, 0.5 +-- rear, connectors back
   PASS
 Independent +/- 1 g, 88 cases
-  target mm: 5.0981102 at 90, 1 -++ six leads
-  empty reserve mN m: -1.3287271 at 65, 1 +++ both forward, connectors back
-  loaded reserve mN m: 103.1275748 at 66, 1 +++ both forward, connectors back
-  stored mm: 8.3221293 at study hub_to_75 end jaw 0, 1 +-- rear, connectors back
-  grid mm: 8.1393363 at study hub_to_75 end jaw 0, 1 +-- rear, connectors back
-  FAIL
-at least one print variation failed the static checks
+  target mm: 5.4625352 at 90, 1 -++ six leads
+  empty reserve mN m: 2.2298356 at 65, 1 +++ both forward, connectors back
+  loaded reserve mN m: 99.6773946 at 75, 1 +++ both forward, connectors back
+  stored mm: 7.7211640 at study hub_to_75 end jaw 0, 1 +-- rear, connectors back
+  grid mm: 7.5383321 at study hub_to_75 end jaw 0, 1 +-- rear, connectors back
+  PASS

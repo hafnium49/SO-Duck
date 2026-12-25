@@ -8,6 +8,6 @@ hop  servos   joint            L_axis  straight over the range  order  slack at 
   6  45->46  wrist_roll        87.4    74.8 to   87.4          120    22.6               A 14.7, +53.1; B 34.9, -18.9
 Weight at 6.0 g/m and 0.4 g a plug: hop 1 1.64 g, hop 2 1.76 g, hop 3 1.70 g, hop 4 1.70 g, hop 5 1.28 g, hop 6 1.52 g; 9.6 g in all. Half of each hop's weight is put at each of its plugs.
 Stored postures rechecked with the cables, at their own legs: 172 (91 passing targets and 81 pickup frames).
-  support margin changes by at most -0.82 mm; shoulder torque by at most +14.0 mN m empty, +14.0 mN m with the payload (limits 0.8642 and 1.2666 N m)
+  support margin changes by at most -0.81 mm; shoulder torque by at most +14.0 mN m empty, +14.0 mN m with the payload (limits 0.8642 and 1.2666 N m)
   postures that pass without the cables and fail with them: 0
-  closest to the shoulder limit with the cables: target 65 99.8 %, target 66 98.7 %, target 83 97.2 %
+  closest to the shoulder limit with the cables: target 65 99.4 %, target 75 98.5 %, target 66 98.3 %

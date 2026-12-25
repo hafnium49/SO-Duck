@@ -264,7 +264,7 @@ def soles_and_level(rig, sheet):
     closed = seen_within(drive, lambda: drive.controller.last_feet == [True, True], 60.0, for_s=0.3)
     sheet.check("both foot switches close on the blocks", closed, drive.controller.last_feet, "Check the foot switches' plugs at the Pi (MAINTENANCE.md, Inside the body)")
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
-    sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the front bar and the tail on the shelf")
+    sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the stand's plate and the tail on the shelf")
 
 
 def lean(v, upright):
@@ -534,7 +534,7 @@ def onto_floor(rig, sheet, stance="study"):
         drive.back()
         if where:
             sheet.check("the robot is on its stand for the change of stance", on_its_stand(rig, drive, "Lift the robot by the tail end of its sides and set it on its stand, the "
-                        "belly on the front bar and the feet hanging free. Then hands off: on Enter the legs change their stance."), do="Set it on its stand so that nothing touches the soles")
+                        "belly on the plate and the feet hanging free. Then hands off: on Enter the legs change their stance."), do="Set it on its stand so that nothing touches the soles")
         drive = hub_at(rig, sheet, "walking")
         rig.ask("Lift the robot by the tail end of its sides, off the stand, the tail first. Set it down on the floor, clear and flat around it, both soles flat. Then take your "
                 "hands off, clear of the arm: it moves next.")
@@ -618,8 +618,8 @@ def park_low(rig, sheet):
     begin(rig, sheet)                                    # a stop in this very step, and the robot is on its stand without power
     drive = finish(rig, sheet)
     if getattr(rig, "on_floor", None):
-        sheet.check("the robot is back on its stand", on_its_stand(rig, drive, "Lift the robot by the upper half of its sides, back onto its stand, the belly on the front "
-                    "bar and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
+        sheet.check("the robot is back on its stand", on_its_stand(rig, drive, "Lift the robot by the upper half of its sides, back onto its stand, the belly on the plate "
+                    "and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
     rig.ask("Push the blocks under its feet, wherever they hang. Then hands clear: on Enter everything lets go.")
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
     end(rig, sheet, drive)

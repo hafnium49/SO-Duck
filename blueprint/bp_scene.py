@@ -43,7 +43,7 @@ GROUPS = (
     ("printed", "New printed parts", "The three parts and the parking pad that are printed for the SO-Duck."),
     ("arm", "SO-101 arm and gripper", "Stock SO-101 follower parts."),
     ("servos", "Servos", "Seventeen STS3215: ten in the legs, seven in the arm."),
-    ("screws", "Screws of the new parts", "The 26 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
+    ("screws", "Screws of the new parts", "The 28 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
     ("electronics", "Electronics in the body", "Places from upstream's CAD or provisional. The owner's Duck was bought and may differ."),
     ("wiring", "Cables and the stop", "Plugs and the arm lead's first 111 mm are computed. The rest is schematic."),
     ("links", "Connections", "Which part is wired to which (WIRING.md). Straight lines, not cable runs."),
@@ -330,7 +330,10 @@ def screws():
                     "thread-forming; the tip reaches 9.6 mm from the middle (hollow/BUILD.md)"))
     for at in parts.YAW_SERVO_SCREWS_MM:
         head = seated("neck_socket_mount", np.array(at) - [0, 0, 8], [0, 0, 1], 1.7)
-        out.append(("M2", 6, "upper_mount", "Shelf screw, up into the shoulder yaw servo", head, head + [0, 0, 6], ""))
+        out.append(("M2", 8, "upper_mount", "Lower screw of the shoulder yaw servo, up through the shelf", head, head + [0, 0, 8], ""))
+    for at in parts.YAW_SERVO_TOP_SCREWS_MM:
+        head = seated("neck_socket_mount", np.array(at) + [0, 0, 8], [0, 0, -1], 1.7)
+        out.append(("M2", 6, "upper_mount", "Upper screw of the shoulder yaw servo, down through the holder's rear", head, head - [0, 0, 6], ""))
     for part, body, case, what in (("elbow_to_forearm_roll", "forearm_pitch_linkage", "forearm_roll_case", "Seat screw of the forearm roll servo"),
                                    ("forearm_roll_to_wrist", "forearm_roll_linkage", "wrist_flex_case", "Seat screw of the wrist flex servo")):
         for at, outward in parts.seat_screws(servo[case]):
@@ -480,10 +483,10 @@ def build():
             source="hollow/BUILD.md, Screws for the three printed parts", size=f"{thread} × {length} mm", note=words, bom=f"Screw {thread} × {length}" + (", thread-forming" if length == 10 else ""))
 
     for name, (low, high) in stand_pieces().items():
-        title = {"board": "Stand's board", "front post": "Front post", "front bar": "Front bar, under the belly", "rear post": "Rear post", "rear shelf": "Rear shelf, under the tail",
+        title = {"board": "Stand's board", "post": "Stand's post", "beam": "Beam, from the post to the belly", "belly plate": "Belly plate", "tail shelf": "Tail shelf",
                  "left foot's block": "Block under the left foot", "right foot's block": "Block under the right foot"}[name]
         add("stand-" + name.replace("'", "").replace(" ", "-"), title, "stand", "trunk_assembly", [dict(shape=box(low, high))], number="Four 2×4 offcuts for both feet" if "block" in name else "",
-            bom="Foot block, two layers of 2×4" if "block" in name else title, material="Plywood or MDF" if name == "board" else "2×2 timber" if "post" in name else "2×4 timber", mass="Not given",
+            bom="Foot block, two layers of 2×4" if "block" in name else title, material="Plywood or MDF" if name in ("board", "belly plate") else "2×2 timber" if name == "beam" else "2×4 timber", mass="Not given",
             source="spikes/stand/REPORT.md and stand.txt", note="Loose. In place at stage 2 only, so that the feet set the leg angles." if "block" in name else "")
 
     connectors = np.array(plugs["pos_mm"])

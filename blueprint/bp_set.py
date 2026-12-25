@@ -211,21 +211,20 @@ def on_stand(scene, light, draw):
     s.view(draw(wood, ISO, scale), ISO, scale, ((-50, 0, ground), (332, 170)))
     for x, y, words in ((112, 66, "Right side"), (222, 66, "Front"), (340, 197, "The stand from above"), (332, 112, "The stand and its blocks")):
         s.text(x, y, words, 4.2, LINE, "middle", 700)
-    b, fp, rp, fb, rs, lf = (pieces[k] for k in ("board", "front post", "rear post", "front bar", "rear shelf", "left foot's block"))
+    b, post, beam, lf = (pieces[k] for k in ("board", "post", "beam", "left foot's block"))
     size = {k: hi - lo for k, (lo, hi) in pieces.items()}
     s.across(side((b[0][0], 0, ground)), side((b[1][0], 0, ground)), 246, mm(size["board"][0]))
     s.across(front((0, b[0][1], ground)), front((0, b[1][1], ground)), 246, mm(size["board"][1]))
-    s.upright(side((b[1][0], 0, fp[0][2])), side((b[1][0], 0, fp[1][2])), 147, "post " + mm(size["front post"][2]))
-    s.upright(side((b[0][0], 0, rp[0][2])), side((b[0][0], 0, rp[1][2])), 56, "post " + mm(size["rear post"][2]))
+    s.upright(side((b[0][0], 0, post[0][2])), side((b[0][0], 0, post[1][2])), 50, "post " + mm(size["post"][2]))
     s.upright(side((b[1][0], 0, ground)), side((0, 0, bp.extent(scene, scene["postures"][0])[1][2])), 156, mm(bp.extent(scene, scene["postures"][0])[1][2] - ground))
     s.across(top((lf[0][0], b[0][1], 0)), top((lf[1][0], b[0][1], 0)), 272, "blocks " + mm(size["left foot's block"][0]))
-    s.across(top((rp[0][0], b[0][1], 0)), top((fp[1][0], b[0][1], 0)), 280, mm(fp[1][0] - rp[0][0]))
+    s.across(top((beam[0][0], b[0][1], 0)), top((beam[1][0], b[0][1], 0)), 280, "beam " + mm(size["beam"][0]))
     s.text(286, 50, "Cut list", 5, weight=700)
-    for k, (name, words) in enumerate((("board", "Board"), ("front post", "Front post, 2×2"), ("rear post", "Rear post, 2×2"), ("front bar", "Front bar, 2×4"), ("rear shelf", "Rear shelf, 2×4"),
+    for k, (name, words) in enumerate((("board", "Board"), ("post", "Post, 2×4"), ("beam", "Beam, 2×2"), ("belly plate", "Belly plate, as the board"), ("tail shelf", "Tail shelf, 2×4"),
                                        ("left foot's block", "Each foot block, two layers of 2×4"))):
         s.text(286, 57 + 5.6 * k, words, 3.6)
         s.text(404, 57 + 5.6 * k, " × ".join(mm(v) for v in size[name]), 3.6, anchor="end")
-    s.text(286, 96, "Hook-and-loop tape holds the belly on the bar and closes the 4 mm at the tail.", 3, SOFT)
+    s.text(286, 96, "Two strips of hook-and-loop tape hold the belly on the plate, another cushions the tail.", 3, SOFT)
     s.text(286, 101, "Details and clearances: spikes/stand/REPORT.md", 3, SOFT)
     return s
 
@@ -309,7 +308,7 @@ def printed(scene, light, draw):
                 s.across(to((-half[0], 0, -half[2])), to((half[0], 0, -half[2])), to((0, 0, -half[2]))[1] + 5, mm(2 * half[0]))
         s.view(draw([(v, f)], ISO, scale, 8), ISO, scale, ((0, 0, 0), (296, y)))
         s.text(336, y - 14, part["name"], 4, weight=700)
-        holds = {"shoulder-mount": ("Goes into the neck socket, 4 × M2 × 10.", "Holds the shoulder yaw servo, 2 × M2 × 6."),
+        holds = {"shoulder-mount": ("Goes into the neck socket, 4 × M2 × 10.", "Holds the shoulder yaw servo, 2 × M2 × 8 and 2 × M2 × 6."),
                  "forearm-roll-link": ("Sits on the elbow servo, 8 × M3 × 6.", "Holds the forearm roll servo, 4 × M2 × 6."),
                  "wrist-flex-link": ("Sits on the forearm roll servo's horn, 4 × M3 × 6.", "Holds the wrist flex servo, 4 × M2 × 6.")}[id]
         for k, words in enumerate((part["mass"] + ", PLA", *holds, part["number"] + ".stl")):
