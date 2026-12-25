@@ -53,7 +53,7 @@ def sheet(stand, feet):
     depth = front - stand["board"][0][0]
     parts = [_line(0, BOARD_FRONT, PAGE[0], BOARD_FRONT, 0.35), _line(0, BOARD_FRONT + depth, PAGE[0], BOARD_FRONT + depth, 0.35),
              _line(half, BOARD_FRONT, half, BOARD_FRONT + depth, 0.15, "4,2"),
-             _text(half, 8, "SO-Duck stand: glue this sheet on the board, the robot facing this edge.", 4.0, "middle"),
+             _text(half, 8, "SO-Duck stand: cut the sheet along the board's two edge lines, then glue it on the board. The robot faces this way.", 4.0, "middle"),
              _text(half, 14, "Print at 100 % (actual size). The bar beside the post must measure 100.0 mm.", 4.0, "middle"),
              _text(4, BOARD_FRONT + 4.5, "the board's front edge", 3.0), _text(4, BOARD_FRONT + depth - 2, "the board's back edge", 3.0)]
     box = stand["post"]
@@ -63,7 +63,8 @@ def sheet(stand, feet):
         x, y = at(middle + dx, dy)
         parts += [_line(x - 3, y, x + 3, y), _line(x, y - 3, x, y + 3)]
     x, y = at(middle, box[0][1] - 3)
-    parts += [_text(x, y - 2, f"the post, {box[1][2] - box[0][2]:.0f} mm long:", 3.0), _text(x, y + 2, "drill 4 mm at the four crosses", 3.0)]
+    parts += [_text(x, y - 2, f"the post, {box[1][2] - box[0][2]:.0f} mm long:", 3.0), _text(x, y + 2, "drill 4 mm at the four crosses, then cut", 3.0),
+              _text(x, y + 6, "the paper out inside this rectangle:", 3.0), _text(x, y + 10, "the post is glued to the wood", 3.0)]
     x, y = at(stand["beam"][1][0], 19)
     parts.append(_rect(x, y, 38, stand["beam"][1][0] - box[1][0], width=0.2, dash="1,2"))
     parts.append(_text(*at(-95, -22), "the beam, overhead", 3.0))
@@ -115,10 +116,10 @@ def drawing(stand, feet):
     cuts = ["Cut list",
             f"Board, 12 mm plywood or MDF: one {board[0]:.0f} x {board[1]:.0f} mm, one {plate[0]:.0f} x {plate[1]:.0f} mm (the belly plate)",
             f"2x2 (38 x 38): one {beam[0]:.0f} mm (the beam)",
-            f"2x4 (38 x 89): one {post[2]:.0f} mm (the post, its 89 mm side fore and aft), one {shelf[0]:.0f} mm (the shelf), four 120 mm (the blocks, in pairs)",
+            f"2x4 (38 x 89): one {post[2]:.0f} mm (the post, its 89 mm side fore and aft), one {shelf[1]:.0f} mm (the shelf, its 89 mm side fore and aft), four 120 mm (the blocks, in pairs)",
             "Screws: four of 55 mm through the board into the post, four of 75 mm through the beam into the post, two of 55 mm through the shelf",
             "and two of 38 mm through the plate, both into the beam. All heads sunk, wood glue in every joint.",
-            "Hook-and-loop tape: hooks over the whole top of the plate, loops on the belly above it; loops alone on the shelf's front edge as a cushion."]
+            "Hook-and-loop tape, 25 mm strips across: hooks and loops closed on the plate's two ends, the front one stuck to the belly too; loops alone on the shelf's front edge."]
     parts += [_text(10, y + 6 * n, c, 4.5 if n == 0 else 3.8) for n, c in enumerate(cuts)]
     return _svg(395.0, round(y + 46), parts)
 

@@ -503,7 +503,7 @@ def onto_floor(rig, sheet, stance="study"):
     if getattr(rig, "on_floor", None) == stance:
         return drive
     if stance == "study":
-        rig.ask("Lift the robot by the upper half of its sides, off the stand, and set it down on the floor template, each sole "
+        rig.ask("Lift the robot by the upper half of its sides off the stand, the tail first, so that the tape lets go, and set it down on the floor template, each sole "
                 "inside its outline. The tether hangs slack over its right rear, the stop is within reach.")
     else:
         unpark(drive)

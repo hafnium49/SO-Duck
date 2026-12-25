@@ -57,6 +57,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #110 | The whole robot drawn as one blueprint: a 3D page, six sheets and a parts list | 2026-12-24 |
 | #111 | The walking record held against saved outputs, a policy held to its whole clearance, limits that keep the robot up under free control, and stage 3's jogs made to test the guard again | 2026-12-24 |
 | #112 | Free control keeps more room to the front, a jog leads out of a dead end, a typed jog ends with every stop, a critical battery's park starts again where a way has come back, stages 2 and 3 test that the guard sees the body, and reaches 50 and 53 are taken out at the walking stance | Open when written |
+| #114 | The stand without a front post: its belly plate sits on a beam from one post behind the robot, clear of every leg (B16). Builds on #113 | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 

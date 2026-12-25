@@ -224,7 +224,7 @@ def on_stand(scene, light, draw):
                                        ("left foot's block", "Each foot block, two layers of 2×4"))):
         s.text(286, 57 + 5.6 * k, words, 3.6)
         s.text(404, 57 + 5.6 * k, " × ".join(mm(v) for v in size[name]), 3.6, anchor="end")
-    s.text(286, 96, "Hook-and-loop tape holds the belly on the plate. A strip of its loops cushions the tail.", 3, SOFT)
+    s.text(286, 96, "A strip of hook-and-loop tape holds the belly on the plate, another cushions the tail.", 3, SOFT)
     s.text(286, 101, "Details and clearances: spikes/stand/REPORT.md", 3, SOFT)
     return s
 

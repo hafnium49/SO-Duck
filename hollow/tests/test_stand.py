@@ -12,6 +12,14 @@ def stand(root):
 
 
 @pytest.fixture(scope="module")
+def program(stand):
+    """stand.py itself."""
+    import importlib
+    sys.path.insert(0, str(stand))
+    return importlib.import_module("stand")
+
+
+@pytest.fixture(scope="module")
 def sizes(stand):
     text = (stand / "stand.txt").read_text(encoding="utf-8")
     return {name.strip(): tuple(float(v) for v in size.split(" x "))
@@ -23,12 +31,12 @@ def test_the_cut_list_is_what_was_checked(stand, sizes):
     for piece in ("board", "belly plate"):
         assert "| {} | {:.0f} × {:.0f} × {:.0f} mm |".format(piece.capitalize(), *sizes[piece]) in report, piece
     for piece, side, words in (("post", 2, "| Post | {} mm, its 89 mm side fore and aft |"), ("beam", 0, "| Beam | {} mm |"),
-                               ("tail shelf", 0, "| Tail shelf | {} mm |"), ("left foot's block", 0, "| four of {} mm")):
+                               ("tail shelf", 1, "| Tail shelf | {} mm, its 89 mm side fore and aft |"), ("left foot's block", 0, "| four of {} mm")):
         assert words.format(round(sizes[piece][side])) in report, piece
     assert sizes["left foot's block"][2] == 2 * 38
     drawing = (stand / "stand.svg").read_text(encoding="utf-8")
     for words in ("one {:.0f} x {:.0f} mm, one".format(*sizes["board"]), "one {:.0f} x {:.0f} mm (the belly plate)".format(*sizes["belly plate"]),
-                  f"one {sizes['beam'][0]:.0f} mm (the beam)", f"one {sizes['post'][2]:.0f} mm (the post,", f"one {sizes['tail shelf'][0]:.0f} mm (the shelf)"):
+                  f"one {sizes['beam'][0]:.0f} mm (the beam)", f"one {sizes['post'][2]:.0f} mm (the post,", f"one {sizes['tail shelf'][1]:.0f} mm (the shelf,"):
         assert words in drawing, words
     board, plate = sizes["board"], sizes["belly plate"]
     assert f"{board[0]:.0f} × {board[1]:.0f} mm, and {plate[0]:.0f} × {plate[1]:.0f} mm for its belly plate" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")
@@ -46,11 +54,50 @@ def test_the_pieces_meet(stand):
     assert abs(belly - at["belly plate"][5] - 4) < 0.1 and 1 < tail - at["tail shelf"][5] < 3
 
 
-def test_the_stand_was_checked_on_todays_motions(stand):
+def test_the_stand_was_checked_on_todays_files(stand, program):
     """On 2026-12-24 new stored motions put a leg into the stand's front post, and no test said so. Run stand.py again when this fails."""
-    import hashlib
-    motions = (stand.parents[1] / "robot" / "soduck" / "data" / "motions.json").read_bytes().replace(b"\r\n", b"\n")
-    assert f"motions.json, SHA-256 {hashlib.sha256(motions).hexdigest()[:16]}." in (stand / "stand.txt").read_text(encoding="utf-8")
+    assert f"checksum {program.inputs()}." in (stand / "stand.txt").read_text(encoding="utf-8")
+    assert f"checksum {program.inputs(program.GUARD)}." in (stand / "guard_jogs.txt").read_text(encoding="utf-8")
+
+
+def test_the_run_and_the_sheets_are_of_todays_pieces(stand, program):
+    """stand.txt has the pieces that stand.py makes now, and the two drawings are what sheets.py draws of them."""
+    import sheets
+    text = (stand / "stand.txt").read_text(encoding="utf-8")
+    floor, belly = (float(v) for v in re.search(r"study hub: z ([-\d.]+)\. Belly: z ([-\d.]+)\.", text).groups())
+    made, feet = program.pieces(floor, belly), program.blocks(floor)
+    at = {name: [float(v) for v in ends] for name, *ends in re.findall(
+        r"^  (\S.*?) +x +([-\d.]+) to +([-\d.]+)  y +([-\d.]+) to +([-\d.]+)  z +([-\d.]+) to +([-\d.]+) ", text, re.M)}
+    assert at.keys() == (made | feet).keys()
+    for name, (low, high) in (made | feet).items():
+        assert max(abs(a - b) for a, b in zip(at[name], [v for pair in zip(low, high) for v in pair])) < 0.11, name
+    numbers = re.compile(r"-?\d+(?:\.\d+)?")
+    for file, drawn in (("stand_sheet.svg", sheets.sheet(made, feet)), ("stand.svg", sheets.drawing(made, feet))):
+        kept = (stand / file).read_text(encoding="utf-8")
+        assert numbers.sub("#", kept) == numbers.sub("#", drawn), file
+        assert max(abs(float(a) - float(b)) for a, b in zip(numbers.findall(kept), numbers.findall(drawn))) < 0.03, file
+
+
+def test_the_steps_put_the_pieces_where_they_were_checked(stand, sizes, program):
+    """The places and lengths of the screws in the report, from the pieces: none pokes through, and none meets another."""
+    report = (stand / "REPORT.md").read_text(encoding="utf-8")
+    made = program.pieces(-163.25, -35.11)
+    back, (along, across) = made["beam"][0][0], program.SCREWS
+    axis = (made["post"][0][0] + made["post"][1][0]) / 2
+    assert made["post"][0][0] == back and made["beam"][1][0] == made["belly plate"][1][0]          # flush, as steps 3 and 5 say
+    first, second = axis - along - back, axis + along - back
+    assert abs(first - 15) <= 1 and abs(second - 75) <= 1 and abs(program.TIMBER / 2 - across - 10) < 0.1
+    assert "15 and 75 mm from the beam's back end and 10 mm in from its sides" in report
+    assert f"its back edge {made['tail shelf'][0][0] - back:.0f} mm from the beam's back end" in report
+    assert "15 and 65 mm from its front edge" in report and "with two 38 mm screws on its centreline, 15 mm from each end" in report
+    for x in (made["tail shelf"][1][0] - 15, made["tail shelf"][1][0] - 65):                    # the shelf's screws past the beam's
+        assert min(((x - axis - way * along) ** 2 + across ** 2) ** 0.5 for way in (1, -1)) > 10
+    for screw, through, into in ((55, 12, 150), (75, 38, 150), (55, 38, 38), (38, 12, 38)):
+        assert 15 < screw - through < into - 10, screw
+    for words in ("Four 55 mm screws from below", "Four 75 mm screws from above", "with two 55 mm screws", "their middles 15 mm in from both edges"):
+        assert words in report, words
+    assert program.FOOT_IN == 15
+    assert "6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 2 × 3.8 × 38 mm" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")
 
 
 def test_the_clearances_in_the_report_are_the_runs(stand):
@@ -62,9 +109,14 @@ def test_the_clearances_in_the_report_are_the_runs(stand):
         assert f"| {name.capitalize()} | {legs} mm | {float(arm):.0f} mm |" in report, name
     count = int(re.search(r"feet free: (\d+) postures", text).group(1))
     assert f"{count:,} postures" in report
-    part = text[text.index("off its place on the stand"):text.index("Set down and lifted off")]
-    crooked = [float(v) for v in re.findall(r"  ([\d.]+)  (?:board|post|beam|belly plate|tail shelf); ", part)]
-    assert len(crooked) == 12 and min(crooked) > 5 and f"keep the legs {min(crooked)} mm or more from every piece" in report
+    crooked = dict(re.findall(r"^  (one way|\d ways at once) +([\d.]+)  \S", text, re.M))
+    for words, label in (("in one way", "one way"), ("in two ways at once", "2 ways at once"), ("in three ways at once", "3 ways at once"), ("in all five ways at once", "5 ways at once")):
+        assert f"| {words} | {crooked[label]} mm |" in report, words
+    assert float(crooked["3 ways at once"]) > 5 and float(crooked["5 ways at once"]) > 0
+    old, ahead, strip = (tuple(map(float, v)) for v in re.findall(r"^  (?:the front post of|a 38 mm post|a sheet of no) .*legs +([\d.]+)   arm +([\d.]+) ", text, re.M))
+    assert old[0] == 0 and ahead[1] == 0 and f"within {strip[0]} mm of the centreline" in report and f"leave the legs {ahead[0]:.0f} mm" in report
+    hangs = float(re.search(r"they hang ([\d.]+) mm from the beam", text)[1])
+    assert hangs > 3 and f"hang {hangs} mm from the beam" in report
     lifted = [float(v) for v in re.findall(r"^  legs at the .*?([\d.]+)  \S.*, lifted by", text, re.M)]
     assert len(lifted) == 4 and f"the legs keep {min(lifted)} mm" in report
     for right, up, arm in re.findall(r"taut, (\d+) deg to the right of straight back, (\d+) deg up +arm +([\d.]+)", text):
@@ -79,6 +131,8 @@ def test_the_jogs_that_the_stages_make_keep_clear_of_the_stand(stand):
     assert [name for name, *_ in found] == [name for name, *_ in JOGS]
     assert all(ends_at is None or ends_at == reason for (_, _, ends_at), (*_, reason) in zip(JOGS, found))
     nearest = min(float(mm) for _, mm, *_ in found)
+    own = float(re.search(r"^Stage 2's own sweeps .* postures: ([\d.]+) mm", (stand / "guard_jogs.txt").read_text(encoding="utf-8"), re.M)[1])
+    assert own > 40 and f"load postures keep {own:.0f} mm" in (stand / "REPORT.md").read_text(encoding="utf-8")
     assert nearest > 40 and f"at least {nearest:.0f} mm from every piece" in (stand / "REPORT.md").read_text(encoding="utf-8")
 
 
@@ -116,4 +170,6 @@ def test_what_the_stand_carries(stand):
     assert all(float(sinks) <= 2 and float(leans) < 1 for _, sinks, leans, _ in rows[:2])
     inside, own, deg, push = re.search(r"stays (\d+) mm inside them. With the stand's own ([\d.]+) kg it tips at (\d+) deg, or by (\d+) N", text).groups()
     assert f"at least {inside} mm inside" in report and f"own {own} kg, estimated, it tips at {deg}°" in report and f"with {push} N" in report
+    turn = re.search(r"turns the plate by ([\d.]+) deg sideways", text)[1]
+    assert f"about {turn}° from side to side" in report and float(turn) < 0.5
     assert int(inside) > 50 and int(push) >= 10

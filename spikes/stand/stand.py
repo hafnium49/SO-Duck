@@ -1,14 +1,14 @@
 """The stand for bring-up stages 1 to 3, the feet's blocks for stage 2, and the tether for stages 4 and 5.
 
-    python spikes/stand/stand.py --sheets > spikes/stand/stand.txt     # about 3 minutes on 4 cores
+    python spikes/stand/stand.py --sheets > spikes/stand/stand.txt     # about 6 minutes on 4 cores
     python spikes/stand/stand.py --guard-jogs > spikes/stand/guard_jogs.txt     # under 2 minutes
 
 Needs the model's meshes: scripts/restore_assets.py, then hollow/cad/build_parts.py --stock.
 
 The stand is one board with one wooden post behind the robot. A beam runs forward from its top under the trunk's
 centreline. A plate on the beam's front end carries the belly, held by hook-and-loop tape, and a shelf on the beam
-carries the tail. There is no post under the belly or in front of it: over the stored motions the legs leave a gap of
-16 mm there in places, and in front the arm comes down to its pickup. On the stand the feet hang free, so
+carries the tail. There is no post under the belly or in front of it: over all the stored motions together the legs leave
+free only a narrow strip along the centreline there, and in front the arm comes down to its pickup. On the stand the feet hang free, so
 stage 3 can move the legs through every stored stance. For stage 2 the feet
 stand on two blocks, one block height under the soles of the study's stance, which puts the ten unpowered leg
 joints at the angles the stage 2 runner assumes.
@@ -16,9 +16,10 @@ joints at the angles the stage 2 runner assumes.
 Checked here, on the model (hollow/robot.xml, simulation only, nothing has been built):
 - the distance from every piece to the legs and to the arm, over every posture of every stored motion of both
   stances and of the moves between the stances (robot/soduck/data/motions.json);
-- the same with the trunk a little off its place on the stand;
+- the same with the trunk a little off its place on the stand, and with the legs hanging limp;
 - how far the beam and the board give under the robot, and what the post's screws hold;
-- the jogs up to the guard's limits that stages 2 and 3 make, against the arm (--guard-jogs, on its own);
+- what else the arm does there: the jogs up to the guard's limits of stages 2 and 3, and stage 2's sweeps and load
+  postures (--guard-jogs, on its own);
 - the stage 2 posture itself, the legs at the study hub, against the posts, the blocks and the arm's paths;
 - what a trunk held a little too high, too low or tilted does to the ten leg angles and to the arm's clearance;
 - where the weight sits over the board, for tipping;
@@ -32,8 +33,10 @@ Everything is in the trunk's frame, mm: x forward, y left, z up, the neck socket
 
 import argparse
 import hashlib
+import itertools
 import math
 import multiprocessing
+import re
 import sys
 from pathlib import Path
 
@@ -51,13 +54,14 @@ TIMBER = 38.0               # the thickness of 2x4 and 2x2 timber
 WIDE = 89.0                 # the width of 2x4 timber
 POST_FRONT = -175.0         # the post's front face. The legs come to x -170 beside the centreline
 PLATE = (-40.0, 44.0, 35.0) # the belly plate: from and to along x, and half its width
-SHELF_FRONT = -133.0        # where the tail shelf ends, and the tail rests on its edge
+SHELF = (-133.0, 30.0)      # where the tail shelf ends in front, the tail resting on its edge, and half its width
 BOARD = 12.0                # the thickness of the board and of the plate
 FOOT_IN = 15.0              # the board's rubber feet, inside its corners
 SCREWS = (30.0, 9.0)        # the post's four screws at each end, from its axis: fore and aft, and sideways
 SPACING = 3.0               # mm between the points taken on the meshes
 LEG_ROOTS = ("hip_roll_assembly", "hip_roll_assembly_2")
 TRUNK = "trunk_assembly"
+GUARD = REPO / "robot" / "soduck" / "data" / "guard_data.json"
 
 
 class Model:
@@ -155,7 +159,7 @@ def pieces(floor_z, belly):
         "post": ((POST_FRONT - WIDE, -TIMBER / 2, top), (POST_FRONT, TIMBER / 2, beam - TIMBER)),
         "beam": ((POST_FRONT - WIDE, -TIMBER / 2, beam - TIMBER), (x1, TIMBER / 2, beam)),
         "belly plate": ((x0, -half, beam), (x1, half, plate)),
-        "tail shelf": ((SHELF_FRONT - 85, -WIDE / 2, beam), (SHELF_FRONT, WIDE / 2, beam + TIMBER)),
+        "tail shelf": ((SHELF[0] - WIDE, -SHELF[1], beam), (SHELF[0], SHELF[1], beam + TIMBER)),
     }
     return {k: (np.array(a, float), np.array(b, float)) for k, (a, b) in out.items()}
 
@@ -179,6 +183,21 @@ def gives(stand, weight, x):
     bend = weight * reach ** 3 / (3 * E_WOOD * TIMBER ** 4 / 12)
     lever = depth / 2 + SCREWS[0] - 8                 # from the rear screws to where the front of the post presses
     return turn * (x - axis) + bend, math.degrees(turn), moment / lever / 2
+
+
+def twists(stand, moment):
+    """How far the plate turns sideways (deg) under a moment about the beam (N mm): the beam twisted, the post bent over its thin
+    side, and the board bent across, of which 150 mm by the post are taken to carry."""
+    post, board = stand["post"], stand["board"]
+    reach = (PLATE[0] + PLATE[1]) / 2 - post[1][0]
+    turn = moment * reach / (E_WOOD / 16 * 0.141 * TIMBER ** 4)
+    turn += moment * (post[1][2] - post[0][2]) / (E_WOOD * (post[1][0] - post[0][0]) * TIMBER ** 3 / 12)
+    turn += moment * (board[1][1] - board[0][1] - 2 * FOOT_IN) / 12 / (E_MDF * 150 * BOARD ** 3 / 12)
+    return math.degrees(turn)
+
+
+def top_of(stand):
+    return stand["board"][1][2]
 
 
 def blocks(floor_z):
@@ -211,9 +230,19 @@ def tether(azimuth_deg, up_deg):
     return np.array([-68.0, -26.0, 112.0]), np.array([-math.cos(a) * math.cos(u), -math.sin(a) * math.cos(u), math.sin(u)])
 
 
-def motions_sum():
-    """The checksum of the stored motions this ran on, whatever the line endings. hollow/tests/test_stand.py holds it to today's file."""
-    return hashlib.sha256(library.MOTIONS.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+def inputs(*more):
+    """What a run stands on, as one checksum, whatever the line endings: the stored motions, the model with its meshes, and `more`.
+    hollow/tests/test_stand.py holds it to today's files."""
+    model = REPO / "hollow" / "robot.xml"
+    text = model.read_text(encoding="utf-8")
+    folder = re.search(r'meshdir="([^"]*)"', text)
+    folder = model.parent / (folder[1] if folder else "")
+    names = [folder / name for name in sorted(set(re.findall(r'<mesh [^>]*file="([^"]+)"', text)))]
+    total = hashlib.sha256()
+    for path in (library.MOTIONS, model, *names, *more):
+        raw = path.read_bytes()
+        total.update(raw if path.suffix == ".stl" else raw.replace(b"\r\n", b"\n"))
+    return total.hexdigest()[:16]
 
 
 def postures(sets, restance, step):
@@ -330,11 +359,22 @@ def off_place(case):
             + (" " + ", ".join(bad) if bad else ""))
 
 
-# where the trunk may sit on the stand instead of its place, for the legs' clearance at stages 1 and 3
-SET_DOWN = (("5 mm to the left", {"dy": 5}), ("5 mm to the right", {"dy": -5}), ("5 mm forward", {"dx": 5}), ("5 mm back", {"dx": -5}),
-            ("leaning left 2 deg", {"roll": -2}), ("leaning right 2 deg", {"roll": 2}), ("nose down 2 deg", {"pitch": 2}), ("nose up 2 deg", {"pitch": -2}),
-            ("turned left 2 deg", {"yaw": 2}), ("turned right 2 deg", {"yaw": -2}),
-            ("5 mm left, 2 deg leaning and turned left", dict(dy=5, roll=-2, yaw=2)), ("5 mm right, 2 deg leaning and turned right", dict(dy=-5, roll=2, yaw=-2)))
+# where the trunk may sit on the stand instead of its place, for the legs' clearance at stages 1 and 3: off by 5 mm or 2 degrees
+# in one way, in two or three ways at once with every choice of sides, and in all five
+AWRY = {"forward or back": "dx", "to a side": "dy", "leaning": "roll", "nose up or down": "pitch", "turned": "yaw"}
+
+
+def set_down():
+    """(how many ways off, the words, what tilted() takes) of every such place."""
+    for n in (1, 2, 3, 5):
+        for ways in itertools.combinations(AWRY, n):
+            for signs in itertools.product((1, -1), repeat=n):
+                yield n, ", ".join(ways), {AWRY[w]: sign * (5 if AWRY[w][0] == "d" else 2) for w, sign in zip(ways, signs)}
+
+
+# where a front post cannot stand: the one of 2026-12-23, one ahead of the legs, and what is left between the legs
+NO_POST = {"the front post of 2026-12-23": ((32, -19), (70, 19)), "a 38 mm post ahead of the legs": ((90, -19), (128, 19)),
+           "a sheet of no thickness on the centreline": ((-40, 0), (90, 0))}
 
 
 class Clouds:
@@ -400,6 +440,38 @@ def exact(body, q, box):
     return best
 
 
+def limp(body, start):
+    """The ten leg joints where the legs hang without torque: downhill from `start` by gravity's own torque, inside the joints' ranges."""
+    m, d = body.m, body.d
+    joints = [m.joint(j).id for j in config.JOINTS_16[:10]]
+    dofs, (low, high) = [m.jnt_dofadr[j] for j in joints], np.array([m.jnt_range[j] for j in joints]).T
+    q, step = np.array(start, float), 0.5
+    height = lambda: float(m.body_mass @ d.xipos[:, 2])      # noqa: E731
+    body.pose(q)
+    mujoco.mj_comPos(m, d)
+    now = height()
+    while step > 1e-5:
+        pull = np.array([sum(m.body_mass[b] * mujoco_pull(m, d, b, dof) for b in body.groups["legs"]) for dof in dofs])
+        trial = q.copy()
+        trial[:10] = np.clip(q[:10] - step * pull, low, high)
+        body.pose(trial)
+        mujoco.mj_comPos(m, d)
+        if height() < now - 1e-9:
+            q, now = trial, height()
+        else:
+            step /= 2
+            body.pose(q)
+            mujoco.mj_comPos(m, d)
+    return q
+
+
+def mujoco_pull(m, d, b, dof):
+    """How fast body b's centre of mass rises with this joint."""
+    J = np.zeros((3, m.nv))
+    mujoco.mj_jacBodyCom(m, d, J, None, b)
+    return J[2, dof]
+
+
 def sweep(todo, boxes, lines, stand=None, places=()):
     """The nearest approach of the legs and of the arm to every box and line over the postures given; and of the legs to the
     pieces of `stand` with the trunk at each of `places` (4x4, m)."""
@@ -444,20 +516,27 @@ def main():
     floor_z = -1000 * arm.height
     body.pose(hub)
     fixed = body.fixed_points
-    over = fixed[(np.abs(fixed[:, 1]) < 44.5) & (fixed[:, 0] < SHELF_FRONT)]
+    over = fixed[(np.abs(fixed[:, 1]) < SHELF[1]) & (fixed[:, 0] < SHELF[0])]
     tail_z = over[:, 2].min()
     below = fixed[(np.abs(fixed[:, 1]) < PLATE[2]) & (fixed[:, 0] > PLATE[0]) & (fixed[:, 0] < PLATE[1])]
     under = below[:, 2].min()
     stand, feet = pieces(floor_z, under), blocks(floor_z)
     if args.guard_jogs:
+        print(f"Ran on the stored motions, the model and its meshes, and the guard's data with the checksum {inputs(GUARD)}.")
         print("The jogs of stages 2 and 3 up to the guard's limits, from the study hub. Nearest approach of the arm to the stand and the foot blocks, mm")
         for name, reason, path in guard_jogs(hub, args.step):
             near = sweep([(name, q, 0.0) for q in path], stand | feet, {})[0]["arm"]
             piece = min(near, key=lambda k: near[k][0])
             print(f"  {name:14s} {near[piece][0]:6.1f}  {piece:20s} {len(path):4d} postures; {reason}")
+        from soduck.stage_arm import bench_set
+        own = {k: m for k, m in bench_set(arm, sets["study"]).library.items() if "sweep" in k or "load" in k}
+        todo = [(k, q, 0.0) for k, m in own.items() for q in m.postures]
+        near = sweep(todo, stand | feet, {})[0]["arm"]
+        piece = min(near, key=lambda k: near[k][0])
+        print(f"\nStage 2's own sweeps of each joint and its load postures, {len(own)} paths, {len(todo)} postures: {near[piece][0]:.1f} mm, {piece}, {near[piece][1]}")
         return
     print("All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.")
-    print(f"Stored motions: robot/soduck/data/motions.json, SHA-256 {motions_sum()[:16]}.")
+    print(f"Ran on the stored motions, the model and its meshes with the checksum {inputs()}.")
     print(f"Soles' floor at the study hub: z {floor_z:.2f}. Belly: z {under:.2f}. Tail over the shelf: z {tail_z:.2f}, "
           f"{tail_z - stand['tail shelf'][1][2]:.1f} mm above it.")
     print("\nPieces")
@@ -468,10 +547,14 @@ def main():
     # stages 1 and 3: the feet free
     lines = {f"taut, {a} deg to the right of straight back, {u} deg up": tether(a, u) for a in (30, 45) for u in (0, 15, 30, 45)}
     lanes = {"cord round the mount's foot": FOOT_CORD, "cord lying on the roof's right rear": ROOF_LANE}
-    todo = list(postures(sets, restance, args.step))
+    beam = stand["beam"][0][2]
+    nowhere = {k: (np.array([*a, top_of(stand)], float), np.array([*b, beam], float)) for k, (a, b) in NO_POST.items()}
+    todo, places = list(postures(sets, restance, args.step)), list(set_down())
     with multiprocessing.Pool(args.jobs) as pool:
-        parts = pool.starmap(sweep, [(todo[k::args.jobs], stand | lanes, lines, stand, [tilted(**kw) for _, kw in SET_DOWN]) for k in range(args.jobs)])
-    near = {g: {k: min(p[0][g][k] for p in parts) for k in stand | lanes} for g in ("legs", "arm")}
+        parts = pool.starmap(sweep, [(todo[k::args.jobs], stand | lanes | nowhere, lines) for k in range(args.jobs)])
+        few = todo[::3]
+        moved = pool.starmap(sweep, [(few, {}, {}, stand, [tilted(**kw) for *_, kw in places[k::args.jobs]]) for k in range(args.jobs)])
+    near = {g: {k: min(p[0][g][k] for p in parts) for k in stand | lanes | nowhere} for g in ("legs", "arm")}
     ray = {g: {k: min(p[1][g][k] for p in parts) for k in lines} for g in ("legs", "arm")}
     lowest, count = min(p[2] for p in parts), len(todo)
     com = [c for p in parts for c in p[3]]
@@ -500,10 +583,22 @@ def main():
     beyond = max(0.0, np.abs(com[:, 1]).max() - half)
     print(f"  robot {mass:.2f} kg: the weight passes the belly plate's side edge by up to {beyond:.0f} mm, "
           f"{weight * beyond / 1000:.2f} N m, so the tape on the plate pulls with up to {weight * beyond / half / 2:.0f} N at its other edge")
-    print("\nThe same postures with the trunk off its place on the stand. Nearest approach of the legs to any piece, mm")
-    for n, (label, _) in enumerate(SET_DOWN):
-        gap, piece, name = min(p[4][n] for p in parts)
-        print(f"  {label:44s} {gap:6.1f}  {piece}; {name}")
+    print("\nWhere a front post cannot stand, from the board to the beam's height. Nearest approach over the same postures, mm")
+    for k in nowhere:
+        print(f"  {k:44s} legs {near['legs'][k][0]:5.1f}   arm {near['arm'][k][0]:5.1f}   {near['legs'][k][1]}; {near['arm'][k][1]}")
+    print(f"\nThe trunk off its place on the stand by 5 mm or 2 deg each way named, with every choice of sides; every third posture, {len(few)}. Nearest approach of the legs, mm")
+    worst = {}
+    for k in range(args.jobs):
+        for (n, words, kw), found in zip(places[k::args.jobs], moved[k][4]):
+            worst[n] = min(worst.get(n, (math.inf,)), (*found, words, " ".join(f"{a} {v:+d}" for a, v in kw.items())))
+    for n, (gap, piece, name, words, how) in sorted(worst.items()):
+        print(f"  {'one way' if n == 1 else f'{n} ways at once':20s} {gap:6.1f}  {piece}; {name}; {words} ({how})")
+    hangs = limp(body, hub)
+    body.pose(hangs)
+    L = body.cloud("legs")
+    gap, piece = min((to_box(L, stand[k]), k) for k in stand)
+    print(f"\nThe blocks out and the legs without torque: they hang {gap:.1f} mm from the {piece}, the joints at "
+          + ", ".join(f"{v:.0f}" for v in np.degrees(hangs[:10])) + " deg")
     print("\nSet down and lifted off, straight up by 0 to 260 mm and the arm parked. Nearest approach of the legs to any piece, mm")
     for stance in ("study", "walking"):
         for label, q in (("park", sets[stance].park), ("hub", sets[stance].hub)):
@@ -516,6 +611,9 @@ def main():
                            ("100 N more, pressed down on the plate's front edge", weight + 100, (weight * com[:, 0].max() + 100 * PLATE[1]) / (weight + 100))):
         down, lean, pull = gives(stand, load, x)
         print(f"  {label:52s} {down:4.1f} mm lower there, {lean:4.2f} deg nose down, each rear screw of the post pulled by {pull:4.0f} N")
+
+    side = weight * np.ptp(com[:, 1])
+    print(f"  the weight going from one side to the other, {np.ptp(com[:, 1]):.0f} mm, turns the plate by {twists(stand, side):.1f} deg sideways in all")
 
     # stage 2: the legs at the hub, the feet on their blocks
     body.pose(hub)
