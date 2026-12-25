@@ -110,7 +110,9 @@ The mount would need less support on its front (−x up, 29.7 cm² of overhang),
 
 The [blueprint](../blueprint/README.md) shows the whole robot taken apart, with these parts, servos and screws in their places.
 
-Set the ID of every servo and move it to its middle position, 2048, before it goes into a part. New servos all answer to the same default ID, so a new one is set alone on the bus. The IDs run from the trunk outward, as the robot's program and [BUILD_PLAN.md](../BUILD_PLAN.md) section 8 have them:
+**When each step comes.** Step 2 is done on the bench, after the servos' preparation. Steps 1 and 3 are steps 4 and 8 of the [conversion](../CONVERSION.md): stop there. Steps 4 to 10 wait until stage 1 of [bring-up](../BRINGUP.md) has passed, and the arm is built on the Duck on its stand, everything switched off.
+
+Every servo has its ID and stands at its middle position, 2048, before it goes into a part: `bash robot/stage.sh prepare` has done both ([BRINGUP.md](../BRINGUP.md#the-arm-prepared-off-the-robot)). From then on no shaft is turned by hand until its horn is on. A horn goes on where the [indexing check](#indexing-the-horns) says, then its centre screw. The IDs run from the trunk outward, as the robot's program and [BUILD_PLAN.md](../BUILD_PLAN.md) section 8 have them:
 
 | ID | Joint |
 | ---: | --- |
@@ -137,7 +139,8 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 
 - **What the lengths cover.** Each covers its joint at every angle, plus 30 mm for passing beside the horn and for the bends at the plugs. The 42 → 43 and 43 → 44 hops cross the new forearm roll stage and need cables of their own. These are the least lengths. The [parts list](../WIRING.md#purchase-list) has them as sold, in 26 AWG: 15 cm for all but the second, which takes 20 cm. What is over goes into the loop. Substituting a longer or heavier cable changes the balance model.
 - **Route.** Each cable leaves its plug downward, out of the idler-side cover, and runs along its link to the joint. It crosses beside the horn, on the side away from the next link's swing, so the joint pinches it at neither end of its range. The fold at the shortest distance is taken up as a loop beside the joint.
-- **Fixing.** A cable tie or printed clip holds each cable to its link 20 mm from the plug, so it bends in the free length over the joint and never at a plug.
+- **When.** Plug each cable into the servo nearer the trunk before the next part covers its plug, and into the next servo as soon as that is in: 40 → 41 and 41 → 42 at step 4, 42 → 43 at step 6, 43 → 44 at step 8, 44 → 45 and 45 → 46 at step 9.
+- **Fixing.** A cable tie holds each cable to its link 20 mm from the plug, so it bends in the free length over the joint and never at a plug.
 - **Into the trunk.** The lead from the yaw servo's free plug goes in front of the mount's upright and down through the roof opening, 111 mm from the plug to the opening. From there it goes to the servos' supply on its own, about 300 mm in all, not through a leg chain ([WIRING.md](../WIRING.md#the-arms-lead)). It is laid at the conversion.
 - **Weight.** The six weigh 9.6 g at an assumed 6 g a metre and 0.4 g a plug. Over 6.5 g a metre, targets 65 and 90 are at risk, so all six are bought at 26 AWG, about 5 g a metre ([WIRING.md](../WIRING.md)).
 

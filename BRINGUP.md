@@ -91,7 +91,7 @@ The stages are [`robot/soduck/stage_pi.py`](robot/soduck/stage_pi.py), [`stage_a
 
 ## The arm, prepared off the robot
 
-On the follower arm's own bus board and its [7.5 V supply](WIRING.md#power-for-stage-2), never on the Duck's bus. The board's USB goes to the owner's PC. All seven servos are prepared in one go before the conversion, out of any arm, by one command:
+On the follower arm's own bus board and its [7.5 V supply](WIRING.md#power-for-stage-2), never on the Duck's bus. The board's USB goes to the owner's PC. All seven servos are prepared in one go before the conversion, by one command. The follower arm is taken apart first: each servo out of any part, with nothing on its shaft.
 
 ```
 bash robot/stage.sh prepare
