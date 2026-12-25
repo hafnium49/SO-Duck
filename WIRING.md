@@ -287,7 +287,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Caps for an XT60 half with sockets | 1 | Any; a finger of tape folded over does as well |
 | Weight, 100 g, with a hook or an eye | 1 | Any 100 g one. 02989926 is a plain cylinder without a hook: the thread is tied round it and held with a strip of tape. On a thread it is the plumb line of stage 2's marks; tied to the fixed jaw at stage 3 |
 | Digital angle gauge, 0.1° steps, at most 30 mm deep, to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. 70813645: 59 × 59 × 27 mm, 0.1° steps, ±0.2°, ¥3,198 without tax. **It takes one AAA cell, not included: buy that too.** Shinwa's 18768514 is larger and dearer |
-| Cord, 5 mm, for the tether and the stand's hold-down (1.5 m); one strand of it is the weight's thread | 1 roll | 88627262 |
+| Cord, 5 mm, 80 m: about 5 m for the tether, 1.5 m for the stand's hold-down, and one strand of it is the weight's thread | 1 roll | 88627262 |
 | Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 1 m of each | 77459865 holds both: the stand's plate and shelf, the Pi and the speaker |
 | Board for the stand, 12 mm thick: 390 × 300 mm, and 84 × 70 mm for its belly plate | 1 of each | 05089493: MDF cut to size, good to 5 mm. That does for the board. The robot is placed by the plate's edges, so the plate has to be right to 1 mm: a home centre's saw does that, from one piece of 12 mm plywood or MDF for both, or saw it by hand from an offcut |
 | Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the cuts |

@@ -8,7 +8,7 @@ The SO-Duck's controls by mode, the commands, and what each message means (DESIG
 
 **Every powered stage:**
 - The independent stop is within reach. It cuts every servo, and the arm drops.
-- The robot is on its stand or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage.
+- The robot is on its stand or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage. In stages 2 and 3 the stand's [cord](../spikes/stand/REPORT.md#a-cord-holds-it-down) holds it down. The cord comes off before every lift.
 - In normal use the arm is parked before the main power switch is touched.
 
 ## Modes
