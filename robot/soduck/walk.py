@@ -439,8 +439,13 @@ def subclass(upstream):
                     self.finish()
                 raise
             self.finish()
-            heard("TURNING OFF" if self.controller is None or not self.controller.powered else
-                  "ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
+            c = self.controller
+            if c is None or not c.powered:
+                heard("TURNING OFF")
+            elif c.let_go or c.fall.fallen:
+                heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
+            else:
+                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
 
         def stand(self):
             if self.controller is not None:

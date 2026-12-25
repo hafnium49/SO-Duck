@@ -62,6 +62,7 @@ LET_GO_BITS = 1 << 2 | 1 << 5         # temperature and overload in a servo's st
 SILENT = "did not answer"
 HAND_S = 3.0                          # a person beside the robot has it by its body
 SQUEEZE = math.radians(2.5)          # (call) the jaw's goal beyond the cube; an empty jaw still reads inside the way back's range
+UPRIGHT_DEG = 10.0                   # (call) on one foot switch the trunk stands as its legs have it, within this
 BLOCKED_S = 0.4                       # s: a jaw that stands still so long, well short of its goal, has something between the fingers
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
@@ -488,7 +489,7 @@ class Controller:
         if stood >= BLOCKED_S:                           # eased until it has come near its goal: then it closes behind what is taken out
             self.jaw_stood = at, stood
             return read + math.copysign(SQUEEZE, goal - read)
-        self.jaw_stood = (at, stood + config.LOOP_S) if abs(read - at) < math.radians(0.5) and abs(goal - read) > 1.5 * SQUEEZE else (read, 0.0)
+        self.jaw_stood = (at, stood + config.LOOP_S) if abs(read - at) < math.radians(0.5) else (read, 0.0)
         return goal
 
     def _squeeze(self, jaw):
@@ -525,7 +526,7 @@ class Controller:
         status = Status(start_checks_ok=self.start_checks_ok, link_lost=lost, sticks_centred=controls.sticks_centred(),
                         present=present, jaw=jaw)
         status.fixture = self.hwi.fixture
-        status.let_go = tuple(sorted(self.let_go))
+        status.let_go, status.leg_off = tuple(sorted(self.let_go)), self.leg_told
         status.tripped = bool(self.let_go) or any(why != SILENT for why in self.trips.values())
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
@@ -571,7 +572,9 @@ class Controller:
             frozen_s = ImuWatch.WALKING_S if self.machine.mode == "walk" else None
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading, frozen_s) is None
             on_feet = self.last_feet is None or all(self.last_feet)
-            on_a_foot = self.last_feet is None or any(self.last_feet)        # with one switch stuck open the robot still falls
+            # With one switch stuck open the robot still falls. But a sole that touches as it is set down leaning is no stand to measure a fall from.
+            on_a_foot = on_feet or any(self.last_feet) and self.told_up is not None and reading is not None and \
+                float(reading[3:6] @ self.told_up) > math.cos(math.radians(UPRIGHT_DEG)) * np.linalg.norm(reading[3:6]) * np.linalg.norm(self.told_up)
             if status.imu_ok and status.standing_still and on_feet and 0.8 < np.linalg.norm(reading[3:6]) / 9.81 < 1.2:
                 self.stood.append(reading[3:6])
                 if not self.was_held:
@@ -706,8 +709,11 @@ class Controller:
         if self.leg_off_s >= LEG_OFF_S and not self.leg_told:
             self.leg_told = True
             name = config.STUDY_LEGS[int(off.argmax())]
-            self.inject.append(gp.Intent("stop", why="a leg"))
-            self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body. If nothing holds that leg, support the arm too and press the stop")
+            homeward = self.machine.mode == "moving" and not self.machine.outward      # there the arm goes on: on its pad the robot stands best
+            if not homeward:
+                self.inject.append(gp.Intent("stop", why="a leg"))
+            self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body" +
+                       (", and keep it until the arm is on its pad" if homeward else ". If nothing holds that leg, support the arm too and press the stop"))
 
     def _power(self, t, out, reading):
         """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""
@@ -855,7 +861,7 @@ class Controller:
                     self._send_legs(out.pose[:10], reading, status.feet_off_ground)
                 self._correct(reading)
                 self._send_arm(out.pose[10:], out.jaw, reading, out.pose)
-            elif out.arm is not None and self.powered:
+            elif out.arm is not None:
                 self.legs_held, self.told_up = False, None
                 self._send_arm(out.arm, out.jaw, reading)
         if out.walk is not None and self.limits is not None:

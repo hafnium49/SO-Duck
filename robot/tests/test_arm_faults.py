@@ -196,7 +196,7 @@ def test_a_shutdown_on_the_floor_says_first_that_the_legs_let_go():
     run.go(seconds=0.1, until=lambda: not all(s.get("Torque_Enable") for s in legs))
     assert all(s.get("Torque_Enable") for s in legs) and any("hold the robot by its body" in t for t in run.said[n:]), run.said[n:]
     run.go(seconds=31.0)                                     # an answer that comes this late may be meant for something else
-    run.go("shutdown", seconds=0.2)
+    run.go("shutdown", seconds=0.2, until=lambda: not all(s.get("Torque_Enable") for s in legs))
     assert all(s.get("Torque_Enable") for s in legs)
     run.c.lines.append("shutdown")
     run.go(seconds=0.2, until=lambda: not run.c.powered)
@@ -396,3 +396,225 @@ def test_the_walking_script_takes_the_battery_that_a_walk_needs_from_stage_3(tmp
     (tmp_path / "again").mkdir()
     walker, _ = live_walker(tmp_path / "again", monkeypatch, 10, {})
     assert walker.controller.machine.walks_from_v == 0.0
+
+
+# ------------------------------------------------------------------ faults that the repairs of the above had
+def slips(run, name, by_deg, seconds=0.5):
+    """That leg servo's horn slips by so much and stays there: it answers, its torque on."""
+    servo, slip = run.port.servos[config.LEG_IDS[name]], [0.0]
+    step = servo.step
+
+    def stepped(dt):
+        step(dt)
+        slip[0] = min(slip[0] + by_deg / seconds * dt, by_deg)
+        servo.true_position = servo.get("Goal_Position") - slip[0] * 4096 / 360
+        servo.set("Present_Position", round(servo.true_position))
+    servo.step = stepped
+
+
+def legs_hold(run):
+    return all(run.port.servos[i].get("Torque_Enable") for i in config.LEG_IDS.values())
+
+
+# ------------------------------------------------------------------ the shutdown that asks
+def test_a_shutdown_asked_long_ago_does_not_count_after_the_arm_has_worked():
+    """B held on the pad, the robot on its feet: 'hold B again'. The person goes on working instead, and parks a minute later."""
+    run = begun("park", seconds=16.0)
+    run.c.feet = lambda: (True, True)
+    run.go("shutdown", seconds=0.5)
+    assert legs_hold(run) and any("hold the robot by its body" in t for t in run.said)
+    run.go("unpark", seconds=25.0, until=lambda: run.c.machine.mode == "arm")
+    run.go("stored", "go 13", seconds=30.0)
+    run.go("go 13", seconds=30.0)
+    assert run.go("park", seconds=30.0, until=lambda: run.c.machine.mode == "park"), run.said[-3:]
+    run.go(seconds=1.0)
+    n = len(run.said)
+    run.go("shutdown", seconds=0.2, until=lambda: not legs_hold(run))
+    assert legs_hold(run), (round(run.t), run.said[n:])
+
+
+def test_a_shutdown_asked_before_the_link_was_lost_for_minutes_does_not_count():
+    run = begun("park", seconds=16.0)
+    run.c.feet = lambda: (True, True)
+    run.go("shutdown", seconds=0.5)
+    run.c.pad.on = False
+    run.go(seconds=90.0)
+    n = len(run.said)
+    run.go("shutdown", seconds=0.2, until=lambda: not legs_hold(run))
+    assert legs_hold(run), run.said[n:]
+
+
+# ------------------------------------------------------------------ the fall watch
+@pytest.mark.parametrize("where", ["arm", "idle"])
+def test_a_robot_set_down_on_one_foot_first_is_not_fallen(where):
+    """Carried leaning, one sole meets the floor first, then it is set upright on both."""
+    run = begun() if where == "arm" else Run()
+    tilt, feet = [0.0], [(True, True)]
+    live_imu(run, tilt=lambda: tilt[0])
+    run.c.feet = lambda: feet[0]
+    run.go(seconds=2.0)
+    feet[0] = (False, False)
+    for k in range(100):
+        tilt[0] = 0.4 * k
+        run.go(seconds=config.LOOP_S)
+    run.go(seconds=0.5)
+    feet[0] = (True, False)
+    run.go(seconds=0.2)
+    for k in range(75):
+        tilt[0] = 40.0 * (1 - (k + 1) / 75)
+        run.go(seconds=config.LOOP_S)
+    feet[0] = (True, True)
+    run.go(seconds=1.0)
+    assert not run.c.fall.fallen and run.c.machine.mode == where, run.said[-2:]
+
+
+# ------------------------------------------------------------------ the battery
+def jogged_off_a_stopped_reach():
+    run = begun("go 13", seconds=4.0)
+    run.go("stop", seconds=1.5)
+    run.go("free", seconds=0.2)
+    run.go("move 0 0 30 100", seconds=4.0)
+    run.go("stored", seconds=1.0)
+    return run
+
+
+def test_a_critical_battery_on_the_way_back_along_a_jog_does_not_strand_the_arm():
+    run = jogged_off_a_stopped_reach()
+    m = run.c.machine
+    volts(run, 64)
+    run.go(seconds=1.9)                                  # two of its last five seconds are low: it turns critical in the next one
+    assert run.c.battery.level != "critical"
+    run.c.lines.append("go 13")                          # A: back to the hub
+    assert run.go(seconds=1.2, until=lambda: m.mode == "moving"), run.said[-4:]
+    assert run.go(seconds=80.0, until=lambda: m.mode == "park"), Counter(run.said[-8:])
+
+
+def test_a_critical_battery_after_a_lost_link_on_the_way_back_is_told_truly():
+    """'the arm parks after this motion': but the motion waits for an A that this line does not ask for."""
+    run = begun("go 13", seconds=27.0)
+    run.go("go 13", seconds=3.0)
+    run.c.pad.on = False
+    run.go(seconds=1.5)
+    run.c.pad.on = True
+    run.go(seconds=0.5)
+    run.c.pad.hold("A", 0.2)
+    volts(run, 64)
+    n = len(run.said)
+    run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park")
+    assert run.c.machine.mode == "park" or any("press A" in t for t in run.said[n:]), (run.c.machine.mode, run.said[n:])
+
+
+def test_a_dip_in_the_first_second_does_not_send_the_arm_home():
+    """The middle one of a single reading is that reading."""
+    run = Run()
+    volts(run, 64)
+    run.go("start", seconds=0.9)
+    volts(run, 76)
+    run.go(seconds=3.0)
+    assert run.c.machine.mode == "arm" and "battery critical: parking" not in run.said, run.said
+
+
+def test_an_arm_does_not_leave_its_pad_on_a_critical_battery():
+    run = begun("park", seconds=16.0)
+    volts(run, 64)
+    run.go(seconds=6.0)
+    assert run.c.battery.level == "critical"
+    n = len(run.said)
+    run.go("unpark", seconds=2.0)
+    assert run.c.machine.mode == "park", run.said[n:]
+
+
+# ------------------------------------------------------------------ a leg that gives way
+def test_a_leg_that_slips_while_the_arm_goes_to_its_pad_does_not_leave_it_in_the_air():
+    run = begun("park", seconds=1.5)
+    assert run.c.machine.mode == "moving" and run.c.machine.after == "park"
+    slips(run, "left_knee", 20.0)
+    run.go(seconds=20.0)
+    run.go("park", seconds=20.0, until=lambda: run.c.machine.mode == "park")
+    assert run.c.machine.mode == "park", run.said[-5:]
+
+
+def test_a_jog_does_not_go_on_with_a_leg_far_off_its_goal():
+    run = begun("free", seconds=0.3)
+    slips(run, "left_knee", 20.0)
+    run.go(seconds=2.0)
+    assert any("left_knee stands" in t for t in run.said)
+    before = run.c.machine.hold.copy()
+    run.c.pad.axes = {"left_y": -1.0}
+    run.go(seconds=3.0)
+    moved = math.degrees(np.abs(run.c.machine.hold - before).max())
+    assert moved < 1.0, (round(moved, 1), run.said[-2:])
+
+
+def test_a_second_leg_that_slips_is_told_too():
+    run = begun("free", seconds=0.3)
+    slips(run, "left_knee", 12.0)
+    run.go(seconds=2.0)
+    slips(run, "right_knee", 25.0)
+    run.go(seconds=3.0)
+    assert any("right_knee stands" in t for t in run.said), [t for t in run.said if "stands" in t]
+
+
+# ------------------------------------------------------------------ the jaw
+@pytest.mark.parametrize("every", [15, 18])
+def test_a_gripper_that_misses_a_reading_now_and_then_does_not_push_itself_off(every):
+    """Its plug flickers: every miss starts the count of BLOCKED_S anew, at the full goal."""
+    run = begun("jaw open", seconds=2.0)
+    between_the_jaws(run, 9.0)
+    run.c.lines.append("jaw 0")
+    jaw = run.port.servos[JAW]
+    for k in range(400):
+        jaw.mute = k % every == 0
+        run.go(seconds=config.LOOP_S)
+    jaw.mute = False
+    assert jaw.get("Torque_Enable"), run.said[-3:]
+
+
+def test_a_jaw_with_noise_and_play_keeps_the_cube():
+    run = begun("jaw open", seconds=2.0)
+    between_the_jaws(run, 9.0)
+    jaw, noise = run.port.servos[JAW], np.random.default_rng(3)
+    step = jaw.step
+    jaw.step = lambda dt: (step(dt), jaw.set("Present_Position", jaw.get("Present_Position") + int(noise.integers(-1, 2))))
+    run.go("jaw 0", seconds=2.0)
+    goals = []
+    run.go(seconds=10.0, until=lambda: goals.append(jaw.get("Goal_Position")))
+    at = ft.rad_to_steps(math.radians(9.0))
+    assert jaw.get("Torque_Enable") and at - 35 < min(goals) and max(goals) < at - 20, (at, min(goals), max(goals))
+
+
+def test_a_blocked_jaw_is_never_pushed_with_its_full_goal_again():
+    run = begun("jaw open", seconds=2.0)
+    between_the_jaws(run, 9.0)
+    jaw, short = run.port.servos[JAW], []
+    run.go("jaw 0", seconds=1.0)
+    run.go(seconds=4.0, until=lambda: short.append(jaw.get("Present_Position") - jaw.get("Goal_Position")))
+    assert max(short) * 360 / 4096 < 3.0
+
+
+def test_what_lasts_is_told_again_every_few_seconds():
+    run = begun("go 13", seconds=4.0)
+    run.c.pad.on = False
+    n = len(run.said)
+    run.go(seconds=11.0)
+    assert sum(t.startswith("link lost: holding") for t in run.said[n:]) == 3
+
+
+def test_a_command_typed_without_the_link_is_answered():
+    run = begun("go 13", seconds=27.0)
+    run.c.pad.on = False
+    run.go(seconds=1.0)
+    run.go("park", seconds=1.0)
+    assert run.c.machine.mode == "arm" and any("nothing typed starts a motion either" in t for t in run.said)
+
+
+def test_a_second_slip_of_the_leg_is_told_again():
+    run = begun(seconds=0.5)
+    knee = run.port.servos[config.LEG_IDS["left_knee"]]
+    step = knee.step
+    for times in (1, 2):
+        slips(run, "left_knee", 20.0)
+        run.go(seconds=2.0)
+        assert sum("left_knee stands" in t for t in run.said) == times
+        knee.step = step
+        run.go(seconds=1.0)

@@ -229,7 +229,7 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 | Threshold | Per cell | At the bus (2S) | What the program does |
 | --- | --- | --- | --- |
 | First | 3.5 V | 7.0 V | Says so; starts no new reach |
-| Second | 3.3 V | 6.6 V | In Arm: back to the hub, then park. In Walk: warns, ends the walk after five seconds of it, and walks no further; the operator parks (Y held). |
+| Second | 3.3 V | 6.6 V | In Arm: back to the hub, then park. In Walk: warns, ends the walk after some five seconds of it, and walks no further. Single dips do not count; the operator parks (Y held). |
 
 **Reason.**
 - Li-ion cells give most of their charge above 3.5 V and fall quickly below 3.3 V under load.
