@@ -120,7 +120,7 @@ def legs_home(drive):
                 raise Stop("the legs stand too far from their stance", "Set both feet into their outlines on the blocks anew, before the stop is released")
             if any("the legs hold where" in t or "deg off" in t for t in drive.heard):
                 break
-        drive.ask("\n>>> A foot touches something. Lift the robot a little off the stand's plate or clear what is under its feet, so that both hang free.\n    Then press Enter.")
+        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free: the hold-down cord off first where it is on, the tail lifted first, and the cord on again. Then hands off: on Enter the legs move.")
     raise Stop("the legs did not reach their stance", "See that nothing is under the feet, and that no foot switch sticks")
 
 
@@ -226,7 +226,7 @@ def leg_zeros(rig, sheet):
     hub = stored_motions.load()[0]["study"].hub[:10]
     seat = "Push each sole flat into its outline on the block, heel and toe against the lines. Let go."
     for attempt in (1, 2):
-        rig.ask(seat if attempt == 1 else "Once more: lift the robot a little, set it down square on the plate and the shelf, and set both feet in anew. " + seat)
+        rig.ask(seat if attempt == 1 else "Once more: take the hold-down cord off, lift the robot a little, the tail first, set it down square on the plate and the shelf, both feet in anew, and put the cord on again. " + seat)
         off = off_zero(rig, hub)
         pair = off[:5] - MIRROR * off[5:]
         if np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG:
