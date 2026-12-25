@@ -157,6 +157,20 @@ def test_the_foot_gives_way_as_in_saddle_loads():
     assert np.allclose(foot.flexibility[large], mount.flexibility[large], rtol=0.1)
 
 
+def test_the_pressure_on_a_face_does_not_jump_between_its_patches():
+    import saddle_loads as saddle
+
+    patches = list(saddle.patches())
+    shares = fine.slopes(patches)
+    heel = [k for k, patch in enumerate(patches) if patch[0] == "heel"]
+    first, last = np.min([patches[k][3] - patches[k][4] for k in heel], axis=0), np.max([patches[k][3] + patches[k][4] for k in heel], axis=0)
+    line = np.linspace(first + 1e-6, last - 1e-6, 400)  # from corner to corner of the face
+    parts_of = np.array([shares[k](line) for k in heel])
+    assert np.allclose(parts_of.sum(axis=0), 1)  # an even force on every patch is an even pressure on the face
+    assert np.abs(np.diff(parts_of, axis=1)).max() < 0.05  # and no patch's share jumps anywhere
+    assert all(shares[k](patches[k][3][None])[0] == 1 for k in range(len(patches)))
+
+
 def test_what_a_contact_presses_on_is_left_out_and_the_hooks_root_is_not():
     parts, saddle_x = fine.parts, fine.parts.BLOCK_REAR_MM - fine.parts.HOOK_RIB_GAP_MM
     rib = np.mean(parts.HOOK_RIBS_MM[1])
