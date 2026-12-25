@@ -57,7 +57,7 @@ Sizes follow the holes. Lengths are worked out from the wall each screw passes t
 | Screws | Where | Traced to |
 | --- | --- | --- |
 | 4 × M2 × 10, thread-forming | Through the two side walls of the Duck's neck socket into the tabs of the mount's plug. Two per wall. | The four 2.4 mm holes of `trunk_top`, which held the neck servo. The wall is 6.5 mm, of which 3.5 mm lie under the screw's head, in a 3 mm deep recess. The tip of an M2 × 10 therefore reaches 9.6 mm from the middle, and the 1.8 mm pilot holes go to 8.6 mm. The plug has both rows of holes on both sides; use the two that line up with each wall. |
-| 2 × M2 × 6 | From below through the shelf of the mount into the back of the shoulder yaw servo. | The servo's two threaded holes near its tail, 20.3 mm behind its centre and 10.3 mm either side. Shelf 2.9 mm. Under each hole a 4.5 mm bore, 54 mm long, runs down through the upright and the saddle for the driver. The driver's shaft has to be at least 60 mm long and no thicker than 4 mm. |
+| 2 × M2 × 6 | From below through the shelf of the mount into the back of the shoulder yaw servo. | The servo's two holes near its tail, 20.3 mm behind its centre and 10.3 mm either side. Shelf 2.9 mm. Under each hole a 4.5 mm bore, 54 mm long, runs down through the upright and the saddle for the driver. The driver's shaft has to be at least 60 mm long and no thicker than 4 mm. |
 | 4 × M2 × 6 | Through the seat of `elbow_to_forearm_roll` into the forearm roll servo, two on each wide face. | The stock passages: two of the SO-101 under arm, 2 mm of wall then a 4 mm recess for the head, and two of the wrist motor holder. |
 | 4 × M2 × 6 | Through the seat of `forearm_roll_to_wrist` into the wrist flex servo, two on each wide face. | The same stock passages. |
 | 8 × M3 × 6 | `elbow_to_forearm_roll` onto the elbow servo: four into the horn, four into the idler on the opposite face. | The 3.0 mm holes with 5.4 mm recesses in the two round ends of the SO-101 under arm, centred on the joint axis. |
@@ -141,7 +141,7 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 - **Into the trunk.** The lead from the yaw servo's free plug goes in front of the mount's upright and down through the roof opening, 111 mm from the plug to the opening. From there it goes to the servos' supply on its own, about 300 mm in all, not through a leg chain ([WIRING.md](../WIRING.md#the-arms-lead)). It is laid at the conversion.
 - **Weight.** The six weigh 9.6 g at an assumed 6 g a metre and 0.4 g a plug. Over 6.5 g a metre, targets 65 and 90 are at risk, so all six are bought at 26 AWG, about 5 g a metre ([WIRING.md](../WIRING.md)).
 
-**On every screw into a servo or a horn, as it goes in:** one small drop of the plastic-safe [thread-locker](../MAINTENANCE.md#thread-locker), and a paint line across its head once it is tight. The screws of steps 2 and 7 cannot be reached again without taking the arm apart. None on the screws into printed plastic, the four M2 × 10. The M2 screws form their own thread in the servo's case: start each by hand and straight, and stop if it binds.
+**On every screw into a servo or a horn, as it goes in:** one small drop of the plastic-safe [thread-locker](../MAINTENANCE.md#thread-locker), and a paint line across its head once it is tight. The heads of steps 2 and 7 sit deep in their bores, where no line can be drawn, and cannot be reached again without taking the arm apart: take care with the drop there. None on the screws into printed plastic, the four M2 × 10. The M2 screws form their own thread in the servo's plastic case, as the servo's own ones do ([source](https://protojoint.ai/templates/sts3215-servo-bracket/)): start each by hand and straight, and stop if it binds.
 
 **The follower arm is taken apart for its parts.** Keep all its screws, horns and cables: the stock joints below use them.
 
@@ -168,7 +168,7 @@ Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md
 6. **The mount on the trunk.** The plug enters the neck socket, the saddle lies on the block, and the four M2 × 10 find their holes. The shell goes straight down over it (step 3).
 7. **Cables.** They are the ones on the parts list, 15 and 20 cm, fixed 20 mm from each plug, and looped beside each joint.
 8. **Indexing.** Each horn passes the indexing checks below, from the trunk outward.
-9. **Joint limits and the first sweep.** Move each joint slowly by hand through the range at the end of this guide, with the cables fitted and nothing powered. The servos' own limits are written at stage 2, by its command, once the zeros are known. Stop at any pull on a plug, any pinch, or any contact between parts. In degrees from the zero pose: shoulder yaw −105 to 104, shoulder pitch −81 to 98, elbow −95 to 95, forearm roll −155 to 155, wrist flex −95 to 95, wrist roll −114 to 162, jaw −8 (shut) to 98. At shoulder yaw's two ends, watch the yaw servo's two plugs against `Rotation_Pitch_SO101`: if they touch, tell the builder, who limits shoulder yaw to ±100° ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)). The powered sweep is stage 2's.
+9. **Joint limits and the first sweep.** Move each joint slowly by hand through the range at the end of this guide, with the cables fitted and nothing powered. The servos' own limits are written at stage 2, by its command, once the zeros are known. Stop at any pull on a plug, any pinch, or any contact between parts. In degrees from the zero pose: shoulder yaw −105 to 104, shoulder pitch −81 to 98, elbow −95 to 95, forearm roll −155 to 155, wrist flex −95 to 95, wrist roll −114 to 162, jaw −11 (its tips touch) to 98. At shoulder yaw's two ends, watch the yaw servo's two plugs against `Rotation_Pitch_SO101`: if they touch, tell the builder, who limits shoulder yaw to ±100° ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)). The powered sweep is stage 2's.
 
 ### Indexing the horns
 
@@ -176,7 +176,7 @@ The output shaft has 25 teeth, so a horn can sit 14.4° off. The trunk's origin,
 
 - the upper arm and the forearm stand upright above the mount, the elbow 344 mm above the trunk's origin and the forearm roll axis vertical,
 - the wrist and the gripper lie level and point to the rear, the tool point 166 mm behind the trunk's origin and 502 mm above it, on the centre line,
-- the jaws are closed.
+- the jaws are not quite closed: they stand 16 mm apart at their tips, so that the 20 mm cube just does not go between them.
 
 Fit each part as close to that pose as the teeth allow, then check it. The table gives how far the named point is from its place when that joint alone is one tooth off. It comes from `python hollow/horn_check.py`.
 
@@ -188,7 +188,7 @@ Fit each part as close to that pose as the teeth allow, then check it. The table
 | Forearm roll | The gripper points straight to the rear, the tool point on the centre line. | 50 mm |
 | Wrist flex | The gripper is level. | 40 mm |
 | Wrist roll | Open the jaw by 90°: it must hang straight down. The gripper's flat top then leans 2.8°, higher on the robot's right. | 26 mm |
-| Gripper | The jaws are closed, tip on tip. | 21 mm |
+| Gripper | The jaws stand 16 mm apart at their tips. Shut, tip on tip, they are 11° further. | 21 mm |
 
 Work from the trunk outward. An error at an earlier joint moves every later check.
 

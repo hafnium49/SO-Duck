@@ -55,6 +55,7 @@ ZERO = (
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
     (config.JAW, "the moving jaw", "open", "closed, tip on tip"),
 )
+MARK_DEG = {config.JAW: config.JAW_SHUT_DEG}   # where the model has a joint on its mark, if not at zero
 YAW_POSE = {"forearm_pitch": 90.0}          # deg: the forearm laid forward, so that the yaw is sighted over 0.2 m
 
 
@@ -417,7 +418,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             bus.write_register(i, "Goal_Position", zero)
             bus.write_register(i, "Torque_Enable", 1)
             shake = (max(held) - min(held)) * 360 / ft.STEPS_PER_TURN
-            sign, offset = direction(path_steps, zero), ft.steps_to_rad(zero)
+            sign = direction(path_steps, zero)
+            offset = ft.steps_to_rad(zero) - (sign or 0) * math.radians(MARK_DEG.get(joint, 0.0))
             if shake > STILL_DEG:
                 say(f"it moved {shake:.1f} deg while it was read: once more")
             elif sign is None:
@@ -433,6 +435,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
         signs[joint], offs[joint] = sign, round(offset, 6)
         merge_config(path, arm_signs=signs, arm_offsets=offs)
         say(f"{joint}: zero {math.degrees(offset):+.2f} deg, direction {'+' if sign > 0 else '-'}; stored")
+        if joint in MARK_DEG:                            # from its mark to its zero: it holds itself, and nothing hangs on it
+            _glide(bus, i, zero, ft.rad_to_steps(offset), wait)
         for other, there, home in posed:
             hands.ask("Hands off: the forearm goes back up. Press Enter.")
             _glide(bus, other, there, home, wait)

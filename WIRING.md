@@ -145,7 +145,7 @@ The connectors are tied where the stop's are (step 5 there). [Stage 3](BRINGUP.m
 
 ## The speaker, the eyes and the projector
 
-**The speaker and its amplifier** go into the body beside the Pi, on an adhesive pad, with their own wires as they are: the amplifier's five wires to the Pi's expansion board are the ones that reached it in the head, and now they are nearer. The sound comes out at the roof opening. Nothing is lengthened and nothing printed.
+**The speaker and its amplifier** go into the body beside the Pi, on a patch of the hook-and-loop tape, with their own wires as they are: the amplifier's five wires to the Pi's expansion board are the ones that reached it in the head, and now they are nearer. The sound comes out at the roof opening. Nothing is lengthened and nothing printed.
 
 **The eyes and the projector stay in the head, unplugged.** In a closed body their light would need a hole in the shell, and each needs a holder. Both places come out equal for the robot's work, since nothing reads them. Leaving them saves unscrewing three parts and refitting them, and their weight near the balance limit is not added (the [support simulations](spikes/handoff/REPORT.md) count 5 g for the lights with their holders). In the program the projector's button then does nothing, and says nothing. They can come back with a holder of their own, which would be a fourth printed part ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 
@@ -189,7 +189,7 @@ The board's and the cells' ratings are not read, and I_walk is the simulated est
 Each hop between servos is one three-wire cable with a plug at each end. Its power path is two wires and four contacts, R = 2·r_wire·L + 4·r_contact, and each hop carries the current of every servo beyond it.
 - The arm's hop lengths come from the [cable spike](spikes/cables/REPORT.md).
 - The other lengths and every resistance are assumed, so the drop is given over a range of them ([`voltage_drop.py`](spikes/electrical/voltage_drop.py), [output](spikes/electrical/voltage_drop.txt)).
-- The arm is at target 66 with 100 g. The gripper squeezes at its torque limit, as it can on something large, or only holds the weight's thread, as at stage 3.
+- The arm is at target 66 with 100 g. The gripper squeezes at its torque limit, as it can on something large, or is closed on nothing, as at stage 3, where the weight's thread is tied to it.
 
 | Feed | Supply current, holding still (1.6 A) | Motor current, the bound (4.4 A) |
 | --- | --- | --- |
@@ -238,14 +238,14 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 The model has no Pi. It went with the head, whose 0.582 kg the arm and mount replace. The Pi, its expansion board, the regulator and the kept expression parts therefore go into the body. The heavier they are, the more their place matters to balance.
 
 - **Provisional place.** The pocket that [`pi_space.py`](spikes/ready-to-build/pi_space.py) found in the modelled shell. It is 32 × 67 × 12 mm, centred at x −78 mm, in the trunk frame, behind the hips. A 65 × 30 mm board fits flat.
-  - **It is far higher than the 12 mm that the search asked for.** With upstream's cells, boards and IMU where [upstream's CAD](stock/robot.xml) has them, a board of that size lying across the body has 62 mm from the shell's floor up to the IMU, and 3 mm beside it all the way up ([`pi_room.py`](spikes/ready-to-build/pi_room.py), [output](spikes/ready-to-build/pi_room.txt)). So the Pi goes in with the expansion board on its header. Cables are not in that model, and the owner's Duck may differ from it.
+  - **It is far higher than the 12 mm that the search asked for.** With upstream's cells, boards and IMU where [upstream's CAD](stock/robot.xml) has them, a board of that size lying across the body has 62 mm from the shell's floor up to the IMU, and 3 mm beside it all the way up ([`pi_room.py`](spikes/ready-to-build/pi_room.py), [output](spikes/ready-to-build/pi_room.txt)). So height is no obstacle to the expansion board on its header, as long as that board is no larger than the Pi, which is not known. Cables, the regulator and the speaker are not in that model, and the owner's Duck may differ from it.
   - Whether it fits on the real robot, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) checks a point mass at the pocket and at slab centres along the body. This sensitivity study covers 91 targets and 81 pickup frames without the extra cables.
   - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves 4.92 mm at target 75, just under the 5 mm requirement, and 90 g leaves 4.55 mm. With the arm's cables aboard as well, which are always there, all 172 postures and every path keep at least 5.05 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
   - Further back, at x −105 mm, even 30 g loses target 75. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
   - **Exported paths.** The [support simulations](spikes/handoff/REPORT.md) pass with all 61 g of electronics at the pocket and with either or both of the regulator and lighting group forward. The optional front centre for the regulator is (22, 31, −11) mm. The one simulated for the lights, (22, −31, −11) mm, is not used: they stay in the head. Each point is at least 12.88 mm from the nearest model mesh surface on the sampled outbound paths. Board dimensions, clearance to unmodelled equipment, fastening and cable reach remain unknown ([conversion gate](OWNER_TASKS.md#4-convert-the-body)).
 - **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Step 6 of the conversion keeps the originals uncut, with slack tied. Reach to the optional front locations has not been verified.
-- **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone. The Pi itself lies on a patch of the hook-and-loop tape on the shell's floor, with one cable tie round both boards. Insulating tape covers its solder side first.
+- **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone. A cable tie round both boards holds them together, and a patch of the hook-and-loop tape under the Pi holds it to the shell's floor. Insulating tape covers its solder side first.
 
 ## Purchase list
 
@@ -274,7 +274,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |
 | Wire, 16 AWG, red and black, for the tails into the servo board | 0.2 m each | Any stranded hook-up wire of 1.25 to 1.5 mm² |
 | Screws for the three parts: 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | 1 pack of each | 41718047 and 41718022 (both thread-forming, 50 in a pack) and 49279413 (low socket heads, two packs of 10). [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
-| Stand-offs for the Pi's expansion board | 4 | 11115475: M2.5 × 5 mm, threaded pin at one end and hole at the other, 50 in a pack, **without screws:** M2.5 × 5 screws are 68910397 (20 in a pack) and nuts come from any shop. They stand between the Pi and the expansion board, at the four corners: as many screwed together as the gap between the boards needs, usually two |
+| Stand-offs for the Pi's expansion board | 4, or 8 | 11115475: M2.5 × 5 mm, threaded pin at one end and hole at the other, 50 in a pack, **without screws:** M2.5 × 5 screws are 68910397 (20 in a pack) and nuts come from any shop. They stand between the Pi and the expansion board, at the four corners: one or two screwed together, as the gap between the boards needs |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Vibra-Tite VC-3, or Loctite 425. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Glue for the parking pad | 1 | 17078687: gel superglue, 20 g, for hard plastics |
 | Glue for the stand's sheet and blocks | 1 | Any wood glue |
@@ -282,8 +282,8 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Cable ties, 100 × 2.5 mm | 1 pack | 57789245 |
 | Insulating tape, red | 1 roll | Any for electrical work: the black wire's mark, the breaker's studs, and the template's corners |
 | Caps for an XT60 half with sockets | 1 | Any; a finger of tape folded over does as well |
-| Weight, 100 g, with a hook or an eye | 1 | Any 100 g one. 02989926 is a plain cylinder without a hook: the thread is tied round it and held with a strip of tape. On a thread it is the plumb line of stage 2's marks; hung in the gripper at stage 3 |
-| Digital angle gauge, 0.1° steps, small enough to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. 70813645: 59 × 59 × 27 mm, 0.1° steps, ±0.2°, ¥3,198 without tax. It takes one AAA cell, not included. Shinwa's 18768514 is larger and dearer |
+| Weight, 100 g, with a hook or an eye | 1 | Any 100 g one. 02989926 is a plain cylinder without a hook: the thread is tied round it and held with a strip of tape. On a thread it is the plumb line of stage 2's marks; tied to the fixed jaw at stage 3 |
+| Digital angle gauge, 0.1° steps, at most 30 mm deep, to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. 70813645: 59 × 59 × 27 mm, 0.1° steps, ±0.2°, ¥3,198 without tax. It takes one AAA cell, not included. Shinwa's 18768514 is larger and dearer |
 | Cord, 5 mm, for the tether; one strand of it is the weight's thread | 1 roll | 88627262 |
 | Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 1 m of each | 77459865 holds both: the stand's bar and shelf, the Pi and the speaker |
 | Board for the stand, 360 × 300 × 12 mm | 1 | 05089493: MDF cut to size, good to 5 mm |

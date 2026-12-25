@@ -124,6 +124,8 @@ A servo with a P gain alone rests away from its goal: up to 8° at the shoulder 
 
 With simulated sag of arm and legs the gripper then meets the cube within 3.5 mm. Without it the miss is over 12 mm ([`tests/test_settle.py`](tests/test_settle.py)). What no reading shows stays: where the feet stand, the gears' play, the flex of the printed parts (about 0.75 mm), and the zeros' own error, which a hand sets to 0.1° to 0.5°.
 
+**The jaw's closed is not shut.** The program's angles are the model's. At 0, its closed, the tips stand 15.8 mm apart: every stored motion was checked there. The 20 mm cube is met at 3.3°, and the tips touch at −11.4° ([test](../hollow/tests/test_zero_marks.py)). A jaw that a hand has shut counts as closed at a start, and is then opened to 0. So nothing thinner than 15.8 mm is held between the tips.
+
 **The jaw squeezes.** The stored pickup closes the jaw to the angle at which it meets the cube, and a servo that has reached its goal does not push. So once the jaw has closed, its goal goes 2.5° further (call): about 0.4 N·m, 14 % of full duty, below what the gripper's own protection takes for an overload. It stays until the jaw is asked elsewhere.
 
 **Upstream's servo scripts, for seventeen servos** (`soduck/servotools.py`). Upstream's `check_voltage.py`, `turn_on.py`, `turn_off.py` and `record_data.py` address the Duck's fourteen servos, head included, so they cannot run on the converted robot. Their counterparts differ on purpose:

@@ -130,7 +130,7 @@ def test_a_foot_that_touches_while_the_legs_move_is_asked_free(tmp_path):
 
 def test_a_gamepad_that_slept_is_woken_and_its_press_starts_nothing(tmp_path):
     rig, _ = duck(tmp_path, 3)
-    rig.hands.answers["Lay the thread"] = lambda p: setattr(rig, "pad_gone", True)
+    rig.hands.answers["Tie the thread"] = lambda p: setattr(rig, "pad_gone", True)
 
     def wake(r):
         r.pad_gone = False
@@ -144,11 +144,21 @@ def test_a_gamepad_that_slept_is_woken_and_its_press_starts_nothing(tmp_path):
     assert sum("link lost" in t for t in rig.said) <= 2                       # said once, not at every cycle
 
 
+def test_a_jaw_shut_by_hand_is_closed(tmp_path):
+    """"The jaw closed", says the prompt, and a hand brings its tips together. The program calls 0 closed, where they are 16 mm apart."""
+    rig, port = duck(tmp_path, 3)
+    jaw = port.servos[46]
+    jaw.true_position -= config.ARM_SIGNS[config.JAW] * -config.JAW_SHUT_DEG * 4096 / 360
+    jaw.set("Present_Position", round(jaw.true_position))
+    assert take(rig, 3, "hold") == 0, tail(rig)
+    assert abs(math.degrees(rig.held.controller.hwi.jaw() if rig.held else 0.0)) < 1.0
+
+
 def test_the_arm_may_trail_its_goal_as_it_arrives_with_the_weight(tmp_path):
     """100 g pull the arm some 4 degrees behind on the way back. The stage once looked at the first moment of rest and stopped a sound robot there."""
     rig, port = duck(tmp_path, 3)
     rig.hands.answers["Let the weight hang"] = lambda p: setattr(p.world, "payload", 0.1)
-    rig.hands.answers["Take the weight away"] = lambda p: setattr(p.world, "payload", 0.0)
+    rig.hands.answers["Take the weight and its thread off"] = lambda p: setattr(p.world, "payload", 0.0)
     assert take(rig, 3, "voltage") == 0, tail(rig)
 
 
@@ -171,7 +181,7 @@ def test_a_gamepad_that_slept_before_the_robot_is_put_away_is_woken(tmp_path):
 
 def test_the_batterys_own_discharge_is_not_its_sag(tmp_path):
     rig, _ = duck(tmp_path, 3)
-    rig.hands.answers["Lay the thread"] = lambda p: sag(rig, 74, config.ALL_IDS.values())        # 0.4 V lower than when the stage began
+    rig.hands.answers["Tie the thread"] = lambda p: sag(rig, 74, config.ALL_IDS.values())        # 0.4 V lower than when the stage began
     assert take(rig, 3, "voltage") == 0, tail(rig)
 
 
@@ -328,7 +338,6 @@ STAGE_3 = [
     ("a slow loop", ("bus",), lambda r: setattr(r, "infer", lambda: lambda: __import__("time").sleep(0.016)), ("the loop",)),
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
     ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
-    ("a thread too thick", ("voltage",), lambda r: r.hands.answers.update({"Lay the thread": lambda p: gives_way(p.servos[46], 0.0)}), ("the jaw closes: not done", "a thinner one")),
     ("a sagging lead", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sag(r)}), ("drop along the arm",)),
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),

@@ -205,8 +205,9 @@ def swinger(port, swing_deg=20.0, zero=TRUE_ZERO_DEG):
 
     def swing(text):
         joint = state["joint"]
-        end = ft.rad_to_steps(math.radians(zero[joint]))
-        out = ft.rad_to_steps(math.radians(TRUE_SIGNS[joint] * swing_deg + zero[joint]))
+        mark = TRUE_SIGNS[joint] * armprep.MARK_DEG.get(joint, 0.0)                 # the jaw's tips touch short of its zero
+        end = ft.rad_to_steps(math.radians(mark + zero[joint]))
+        out = ft.rad_to_steps(math.radians(mark + TRUE_SIGNS[joint] * swing_deg + zero[joint]))
         assert port.servos[config.ARM_IDS[joint]].get("Torque_Enable") == 0
         assert all(s.get("Torque_Enable") == 1 for i, s in port.servos.items() if i != config.ARM_IDS[joint])
         state["yaw_at"] = port.servos[42].get("Present_Position") if joint == "shoulder_yaw" else state.get("yaw_at")
