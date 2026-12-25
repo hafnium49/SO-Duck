@@ -5,6 +5,7 @@ that moves goes through the same modes, guard and watches as when a person types
 motion that does not end: each raises Stop, with the arm already stopped and holding by the controller's own rule.
 """
 
+import math
 import re
 
 import numpy as np
@@ -77,6 +78,8 @@ class Drive:
     def rows(self):
         return self.controller.recorder.rows
 
+    turned = 0.0                                     # rad/s, the fastest that the gyro has read since this was last put to nothing; without a reading, no bound
+
     def cycle(self):
         """One cycle of the loop, 20 ms. A trip raises Stop. After the shutdown nothing runs any more: another cycle would
         find the machine out of Idle and give the servos their torque back."""
@@ -92,6 +95,8 @@ class Drive:
             if self.controller.cycle(now=t).halt:
                 self.halted = True
             self.rig.wait(max(0.0, config.LOOP_S - (self.rig.clock() - t)))
+        read = self.rows[-1].get("imu") if self.rows else None
+        self.turned = max(self.turned, math.inf if read is None else float(np.linalg.norm(read[:3])))
         for text in self.heard:
             if self.watching and (TRIPS.match(text) or moving and text.startswith("link lost")):
                 raise Stop(named(text), what_to_do(text))

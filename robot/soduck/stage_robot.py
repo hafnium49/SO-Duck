@@ -65,6 +65,7 @@ LOOP_MS, NEAR_MODEL_MS = 15.0, 2.0
 LONGEST_S = 0.1                         # (call) no single cycle of a walk later than this: as long as the program lets the IMU be silent
 PROBE_S = 120.0
 PAD_AWAKE_S = 480.0                     # (call) gamepads switch themselves off after some quarter of an hour untouched
+CARRIED_RAD_S = 0.2                     # (call) a robot lifted by hand turns faster than this at some moment, 11 degrees a second; one that stands does not
 LEAN_DEG = 3.0                          # (call) standing, while the arm moves
 BOARD_DEG = 8.0                         # (call) by how much the IMU's board may sit turned about the vertical in the trunk. Stage 1 cannot tell: it tips the
                                         # robot by hand. The far reaches can: a trunk that leans by 55 degrees reads 3 degrees to one side for each 3.7 of it
@@ -775,13 +776,18 @@ def park_low(rig, sheet):
 
 
 def on_its_stand(rig, drive, how):
-    """Asked until both feet hang free now, with the hands off: then the robot is on its stand. That they were in the air once
-    says little: it can have been set down on the floor again."""
-    for again in ("", "Both feet did not hang free. ", "Both feet did not hang free. "):
+    """Asked until both feet hang free now, with the hands off, and the gyro has seen the robot carried: then it is on its stand. That
+    the feet were in the air once says little: it can have been set down on the floor again. Nor do two open switches say it by
+    themselves: they share a wire, and on the floor the robot falls when its legs let go."""
+    again, drive.turned = "", 0.0
+    for _ in range(3):
         rig.ask(again + how)
-        if all(row.get("feet") == [False, False] for row in drive.run(0.5)):
+        last = drive.run(0.5)
+        carried = drive.turned > CARRIED_RAD_S
+        if carried and all(row.get("feet") == [False, False] for row in last):
             rig.on_floor = None
             return True
+        again = "Both feet did not hang free. " if carried else "The robot was not seen to move. "
     return False
 
 
