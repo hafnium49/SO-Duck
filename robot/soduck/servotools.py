@@ -107,6 +107,13 @@ def turn_on(bus, ids, wait=time.sleep):
     bus.sync_write("Torque_Enable", {i: 1 for i in ids})
     wait(LOW_P_S)
     bus.sync_write("P_Coefficient", own_p)
+    # a write to all is never answered: each is asked whether it holds, before a hand lets go of it
+    for i in ids:
+        for name, want in (("P_Coefficient", own_p[i]), ("Torque_Enable", 1)):
+            if bus.read_register(i, name) != want:
+                bus.write_register(i, name, want)
+                if bus.read_register(i, name) != want:
+                    raise RuntimeError(f"servo {i} does not take its {name}: it may not hold")
     return own_p
 
 

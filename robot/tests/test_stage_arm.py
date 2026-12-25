@@ -6,7 +6,8 @@ import math
 import pytest
 
 from soduck import config, stage, stage_arm
-from stage_rig import Person, Port, SimRig, arm_servos, deaf_to, ignores_writes, passed, steps_at, stops_short, world
+from soduck import feetech as ft
+from stage_rig import Person, Port, SimRig, arm_servos, deaf_to, ignores_writes, loses_one, passed, steps_at, stops_short, world
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, swinger
 
 
@@ -382,4 +383,61 @@ def test_an_arm_that_keeps_its_torque_at_the_end(tmp_path):
     rig.hands.answers["The arm is done"] = lambda p: ignores_writes(p.servos[43])
     assert stage.run(2, only("set_up", "lower"), rig) == 1
     stopped(rig, 2, "the arm's torque is off")
+    assert any("support it with one hand" in t for t in rig.said)
+
+
+@pytest.mark.parametrize("register, value", [("Torque_Enable", 1), ("P_Coefficient", 16)])
+def test_a_joint_that_missed_its_torque_gets_it_before_the_hand_lets_go(tmp_path, register, value):
+    """The limits are written with one joint limp at a time, and what is written to all is never answered."""
+    rig, port = at(tmp_path, "limits")
+
+    rig.hands.answers["Release the stop"] = lambda p: [s.set("Torque_Enable", 1) for s in p.servos.values()][0]
+    rig.hands.answers["Each joint goes free"] = lambda p: loses_one(p.servos[41], register, value)
+    seen = []
+    say = rig.say
+    rig.say = lambda text: (say(text), seen.append(port.servos[41].get(register)) if "hands off" in text else None)[0]
+    assert stage.run(2, only("set_up", "limits"), rig) == 0, "\n".join(rig.said[-10:])
+    assert seen == [value]
+
+
+def test_a_joint_that_never_takes_its_torque_stops_with_the_hand_still_there(tmp_path):
+    rig, port = at(tmp_path, "limits")
+    rig.hands.answers["Release the stop"] = lambda p: [s.set("Torque_Enable", 1) for s in p.servos.values()][0]
+
+    def deaf(p):
+        write, at_ = p.servos[41].write_bytes, ft.REGISTERS["Torque_Enable"][0]
+        p.servos[41].write_bytes = lambda address, data: 0 if address == at_ and data[0] == 1 else write(address, data)
+    rig.hands.answers["Each joint goes free"] = deaf
+    assert stage.run(2, only("set_up", "limits"), rig) == 1
+    stopped(rig, 2, "servo 41 does not take its Torque_Enable")
+    assert not any("hands off" in t for t in rig.said) and any("support it with one hand" in t for t in rig.said)
+
+
+def test_an_arm_left_limp_by_a_stop_is_stood_up_for_its_limits(tmp_path):
+    rig, port = at(tmp_path, "limits")
+    zero = {i: s.true_position for i, s in port.servos.items()}
+    fallen = port.servos[42]
+
+    def place(position):
+        fallen.true_position = position
+        fallen.set("Present_Position", int(position))
+    place(zero[42] + 1300)
+    rig.hands.answers["Stand it up in its zero pose"] = lambda p: place(zero[42])
+    assert stage.run(2, only("set_up", "limits"), rig) == 0, "\n".join(rig.said[-10:])
+    assert sum("Stand it up in its zero pose" in t for t in rig.hands.asked) == 1
+
+
+def test_a_servo_that_goes_silent_as_the_arm_starts(tmp_path, monkeypatch):
+    """The arm holds itself already: the stop says to support it."""
+    rig, port = at(tmp_path, "loose")
+    made, build = [], stage_arm.controller
+
+    def controller(*args):
+        made.append(build(*args))
+        if len(made) == 2:
+            port.servos[44].mute = True
+        return made[-1]
+    monkeypatch.setattr(stage_arm, "controller", controller)
+    assert stage.run(2, only("set_up", "loose"), rig) == 1
+    stopped(rig, 2, "44")
     assert any("support it with one hand" in t for t in rig.said)

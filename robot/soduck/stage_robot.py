@@ -121,13 +121,13 @@ def legs_home(drive):
                 raise Stop("the legs stand too far from their stance", "Set both feet into their outlines on the blocks anew, before the stop is released")
             if any("the legs hold where" in t or "deg off" in t for t in drive.heard):
                 break
-        drive.ask("\n>>> A foot touches something. Lift the robot a little off the front bar or clear what is under its feet, so that both hang free.\n    Then press Enter.")
+        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free. Then hands off: on Enter the legs move.")
     raise Stop("the legs did not reach their stance", "See that nothing is under the feet, and that no foot switch sticks")
 
 
 def unpark(drive):
     if drive.machine.mode == "park":
-        drive.ask("\n>>> Hands clear of the arm: on Enter it comes off its pad.\n    Then press Enter.")
+        drive.ask("\n>>> Hands clear of the robot: on Enter the arm comes off its pad.\n    Then press Enter.")
         drive.type("unpark", drive.resting, "the way off the pad")
     drive.settle("the hub")
 
@@ -136,8 +136,8 @@ def jaw_open(drive, rad):
     drive.type("jaw open", lambda: drive.controller.hwi.jaw() > rad, "the jaw opens", 10.0, do="See that nothing holds the jaw shut")
 
 
-def jaw_closed(drive):
-    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw closes", 10.0, do="Take out what is still between the jaws")
+def jaw_closed(drive, do="Take out what is still between the jaws. If nothing is, start a session on this repository and give it the record"):
+    drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(3), "the jaw closes", 10.0, do=do)
 
 
 def legs_off(drive):
@@ -354,14 +354,14 @@ def floor_check(sheet, rows, floor, upright, what, arm):
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
-    sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do="Hold the robot by its body, park, and set the soles into their outlines anew")
+    sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do="The next time, set both soles flat into their outlines")
     seen = [(r["imu"][3:6], settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
     if not seen:
         raise Stop(f"{what}: no IMU reading beside the legs'", BUILDER)
     k = min(len(seen), 10)
     smooth = [np.mean(seen[i:i + k], axis=0) for i in range(0, len(seen) - k + 1, k)]
     upright = smooth[0] if upright is None else upright
-    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, watches.turned(upright[0], upright[1], legs)) for read, legs in smooth), "deg", high=LEAN_DEG, do="Park, and set the soles into their outlines anew")
+    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, watches.turned(upright[0], upright[1], legs)) for read, legs in smooth), "deg", high=LEAN_DEG, do="The next time, set both soles flat into their outlines")
     return upright
 
 
@@ -375,7 +375,10 @@ def hub_at(rig, sheet, stance):
     unpark(drive)
     drive.back()
     if drive.machine.stance != stance:
-        drive.type(f"stance {stance}", lambda: drive.resting() and drive.machine.stance == stance, f"the change to the {stance} stance")
+        rig.say("\n>>> Hands clear of the robot: its legs move now, to their other stance. No Enter needed.")
+        drive.run(3.0)
+        drive.type(f"stance {stance}", lambda: drive.resting() and drive.machine.stance == stance, f"the change to the {stance} stance",
+                   do="See that the robot is on its stand and that nothing touches its soles")
     return drive
 
 
@@ -389,10 +392,11 @@ def voltage(rig, sheet):
     drive = hub_at(rig, sheet, "study")
     jaw_open(drive, 0.5)
     rig.ask("Lay the thread with the 100 g weight between the jaws; hold it there. The jaw closes on Enter.")
-    jaw_closed(drive)
+    jaw_closed(drive, do="Lay the thread once across between the jaws, without a knot; a thinner one if it repeats")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
     before = drive.run(1.0)                              # just before: the battery's own discharge since the start is not sag
     drive.go("66")
+    rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
     rows = drive.run(4.0)[-3 * config.LOOP_HZ:]
     drive.back()
     save_rows(rig, drive, "voltage.jsonl")
@@ -514,8 +518,11 @@ def delays(rig, sheet):
 # ------------------------------------------------------------------ stage 4
 def onto_floor(rig, sheet, stance="study"):
     """From the stand to the floor template: the legs hold their stance, two hands carry the robot."""
+    where = getattr(rig, "on_floor", None)
+    if stance == "walking" and where is None and rig.held is None:           # in stage 4 the template's step has said it
+        rig.ask("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. Nothing has power yet.")
     drive = begin(rig, sheet)
-    if getattr(rig, "on_floor", None) == stance:
+    if where == stance:
         return drive
     if stance == "study":
         rig.ask("Lift the robot by the upper half of its sides, off the stand, and set it down on the floor template, each sole "
@@ -524,14 +531,11 @@ def onto_floor(rig, sheet, stance="study"):
         # The legs change on the stand, as in stage 3: held in the air by both hands, the robot leaves none for Enter.
         unpark(drive)
         drive.back()
-        tether = "Fold the tether's cord round the foot of the arm's mount, over the roof's right rear. Then lift"
-        if getattr(rig, "on_floor", None):
-            tether = "Lift"
-            sheet.check("both feet are in the air for the change of stance", lifted(rig, drive, "Lift the robot by the tail end of its sides and set it on its stand, the belly "
-                        "on the front bar and the feet hanging free. Then hands clear: on Enter the legs change their stance. The arm stays as it is."),
-                        do="Set it on its stand so that nothing touches the soles, and press Enter only then")
+        if where:
+            sheet.check("the robot is on its stand for the change of stance", on_its_stand(rig, drive, "Lift the robot by the tail end of its sides and set it on its stand, the "
+                        "belly on the front bar and the feet hanging free. Then hands off: on Enter the legs change their stance."), do="Set it on its stand so that nothing touches the soles")
         drive = hub_at(rig, sheet, "walking")
-        rig.ask(f"{tether} the robot by the tail end of its sides, off the stand. Set it down on the floor, clear and flat around it, both soles flat. Then take your "
+        rig.ask("Lift the robot by the tail end of its sides, off the stand. Set it down on the floor, clear and flat around it, both soles flat. Then take your "
                 "hands off, clear of the arm: it moves next.")
     standing(rig, sheet, drive, stance)
     rig.on_floor = stance
@@ -539,26 +543,31 @@ def onto_floor(rig, sheet, stance="study"):
 
 
 def standing(rig, sheet, drive, stance):
-    drive.run(1.0)
-    sheet.check("both foot switches are closed", drive.controller.last_feet == [True, True], drive.controller.last_feet, "Set it down anew, both soles flat")
-    present = drive.controller.hwi.posture16()
-    hub = drive.controller.hubs[stance]
-    mm, deg = (math.nan, math.nan) if present is None else armlib.feet_offset(drive.controller.arm, present[:10], hub)
-    limit_mm, limit_deg = drive.controller.feet_tolerance[stance]
-    again = "Lift the robot by its body and set it down anew"
+    c = drive.controller
+    limit_mm, limit_deg = c.feet_tolerance[stance]
+    for tries in range(3):
+        drive.run(1.0)
+        present = c.hwi.posture16()
+        mm, deg = (math.nan, math.nan) if present is None else armlib.feet_offset(c.arm, present[:10], c.hubs[stance])
+        if c.last_feet == [True, True] and mm <= limit_mm and deg <= limit_deg or tries == 2:
+            break
+        rig.ask(f"The feet do not stand as they should. Lift the robot once more by the tail end of its sides and set it down anew{', each sole inside its outline' if stance == 'study' else ''}, "
+                "both soles flat. Then hands off, clear of the arm.")
+    again = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
+    sheet.check("both foot switches are closed", c.last_feet == [True, True], c.last_feet, again)
     sheet.reading("the feet from their stored places", mm, "mm", high=limit_mm, do=again)
     sheet.reading("and turned by", deg, "deg", high=limit_deg, do=again)
 
 
 def template(rig, sheet):
     rig.ask("Lay the A3 floor template on a flat floor and tape its corners. Fold the tether's cord round the foot of the arm's mount and lead it over the "
-            "roof's right rear, the stop's lead along it. Whoever holds the cord holds the lead up too, so that its weight does not hang on the robot.")
+            "roof's right rear, the stop's lead along it. Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot.")
     rig.yes("Hold a ruler to both of the template's bars marked 100 mm, the one along the sheet and the one across. Is each 99.5 to 100.5 mm long?", sheet, "Print the A3 sheet again at 100 %, with no fitting to the page")
 
 
 def set_down(rig, sheet):
     drive = onto_floor(rig, sheet)
-    rig.yes("Is each sole inside its outline on the template, flat, with no gap at heel or toe?", sheet, "Lift it by its body and set it down anew")
+    rig.yes("Is each sole inside its outline on the template, flat, with no gap at heel or toe?", sheet, "The next time, set each sole into its outline before you take your hands off")
     unpark(drive)
 
 
@@ -598,7 +607,7 @@ def feet_moved(rig, sheet):
         return armlib.stance_of(c.arm, legs, c.hubs, c.feet_tolerance, c.stands)
     here = read(now[:10])
     sheet.check("where they stand the feet read as the walking stance", here == "walking", here or "neither stance",
-                "Hold the robot by its body, park, and set the soles into their outlines anew")
+                "The next time, set it down with both soles flat")
     for name, legs in displaced(c.arm, now[:10], c.hubs["walking"]):
         seen = read(legs)
         sheet.check(f"{name}, in the readings, is beyond the feet's tolerance", seen is None, seen or "neither stance")
@@ -607,28 +616,22 @@ def feet_moved(rig, sheet):
 def park_low(rig, sheet):
     begin(rig, sheet)                                    # a stop in this very step, and the robot is on its stand without power
     drive = finish(rig, sheet)
-    blocks = "push the blocks under its feet, which hang a little further forward than at the start. Then hands clear: on Enter everything lets go."
     if getattr(rig, "on_floor", None):
-        sheet.check("the robot was lifted off the floor", lifted(rig, drive, f"Lift the robot by the upper half of its sides, back onto its stand, and {blocks}"),
-                    do="Lift the robot onto its stand before the legs let go: standing, it would fall")
-    else:
-        rig.ask(f"The robot is on its stand: {blocks}")
+        sheet.check("the robot is back on its stand", on_its_stand(rig, drive, "Lift the robot by the upper half of its sides, back onto its stand, the belly on the front "
+                    "bar and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
+    rig.ask("Push the blocks under its feet, wherever they hang. Then hands clear: on Enter everything lets go.")
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
     end(rig, sheet, drive)
-    rig.on_floor = None
 
 
-def lifted(rig, drive, how):
-    """Asked until both soles were seen in the air, by the switches."""
-    for again in ("", "Both feet were not seen in the air. ", "Both feet were not seen in the air. "):
-        drive.rows.clear()
+def on_its_stand(rig, drive, how):
+    """Asked until both feet hang free now, with the hands off: then the robot is on its stand. That they were in the air once
+    says little: it can have been set down on the floor again."""
+    for again in ("", "Both feet did not hang free. ", "Both feet did not hang free. "):
         rig.ask(again + how)
-        drive.run(0.3)                                   # for the hands that lift only as they press Enter
-        air = 0
-        for row in list(drive.rows):
-            air = air + 1 if row.get("feet") == [False, False] else 0
-            if air >= 0.2 * config.LOOP_HZ:
-                return True
+        if all(row.get("feet") == [False, False] for row in drive.run(0.5)):
+            rig.on_floor = None
+            return True
     return False
 
 
@@ -745,7 +748,9 @@ def judge_walk(rig, sheet, rows, what):
 
 def supported_stand(rig, sheet):
     drive = walk_mode(rig, sheet)
-    rig.ask("Hold the tether short with one hand, the other at the stop. On Enter the policy runs and the robot stands by itself for ten seconds.")
+    rig.ask("Take the tether short in one hand. Three seconds after Enter the policy runs, and the robot stands by itself for ten seconds: by then the other hand is at the stop.")
+    rig.say("   the other hand to the stop: the policy runs in three seconds")
+    drive.run(3.0)
     drive.rows.clear()
     drive.type("pause", lambda: drive.machine.paused is False, "the policy", 5.0)
     drive.run(getattr(rig, "stand_s", 10.0))
@@ -771,7 +776,7 @@ def walks(rig, sheet):
     drive, data = walk_mode(rig, sheet), rig.gate or gate(rig)
     for n, command in enumerate(data["commands"]):
         k, sign = AXES[command["axis"]], command["sign"]
-        rig.ask(f"Walk along behind the robot, the tether held short, your hand no higher than its roof. After Enter press A on the gamepad and walk it {command['say']} for {command['seconds']:g} seconds, "
+        rig.ask(f"Walk along behind the robot, in one hand the tether, held short and no higher than its roof, with the stop beside it; in the other the gamepad. After Enter press A on the gamepad and walk it {command['say']} for {command['seconds']:g} seconds, "
                 "then let the stick go. Push the stick well over, but not against its rim, and leave the other directions alone.")
         drive.rows.clear()
         need, walked = round(command["seconds"] * config.LOOP_HZ), 0

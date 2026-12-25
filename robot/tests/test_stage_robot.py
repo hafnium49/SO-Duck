@@ -9,7 +9,7 @@ import pytest
 
 from soduck import config, library, settle, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
-from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, onto_the_stand, passed, robot_servos, stops_short, switch, world
+from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
 from test_walk import needs_upstream, policy_files
 
@@ -47,7 +47,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
 
     person.answers = {
         "Release the stop": lambda p: switch(p, True), "Press the stop.": lambda p: switch(p, False), "Release it again": lambda p: switch(p, True),
-        "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": lambda p: onto_the_stand(rig),
+        "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": feet(False), "Push the blocks under its feet": feet(True),
         "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw(),
         "press A on the gamepad and walk it": lambda p: body.presses.extend(
@@ -263,6 +263,19 @@ def takes_any_jaw(rig):
     rig.controller.machine.jaw_open = 0.0
 
 
+def last_try(rig, act):
+    """The robot is set down with a foot in the air until the stage asks for the last time: then act()."""
+    n = []
+    return {"set it down on the floor template": lambda p: None, "Lift the robot once more": lambda p: (n.append(1), act() if len(n) == 2 else None)[1] and None}
+
+
+def up_and_down_again(rig):
+    for feet, cycles in (((False, False), 50), ((True, True), 50)):
+        rig.body.feet = feet
+        for _ in range(cycles):
+            rig.held.cycle()
+
+
 def flickers(rig):
     """A loose plug: the left foot's switch reads closed for one cycle in three."""
     n = []
@@ -314,6 +327,8 @@ STAGE_3 = [
     ("missed answers", ("bus",), lambda r: r.on_say.update({"two minutes": lambda q: setattr(servo(q, 45), "mute", True)}), ("no missed answer", "45")),
     ("a slow loop", ("bus",), lambda r: setattr(r, "infer", lambda: lambda: __import__("time").sleep(0.016)), ("the loop",)),
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
+    ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
+    ("a thread too thick", ("voltage",), lambda r: r.hands.answers.update({"Lay the thread": lambda p: gives_way(p.servos[46], 0.0)}), ("the jaw closes: not done", "a thinner one")),
     ("a sagging lead", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sag(r)}), ("drop along the arm",)),
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),
@@ -345,6 +360,16 @@ def test_the_servos_get_no_power_while_the_sellers_program_runs(tmp_path, before
     assert take(rig, 3, "stop") == 1
     stopped(rig, 3, "the seller's program does not run")
     assert not any(before in t for t in rig.hands.asked)
+
+
+def test_a_robot_set_down_badly_is_set_down_once_more(tmp_path):
+    """In place, with the servos holding: a stop would put it back on its stand and start the stage anew."""
+    rig, _ = duck(tmp_path, 4)
+    down, tries = rig.hands.answers["set it down on the floor template"], []
+    rig.hands.answers["set it down on the floor template"] = lambda p: None
+    rig.hands.answers["Lift the robot once more"] = lambda p: (tries.append(1), down(p))[1]
+    assert take(rig, 4, "down") == 0, tail(rig)
+    assert len(tries) == 1
 
 
 def test_a_reach_the_battery_refuses_is_no_posture_reached(tmp_path):
@@ -504,16 +529,17 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"set it down on the floor template": lambda p: None}), ("foot switches are closed",), id="a foot in the air"),
     pytest.param(lambda r: r.hands.answers.update({"Is each sole inside": "n"}), ("inside its outline",), id="a sole outside"),
     pytest.param(lambda r: r.hands.answers.update({"set it down on the floor template": lambda p: (setattr(r.body, "feet", (True, True)), gives_way(leg(r, "left_hip_roll"), 1.5))}),
-                 ("the feet from their stored places: 5.",), id="the feet a little apart"),
-    pytest.param(lambda r: r.hands.answers.update({"set it down on the floor template": lambda p: (setattr(r.body, "feet", (True, True)), gives_way(leg(r, "right_hip_yaw"), 1.5))}),
+                 ("the feet from their stored places",), id="the feet a little apart"),
+    pytest.param(lambda r: r.hands.answers.update(last_try(r, lambda: (setattr(r.body, "feet", (True, True)), gives_way(leg(r, "right_hip_yaw"), 1.3)))),
                  ("and turned by",), id="a foot a little turned"),
-    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: onto_the_stand(r, lambda: ignores_writes(p.servos[43]))}),
+    pytest.param(lambda r: r.hands.answers.update({"Push the blocks under its feet": lambda p: ignores_writes(p.servos[43])}),
                  ("the torque is off all seventeen", "[43]"), id="the shutdown leaves a servo on"),
-    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: onto_the_stand(r, lambda: when(r, "torque off with the finger", lambda q: setattr(servo(q, 43), "mute", True)))}),
+    pytest.param(lambda r: r.hands.answers.update({"Push the blocks under its feet": lambda p: when(r, "torque off with the finger", lambda q: setattr(servo(q, 43), "mute", True))}),
                  ("servo 43",), id="a servo goes silent as the torque goes"),
-    pytest.param(lambda r: r.hands.answers.update({"on Enter the legs change their stance": lambda p: None}), ("in the air for the change of stance", "nothing touches the soles"), id="Enter without putting it on the stand for the other stance"),
-    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: None}), ("lifted off the floor", "standing, it would fall"), id="Enter without lifting it"),
-    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("lifted off the floor",), id="one foot still on the floor"),
+    pytest.param(lambda r: r.hands.answers.update({"on Enter the legs change their stance": lambda p: None}), ("on its stand for the change of stance", "nothing touches the soles"), id="Enter without putting it on the stand for the other stance"),
+    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: None}), ("back on its stand", "standing on the floor, it would fall"), id="Enter without lifting it"),
+    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: up_and_down_again(r)}), ("back on its stand",), id="lifted, and set down on the floor again"),
+    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("back on its stand",), id="one foot still on the floor"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 6.0)), ("trunk leaned",), id="it leans"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "after any fall"), id="it falls")])
@@ -581,7 +607,7 @@ def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):
     cleared(rig)
     assert take(rig, 5) == 0
     down, policy = [next(n for n, t in enumerate(rig.hands.asked) if part in t) for part in ("Set it down on the floor", "the policy runs")]
-    assert down < policy and "tether" in rig.hands.asked[down] and "off the stand" in rig.hands.asked[down]
+    assert down < policy and "off the stand" in rig.hands.asked[down] and any("the tether" in t and "Nothing has power" in t for t in rig.hands.asked[:down])
 
 
 @pytest.mark.parametrize("number", [4, 5])
@@ -777,18 +803,18 @@ def test_stage_5_goes_on_after_a_stop_in_its_last_step(tmp_path):
     """The walks are not walked again: the robot is on its stand, takes hold, parks and lets go."""
     rig, port = duck(tmp_path, 5)
     cleared(rig)
-    lift = rig.hands.answers["back onto its stand"]
-    rig.hands.answers["back onto its stand"] = lambda p: onto_the_stand(rig, lambda: ignores_writes(p.servos[43]))
+    blocks = rig.hands.answers["Push the blocks under its feet"]
+    rig.hands.answers["Push the blocks under its feet"] = lambda p: ignores_writes(p.servos[43])
     assert take(rig, 5) == 1
     stopped(rig, 5, "the torque is off all seventeen")
     del port.servos[43].write_bytes
-    rig.hands.answers["back onto its stand"] = lift
+    rig.hands.answers["Push the blocks under its feet"] = blocks
     switch(port, False)
     port_at_start(rig)
     rig.body.feet, rig.on_floor, rig.held, rig._bus, rig.live = (True, True), None, None, None, False       # another process
     rig.said.clear(), rig.hands.asked.clear()
     assert take(rig, 5) == 0, tail(rig)
-    assert not any("walk it" in t or "Lift the robot" in t for t in rig.hands.asked) and any("The robot is on its stand" in t for t in rig.hands.asked)
+    assert not any("walk it" in t or "Lift the robot" in t for t in rig.hands.asked) and any("Push the blocks under its feet" in t for t in rig.hands.asked)
 
 
 def test_stage_6_passes(tmp_path):

@@ -374,9 +374,16 @@ def _nods(bus, joint, positive, zero, sign, hands, wait):
             return said[0] == "y"
 
 
+def _hold(bus, ids, wait):
+    from .servotools import turn_on
+    try:
+        turn_on(bus, ids, wait=wait)
+    except RuntimeError as exc:
+        raise BusError(str(exc)) from None
+
+
 def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     """Each joint's zero and direction. The arm holds itself; only the joint in hand is free. Returns (signs, offsets)."""
-    from .servotools import turn_on
     if joints and set(joints) - set(config.ARM_IDS):
         raise Refused(f"no arm joint {sorted(set(joints) - set(config.ARM_IDS))}")
     _all_seven(bus)
@@ -384,7 +391,7 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     signs, offs = dict(saved.get("arm_signs") or {}), dict(saved.get("arm_offsets") or {})
     hands.ask("Stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm upright, the gripper level and "
               "pointing back over the tail, the jaw closed. Hold it, press Enter, and keep holding until this says hands off.")
-    turn_on(bus, list(config.ARM_IDS.values()), wait=wait)
+    _hold(bus, list(config.ARM_IDS.values()), wait)
     wait(0.5)
     say("the arm holds itself: hands off")
     for joint, part, positive, mark in ZERO:
@@ -403,8 +410,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
         while True:
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
-            path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. Hold it still and "
-                                     "press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
+            path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
+                                     "still and press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
             held = [bus.read_register(i, "Present_Position") for _ in range(10)]
             zero = int(np.median(held))
             bus.write_register(i, "Goal_Position", zero)
@@ -456,9 +463,15 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
         validate_calibration({k: v for k, v in saved.items() if k != "saturation"}, bench=True)
     except ValueError as exc:
         raise Refused(f"no usable zeros and directions in {path} ({exc}): run offsets first") from None
-    state = _all_seven(bus)
+    ids = list(config.ARM_IDS.values())
     table = {j: limit_steps(j, saved["arm_signs"][j], saved["arm_offsets"][j]) for j in config.ARM_IDS}
-    outside = [j for j, (low, high) in table.items() if not low <= state[config.ARM_IDS[j]]["position"] <= high]
+    for tries in range(4):
+        state = _all_seven(bus)
+        outside = [j for j, (low, high) in table.items() if not low <= state[config.ARM_IDS[j]]["position"] <= high]
+        if not outside or hands is None or tries == 3 or any(bus.read_register(i, "Torque_Enable") for i in ids):
+            break                                        # an arm left limp by a stop lies anywhere, and only a hand can stand it up
+        hands.ask(f"The arm lies outside its limits ({', '.join(outside)}). Stand it up in its zero pose: upper arm and forearm upright, the gripper level and "
+                  "pointing back over the tail, the jaw closed. Press Enter with the other hand, and keep holding.")
     for joint, ends in table.items():
         say(f"  {config.ARM_IDS[joint]} {joint}: {ends[0]} to {ends[1]}, now at {state[config.ARM_IDS[joint]]['position']}")
     if outside:
@@ -467,14 +480,12 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
     if hands is None:
         say("nothing written (add --write)")
         return True
-    ids = list(config.ARM_IDS.values())
     if any(bus.read_register(i, "Torque_Enable") for i in ids):
         hands.ask("Each joint goes free for a moment while its limits are written, one after the other; the rest hold. Hold the arm with one hand at the "
                   "forearm, press Enter with the other, and keep holding until this says hands off.")
         held = True
     else:
         held = False
-    from .servotools import turn_on
     ok = True
     for joint, ends in table.items():
         i = config.ARM_IDS[joint]
@@ -483,7 +494,7 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
             ok = False
             say(f"  {joint}: NOT as written: {wrong}")
         if held:
-            turn_on(bus, [i], wait=wait)
+            _hold(bus, [i], wait)
     if held:
         say("the arm holds itself again: hands off")
     for i in ids:
