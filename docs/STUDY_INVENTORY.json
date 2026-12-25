@@ -1003,7 +1003,7 @@
     {
       "path": "hollow/cad/params.py",
       "bytes": 9696,
-      "sha256": "4ec7b8fb71428f2012e470dfbd5e2bf6c15311cf6c1bb11ced13ee1f24aab546"
+      "sha256": "ff1cd1f12ef76b9a7aaacde5dfae8c67a5eb54ffc89ac7decdb57e8f73af8666"
     },
     {
       "path": "hollow/cad/parts.py",
@@ -1347,8 +1347,8 @@
     },
     {
       "path": "hollow/strength_075.txt",
-      "bytes": 2801,
-      "sha256": "7c2d94fed6516c40296b891eb97c286843b57da5361325876acbcc7314b15cd4"
+      "bytes": 2861,
+      "sha256": "da4e5380ed2667755b3ac413a569244181b1b70ef50b751f7754b6d93bb38470"
     },
     {
       "path": "hollow/strength_layers.txt",
@@ -1527,8 +1527,8 @@
     },
     {
       "path": "hollow/tests/test_strength_records.py",
-      "bytes": 11013,
-      "sha256": "9ea0222c5a9928375473eb11d68ac735928887f1889d56145a3ff3e3ffd5e590"
+      "bytes": 10792,
+      "sha256": "4685b211d03fefab154e103444725fb6ee273e7fcf60b59cc35a12cca5f29bd5"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -2262,8 +2262,8 @@
     },
     {
       "path": "spikes/accuracy/budget.json",
-      "bytes": 29120,
-      "sha256": "df3ec814f0ddd206152713973ab8c3942df16004cfefef109138582d5395c8b6"
+      "bytes": 29103,
+      "sha256": "23f8ccf1bae676840b4ba00fd63a633647b99c508dd5df34f3a05a2d2f59ce11"
     },
     {
       "path": "spikes/accuracy/budget.py",
@@ -2282,8 +2282,8 @@
     },
     {
       "path": "spikes/accuracy/compliance.json",
-      "bytes": 4494,
-      "sha256": "6945ff54bf0de15aa0f40104cf6a5cbf83c5c3855a19ab8842a55af8432a9675"
+      "bytes": 4486,
+      "sha256": "60dd644d367fef2415d315bb6fdd7f17b083066a110cd0ad58c9565191d32131"
     },
     {
       "path": "spikes/accuracy/compliance.py",
@@ -2293,7 +2293,7 @@
     {
       "path": "spikes/accuracy/compliance.txt",
       "bytes": 443,
-      "sha256": "de54b9c885d086065e5c8d50470d75493bc83a2f8440c2ecf659fc2b537c1937"
+      "sha256": "51ae26a3bbc9832365a4eff56c00dc39736973e0f22004321b0750c9fdcd7d12"
     },
     {
       "path": "spikes/accuracy/pickup.json",
@@ -2352,13 +2352,13 @@
     },
     {
       "path": "spikes/accuracy/sweep.json",
-      "bytes": 110306,
-      "sha256": "ed5bc6220bb441d92af055f4648ff1441f7672240541974dfd987d43a3b598c9"
+      "bytes": 110266,
+      "sha256": "4fa477c3aad1b18f511b9a53ce1d60c957087bb19a8beb035245cb8d1ff42cd7"
     },
     {
       "path": "spikes/accuracy/targets_budget.csv",
       "bytes": 11521,
-      "sha256": "d4047e11049866eaba99955f0a3281e0532b5ad688f7ad62be2d10baac0afed5"
+      "sha256": "8fa17ffbfc545379d1f7bac8d5120f3bc2d968d6435ac2270ee2351e9ca9f6fc"
     },
     {
       "path": "spikes/bus_timing/REPORT.md",
@@ -2578,7 +2578,7 @@
     {
       "path": "spikes/ik_guard/guard_check.txt",
       "bytes": 3040,
-      "sha256": "96971b41b083f69de5c92ea80f2fcb4f7b3ff64751b85ac308046d8119a7d88b"
+      "sha256": "593df1eca6ae36127f52913a58aebbbd46f4dfd22727dc37a060c440ebe77ac0"
     },
     {
       "path": "spikes/ik_guard/guard_data.json",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116931429
+  "total_bytes": 116931203
 }
