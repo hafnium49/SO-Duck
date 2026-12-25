@@ -209,7 +209,7 @@ A second bus board and a micro-USB OTG hub are bought only if the bus timing fai
 3. Reroute the cables that ran up the neck, uncut, and tie their slack: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
 4. Fit the independent stop of decision 9 in the servos' supply, and the arm's lead behind it.
 
-The arm is built on its mount after stage 1, and goes onto the Duck's bus after stage 2.
+The arm is built on the table, goes onto its mount after stage 1, and onto the Duck's bus after stage 2.
 
 ## 8. Bring-up
 
@@ -226,7 +226,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - Read every setting, then set the ID. The IDs run 40 to 46 from the trunk outward: shoulder yaw 40, shoulder pitch 41, elbow 42, forearm roll 43, wrist flex 44, wrist roll 45, gripper 46. `hollow/BUILD.md` numbers them so since 2026-12-09. Its warning stands: the arm is wired and powered only in the order of BRINGUP.md.
    - Clear old offsets and limits and centre the servo at 2048. Write the settings table and read it back: P 16, I 0, D 32, LeRobot's three gripper limits, and the protection registers set explicitly (7.4).
    - The shoulder yaw servo goes into the mount at the conversion (section 4).
-   - After stage 1 has passed, build the arm on the mount, which is on the trunk since the conversion, with the robot on its stand and nothing powered: `hollow/BUILD.md` steps 4 to 10, indexing each horn by its table.
+   - The rest of the arm is built on the table, `hollow/BUILD.md` steps 4 to 9, indexing each horn by its table. After stage 1 has passed it goes onto the mount, which is on the trunk since the conversion, with the robot on its stand and nothing powered (steps 10 and 11).
 3. **Stage 2: the arm on the robot**, on its stand, powered from its own 7.5 V supply through the follower's board, with the stop in that supply. The Duck is switched off, and the stage's program runs on the owner's PC.
    - Check the indexing, find the offsets and write the angle limits.
    - Run a step test per joint to settle the gains, and sweep each joint slowly.
@@ -234,7 +234,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - Record each joint's load and position error during the sweeps and the stored postures. They set the saturation stop for Arm mode.
    - What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
    - The guard at its limits.
-4. **The arm onto the Duck's bus** (the Duck switched off, the stop pressed: the plug is outside the body). The mount went into the neck socket at the conversion (`hollow/BUILD.md` step 3), and the pad was glued to the roof as the arm was built. Now the arm's chain goes onto [its own lead](WIRING.md#the-arms-lead) from the Duck's servo board.
+4. **The arm onto the Duck's bus** (the Duck switched off, the stop pressed: the plug is outside the body). The mount went into the neck socket at the conversion (`hollow/BUILD.md` step 3), and the pad was glued to the roof as the arm was fitted. Now the arm's chain goes onto [its own lead](WIRING.md#the-arms-lead) from the Duck's servo board.
 5. **Stage 3: the whole robot on its stand,** the feet off the ground once the blocks are out.
    - First the independent stop: with the arm on its pad and hands clear, it must cut every servo.
    - The legs' settings read and filed, and their zeros checked, before the arm moves.

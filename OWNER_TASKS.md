@@ -17,7 +17,7 @@ One print job, one list to buy, a wooden stand, and the stop's lead. The builder
 3. **Make the [stand](spikes/stand/REPORT.md#to-make-it):** a board, a post, a beam with a plate and a shelf on it, and two loose blocks. Seven cuts besides the board and its plate, which a home centre makes, and twelve screws. A strip of paper levels it if a cut is not square. The conversion's Duck is set down on it, and stages 1 to 3 run there.
 4. **Make the stop's lead** and its short adapter for stage 2: wire, plugs and lever connectors, a crimp on the breaker's two studs, no soldering ([WIRING.md](WIRING.md#the-independent-stop)). The arm's servos are prepared through it, so it comes first.
 
-Slide a servo into both links' seats, and the yaw servo into the mount without its horn and cables, before anything is assembled. A tight seat is eased with a file, never forced. Only if one cracks, or still does not take the servo, see [below](#only-if-something-is-found).
+Slide a servo into both links' seats before anything is assembled, and the yaw servo, without its horn and cables, into the mount. A tight seat is eased with a file, never forced. Only if one cracks, or still does not take the servo, see [below](#only-if-something-is-found).
 
 **Why it cannot be removed.** Printing and buying need hands and a payment. Nothing printed is weighed: see [the end](#taken-off-on-2026-12-10).
 
@@ -31,7 +31,7 @@ At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md
 
 ## 5. Bring-up
 
-**Build the arm** on its mount after stage 1 has passed and before stage 2, with everything switched off: [hollow/BUILD.md](hollow/BUILD.md) steps 4 to 10.
+**Build the arm** on the table, at any time after its servos are prepared: [hollow/BUILD.md](hollow/BUILD.md) steps 4 to 9. **It goes onto the Duck** after stage 1 has passed and before stage 2, with everything switched off: steps 10 and 11.
 
 The rest is [BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stage is one command on your PC, `bash robot/stage.sh 1` to `6`: do what it says and press Enter. The PC needs a copy of this repository and Python 3.10 or later; on Windows also Git for Windows, whose Git Bash window takes these commands. WSL does not see the arm's board at the USB. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
 
@@ -41,7 +41,7 @@ From stage 3 on, the program runs your own walking policy file. Save it and its 
 
 Stage 2 runs on your PC with the Duck switched off, the arm's own board at the PC's USB. For it the unpowered legs stand on the [stand's](spikes/stand/REPORT.md) two blocks, each sole in its outline. That puts them in the study hub geometry by itself. In degrees, left then right in hip yaw, roll, pitch, knee, ankle order, the model gives (10, 0, −22.92, 71.62, −48.70) and (−10, 0, 22.92, 71.62, −48.70). The arm goes to its study hub (−42.11, 13.09, −30.21, −8.68, −4.60, 30.78), the jaw closed, by itself. If a sole does not lie in its outline, stop there. Only the follower's board powers servos in this stage. Support the arm before cutting its power.
 
-**Why it cannot be removed.** A person has to be there, with a hand on the independent stop. Nothing is read off an instrument except the angle gauge that sets four of stage 2's zeros, and a ruler on the A3 sheets' bars.
+**Why it cannot be removed.** A person has to be there, with a hand on the independent stop. Nothing is read off an instrument except the angle gauge, which levels the stand and sets four of stage 2's zeros, and a ruler, on the A3 sheets' bars and once between the jaw's tips.
 
 ## 6. Maintenance
 

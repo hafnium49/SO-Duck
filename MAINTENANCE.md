@@ -20,7 +20,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 | The stock SO-101 joints | As the SO-101 guide gives them | The plastic-safe one, where a screw goes into a servo or a horn |
 | The legs | As upstream's guide gives them | As upstream asks |
 
-**Paint marks.** After tightening, draw a paint line across each screw head and the part beside it. A broken line shows a screw that has turned, without a tool.
+**Paint marks.** After tightening, draw a paint line across each screw head and the part beside it. Eight heads lie too deep in their bores for a line: the four of the mount into its servo and the four of the wrist link onto the roll horn. For those, rocking the link shows it. A broken line shows a screw that has turned, without a tool.
 
 ## Inspection
 
@@ -49,17 +49,17 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 **The program sums up its own runs** since the last inspection. `bash robot/stage.sh inspection` on the owner's PC shows it ([OWNER_TASKS.md](OWNER_TASKS.md#6-maintenance)), before the robot is opened: the hours, the warmest servo, each time a watch stopped the arm, and each time the battery's voltage did, beside what the inspection before had. It says `LOOK AT THIS FIRST` for a servo that ran 5 °C hotter than before (call), for a watch that stopped it more often, and for a voltage stop. The walking script keeps the figures as it runs, whether or not a run is recorded, and `inspected` files them and starts anew. It counts runs of the walking script only.
 
-**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stage 3 is run again. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its eight screws, the front of the upright just below the shelf, the sides of the upright's foot, its front edge where it leaves the socket, the back edge of the holder, and the saddle behind the socket with its hook. In the strength check a hard fall can crack the mount there and stretch its screw holes ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
+**After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stages 2 and 3 are run again, since the inspection takes the arm off its horn. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its four neck screws and the two in the holder's rear, whether the servo moves in the holder (the two under it are reached only with the mount off, so the mount comes off if it does), the front of the upright just below the shelf, the sides of the upright's foot, its front edge where it leaves the socket, the back edge of the holder, and the saddle behind the socket with its hook. In the strength check a hard fall can crack the mount there and stretch its screw holes ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
 
 ## Inside the body
 
 The shell cannot pass the built arm, so whatever is inside is reached in this order. A stage's STOP that names a part inside sends you here.
 
-1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo, its cable unplugged there: the four M3 screws into the servo's horn from above, and the four into its idler from below with the flat ratchet of the [purchase list](WIRING.md#purchase-list). The mount with that servo stays on the trunk.
-2. The power switch off, open the tail and take both cells out of their holder. Then the front off, and the roof, straight up. For the Pi, take `body_middle_bottom` off as well, downward: the Pi lies on its floor.
+1. Switch off and disconnect the 7.5 V supply or the stop's lead. With the robot on its stand, clamped, take the arm off at the shoulder yaw servo, one hand on the arm until the last screw is out, and its two plugs out of that servo: the four M3 screws into the servo's horn from above, and the four into its idler from below with the flat ratchet of the [purchase list](WIRING.md#purchase-list). The mount with that servo stays on the trunk.
+2. The power switch off, open the tail and take both cells out of their holder. Then the front off, and the roof, straight up. Off the stand now, on its side on a folded towel. For the Pi, take `body_middle_bottom` off as well, downward: the Pi lies on its floor.
 3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 4): only after a fall.
 4. The same pieces back in reverse, the two leads fed through the roof. The power switch off and the stop pressed, put the cells back as they were, then close the tail and the front. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
-5. The arm back on its horn, indexed as [hollow/BUILD.md](hollow/BUILD.md) says. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
+5. The arm back on its horn, as in [hollow/BUILD.md](hollow/BUILD.md) step 10. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
 
 ## Calibrating the IMU again
 
