@@ -1102,8 +1102,8 @@ class ModeMachine:
     def outward(self):
         """The arm is on its way out to a target. All else that moves it ends at a hub, on the pad, or where the way to them goes on."""
         motion = self.player.motion
-        return self.mode == "moving" and motion is not None and self.after is None and not self.parking and not self.stopping and \
-            not getattr(motion, "free", False) and not getattr(motion, "between", False) and not any(_near(motion.postures[-1], s.hub) for s in self.sets.values())
+        return self.mode == "moving" and motion is not None and self.after is None and not self.stopping and \
+            not any(_near(motion.postures[-1], s.hub) for s in self.sets.values())
 
     @property
     def jogging(self):
