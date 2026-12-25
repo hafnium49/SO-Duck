@@ -195,7 +195,7 @@ SERVO_FACE_MM = 15.9  # the servo's two wide faces lie this far either side of i
 # so it is opened there, 0.15 mm clear. (x, y, z) from and to, in the servo's frame.
 HOLDER_RELIEF_MM = (
     ((-24.0, 5.0, -SERVO_FACE_MM - 0.15), (0.0, 12.45, -14.0)),  # the back face of the case
-    ((-24.0, 5.0, -17.85), (0.0, 9.35, -14.0)),  # the raised cover's back and side
+    ((-17.55, 5.0, -17.85), (0.0, 9.35, -14.0)),  # the raised cover's back and side; the cover ends at x -17.4, short of the seat screw's pad
 )
 # The four screws that hold a servo in its seat: (x, y) in the servo's frame and the face
 # they go into (-1 back, +1 horn side). The end of the under arm takes the two at -y, the
