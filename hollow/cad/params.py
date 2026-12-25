@@ -92,7 +92,7 @@ PRINT_PROFILE = {
 # lays down for each part: 80.4, 47.6 and 27.2 g (print_project.py --slice holds them to it).
 # They weigh the parts only; stiffness.py and strength.py use the infill above. The multiples
 # also apply to FITTING_RULES.
-PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.356), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
+PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.358), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
 # Where the slicer's plastic has its centre of mass, from the centre of the part's solid volume,
 # mm in the part's frame: walls and solid zones weigh more than infill. Held by --slice as well.
 PRINT_SHIFT_MM = {"neck_socket_mount": (0.48, 0.01, 4.77), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
