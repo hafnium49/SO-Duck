@@ -21,7 +21,7 @@ def test_the_first_inspection_falls_due_after_one_hour_and_the_next_after_five(t
     assert not hours.status()[0]
     walk(hours, 20)
     due, message = hours.status()
-    assert due and message.startswith("INSPECTION DUE: walked 1.0 h") and "python -m soduck inspected" in message
+    assert due and message.startswith("INSPECTION DUE: walked 1.0 h") and "bash robot/stage.sh inspected" in message
     assert hours.inspected() == 5.0
     assert not hours.status()[0]
     walk(hours, 5 * 3600 - 10)

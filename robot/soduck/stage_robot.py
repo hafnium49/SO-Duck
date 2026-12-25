@@ -150,7 +150,7 @@ def legs_home(drive):
 
 def unpark(drive):
     if drive.machine.mode == "park":
-        drive.ask("\n>>> Hands clear of the robot: on Enter the arm comes off its pad.\n    Then press Enter.")
+        drive.ask("\n>>> Hands clear of the robot: on Enter the arm comes off its pad. Watch that no cable catches on it or on the stand: if one does, use the stop.\n    Then press Enter.")
         drive.type("unpark", drive.resting, "the way off the pad")
     drive.settle("the hub")
     jaw_closed(drive)                                    # a hand may have shut it further: does it move at all?
@@ -1134,6 +1134,7 @@ def after_walk(rig, sheet):
     drive = walk_mode(rig, sheet)
     if drive.controller.raw is None:                     # a new run of the command: the legs held since the hub read their own goals, whatever has slipped
         soles_since(rig, sheet, drive, "before the reach", stand_anew(rig, drive, "The soles are read once more before the arm reaches."))
+    drive.ask("\n>>> Now the arm reaches to three places and comes back, with the robot standing here. Stay clear of it, the tether slack in your hand.\n    Then press Enter.")
     for tries in range(3):
         try:
             drive.type("arm", drive.resting, "Arm from Walk", 15.0, do=FEET_AWAY)

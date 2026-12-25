@@ -33,7 +33,7 @@ What came out, here and as three independent readers went through the stages aft
 | Enter without lifting the robot, at the last prompt of stages 4 to 6: the legs let go of a robot that stood on the floor | A fall | The feet have to hang free with the hands off, now and not at some time before. It asks three times, then stops with the servos still holding |
 | Enter with the cube still in the jaws in stage 6, or with the robot not on its stand for the change of stance | A stop that sent the person to a new session with the record | The stop names the step |
 | On the redesigned parts sideways walking is cleared to 0.15 m/s only, and stage 5 held the stick against the gamepad's 0.2 | A stick well over did not count, and a sound robot was stopped | The stick is held against what the policy was cleared for |
-| The robot set down a little off its place in stages 4 to 6 | A stop, the robot back on its stand, the stage from its start | It is set down anew in place, up to three times |
+| The robot set down a little off its place in stages 4 to 6 | A stop, the robot back on its stand, the stage from its start | It is set down anew in place, up to twice |
 | A servo that missed the one unanswered write that switches its torque on, as the limits are written | "Hands off", and the arm sinks | Each servo is asked whether it holds before the hand is sent away |
 | A servo that goes silent just as the arm or the robot takes hold, or lets go | A stop without the line on what to support | The line is there |
 | An arm that a stop left limp outside its limits in stage 2 | The same stop at each new try | It asks for the arm to be stood up |

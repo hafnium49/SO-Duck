@@ -416,6 +416,7 @@ def test_the_inspection_and_the_help(desk):
 def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
     write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ $FAULT != servo ]]; }\n')
     code, out = desk("prepare")
+    assert (desk.pc / "so-duck-record").stat().st_mode & 0o077 == 0
     assert code == 0 and "PASS" in out and "so-duck-record/servos" in out
     code, out = desk("prepare", fault="servo")
     assert code == 1 and "STOP" in out and "PASS" not in out

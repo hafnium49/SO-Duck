@@ -29,7 +29,7 @@ Rules, each from the design:
   and while the arm rests at the motion's end, and a motion starts only when the jaw's servo
   reads inside the range at its start (within JAW_READ_TOLERANCE). With something in the gripper
   that keeps the jaw out of range, the start waits, and B cancels it. The park path was checked
-  with the jaw closed, and at the pad a jaw opened by 5 to 75 degrees runs into the shoulder mount
+  with the jaw closed, and at the pad a jaw opened by 10 to 75 degrees runs into the shoulder mount
   (spikes/handoff/REPORT.md), so a park motion without a range of its own gets the closed jaw.
 - Free control (decision 2): the sticks jog the gripper, and the jaw moves too, each step through
   the guard (arm.FreeControl). The way back to the hub is the jog's own path in reverse, then,

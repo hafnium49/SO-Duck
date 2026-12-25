@@ -29,7 +29,7 @@ A hold is 1 s.
 | Left stick | Walk forward, back and sideways | Gripper forward, back, left, right | — | — | — |
 | Right stick, up and down | — | Gripper up and down | — | — | — |
 | Right stick, sideways | Turn | Gripper turns | — | — | — |
-| D-pad up, down | Gait trim | Gripper tilts | — | — | — |
+| D-pad up, down | Gait trim; nothing with the first walk's policy | Gripper tilts | — | — | — |
 | D-pad left, right | Previous or next carry posture, if cleared | Gripper rolls | Pick a target | — | — |
 | LB held | Faster gait, if the policy is cleared for it. The first walk's is not | Fine speed (0.3) | — | — | — |
 | RB | Projector | To stored motions | To free control | Nothing | — |
@@ -68,7 +68,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 
 ## Messages
 
-**Refusals and stops**, and what to do. All but the last two make the gamepad rumble:
+**Refusals and stops**, and what to do. Most make the gamepad rumble, and all are printed on the PC:
 
 | Message | Means | Do |
 | --- | --- | --- |
