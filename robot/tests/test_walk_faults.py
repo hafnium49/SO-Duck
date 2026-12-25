@@ -353,6 +353,7 @@ def held_up(walker, c):
 @needs_upstream
 @pytest.mark.parametrize("again", [False, True])
 def test_ctrl_c_brings_the_robot_to_a_stand(tmp_path, monkeypatch, again):
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)        # a shell's background job starts with it ignored
     walker, c = walked_to(tmp_path, monkeypatch, 240)
     once, n = walker.once, [0]
 
@@ -366,7 +367,8 @@ def test_ctrl_c_brings_the_robot_to_a_stand(tmp_path, monkeypatch, again):
     walker.once, walker.begin = pressed, lambda: None
     walker.run()
     assert held_up(walker, c) and n[0] > 20
-    assert signal.getsignal(signal.SIGINT) is signal.default_int_handler
+    after = signal.signal(signal.SIGINT, before)
+    assert after is signal.default_int_handler
 
 
 @needs_upstream

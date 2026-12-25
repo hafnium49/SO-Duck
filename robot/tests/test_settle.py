@@ -223,7 +223,8 @@ def test_legs_further_off_than_any_sag_stop_the_pickup():
     run = Run(True)
     run.go("start", seconds=2)
     run.go("go pickup", seconds=2)
-    for i in (21, 11):                                                 # both hip rolls slip while the arm is on its way
+    for i in (21, 11):                                                 # both hip rolls slip while the arm is on its way. (Overloaded they would let go)
+        run.port.servos[i].set("Overload_Torque", 100)
         run.port.servos[i].external_nm = lambda s: math.radians(7.0) * 0.661 * s.get("P_Coefficient")
     assert run.go(seconds=70, until=lambda: any(s.startswith("pickup stopped, not corrected") for s in run.said)), run.said
     run.go(seconds=1)
