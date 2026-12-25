@@ -15,13 +15,14 @@ if __name__ == "__main__":
 import numpy as np
 
 from soduck import arm as armlib
-from soduck import config, library
+from soduck import config, controller, library, settle
 from soduck import gamepad as gp
 from soduck.config import LOOP_S
 from soduck.modes import ASKED, ModeMachine, Status
 from soduck.motions import jaw_inside
 
-from test_arm_faults import JAW, begun, live_imu, volts
+from test_arm_faults import JAW, Pad, begun, live_imu, volts
+from test_settle import PREDICTED, Run
 
 ARM_IDS = [config.ARM_IDS[n] for n in config.ARM]
 LEG_IDS = [config.LEG_IDS[n] for n in config.STUDY_LEGS]
@@ -56,7 +57,7 @@ class Watch:
         at = {i: s.true_position * 360 / 4096 for i, s in servos.items()}
         if self.was is not None:
             for i in at:
-                if i != JAW and m.mode != "fallen" and on[i] and self.on.get(i) and i not in self.excused and abs(at[i] - self.was[i]) > JUMP_DEG:
+                if i != JAW and m.mode != "fallen" and on[i] and self.on.get(i) and i not in self.excused and abs(at[i] - self.was[i]) > (7.5 if m.mode == "walk" else JUMP_DEG):
                     raise Broken(f"servo {i} jumped {at[i] - self.was[i]:.1f} deg in one cycle")
         self.on, self.was = on, at          # (the jaw opens at the servo's own speed, and a fallen robot's arm gives way)
         # a servo known to be without torque: the arm is told to go nowhere
@@ -78,16 +79,22 @@ class Watch:
 
 
 class Story:
+    WATCH = Watch
+
     def __init__(self, seed, steps=10):
         self.random = random.Random(seed)
-        self.run = begun()
-        self.watch = Watch(self.run)
+        self.run = self.begin()
+        self.watch = self.WATCH(self.run)
         self.tilt, self.spike, self.dead, self.feet = 0.0, [None], False, (True, True)
         live_imu(self.run, tilt=lambda: self.tilt, spike=lambda: self.spike.pop() if len(self.spike) > 1 else None)
         alive = self.run.c.imu
         self.run.c.imu = lambda: None if self.dead else alive()
         self.run.c.feet = lambda: self.feet
         self.lines, self.steps, self.cube = [], steps, None
+
+    @staticmethod
+    def begin():
+        return begun()
 
     # ------------------------------------------------------------ time
     def go(self, seconds, until=None):
@@ -429,6 +436,103 @@ class Modes:
         return end
 
 
+# ------------------------------------------------------------------ the walk
+class Walking(Run):
+    """The robot at its walking hub, with both sets, and a made-up policy: it stands where the real one does, and sways its legs on a command."""
+
+    def __init__(self):
+        super().__init__()
+        hub = SETS["walking"].hub
+        for name, angle in zip(config.ARM, hub[10:]):
+            self.put(config.ARM_IDS[name], angle)
+        for name, angle in zip(config.STUDY_LEGS, hub[:10]):
+            self.put(config.LEG_IDS[name], angle)
+        arm = armlib.load_arm()
+        self.c = controller.Controller(self.c.hwi, SETS, RESTANCE, arm=arm, free=armlib.FreeControl(arm), settle=settle.Settle.predicted(arm, PREDICTED),
+                                       say=self.said.append, feet_tolerance=TOLERANCE, stands=STANDS)
+        self.c.start_checks()
+        self.step, self.goals = None, None
+
+    def go(self, *lines, seconds=2.0, until=None):
+        self.c.lines.extend(lines)
+        for _ in range(round(seconds / LOOP_S)):
+            self.step = self.c.cycle(now=self.t)
+            if self.step.policy:
+                sway = np.radians(8) * np.sin(2 * math.pi * self.t / 0.54) * np.array([0, 0, 1, 0, 1, 0, 0, -1, 0, -1]) if any(self.step.commands[:3]) else 0.0
+                to = np.array(STANDS["walking"][0]) + sway
+                was = np.array([self.c.hwi.goals[n] for n in config.STUDY_LEGS])
+                self.c.hwi.set_legs(was + np.clip(to - was, -LOOP_S * 5.24, LOOP_S * 5.24))
+            self.port.step(LOOP_S)
+            self.t += LOOP_S
+            if until is not None and until():
+                return True
+        return until is None
+
+
+class WalkWatch(Watch):
+    """And what the walk itself must keep to."""
+
+    def look(self):
+        super().look()
+        run, c = self.run, self.run.c
+        m, step = c.machine, run.step
+        goals = np.degrees([math.nan if config.LEG_IDS[n] in self.excused else c.hwi.goals.get(n, math.nan) for n in config.STUDY_LEGS])
+        if getattr(self, "goals", None) is not None and np.nanmax(np.abs(goals - self.goals), initial=0.0) > 7.0 and m.mode != "park":
+            raise Broken(f"a leg's goal jumped {np.nanmax(np.abs(goals - self.goals)):.1f} deg in one cycle")
+        self.goals = goals
+        walks = step is not None and step.policy and any(step.commands[:3])
+        self.bad = getattr(self, "bad", {})
+        for why, holds in {"a servo without torque": bool(c.let_go), "no gamepad": c.link.lost, "a dead IMU": c.last_imu is None,
+                           "a silent servo": c.silent_s >= controller.SILENT_S and not m.stepping_on, "the pause": m.paused}.items():
+            self.bad[why] = self.bad.get(why, 0) + 1 if walks and holds else 0
+            if self.bad[why] > 0.3 * config.LOOP_HZ:
+                raise Broken(f"it walks on for more than 0.3 s with {why}")
+        self.flat = getattr(self, "flat", 0.0) + LOOP_S if walks and c.battery.level == "critical" else 0.0
+        if self.flat > 4.0:
+            raise Broken("it walks on for more than 4 s on a flat battery")
+        self.off = getattr(self, "off", 0.0) + LOOP_S if m.mode == "walk" and m.paused and step is not None and step.policy else 0.0
+        if self.off > 2.0:
+            raise Broken("2 s after a stop the legs are still the policy's")
+
+
+class Walks(Story):
+    WATCH = WalkWatch
+
+    @staticmethod
+    def begin():
+        run = Walking()
+        run.go("start", seconds=2.5)
+        run.c.pad = Pad(run)
+        run.go("jaw open", seconds=2.5)
+        run.go("walk", seconds=0.5)
+        run.go(seconds=1.0)
+        return run
+
+    def command(self):
+        r, m, pad = self.random, self.run.c.machine, self.run.c.pad
+        k = r.random()
+        if k < 0.25:
+            self.press("A", 0.2)
+        elif k < 0.6:
+            over = r.choice([-0.8, 0.0, 0.8, 0.8])
+            self.note(f"the stick at {over}")
+            pad.axes = {"left_y": over, "left_x": 0.0, "right_x": r.choice([0.0, 0.0, 0.5]), "right_y": 0.0}
+        elif k < 0.7:
+            self.press("Y", 0.2)
+        elif k < 0.78:
+            self.press("Y", 1.2)
+        elif k < 0.84:
+            self.type(r.choice(["stop", "pause", "arm", "walk", "park", "unpark", "jaw open"]))
+        elif k < 0.9:
+            self.press(r.choice(["B", "X", "LB"]), 0.2)
+        else:
+            super().command()
+
+    def home(self):
+        self.run.c.pad.axes = {}
+        return super().home()
+
+
 def try_seed(seed, steps=None, kind=Story):
     """(how it ended, the story's lines) or (None, what broke and the story)."""
     story = kind(seed, *([] if steps is None else [steps]))
@@ -437,11 +541,11 @@ def try_seed(seed, steps=None, kind=Story):
     except Exception as e:                      # an exception of the program's own is the worst break of all
         import traceback
         where = "" if isinstance(e, Broken) else " at " + traceback.format_exc().strip().splitlines()[-3].strip()
-        return None, [f"{type(e).__name__}: {e}{where}", *story.lines, *(f"           said: {t}" for t in (story.run.said if kind is Story else story.said)[-8:])]
+        return None, [f"{type(e).__name__}: {e}{where}", *story.lines, *(f"           said: {t}" for t in (story.said if kind is Modes else story.run.said)[-8:])]
 
 
 if __name__ == "__main__":
-    kind, first, last = {"story": Story, "modes": Modes}[sys.argv[1]], int(sys.argv[2]), int(sys.argv[3])
+    kind, first, last = {"story": Story, "walks": Walks, "modes": Modes}[sys.argv[1]], int(sys.argv[2]), int(sys.argv[3])
     ends = {}
     for number in range(first, last):
         ended, told = try_seed(number, kind=kind)
