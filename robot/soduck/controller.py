@@ -201,7 +201,7 @@ class Controller:
         self.balanced = deque(maxlen=STOOD_CYCLES)   # ... on the policy, which leans the trunk; the held legs stand level
         self.leg_gyro = armlib.LegGyro(self.arm)     # stands in for a dead IMU's gyro
         self.stood_s = 0.0               # for how long it has stood still without a break
-        self.untwist, self.untwisted = 0.0, 0.0      # deg still to go, and done: what the ankles' zeros are moved by, the left one up and the right one down
+        self.untwist, self.untwisted = 0.0, getattr(hwi, "untwisted", 0.0)      # deg still to go, and done: what the ankles' zeros are moved by, the left one up and the right one down
         self.soles = None                # how far each sole read off level when it last stood still, deg (arm.soles_off)
         self.raw = None                  # ... by the zeros in the configuration, without what _untwist had moved by then
         self.flat = False                # the policy has been on since Walk began: it lays the feet flat, and held legs then stay so

@@ -59,6 +59,17 @@ case $* in
 esac
 """,
 }
+# On Windows there is no Linux Python for the stand-in Duck. What the program there answers is made up, and what is tried is this PC's part.
+if WINDOWS:
+    PI["python3"] = """#!/bin/bash
+case $* in
+    duck_capture.py) echo '{}' > ~/so_duck_capture.json;;
+    *"soduck.boot off") cp ~/.bashrc ~/.bashrc.before-soduck; sed -i 's/^python v2/# &/' ~/.bashrc;;
+    *"soduck.boot check") if [[ $FAULT == starts-again ]]; then echo "the seller's program still starts at boot"; exit 1; fi; echo "nothing walks after a restart, nor after a login";;
+    *"soduck.boot look") if [[ -e $PI/walking ]]; then echo "the seller's program runs on the Duck"; exit 1; fi;;
+    *) exec python "$@";;
+esac
+"""
 VENV = """#!/bin/bash
 case $* in
     *"-m soduck stage"*) echo "$*" > "$PI/asked"; n=$(sed 's/.*soduck stage \\([0-9]\\).*/\\1/' <<<"$*")
@@ -81,7 +92,7 @@ def write(path, text):
 
 
 def as_bash_has_it(path):
-    return subprocess.run(["cygpath", "-u", str(path)], capture_output=True, text=True, check=True).stdout.strip() if WINDOWS else str(path)
+    return subprocess.run(["cygpath", "-u", str(path)], capture_output=True, text=True, check=True).stdout.strip() if shutil.which("cygpath") else str(path)
 
 
 @pytest.fixture
@@ -337,7 +348,7 @@ def settings(folder, text):
 @pytest.mark.parametrize("line, key", [
     ("SODUCK_KEY=C:\\keys\\.ssh\\duck_key", "C:/keys/.ssh/duck_key"), ("SODUCK_KEY=C:\\my keys\\.ssh\\k  ", "C:/my keys/.ssh/k"),
     ('SODUCK_KEY="C:\\my keys\\k"', "C:/my keys/k"), ("export SODUCK_KEY='C:/my keys/k'", "C:/my keys/k"),
-    ("SODUCK_KEY=/srv/my\\ keys/k", "/srv/my keys/k"), ('SODUCK_KEY="$HOME/k"', os.environ.get("HOME", "") + "/k"), ("# no key", "")])
+    ("SODUCK_KEY=/srv/my\\ keys/k", "/srv/my keys/k"), ('SODUCK_KEY="$HOME/k"', as_bash_has_it(os.environ.get("HOME", "/")) + "/k"), ("# no key", "")])
 def test_the_settings_as_windows_writes_them(tmp_path, line, key):
     """A line's carriage return would become part of the address, a backslash would vanish from the key's path."""
     code, target, found, out = settings(tmp_path, f'\ufeffSODUCK_TARGET="me@duck.example me@duck.test"\r\n{line}\r\n')
@@ -418,6 +429,7 @@ def test_a_stage_that_still_runs_on_the_duck_is_ended_before_its_program_is_repl
         old.kill()
 
 
+@pytest.mark.skipif(WINDOWS, reason="the hang-up of a terminal is Linux's")
 def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     import signal
     import time

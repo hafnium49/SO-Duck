@@ -25,6 +25,7 @@ from . import armprep, config
 from . import arm as armlib
 from . import feetech as ft
 from . import gamepad as gp
+from . import hwi as hwi_at
 from . import library as stored_motions
 from . import modes as modes_at
 from . import policy, watches
@@ -40,8 +41,12 @@ TOUCH = "See that nothing touches the robot"
 PAIR_DEG = 4.0                          # a leg joint against the other leg's: height, place fore and aft and nose up or down do not show in it, and
                                         # 3 mm to one side with 1 degree of lean makes up to 3.5 (spikes/stand/REPORT.md)
 SOLES_DEG = 1.0                         # the soles against each other: what the reaches were tried with in simulation
+SLIPPED_DEG = 2.0                       # (call) the twist between the soles after a walk against that of the first stand: both feet lie flat each time, so only a zero moves it
 STAND_DEG = 8.0                         # each leg joint against the stand's posture: a trunk 5 mm and 2 degrees off every way makes 7.4
 IDLE_V = 0.3                            # (call) the servos' own voltage readings against each other, with nothing drawing current
+STAND_OUT = ("Hold the angle gauge against the stand, set to zero on its board: the post's wide side reads 90 degrees and the plate under the belly level, "
+             "both within 0.3 from side to side, and the plate never nose up. Put card under the low side. The trunk lies 20 mm over the plate on each side. ")
+SOLES_OFF = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off: " + BUILDER
 LEVEL_DEG = 5.0                         # (call) the trunk on the stand, by the accelerometer with its own error
 LEGS_DEG = 5.0                          # (call) legs that hold, against their posture
 DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.3
@@ -238,7 +243,7 @@ def leg_zeros(rig, sheet):
     hub = stored_motions.load()[0]["study"].hub[:10]
     seat = "Push each sole flat into its outline on the block, heel and toe against the lines. Let go."
     for attempt in (1, 2):
-        rig.ask(seat if attempt == 1 else "Once more: lift the robot a little, the tail first, set the angle gauge to zero on the stand's board and lay it where the belly rests: if it shows more than half a degree, either way, put card under the low side. Then set the robot down square, and both feet in anew. " + seat)
+        rig.ask(seat if attempt == 1 else "Once more: lift the robot off, the tail first. " + STAND_OUT + "Set it down so, and both feet in anew. " + seat)
         off = off_zero(rig, hub)
         pair = off[:5] - MIRROR * off[5:]
         if np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG:
@@ -247,16 +252,30 @@ def leg_zeros(rig, sheet):
         sheet.note(n, round(float(d), 2), f"{d:+.2f} deg from the stand's posture")
     # Both blocks are level. What tilt the readings show between the soles is what the held legs would twist them by on a floor;
     # with 1 degree every reach stayed up in simulation, with 2 the robot fell in the first (spikes/walking/program.py).
-    left, right = armlib.sole_frames(armlib.load_arm(), hub + np.radians(off))
+    # Its part nose up and down goes into the ankles' zeros, as the program does it under the policy, but before the first reach on the floor.
+    arm, legs = armlib.load_arm(), hub + np.radians(off)
+    pitch = float(np.subtract(*armlib.soles_off(arm, legs, (0.0, 0.0, 1.0))))
+    untwist = keep_untwist(rig, pitch / 2 if SOLES_DEG < abs(pitch) <= modes_at.SOLES_TWIST_DEG else 0.0)
+    sheet.note("the ankles' zeros moved for a twist between the soles", untwist, f"{untwist:+.2f} deg the left one, and the right one as far the other way")
+    legs[[config.STUDY_LEGS.index("left_ankle"), config.STUDY_LEGS.index("right_ankle")]] -= np.radians([untwist, -untwist])
+    left, right = armlib.sole_frames(arm, legs)
     twist = lean(left[:3, 2], right[:3, 2])
-    sheet.note("the soles against each other", round(twist, 2), f"{twist:.2f} deg, by the readings. " + (
+    sheet.note("the soles against each other", round(twist, 2), f"{twist:.2f} deg, by the readings and what was moved. " + (
         "In simulation the reaches stay up with 1" if twist <= SOLES_DEG else
         f"More than the {SOLES_DEG:g} deg the reaches were tried with: with 2 the robot fell in simulation. {BUILDER}"))
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
     odd = config.STUDY_LEGS[k if abs(off[k]) >= abs(off[k + 5]) else k + 5]
-    again = "First compare the stand's board with the place where the belly rests, with the angle gauge: 1 degree sideways puts a sound leg 2 degrees off its twin. If they agree, and the trunk and both feet were in their places, that joint's zero is off. " + BUILDER
+    again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound leg 2 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd})", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
+    sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=modes_at.SOLES_TWIST_DEG, do=again)
+
+
+def keep_untwist(rig, deg):
+    """Half the soles' twist, for every start of the program from now on: a reach comes before any walk that could show it."""
+    deg = round(float(deg), 2) + 0.0
+    armprep.merge_config(rig.config, **{hwi_at.SOLES: deg})
+    return deg
 
 
 def soles_and_level(rig, sheet):
@@ -763,12 +782,19 @@ def supported_stand(rig, sheet):
     judge_walk(rig, sheet, rows, "standing")
     # The program reads this too and walks nowhere beyond it. Under the policy the feet lie flat, so what the legs read here is their zeros'.
     soles, moved = drive.controller.raw or (math.nan, math.nan), drive.controller.untwisted
-    again = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off: " + BUILDER
-    sheet.reading("standing: a sole reads nose up or down off level by at most", float(np.abs(soles).max()), "deg", high=modes_at.SOLES_DEG, do=again)
-    sheet.reading("standing: the soles read apart by", abs(soles[0] - soles[1]), "deg", high=modes_at.SOLES_TWIST_DEG, do=again)
-    sheet.note("the ankles' zeros moved for a twist between the soles", round(moved, 2), f"{moved:+.2f} deg the left one, and the right one as far the other way")
+    soles_judged(sheet, "standing", soles)
+    moved = keep_untwist(rig, moved)
+    sheet.note("the ankles' zeros moved for a twist between the soles", moved, f"{moved:+.2f} deg the left one, and the right one as far the other way")
+    rig.file("soles.json", [float(d) for d in soles])
 
 
+def soles_judged(sheet, when, soles):
+    sheet.reading(f"{when}: a sole reads nose up or down off level by at most", float(np.abs(soles).max()), "deg", high=modes_at.SOLES_DEG, do=SOLES_OFF)
+    sheet.reading(f"{when}: the soles read apart by", abs(soles[0] - soles[1]), "deg", high=modes_at.SOLES_TWIST_DEG, do=SOLES_OFF)
+
+
+SLIPPED = ("The stop pressed and the robot on its stand, turn each foot, ankle and knee gently by hand: one that has play against its servo has a loose horn screw. "
+           "Tighten it, then run stage 3 again, for its zero has moved. If nothing is loose: " + BUILDER)
 AXES = {"x": 0, "y": 1, "yaw": 2}
 
 
@@ -786,6 +812,10 @@ def on_command(row, axis, sign, speed, share, limits=None):
 def walks(rig, sheet):
     """Each cleared command from the gamepad, its stop included."""
     drive, data = walk_mode(rig, sheet), rig.gate or gate(rig)
+    try:
+        first = np.subtract(*json.loads((rig.folder / "soles.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        first = math.nan
     for n, command in enumerate(data["commands"]):
         k, sign = AXES[command["axis"]], command["sign"]
         rig.ask(f"Walk along behind the robot, in one hand the tether, held short and no higher than its roof, with the stop beside it; in the other the gamepad. After Enter press A on the gamepad and walk it {command['say']} for {command['seconds']:g} seconds, "
@@ -797,6 +827,8 @@ def walks(rig, sheet):
             walked += bool(row.get("policy") and on_command(row, k, sign, command.get("speed") or 0.5, drive.controller.walk_share, drive.controller.limits))
             if walked >= need:
                 break
+            if drive.controller.raw is not None and not modes_at.soles_level(drive.controller.raw):       # the program walks no further on these
+                soles_judged(sheet, f"{command['say']}: before it", drive.controller.raw)
         sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A, then hold the stick over for the whole time")
         rig.say("\n>>> Let the stick go.")
         zero, still = None, False
@@ -811,11 +843,21 @@ def walks(rig, sheet):
                 zero = None
         stopped = drive.rows[-1]["t"] - zero if still else math.nan
         sheet.reading(f"{command['say']}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop")
+        # A horn that slips in a walk leaves the policy walking, on a zero that is no longer true: it stands on until the soles are read anew.
+        drive.controller.raw = None
+        for _ in range(round(6 * config.LOOP_HZ)):
+            if not still or drive.controller.raw is not None:
+                break
+            drive.cycle()
+        soles = drive.controller.raw or (math.nan, math.nan)
         rows = list(drive.rows)
         if drive.machine.paused is False:                # nothing runs while the next one is read, and its A starts the policy
             drive.type("pause", lambda: drive.machine.paused is True, "the pause", 5.0)
         save_rows(rig, drive, f"walk_{n}.jsonl")
         judge_walk(rig, sheet, rows, command["say"])
+        soles_judged(sheet, f"{command['say']}: after it", soles)
+        sheet.reading(f"{command['say']}: the soles' twist has changed since the first stand by", abs(np.subtract(*soles) - first), "deg", high=SLIPPED_DEG, do=SLIPPED)
+        keep_untwist(rig, drive.controller.untwisted + drive.controller.untwist)
     sheet.note("moving between carry postures while walking", None, "none is cleared (decision 3): nothing to test")
 
 
