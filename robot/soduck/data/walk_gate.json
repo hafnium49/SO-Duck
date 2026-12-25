@@ -1,8 +1,8 @@
 {
  "policy_sha256": "1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea",
  "contract_sha256": "183d4bace490501f2b378c55ac109ba6f03519edaa24a7fb5d1c8edc7151629d",
- "model_sha256": "1cf92e79f9d3774bfee23c140479db197c675d20280cd22f798eebf0e7571f0a",
- "tilt_deg_max": 29.0,
+ "model_sha256": "5a831f75170b9d0d921064fad6d6796963158e241c040310afec546ff172227f",
+ "tilt_deg_max": 27.0,
  "arm_error_deg_max": {
   "shoulder_yaw": 0.5,
   "shoulder_pitch": 4.0,
@@ -13,7 +13,7 @@
  },
  "seconds_at_limit_max": 0.1,
  "delay_ms_max": 60,
- "stop_s_max": 1.5,
+ "stop_s_max": 1.4,
  "commands": [
   {
    "say": "forward",
@@ -58,5 +58,5 @@
    "seconds": 5
   }
  ],
- "source": "spikes/walking/program.py --gate: the largest figures of 60 walks. Simulation only"
+ "source": "spikes/walking/program.py --gate: the largest figures of 60 walks, and the tilt that nine in ten of them stay under. Simulation only"
 }

@@ -1,0 +1,68 @@
+The neck mount in the simulated falls. Factor = strength / stress: at the most stressed cube, and with the stress averaged over the plastic within 0.6 mm.
+Places in the trunk frame, mm, with y as its size.
+Of parts/neck_socket_mount.stl, SHA-256 4ba11f512610315f; its print settings, d57ebf5bb9f4c28e; robot.xml, 5a831f75170b9d0d; the pushes, caa27fd4f72c0478
+By the method of fine_strength.py and fine_solver.c, SHA-256 d43475fa04b3a25c: averages over 0.6 mm, balls at least 30 % wall
+
+Above z = 92 mm, the plug held fast
+| Model | Cubes mm | Load | Factor of one cube | at | Factor averaged | at | Limited |
+| --- | ---: | --- | ---: | --- | ---: | --- | --- |
+| uniform wall | 0.5 | falls, default contacts | 1.59 | [-19.8, 18.2, 112.2] | 2.91 | [-17.5, 18.5, 111.5] | along the layers |
+| uniform wall | 0.5 | falls from the walking posture, default contacts | 1.40 | [-64.2, 4.2, 179.2] | 2.33 | [-65.0, 12.5, 175.5] | across the layers |
+| uniform wall | 0.5 | falls, stiffer contacts | 0.75 | [-34.8, 21.2, 136.2] | 1.48 | [-30.0, 13.0, 142.5] | across the layers |
+| uniform wall | 0.5 | falls from the walking posture, stiffer contacts | 0.87 | [-64.2, 4.2, 179.2] | 1.45 | [-65.0, 12.5, 175.5] | across the layers |
+| layers apart | 0.5 | falls, default contacts | 1.62 | [-29.8, 15.8, 142.2] | 2.55 | [-65.0, 12.5, 175.5] | across the layers |
+| layers apart | 0.5 | falls from the walking posture, default contacts | 1.26 | [-64.2, 4.2, 179.2] | 1.94 | [-65.0, 12.5, 175.5] | across the layers |
+| layers apart | 0.5 | falls, stiffer contacts | 0.66 | [-33.8, 12.8, 174.2] | 1.20 | [-65.0, 12.5, 175.5] | across the layers |
+| layers apart | 0.5 | falls from the walking posture, stiffer contacts | 0.79 | [-64.2, 4.2, 179.2] | 1.21 | [-65.0, 12.5, 175.5] | across the layers |
+| uniform wall | 0.375 | falls, default contacts | 1.27 | [-30.3, 12.7, 142.6] | 2.49 | [-30.1, 12.9, 142.8] | across the layers |
+| uniform wall | 0.375 | falls from the walking posture, default contacts | 1.51 | [-30.3, 12.7, 142.6] | 2.25 | [-64.4, 4.2, 179.3] | across the layers |
+| uniform wall | 0.375 | falls, stiffer contacts | 0.68 | [-30.3, 12.7, 142.6] | 1.29 | [-30.3, 12.8, 142.6] | across the layers |
+| uniform wall | 0.375 | falls from the walking posture, stiffer contacts | 0.80 | [-30.3, 12.7, 142.6] | 1.40 | [-64.4, 4.2, 179.3] | across the layers |
+| layers apart | 0.375 | falls, default contacts | 1.04 | [-4.1, 19.1, 92.3] | 2.19 | [-30.1, 12.9, 142.8] | across the layers |
+| layers apart | 0.375 | falls from the walking posture, default contacts | 1.33 | [-33.7, 12.8, 174.1] | 1.88 | [-64.6, 12.2, 175.4] | across the layers |
+| layers apart | 0.375 | falls, stiffer contacts | 0.56 | [-34.1, 13.1, 174.1] | 1.16 | [-30.3, 12.8, 142.6] | across the layers |
+| layers apart | 0.375 | falls from the walking posture, stiffer contacts | 0.74 | [-30.3, 12.7, 142.6] | 1.18 | [-64.6, 12.2, 175.4] | across the layers |
+| layers apart | 0.3 | falls, default contacts | 0.89 | [-24.0, 20.6, 152.9] | 2.15 | [-30.4, 12.8, 142.6] | across the layers |
+| layers apart | 0.3 | falls from the walking posture, default contacts | 0.97 | [-24.0, 20.6, 152.9] | 1.78 | [-64.9, 12.4, 175.3] | across the layers |
+| layers apart | 0.3 | falls, stiffer contacts | 0.45 | [-24.0, 20.6, 152.9] | 1.07 | [-30.1, 12.7, 142.6] | across the layers |
+| layers apart | 0.3 | falls from the walking posture, stiffer contacts | 0.51 | [-24.0, 20.6, 152.9] | 1.11 | [-64.9, 12.4, 175.3] | across the layers |
+
+The same with the yaw servo as a rigid box clamped at its four screws alone
+| Model | Cubes mm | Load | Factor averaged, more than 4 mm from the screws | at | Factor averaged, at the screws | at |
+| --- | ---: | --- | ---: | --- | ---: | --- |
+| layers apart | 0.5 | falls, default contacts | 2.55 | [-17.5, 18.5, 111.5] | 1.78 | [-32.5, 12.5, 138.0] |
+| layers apart | 0.5 | falls from the walking posture, default contacts | 3.06 | [-17.5, 18.5, 111.5] | 1.86 | [-32.0, 13.0, 138.0] |
+| layers apart | 0.5 | falls, stiffer contacts | 1.16 | [-26.5, 16.5, 128.5] | 0.86 | [-31.0, 12.5, 138.0] |
+| layers apart | 0.5 | falls from the walking posture, stiffer contacts | 1.81 | [-35.5, 8.5, 138.0] | 1.04 | [-32.5, 12.5, 138.0] |
+If all four screws are turned until the 0.2 mm of air round the servo is gone, each upper one pulls 269 N and the factor is 0.57 at [-28.0, 13.0, 175.0], with no load on the arm.
+
+The foot below z = 118 mm, with the socket and the saddle in contact and the screws yielding at 151 N
+| Model | Cubes mm | Gaps | Load | Stretch of the worst screw hole mm | Factor of one cube | at | Factor averaged | at | Limited |
+| --- | ---: | --- | --- | ---: | ---: | --- | ---: | --- | --- |
+| layers apart | 0.5 | as drawn | falls, default contacts | 0.95 | 1.09 | [10.2, 14.8, 63.2] | 1.85 | [-19.0, 17.0, 85.5] | along the layers |
+| layers apart | 0.5 | as drawn | falls from the walking posture, default contacts | 0.58 | 1.19 | [9.8, 16.2, 60.8] | 1.63 | [10.0, 16.0, 60.5] | across the layers |
+| layers apart | 0.5 | as drawn | falls, stiffer contacts | 1.92 | 0.49 | [10.2, 14.8, 63.2] | 1.08 | [-19.0, 17.0, 85.5] | along the layers |
+| layers apart | 0.5 | as drawn | falls from the walking posture, stiffer contacts | 1.43 | 0.79 | [7.8, 16.2, 66.2] | 1.42 | [8.0, 16.0, 65.5] | across the layers |
+| layers apart | 0.5 | wide | falls, default contacts | 1.58 | 1.08 | [10.2, 14.8, 63.2] | 1.85 | [-19.0, 17.0, 85.5] | along the layers |
+| layers apart | 0.5 | wide | falls from the walking posture, default contacts | 1.00 | 1.18 | [9.8, 16.2, 60.8] | 1.62 | [10.0, 16.0, 60.5] | across the layers |
+| layers apart | 0.5 | wide | falls, stiffer contacts | 2.68 | 0.48 | [10.2, 14.8, 63.2] | 1.08 | [-19.0, 17.0, 85.5] | along the layers |
+| layers apart | 0.5 | wide | falls from the walking posture, stiffer contacts | 2.14 | 0.79 | [7.8, 16.2, 66.2] | 1.42 | [8.0, 16.0, 65.5] | across the layers |
+| layers apart | 0.375 | as drawn | falls, default contacts | 0.96 | 0.76 | [-3.7, 19.1, 91.7] | 1.78 | [-19.2, 17.1, 85.5] | along the layers |
+| layers apart | 0.375 | as drawn | falls from the walking posture, default contacts | 0.59 | 0.74 | [9.8, 16.2, 60.6] | 1.57 | [9.8, 16.2, 60.6] | across the layers |
+| layers apart | 0.375 | as drawn | falls, stiffer contacts | 1.97 | 0.36 | [11.7, 14.9, 63.6] | 1.04 | [-19.2, 17.1, 85.5] | along the layers |
+| layers apart | 0.375 | as drawn | falls from the walking posture, stiffer contacts | 1.47 | 0.52 | [7.6, 15.7, 64.7] | 1.13 | [7.6, 15.7, 64.7] | across the layers |
+| layers apart | 0.375 | wide | falls, default contacts | 1.60 | 0.74 | [-3.7, 19.1, 91.7] | 1.78 | [-19.2, 17.1, 85.5] | along the layers |
+| layers apart | 0.375 | wide | falls from the walking posture, default contacts | 1.01 | 0.73 | [9.8, 16.2, 60.6] | 1.55 | [9.8, 16.2, 60.6] | across the layers |
+| layers apart | 0.375 | wide | falls, stiffer contacts | 2.74 | 0.34 | [13.9, 14.9, 69.6] | 1.02 | [11.9, 14.8, 63.4] | across the layers |
+| layers apart | 0.375 | wide | falls from the walking posture, stiffer contacts | 2.22 | 0.52 | [7.6, 15.7, 64.7] | 1.13 | [7.6, 15.7, 64.7] | across the layers |
+
+Falls all round, one by one: 12 directions, both answers of the program, pushes of 95, 100, 105 % of falls.py's; layers apart, 0.375 mm cubes
+Of each fall the lower averaged factor of the two parts.
+| Contacts | The robot sinks into the floor by mm | From | Falls | Lowest factor | One fall in ten is under | Half are under | Falls under 1 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| default | 5 to 25 | parked or reaching | 143 | 1.49 | 1.85 | 2.74 | 0 |
+| default | 5 to 25 | the walking posture | 72 | 1.53 | 1.58 | 2.37 | 0 |
+| stiffer | 2 to 12 | parked or reaching | 141 | 0.74 | 1.06 | 1.59 | 12 |
+| stiffer | 2 to 12 | the walking posture | 72 | 0.89 | 1.18 | 1.38 | 4 |
+| stiffest | 1 to 6 | parked or reaching | 142 | 0.34 | 0.49 | 0.82 | 100 |
+| stiffest | 1 to 6 | the walking posture | 72 | 0.41 | 0.57 | 0.71 | 69 |
