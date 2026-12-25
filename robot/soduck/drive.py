@@ -18,6 +18,8 @@ TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|sup
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"),
     (r"too hot", "Let it cool for ten minutes with the power off"),
+    (r"stands \d+ deg off its goal", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
+    (r"no torque in servo", "Press the stop, clear what blocked that servo and let it cool for ten minutes"),
     (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
