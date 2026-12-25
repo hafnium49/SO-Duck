@@ -109,7 +109,7 @@ At stage 2 and in the arm's preparation the arm runs from the follower arm's own
 | XT60 plug | 30 A continuous, 60 A for a short time | 1.6 times |
 | WAGO 221-612 and 221-613 lever connectors | 41 A | 2.2 times |
 | The servo board's own terminal | Not known. It carried the Duck's legs before, and still carries only them: the arm's current does not go through the board | — |
-| The battery's own wires, protection board and power switch | Not read. They now carry the arm too. Stage 3 loads them with about 1.1 A, walking takes 2 A on average and some 6 A at its peaks: stage 5 is their first full load, on the tether | — |
+| The battery's own wires, protection board and power switch | Not read. They now carry the arm too. Stage 3 loads them with about 1.1 A, walking takes 2 A on average and 5.4 A at its peaks (99th percentile): stage 5 is their first full load, on the tether | — |
 
 **The arm's own wires are not in that table, for the breaker does not protect them.** They are 26 AWG, and the breaker lets 40 A pass. A cable pinched bare at the yaw servo would take some 35 to 50 A, one at the gripper only 11 to 13 A (*computed*, with 60 to 150 mΩ of cells and wire *assumed*): the wire would glow beside the plastic until a hand is on the stop. So the arm's + wire has a **5 A blade fuse** of its own ([the arm's lead](#the-arms-lead)). The arm's supply current is 1.6 A at its heaviest, and at most 0.9 A more in motion. When the fuse blows, the arm goes limp and the program says that its seven servos do not answer. The legs' cables have been without a fuse in the Duck from the start, and stay so.
 
@@ -122,7 +122,7 @@ The whole loop drops an estimated 0.42 to 0.52 V at the 14.9 A budget: 0.40 V in
    Every wire into a 221-612 or 221-613 is stripped 12 to 14 mm, into a 221-413 11 mm.
 3. The pigtail's other wire goes into a WAGO 221-613. From there a tail of 16 AWG goes into the board's + terminal, where the original was, and the third place is for the arm's lead (below). The tail is as long as it takes to have the connectors at the place of step 5: 50 to 100 mm with the board where upstream's CAD has it.
 4. The original − wire comes out of its terminal into a second 221-613, with the same kind of tail to the board's − terminal and the third place for the arm.
-5. **The connectors are tied within 40 mm fore and aft of the neck socket,** not in the Pi's pocket. If an original wire does not reach there, lengthen it with 16 AWG and the spare 221-612. There their weight, an estimated 45 g with the wires, helps the balance, and there the walking trials had it. In the pocket the arm's stored motions would still keep the 5 mm rule, but no walk was tried with it there ([`extra_mass.py`](spikes/electrical/extra_mass.py), [output](spikes/electrical/extra_mass.txt)).
+5. **The connectors are tied within 40 mm fore and aft of the neck socket,** not in the Pi's pocket. If an original wire does not reach there, lengthen it with 16 AWG and one of the two 221-612 that are kept for it. There their weight, an estimated 45 g with the wires, helps the balance, and there the walking trials had it. In the pocket the arm's stored motions would still keep the 5 mm rule, but no walk was tried with it there ([`extra_mass.py`](spikes/electrical/extra_mass.py), [output](spikes/electrical/extra_mass.txt)).
 6. The pigtail leaves the body through the rear of the roof opening, behind the mount, where the gap is 14 mm: the plug goes through with its flat side to the mount; the arm's lead takes the front ([mount spike](spikes/mount_access/REPORT.md)). It is fed through when the shell is lowered. A cable tie 30 mm inside is its strain relief, and outside it lies flat over the roof's right rear, where the tether's cord goes. *Not checked on the model:* the plug itself beside the turning arm. It is seen in the build's first hand sweep. In upstream's CAD the board lies 50 mm below that opening and 60 to 110 mm behind the socket; a bought Duck may differ. A pigtail that is too short is lengthened with the 12 AWG wire and two more 221-612.
 7. The stop's own lead has the matching XT60, joined to its 2 m wires with two 221-612; ring terminals go on the breaker's studs, their nuts firm (the maker gives 5.6 N·m, a short spanner pulled hard with one hand), and red tape over both studs. The person behind the robot holds the lead up with the tether: of its weight, 24 g hanging from the roof's rear edge would cost 1.3 mm of balance. Unplugged, or pushed, it cuts all seventeen servos and nothing else.
 
@@ -229,7 +229,7 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 | Threshold | Per cell | At the bus (2S) | What the program does |
 | --- | --- | --- | --- |
 | First | 3.5 V | 7.0 V | Says so; starts no new reach |
-| Second | 3.3 V | 6.6 V | In Arm: back to the hub, then park. In Walk: warns; the operator stops and parks (Y held). |
+| Second | 3.3 V | 6.6 V | In Arm: back to the hub, then park. In Walk: warns, ends the walk after five seconds of it, and walks no further; the operator parks (Y held). |
 
 **Reason.**
 - Li-ion cells give most of their charge above 3.5 V and fall quickly below 3.3 V under load.
@@ -252,7 +252,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 ## Purchase list
 
-Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list in five orders, a trip to a home centre and one mat,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
+Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list: four orders, one mat, a trip to a home centre and a print at a convenience store,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
 
 **DigiKey Japan** (ships free above ¥6,000)
 

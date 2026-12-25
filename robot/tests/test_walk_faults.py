@@ -155,6 +155,94 @@ def test_a_hot_servo_ends_the_walk_and_is_told_once_a_second(walks):
     assert c.machine.paused
 
 
+def test_a_battery_that_stays_critical_ends_the_walk_and_a_peak_does_not(walks):
+    c, port, run = walks()
+
+    def volts(v):
+        for servo in port.servos.values():
+            servo.set("Present_Voltage", round(10 * v))
+    volts(6.4)
+    assert speed(run(150)[-1]) > 0                       # a second of it is the sag of some steps
+    volts(7.4)
+    assert speed(run(300)[-1]) > 0
+    volts(6.4)
+    steps = run(400)
+    assert speed(steps[-1]) == 0.0 and next(k for k, s in enumerate(steps) if not speed(s)) * config.LOOP_S == pytest.approx(5.5, abs=0.7)
+    assert not any(speed(s) for s in run(200, "pause")) and sum("battery critical: not walking" in t for t in run.said) == 2
+    volts(7.4)
+    run(200)
+    assert speed(run(20, "pause")[-1]) > 0
+
+
+def test_a_asks_each_leg_whether_it_still_holds(walks):
+    """A leg servo that let go without a word while the robot stood: found before the first step."""
+    c, port, run = walks()
+    run(100, "pause")
+    assert c.machine.held
+    c.next_let_go = 1e9
+    port.servos[config.LEG_IDS["right_hip_roll"]].set("Torque_Enable", 0)
+    assert not any(speed(s) for s in run(200, "pause"))
+
+
+def test_a_hot_arm_does_not_end_the_steps_on_a_silent_leg(walks):
+    c, port, run = walks(temperature_limits=dict.fromkeys(config.ALL_IDS.values(), 70))
+    run(30, mute=("left_knee",))
+    port.servos[config.ARM_IDS["wrist_roll"]].set("Present_Temperature", 65)
+    assert speed(run(50, mute=("left_knee",))[-1]) == pytest.approx(0.08) and c.machine.stepping_on
+
+
+def test_no_silent_leg_is_asked_whether_it_let_go(walks):
+    """The answer that does not come would cost the loop its time, twice."""
+    c, port, run = walks()
+    gone, asked, read = list(config.LEG_IDS)[:3], [], c.hwi.bus.read_register
+    run(20, mute=gone)
+    c.hwi.bus.read_register = lambda i, name: asked.append(i) or read(i, name)
+    run(1100, mute=gone)
+    assert len(set(asked)) == 14 and not set(asked) & {config.LEG_IDS[n] for n in gone}
+
+
+@pytest.mark.parametrize("walked", [True, False])
+def test_only_a_robot_in_its_stride_steps_on_as_the_program_ends(walks, walked):
+    c, port, run = walks()
+    if not walked:
+        run(5, stick=False)
+        c.still.update = lambda *a: True                 # told to stand, and it stands
+        run(5, stick=False)
+    run(15, mute=("left_knee",), stick=walked)
+    said = []
+    controlled.to_a_stand(c, lambda: run(1, mute=("left_knee",), stick=False)[0] and None, said.append)
+    assert c.machine.held and any("Take hold of the robot" in t for t in said) == walked
+
+
+def loses_the_first(port, register, value):
+    write, dropped = port.write, []
+
+    def lossy(data):
+        q = ft.parse_instruction(data)
+        if q and q[1] == ft.SYNC_WRITE and q[2][0] == ft.REGISTERS[register][0] and q[2][3] == value and not dropped:
+            dropped.append(1)
+            return len(data)
+        return write(data)
+    port.write = lossy
+    return dropped
+
+
+def test_the_torque_goes_off_and_a_fall_softens_the_arm_though_one_write_is_lost(walks):
+    c, port, run = walks()
+    c.fall_limits = dict.fromkeys(config.ARM_IDS.values(), 150)
+    c.hwi.set_legs(HUB[:10])
+    lost = loses_the_first(port, "Torque_Limit", 150)
+    c.fall.fallen = True
+    run(3)
+    assert lost and {port.servos[i].get("Torque_Limit") for i in config.ARM_IDS.values()} == {150}
+    c, port, run = walks()
+    c.hwi.set_legs(HUB[:10])
+    c.machine.mode, c.machine.hold = "park", PARK.copy()
+    lost = loses_the_first(port, "Torque_Enable", 0)
+    assert run(1, "shutdown", stick=False)[0].halt
+    assert lost and not any(s.get("Torque_Enable") for s in port.servos.values())
+
+
 def test_stop_typed_in_walk_stops_and_never_starts(walks):
     c, port, run = walks()
     assert speed(run(5, "stop")[-1]) == 0.0 and c.machine.paused
@@ -167,13 +255,13 @@ def test_stop_typed_in_walk_stops_and_never_starts(walks):
     assert speed(run(5, "stop", mute=("left_knee",))[-1]) == 0.0 and not c.machine.stepping_on
 
 
-@pytest.mark.parametrize("wait_s, walks_on", [(1.0, False), (OWN_STOP_S + 1.0, True)])
+@pytest.mark.parametrize("wait_s, walks_on", [(2.4, False), (OWN_STOP_S + 2.4, True)])
 def test_the_a_that_was_asked_for_does_not_start_the_walk_again(walks, wait_s, walks_on):
     """"Take hold of its body, then press A." The servo is back, and the robot has stopped, before the hand is there."""
     c, port, run = walks()
     run(50, mute=("left_knee",))
     assert c.machine.stepping_on
-    run(round(wait_s * config.LOOP_HZ))                  # it counts as back 0.8 s after its first answer
+    run(round(wait_s * config.LOOP_HZ))                  # it counts as back 2 s after its first answer
     assert c.machine.paused
     steps = run(100, "pause")
     assert any(speed(s) > 0 for s in steps) == walks_on
@@ -181,7 +269,7 @@ def test_the_a_that_was_asked_for_does_not_start_the_walk_again(walks, wait_s, w
 
 
 # ------------------------------------------------------------------ a plug that comes and goes
-@pytest.mark.parametrize("every, ends", [(2, True), (3, True), (4, True), (50, False)])
+@pytest.mark.parametrize("every, ends", [(2, True), (4, True), (5, True), (10, True), (50, False)])
 def test_a_servo_that_misses_many_readings_ends_the_walk(walks, every, ends):
     c, port, run = walks()
     steps = run(1500, mute=lambda k: ("left_knee",) if k % every == 0 else ())
@@ -221,8 +309,8 @@ def test_a_flaky_plug_does_not_write_the_hours_at_every_cycle(tmp_path, monkeypa
 
 def test_a_leg_whose_plug_flickered_before_the_walk_is_stepped_on_too(walks):
     c, port, run = walks()
-    run(40, stick=False, mute=lambda k: ("left_knee",) if k % 4 == 0 else ())
-    run(40, mute=lambda k: ("left_knee",) if k % 4 == 0 else ())
+    run(60, stick=False, mute=lambda k: ("left_knee",) if k % 7 == 0 else ())
+    run(60, mute=lambda k: ("left_knee",) if k % 7 == 0 else ())
     assert speed(run(30, mute=("left_knee",))[-1]) == pytest.approx(0.08)
 
 

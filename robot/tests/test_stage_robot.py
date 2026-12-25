@@ -406,6 +406,7 @@ STAGE_3 = [
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
     ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
     ("a sagging lead", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sag(r)}), ("drop along the arm",)),
+    ("an arm that draws next to nothing", ("voltage",), lambda r: setattr(r.sim.world, "load_scale", 0.001), ("the arm draws from the battery", "at least 0.3 wanted")),
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),
     ("the IMU freezes", ("study",), lambda r: when(r, "study 20", lambda q: setattr(q.body, "imu", lambda: [0.0, 0.0, 0.0, 0.0, 0.0, 9.8])), ("IMU",)),
@@ -743,6 +744,7 @@ def cleared(rig, **change):
     rig.gate_file.write_text(json.dumps(data))
     (rig.record / "stage3").mkdir(parents=True, exist_ok=True)
     (rig.record / "stage3" / "delays.json").write_text(json.dumps({"later": {n: {"later_ms": 60.0, "rms_deg": 0.3} for n in config.ARM}}))
+    (rig.record / "stage3" / "battery.json").write_text(json.dumps({"dip_v": 0.8, "walks_from_v": 7.0}))
 
 
 def test_stage_5_passes_with_a_cleared_policy(tmp_path):
@@ -903,6 +905,8 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: cleared(r, contract_sha256="b" * 64), ("walked with the contract", ), id="walked with another contract"),
     pytest.param(lambda r: cleared(r, model_sha256=None), ("not complete", "model_sha256"), id="walked with unknown parts"),
     pytest.param(lambda r: cleared(r, delay_ms_max=40), ("loop's delay",), id="slower servos than simulated"),
+    pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "battery.json").write_text('{"walks_from_v": 7.9}')), ("the battery, for a walk's peaks", "Charge the battery"), id="a battery too low for a walk's peaks"),
+    pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "battery.json").unlink()), ("the battery, for a walk's peaks", "Take stage 3 again"), id="a sag never measured"),
     pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("loop's delay", "nan"), id="no measured delay"),
     pytest.param(lambda r: (cleared(r), when(r, "forward, slowly for", lambda q: None), r.hands.answers.update(
         {"press A on the gamepad and let it go": lambda p: None})), ("walked",), id="never walked"),

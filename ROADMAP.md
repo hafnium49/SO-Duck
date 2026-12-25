@@ -62,7 +62,7 @@ A finished or dropped item keeps its code here, and codes are never used again.
 | B16 | The stand's front post, which a leg met on the way to two targets of the walking stance. The [stand](spikes/stand/REPORT.md#why-it-has-no-front-post) stands on one post behind the robot now, and every stored motion keeps the legs 15 mm or more from it | 2026-12-25, #114 |
 | B6 | [The independent stop's wiring](WIRING.md#the-independent-stop) | 2026-12-23, #104 |
 | B7 | A place for the speaker; the eyes and the projector [stay in the head](WIRING.md#the-speaker-the-eyes-and-the-projector) | 2026-12-23, #104 |
-| B8 | A [purchase list](WIRING.md#purchase-list) that can be ordered from. One list, in five orders | 2026-12-23, #104 |
+| B8 | A [purchase list](WIRING.md#purchase-list) that can be ordered from. One list | 2026-12-23, #104 |
 | B9 | The [missing servo commands](robot/README.md#the-arm-servos-settings), and one that prepares all seven | 2026-12-23, #104 |
 | B10 | The [pickup's correction](robot/README.md#the-pickups-correction), and the jaw's squeeze, which was missing too | 2026-12-23, #104 |
 | B11 | A [second known network](robot/INSTALL.md#a-second-network) on the Pi | 2026-12-23, #104 |

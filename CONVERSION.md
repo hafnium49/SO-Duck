@@ -14,7 +14,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 - **To hand:**
   - the set of spacers to hold the Pi's expansion board down;
   - for the [independent stop](WIRING.md#the-independent-stop) of decision 9: its lead, already made for the servos' preparation, the XT60 pigtail with sockets, a WAGO 221-612, two 221-613 and the 16 AWG tails;
-  - for [the arm's lead](WIRING.md#the-arms-lead): the servo cables, three WAGO 221-413 and 18 AWG wire;
+  - for [the arm's lead](WIRING.md#the-arms-lead): the servo cables, three WAGO 221-413, black 18 AWG wire, and the fuse holder with a 5 A fuse in it;
   - the hook-and-loop tape, for the Pi, the regulator and the speaker;
   - the heatsink for the Pi, and insulating tape;
   - for the mount: four M2 × 10, the thin cross No. 1 driver, the fine file (two ribs and two pads may need a stroke) and a folded towel, for the robot has no head to stand on and lies on its side or its back while it is open;
