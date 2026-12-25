@@ -2,12 +2,12 @@ Settings: {"arm_p": 16, "leg_p": 30, "servo": "bam-m6", "payload_g": 50.0, "offs
 | Term | Pickup (frame 30) | Target 66 |
 | --- | --- | --- |
 | Solver residual of the stored posture | 0.00 mm, 0.00 deg | 0.01 mm, 0.00 deg |
-| Mount flex | 1.59 / 1.75 mm, 0.28 / 0.31 deg | 2.28 / 2.67 mm, 0.34 / 0.39 deg |
+| Mount flex | 1.21 / 1.33 mm, 0.22 / 0.24 deg | 1.72 / 2.02 mm, 0.26 / 0.30 deg |
 | Printed links' flex | 0.11 / 0.13 mm, 0.03 / 0.03 deg | 0.52 / 0.71 mm, 0.14 / 0.20 deg |
-| Arm joint sag | 23.47 / 26.13 mm, 3.59 / 3.99 deg | 37.09 / 45.05 mm, 7.34 / 9.06 deg |
-| Leg joint sag | 9.81 / 10.65 mm, 1.99 / 2.17 deg | 9.32 / 11.52 mm, 1.36 / 1.64 deg |
-| Arm gear friction band | 14.73 / 15.91 mm, 2.59 / 2.77 deg | 22.35 / 26.10 mm, 4.32 / 5.08 deg |
-| Leg gear friction band | 5.56 / 5.93 mm, 1.21 / 1.29 deg | 6.63 / 7.53 mm, 0.95 / 1.06 deg |
+| Arm joint sag | 23.47 / 26.12 mm, 3.59 / 3.99 deg | 37.08 / 45.04 mm, 7.34 / 9.06 deg |
+| Leg joint sag | 9.84 / 10.68 mm, 1.99 / 2.18 deg | 9.26 / 11.46 mm, 1.35 / 1.63 deg |
+| Arm gear friction band | 14.73 / 15.90 mm, 2.59 / 2.76 deg | 22.35 / 26.10 mm, 4.32 / 5.08 deg |
+| Leg gear friction band | 5.58 / 5.95 mm, 1.21 / 1.29 deg | 6.61 / 7.51 mm, 0.94 / 1.06 deg |
 | Arm dead band | 1.37 mm, 0.36 deg | 1.49 mm, 0.35 deg |
 | Leg dead band | 0.77 mm, 0.19 deg | 1.27 mm, 0.18 deg |
 | Arm backlash | 7.80 mm, 2.04 deg | 8.50 mm, 1.99 deg |
@@ -15,16 +15,16 @@ Settings: {"arm_p": 16, "leg_p": 30, "servo": "bam-m6", "payload_g": 50.0, "offs
 | Arm offset error | 2.74 mm, 0.72 deg | 2.99 mm, 0.70 deg |
 | Leg offset error | 1.53 mm, 0.38 deg | 2.55 mm, 0.37 deg |
 | Foot placement | 11.03 mm, 3.00 deg | 17.56 mm, 3.00 deg |
-| Sum, worst case, empty | 84.9 mm, 17.45 deg | 119.8 mm, 22.07 deg |
+| Sum, worst case, empty | 84.5 mm, 17.39 deg | 119.2 mm, 21.98 deg |
 | Sum, root-sum-square, empty | 33.3 mm, 6.34 deg | 49.6 mm, 9.50 deg |
-| Sum, worst case, loaded | 90.1 mm, 18.31 deg | 135.2 mm, 25.05 deg |
-| Sum, root-sum-square, loaded | 36.1 mm, 6.72 deg | 58.0 mm, 11.26 deg |
-| Corrected sum, worst case, empty | 30.5 mm, 7.91 deg | 43.0 mm, 7.86 deg |
+| Sum, worst case, loaded | 89.7 mm, 18.25 deg | 134.5 mm, 24.95 deg |
+| Sum, root-sum-square, loaded | 36.1 mm, 6.72 deg | 57.9 mm, 11.25 deg |
+| Corrected sum, worst case, empty | 30.3 mm, 7.88 deg | 42.7 mm, 7.82 deg |
 | Corrected sum, root-sum-square, empty | 14.6 mm, 3.89 deg | 21.3 mm, 3.85 deg |
-| Corrected sum, worst case, loaded | 30.5 mm, 7.93 deg | 43.3 mm, 7.92 deg |
+| Corrected sum, worst case, loaded | 30.3 mm, 7.89 deg | 43.0 mm, 7.87 deg |
 | Corrected sum, root-sum-square, loaded | 14.6 mm, 3.89 deg | 21.3 mm, 3.85 deg |
-Pickup, sum, empty, per world axis x y z (mm): worst 63.36 35.80 33.66, root-sum-square 27.92 14.63 13.60
-Pickup, corrected, empty, per world axis x y z (mm): worst 19.92 22.26 8.43, root-sum-square 9.62 12.36 4.26
+Pickup, sum, empty, per world axis x y z (mm): worst 63.06 35.78 33.46, root-sum-square 27.91 14.63 13.60
+Pickup, corrected, empty, per world axis x y z (mm): worst 19.77 22.25 8.32, root-sum-square 9.61 12.36 4.25
 Worst covered target by the loaded worst-case sum: 66; by the loaded root-sum-square: 66
 Feet, pickup: rigid placement 11.03 mm, 3.00 deg (re-solved 11.08 mm, legs change 0.241 deg); soles moved independently: linear 61.6 mm, re-solved 89.0 mm, 24.6 deg, legs change 16.2 deg; independent within 1 mm and 0.5 deg: 12.2 mm
 Feet, target 66: rigid placement 17.56 mm, 3.00 deg (re-solved 17.71 mm, legs change 0.181 deg); soles moved independently: linear 107.2 mm, re-solved 110.9 mm, 13.9 deg, legs change 8.4 deg; independent within 1 mm and 0.5 deg: 20.9 mm
