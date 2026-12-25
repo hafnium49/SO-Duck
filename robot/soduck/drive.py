@@ -22,6 +22,8 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"battery low", "Charge the battery; in stage 2, where the Duck is off, check the 7.5 V supply's plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", "Press the stop, then check the arm as BRINGUP.md's rule after any fall says"),
+    (r"close the jaw by hand", "Press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
+    (r"on its pad by hand", "Press the stop and lay the arm on its pad"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
@@ -164,7 +166,7 @@ class Drive:
                 if refusals and text.startswith("stopped: holding"):
                     self.run(0.2)                    # the watch that stopped it says why within a cycle or two
                 if refusals and re.search(r"refused|^no (stored|checked)|not a command|^stopped: holding|cancelled", text):
-                    raise Stop(f"{what}: {text}")
+                    raise Stop(f"{what}: {text}", what_to_do(text, BUILDER))
             if (n > 1 or self.halted) and until():
                 return
         raise Stop(f"{what}: not done after {timeout_s:.0f} s", do)

@@ -151,7 +151,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 | --- | --- | --- |
 | The arm's servos and their supply | Which answer; volts | All seven, and no leg's; 7.0 to 8.0 V. The supply is a regulated one, so this also tests the voltage readings that stage 3 relies on |
 | The settings table | Every register | As the preparation wrote it |
-| Each joint's zero and direction: a hand swings the joint the way the command says and sets it on its mark. Then, hands off, the joint turns itself 8° that way and back | Offset and sign per joint; a yes or no whether it went that way first | Within 8.2°, half a tooth of the horn and a degree, and moving; yes. The jaw's mark, its tips touching, is 11.4° short of its zero, which the program counts in. After a no the joint is swung again. Stored in `~/duck_config.json` |
+| Each joint's zero and direction: a hand swings the joint the way the command says and sets it on its mark. Then, hands off, the joint turns itself 8° that way and back | Offset and sign per joint; a yes or no whether it went that way first | Within 8.2°, half a tooth of the horn and a degree, and moving; yes. The jaw's mark, its tips touching, is 11.4° short of its zero, which the program counts in: the jaw then opens to its zero, and a ruler has to find 15 to 17 mm between the tips. After a no the joint is swung again. Stored in `~/duck_config.json` |
 | Each servo's own angle limits, worked out from its offset | Read-back | As written; every stored posture stays 2° inside |
 | Nothing loose: each link rocked by hand against its horn | A yes or no | No link moves against its horn. The first of [MAINTENANCE.md](MAINTENANCE.md)'s inspections |
 | One small step of each joint | Rise, overshoot, where it rests | 0.6 s, 25 % (call), and off its goal by no more than gravity and friction explain |
@@ -233,7 +233,7 @@ Before the jaw closes, the program reads the joints at rest and solves the arm a
 | Step | Reading | Pass |
 | --- | --- | --- |
 | Set down on the template in the study's stance, as at stage 4 | The feet's places | Within 2 mm and 1° |
-| The pickup of a 20 mm cube from its square, five times (call) | The correction; the jaw on the cube; the legs | Corrected each time; the jaw stopped at least 2° open by the cube, at the floor and again at the hub, so the cube is held and not lost on the way |
+| The pickup of a 20 mm cube from its square, five times (call) | The correction; the jaw on the cube; the legs | Corrected each time; the jaw stopped between 1.7° and 5° open by the cube, at the floor and again at the hub, so the cube is held and not lost on the way |
 
 Walking with a load is a separate gate. It waits until the walking repository has cleared a load.
 

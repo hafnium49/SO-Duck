@@ -70,7 +70,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .config import JAW_SHUT_DEG, LOOP_S
+from .config import JAW_CLOSED_DEG, JAW_SHUT_DEG, LOOP_S
 from .motions import Motion, Player, can_start, clamp_jaw, jaw_inside
 
 LEGS = slice(0, 10)
@@ -90,7 +90,7 @@ NO_WAY_BACK = "no checked path back to the hub from here: jog back, or stop"
 HELD_OFF = "held off its path: clear what holds the arm or a leg, then again; if nothing does, support the arm by hand and use the stop"
 FEET_OFF = "the feet are off their place: hold Y to park; if that is refused too, support the arm by hand and use the stop"
 JAW_READ_TOLERANCE = math.radians(3.0)   # a jaw reading counts as inside a range within this of its ends
-JAW_CLOSED_TOLERANCE = JAW_READ_TOLERANCE
+JAW_CLOSED_TOLERANCE = math.radians(JAW_CLOSED_DEG)      # of a range that ends at closed: with the wider one the cube reads as closed once the zero is 0.4 degrees off
 JAW_SHUT = math.radians(JAW_SHUT_DEG)      # shut by hand, the tips touch: that is closed too, and the program opens it to its own closed
 LEGS_NEAR = math.radians(10.0)           # legs this close to a hub go there by themselves, the arm on its pad: less than between the hubs
 LEGS_STEP = math.radians(5.0) / 50       # a cycle: 5 degrees a second
@@ -177,7 +177,7 @@ def _read_inside(jaw, allowed):
     if allowed is None:
         return True
     low = min(allowed[0], JAW_SHUT) if allowed[0] <= 0.0 else allowed[0]
-    return jaw is not None and low - JAW_READ_TOLERANCE <= jaw <= allowed[1] + JAW_READ_TOLERANCE
+    return jaw is not None and low - JAW_READ_TOLERANCE <= jaw <= allowed[1] + (JAW_CLOSED_TOLERANCE if allowed[1] <= 0.0 else JAW_READ_TOLERANCE)
 
 
 class StoredSet:
@@ -336,7 +336,7 @@ class ModeMachine:
             self._say(out, "the legs stand at their stance: hold Y again for the way off the pad")
 
     def _jaw_reads_closed(self, status):
-        return status.jaw is not None and min(self.jaw_closed, JAW_SHUT) - JAW_CLOSED_TOLERANCE <= status.jaw <= self.jaw_closed + JAW_CLOSED_TOLERANCE
+        return status.jaw is not None and min(self.jaw_closed, JAW_SHUT) - JAW_READ_TOLERANCE <= status.jaw <= self.jaw_closed + JAW_CLOSED_TOLERANCE
 
     def _jaw_range(self):
         if self.mode == "moving" and self.player.motion is not None:

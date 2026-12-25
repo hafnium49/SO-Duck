@@ -34,6 +34,7 @@ WRIST_ROLL_GAP_DEG = (-117.5, -115.0)                   # refused: the meshes cr
 # at 3.3 degrees; and the tips touch at JAW_SHUT_DEG (hollow/tests/test_zero_marks.py measures all three on the meshes).
 JAW_SHUT_DEG = -11.4
 JAW_RANGE_DEG = (-14.0, 98.0)
+JAW_CLOSED_DEG = 1.7                                    # half way from closed to the cube: a reading below is an empty jaw, one above holds something
 
 STUDY_LEGS = LEGS_LEFT + LEGS_RIGHT                     # the study's order: left five, then right five
 JOINTS_16 = STUDY_LEGS + ARM                            # a stored posture: ten legs, then six arm joints

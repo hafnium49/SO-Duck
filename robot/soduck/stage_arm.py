@@ -150,7 +150,7 @@ def arm_drive(rig):
     hwi = ArmOnly(rig.bus(), probe, legs)
     ids = list(config.ARM_IDS.values())
     upright = ("\n>>> Stand the arm upright by hand: upper arm and forearm straight up, the gripper level over the tail, the jaw closed. "
-               "Press Enter with the other hand, and keep holding until this says to let go.")
+               "Press Enter with the other hand, and keep holding until this says to let go. The jaw opens by 16 mm at once.")
     for tries in range(4):
         limp = not all(rig.bus().read_register(i, "Torque_Enable") for i in ids)
         if limp:
@@ -161,7 +161,7 @@ def arm_drive(rig):
             raise Stop(f"servos not answering: {hwi.missing}", "Check their plugs with the power off")
         way = line(here[10:], hub)
         low, high = np.array([config.arm_limits_rad()[n] for n in config.ARM]).T
-        if math.radians(config.JAW_SHUT_DEG - 3) <= jaw <= math.radians(3) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
+        if math.radians(config.JAW_SHUT_DEG - 3) <= jaw <= math.radians(config.JAW_CLOSED_DEG) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
             break
         if not limp:                                     # it holds itself where no checked way begins
             rig.live = False
