@@ -237,6 +237,15 @@ def gives_way(servo, by_deg):
     _after_each_step(servo, lambda: setattr(servo, "true_position", there))
 
 
+def onto_the_stand(rig, then=lambda: None):
+    """What the last prompt of stages 4 to 6 asks for: both feet in the air for half a second, then on the blocks."""
+    rig.body.feet = (False, False)
+    for _ in range(25):
+        rig.held.cycle()
+    rig.body.feet = (True, True)
+    then()
+
+
 def ignores_writes(servo):
     """It answers, and takes nothing it is told."""
     servo.write_bytes = lambda address, data: 0

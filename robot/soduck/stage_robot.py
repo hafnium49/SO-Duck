@@ -93,6 +93,7 @@ def begin(rig, sheet):
     if drive.powered:
         return drive
     rig.ask("The arm lies on its pad with the jaw closed, the soles in their outlines on the blocks. Hands clear: the servos take hold now.")
+    rig.live = True                                      # until the servos have been read without torque (end): whatever goes wrong in between is told what to hold
     drive.type("start", lambda: drive.powered and drive.machine.mode in ("park", "arm"), "the start", 5.0)
     drive.run(1.5)
     sheet.reading("the legs hold their posture within", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
@@ -250,7 +251,7 @@ def leg_zeros(rig, sheet):
 def soles_and_level(rig, sheet):
     drive = robot(rig)                                   # idle: it reads, and nothing has torque
     rig.say("\n>>> Press down lightly on both feet. No Enter needed.")
-    closed = seen_within(drive, lambda: drive.controller.last_feet == [True, True], 60.0)
+    closed = seen_within(drive, lambda: drive.controller.last_feet == [True, True], 60.0, for_s=0.3)
     sheet.check("both foot switches close on the blocks", closed, drive.controller.last_feet, "Check the foot switches' plugs at the Pi (MAINTENANCE.md, Inside the body)")
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
     sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the front bar and the tail on the shelf")
@@ -450,10 +451,10 @@ def gamepad_off(rig, sheet):
     pad = drive.controller.pad
     sheet.check("the gamepad is connected", pad is not None and pad.latest is not None and pad.latest.connected, do="Switch the gamepad on")
     rig.say("\n>>> With the gamepad: hold Y until the arm goes to its pad. No Enter needed.")
-    sheet.check("holding Y parks the arm", seen_within(drive, lambda: drive.machine.mode == "park" and drive.at_pad(), 120.0), do="Hold Y for a full second")
+    sheet.check("holding Y parks the arm", seen_within(drive, lambda: drive.machine.mode == "park" and drive.at_pad(), 120.0, pad=True), do="Hold Y for a full second")
     rig.ask("Set the blocks back under the feet: the legs go limp next.")
     rig.say("\n>>> Hold B until everything lets go. No Enter needed.")
-    sheet.check("holding B switches the robot off", seen_within(drive, lambda: drive.halted, 120.0), do="Hold B for a full second")
+    sheet.check("holding B switches the robot off", seen_within(drive, lambda: drive.halted, 120.0, pad=True), do="Hold B for a full second")
     end(rig, sheet, drive)
 
 
@@ -466,11 +467,16 @@ def end(rig, sheet, drive):
     rig.held = None
 
 
-def seen_within(drive, done, timeout_s):
-    """Whether done() came to hold in that time, the loop going on meanwhile."""
+def seen_within(drive, done, timeout_s, for_s=0.0, pad=False):
+    """Whether done() came to hold in that time, and for so long, the loop going on meanwhile. pad: the gamepad is what does it,
+    so one that went to sleep is woken first."""
+    held = 0
     for _ in range(round(timeout_s * config.LOOP_HZ)):
-        if done():
+        held = held + 1 if done() else 0
+        if held > for_s * config.LOOP_HZ:
             return True
+        if pad:
+            drive.linked()
         drive.cycle()
     return False
 
@@ -586,11 +592,30 @@ def feet_moved(rig, sheet):
 
 
 def park_low(rig, sheet):
+    begin(rig, sheet)                                    # a stop in this very step, and the robot is on its stand without power
     drive = finish(rig, sheet)
-    rig.ask("Lift the robot by the upper half of its sides, back onto its stand, and push the blocks under its feet, which hang a little further forward than at the start. Then hands clear: on Enter everything lets go.")
+    blocks = "push the blocks under its feet, which hang a little further forward than at the start. Then hands clear: on Enter everything lets go."
+    if getattr(rig, "on_floor", None):
+        sheet.check("the robot was lifted off the floor", lifted(rig, drive, f"Lift the robot by the upper half of its sides, back onto its stand, and {blocks}"),
+                    do="Lift the robot onto its stand before the legs let go: standing, it would fall")
+    else:
+        rig.ask(f"The robot is on its stand: {blocks}")
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
     end(rig, sheet, drive)
     rig.on_floor = None
+
+
+def lifted(rig, drive, how):
+    """Asked until both soles were seen in the air: legs that let go under a standing robot drop it."""
+    for again in ("", "Both feet were not seen in the air. ", "Both feet were not seen in the air. "):
+        drive.rows.clear()
+        rig.ask(again + how)
+        air = 0
+        for row in list(drive.rows):
+            air = air + 1 if row.get("feet") == [False, False] else 0
+            if air >= 0.2 * config.LOOP_HZ:
+                return True
+    return False
 
 
 # ------------------------------------------------------------------ stage 5
@@ -788,7 +813,8 @@ def pickups(rig, sheet):
     """The cube lifted from its square on the template, again and again, each time with the sag's correction."""
     drive = onto_floor(rig, sheet)
     unpark(drive)
-    times, hub = getattr(rig, "pickups", PICKUPS), drive.machine.library["hub_to_pickup"].postures[-1]
+    times, motion = getattr(rig, "pickups", PICKUPS), drive.machine.library["hub_to_pickup"]
+    hub, rests = motion.postures[-1], len(settling.rests(motion))
     for n in range(1, times + 1):
         drive.back()
         rig.ask(f"Pickup {n} of {times}: set the 20 mm cube into its square on the template. Hands clear.")
@@ -805,7 +831,8 @@ def pickups(rig, sheet):
                 break
         else:
             raise Stop("the pickup did not end", BUILDER)
-        sheet.check(f"pickup {n}: corrected at the cube", bool(corrected), "; ".join(corrected) or "it went to the cube by the stored angles alone")
+        sheet.check(f"pickup {n}: corrected at the cube", len(corrected) == rests > 0,
+                    f"{len(corrected)} of {rests} times: {'; '.join(corrected) or 'it went to the cube by the stored angles alone'}")
         jaw = math.degrees(drive.controller.hwi.jaw())
         sheet.reading(f"pickup {n}: the jaw stands open on the cube", jaw, "deg", low=CUBE_JAW_DEG, do="Set the cube into its square anew, turned as the square is")
         sheet.reading(f"pickup {n}: the legs off their posture", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
