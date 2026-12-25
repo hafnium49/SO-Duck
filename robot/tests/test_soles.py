@@ -51,6 +51,12 @@ def kept(rig):
     return json.loads(rig.config.read_text()).get("soles_untwist_deg")
 
 
+def as_stage_3_read(rig, deg):
+    """Stage 3 found the soles twisted by so much (deg), the left one more, and kept half of it."""
+    (rig.record / "stage3" / "soles.json").write_text(json.dumps(deg))
+    armprep.merge_config(rig.config, soles_untwist_deg=deg / 2)
+
+
 def seat(rig, off=None):
     """The legs' servos stand as the blocks hold them, off by so much."""
     for fresh in robot_servos(LOADED[0], legs_off=off):
@@ -85,10 +91,9 @@ def test_no_reach_on_held_legs_whose_soles_stand_apart(tmp_path, number, key, wo
         (tmp_path / n).mkdir()
     rig, _ = duck(tmp_path / "3", 3, legs_off=OFF)
     assert take(rig, 3, "zeros") == 0                    # stage 3 passes it
-    kept = json.loads(rig.config.read_text())["soles_untwist_deg"]
-    assert kept == pytest.approx(1.75, abs=0.05)
+    assert kept(rig) == pytest.approx(1.75, abs=0.05)
     rig, _ = duck(tmp_path / "x", number, legs_off=OFF)
-    armprep.merge_config(rig.config, soles_untwist_deg=kept)                                # the same Duck, a day later
+    as_stage_3_read(rig, 3.5)                            # the same Duck, a day later
     crooked(rig, **OFF)
     seen = []
     rig.on_say[words] = lambda r: seen.append(apart(r))
@@ -99,6 +104,7 @@ def test_no_reach_on_held_legs_whose_soles_stand_apart(tmp_path, number, key, wo
 def test_stage_5_taken_up_again_in_its_last_step_does_not_reach_on_twisted_soles(tmp_path):
     OFF = {"left_ankle": 3.5}
     rig, port = duck(tmp_path, 5, legs_off=OFF)
+    as_stage_3_read(rig, 3.5)
     cleared(rig)
     crooked(rig, **OFF)
 
@@ -160,7 +166,7 @@ def test_no_step_names_the_front_bar(tmp_path):
     assert not any("front bar" in t for t in rig.hands.asked)
 
 
-@pytest.mark.parametrize("off, kept", [({}, 0.0), ({"left_ankle": 0.8}, 0.0), ({"right_ankle": 3.0}, -1.5)])
+@pytest.mark.parametrize("off, kept", [({}, 0.0), ({"left_ankle": 0.8}, 0.4), ({"right_ankle": 3.0}, -1.5)])
 def test_stage_3_keeps_what_the_soles_are_twisted_by(tmp_path, off, kept):
     rig, _ = duck(tmp_path, 3, legs_off=off)
     armprep.merge_config(rig.config, soles_untwist_deg=1.0)                                 # of an earlier run
@@ -290,14 +296,14 @@ def test_a_horn_that_slipped_since_stage_3_is_found_at_the_first_stand(tmp_path)
     cleared(rig)
     crooked(rig, left_ankle=3.5)
     assert take(rig, 5) == 1 and not passes_anew(rig)
-    assert "than the one that was kept" in rig.said[-1], rig.said[-1]
+    assert "has changed since stage 3" in rig.said[-1], rig.said[-1]
 
 
 def test_a_horn_that_slips_in_the_reach_is_found_after_it(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig, commands=TWO[:1])
     off = crooked(rig)
-    rig.on_say["the soles' twist has changed"] = lambda r: off.update(left_ankle=3.5)
+    rig.on_say["forward, slowly: the soles' twist has changed"] = lambda r: off.update(left_ankle=3.5)
     assert take(rig, 5) == 1 and "after the reach" in rig.said[-1], rig.said[-1]
 
 
@@ -319,3 +325,125 @@ def test_no_stage_reaches_without_a_word_on_the_twist(tmp_path, number):
     del data["soles_untwist_deg"]
     rig.config.write_text(json.dumps(data))
     assert take(rig, number) == 1 and "Run stage 3 again" in rig.said[-1] and not passes_anew(rig), rig.said[-1]
+
+
+# ------------------------------------------------------------------ and a third, on the repair of that
+def by_hand(p):
+    raise KeyboardInterrupt
+
+
+def patient(rig):
+    rig.hands.answers["press A on the gamepad and walk it"] = lambda p: rig.body.presses.extend(
+        [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)])
+
+
+def stage_5(tmp_path, commands=TWO[:1], **off):
+    rig, port = duck(tmp_path, 5)
+    cleared(rig, commands=commands)
+    return rig, port, crooked(rig, **off)
+
+
+@pytest.mark.parametrize("off", [{"left_ankle": 5.0}, {"left_hip_roll": 5.0}], ids=["ankle", "hip"])
+def test_a_big_slip_takes_the_pass_of_stage_3_back_too(tmp_path, off):
+    """Its limit off level stopped the stage first, and the play that came back passed at the second try."""
+    rig, _, slip = stage_5(tmp_path)
+    rig.on_say["forward, slowly: walked"] = lambda r: slip.update(off)
+    assert take(rig, 5) == 1 and not passes_anew(rig), tail(rig)
+
+
+def test_a_big_slip_is_found_at_the_first_stand(tmp_path):
+    rig, _, _ = stage_5(tmp_path, left_ankle=5.0)
+    assert take(rig, 5) == 1 and not passes_anew(rig), tail(rig)
+
+
+@pytest.mark.parametrize("deg", [3.4, 5.0])
+def test_a_foot_far_up_on_the_cord_is_looked_at_once_more_too(tmp_path, deg):
+    rig, _, off = stage_5(tmp_path, TWO)
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_ankle=deg)
+    rig.hands.answers["nothing under either foot"] = lambda p: off.update(left_ankle=0.0)
+    assert take(rig, 5) == 0 and passes_anew(rig), tail(rig)
+
+
+def test_soles_too_far_off_before_a_walk_are_looked_at_on_another_spot(tmp_path):
+    """The program walks nowhere on them, and says so. The walk is asked for once more."""
+    rig, _, off = stage_5(tmp_path)
+    patient(rig)
+    rig.on_say["standing: the soles read apart by"] = lambda r: off.update(left_ankle=5.0)
+    rig.hands.answers["nothing under either foot"] = lambda p: off.update(left_ankle=0.0)
+    assert take(rig, 5) == 0, tail(rig)
+    assert sum("walk it forward, slowly" in t for t in rig.hands.asked) == 2
+
+
+def test_the_first_stand_is_looked_at_once_more_too(tmp_path):
+    rig, _, off = stage_5(tmp_path, left_ankle=1.8)
+    rig.hands.answers["nothing under either foot"] = lambda p: off.update(left_ankle=0.0)
+    assert take(rig, 5, "stand") == 0 and abs(kept(rig)) < 0.1, tail(rig)
+
+
+def test_feet_that_stand_elsewhere_are_set_down_anew_before_a_hip_is_blamed(tmp_path):
+    rig, _, off = stage_5(tmp_path)
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
+    rig.hands.answers["nothing under either foot"] = lambda p: off.update(left_hip_roll=0.0)
+    assert take(rig, 5) == 0 and passes_anew(rig), tail(rig)
+
+
+def test_a_slip_in_two_halves_is_one(tmp_path):
+    rig, _, off = stage_5(tmp_path, left_ankle=1.7)
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_ankle=3.4)
+    assert take(rig, 5) == 1 and not passes_anew(rig), tail(rig)
+
+
+@pytest.mark.parametrize("deg", [1.9, 3.5])
+@pytest.mark.parametrize("number", [4, 5, 6])
+def test_a_horn_that_slipped_since_stage_3_is_found_on_the_blocks(tmp_path, number, deg):
+    rig, _ = duck(tmp_path, number, legs_off={"left_ankle": deg})
+    cleared(rig)
+    assert take(rig, number) == 1 and not passes_anew(rig)
+    assert "on the blocks" in rig.said[-1] and any("press each heel and each toe down" in t for t in rig.hands.asked), rig.said[-1]
+
+
+@pytest.mark.parametrize("number", [4, 5, 6])
+def test_a_hip_that_slipped_sideways_since_stage_3_is_found_on_the_blocks(tmp_path, number):
+    """It does not show in the soles' twist, and a stage stopped at its last step had only the way to the pad left."""
+    rig, _ = duck(tmp_path, number, legs_off={"left_hip_roll": 5.0})
+    cleared(rig)
+    assert take(rig, number) == 1 and not passes_anew(rig)
+    assert "twin" in rig.said[-1] and any("Lift the robot off" in t for t in rig.hands.asked), rig.said[-1]
+
+
+def test_a_foot_not_flat_on_its_block_is_pressed_down_and_no_slip(tmp_path):
+    rig, _ = duck(tmp_path, 4, legs_off={"left_ankle": 3.5})
+    rig.hands.answers["press each heel and each toe down"] = lambda p: seat(rig)
+    assert take(rig, 4, "stop") == 0, tail(rig)
+
+
+@pytest.mark.parametrize("first, then", [({}, 3.5), ({"left_ankle": 3.0}, 0.0)], ids=["slipped", "tightened"])
+def test_stage_3_taken_up_again_reads_the_soles_again(tmp_path, first, then):
+    rig, port = duck(tmp_path, 3, targets=("20",), legs_off=first)
+    old = rig.hands.answers["Pull both blocks"]
+    rig.hands.answers["Pull both blocks"] = by_hand
+    assert take(rig, 3) == 1 and kept(rig) == pytest.approx(first.get("left_ankle", 0.0) / 2, abs=0.05)
+    rig.hands.answers["Pull both blocks"] = old
+    next_run(rig, port, {"left_ankle": then})
+    rig.hands.answers["Pull both blocks"] = by_hand
+    assert take(rig, 3) == 1 and kept(rig) == pytest.approx(then / 2, abs=0.05), tail(rig)
+
+
+def test_two_tolerances_do_not_add_up(tmp_path, soon):
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 0.95})
+    rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, {"left_ankle": 1.9}), setattr(r.body, "feet", (True, True)))
+    assert first_steps(rig) == 0 and kept(rig) == pytest.approx(0.95, abs=0.05)
+
+
+@pytest.mark.parametrize("number", [4, 5, 6])
+def test_a_reading_of_stage_3_that_is_lost_is_read_again(tmp_path, number):
+    rig, _ = duck(tmp_path, number)
+    cleared(rig)
+    (rig.record / "stage3" / "soles.json").write_text("")
+    assert take(rig, number) == 1 and "Run stage 3 again" in rig.said[-1] and not passes_anew(rig), rig.said[-1]
+
+
+def test_an_a_pressed_at_the_last_look_does_no_harm(tmp_path):
+    rig, _, _ = stage_5(tmp_path)
+    rig.hands.answers["The last look at the soles"] = lambda p: rig.body.presses.__setitem__(slice(None), [("A", {}, 0.1), (None, {}, 60.0)])
+    assert take(rig, 5) == 0, tail(rig)
