@@ -60,7 +60,7 @@ One fall says little about the cause, and trying again until none falls would sa
 | Parts of 2026-12-25 | 0.15 m/s | 1.0 rad/s | 2 in 2,400, both forward and turning left |
 | **Parts of 2026-12-25** | **0.15 m/s** | **0.8 rad/s** | **0 in 2,400** |
 
-So the heavier mount takes a little of the margin in fast turns, and the last row is the clearance. None in 2,400 still allows a fall in about 800 walks on such a robot (at 95 %). *First version* is a forearm 0.1 g heavier, before its joint with the servo seat was corrected. The outputs of these walks are not kept.
+So the heavier mount takes a little of the margin in fast turns, and the last row is the clearance. None in 2,400 still allows a fall in about 800 walks on such a robot (at 95 %). *First version* is a forearm 0.1 g heavier, before its joint with the servo seat was corrected. The outputs of these walks are [not kept](#what-is-not-kept-here).
 
 ### Arm moves while walking
 
@@ -214,6 +214,7 @@ The same three steps follow a change of the printed parts or of the electronics'
 ## What is not kept here
 
 - **The private policy and its contract.** The 871 trials, the walks for stage 5 and the runs of the whole program need them. This repository has their results: [`results.json`](results.json), the [clearance](../../robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json) and [`walk_gate.json`](../../robot/soduck/data/walk_gate.json). It has neither the raw outputs nor a trace of the policy's movements, so only someone with that file can repeat them.
+- **The walks with other noise that chose 0.8 rad/s** ([above](#why-sideways-and-turning-are-slower)): 8,000 in all. They were made by a loop over the seeds of the robots with every fault at once, and `trials.py` has no option for that, so its trials alone do not repeat them.
 - **The raw outputs of the reaches before the final ones.** The counts of reaches that tipped over in earlier versions are in the reports only.
 - **The raw outputs of the rules that were not chosen** for [free control](#free-control): the first four rows of its table, the 120 forward jogs with 16 mm to the front, the 19 and 3 falls out of a dead end, and the leans and distances from the edge that the 34 mm were chosen by.
 - **What anyone can repeat:** `reach.py` and `free.py` need no policy, and their results on the shipped motions are here: `reach.txt`, `set_down.txt`, `free.txt`, `forward.txt` and `dead_ends.txt`, each with the checksum of the motions file it ran on.
