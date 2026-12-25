@@ -87,8 +87,8 @@
     },
     {
       "path": ".github/workflows/windows.yml",
-      "bytes": 813,
-      "sha256": "d8beca939d009f7e2d0f86397d2d10f67f3af0657d2141dd19200b71bd8d47c8"
+      "bytes": 841,
+      "sha256": "a864625f4e70cc2c0dd0d61e607cb3e78a2266fae8de6893649ae1b3aef96052"
     },
     {
       "path": ".gitignore",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 41372,
-      "sha256": "57191100446989a07da7e65ad2cda07142e2eb5e5633e449fd720bd57629efbf"
+      "bytes": 41663,
+      "sha256": "8599c5981048eb4548e4639f10802dc77087530d492e08de6c3f61a7639e5205"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -2897,8 +2897,8 @@
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
-      "bytes": 4264,
-      "sha256": "8631334375a71bb2cd7960b48c7d4d772e84799fdbb91465fee450c971adbbfb"
+      "bytes": 4873,
+      "sha256": "e62c7584b0eb52650fd1a3c288a08d63d92f2a992d8bde58ec9b3d5db47c30ee"
     },
     {
       "path": "spikes/stand/REPORT.md",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116926027
+  "total_bytes": 116926955
 }

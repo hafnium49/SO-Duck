@@ -44,15 +44,15 @@ mkdir -p "$HOME/so-duck-record/stages"                   # what stage 1 brings f
 echo '{"steps": {}, "passed": {"1": {"at": "made up", "digest": "made up"}}}' > "$HOME/so-duck-record/stages/stages.json"
 echo '{}' > "$HOME/so-duck-record/stages/duck_config.json"
 echo "== stage 2 ended with Ctrl-C while the arm moves"        # typed into a terminal of its own, as in the owner's window
-shell=bash terminal=script
+shell=bash terminal=script first=""
 if [[ -n ${MSYSTEM:-} ]]; then                           # Git Bash comes without `script`; GitHub's Windows has MSYS2, which it is made from
     msys=/c/msys64/usr/bin
     [[ -x $msys/script.exe ]] || fail "no terminal to type Ctrl-C into: MSYS2 is not here"
-    shell=C:/msys64/usr/bin/bash terminal=$msys/script
+    shell=C:/msys64/usr/bin/bash terminal=$msys/script first='PATH=/usr/bin:$PATH'      # one kind of bash and its tools throughout
     export MSYS2_ARG_CONV_EXCL='*'                       # its paths are written as Windows has them, for the two have /tmp in two places
 fi
 : > "$out"
-printf 'unset MSYS2_ARG_CONV_EXCL\nexport HOME=%q\nexec bash %q 2\n' "$(native "$HOME")" "$(native "$root/robot/stage.sh")" > "$work/typed.sh"
+printf 'unset MSYS2_ARG_CONV_EXCL\nexport HOME=%q\n%s\nexec bash %q 2\n' "$(native "$HOME")" "$first" "$(native "$root/robot/stage.sh")" > "$work/typed.sh"
 typing() {
     printf '\n'
     for _ in $(seq 60); do if grep -q 'Release the stop' "$out"; then break; fi; sleep 1; done
@@ -60,7 +60,13 @@ typing() {
     printf '\003'
     for _ in $(seq 25); do if grep -q '^Results: ' "$out"; then break; fi; sleep 1; done
 }
-typing | timeout 100 "$terminal" -qfec "$shell '$(native "$work/typed.sh")'" "$(native "$out")" > "$work/shown.txt" 2>&1 || true
+# Not in the background: what bash starts there does not hear Ctrl-C. So the watch over it is in the background instead
+( sleep 100; echo "Ctrl-C was typed, and stage 2 has not ended after 100 s:"; tr -d '\r' < "$out" | tail -30; ps -ef | grep -v ' ps ' | tail -30
+  if command -v taskkill > /dev/null; then MSYS2_ARG_CONV_EXCL='*' taskkill /F /IM script.exe /T; else pkill -KILL -P $$ script; fi ) > "$work/watch.txt" 2>&1 &
+watch=$!
+typing | "$terminal" -qfec "$shell '$(native "$work/typed.sh")'" "$(native "$out")" > "$work/shown.txt" 2>&1 || true
+pkill -P $watch 2> /dev/null || true
+kill $watch 2> /dev/null || cat "$work/watch.txt"
 unset MSYS2_ARG_CONV_EXCL
 [[ -s $out ]] || cat "$work/shown.txt"
 tr -d '\r' < "$out" | tail -14 | tee "$work/end.txt"

@@ -14,6 +14,7 @@ jobs:
       # In Git Bash, which the owner types the commands in: `prepare` and stage 2, the two that run on the PC alone
       - run: bash spikes/rehearsal/windows_pc.sh
         shell: bash
+        timeout-minutes: 10
       # What the PC's part of the program consists of. The whole suite takes half an hour there
       - if: success() || failure()
         run: python -m pytest -q robot/tests/test_stage_command.py robot/tests/test_armprep.py robot/tests/test_handover.py robot/tests/test_bus.py robot/tests/test_motions_file.py
