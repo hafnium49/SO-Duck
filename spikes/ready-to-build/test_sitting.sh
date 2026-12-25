@@ -11,7 +11,9 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 t=$(mktemp -d)
-trap 'pkill -f "$t/" 2>/dev/null || true; rm -rf "$t"' EXIT
+stand_ins() { for p in $(pgrep -f v2_rl_walk_mujoco.py); do case $(readlink "/proc/$p/cwd" 2>/dev/null) in "$t"/*) kill "$p" 2>/dev/null;; esac; done; }   # a failed run's walk would fail the next one
+trap 'stand_ins; pkill -f "$t/" 2>/dev/null || true; rm -rf "$t"' EXIT
+if pgrep -f v2_rl_walk_mujoco.py > /dev/null; then echo "FAIL: a walking program, or another run of this test, is running on this computer: the steps would find it. End it first"; exit 1; fi
 fake=$t/home
 mkdir -p "$fake/Open_Duck_Mini_Runtime/scripts" "$fake/.virtualenvs/open-duck-mini-runtime/bin" "$t/bin" "$t/stubs"
 echo '{}' > "$fake/duck_config.json"
