@@ -341,11 +341,11 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What was open 
 | The guard | Done in simulation; the Pi is timed at stage 1 | #21, #35. B15 |
 | Accuracy budget | Done | #20. B10 for the program's part |
 | Bring-up checklist, falls, lifting (DESIGN 7.8) | Written and reviewed | #16, #30, #32, #33, #83. B5 for the stand |
-| Strength of the printed parts, added since | Settled in simulation on 2026-12-23 and 25, with thin margins. In the default falls the mount's factor is about 1 (1.17 and 0.95), and still falls as the mesh gets finer. The neck screws stay within their allowance only if their holes give by up to 0.83 mm, and the edges of the saddle's hook can yield (0.52 under a rib). Stiffer falls stay a risk, and so do the yaw servo's four screws in a default fall ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md)) | #62, #64, #76, #85 to #90, #93, #95, #105 |
+| Strength of the printed parts, added since | Settled in simulation on 2026-12-23 and 25, with thin margins. In the default falls the mount's factor is about 1 (1.16 and 0.94), and still falls as the mesh gets finer. The neck screws stay within their allowance only if their holes give by up to 0.83 mm, and the edges of the saddle's hook can yield (0.52 under a rib). Stiffer falls stay a risk, and so do the yaw servo's four screws in a default fall ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md)) | #62, #64, #76, #85 to #90, #93, #95, #105 |
 | Hardware layer, arm program, free control (section 5, DESIGN 7.5) | Done on the simulated bus | #19, #25, #27, #51, #57, #78 |
 | The policy's inputs | Done: each policy file brings its contract | #27, [report](spikes/walking/REPORT.md) |
 | Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. An IMU that dies while walking: [report](spikes/walking/REPORT.md#what-the-program-does-differently-now) |
-| Gamepad driver and bindings (section 9, DESIGN 7.10) | Done with simulated controls | #19, #25, #39, #80. For the first walk's policy the full ranges are cleared but for sideways, which is held to 0.15 m/s |
+| Gamepad driver and bindings (section 9, DESIGN 7.10) | Done with simulated controls | #19, #25, #39, #80. For the first walk's policy the full ranges are cleared but for sideways, which is held to 0.15 m/s, and turning, held to 0.8 rad/s |
 | Servo tools (DESIGN 7.4) | Partly done | #28, #67, #69. B9 |
 | Tests in CI | Done | #27, #35. The walking simulation is run by hand: it needs the policy file, which is not public |
 | Install steps and the fork | Written; the fork is made and not published | #25, #27. B11 |

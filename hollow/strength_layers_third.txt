@@ -8,17 +8,17 @@ Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / s
 | Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
 | --- | --- | --- | --- | --- | --- |
 | gravity | targets 66, 100 g | 5.4 (2.9) | 9.07 | 6.07 | [-35.1, -13.6, 142.6] |
-| gravity x 2 (motion) | targets 66, 100 g | 10.8 (5.9) | 4.53 | 3.03 | [-35.1, -13.6, 142.6] |
+| gravity x 2 (motion) | targets 66, 100 g | 10.8 (5.9) | 4.53 | 3.04 | [-35.1, -13.6, 142.6] |
 | gravity + stalled push at the tool | target 70 | 20.9 (12.2) | 2.33 | 1.60 | [-35.1, -13.6, 142.6] |
-| falls, default contacts | reaching right limp, t 2.008 s | 41.1 (22.8) | 1.23498 | 1.06292 | [-35.1, -13.6, 142.6] |
-| falls, carry default contacts | carry left hold_low, t 1.656 s | 25.2 (16.0) | 1.91723 | 1.16158 | [-44.1, 13.4, 174.9] |
-| falls, stiffer contacts | walking right limp, t 1.606 s | 56.0 (35.7) | 0.75971 | 0.54674 | [-44.1, -13.6, 174.9] |
-| falls, carry stiffer contacts | carry backward limp, t 1.458 s | 47.1 (26.9) | 0.92558 | 0.70149 | [-23.9, -21.1, 150.9] |
+| falls, default contacts | walking forward hold_low, t 1.446 s | 36.0 (23.9) | 1.31133 | 1.18710 | [12.1, 17.1, 78.1] |
+| falls, carry default contacts | carry left hold_low, t 1.656 s | 25.2 (15.9) | 1.92091 | 1.16895 | [-44.1, 13.4, 174.9] |
+| falls, stiffer contacts | walking right limp, t 1.606 s | 56.2 (35.9) | 0.76342 | 0.54471 | [-44.1, -13.6, 174.9] |
+| falls, carry stiffer contacts | carry forward limp, t 1.478 s | 50.8 (32.8) | 0.92214 | 0.69678 | [-23.9, -21.1, 150.9] |
 
-default: 51 of 12032 loads evaluated for peak stress
-carry default: 113 of 6016 loads evaluated for peak stress
-stiffer: 49 of 12032 loads evaluated for peak stress
-carry stiffer: 58 of 6016 loads evaluated for peak stress
+default: 52 of 12032 loads evaluated for peak stress
+carry default: 112 of 6016 loads evaluated for peak stress
+stiffer: 54 of 12032 loads evaluated for peak stress
+carry stiffer: 59 of 6016 loads evaluated for peak stress
 
 Parked, the sustained load: von Mises at most 1.35 MPa (99.9th pct 0.86).
 Walking at park: a vertical bounce of +-3.1 g along the layers, +-2.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
@@ -28,7 +28,7 @@ Screws, the whole load on them alone, and on each pair of the yaw servo's alone 
 | --- | --- | --- | --- | --- |
 | gravity x 2 | 24 | 87 | 109 | 116 |
 | gravity + stalled push | 36 | 240 | 284 | 262 |
-| falls, default contacts | 153 | 458 | 527 | 611 |
-| falls, carry default contacts | 152 | 321 | 406 | 365 |
-| falls, stiffer contacts | 314 | 739 | 1182 | 1040 |
-| falls, carry stiffer contacts | 279 | 654 | 553 | 478 |
+| falls, default contacts | 145 | 459 | 460 | 525 |
+| falls, carry default contacts | 152 | 315 | 404 | 364 |
+| falls, stiffer contacts | 312 | 743 | 1187 | 1044 |
+| falls, carry stiffer contacts | 322 | 656 | 572 | 496 |
