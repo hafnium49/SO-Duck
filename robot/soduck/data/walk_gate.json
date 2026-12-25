@@ -1,8 +1,8 @@
 {
  "policy_sha256": "1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea",
  "contract_sha256": "183d4bace490501f2b378c55ac109ba6f03519edaa24a7fb5d1c8edc7151629d",
- "model_sha256": "b47769e1a31a64d1374d8a7178fcd7dc202d31a3f6e176ce774e8c2e90b30514",
- "tilt_deg_max": 34.0,
+ "model_sha256": "1cf92e79f9d3774bfee23c140479db197c675d20280cd22f798eebf0e7571f0a",
+ "tilt_deg_max": 29.0,
  "arm_error_deg_max": {
   "shoulder_yaw": 0.5,
   "shoulder_pitch": 4.0,
