@@ -371,16 +371,28 @@ def test_a_silent_duck_and_a_missing_address(desk):
 @pytest.mark.parametrize("name, stored", [("pi", "test@pi test@{}.local"), ("old", "test@pi")])          # the second name does not answer (SSH)
 def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk, name, stored):
     env = desk.pc / ".so-duck/sitting.env"
-    env.write_text('SODUCK_KEY="/k/duck_key"')                                    # a key alone stays, and has no line end
+    key = desk.pc / "duck_key"
+    key.write_text("a key")
+    env.write_text(f'SODUCK_KEY="{as_bash_has_it(key)}"')                         # a key alone stays, and has no line end
     write(desk.pi / "bin/hostname", f"#!/bin/bash\necho {name}\n")
     for typed in ("my duck", "ssh me", "me@$(id)", "me@h;id", "me@pi:22", ""):
         code, out = desk("3", f"\n{typed}\n")
         assert code == 1 and "is not a user name and an address" in out and "SODUCK_TARGET" not in env.read_text(), out
     code, out = desk("1", "\n ssh test@pi \n\n")
-    assert code == 0 and env.read_text().split("\n") == ['SODUCK_KEY="/k/duck_key"', f'SODUCK_TARGET="{stored.format(name)}"', ""], out
+    assert code == 0 and env.read_text().split("\n") == [f'SODUCK_KEY="{as_bash_has_it(key)}"', f'SODUCK_TARGET="{stored.format(name)}"', ""], out
     assert not (desk.home / ".ssh").exists() and not (desk.pc / ".ssh").exists()           # no login is changed, on either side
     code, out = desk("1", "\n\n")
     assert code == 0 and "does not know the Duck" not in out, out
+
+
+@pytest.mark.parametrize("line", ['SODUCK_KEY="/k/none"', "SODUCK_KEY=%USERPROFILE%\\.ssh\\id", 'SODUCK_KEY="{} # mine"'])
+def test_a_key_that_is_not_there_is_named(desk, line):
+    """ssh would say "Permission denied", which sends a person to the Duck's logins (review of PR #115)."""
+    key = desk.pc / "duck_key"
+    key.write_text("a key")
+    (desk.pc / ".so-duck/sitting.env").write_text(line.replace("{}", as_bash_has_it(key)) + "\nSODUCK_TARGET=test@pi\n")
+    code, out = desk("1", "\n\n")
+    assert code == 2 and "no key file can be read at" in out, out
 
 
 def test_a_pc_that_the_duck_does_not_let_in_says_what_to_do(desk):

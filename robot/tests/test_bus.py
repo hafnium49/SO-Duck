@@ -79,6 +79,23 @@ def test_hwi_reports_head_joints_at_their_targets_and_writes_no_head_servo():
         assert port.servos[i].get("Goal_Position") == ft.CENTRE and not port.servos[i].get("Torque_Enable")
 
 
+def test_a_lost_answer_is_asked_for_once_more_and_a_silent_servo_is_not_waited_for_twice():
+    port = duck(config.ALL_IDS.values())
+    answer, lost = port._answer, [22]
+    port._answer = lambda s, *a, **k: lost.remove(s.id) if s.id in lost else answer(s, *a, **k)
+    hwi = HWI(bus=Bus(port))
+    assert hwi.read() and hwi.asked_again == 1 and hwi.missing == []
+    for ask in (lambda b: b.ping(22), lambda b: b.read_register(22, "Lock") == 1, lambda b: b.write_register(22, "Lock", 1) == 0):
+        lost.append(22)
+        assert ask(hwi.bus) and not lost
+    port.servos[22].mute = True
+    assert not hwi.read() and hwi.asked_again == 1 and hwi.missing == [22]
+    assert not hwi.read() and hwi.asked_again == 0           # known by now, and the loop has no time for it
+    for s in list(port.servos.values())[:5]:
+        s.mute = True
+    assert not hwi.read() and hwi.asked_again == 0           # nor for a bus that is gone
+
+
 def test_hwi_returns_none_when_a_leg_servo_is_missing_and_names_it():
     port = duck(config.ALL_IDS.values())
     port.servos[22].mute = True

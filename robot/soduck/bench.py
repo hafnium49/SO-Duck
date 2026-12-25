@@ -42,7 +42,7 @@ class ArmBus:
         self._bus = bus
         self.ping = bus.ping
         self.read_register = bus.read_register
-        self.read_state = bus.read_state
+        self.read_state, self.read_twice, self.stats = bus.read_state, bus.read_twice, bus.stats
 
     def sync_write(self, name, values):
         if not set(values) <= set(config.ARM_IDS.values()):

@@ -26,6 +26,10 @@ opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAl
 [[ -n ${SODUCK_KEY:-} ]] && opts+=(-i "$SODUCK_KEY" -o IdentitiesOnly=yes)
 
 reach() {  # sets target: the first address that answers, within two minutes
+    if [[ -n ${SODUCK_KEY:-} && -z ${SODUCK_DRY:-} && ! -r ${SODUCK_KEY/#\~/$HOME} ]]; then   # else ssh says "Permission denied", which sounds like the Duck's doing
+        echo "STOP: no key file can be read at $SODUCK_KEY. $env_file should give its path in full after SODUCK_KEY=, in quotes and with nothing behind them." >&2
+        exit 2
+    fi
     [[ -n ${SODUCK_TARGET:-} ]] || first_contact
     target=
     deadline=$((SECONDS + ${SODUCK_WAIT:-120}))

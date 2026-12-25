@@ -735,7 +735,7 @@ class Controller:
                           voltage_by_id={i: s["voltage"] for i, s in answered.items()},
                           current_raw={i: s["current_raw"] for i, s in answered.items() if "current_raw" in s},
                           voltage=float(np.median(volts)) if volts else None,
-                          feedback_fault=fault, missing=list(self.hwi.missing), feet=self.last_feet, imu=self.last_imu,
+                          feedback_fault=fault, missing=list(self.hwi.missing), asked_again=self.hwi.asked_again, feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
         self.last_t = t
         return step

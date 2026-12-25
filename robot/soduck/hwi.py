@@ -119,7 +119,8 @@ class HWI:
         self.saturation = _from_config(duck_config, "saturation")    # stage 2's stop figures, once measured
         self.record_electrical = False
         self.state = {}          # id -> decoded state of the last good read
-        self.missing = []        # ids that did not answer the last read
+        self.missing = []        # ids that did not answer the last read, asked twice
+        self.asked_again = 0     # how many had to be asked twice
         self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
@@ -184,9 +185,11 @@ class HWI:
 
     # ---------------------------------------------------------------- reads
     def read(self):
-        """One sync read of all seventeen. Returns True when every servo answered."""
-        start = time.perf_counter()
-        state, missing, errors = self.bus.read_state(self.ids, electrical=self.record_electrical)
+        """One sync read of all seventeen, and a second one of whoever did not answer it, unless it did not the last time either.
+        Returns True when every servo answered."""
+        start, before = time.perf_counter(), self.bus.stats["asked_again"]
+        state, missing, errors = self.bus.read_twice(self.ids, electrical=self.record_electrical, gone=self.missing)
+        self.asked_again = self.bus.stats["asked_again"] - before
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)
         self.missing, self.errors = missing, errors

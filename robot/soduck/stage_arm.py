@@ -351,14 +351,14 @@ def timing(rig, sheet):
 
 
 def bus_cost(rig, ids, repeats=50):
-    """(fixed, per servo) time in ms of the loop's own read, from reads of 1 to all of `ids`. A missed answer is a stop."""
+    """(fixed, per servo) time in ms of the loop's own read, from reads of 1 to all of `ids`. A servo that misses twice running is a stop."""
     bus, points = rig.bus(), []
     for k in range(1, len(ids) + 1):
         took = []
         for _ in range(repeats):
             t0 = time.perf_counter()
-            _, missing, _ = bus.read_state(ids[:k], electrical=True)
-            took.append(1e3 * (time.perf_counter() - t0))
+            _, missing, _ = bus.read_twice(ids[:k], electrical=True)
+            took.append(1e3 * (time.perf_counter() - t0))       # the median does not see the one that was asked for twice
             if missing:
                 raise Stop(f"missed answers from {missing}", "Check those servos' plugs with the power off")
         points.append((k, float(np.median(took))))
