@@ -285,7 +285,7 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     exit 0
 }
 
-ON_STAND="set the robot on its stand, the hook tape of the stand's plate pressed on, both soles in their outlines on the blocks"
+ON_STAND="clamp the stand to the table, set the robot on it, the hook tape of the stand's plate pressed on, both soles in their outlines on the blocks"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
     1) before="Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;

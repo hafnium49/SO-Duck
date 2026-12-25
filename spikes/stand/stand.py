@@ -58,6 +58,9 @@ SHELF = (-133.0, 30.0)      # where the tail shelf ends in front, the tail resti
 BOARD = 12.0                # the thickness of the board and of the plate
 FOOT_IN = 15.0              # the board's rubber feet, inside its corners
 SCREWS = (30.0, 9.0)        # the post's four screws at each end, from its axis: fore and aft, and sideways
+STRIP, TAPE_N = 25.0, 20.0  # a strip of the tape on the plate, along x, and the pull in N it is taken to hold: assumed, on the low side
+CLAMP = (50.0, 50.0, 60.0)  # room for a clamp on each of the board's back corners: along x, along y, and up
+PAYLOAD_KG = 0.1            # the weight that stage 3 hangs on the gripper
 SPACING = 3.0               # mm between the points taken on the meshes
 LEG_ROOTS = ("hip_roll_assembly", "hip_roll_assembly_2")
 TRUNK = "trunk_assembly"
@@ -144,6 +147,13 @@ class Model:
         mujoco.mj_comPos(self.m, self.d)
         R0, p0 = self.d.xmat[self.trunk].reshape(3, 3), self.d.xpos[self.trunk]
         return (self.d.subtree_com[1] - p0) @ R0 * 1000
+
+
+    def grip(self):
+        """The point between the gripper's tips."""
+        mujoco.mj_kinematics(self.m, self.d)
+        R0, p0 = self.d.xmat[self.trunk].reshape(3, 3), self.d.xpos[self.trunk]
+        return (self.d.site_xpos[self.m.site("gripperframe").id] - p0) @ R0 * 1000
 
 
 # ------------------------------------------------------------------ the pieces
@@ -339,6 +349,41 @@ ZEROS = (("5 mm high", {"dz": 5}), ("5 mm forward", {"dx": 5}), ("nose down 2 de
          OFF_PLACE[-1])
 
 
+# the same where the wood is cut out of square: the post leans about its foot, or the plate on the beam. (label, turns: (about, roll, pitch))
+FOOT, SEAT = "foot", "plate"
+SAW = (("the post's foot 1 mm out over its 38 mm side", ((FOOT, math.degrees(1 / TIMBER), 0),)),
+       ("the post's foot 2 mm out over its 38 mm side", ((FOOT, math.degrees(2 / TIMBER), 0),)),
+       ("an end of the post 1 mm out over its 89 mm side, nose up", ((FOOT, 0, -math.degrees(1 / WIDE)),)),
+       ("packed: the post and the plate 0.3 deg out to one side", ((FOOT, 0.3, 0), (SEAT, 0.3, 0))),
+       ("packed: the post and the plate 0.5 deg out to one side", ((FOOT, 0.5, 0), (SEAT, 0.5, 0))),
+       ("packed: 0.5 deg nose down", ((FOOT, 0, 0.5),)))
+
+
+def leans(turns, stand):
+    """The trunk's place (4x4, m) on a stand whose post or plate leans by the given degrees."""
+    post = stand["post"]
+    pivots = {FOOT: ((post[0][0] + post[1][0]) / 2, post[0][2]), SEAT: ((PLATE[0] + PLATE[1]) / 2, stand["belly plate"][0][2])}
+    out = np.eye(4)
+    for about, roll, pitch in turns:
+        x, z = pivots[about]
+        back = np.eye(4)
+        back[:3, 3] = -x / 1000, 0, -z / 1000
+        out = out @ np.linalg.inv(back) @ tilted(roll=roll, pitch=pitch) @ back
+    return out
+
+
+def saw(case):
+    label, T = case
+    from soduck.stage_robot import MIRROR
+    arm, stored = armlib.load_arm(), library.load()[0]["study"]
+    legs = stored.hub[:10]
+    arm.set_stance(legs)
+    q = legs_for(arm, legs, T)
+    off = np.degrees(q - legs)
+    n, bad = fixture_check(arm, stored, q)
+    return f"  {label:58s} {np.abs(off).max():4.1f} deg   {np.abs(off[:5] - MIRROR * off[5:]).max():4.1f} deg   {len(bad)} of {n}"
+
+
 def zeros(case):
     label, kw = case
     from soduck.stage_robot import MIRROR
@@ -480,10 +525,11 @@ def sweep(todo, boxes, lines, stand=None, places=()):
     near = {g: {k: (math.inf, "", ()) for k in boxes} for g in ("legs", "arm")}
     ray = {g: {k: math.inf for k in lines} for g in ("legs", "arm")}
     off = [(math.inf, "", "")] * len(places)
-    lowest, com = math.inf, []
+    lowest, com, grips = math.inf, [], []
     for name, q, jaw in todo:
         body.pose(q, jaw)
         com.append(body.com())
+        grips.append(body.grip())
         clouds.frames()
         for g in ("legs", "arm"):
             for k, box in boxes.items():
@@ -498,7 +544,7 @@ def sweep(todo, boxes, lines, stand=None, places=()):
                 d = clouds.nearest("legs", lambda P: box_distances(P, box), off[n][0], lambda P: P @ T[:3, :3].T + T[:3, 3] * 1000)
                 if d < off[n][0]:
                     off[n] = d, k, name
-    return near, ray, lowest, com, off
+    return near, ray, lowest, com, off, grips
 
 
 def main():
@@ -536,7 +582,7 @@ def main():
         print(f"\nStage 2's own sweeps of each joint and its load postures, {len(own)} paths, {len(todo)} postures: {near[piece][0]:.1f} mm, {piece}, {near[piece][1]}")
         return
     print("All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.")
-    print(f"Ran on the stored motions, the model and its meshes with the checksum {inputs()}.")
+    print(f"Ran on the stored motions, the model and its meshes, and the guard's data with the checksum {inputs(GUARD)}.")
     print(f"Soles' floor at the study hub: z {floor_z:.2f}. Belly: z {under:.2f}. Tail over the shelf: z {tail_z:.2f}, "
           f"{tail_z - stand['tail shelf'][1][2]:.1f} mm above it.")
     print("\nPieces")
@@ -549,12 +595,15 @@ def main():
     lanes = {"cord round the mount's foot": FOOT_CORD, "cord lying on the roof's right rear": ROOF_LANE}
     beam = stand["beam"][0][2]
     nowhere = {k: (np.array([*a, top_of(stand)], float), np.array([*b, beam], float)) for k, (a, b) in NO_POST.items()}
+    a, b = stand["board"]
+    corners = {f"room for a clamp, back {side}": (np.array([a[0], min(y, y - s * CLAMP[1]), b[2]]), np.array([a[0] + CLAMP[0], max(y, y - s * CLAMP[1]), b[2] + CLAMP[2]]))
+               for side, s, y in (("left", 1, b[1]), ("right", -1, a[1]))}
     todo, places = list(postures(sets, restance, args.step)), list(set_down())
     with multiprocessing.Pool(args.jobs) as pool:
-        parts = pool.starmap(sweep, [(todo[k::args.jobs], stand | lanes | nowhere, lines) for k in range(args.jobs)])
+        parts = pool.starmap(sweep, [(todo[k::args.jobs], stand | lanes | nowhere | corners, lines) for k in range(args.jobs)])
         few = todo[::3]
         moved = pool.starmap(sweep, [(few, {}, {}, stand, [tilted(**kw) for *_, kw in places[k::args.jobs]]) for k in range(args.jobs)])
-    near = {g: {k: min(p[0][g][k] for p in parts) for k in stand | lanes | nowhere} for g in ("legs", "arm")}
+    near = {g: {k: min(p[0][g][k] for p in parts) for k in stand | lanes | nowhere | corners} for g in ("legs", "arm")}
     ray = {g: {k: min(p[1][g][k] for p in parts) for k in lines} for g in ("legs", "arm")}
     lowest, count = min(p[2] for p in parts), len(todo)
     com = [c for p in parts for c in p[3]]
@@ -564,6 +613,8 @@ def main():
     print(f"  {'piece':28s} {'legs':>6s}  {'arm':>6s}   where the legs, where the arm; the legs there on the meshes themselves")
     for k in stand:
         print(f"  {k:28s} {near['legs'][k][0]:6.1f}  {near['arm'][k][0]:6.1f}   {near['legs'][k][1]}; {near['arm'][k][1]}; {exact(body, near['legs'][k][2], stand[k]):.2f}")
+    for k in corners:
+        print(f"  {k:28s} {near['legs'][k][0]:6.1f}  {near['arm'][k][0]:6.1f}   {near['legs'][k][1]}; {near['arm'][k][1]}")
     print(f"  lowest point of a leg: z {lowest:.1f}, {lowest - top:.1f} mm above the board")
     print(f"  centre of mass: x {com[:, 0].min():.0f} to {com[:, 0].max():.0f}, y {com[:, 1].min():.0f} to {com[:, 1].max():.0f};"
           f" the board reaches x {stand['board'][0][0]:.0f} to {stand['board'][1][0]:.0f}, y -150 to 150")
@@ -579,6 +630,19 @@ def main():
     print(f"  tipping, over the lines through the board's rubber feet: the robot's weight stays {inside.min():.0f} mm inside them. With the stand's own "
           f"{own:.1f} kg it tips at {np.degrees(np.arctan2(edge, all_com[:, 2] - stand['board'][0][2])).min():.0f} deg, "
           f"or by {push.min():.0f} N sideways at the robot's centre of mass, in the least posture")
+    board = stand["board"][0][2]
+    body.pose(np.r_[hub[:10], np.zeros(len(hub) - 10)])
+    zero, grip = body.com(), body.grip()
+    robot_and_stand = (mass * zero + pieces_kg @ np.array([(a + b) / 2 for a, b in stand.values()])) / (mass + own)
+    side_push, front_push = ((mass + own) * 9.81 * room / (grip[2] - board) for room in (min(high[1] - robot_and_stand[1], robot_and_stand[1] - low[1]), high[0] - robot_and_stand[0]))
+    print(f"  a hand at the gripper, the arm upright in its zero pose, {grip[2] - board:.0f} mm above the rubber feet's lines, tips a stand that is not clamped with "
+          f"{side_push:.1f} N sideways or {front_push:.1f} N forward")
+    held = (mass * com + PAYLOAD_KG * np.array([c for p in parts for c in p[5]])) / (mass + PAYLOAD_KG)
+    print(f"  with the {1000 * PAYLOAD_KG:.0f} g weight of stage 3 in the gripper the centre of mass reaches x {held[:, 0].max():.0f} and y {held[:, 1].min():.0f} to {held[:, 1].max():.0f}; the plate ends at x {PLATE[1]:.0f}")
+    lift = zero[0] - PLATE[1]
+    for words, strips in (("the front strip alone", (PLATE[1] - STRIP / 2,)), ("both strips", (PLATE[1] - STRIP / 2, PLATE[0] + STRIP / 2))):
+        keep = -lift * weight + sum(TAPE_N * (PLATE[1] - x) for x in strips)
+        print(f"  over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with {keep / (grip[2] - under):.1f} N forward when {words} hold{'s' if len(strips) == 1 else ''}, each taken at {TAPE_N:.0f} N")
     half = PLATE[2]
     beyond = max(0.0, np.abs(com[:, 1]).max() - half)
     print(f"  robot {mass:.2f} kg: the weight passes the belly plate's side edge by up to {beyond:.0f} mm, "
@@ -637,6 +701,10 @@ def main():
     print("\nStage 3, the legs' zeros with the trunk off its place: a leg joint against the model, and against its twin in the other leg")
     with multiprocessing.Pool(args.jobs) as pool:
         for line in pool.imap(zeros, ZEROS):
+            print(line)
+    print("\nThe wood cut out of square, the soles still on their outlines: a leg joint against the model, against its twin, and the stage 2 paths lost")
+    with multiprocessing.Pool(args.jobs) as pool:
+        for line in pool.imap(saw, [(label, leans(turns, stand)) for label, turns in SAW]):
             print(line)
 
     print("\nStages 4 and 5, the tether. Nearest approach, mm")
