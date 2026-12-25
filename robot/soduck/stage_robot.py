@@ -708,6 +708,7 @@ def supported_stand(rig, sheet):
     drive = walk_mode(rig, sheet)
     rig.ask("Hold the tether short with one hand, the other at the stop. On Enter the policy runs and the robot stands by itself for ten seconds.")
     drive.rows.clear()
+    drive.controller.soles = None                        # what the legs read while they were held says nothing of this stand
     drive.type("pause", lambda: drive.machine.paused is False, "the policy", 5.0)
     drive.run(getattr(rig, "stand_s", 10.0))
     drive.type("pause", lambda: drive.machine.paused is True, "the pause", 5.0)
@@ -715,9 +716,10 @@ def supported_stand(rig, sheet):
     save_rows(rig, drive, "stand.jsonl")
     judge_walk(rig, sheet, rows, "standing")
     # The program reads this too and walks nowhere beyond it. Under the policy the feet lie flat, so what the legs read here is their zeros'.
-    soles, moved = drive.controller.soles or (math.nan, math.nan), drive.controller.untwisted
-    sheet.reading("standing: a sole reads off level by at most", float(np.abs(soles).max()), "deg", high=modes_at.SOLES_DEG,
-                  do="Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off: " + BUILDER)
+    soles, moved = drive.controller.raw_soles() or (math.nan, math.nan), drive.controller.untwisted
+    again = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off: " + BUILDER
+    sheet.reading("standing: a sole reads nose up or down off level by at most", float(np.abs(soles).max()), "deg", high=modes_at.SOLES_DEG, do=again)
+    sheet.reading("standing: the soles read apart by", abs(soles[0] - soles[1]), "deg", high=modes_at.SOLES_TWIST_DEG, do=again)
     sheet.note("the ankles' zeros moved for a twist between the soles", round(moved, 2), f"{moved:+.2f} deg the left one, and the right one as far the other way")
 
 
