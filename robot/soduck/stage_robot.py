@@ -1035,7 +1035,7 @@ def walk_it(rig, drive, command, k, sign):
 
 
 def one_walk(rig, sheet, drive, command, k, sign):
-    """One command walked, to its stand: (the cycles walked, how long the stop took (s), both soles as read there, the walk's rows)."""
+    """One command walked, to its stand: (how long the stop took (s), both soles as read there, the walk's rows)."""
     walked = walk_it(rig, drive, command, k, sign)
     if walked is None:                                   # the program walks nowhere on soles like these. On another spot they may read level
         policy_runs(drive, False)
@@ -1043,6 +1043,7 @@ def one_walk(rig, sheet, drive, command, k, sign):
         walked = walk_it(rig, drive, command, k, sign)
         if walked is None:
             soles_judged(sheet, f"{command['say']}: before it", drive.controller.raw)
+    sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A, then hold the stick over for the whole time")
     rig.say("\n>>> Let the stick go.")
     zero, still = None, False
     for _ in range(round(20 * config.LOOP_HZ)):
@@ -1058,7 +1059,7 @@ def one_walk(rig, sheet, drive, command, k, sign):
     soles = read_soles(drive)                            # it stands on until then
     rows = list(drive.rows)
     policy_runs(drive, False)                            # nothing runs while the next one is read, and its A starts the policy
-    return walked, stopped, soles, rows
+    return stopped, soles, rows
 
 
 def walks(rig, sheet):
@@ -1066,15 +1067,14 @@ def walks(rig, sheet):
     drive, data = walk_mode(rig, sheet), rig.gate or gate(rig)
     for n, command in enumerate(data["commands"]):
         k, sign, say = AXES[command["axis"]], command["sign"], command["say"]
-        walked, stopped, soles, rows = one_walk(rig, sheet, drive, command, k, sign)
+        stopped, soles, rows = one_walk(rig, sheet, drive, command, k, sign)
         tilted = walk_figures([r for r in rows if r.get("policy")], drive.controller.saturation.torque_limits)["tilt_deg"]
         if tilted > data["tilt_deg_max"]:                # one walk in ten of the simulation's own tilts by more: two running are no luck
             save_rows(rig, drive, f"walk_{n}_tilted.jsonl")
             sheet.note(f"{say}: the trunk tilted, the first time, by", tilted, f"{tilted:.1f} deg, more than nine in ten of the simulation's walks: walked once more")
             soles_since(rig, sheet, drive, f"{say}: before it is walked again", soles)
-            walked, stopped, soles, rows = one_walk(rig, sheet, drive, command, k, sign)
+            stopped, soles, rows = one_walk(rig, sheet, drive, command, k, sign)
         save_rows(rig, drive, f"walk_{n}.jsonl")
-        sheet.reading(f"{say}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A, then hold the stick over for the whole time")
         sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop")
         judge_walk(rig, sheet, rows, say)
         soles_since(rig, sheet, drive, say, soles)
@@ -1095,7 +1095,7 @@ def after_walk(rig, sheet):
             break
         except Stop as why:
             if why.do == FEET_AWAY and tries == 1:       # nor did the policy bring them to their places as it stood: a few steps may
-                soles_since(rig, sheet, drive, "before the reach", one_walk(rig, sheet, drive, A_STEP_OR_TWO, 0, 1)[2])
+                soles_since(rig, sheet, drive, "before the reach", one_walk(rig, sheet, drive, A_STEP_OR_TWO, 0, 1)[1])
                 continue
             if why.do == FEET_AWAY and tries == 0:       # a foot on the cord stands elsewhere too
                 soles_since(rig, sheet, drive, "before the reach", stand_anew(rig, drive, "The feet stand elsewhere than the held legs would have them. "
