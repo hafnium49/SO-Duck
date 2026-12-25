@@ -442,14 +442,14 @@ def under_head_mm(screw, head_z):
     ends = np.full(len(turn), np.inf)
     for half, z0, z1, end in parts.SERVO_WAY_MM:
         ends = np.where((y < half) & (x < end), np.minimum(ends, (z0 - head_z) if side > 0 else (head_z - z1)), ends)
-    if side > 0:  # the round groove along each lower corner of that way
-        across, z, radius = parts.SERVO_WAY_ROUND_MM
-        reach = np.sqrt(np.maximum(radius**2 - (y - across) ** 2, 0))
-        ends = np.where((reach > 0) & (x < parts.SERVO_WAY_MM[0][3]), np.minimum(ends, z - reach - head_z), ends)
+    if side > 0:  # the round grooves along the lower corners of that way
+        for (across, z, radius), end in zip(parts.SERVO_WAY_ROUND_MM, [parts.SERVO_WAY_MM[0][3]] * 2):
+            reach = np.sqrt(np.maximum(radius**2 - (y - across) ** 2, 0))
+            ends = np.where((reach > 0) & (x < end), np.minimum(ends, z - reach - head_z), ends)
     return float(ends.mean())
 
 
-LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - 0.1 - parts.SHELF_SCREW_MM
+LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - parts.YAW_SERVO_GAP_MM - parts.SHELF_SCREW_MM
 UPPER_HEAD_Z_MM = parts.BRIDGE_FROM_MM + parts.BRIDGE_SCREW_MM
 LOWER_PUNCH_N, UPPER_PUNCH_N = (
     0.5 * np.pi * 3.8 * min(under_head_mm(screw, z) for screw in pair) * YIELD_Z_MPA / np.sqrt(3)

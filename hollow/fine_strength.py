@@ -1,0 +1,476 @@
+"""The neck mount's strength in the simulated falls on fine cubes, as a figure that stops falling: the record is
+STRENGTH.md, the figures fine_strength.txt.
+
+    python hollow/fine_strength.py                       # 0.5 and 0.375 mm cubes, both models of the print; writes fine_strength.txt
+    python hollow/fine_strength.py --quick               # 0.5 mm cubes and the cautious model alone, not written
+    python hollow/fine_strength.py --repo <checkout>     # the mount of another checkout, for a comparison, not written
+
+About an hour on four cores and 15 GB of memory. It needs gcc: fine_solver.c is compiled into a temporary folder.
+
+strength.py reads the stress at the one most stressed cube. Beside an inside corner that stress has no limit: it rises as
+the cubes get smaller, so its factor never settles. A crack does not start on a point. Under the theory of critical distances
+(Taylor) a brittle or nearly brittle plastic breaks when the stress averaged over a length of the material itself reaches the
+strength, whatever the corner's shape. Here the average is taken over the solid plastic within AVERAGE_MM of a point.
+
+- Printed PLA pulled along its layers: Ahmed and Susmel, Fatigue Fract. Eng. Mater. Struct. 42 (2019) 883, found the method right
+  to about 20 %, with a toughness of 3.7 MPa m^0.5. With the strength used here that is a length of 1.7 mm.
+- Between layers the toughness is lower. The lowest reported energy between PLA layers in a review of it (Int. J. Adv. Manuf.
+  Technol. 2023, doi 10.1007/s00170-023-12223-1) is 0.74 kJ/m2, which with 3000 MPa is 1.6 MPa m^0.5, and with 27 MPa a length
+  L = (K / strength)^2 / pi of 1.1 mm. The method reads the stress at a point L / 2 from the corner.
+  AVERAGE_MM is that half, for both, and the average is taken from the surface on, so it reads more than the stress at that depth.
+
+The mesh, the skin, the infill, the solid zones, the two models of the print, the loads and the strengths are strength.py's.
+Two parts are judged:
+
+- above z = 92 mm, with the plug held fast below z = 69.5 mm, as strength.py does;
+- the foot, below z = 100 mm, with the socket and the saddle in contact and the screws yielding at their allowance, by the
+  contact calculation of saddle_loads.py. There a squeeze across the layers does not count as pulling them apart; von Mises
+  still judges it. The spots under the hook's two ribs, where the plastic is meant to give, are left out of the cubes named.
+
+Simulation only. No mount has been printed.
+"""
+
+import argparse
+import ctypes
+import multiprocessing
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from scipy import ndimage
+from scipy.spatial import cKDTree
+
+HERE = Path(__file__).resolve().parent
+if "--repo" in sys.argv:  # judge that checkout's mount, with its falls
+    REPO = Path(sys.argv[sys.argv.index("--repo") + 1]).resolve()
+    sys.path[:0] = [str(REPO / "hollow"), str(REPO / "hollow" / "cad")]
+    os.chdir(REPO)
+
+import strength  # noqa: E402
+from strength import params, parts, s, stock  # noqa: E402
+
+NAME = "neck_socket_mount"
+AVERAGE_MM = 0.55
+LOADS_AT_ONCE = 8  # right-hand sides the solver takes together
+OUT = HERE / "fine_strength.txt"
+FOOT_BELOW_MM = 100.0
+UPPER_ABOVE_MM = 92.0  # the two parts overlap; below, the plug held fast would stand in for the contacts, and the edge of the clamp for the foot
+SEAT_CENTRE_MM = np.array([-11.17, 1.52, 154.42])  # about which the falls' moments are given; any fixed point near the seat does
+
+_folder = None
+_library = None
+
+
+def solver():
+    """fine_solver.c, compiled once for this processor."""
+    global _folder, _library
+    if _library is None:
+        _folder = tempfile.TemporaryDirectory(prefix="fine_solver_")
+        built = Path(_folder.name) / "fine_solver.so"
+        subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-fopenmp", "-shared", "-fPIC", "-Wno-psabi", f"-DNR={LOADS_AT_ONCE}",
+                        str(HERE / "fine_solver.c"), "-o", str(built), "-lm"], check=True)
+        _library = ctypes.CDLL(str(built))
+        _library.power.restype = ctypes.c_double
+    return _library
+
+
+def at(array):
+    return None if array is None else array.ctypes.data_as(ctypes.c_void_p)
+
+
+Long = ctypes.c_int64
+
+
+# --- the cubes ---------------------------------------------------------------------------------------------------------
+
+
+def grid(mesh, h, wall, layers=None, bottom=None):
+    """strength.grid, worked out in slabs along z so that a fine grid fits in memory. `bottom`: leave out what is below this z."""
+    pitch = h / s.CELLS
+    low = np.floor(mesh.bounds[0] - 2 * h)
+    if bottom is not None:
+        low[2] = bottom  # a plane of nodes at the clamp
+    count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
+    halo = int(np.ceil((max(wall, layers[1] if layers else 0) + 0.3) / h)) + 1
+    step = max(8, int(3e8 / (count[0] * count[1] * s.CELLS**3)))
+    skin, core = np.zeros(count, np.float32), np.zeros(count, np.float32)
+    for first in range(0, count[2], step):
+        last = min(count[2], first + step)
+        size = np.array([count[0], count[1], last - first + 2 * halo])
+        inside = s.cells_inside(mesh, pitch, low + [0, 0, (first - halo) * h], size * s.CELLS)
+        if layers is None:
+            walls = s.Voxels.wall_cells(inside, pitch, wall)
+            rest = inside & ~walls
+        else:
+            walls = s.layered_skin(inside, pitch, wall, *layers)
+            rest = inside - walls
+        blocks = (size[0], s.CELLS, size[1], s.CELLS, size[2], s.CELLS)
+        keep = slice(halo, halo + last - first)
+        skin[:, :, first:last] = walls.reshape(blocks).mean(axis=(1, 3, 5))[:, :, keep]
+        core[:, :, first:last] = rest.reshape(blocks).mean(axis=(1, 3, 5))[:, :, keep]
+    active = skin + core >= 0.2
+    label, pieces = ndimage.label(active)
+    if pieces > 1:
+        active = label == 1 + int(np.argmax(np.bincount(label.ravel())[1:]))
+    return low, np.argwhere(active), skin[active].astype(float), core[active].astype(float)
+
+
+def children():
+    """P[c]: the 24 freedoms of child c of a cube twice as large, from the freedoms of that cube."""
+    out = np.zeros((8, 24, 24))
+    for c, offset in enumerate(np.ndindex(2, 2, 2)):
+        for a, point in enumerate((np.array(offset) + s.CORNERS) / 2):
+            for b, corner in enumerate(s.CORNERS):
+                out[c, 3 * a : 3 * a + 3, 3 * b : 3 * b + 3] = np.prod(np.where(corner == 1, point, 1 - point)) * np.eye(3)
+    return out
+
+
+def split(stiffness):
+    """A cube's stiffness as eight 3 x 3 blocks in sums and differences over its corners, as fine_solver.c takes it."""
+    signs = np.array([[(-1) ** bin(a & b).count("1") for b in range(8)] for a in range(8)])
+    turn = np.zeros((24, 24))
+    for a, pattern in enumerate((0, 1, 3, 2, 4, 5, 7, 6)):  # s.CORNERS as x + 2 y + 4 z
+        for d in range(3):
+            turn[8 * d + np.arange(8), 3 * a + d] = signs[:, pattern]
+    whole = turn @ stiffness @ turn.T / 64
+    out, left = np.zeros((8, 3, 3)), whole.copy()
+    for g in range(8):
+        rows = np.ix_(*[[8 * d + (g ^ (1 << d)) for d in range(3)]] * 2)
+        out[g], left[rows] = whole[rows], 0
+    if abs(left).max() > 1e-12 * abs(whole).max():
+        raise ValueError("this element's stiffness does not split into eight blocks")
+    return np.ascontiguousarray(out)
+
+
+def number(cells):
+    """The cubes' nodes, sorted by i, then j, then k: each cube's eight, their indices, and a look-up by index."""
+    top = cells.max(axis=0) + 2
+    stride = np.array([top[1] * top[2], top[2], 1])
+    ids = (cells[:, None, :] + s.CORNERS[None]) @ stride
+    flag = np.zeros(int(np.prod(top)), bool)
+    flag[ids.ravel()] = True
+    used = np.flatnonzero(flag)
+    look = np.zeros(len(flag), np.int32)
+    look[used] = np.arange(len(used))
+    return look[ids].astype(np.int32), np.c_[used // stride[0], used % stride[0] // top[2], used % top[2]], look, stride
+
+
+def slabs(first, want=24):
+    """Where to cut the cubes, sorted by their first index, so that every other slab shares no node with the next."""
+    layers = np.flatnonzero(np.r_[True, np.diff(first) > 0])
+    pick = np.unique(np.linspace(0, len(layers), min(want, len(layers)) + 1).astype(int)[:-1])
+    return np.r_[layers[pick], len(first)].astype(np.int64)
+
+
+class Cubes:
+    """Cubes of side h, each with its own modulus, some of whose nodes are held; solved without ever writing the matrix down."""
+
+    def __init__(self, h, low, cells, modulus, held, coarsest=1500):
+        """held: a function of node positions that says which are fixed."""
+        self.h, self.modulus = h, np.ascontiguousarray(modulus, float)
+        lib = solver()
+        lib.reset()
+        stiffness = np.ascontiguousarray(s.element_stiffness(1.0)) * h
+        blocks, inherit = split(stiffness), np.ascontiguousarray(children())
+        seen_from_above = np.ascontiguousarray([p.T @ stiffness @ p for p in inherit])
+        self.kept = [blocks]  # the solver holds pointers into these
+        matrices, level, side = None, 0, h  # the finest level needs no matrices: they are its moduli times one cube's
+        self.corners, index, look, stride = number(cells)
+        self.nodes = low + h * index
+        corners = self.corners
+        while True:
+            n, m = len(index), len(corners)
+            fixed = held(low + side * index).astype(np.uint8)
+            if level == 0:
+                self.fixed = fixed.astype(bool)
+            diagonal, cut = np.zeros(3 * n, np.float32), slabs(cells[:, 0])
+            if matrices is None:
+                lib.diag_fine(Long(m), at(corners), at(self.modulus), at(stiffness), Long(n), at(diagonal))
+            else:
+                lib.diag_coarse(Long(m), at(corners), at(matrices), Long(n), at(diagonal))
+            inverse = np.where(np.repeat(fixed, 3) == 1, 0, 1 / np.maximum(diagonal, 1e-30)).astype(np.float32)
+            common = (Long(n), Long(m), Long(len(cut) - 1), at(cut), at(corners), at(matrices), at(self.modulus) if matrices is None else None, at(blocks), at(fixed), at(inverse))
+            self.kept += [corners, matrices, fixed, inverse, cut]
+            if level > 0 and ((fixed == 0).sum() <= coarsest or level >= 8):
+                lib.set_level(level, *common, None, None)
+                self.direct(lib, corners, matrices, fixed)
+                return
+            owner_index = cells // 2
+            child = (cells % 2 @ np.array([4, 2, 1])).astype(np.int8)
+            top = owner_index.max(axis=0) + 1
+            unique, owner = np.unique(owner_index @ np.array([top[1] * top[2], top[2], 1]), return_inverse=True)
+            above = np.c_[unique // (top[1] * top[2]), unique % (top[1] * top[2]) // top[2], unique % top[2]]
+            owner, next_matrices = owner.astype(np.int32), np.zeros((len(unique), 576), np.float32)
+            if matrices is None:
+                lib.galerkin_from_mod(Long(m), at(owner), at(child), at(self.modulus), at(seen_from_above), at(next_matrices))
+            else:
+                lib.galerkin_from_mat(Long(m), at(owner), at(child), at(matrices), at(inherit), at(next_matrices))
+            next_corners, next_index, look, stride = number(above)
+            parents, weights, filled = np.zeros((n, 8), np.int32), np.zeros((n, 8), np.float32), np.zeros(n, np.int8)
+            half, odd = index // 2, index % 2
+            for corner in s.CORNERS:
+                rows = np.flatnonzero(np.all((corner == 0) | (odd == 1), axis=1))
+                parents[rows, filled[rows]] = look[(half[rows] + corner) @ stride]
+                weights[rows, filled[rows]] = 0.5 ** odd[rows].sum(axis=1)
+                filled[rows] += 1
+            lib.set_level(level, *common, at(parents), at(weights))
+            self.kept += [parents, weights]
+            lib.power(level, 12)
+            matrices, cells, corners, index, side, level = next_matrices, above, next_corners, next_index, 2 * side, level + 1
+
+    def direct(self, lib, corners, matrices, fixed):
+        """The coarsest level is small enough to invert."""
+        whole = np.zeros((3 * len(fixed),) * 2)
+        freedoms = (3 * corners[:, :, None] + np.arange(3)).reshape(-1, 24)
+        for rows, matrix in zip(freedoms, matrices):
+            whole[np.ix_(rows, rows)] += matrix.reshape(24, 24)
+        free = np.flatnonzero(np.repeat(fixed, 3) == 0)
+        whole = whole[np.ix_(free, free)]
+        whole = (whole + whole.T) / 2
+        whole[np.diag_indices(len(whole))] *= 1 + 1e-6
+        inverse, free = np.ascontiguousarray(np.linalg.inv(whole)), free.astype(np.int64)
+        lib.set_direct(at(inverse), Long(len(free)), at(free))
+        self.kept += [inverse, free]
+
+    def solve(self, loads, tol=1e-6, limit=300):
+        """loads: a list of (nodes, the force on each (n, 3)). The moves, (nodes, 3, loads)."""
+        out = np.zeros((len(self.nodes), 3, len(loads)), np.float32)
+        right, moves = np.zeros((3 * len(self.nodes), LOADS_AT_ONCE)), np.zeros((3 * len(self.nodes), LOADS_AT_ONCE))
+        for start in range(0, len(loads), LOADS_AT_ONCE):
+            some = loads[start : start + LOADS_AT_ONCE]
+            right[:] = 0
+            for k, (where, force) in enumerate(some):
+                right.reshape(-1, 3, LOADS_AT_ONCE)[where, :, k] = force
+            left = np.zeros(LOADS_AT_ONCE)
+            solver().solve(at(right), at(moves), ctypes.c_double(tol), limit, at(left))
+            if left.max() > tol:
+                raise RuntimeError(f"the solution did not settle: {left.max():.1e} left")
+            out[:, :, start : start + len(some)] = moves.reshape(-1, 3, LOADS_AT_ONCE)[:, :, : len(some)]
+        return out
+
+    def free(self):
+        solver().reset()
+        self.kept = []
+
+    def stress(self, moves, pick):
+        """Stress at the centres of the picked cubes, (cubes, 6, loads) MPa, as that of solid plastic strained as the cube is."""
+        turn = (strength.hooke() @ strength.b_centre(self.h)).astype(np.float32)
+        out = np.empty((len(pick), 6, moves.shape[2]), np.float32)
+        for start in range(0, len(pick), 40000):
+            rows = pick[start : start + 40000]
+            out[start : start + 40000] = np.einsum("ij,njk->nik", turn, moves[self.corners[rows]].reshape(len(rows), 24, -1))
+        return out
+
+
+def seat_box():
+    yaw = stock.mesh("shoulder_yaw_case")
+    return yaw.bounds[0] - s.SEAT_PAD_MM, yaw.bounds[1] + s.SEAT_PAD_MM
+
+
+def mount(h, layered, plug_held=True):
+    """The printed mount's cubes: held at the plug and loaded at the yaw servo's seat, or held at that seat and loaded below."""
+    layers = params.part_layers(NAME) if layered else None
+    mesh = stock.tessellate(parts.neck_mount(), min(0.05, h / 10), 0.2)
+    infill = params.part_infill(NAME)
+    low, cells, skin, core = grid(mesh, h, params.part_wall_mm(NAME), layers, strength.CLAMP_BELOW_MM if plug_held else None)
+    centres = low + h * (cells + 0.5)
+    filled = strength.extra_material(centres, core, h, infill, "print") > 0
+    skin[filled] += core[filled]
+    core[filled] = 0
+    first, last = seat_box()
+    if plug_held:
+        held = lambda nodes: nodes[:, 2] < strength.CLAMP_BELOW_MM + 1e-6
+    else:
+        held = lambda nodes: np.all((nodes > first) & (nodes < last), axis=1)
+    body = Cubes(h, low, cells, s.E_PLASTIC_MPA * (skin + infill**2 * core), held)
+    body.centres, body.skin, body.core, body.infill = centres, skin, core, infill
+    # by volume and not by which nodes lie in the box: that would jump with the grid
+    in_seat = np.prod(np.clip((np.minimum(centres + h / 2, last) - np.maximum(centres - h / 2, first)) / h, 0, 1), axis=1) * (skin + core)
+    body.weight = np.bincount(body.corners.ravel(), np.repeat(in_seat / 8, 8), len(body.nodes)) * ~body.fixed
+    return body
+
+
+def spread(body, force, moment, centre):
+    """Forces on the nodes round the servo that add up to a force (N) at `centre` and a moment (N mm)."""
+    rows = np.flatnonzero(body.weight)
+    weight = body.weight[rows] / body.weight.sum()
+    middle = weight @ body.nodes[rows]
+    arm = body.nodes[rows] - middle
+    moment = moment + np.cross(centre - middle, force)
+    turn = np.linalg.solve((weight @ (arm**2).sum(axis=1)) * np.eye(3) - (arm * weight[:, None]).T @ arm, moment)
+    return rows, weight[:, None] * (force + np.cross(turn, arm))
+
+
+# --- the judgement -----------------------------------------------------------------------------------------------------
+
+
+def indices(stress, squeeze_parts=True):
+    """How much of the strength is used along and across the layers, for (..., 6) stresses."""
+    xx, yy, zz, xy, yz, zx = np.moveaxis(stress, -1, 0)
+    mises = np.sqrt(0.5 * ((xx - yy) ** 2 + (yy - zz) ** 2 + (zz - xx) ** 2) + 3 * (xy**2 + yz**2 + zx**2))
+    pull = np.abs(yy) if squeeze_parts else np.maximum(yy, 0)
+    return mises / strength.YIELD_XY_MPA, np.sqrt(pull**2 + 3 * (xy**2 + yz**2)) / strength.YIELD_Z_MPA
+
+
+def weakest(stress, loads, centres, skin, squeeze_parts=True, leave=None):
+    """The lowest factor of a single cube and of the average over the plastic within AVERAGE_MM, each with its place.
+
+    stress: (cubes, 6, unit cases). loads: (loads, unit cases). leave: cubes that are averaged over but not judged."""
+    used = np.zeros(len(centres), np.float32)
+    loads = np.asarray(loads, np.float32)
+    for start in range(0, len(centres), 20000):
+        along, across = indices(np.einsum("lk,nik->lni", loads, stress[start : start + 20000]), squeeze_parts)
+        used[start : start + 20000] = np.maximum(along, across).max(axis=0)
+    if leave is not None:
+        used[leave] = 0
+    cube = int(np.argmax(used))
+    # The averages are taken round one cube in every 0.7 mm among the most stressed.
+    first = np.argsort(-used)[:60000]
+    _, one = np.unique((centres[first] // 0.7).astype(int), axis=0, return_index=True)
+    tried = first[np.sort(one)][:3000]
+    near = cKDTree(centres).query_ball_point(centres[tried], AVERAGE_MM + 1e-6)
+    means = np.array([np.average(stress[rows], axis=0, weights=skin[rows]) for rows in near])
+    along, across = indices(np.einsum("lk,nik->lni", loads, means), squeeze_parts)
+    worst = np.maximum(along, across).max(axis=0)
+    point = int(np.argmax(worst))
+    return (1 / float(used[cube]), centres[cube]), (1 / float(worst[point]), centres[tried[point]], bool(across[:, point].max() > along[:, point].max()))
+
+
+def upper_half(h, layered, groups):
+    """{group of falls: weakest()} for the mount above UPPER_ABOVE_MM, with the plug held fast."""
+    body = mount(h, layered)
+    units = [spread(body, force, np.zeros(3), SEAT_CENTRE_MM) for force in np.eye(3)]
+    units += [spread(body, np.zeros(3), moment, SEAT_CENTRE_MM) for moment in 1000 * np.eye(3)]
+    moves = body.solve(units)
+    pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME) if layered else None, 0) & (body.centres[:, 2] > UPPER_ABOVE_MM))
+    stress = body.stress(moves, pick)
+    body.free()
+    return {group: weakest(stress, loads, body.centres[pick], body.skin[pick]) for group, loads in groups.items()}
+
+
+class Foot:
+    """The mount held at the yaw servo's seat and pushed where it touches the trunk: saddle_loads.Mount on fine cubes."""
+
+    def __init__(self, h, layered):
+        import saddle_loads as saddle
+
+        body = mount(h, layered, plug_held=False)
+        stiff = np.bincount(body.corners.ravel(), np.repeat(body.skin + body.infill**2 * body.core, 8), len(body.nodes))
+        self.places, self.areas, self.points, self.pushes, loads = [], [], [], [], []
+
+        def add(place, area, rows, push):
+            weight = stiff[rows] / stiff[rows].sum()
+            loads.append((rows, weight[:, None] * push))
+            self.places.append(place)
+            self.areas.append(area)
+            self.points.append(weight @ body.nodes[rows])
+            self.pushes.append(push)
+
+        for place, axis, push, centre, size in saddle.patches():
+            near = np.flatnonzero(np.all(np.abs(body.nodes - centre) <= np.where(np.arange(3) == axis, 1.01 * h, size + 0.1), axis=1))
+            if not len(near):
+                raise ValueError(f"no plastic at the {place} contact {centre}")
+            outward = -push * body.nodes[near][:, axis]
+            add(place, float(np.prod(2 * size[size > 0])), near[outward >= outward.max() - 1e-6], push * np.eye(3)[axis])
+        for x, y, z in saddle.SCREWS:
+            centre = np.array([x, np.sign(y) * (parts.PLUG_HALF_MM - parts.PLUG_TAB_MM / 2), z])
+            rows = np.flatnonzero(np.all(np.abs(body.nodes - centre) <= (1.1 + 0.6 * h, 2.6, 1.1 + 0.6 * h), axis=1))
+            for axis in (0, 2):
+                add("screw", 1.0, rows, np.eye(3)[axis])
+        self.places = np.array(self.places)
+        bores = np.any([np.all(np.abs(body.centres - self.points[k]) < (3.5, 9.0, 3.5), axis=1) for k in np.flatnonzero(self.places == "screw")], axis=0)
+        pick = np.flatnonzero((body.skin > (strength.SLIVER if layered else 0)) & (body.centres[:, 2] < FOOT_BELOW_MM) & ~bores)  # the screws' holes are saddle_loads.py's
+        stress, self.flexibility = [], np.zeros((len(loads),) * 2)
+        for start in range(0, len(loads), 2 * LOADS_AT_ONCE):
+            moves = body.solve(loads[start : start + 2 * LOADS_AT_ONCE], tol=2e-5)
+            for i, (rows, force) in enumerate(loads):
+                self.flexibility[i, start : start + moves.shape[2]] = np.einsum("nd,ndk->k", force, moves[rows])
+            stress.append(body.stress(moves, pick))
+        self.stress = np.concatenate(stress, axis=2)
+        self.flexibility = (self.flexibility + self.flexibility.T) / 2
+        self.centres, self.skin = body.centres[pick], body.skin[pick]
+        body.free()
+
+    def judge(self, loads, gaps):
+        """(largest stretch of a screw hole mm, weakest()) over loads as saddle_loads.fall_groups gives them."""
+        import saddle_loads as saddle
+
+        global _foot
+        _foot = self
+        with multiprocessing.get_context("fork").Pool(saddle.WORKERS) as pool:
+            solved = pool.map(_contact, [(load, gaps) for load in loads], chunksize=4)
+        ribs = np.array(self.points)[self.places == "rib"]
+        meant_to_give = np.any([np.all(np.abs(self.centres - rib) < saddle.RIB_SPOT_MM, axis=1) for rib in ribs], axis=0)
+        return max(slip for _, slip in solved), weakest(self.stress, [force for force, _ in solved], self.centres, self.skin, False, meant_to_give)
+
+
+def _contact(task):
+    import saddle_loads as saddle
+
+    load, gaps = task
+    return saddle.flexible_contact(load, _foot.flexibility, _foot.places, _foot.points, _foot.pushes, _foot.areas, gaps)
+
+
+# --- the record --------------------------------------------------------------------------------------------------------
+
+GROUPS = {  # strength.impact_cases' names and saddle_loads.fall_groups'
+    "falls, default contacts": ("default", ("default", "parked or reaching")),
+    "falls from the walking posture, default contacts": ("carry default", ("default", "walking hub")),
+    "falls, stiffer contacts": ("stiffer", ("stiffer", "parked or reaching")),
+    "falls from the walking posture, stiffer contacts": ("carry stiffer", ("stiffer", "walking hub")),
+}
+
+
+def place(point):
+    return "[" + ", ".join(f"{abs(v) if i == 1 else v:.1f}" for i, v in enumerate(point)) + "]"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--quick", action="store_true", help="0.5 mm cubes and the cautious model alone; does not write fine_strength.txt")
+    parser.add_argument("--repo", help="judge the mount of this checkout; does not write fine_strength.txt")
+    parser.add_argument("--upper", action="store_true", help="the upper part alone; does not write fine_strength.txt")
+    args = parser.parse_args()
+    lines = []
+
+    def say(text=""):
+        print(text, flush=True)
+        lines.append(text)
+
+    import saddle_loads as saddle
+
+    models = [(h, layered) for h in ((0.5,) if args.quick else (0.5, 0.375)) for layered in ((True,) if args.quick else (False, True))]
+    named = {False: "uniform wall", True: "layers apart"}
+    say(f"The neck mount in the simulated falls. Factor = strength / stress: at the most stressed cube, and with the stress averaged over the plastic within {AVERAGE_MM} mm.")
+    say("Places in the trunk frame, mm, with y as its size.")
+    say()
+    say(f"Above z = {UPPER_ABOVE_MM:.0f} mm, the plug held fast")
+    say("| Model | Cubes mm | Load | Factor of one cube | at | Factor averaged | at | Limited |")
+    say("| --- | ---: | --- | ---: | --- | ---: | --- | --- |")
+    cases = strength.impact_cases(strength.fall_loads(SEAT_CENTRE_MM, carry=True))
+    corners = {name: rows[strength.fall_vertices(rows[:, :6])][:, :6] for name, (rows, _) in ((name, cases[key]) for name, (key, _) in GROUPS.items())}
+    for h, layered in models:
+        for name, ((cube, where), (average, there, across)) in upper_half(h, layered, corners).items():
+            say(f"| {named[layered]} | {h} | {name} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
+    if not args.upper:
+        say()
+        say(f"The foot below z = {FOOT_BELOW_MM:.0f} mm, with the socket and the saddle in contact and the screws yielding at {saddle.ALLOWANCE_N:.0f} N")
+        say("| Model | Cubes mm | Gaps | Load | Stretch of the worst screw hole mm | Factor of one cube | at | Factor averaged | at | Limited |")
+        say("| --- | ---: | --- | --- | ---: | ---: | --- | ---: | --- | --- |")
+        groups = saddle.fall_groups(strength.fall_loads(saddle.CENTRE, carry=True), saddle.LARGEST)
+        for h, layered in [(h, layered) for h, layered in models if layered]:
+            foot = Foot(h, layered)
+            for gaps in ("as drawn",) if args.quick else ("as drawn", "wide"):
+                for name, (_, key) in GROUPS.items():
+                    slip, ((cube, where), (average, there, across)) = foot.judge(groups[key], saddle.GAPS_MM[gaps])
+                    say(f"| {named[layered]} | {h} | {gaps} | {name} | {slip:.2f} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
+            del foot
+    if not (args.quick or args.repo or args.upper):
+        OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()

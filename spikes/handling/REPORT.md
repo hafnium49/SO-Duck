@@ -10,7 +10,7 @@ This spike finds, from the model, places that stay clear of the arm and the legs
 
 [`handling.py`](handling.py) works in the trunk's frame of `hollow/robot.xml`: x forward, y left, z up, in mm, with the neck socket (where the arm is mounted) at the origin. The trunk runs from x −154 at the tail to +46 at the front. Its sides are at y ±52 to 55 and its top at z 108.
 
-- **Centre of mass.** The robot as converted (2.15 kg when this was worked out, 2.172 kg since 2026-12-25), in the walking stance with the arm parked: **x −40, y +12, z 62**. That is 40 mm behind the arm's mount and 12 mm to the left.
+- **Centre of mass.** The robot as converted (2.15 kg when this was worked out, 2.181 kg since 2026-12-25), in the walking stance with the arm parked: **x −40, y +12, z 62**. That is 40 mm behind the arm's mount and 12 mm to the left.
 - **The parked arm.** It overhangs the trunk's left side by up to 97 mm (to y +152), and rises from z 112 to 357.
 - **Envelopes.**
   - The arm over every stored posture: the 91 passing targets and the pickup, park, overhead and fold clips, 175 in all.
@@ -21,7 +21,7 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
 
 | Place | Arm, any posture | Arm parked | Legs |
 | --- | --- | --- | --- |
-| Hands on the sides' upper half (z 40–86) over the centre of mass (x −60 to −20) | 43–50 mm | 54 mm | **2–3 mm** |
+| Hands on the sides' upper half (z 40–86) over the centre of mass (x −60 to −20) | 43–50 mm | 53 mm | **2–3 mm** |
 | The same, behind the hips (x −110 to −70) | 38–70 mm | 38–72 mm | 7.5–8 mm |
 | The same, at the tail (x −150 to −110) | 38–76 mm | 38–76 mm | **39–41 mm** |
 | Sling lines from the sides' top edges over the centre of mass, 45° out from vertical | 18 mm (right) | 41 mm | 27 mm |
@@ -35,7 +35,7 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
 ## What follows
 
 - **Lifting and carrying**, with the arm parked and the legs held still: both hands on the upper half of the sides, over the centre of mass. That is 20 to 60 mm behind the arm's mount, below the shell's top edge.
-  - The parked arm is 54 mm from the hands.
+  - The parked arm is 53 mm from the hands.
   - The legs come within 2 to 3 mm of these places in some stances: the hip assemblies sit just inside the sides there. So the legs must not move while the hands are there.
   - Never lift from above on the left, where the parked arm overhangs.
 - **Changing stance**, when the legs move with the robot lifted (the program allows it only then): hold the robot at the tail, on the upper half of the sides over the rearmost 40 mm. That is 39 mm or more from the legs in every stored stance, and 38 mm or more from the arm. The centre of mass is then 70 to 110 mm ahead of the hands, a pitching moment of about 2 N·m, which the grip carries.

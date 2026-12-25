@@ -1,5 +1,5 @@
 All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.
-Ran on the stored motions, the model and its meshes with the checksum 5ca7bf48d397fc46.
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 9b8f7666a01dca0f.
 Soles' floor at the study hub: z -163.25. Belly: z -35.11. Tail over the shelf: z -11.11, 2.0 mm above it.
 
 Pieces
@@ -18,10 +18,16 @@ Stages 1 and 3, the feet free: 29021 postures of the stored motions. Nearest app
   beam                           18.2    70.6   study hub_to_19; study hub_to_pickup; 18.19
   belly plate                    15.3    82.9   study hub_to_14; study hub_to_pickup; 15.27
   tail shelf                     27.0   128.3   study hub_to_75; study hub_to_park; 27.04
+  room for a clamp, back left    69.5   322.1   walking hub_to_84; study hub_to_park
+  room for a clamp, back right   79.6   336.1   study hub_to_75; study hub_to_park
   lowest point of a leg: z -223.6, 15.7 mm above the board
-  centre of mass: x -42 to 18, y -49 to 38; the board reaches x -270 to 120, y -150 to 150
+  centre of mass: x -41 to 18, y -49 to 37; the board reaches x -270 to 120, y -150 to 150
   tipping, over the lines through the board's rubber feet: the robot's weight stays 86 mm inside them. With the stand's own 1.4 kg it tips at 26 deg, or by 12 N sideways at the robot's centre of mass, in the least posture
-  robot 2.17 kg: the weight passes the belly plate's side edge by up to 14 mm, 0.29 N m, so the tape on the plate pulls with up to 4 N at its other edge
+  a hand at the gripper, the arm upright in its zero pose, 753 mm above the rubber feet's lines, tips a stand that is not clamped with 6.3 N sideways or 7.7 N forward
+  with the 100 g weight of stage 3 in the gripper the centre of mass reaches x 33 and y -60 to 38; the plate ends at x 44
+  over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with 3.4 N forward when the front strip alone holds, each taken at 20 N
+  over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with 6.1 N forward when both strips hold, each taken at 20 N
+  robot 2.18 kg: the weight passes the belly plate's side edge by up to 14 mm, 0.29 N m, so the tape on the plate pulls with up to 4 N at its other edge
 
 Where a front post cannot stand, from the board to the beam's height. Nearest approach over the same postures, mm
   the front post of 2026-12-23                 legs   0.0   arm  44.1   walking hub_to_12; study hub_to_pickup
@@ -75,6 +81,14 @@ Stage 3, the legs' zeros with the trunk off its place: a leg joint against the m
   leaning 2 deg                                               2.0 deg    3.9 deg
   3 mm high, 5 back, 3 left, 1 deg up and 1 deg right         4.6 deg    3.5 deg
   5 mm high, 5 forward, 5 left, 2 deg down and 2 deg right    7.4 deg    6.4 deg
+
+The wood cut out of square, the soles still on their outlines: a leg joint against the model, against its twin, and the stage 2 paths lost
+  the post's foot 1 mm out over its 38 mm side                3.3 deg    6.5 deg   0 of 23
+  the post's foot 2 mm out over its 38 mm side                6.8 deg   13.0 deg   1 of 23
+  an end of the post 1 mm out over its 89 mm side, nose up    3.2 deg    0.0 deg   4 of 23
+  packed: the post and the plate 0.3 deg out to one side      0.9 deg    1.9 deg   0 of 23
+  packed: the post and the plate 0.5 deg out to one side      1.6 deg    3.1 deg   0 of 23
+  packed: 0.5 deg nose down                                   2.4 deg    0.0 deg   0 of 23
 
 Stages 4 and 5, the tether. Nearest approach, mm
   cord round the mount's foot                          arm   11.2   legs   61.2
