@@ -2877,8 +2877,8 @@
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
-      "bytes": 2791,
-      "sha256": "8cc5235d43dc9b0434325dae9ea520ff32b49e44224af0850ad7310f540f2e1a"
+      "bytes": 3605,
+      "sha256": "7e7eb586c9afd07f864af7bb25cd7bdb5744766b4005c3551ff023d572cd7455"
     },
     {
       "path": "spikes/stand/REPORT.md",
@@ -3316,5 +3316,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 107732117
+  "total_bytes": 107732931
 }

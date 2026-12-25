@@ -43,6 +43,22 @@ grep '^PASS: ' "$out" || fail "prepare gave no PASS"
 mkdir -p "$HOME/so-duck-record/stages"                   # what stage 1 brings from the Duck
 echo '{"steps": {}, "passed": {"1": {"at": "made up", "digest": "made up"}}}' > "$HOME/so-duck-record/stages/stages.json"
 echo '{}' > "$HOME/so-duck-record/stages/duck_config.json"
+echo "== stage 2 ended with Ctrl-C while the arm moves"        # the terminal sends it to everything that the command started
+set -m
+(printf '\n'; sleep 60) | bash "$root/robot/stage.sh" 2 > "$out" 2>&1 &
+group=$(jobs -p %%)
+set +m
+for _ in $(seq 60); do if grep -q 'Release the stop' "$out"; then break; fi; sleep 1; done
+sleep 5
+kill -INT -- "-$group"
+for _ in $(seq 20); do if ! kill -0 -- "-$group" 2> /dev/null; then break; fi; sleep 1; done
+if kill -0 -- "-$group" 2> /dev/null; then tail -20 "$out"; kill -KILL -- "-$group"; fail "Ctrl-C does not end stage 2"; fi
+wait 2> /dev/null || true
+tail -12 "$out"
+if grep -q '^PASS: ' "$out"; then fail "it passed, though it was broken off"; fi
+grep -q '^What to do: ' "$out" || fail "nothing says what to do after Ctrl-C"
+
+echo "== and taken up again, to its end"
 printf '\n' | bash "$root/robot/stage.sh" 2 > "$out" 2>&1 || { tail -60 "$out"; fail "stage 2"; }
 grep '^PASS: ' "$out" || { tail -60 "$out"; fail "stage 2 gave no PASS"; }
 printf '\nPASS: prepare and stage 2 on %s\n' "$(uname -s)"
