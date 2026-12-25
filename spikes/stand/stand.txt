@@ -1,5 +1,5 @@
 All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.
-Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 9b8f7666a01dca0f.
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 35d651ecdfb749f5.
 Soles' floor at the study hub: z -163.25. Belly: z -35.11. Tail over the shelf: z -11.11, 2.0 mm above it.
 
 Pieces

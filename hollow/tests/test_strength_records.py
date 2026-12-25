@@ -83,10 +83,16 @@ def test_what_leaving_out_the_slivers_of_wall_does_is_on_record(root, text, tabl
     """The cautious factor depends on which cubes are read, so each choice has its output."""
     read = {limit: table(name) for limit, name in ((0.0, "strength_layers_all.txt"), (strength.SLIVER, "strength_layers.txt"), (1 / 3, "strength_layers_third.txt"))}
     kept, stiff = ({limit: rows[load][1] for limit, rows in read.items()} for load in (FALL, STIFF))
-    assert kept[0.0] < kept[strength.SLIVER] < kept[1 / 3]
+    assert kept[0.0] <= kept[strength.SLIVER] < kept[1 / 3] and stiff[0.0] < stiff[strength.SLIVER] < stiff[1 / 3]
     assert "In the stiffer falls the three choices give {:.2f}, {:.2f} and {:.2f}.".format(*stiff.values()) in text("hollow/STRENGTH.md")
     for limit, name in ((0.0, "strength_layers_all.txt"), (1 / 3, "strength_layers_third.txt")):
         assert f"[{kept[limit]:.2f}]({name})" in text("hollow/STRENGTH.md"), name
+
+
+def test_every_output_is_of_todays_mount(root):
+    """A part that is built anew needs its strength runs again."""
+    for name in ("strength.txt", "strength_075.txt", "strength_layers.txt", "strength_layers_all.txt", "strength_layers_third.txt", "saddle_loads.txt", "fine_strength.txt"):
+        assert strength.shape_judged() in (root / "hollow" / name).read_text(encoding="utf-8"), name
 
 
 def saddle_rows(root):

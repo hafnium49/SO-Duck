@@ -286,6 +286,7 @@ def main():
     falls = strength.fall_loads(CENTRE, carry=True)
     groups = fall_groups(falls)
     say(f"The neck screws in the simulated falls. Allowance {ALLOWANCE_N:.0f} N of shear a screw. Friction and preload left out.")
+    say(strength.shape_judged())
     say()
     say("Screw shear as a share of the allowance. The hook first touches with its two ribs. If they press flat by 0.10 mm, its whole face bears.")
     say("| Contacts | Falls | Corner loads | Socket alone | With the saddle, the hook's ribs alone | With the saddle, the hook's whole face |")

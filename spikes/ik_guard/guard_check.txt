@@ -1,5 +1,5 @@
 Exact check: python-fcl on the model's triangles; 96 arm-to-body/leg pairs, 15 arm-to-arm pairs, floor; 25 neighbour pairs reported apart
-Random postures inside the guard's joint limits (wrist roll band included), legs at the reference stance; 36 s
+Random postures inside the guard's joint limits (wrist roll band included), legs at the reference stance; 33 s
 Random: 5000 postures; meshes touch or intersect in 760 (15.2 %): body and legs 59, arm against itself 714, floor 0
   clearance  0.0 mm: guard accepts 3959; false accepts 0 (accepted but closer than the clearance: 0); false refusals 281 of 4240 clear postures (6.6 %), 1041 of 5000 with the clearance (20.8 %)
       smallest exact distance among accepted postures 3.48 mm
