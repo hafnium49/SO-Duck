@@ -76,7 +76,7 @@ def next_run(rig, port, off=None):
 TWO = [{"say": s, "axis": "x", "sign": 1, "seconds": 2} for s in ("forward, slowly", "forward again")]
 
 
-@pytest.mark.parametrize("walk, deg", [("forward, slowly", 3.5), ("forward again", 4.7)])
+@pytest.mark.parametrize("walk, deg", [("forward, slowly", 2.4), ("forward, slowly", 3.5), ("forward again", 4.7)])
 def test_a_horn_that_slips_in_the_walks_stops_stage_5(tmp_path, walk, deg):
     rig, _ = duck(tmp_path, 5)
     cleared(rig, commands=TWO)
@@ -397,6 +397,21 @@ def test_feet_that_stand_elsewhere_are_set_down_anew_before_a_hip_is_blamed(tmp_
     assert take(rig, 5) == 0 and passes_anew(rig), tail(rig)
 
 
+@pytest.mark.parametrize("steps_help", [True, False])
+def test_feet_that_stand_elsewhere_still_take_a_step_or_two(tmp_path, steps_help):
+    """A foot 11 mm on at the policy's own stand cost all the walks (review of PR #115); the program's own advice there is to walk on a little."""
+    rig, _, off = stage_5(tmp_path)
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
+    walk = rig.hands.answers["press A on the gamepad and walk it"]
+
+    def steps(p):
+        if steps_help and any("stand elsewhere" in t for t in rig.hands.asked):
+            off.update(left_hip_roll=0.0)
+        return walk(p)
+    rig.hands.answers["press A on the gamepad and walk it"] = steps
+    assert take(rig, 5) == int(not steps_help) and passes_anew(rig) == steps_help, tail(rig)
+
+
 def test_a_slip_in_two_halves_is_one(tmp_path):
     rig, _, off = stage_5(tmp_path, left_ankle=1.7)
     rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_ankle=3.4)
@@ -421,9 +436,11 @@ def test_a_hip_that_slipped_sideways_since_stage_3_is_found_on_the_blocks(tmp_pa
     assert "twin" in rig.said[-1] and any("Lift the robot off" in t for t in rig.hands.asked), rig.said[-1]
 
 
-def test_a_foot_not_flat_on_its_block_is_pressed_down_and_no_slip(tmp_path):
+@pytest.mark.parametrize("presses", [1, 2])
+def test_a_foot_not_flat_on_its_block_is_pressed_down_and_no_slip(tmp_path, presses):
     rig, _ = duck(tmp_path, 4, legs_off={"left_ankle": 3.5})
-    rig.hands.answers["press each heel and each toe down"] = lambda p: seat(rig)
+    left = [None] * presses
+    rig.hands.answers["press each heel and each toe down"] = lambda p: (left.pop(), left or seat(rig)) and None
     assert take(rig, 4, "stop") == 0, tail(rig)
 
 
