@@ -15,5 +15,6 @@ jobs:
       - run: bash spikes/rehearsal/windows_pc.sh
         shell: bash
       # What the PC's part of the program consists of. The whole suite takes half an hour there
-      - run: python -m pytest -q robot/tests/test_stage_command.py robot/tests/test_armprep.py robot/tests/test_handover.py robot/tests/test_bus.py robot/tests/test_motions_file.py
+      - if: success() || failure()
+        run: python -m pytest -q robot/tests/test_stage_command.py robot/tests/test_armprep.py robot/tests/test_handover.py robot/tests/test_bus.py robot/tests/test_motions_file.py
         shell: bash

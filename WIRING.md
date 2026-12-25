@@ -316,7 +316,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 | --- | --- | --- |
 | [`print_a3.pdf`](spikes/stand/print_a3.pdf), both pages | 1 | A3, one side, 100 %, no fit to page. Page 1 is the floor template of stages 4 to 6, page 2 the stand's sheet. Both 100 mm bars are measured before use |
 
-**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag.
+**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And 250 g of PLA filament for the printed parts, unless a spool is at hand.
 
 The spares that are worth keeping are in [MAINTENANCE.md](MAINTENANCE.md#spares-worth-keeping), and are not needed to start. Nothing is bought until the [roadmap's gate](ROADMAP.md#gates) opens. What to do about a supply that turns out short is in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
 

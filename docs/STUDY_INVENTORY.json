@@ -87,8 +87,8 @@
     },
     {
       "path": ".github/workflows/windows.yml",
-      "bytes": 778,
-      "sha256": "30b7ea39d5de14420a53130ce38af51ccdfa93876165f03d07b5191397365c49"
+      "bytes": 813,
+      "sha256": "d8beca939d009f7e2d0f86397d2d10f67f3af0657d2141dd19200b71bd8d47c8"
     },
     {
       "path": ".gitignore",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 40613,
-      "sha256": "e193408698bdf110bb7b933d017b3427c22aed1f52fdcfeeffe8e6d24aaa9eee"
+      "bytes": 40689,
+      "sha256": "09ddbe5193b8eea5a84cadf72a5972c790363d0b7b7d273190aefdda4c9285d9"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 27327,
-      "sha256": "f9835e258f51cb1a0203bde20b59dd87186c05d38927ea6450972a1d7168f439"
+      "bytes": 27482,
+      "sha256": "9dc692ee5f76d5fb37f6edb289b0d74c5c718064f8ae1123960093f6b30a12d9"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -2897,8 +2897,8 @@
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
-      "bytes": 3882,
-      "sha256": "f6a8dae02eb68010f5fbdf978f73727fd400d9fc161083f73125db4aab429c50"
+      "bytes": 4129,
+      "sha256": "525272cd964e371f24f6c418ae4cfdaf4b55d1f005d638092d3df7f631166f66"
     },
     {
       "path": "spikes/stand/REPORT.md",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116922604
+  "total_bytes": 116923117
 }
