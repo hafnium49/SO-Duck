@@ -7,6 +7,7 @@ defaults until those exist, and say so.
 """
 
 import math
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -21,21 +22,26 @@ class BatteryThresholds:
 
 
 class BatteryWatch:
-    """The bus voltage once a second, the median of the servos' readings, so one bad reading does not trip it."""
+    """The bus voltage once a second, the median of the servos' readings, and the level of the middle one of the last RECENT of those:
+    a single dip, a step's peak or a reach's, neither sends the arm home nor ends a walk, and a single better one does not hide a flat battery."""
+
+    RECENT = 5
 
     def __init__(self, thresholds=BatteryThresholds(), period_s=1.0):
         self.th = thresholds
         self.period_s = period_s
         self.last_t = -math.inf
         self.level = "ok"
-        self.volts = None
+        self.volts = None                # the last second's
+        self.recent = deque(maxlen=self.RECENT)
 
     def update(self, t, voltages):
         if t - self.last_t < self.period_s or not voltages:
             return self.level
         self.last_t = t
         self.volts = float(np.median(voltages))
-        per_cell = self.volts / self.th.cells
+        self.recent.append(self.volts)
+        per_cell = float(np.median(self.recent)) / self.th.cells
         self.level = "critical" if per_cell < self.th.critical else "low" if per_cell < self.th.low else "ok"
         return self.level
 
@@ -169,6 +175,7 @@ class FallWatch:
     told to be: 20 degrees beyond the furthest lean, where the replays allow 10 (spikes/walking/reach.py)."""
 
     G = 9.81
+    GYRO_MOST = 12.0                     # rad/s about one axis: a robot this high turns at 3 to 5 as it tips over. More is a garbage reading
 
     def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5, over_deg=75.0):
         self.cos_limit = math.cos(math.radians(tilt_deg))
@@ -193,7 +200,8 @@ class FallWatch:
         if gyro is None or self.up is None:
             self.up = self.filtered / norm if norm else None
         else:
-            up = self.up - dt * np.cross(np.asarray(gyro, float), self.up)
+            rate = np.asarray(gyro, float)
+            up = self.up - dt * np.cross(rate, self.up) if np.abs(rate).max() <= self.GYRO_MOST else self.up.copy()
             up += dt / (self.settle_s + dt) * (a / self.G - up)
             self.up = up / np.linalg.norm(up)
         if self.fallen or norm < 0.3 * self.G:

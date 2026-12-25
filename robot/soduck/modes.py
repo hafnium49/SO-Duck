@@ -86,7 +86,8 @@ SOLES_DEG, SOLES_TWIST_DEG = 4.5, 4.0    # deg: a sole further off level, nose u
 SETTLE_SPEED = math.radians(6.0)         # rad/s
 RISE_CYCLES = 150                        # 3 s: the arm hangs a few degrees below its target in Walk (settle.py)
 OWN_STOP_S = 2.0                         # s: an A this soon after the program stopped a walk by itself was meant for the stop
-CRITICAL_S = 5.0                         # s: a battery that reads critical for so long ends a walk. A step's peak alone does not
+CRITICAL_S = 2.0                         # s: a battery whose level is critical for so long ends a walk (the level itself takes three readings: watches.BatteryWatch)
+OFF_ASKED_S = 30.0                       # s: a shutdown asked for with the soles on something is carried out if it is asked for again within this time
 PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
 PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
 PARK_LOOKS = 50                          # cycles: how often a refused park looks whether a checked way has come back
@@ -111,7 +112,9 @@ class Status:
     stance: str = "walking"             # "walking" or "study": which hub's legs the robot stands in
     link_lost: bool = False
     sticks_centred: bool = True
+    on_feet: bool = False               # ... and at least one closed: it stands on something
     battery: str = "ok"                 # "ok", "low", "critical"
+    volts: float = None                 # the battery's last reading
     imu_ok: bool = True
     silent: bool = False                # a servo has not answered for a while
     leg_silent: bool = False            # ... and it is a leg's, no other is, and it went in a walk that was asked for
@@ -119,11 +122,13 @@ class Status:
     soles: tuple = (0.0, 0.0)           # how far each sole read nose up off level when the robot last stood still, deg (arm.soles_off); None: not read
     reading: bool = False               # it stands, and in less than a second they will be
     tripped: bool = False               # a watch found a servo too hot, or without its torque, in the last cycle
+    let_go: tuple = ()                  # the servos last read without their torque
     walked_to: np.ndarray = None        # in Walk: the legs' goals as last sent, rad
     present: np.ndarray = None          # sixteen joints as read, rad: ten legs then six arm
     at: np.ndarray = None               # where the machine takes the robot to be (ModeMachine._where); it fills this in
     jaw_open: bool = True               # the jaw reads open
     jaw: float = None                   # the jaw's angle read from its servo, rad; None until read
+    jaw_goal: float = None              # at a start: the goal that its servo still holds to, from the run before
 
     def __post_init__(self):
         self.at = self.present if self.at is None else self.at
@@ -241,7 +246,9 @@ class ModeMachine:
         self._silent_said = False           # ... and a silent servo
         self.stepping_on = False           # a leg's servo went silent in stride: it steps on until a hand has the robot
         self._steps_on = 0                  # cycles of that
-        self._critical_s = 0.0              # for how long the battery has read critical in Walk
+        self._critical_s = 0.0              # for how long the battery has been critical in Walk, counted down ten times slower
+        self.walks_from_v = 0.0             # below this A does not walk on: stage 3's figure, from how far the battery sags
+        self.off_asked_s = 0.0             # s left in which a shutdown with the soles on something is carried out
         self._own_stop_s = 0.0              # s left in which A does not walk on: the program itself has just stopped the walk
         self._soles_said = None             # ... and soles that read too far off level to walk
         self._arm_asked = False             # Y in Walk, which waits for the soles to be read
@@ -279,6 +286,7 @@ class ModeMachine:
         self._stop_owed = False          # a stop typed while the link is lost
         self._look_again = 0             # the cycles until a refused park looks again whether a checked way has come back
         self._critical_said = False      # a critical battery was told during a jog out of a dead end
+        self._critical_told = False      # ... or while the arm moves
         self._still, self._look_in = False, 0    # a dead end during a jog, and the cycles until it is looked up again: see _still_stuck
         self._stored_after_brake = False  # RB in the middle of a jog: stored motions once the jog has braked
 
@@ -370,11 +378,15 @@ class ModeMachine:
 
     def _start(self, motion, status, out, after=None):
         """Start a motion; if the jaw reads outside the motion's range, bring it in and wait (pending)."""
+        if status.let_go:                        # it would move for up to a second, until the look at the torques stops it again
+            self.pending = None
+            self._say(out, f"no torque in servo {', '.join(map(str, status.let_go))}: nothing moves until a restart. Support the arm and the robot by hand and press the stop", True)
+            return False
         if not _read_inside(status.jaw, motion.start_jaw) or not _read_inside(status.jaw, motion.jaw):
             self.jaw = clamp_jaw(clamp_jaw(self.jaw, motion.start_jaw), motion.jaw)
             out.jaw = self.jaw
             if self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name):
-                self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} (empty the gripper, or B)")
+                self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} (empty the gripper, or {'hold B to stay on the pad' if self.mode == 'park' else 'B'})")
             self.pending = (motion, after)
             out.pose = self.hold
             return False
@@ -620,7 +632,16 @@ class ModeMachine:
         self._park_again_s = max(0.0, self._park_again_s - LOOP_S)
         if held:
             self._park_again_s, self._again_said, self._look_say = PARK_AGAIN_S, False, 0
+        if status.link_lost and self.mode == "idle":
+            out.jaw = None                       # nothing was started: the servos may still hold what the last run left them
+            self._say(out, "link lost: centre both sticks and press A, then start")
+            return out
         if status.link_lost:
+            if set(kinds) - {"stop"}:
+                self._say(out, "link lost: nothing typed starts a motion either; centre both sticks and press A first")
+            if status.battery == "critical":
+                self._say(out, "battery critical, and the link is lost: centre both sticks and press A, then hold Y to park. "
+                          "If the link does not come back, hold the robot by its body and press the stop", True)
             if self.leg_goal is not None or self._arm_asked or self.player.motion is None and (self.pending is not None or self.parking):
                 self.leg_goal, self.pending, self.parking, self._arm_asked = None, None, False, False     # the press that restores the link must not start it
                 self._say(out, "link lost: what was waiting is cancelled, and nothing goes on by itself")
@@ -673,7 +694,17 @@ class ModeMachine:
             self._legs_home("stop" in kinds or "shutdown" in kinds, status, out)
             out.pose = self.hold
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())   # closed on the pad and on the way back
-            if "shutdown" in kinds:
+            self.off_asked_s = max(0.0, self.off_asked_s - LOOP_S)
+            if self.pending is not None and ("shutdown" in kinds or "stop" in kinds):       # the B that the wait asked for
+                self.pending = None
+                self._say(out, "the arm stays on its pad, and the legs hold. Hold B again to switch off")
+            elif self.pending is not None and not kinds:
+                if self._start(*self.pending[:1], status, out, self.pending[1]):
+                    out.pose = self.player.step()
+            elif "shutdown" in kinds and status.on_feet and not self.off_asked_s:
+                self.off_asked_s = OFF_ASKED_S
+                self._say(out, "it stands on its feet, and the legs will let go: hold the robot by its body, or set it on its stand, then hold B again", True)
+            elif "shutdown" in kinds:
                 out.torque_off = out.halt = True
                 self._say(out, "torque off with the finger on the pad; halting")
             elif "legs" in kinds:                    # the legs alone: this never takes the arm off its pad
@@ -724,7 +755,8 @@ class ModeMachine:
                 self._use_set(stored)
                 self.mode, self.hold = "arm", self.hub.copy()
                 self.rest_jaw = stored.hub_jaw
-                jaw = status.jaw if status.jaw is not None else self.jaw_closed
+                # the goal that the last run left it, if it still holds to that: with something between the fingers the reading would loosen the grip
+                jaw = status.jaw_goal if status.jaw_goal is not None else status.jaw if status.jaw is not None else self.jaw_closed
                 out.jaw = self.jaw = clamp_jaw(jaw, self.rest_jaw)
                 self._say(out, "started in Arm at the hub")
                 return out
@@ -759,7 +791,7 @@ class ModeMachine:
             self.stepping_on = self._silent_said = True
             out.walk, out.paused = STEP_ON, self._policy_off(status)
             return out
-        self._critical_s = self._critical_s + LOOP_S if status.battery == "critical" else 0.0
+        self._critical_s = min(self._critical_s + LOOP_S, 2 * CRITICAL_S) if status.battery == "critical" else max(self._critical_s - LOOP_S / 10, 0.0)
         if status.battery == "critical" and (self._critical_s >= CRITICAL_S or self.paused):
             if not self.paused or "pause" in kinds:
                 self._say(out, "battery critical: not walking. Hold Y to park, then charge it", True)
@@ -793,6 +825,8 @@ class ModeMachine:
         self._imu_said = False
         if "pause" in kinds and self.paused and self._own_stop_s > 0:        # pressed for the stop that has come by itself: not to walk on
             self._say(out, "it has just stopped by itself: with nobody's hands on it, press A again to walk on", True)
+        elif "pause" in kinds and self.paused and status.volts is not None and status.volts < self.walks_from_v:
+            self._say(out, f"the battery reads {status.volts:.1f} V, and by stage 3's reading of its sag a walk needs {self.walks_from_v:.1f} V: charge it", True)
         elif "pause" in kinds:
             self.paused = not self.paused
             if not self.paused:                  # it stands on the policy until the sticks have been let go
@@ -906,6 +940,8 @@ class ModeMachine:
                     (self.mode == "arm" and (self.free is not None and self.free_ready or self._free_goal))
                 first = (moving and not self._tripped) if fault else (self.mode == "moving" or self.stopping)
                 self._tripped = self._tripped or fault
+                if fault and moving:
+                    self.need_centre = True      # a stick that is still over would push on against whatever stopped the arm
                 if self._jaw_sent is not None:   # the jaw held where it was last sent: in free control where the
                     self.jaw = self._jaw_sent     # guard let it go, not where it was asked to; waiting, closing
                 if self.player.motion is not None:   # the jaw kept to the range of the path the arm stopped on
@@ -951,6 +987,19 @@ class ModeMachine:
         if not free_jaw:
             self.jaw = clamp_jaw(self.jaw, self._jaw_range())
         out.jaw = self._jaw_sent if free_jaw and self._jaw_sent is not None else self.jaw      # in free control the guard moves it (_free)
+        self._critical_told = self._critical_told and status.battery == "critical"
+        if self.mode == "moving" and status.battery == "critical" and not status.fixture and not self._critical_told:
+            self._critical_told = True
+            outward = not (getattr(self.player.motion, "between", False) or self.after == "park" or
+                           any(_near(self.player.motion.postures[-1], s.hub) for s in self.sets.values()))
+            self._say(out, "battery critical: the arm stops here, and then it parks" if outward else "battery critical: the arm parks after this motion", True)
+            if outward:
+                self.player.hold()
+                self.stopping = True
+                out.pose = self.player.step()
+                if self.player.motion.jaw_path is not None:
+                    out.jaw = self.jaw = self.player.motion.jaw_at(self.player.t)
+                return out
         if self.mode == "moving":
             if "pause" in kinds or "go" in kinds:
                 (self.player.resume if self.player.paused else self.player.hold)()

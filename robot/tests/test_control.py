@@ -365,8 +365,17 @@ def test_battery_watch_levels_once_a_second():
     w = BatteryWatch()
     assert w.update(0.0, [7.4] * 17) == "ok"
     assert w.update(0.5, [6.0] * 17) == "ok"          # not yet a second
-    assert w.update(1.0, [6.8] * 17) == "low"
-    assert w.update(2.0, [6.4] * 17) == "critical"
+    assert BatteryWatch().update(0.0, [6.8] * 17) == "low" and BatteryWatch().update(0.0, [6.4] * 17) == "critical"      # at the start
+
+
+def test_the_battery_level_is_that_of_most_of_its_last_readings():
+    def levels(volts):
+        w = BatteryWatch()
+        return [w.update(float(t), [v] * 17) for t, v in enumerate(volts)]
+    good, flat = [7.4] * 5, 6.4
+    assert levels(good + [flat, 7.4, 7.4, flat, 7.4, 7.4]) == ["ok"] * 11            # single dips
+    assert levels(good + [flat] * 4)[-3:] == ["ok", "critical", "critical"]
+    assert levels(good + [flat, flat, flat, 7.4] * 5)[7:] == ["critical"] * 18         # and single good ones
 
 
 def test_saturation_and_lag_trip():

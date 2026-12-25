@@ -1045,11 +1045,12 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
     lines, said = Lines(), []
     port.servos[46].set("Torque_Limit", jaw_limit)
-    accel, turn = [np.array([0.0, 0.0, 9.81])], [0.0]               # turn: rad about y, in the next cycle
+    accel, turn = [np.array([0.0, 0.0, 9.81])], [0.0]               # turn: rad about y, still to come
 
     def imu():
-        gyro = 0.01 * np.random.default_rng().standard_normal(3) - [0.0, turn[0] / config.LOOP_S, 0.0]
-        turn[0] = 0.0
+        now = min(turn[0], 5.0 * config.LOOP_S)                       # at 5 rad/s, as a robot tips over: more counts as a garbage reading
+        gyro = 0.01 * np.random.default_rng().standard_normal(3) - [0.0, now / config.LOOP_S, 0.0]
+        turn[0] -= now
         return np.r_[gyro, accel[0]]
     c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append, imu=imu, feet=lambda: (True, True))
     assert all(ok for _, ok, _ in c.start_checks())

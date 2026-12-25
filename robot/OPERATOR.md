@@ -91,13 +91,16 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | the soles were not read against level yet: not walking until it has stood still for two seconds | A stick was pushed before the robot had stood still on both feet under the policy, for the first time since Walk began | Let it stand. With the stick still held it walks off by itself once they are read. If it does not, a foot switch stays open: check it as in stage 1 |
 | an arm joint reads … deg off the carry posture: not walking | Y to Walk, but the arm is blocked, badly seated or sagging by more than 5° | Free the arm, or go to Arm and back to the hub. If it stays, park and check that joint |
 | battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
-| battery critical: not walking. Hold Y to park, then charge it | Below 6.6 V for five seconds of a walk: it ends by itself. Or A on such a battery | Hold Y, then charge the battery |
+| battery critical: not walking. Hold Y to park, then charge it | Below 6.6 V for some five seconds of a walk, or every other second for ten: it ends by itself. Or A on such a battery | Hold Y, then charge the battery |
+| the battery reads … V, and by stage 3's reading of its sag a walk needs … V: charge it | A in Walk. Stage 3 measured how far this battery sags, and at a walk's peaks it would take the Pi down | Hold Y, then charge the battery |
 | not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
 | Walk only from the walking stance: set the robot on its stand and change the stance there | Y to Walk in the study stance | Set it on its stand, the blocks out, both feet hanging free, hands off. Then `stance walking` |
 | open the jaw before walking | Y to Walk with the jaw closed | X, then Y. In stored motions away from the hub X does nothing: A to the hub first, then X |
 | no checked path for … | That target has no checked path in this set | Pick another |
 | no checked path back to the hub from here: jog back, or stop | The arm is held off every checked way: something stopped it beside its path, or B ended the way back along a jog | RB, then the sticks. This is the one place where free control starts though the trunk leans, so then take hold of the robot by its body first. Once the arm is on its path again, RB and A take it to the hub. If every jog is refused, support the arm by hand and use the stop |
 | held off its path: clear what holds the arm or a leg, then again; if nothing does, support the arm by hand and use the stop | A, Park or Walk. The way back is there, but a joint stands off its goal: something holds it, or its servo does not follow | Clear it, then the same button again. A joint that stays off by itself is a fault: support the arm by hand before the stop, which drops it |
+| no torque in servo …: nothing moves until a restart. Support the arm and the robot by hand and press the stop | A motion, or Park, asked for while a servo has let go by itself | As it says. Let the servo cool, clear what blocked it, then start the program again |
+| servo …: … stands … deg off its goal. Take hold of the robot by its body. If nothing holds that leg, support the arm too and press the stop | A held leg joint is more than 10° off: something holds it, its horn has slipped, or the leg gives way. The arm has stopped, and it parks only once the leg is back | As it says. Then look at that joint's horn screw |
 | the feet are off their place: hold Y to park; if that is refused too, support the arm by hand and use the stop | A or Walk with the arm at the carry posture. A foot was turned or moved, so the legs may not go to the hub under load | Hold Y: the park goes from the legs as they stand. If it is refused, hold the robot by its body, support the arm, and use the stop |
 | the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
 | no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
@@ -120,6 +123,9 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | a stick is off its centre: the jog is dropped | `move` typed after B, with a stick of the gamepad off its centre. It is not kept for later | Let go of both sticks, then type it again |
 | a jog goes only in Arm | `move` typed anywhere else: before the start, on the pad, in Walk or after a fall. It is not kept for later | Start, unpark or leave Walk, then type it again. After a fall: the stop |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts, and one that was typed is not kept for later. Only a jog out of a dead end goes on ("no checked path back" above), until a checked way is back | Park, and charge |
+| battery critical: the arm stops here, and then it parks | Below 6.6 V for three seconds, on the way out to a target | Nothing: it goes back to the hub and to its pad by itself |
+| battery critical: the arm parks after this motion | The same, on the way back to the hub | Nothing |
+| battery critical, and the link is lost: centre both sticks and press A, then hold Y to park. If the link does not come back, hold the robot by its body and press the stop | Nothing moves without the link, and the battery soon ends | As it says |
 | battery critical: jog back to the path, the arm parks from there | Below 6.6 V, in the middle of a jog out of a dead end: no park goes from there | Jog on to the arm's path. The park then starts by itself |
 | battery critical: the park is tried again in … s; until then X opens the jaw | B, or `stop`, below 6.6 V while the park waits at the hub for the jaw to close | X to open the jaw, and take out what is in it. Y held parks at once |
 | battery critical: the park is tried again in … s | B, or `stop`, below 6.6 V anywhere else that a checked way leads from, or a battery that falls below it within 10 s of B. Part way along a stored motion the jaw stays shut, whatever X says | Clear what is in the arm's way, and keep your hands off the arm after that. Y held parks at once |
@@ -156,10 +162,15 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |
 | pickup corrected by … mm | At the cube the arm made up for its own sag by that much, then went on |
 | waiting for the jaw before … (empty the gripper, or B) | The motion waits for the jaw |
+| waiting for the jaw before … (empty the gripper, or hold B to stay on the pad) | The same on the pad: this B does not switch off |
+| the arm stays on its pad, and the legs hold. Hold B again to switch off | After that B |
+| it stands on its feet, and the legs will let go: hold the robot by its body, or set it on its stand, then hold B again | B held in Park while a sole presses on something. The second B within 30 s switches off |
 | at the other stance's hub | A stance change finished |
 | already in the … stance | Nothing to do |
 | stopping, stopped: holding | B or a watch: slowing, then holding |
 | link lost: holding; centre both sticks and press A | The gamepad link is lost. Recovery requires a fresh centred A press and release. In Park the terminal still accepts `shutdown` while disconnected. A `stop` typed meanwhile is carried out once the link is back: the arm then does not go on to its target. |
+| link lost: centre both sticks and press A, then start | Before the start. Nothing moves |
+| link lost: nothing typed starts a motion either; centre both sticks and press A first | A command typed while the link is lost. Only `stop`, and `shutdown` in Park, are taken |
 | link lost: what was waiting is cancelled, and nothing goes on by itself | A motion or a park that waited for the jaw, or the legs on their way to a stance, is dropped. Ask for it again once the link is back. |
 | link restored | It is back. Nothing goes on by itself: press A once more to go on |
 | the legs go to the … stance | Parked, both feet in the air: the legs move slowly to that stance's place |
