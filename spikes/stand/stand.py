@@ -253,7 +253,8 @@ def tether(azimuth_deg, up_deg):
 # the mount's upright and back down to two screws on the other side.
 CORD = 5.0                  # its thickness
 CORD_PULL_N = 40.0          # how hard a hand pulls it tight before it is made fast, assumed: as much as lifting 4 kg
-CORD_EA_N = 5000.0          # its stiffness, pull per share of stretch, assumed low for 5 mm polyester: 1 % longer at 50 N
+CORD_SLACK_N = 20.0         # and what is left of it once the cord has crept, assumed
+CORD_EA_N = 1500.0          # its stiffness, pull per share of stretch, assumed for the soft 5 mm polypropylene cord of the purchase list: 1 % longer at 15 N
 CLEATS = (27.0, 78.0, 19.0)  # the two screws on each side of the shelf: behind its front edge, and above its underside
 BUMP = ((1.0, 0.5), (1.0, 1.0))  # a hand with its forearm that knocks the gripper: kg, m/s
 LIMP_RAD_S = 4.9            # the fastest that a limp arm swung before it landed in spikes/falls
@@ -682,7 +683,7 @@ def firmly(body, sets, restance, under, cord, step):
     height, yaw = body.grip()[2] - under, (d.xpos[m.body("shoulder_yaw_linkage").id] - d.xpos[body.trunk])[2] * 1000 - under
     length = np.linalg.norm(np.diff(cord, axis=0), axis=1).sum()
     print(f"  the hold-down: {length:.0f} mm of cord from screw to screw, pulled to {CORD_PULL_N:.0f} N, {CORD_EA_N / length:.0f} N for each mm longer; all assumed")
-    for label, tight in (("without tape and cord", None), ("held by the cord alone", CORD_PULL_N)):
+    for label, tight in (("without tape and cord", None), ("held by the cord alone", CORD_PULL_N), (f"the cord crept to {CORD_SLACK_N:.0f} N", CORD_SLACK_N)):
         robot = Held(body, under, cord, tight)
         side = min(("left", "right"), key=robot.moment)
         print(f"  the robot with its arm upright in its zero pose, {label}:")
