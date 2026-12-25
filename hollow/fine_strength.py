@@ -23,6 +23,8 @@ The mesh, the skin, the infill, the solid zones, the two models of the print, th
 Two parts are judged:
 
 - above z = 92 mm, with the plug held fast below z = 69.5 mm, as strength.py does;
+  Besides, on 0.5 mm cubes, with the yaw servo as a rigid box clamped to the mount at its four screws alone, in place of
+  forces spread over all plastic within 2 mm of it: away from the screws that should come to the same, and at them it shows what their heads press on;
 - the foot, below z = 100 mm, with the socket and the saddle in contact and the screws yielding at their allowance, by the
   contact calculation of saddle_loads.py. There a squeeze across the layers does not count as pulling them apart; von Mises
   still judges it. The spots under the hook's two ribs, where the plastic is meant to give, are left out of the cubes named.
@@ -54,10 +56,13 @@ from strength import params, parts, s, stock  # noqa: E402
 
 NAME = "neck_socket_mount"
 AVERAGE_MM = 0.55
+CELLS_AT_ONCE = 3e8  # that the grid is worked out from in one slab
 LOADS_AT_ONCE = 8  # right-hand sides the solver takes together
 OUT = HERE / "fine_strength.txt"
 FOOT_BELOW_MM = 100.0
 UPPER_ABOVE_MM = 92.0  # the two parts overlap; below, the plug held fast would stand in for the contacts, and the edge of the clamp for the foot
+SERVO_HEAD_MM = 2.25  # round a yaw servo screw, the plastic between its head and the servo, which the screw clamps
+NEAR_SERVO_SCREW_MM = 4.0  # within this of a screw's axis counts as at the screw
 SEAT_CENTRE_MM = np.array([-11.17, 1.52, 154.42])  # about which the falls' moments are given; any fixed point near the seat does
 
 _folder = None
@@ -95,7 +100,7 @@ def grid(mesh, h, wall, layers=None, bottom=None):
         low[2] = bottom  # a plane of nodes at the clamp
     count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
     halo = int(np.ceil((max(wall, layers[1] if layers else 0) + 0.3) / h)) + 1
-    step = max(8, int(3e8 / (count[0] * count[1] * s.CELLS**3)))
+    step = max(8, int(CELLS_AT_ONCE / (count[0] * count[1] * s.CELLS**3)))
     skin, core = np.zeros(count, np.float32), np.zeros(count, np.float32)
     for first in range(0, count[2], step):
         last = min(count[2], first + step)
@@ -246,7 +251,7 @@ class Cubes:
                 right.reshape(-1, 3, LOADS_AT_ONCE)[where, :, k] = force
             left = np.zeros(LOADS_AT_ONCE)
             solver().solve(at(right), at(moves), ctypes.c_double(tol), limit, at(left))
-            if left.max() > tol:
+            if not left.max() <= tol:  # not a number counts as unsettled
                 raise RuntimeError(f"the solution did not settle: {left.max():.1e} left")
             out[:, :, start : start + len(some)] = moves.reshape(-1, 3, LOADS_AT_ONCE)[:, :, : len(some)]
         return out
@@ -270,8 +275,10 @@ def seat_box():
     return yaw.bounds[0] - s.SEAT_PAD_MM, yaw.bounds[1] + s.SEAT_PAD_MM
 
 
-def mount(h, layered, plug_held=True):
-    """The printed mount's cubes: held at the plug and loaded at the yaw servo's seat, or held at that seat and loaded below."""
+def mount(h, layered, plug_held=True, tied=None):
+    """The printed mount's cubes: held at the plug and loaded at the yaw servo's seat, or held at that seat and loaded below.
+
+    tied: a function of node positions, more nodes to hold (a rigid servo's, whose moves are then given)."""
     layers = params.part_layers(NAME) if layered else None
     mesh = stock.tessellate(parts.neck_mount(), min(0.05, h / 10), 0.2)
     infill = params.part_infill(NAME)
@@ -282,7 +289,7 @@ def mount(h, layered, plug_held=True):
     core[filled] = 0
     first, last = seat_box()
     if plug_held:
-        held = lambda nodes: nodes[:, 2] < strength.CLAMP_BELOW_MM + 1e-6
+        held = lambda nodes: (nodes[:, 2] < strength.CLAMP_BELOW_MM + 1e-6) | (False if tied is None else tied(nodes))
     else:
         held = lambda nodes: np.all((nodes > first) & (nodes < last), axis=1)
     body = Cubes(h, low, cells, s.E_PLASTIC_MPA * (skin + infill**2 * core), held)
@@ -302,6 +309,46 @@ def spread(body, force, moment, centre):
     moment = moment + np.cross(centre - middle, force)
     turn = np.linalg.solve((weight @ (arm**2).sum(axis=1)) * np.eye(3) - (arm * weight[:, None]).T @ arm, moment)
     return rows, weight[:, None] * (force + np.cross(turn, arm))
+
+
+def round_servo_screws(points, radius, beyond=0.0):
+    """Which points lie within `radius` of a yaw servo screw's axis, between its head and the servo's face."""
+    out = np.zeros(len(points), bool)
+    ends = [(screw, strength.LOWER_HEAD_Z_MM, screw[2] - parts.YAW_SERVO_GAP_MM) for screw in parts.YAW_SERVO_SCREWS_MM]
+    ends += [(screw, parts.BRIDGE_FROM_MM, strength.UPPER_HEAD_Z_MM) for screw in parts.YAW_SERVO_TOP_SCREWS_MM]
+    for (x, y, _), low, high in ends:
+        out |= (np.hypot(points[:, 0] - x, points[:, 1] - y) < radius) & (points[:, 2] > low - beyond - 1e-6) & (points[:, 2] < high + beyond + 1e-6)
+    return out
+
+
+def clamped_units(body, tied, centre):
+    """A rigid box clamped to the nodes `tied` (which the body holds): the body's moves under 1 N and 1 N m on the box
+    about `centre`, (nodes, 3, 6), and the forces with which the box acts on those nodes, (tied, 3, 6)."""
+    stiffness = s.element_stiffness(1.0) * body.h
+    touched = np.flatnonzero(np.isin(body.corners, tied).any(axis=1))
+    freedoms = (3 * body.corners[touched][:, :, None] + np.arange(3)).reshape(-1, 24)
+    scale = body.modulus[touched][:, None, None]
+    given = np.zeros((len(body.nodes), 3, 6))
+    for k, axis in enumerate(np.eye(3)):
+        given[tied, :, k] = axis
+        given[tied, :, 3 + k] = np.cross(axis, body.nodes[tied] - centre) / 100
+
+    def forces(moves):
+        out = np.zeros((3 * len(body.nodes), 6))
+        each = np.einsum("ij,mjk->mik", stiffness, moves.reshape(-1, 6)[freedoms]) * scale
+        for k in range(6):
+            np.add.at(out[:, k], freedoms.ravel(), each[:, :, k].ravel())
+        return out.reshape(-1, 3, 6)
+
+    push = -forces(given)
+    free = np.unique(body.corners[touched])
+    free = free[~body.fixed[free]]
+    moves = body.solve([(free, push[free, :, k]) for k in range(6)]) + given
+    acting = forces(moves)[tied]
+    arm = body.nodes[tied] - centre
+    whole = np.vstack([acting.sum(axis=0), np.cross(arm[:, :, None], acting, axis=1).sum(axis=0) / 1000])
+    turn = np.linalg.inv(whole)
+    return (moves @ turn).astype(np.float32), acting @ turn
 
 
 # --- the judgement -----------------------------------------------------------------------------------------------------
@@ -349,6 +396,19 @@ def upper_half(h, layered, groups):
     stress = body.stress(moves, pick)
     body.free()
     return {group: weakest(stress, loads, body.centres[pick], body.skin[pick]) for group, loads in groups.items()}
+
+
+def clamped_half(h, layered, groups):
+    """upper_half() with the yaw servo as a rigid box clamped at its four screws: {group: (weakest() away from the screws, weakest() at them)}."""
+    tie = lambda nodes: round_servo_screws(nodes, SERVO_HEAD_MM)
+    body = mount(h, layered, tied=tie)
+    tied = np.flatnonzero(tie(body.nodes))
+    moves, _ = clamped_units(body, tied, SEAT_CENTRE_MM)
+    pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME) if layered else None, 0) & (body.centres[:, 2] > UPPER_ABOVE_MM))
+    stress = body.stress(moves, pick)
+    body.free()
+    near = round_servo_screws(body.centres[pick], NEAR_SERVO_SCREW_MM, 1.5)
+    return {group: [weakest(stress, loads, body.centres[pick], body.skin[pick], leave=leave) for leave in (near, ~near)] for group, loads in groups.items()}
 
 
 class Foot:
@@ -446,6 +506,8 @@ def main():
     named = {False: "uniform wall", True: "layers apart"}
     say(f"The neck mount in the simulated falls. Factor = strength / stress: at the most stressed cube, and with the stress averaged over the plastic within {AVERAGE_MM} mm.")
     say("Places in the trunk frame, mm, with y as its size.")
+    if not args.repo:
+        say(strength.shape_judged())
     say()
     say(f"Above z = {UPPER_ABOVE_MM:.0f} mm, the plug held fast")
     say("| Model | Cubes mm | Load | Factor of one cube | at | Factor averaged | at | Limited |")
@@ -456,6 +518,12 @@ def main():
         for name, ((cube, where), (average, there, across)) in upper_half(h, layered, corners).items():
             say(f"| {named[layered]} | {h} | {name} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
     if not args.upper:
+        say()
+        say("The same with the yaw servo as a rigid box clamped at its four screws alone")
+        say(f"| Model | Cubes mm | Load | Factor averaged, more than {NEAR_SERVO_SCREW_MM:.0f} mm from the screws | at | Factor averaged, at the screws | at |")
+        say("| --- | ---: | --- | ---: | --- | ---: | --- |")
+        for name, ((_, (away, there, _)), (_, (local, here, _))) in clamped_half(0.5, True, corners).items():
+            say(f"| {named[True]} | 0.5 | {name} | {away:.2f} | {place(there)} | {local:.2f} | {place(here)} |")
         say()
         say(f"The foot below z = {FOOT_BELOW_MM:.0f} mm, with the socket and the saddle in contact and the screws yielding at {saddle.ALLOWANCE_N:.0f} N")
         say("| Model | Cubes mm | Gaps | Load | Stretch of the worst screw hole mm | Factor of one cube | at | Factor averaged | at | Limited |")

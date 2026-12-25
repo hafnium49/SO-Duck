@@ -25,6 +25,7 @@ and MOUNT_ZONES_MM). What the socket and the saddle do is in saddle_loads.py.
 """
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -449,6 +450,11 @@ def under_head_mm(screw, head_z):
     return float(ends.mean())
 
 
+def shape_judged():
+    """Which mount an output is of: tests/test_strength_records.py stops outputs that are not of today's."""
+    return "Of parts/neck_socket_mount.stl, SHA-256 " + hashlib.sha256((HERE / "parts" / "neck_socket_mount.stl").read_bytes()).hexdigest()[:16]
+
+
 LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - parts.YAW_SERVO_GAP_MM - parts.SHELF_SCREW_MM
 UPPER_HEAD_Z_MM = parts.BRIDGE_FROM_MM + parts.BRIDGE_SCREW_MM
 LOWER_PUNCH_N, UPPER_PUNCH_N = (
@@ -535,7 +541,7 @@ def main():
         indices = fall_vertices(loads[:, :6])
         row(f"falls, {contact} contacts", loads[indices], [labels[i] for i in indices])
         counts.append(f"{contact}: {len(indices)} of {len(loads)} loads evaluated for peak stress")
-    lines += ["", *counts]
+    lines += ["", *counts, "", shape_judged()]
 
     lines += [
         "",
