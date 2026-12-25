@@ -7,9 +7,9 @@
 # SODUCK_DRY=1, for sitting.sh alone, prints what would run, and runs nothing.
 
 env_file=${SODUCK_SETTINGS:-$HOME/.so-duck/sitting.env}
-# shellcheck disable=SC1090
-[[ -f $env_file ]] && source "$env_file"
-if [[ -z ${SODUCK_TARGET:-} ]]; then
+# As Windows' Notepad writes it too: with a mark at its start, a carriage return at each line's end, and backslashes in the key's path.
+[[ -f $env_file ]] && eval "$(sed -e $'1s/^\xef\xbb\xbf//' -e $'s/\r$//' -e '/^[[:space:]]*\(export \)\{0,1\}SODUCK_KEY=/s#\\#/#g' "$env_file")"
+if [[ -z ${SODUCK_TARGET:-} ]] && ! declare -F first_contact > /dev/null; then   # stage.sh has one, and asks once the Duck is on
     echo "No Duck address: $env_file should set SODUCK_TARGET. Ask the builder." >&2
     exit 2
 fi
@@ -18,6 +18,7 @@ opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAl
 [[ -n ${SODUCK_KEY:-} ]] && opts+=(-i "$SODUCK_KEY" -o IdentitiesOnly=yes)
 
 reach() {  # sets target: the first address that answers, within two minutes
+    [[ -n ${SODUCK_TARGET:-} ]] || first_contact
     target=
     deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
     while [[ -z $target ]]; do
