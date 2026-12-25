@@ -86,6 +86,11 @@
       "sha256": "818d4bc5ff0d15cbeb716a2613331f90cc6133e8045048816b4b6f2498f74f5d"
     },
     {
+      "path": ".github/workflows/windows.yml",
+      "bytes": 546,
+      "sha256": "f176eb2f4c4e2bc7e61908525b9f80b9b8786076a4431163a743a26e814fe0ab"
+    },
+    {
       "path": ".gitignore",
       "bytes": 809,
       "sha256": "99199ffd68cc78aad54d4dae557ed211cc629d529564c6c17ed6fe46bdd0d8c3"
@@ -1872,8 +1877,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 22232,
-      "sha256": "cc82bc76f7e4213481ceb0fe4dfc1dd2485bc522e05c51001738f7b52c41f61b"
+      "bytes": 22260,
+      "sha256": "a0710fbbe36b4f7db104eab55e73ab97dda4e63f3b5899b6ba37df91e0b702b3"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -2102,8 +2107,8 @@
     },
     {
       "path": "scripts/run_checks.py",
-      "bytes": 9475,
-      "sha256": "00e750d478bf7cc1f5a19648dd8bea00bc068186213c4fae546cb180e1f5c298"
+      "bytes": 9860,
+      "sha256": "f6a3e6b8556a0995d58e47dfddc38f89e024a88a4e9c2c37854fbfa322b1b4f6"
     },
     {
       "path": "scripts/state.py",
@@ -2127,8 +2132,8 @@
     },
     {
       "path": "scripts/test_run_checks.py",
-      "bytes": 4445,
-      "sha256": "a4126c963df6758410da598dd5fe319f93ccfd137b4e15aa99b6ab57a0d289be"
+      "bytes": 4911,
+      "sha256": "2f806bc6f91ff906008850a787078b050326fc1e7aae149ed16facc002d1159b"
     },
     {
       "path": "scripts/verify_repository.py",
@@ -2871,6 +2876,11 @@
       "sha256": "1050f10c0ba2b14cc75e8234b74cd0546d915c27f198cfc9e11f06e4fc702181"
     },
     {
+      "path": "spikes/rehearsal/windows_pc.sh",
+      "bytes": 2791,
+      "sha256": "8cc5235d43dc9b0434325dae9ea520ff32b49e44224af0850ad7310f540f2e1a"
+    },
+    {
       "path": "spikes/stand/REPORT.md",
       "bytes": 6754,
       "sha256": "578a56167fd0aff93d69f2137fce8ec1b648ff320f15750fc8aa144ad2e5b1b0"
@@ -3306,5 +3316,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 107727262
+  "total_bytes": 107731478
 }
