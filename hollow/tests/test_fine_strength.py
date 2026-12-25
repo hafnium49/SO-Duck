@@ -69,7 +69,8 @@ def test_the_average_beside_a_sharp_corner_is_the_same_on_every_mesh():
     """A stress that rises as 1 / sqrt(distance) towards an edge, as at a sharp inside corner: the single cube does not settle, the average does."""
     single, averaged = [], []
     for h in (0.5, 0.42, 0.375, 0.3):
-        centres = (np.array(list(np.ndindex(*np.ceil(np.array([5, 5, 2.5]) / h).astype(int)))) + 0.5) * h
+        n, high = int(np.ceil(2.5 / h)), int(np.ceil(2.5 / h))
+        centres = (np.array([c for c in np.ndindex(2 * n, 2 * n, high) if c[0] >= n or c[1] >= n]) - (n, n, 0) + 0.5) * h  # three quadrants of plastic round the edge
         stress = np.zeros((len(centres), 6, 1))
         stress[:, 1, 0] = 10 / np.sqrt(np.hypot(centres[:, 0], centres[:, 1]))
         (cube, _), (average, _, _) = fine.weakest(stress, [[1.0]], centres, np.ones(len(centres)), h)
@@ -85,6 +86,19 @@ def test_the_average_beside_a_sharp_corner_is_the_same_on_every_mesh():
     assert max(averaged) / min(averaged) < 1.09  # and what is left is the cubes', not the ball's
 
 
+def test_a_sliver_of_wall_in_the_air_cannot_decide():
+    """A ball that holds one half-empty cube and air reads that cube alone, however high its stress; it is not judged."""
+    h = 0.5
+    block = np.array(list(np.ndindex(10, 10, 6)), float) * h
+    centres = np.vstack([block, [[2.0, 2.0, 3.5]]])  # one cube on stilts, a cube's height above the block
+    stress = np.zeros((len(centres), 6, 1))
+    stress[:, 1, 0] = 1.0
+    stress[-1] *= 25
+    (cube, _), (average, _, _) = fine.weakest(stress, [[1.0]], centres, np.r_[np.ones(len(block)), 0.5], h)
+    assert cube == pytest.approx(strength.YIELD_Z_MPA / 25)
+    assert average > 0.6 * strength.YIELD_Z_MPA
+
+
 def test_a_squeeze_across_the_layers_parts_them_only_in_the_upper_part():
     squeezed = np.array([0, -strength.YIELD_Z_MPA, 0, 0, 0, 0.0])
     assert fine.indices(squeezed)[1] == pytest.approx(1) and fine.indices(squeezed, squeeze_parts=False)[1] == 0
@@ -93,10 +107,10 @@ def test_a_squeeze_across_the_layers_parts_them_only_in_the_upper_part():
 
 
 def test_the_length_is_the_one_the_sources_give():
-    """(K / strength)^2 / pi between the layers, with the lowest reported energy of 0.74 kJ/m2."""
-    toughness = np.sqrt(740 * s.E_PLASTIC_MPA * 1e6 / (1 - s.POISSON**2)) / 1e6  # MPa m^0.5, plane strain
-    length = 1000 * (toughness / strength.YIELD_Z_MPA) ** 2 / np.pi
-    assert fine.AVERAGE_MM == pytest.approx(length, abs=0.02)
+    """(K / strength)^2 / pi between the layers, with the weakest bond that was found measured, and the other study's lowest energy above it."""
+    length = lambda toughness: 1000 * (toughness / strength.YIELD_Z_MPA) ** 2 / np.pi  # MPa m^0.5 to mm
+    assert fine.AVERAGE_MM == pytest.approx(length(1.18), abs=0.01)
+    assert length(np.sqrt(740 * s.E_PLASTIC_MPA * 1e6 / (1 - s.POISSON**2)) / 1e6) > 1.8 * fine.AVERAGE_MM  # 0.74 kJ/m2, plane strain
 
 
 def test_a_rigid_box_clamped_to_the_part_passes_on_what_acts_on_it(bracket):
@@ -164,19 +178,22 @@ def test_the_mounts_upper_part_reads_as_in_strength_py():
     for load in np.array([(80, 10, 60, 5, 10, 2), (10, 60, -40, 12, 3, 4)], float):  # N and N m about each program's own point
         shifted = np.r_[load[:3], load[3:] + np.cross(fine.SEAT_CENTRE_MM - centre, load[:3]) / 1000]
         old = strength.judge(np.r_[shifted, 0, 0, 0][None], stress[:, above])[0]
-        (cube, _), _ = fine.upper_half(h, True, {"one": [load]})["one"]
+        (cube, _), _ = fine.upper_half(h, True, {"one": [load]})[0]["one"]
         assert 1 / cube == pytest.approx(max(old[2], old[3]), rel=0.1)
 
 
 def test_the_foot_gives_way_as_in_saddle_loads():
-    """Its contacts, screws and hold are those of saddle_loads.Mount: the same places, areas and flexibility."""
+    """Its contacts, screws and hold are those of saddle_loads.Mount: the same places and areas, the same flexibility where it counts.
+    The middle of a patch differs by part of a cube, since the pressure here slopes between patches (slopes())."""
     import saddle_loads as saddle
 
-    foot, mount = fine.Foot(1.5, True), saddle.Mount(1.5)
+    h = 2.0
+    foot, mount = fine.Foot(h, True), saddle.Mount(h)
     assert list(foot.places) == list(mount.places) and np.allclose(foot.areas, mount.areas)
-    assert np.allclose(foot.points, mount.points, atol=0.3)
-    large = np.abs(mount.flexibility) > 0.05 * np.abs(mount.flexibility).max()
-    assert np.allclose(foot.flexibility[large], mount.flexibility[large], rtol=0.1)
+    assert np.allclose(foot.points, mount.points, atol=h / 2)
+    ratio, size = foot.flexibility / mount.flexibility, np.abs(mount.flexibility) / np.abs(mount.flexibility).max()
+    assert np.allclose(ratio[size > 0.2], 1, atol=0.06)
+    assert np.mean(np.abs(ratio[size > 0.05] - 1) < 0.1) > 0.95
 
 
 def test_the_pressure_on_a_face_does_not_jump_between_its_patches():
@@ -210,3 +227,35 @@ def test_a_fall_that_nothing_holds_is_not_read_as_a_stress(monkeypatch):
     foot.flexibility = foot.places = foot.points = foot.pushes = foot.areas = None
     with pytest.raises(ValueError, match="nothing holds the mount"):
         foot.judge([np.zeros(6)], saddle.GAPS_MM["as drawn"])
+
+
+def test_the_falls_all_round_are_falls_py_with_other_directions(monkeypatch):
+    import sys
+
+    sys.path.insert(0, str(strength.HERE.parent / "spikes" / "falls"))
+    import falls
+
+    monkeypatch.setattr(falls, "CONTACTS", {"default": 0.02})
+    known = strength.fall_loads(fine.SEAT_CENTRE_MM, carry=True)
+    before = falls.PUSH_N, falls.DIRECTIONS, falls.run, falls.CONTACTS
+    monkeypatch.setattr(fine, "ROUND", {"directions": 4, "pushes": (1.0,), "contacts": {}})
+    histories, sinks = fine.all_round()
+    assert (falls.PUSH_N, falls.DIRECTIONS, falls.run, falls.CONTACTS) == before
+    assert len(histories) == len(sinks["default"]) >= 0.8 * len(known) and min(sinks["default"]) > 1
+    for (contact, stance, direction, option), trace in histories.items():
+        if direction == "0 deg":
+            assert np.allclose(trace, known[contact, stance, "forward", option.split(",")[0]], rtol=1e-6, atol=1e-6)
+    import saddle_loads as saddle
+
+    fall, trace = next(iter(fine.about(histories, saddle.CENTRE).items()))
+    there = strength.fall_loads(saddle.CENTRE, carry=True)[fall[0], fall[1], "forward", fall[3].split(",")[0]]
+    assert np.allclose(trace, there, rtol=1e-6, atol=1e-3)
+
+
+def test_another_method_is_another_stamp(monkeypatch):
+    now = fine.method_judged()
+    source = (strength.HERE / "fine_strength.py").read_text(encoding="utf-8")
+    monkeypatch.setattr(fine.Path, "read_text", lambda self, encoding=None: "# a remark\n" + source)
+    assert fine.method_judged() == now
+    monkeypatch.setattr(fine.Path, "read_text", lambda self, encoding=None: source.replace("LEAST_WALL = 0.3", "LEAST_WALL = 0.0"))
+    assert fine.method_judged() != now
