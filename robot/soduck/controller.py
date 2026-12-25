@@ -195,6 +195,9 @@ class Controller:
         self.battery = BatteryWatch()
         self.imu_watch = ImuWatch()
         self.stood = deque(maxlen=STOOD_CYCLES)      # the accelerometer's last readings while standing still
+        self.leg_gyro = armlib.LegGyro(self.arm)     # stands in for a dead IMU's gyro
+        self.stood_s = 0.0               # for how long it has stood still without a break
+        self.soles = None                # how far each sole read off level when it last stood still, deg (arm.soles_off)
         self.fall = FallWatch(FALL_TILT_DEG)
         self.temperature = TemperatureWatch(temperature_limits or {})
         self.fall_limits = dict.fromkeys(config.ARM_IDS.values(), FALL_TORQUE_LIMIT)
@@ -449,6 +452,7 @@ class Controller:
         self.silent_s = min(self.silent_s + since, 2 * SILENT_S) if self.hwi.missing else max(self.silent_s - since, 0.0)
         status.silent = self.silent_s >= SILENT_S
         self.hwi.use_last = status.silent           # the policy brings the robot to a stand on the last readings of that servo
+        status.leg_silent = status.silent and any(i in self.hwi.missing for i in legs)
         stance, in_tolerance = None, False
         if present is not None:
             # Standing still, by the mean of the last half second: the feet read millimetres off for a tenth of a degree.
@@ -476,6 +480,10 @@ class Controller:
             on_feet = self.last_feet is None or all(self.last_feet)
             if status.imu_ok and status.standing_still and on_feet:
                 self.stood.append(reading[3:6])
+                self.stood_s += config.LOOP_S
+                self._read_soles()
+            else:
+                self.stood_s = 0.0
             if reading is not None and status.imu_ok:
                 status.fallen = self.fall.update(config.LOOP_S, reading[3:6], status.standing_still and on_feet,
                                                  lifted=status.feet_off_ground, gyro=reading[:3])
@@ -483,8 +491,15 @@ class Controller:
                 status.fallen = self.fall.fallen
                 if self.machine.mode != "walk":      # the legs may turn the trunk meanwhile: begin anew when the readings are back
                     self.fall.up = self.fall.filtered = None
+        status.soles = self.soles
         status.jaw_open = jaw is not None and jaw >= self.machine.jaw_open - JAW_OPEN_TOLERANCE
         return status
+
+    def _read_soles(self):
+        """Each sole against level, after each second of standing still: the means of the readings, for single ones are noisy."""
+        cycles = round(self.stood_s / config.LOOP_S)
+        if cycles and cycles % STOOD_CYCLES == 0:
+            self.soles = armlib.soles_off(self.arm, self.still.mean(), np.mean(self.stood, axis=0))
 
     def _standing_reading(self):
         """What the IMU read while the robot last stood still: no turning, and gravity where it was. The newest
@@ -644,7 +659,11 @@ class Controller:
                 share = min(share, self.rim_share)
             step.commands = [share * float(v) for v in out.walk[:3]] + [float(v) for v in head]
             step.fast = bool(out.walk[3])
-            step.imu = None if status.imu_ok else self._standing_reading()
+            if status.imu_ok:
+                self.leg_gyro.reset()
+            else:                            # gravity as it last stood, and the turning that the legs show
+                step.imu = self._standing_reading()
+                step.imu[:3] = self.leg_gyro.rate(None if present is None else present[:10], self.last_feet, config.LOOP_S)
         self.was_held = not step.policy
         self.trips = {}
         if self.powered:
