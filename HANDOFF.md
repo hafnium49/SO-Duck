@@ -33,7 +33,7 @@
 
 | Changed | Runs that come again |
 | --- | --- |
-| A printed part's shape, mass or print settings | Stiffness, strength, screws, support, the guard, torque limits, the mount's mass for the policy (`robot/tools/export_mount.py`), falls, the stand's clearances, the stored motions' replay, the accuracy budget and the blueprint ([BUILD.md](hollow/BUILD.md#printing)). Then the walking trials, the whole program and `walk_gate.json` ([which runs](spikes/walking/REPORT.md#another-policy-file)) |
+| A printed part's shape, mass or print settings | Stiffness, strength, screws, support, the guard (`fit_guard.py`, then `near_pairs.py`), torque limits, the mount's mass for the policy (`robot/tools/export_mount.py`), falls, the stand's clearances, the stored motions' replay, the accuracy budget and the blueprint ([BUILD.md](hollow/BUILD.md#printing)). Then the walking trials, the whole program and `walk_gate.json` ([which runs](spikes/walking/REPORT.md#another-policy-file)) |
 | Equipment or wiring aboard | The support replay in every layout (`python spikes/handoff/check_paths.py`), and the walking trials if it moves the balance |
 | The policy file | The [three runs](spikes/walking/REPORT.md#another-policy-file) of the walking report. Where it stops is the walking hub |
 | The robot's program or its stored motions | `python scripts/run_checks.py robot`. After new stored motions, or a change of the model or the guard, the [stand's clearances](spikes/stand/REPORT.md#reproducing) too: those of #112 put a leg into its front post, and nothing said so. `hollow/tests/test_stand.py` stops on that now. On hardware, stage 3 and those after it are passed again |

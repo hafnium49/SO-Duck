@@ -49,6 +49,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import armguard  # noqa: E402
+import near_pairs  # noqa: E402
 
 OUT = common.SPIKE / "guard_check.txt"
 CLEARANCES_MM = (0.0, 2.0, 5.0, 10.0)
@@ -331,7 +332,7 @@ def ci_check(arm, robot, exact, legs, args, q, jaw, bq, bjaw):
     results, _ = evaluate(q, jaw, legs, args.workers, (arm, robot, exact))
     bresults, _ = evaluate(bq, bjaw, legs, args.workers, (arm, robot, exact))
     seconds = time.time() - start
-    failures = false_accepts("random", results) + false_accepts("boundary", bresults)
+    failures = near_pairs.problems() + false_accepts("random", results) + false_accepts("boundary", bresults)
     accepted = np.minimum(np.minimum(bresults[:, 3], bresults[:, 4]), bresults[:, 5]) >= 0.005
     if len(bq) and not accepted.all():
         failures.append(f"boundary: {int((~accepted).sum())} of the bisected postures are not accepted at 5 mm")
@@ -354,7 +355,7 @@ def main():
     parser.add_argument("--part", type=int, help="evaluate only this part (0-based) and save it")
     parser.add_argument("--report", action="store_true", help="combine the saved parts and write the report")
     parser.add_argument("--check", action="store_true",
-                        help="CI: fail if the guard accepts a posture closer than its clearance; writes nothing")
+                        help="CI: fail if the guard accepts a posture closer than its clearance, or lacks the exact tables of these links; writes nothing")
     args = parser.parse_args()
     import pose_test
 
