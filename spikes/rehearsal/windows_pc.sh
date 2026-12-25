@@ -48,7 +48,8 @@ shell=bash terminal=script
 if [[ -n ${MSYSTEM:-} ]]; then                           # Git Bash comes without `script`; GitHub's Windows has MSYS2, which it is made from
     msys=/c/msys64/usr/bin
     [[ -x $msys/script.exe ]] || fail "no terminal to type Ctrl-C into: MSYS2 is not here"
-    shell=$msys/bash terminal=$msys/script
+    shell=C:/msys64/usr/bin/bash terminal=$msys/script
+    export MSYS2_ARG_CONV_EXCL='*'                       # its paths are written as Windows has them, for the two have /tmp in two places
 fi
 : > "$out"
 typing() {
@@ -58,7 +59,9 @@ typing() {
     printf '\003'
     for _ in $(seq 25); do if grep -q '^Results: ' "$out"; then break; fi; sleep 1; done
 }
-typing | timeout 100 "$terminal" -qfec "$shell '$root/robot/stage.sh' 2" "$out" > /dev/null 2>&1 || true
+typing | timeout 100 "$terminal" -qfec "$shell '$(native "$root/robot/stage.sh")' 2" "$(native "$out")" > "$work/shown.txt" 2>&1 || true
+unset MSYS2_ARG_CONV_EXCL
+[[ -s $out ]] || cat "$work/shown.txt"
 tr -d '\r' < "$out" | tail -14 | tee "$work/end.txt"
 if grep -q '^PASS: ' "$work/end.txt"; then fail "it passed, though it was broken off"; fi
 grep -q 'ended by hand' "$work/end.txt" || fail "Ctrl-C did not end stage 2 as it should"
