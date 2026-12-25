@@ -21,7 +21,7 @@ item,count,name,group,part number or file,material,mass,place in the drawing,sou
 20,1,"Hip bracket, right",Duck legs,right_roll_to_pitch,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/right_roll_to_pitch.stl
 21,1,"Thigh cover, right",Duck legs,right_cache,Not stated in the repository,"In its link's 124 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/right_cache.stl
 22,1,Parking pad,New printed parts,park_pad,"PLA, printed",0.0 g in the model,from the model,crosswise/park_pad.stl
-23,1,Neck socket mount,New printed parts,neck_socket_mount,"PLA, printed",80.4 g as printed,from the model,hollow/parts/neck_socket_mount.step and .stl
+23,1,Neck socket mount,New printed parts,neck_socket_mount,"PLA, printed",89.2 g as printed,from the model,hollow/parts/neck_socket_mount.step and .stl
 24,1,Elbow-to-forearm-roll link,New printed parts,elbow_to_forearm_roll,"PLA, printed",47.6 g as printed,from the model,hollow/parts/elbow_to_forearm_roll.step and .stl
 25,1,Forearm-roll-to-wrist link,New printed parts,forearm_roll_to_wrist,"PLA, printed",27.2 g as printed,from the model,hollow/parts/forearm_roll_to_wrist.step and .stl
 26,1,Shoulder servo holder,SO-101 arm and gripper,Motor_holder_SO101_Base,"Printed, stock SO-101","45 g for the shoulder bracket and its holder together, less the servo",from the model,"TheRobotStudio/SO-ARM100, Motor_holder_SO101_Base"

@@ -449,7 +449,7 @@ def under_head_mm(screw, head_z):
     return float(ends.mean())
 
 
-LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - 0.1 - parts.SHELF_SCREW_MM
+LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - parts.YAW_SERVO_GAP_MM - parts.SHELF_SCREW_MM
 UPPER_HEAD_Z_MM = parts.BRIDGE_FROM_MM + parts.BRIDGE_SCREW_MM
 LOWER_PUNCH_N, UPPER_PUNCH_N = (
     0.5 * np.pi * 3.8 * min(under_head_mm(screw, z) for screw in pair) * YIELD_Z_MPA / np.sqrt(3)
