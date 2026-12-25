@@ -728,6 +728,7 @@ class Controller:
         volts = [s["voltage"] for s in answered.values()]
         self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, command=step.commands and step.commands[:3], pose=out.pose,
                           fixture=self.hwi.fixture, legs=None if out.pose is None or self.hwi.fixture else [float(v) for v in out.pose[:10]], policy=False,
+                          leg_goal=None if out.pose is None or self.hwi.fixture else [float(self.hwi.goals[n]) for n in config.STUDY_LEGS],
                           arm=self.arm_targets, arm_goal=self.goals, jaw=out.jaw, present=reading, jaw_read=jaw,
                           load={i: s["load"] for i, s in answered.items()},
                           temperature={i: s["temperature"] for i, s in answered.items()},

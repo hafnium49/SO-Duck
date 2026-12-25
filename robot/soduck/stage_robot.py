@@ -64,6 +64,9 @@ LONGEST_S = 0.1                         # (call) no single cycle of a walk later
 PROBE_S = 120.0
 PAD_AWAKE_S = 480.0                     # (call) gamepads switch themselves off after some quarter of an hour untouched
 LEAN_DEG = 3.0                          # (call) standing, while the arm moves
+BOARD_DEG = 8.0                         # (call) by how much the IMU's board may sit turned about the vertical in the trunk. Stage 1 cannot tell: it tips the
+                                        # robot by hand. The far reaches can: a trunk that leans by 55 degrees reads 3 degrees to one side for each 3.7 of it
+FIT_DEG, FITTED = 1.0, 3                # (call) a joint's delay counts where the servo that was fitted goes as it went, within so much; of the arm's six, so many
 PICKUPS = 5                             # (call)
 CUBE_JAW_DEG = (config.JAW_CLOSED_DEG, 5.0)      # on the 20 mm cube the jaw stands 3.3 degrees open, as far from either end; empty, the squeeze takes it to 0.8
 ON_THE_CUBE = "Set the cube into its square anew, turned as the square is. If it repeats, close the empty jaw: its tips should then stand 16 mm apart. If they do not, take stage 2 again"
@@ -421,7 +424,7 @@ def play(rig, sheet, drive, stance, floor=False):
             arm.set_stance(q[:10])
             return -float(arm.balance(*arm.fk(q[10:], 0.0))[0])
         names.sort(key=margin)
-    upright = None
+    upright, leaned = None, []
     drive.rows.clear()                                   # only what these motions did counts below
     key = f"{stance}{' standing' if floor else ''} "
     done, awake = rig.progress.parts(rig.stage), rig.clock()
@@ -437,17 +440,31 @@ def play(rig, sheet, drive, stance, floor=False):
         sheet.reading(f"{stance} {name}: the legs off theirs", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
         drive.back()
         rows = list(drive.rows)
-        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm)
+        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned)
         save_rows(rig, drive, f"{stance}_{re.sub('[^0-9a-z_]', '', name)}.jsonl")
         rig.progress.add_part(rig.stage, key + name)
+    if leaned:
+        turn = -board_turn(leaned, upright)              # the board turned one way reads the world turned the other
+        sheet.note(f"{stance}: the IMU's board reads as turned about the vertical by", turn, f"{turn:+.1f} deg, taken out of how the trunk leaned")
     sheet.check(f"every stored posture of the {stance} stance was reached", len(names) > 0, len(names))
 
 
-def floor_check(sheet, rows, floor, upright, what, arm):
+def board_turn(seen, upright):
+    """deg about the trunk's up by which the IMU reads the leans turned, its board sitting turned the other way: the one angle, no larger than BOARD_DEG, that best takes the
+    leans that the legs gave the trunk to those that the IMU read. A lean counts by its square, so the far reaches decide."""
+    up = np.asarray(upright[0], float) / np.linalg.norm(upright[0])
+    along = across = 0.0
+    for read, legs in seen:
+        flat = [v - up * float(v @ up) for v in (watches.turned(upright[0], upright[1], legs), np.asarray(read, float) / np.linalg.norm(read))]
+        along, across = along + float(flat[0] @ flat[1]), across + float(np.cross(*flat) @ up)
+    return max(-BOARD_DEG, min(BOARD_DEG, math.degrees(math.atan2(across, along))))
+
+
+def floor_check(sheet, rows, floor, upright, what, arm, leaned=None):
     """What the feet and the trunk did over the rows: hanging, no sole touches; standing, none lifts and the trunk stands as its
     legs have it on flat soles. A far reach leans it on purpose, by up to 55 degrees: that is taken out. How far the legs are off
-    their goals is a check of its own. upright: (the world's up in the trunk as the IMU, and as the legs, have it) at the first of
-    these motions."""
+    their goals is a check of its own. leaned gathers those leans, for the turn of the IMU's board. upright: (the world's up
+    in the trunk as the IMU, and as the legs, have it) at the first of these motions."""
     feet = [r["feet"] for r in rows if r.get("feet") is not None]
     if not feet:
         raise Stop(f"{what}: no foot switch was read", BUILDER)
@@ -463,7 +480,17 @@ def floor_check(sheet, rows, floor, upright, what, arm):
     k = min(len(seen), 10)
     smooth = [np.mean(seen[i:i + k], axis=0) for i in range(0, len(seen) - k + 1, k)]
     upright = smooth[0] if upright is None else upright
-    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, watches.turned(upright[0], upright[1], legs)) for read, legs in smooth), "deg", high=LEAN_DEG, do="The next time, set both soles flat into their outlines")
+    leaned = smooth if leaned is None else leaned
+    if leaned is not smooth:
+        leaned += smooth
+    turn = math.radians(board_turn(leaned, upright))
+    up = np.asarray(upright[0], float) / np.linalg.norm(upright[0])
+
+    def told(legs):
+        """The world's up as the IMU's board should read it with the legs so."""
+        v = watches.turned(upright[0], upright[1], legs)
+        return v * math.cos(turn) + np.cross(up, v) * math.sin(turn) + up * float(up @ v) * (1 - math.cos(turn))
+    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, told(legs)) for read, legs in smooth), "deg", high=LEAN_DEG, do="The next time, set both soles flat into their outlines")
     return upright
 
 
@@ -594,26 +621,36 @@ def seen_within(drive, done, timeout_s, for_s=0.0, pad=False):
     return False
 
 
+def loop_delay(found):
+    """ms by which the robot's servos follow later than sound ones do by themselves (tools/latency.py, later): the middle one of the arm's
+    joints, since the loop, the bus and the firmware are the same for all. Fewer than FITTED joints whose figure fits: nan."""
+    fits = [j["later_ms"] for j in found.values() if j.get("rms_deg", math.inf) <= FIT_DEG]
+    return statistics.median(fits) if len(fits) >= FITTED else math.nan
+
+
 def delays(rig, sheet):
-    """Each joint's delay from this stage's recordings (tools/latency.py): what the walking simulation asks for."""
+    """How late each joint follows in this stage's recordings (tools/latency.py), and the delay of the loop in it: what the walking
+    simulation's trials added to servos that lag by themselves, and so what its limit is for."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
     import latency
-    found = {}
+    found, recordings = {}, []
     for path in sorted(rig.folder.glob("study_*.jsonl")) + sorted(rig.folder.glob("walking_*.jsonl")):
-        for name, j in latency.analyse(latency.load(path))["joints"].items():
+        recordings.append(latency.load(path))
+        for name, j in latency.analyse(recordings[-1])["joints"].items():
             if j["goal_range_deg"] > found.get(name, {"goal_range_deg": 0})["goal_range_deg"]:
                 found[name] = j
-    missing = [n for n in config.ARM if n not in found]
+    beyond = latency.later(recordings)
+    missing = [n for n in config.ARM if n not in found or n not in beyond]
     sheet.check("each arm joint's delay is measured", not missing, missing or f"{len(found)} joints")
-    rig.file("delays.json", found)
+    rig.file("delays.json", {"whole": found, "later": beyond})
     for name, j in found.items():
-        sheet.note(name, j["delay_ms"], f"{j['delay_ms']:.0f} ms")
-    worst = max(j["delay_ms"] for j in found.values())
+        sheet.note(name, j["delay_ms"], f"{j['delay_ms']:.0f} ms behind its goal in all" + (f", {beyond[name]['later_ms']:.0f} of them the loop's" if name in beyond else ""))
+    worst = loop_delay(beyond)
     cleared_for = gate(rig)
     if cleared_for is None:                              # no limit yet: stage 5 holds this delay against it before anything walks
-        sheet.note("the longest, with no limit to hold it against yet", worst, f"{worst:.0f} ms")
+        sheet.note("the loop's delay, with no limit to hold it against yet", worst, f"{worst:.0f} ms")
     else:
-        sheet.reading("the longest", worst, "ms", high=cleared_for["delay_ms_max"], digits=0)
+        sheet.reading("the loop's delay, beyond a sound servo's own lag", worst, "ms", high=cleared_for["delay_ms_max"], digits=0)
 
 
 # ------------------------------------------------------------------ stage 4
@@ -750,6 +787,8 @@ def gate(rig):
      "model_sha256": "...", "contract_sha256": "...", "stop_s_max": 2.0, "commands": [{"say": "forward, slowly", "axis": "x", "sign": 1, "speed": 0.6, "seconds": 15}, ...],
      "look_ahead_deg_max": 40 (may be missing), "source": "where it is shown"}
 
+    delay_ms_max: the delay the trials added to the simulated servos' own lag, goals and readings together.
+
     model_sha256, contract_sha256: of the body (hollow/robot.xml) and of the contract file those walks were run with.
     stop_s_max: from the command going to zero until the program sees the robot stand still, its half second of watching included.
     speed: the least share of the stick's full way that counts as that walk, 0.5 where it is not given."""
@@ -791,10 +830,10 @@ def cleared(rig, sheet):
     sheet.check("the simulation walked with the parts it was cleared on", data["model_sha256"] == clearance.model_sha256, data["model_sha256"][:12])
     sheet.check("the simulation walked with the contract it was cleared with", data["contract_sha256"] == clearance.contract_sha256, data["contract_sha256"][:12])
     try:
-        worst = max(j["delay_ms"] for j in json.loads((rig.record / "stage3" / "delays.json").read_text(encoding="utf-8")).values())
+        worst = loop_delay(json.loads((rig.record / "stage3" / "delays.json").read_text(encoding="utf-8"))["later"])
     except (OSError, ValueError, KeyError):
         worst = math.nan
-    sheet.reading("the servos' longest delay, from stage 3", worst, "ms", high=data["delay_ms_max"], digits=0)
+    sheet.reading("the loop's delay, from stage 3", worst, "ms", high=data["delay_ms_max"], digits=0)
     rig.gate = data
 
 
