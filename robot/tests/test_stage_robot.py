@@ -695,7 +695,7 @@ def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):
     cleared(rig)
     assert take(rig, 5) == 0
     down, policy = [next(n for n, t in enumerate(rig.hands.asked) if part in t) for part in ("Set it down on the floor", "the policy runs")]
-    assert down < policy and "off the stand" in rig.hands.asked[down] and any("the tether" in t and "Nothing has power" in t for t in rig.hands.asked[:down])
+    assert down < policy and "off the stand" in rig.hands.asked[down] and any("the tether" in t and "No servo holds" in t for t in rig.hands.asked[:down])
 
 
 @pytest.mark.parametrize("number", [4, 5])
