@@ -141,7 +141,7 @@ The second half runs on the Pi.
 
 ## Stage 2: the arm on the robot, on its stand
 
-The Duck is switched off and on its stand, the soles in their outlines on the blocks. The arm runs from its own [7.5 V supply](WIRING.md#power-for-stage-2) through the follower's board, and the stop is in that supply. The board's USB goes to the owner's PC, where this stage's program runs. So nothing inside the closed body has to be reached, and no leg can have power.
+The Duck is switched off and on its stand, the soles in their outlines on the blocks, and the stand's [cord](spikes/stand/REPORT.md#a-cord-holds-it-down) round the foot of the arm's mount holds it down. The arm runs from its own [7.5 V supply](WIRING.md#power-for-stage-2) through the follower's board, and the stop is in that supply. The board's USB goes to the owner's PC, where this stage's program runs. So nothing inside the closed body has to be reached, and no leg can have power.
 
 Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). The study trajectories are rechecked with the legs fixed. In simulation 23 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and is left to stage 3. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
 
@@ -165,7 +165,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 
 ## Stage 3: the whole robot on its stand
 
-From here on the robot runs on its own battery and servo board, and the stop is in the servos' supply. The robot stays on the stand: the belly on the plate, the tail on the shelf, the feet first on the blocks and then, with the blocks pulled out, off the ground.
+From here on the robot runs on its own battery and servo board, and the stop is in the servos' supply. The robot stays on the stand, held down by its cord: the belly on the plate, the tail on the shelf, the feet first on the blocks and then, with the blocks pulled out, off the ground.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -185,6 +185,8 @@ From here on the robot runs on its own battery and servo board, and the stop is 
 | Park and off with the gamepad: Y held, then B | Every servo's torque | Parks first; none left on |
 
 ## Stage 4: standing on the floor, on a tether
+
+The hold-down's cord comes off before the robot is lifted.
 
 The tether is a 5 mm cord folded round the foot of the arm's mount, led over the roof's right rear edge and held behind the robot to its right, no more than 30° above level, slack while the robot stands. In every stored posture the arm then stays 21 mm or more from the taut cord, and 11 mm from the cord round the mount's foot ([stand](spikes/stand/REPORT.md)). The stop's lead is tied along it, and held up with it: the robot is not to carry its weight ([why](WIRING.md#the-independent-stop)).
 
