@@ -385,7 +385,8 @@ def test_the_head_inputs_reach_the_policy_and_no_goal(tmp_path, monkeypatch):
 @needs_upstream
 def test_the_policy_starts_afresh_after_the_legs_were_held(tmp_path, monkeypatch):
     walker, _ = live_walker(tmp_path, monkeypatch, 330, START | {200: "pause", 280: "pause"})
-    walker.controller.still.update = lambda *args: True              # this random policy never stands
+    watch = walker.controller.still.update
+    walker.controller.still.update = lambda *args: watch(*args) or True          # this random policy never stands
     walker.run()
     cycles = [c for c, _, _ in walker.seen]
     gap = next(k for k, (a, b) in enumerate(zip(cycles, cycles[1:]), 1) if b - a > 1)
@@ -419,16 +420,23 @@ def test_a_dead_imu_never_reaches_the_policy(tmp_path, monkeypatch):
     class Dying(FakeImu):
         def get_data(self):
             data = super().get_data()
-            return data if self.n < 190 else {"gyro": np.zeros(3), "accelero": np.zeros(3)}
+            if self.n < 190:
+                return data
+            alive.append(len(walker.seen)) if not alive else None
+            return {"gyro": np.zeros(3), "accelero": np.zeros(3)}
 
+    alive = []                               # how often the policy had been asked when the IMU died
     walker, said = live_walker(tmp_path, monkeypatch, 330, START, imu=Dying)
     walker.controller.still.update = lambda t, speeds, zero, stood=walker.controller.still.update: stood(t, speeds, zero) and not walker.seen
     walker.run()
     readings = np.array([obs[:6] for _, obs, _ in walker.seen])
     assert np.allclose(readings[:, 5], 9.81) and any("IMU" in line for line in said)
+    from soduck.arm import LegGyro
     from soduck.modes import HOLD_AFTER_S
-    dead = np.array([not r[:3].any() for r in readings])
-    assert dead.any() and dead.sum() == pytest.approx(HOLD_AFTER_S * 50, abs=3)      # it stops, then the legs are held
+    dead = readings[alive[0]:]
+    assert len(dead) == pytest.approx(HOLD_AFTER_S * 50, abs=3)      # it stops, then the legs are held
+    turning = np.abs(dead[:, :3]).max(0)
+    assert np.isfinite(dead).all() and 0 < turning.max() <= LegGyro.LIMIT + 1e-6       # what the legs say of the turning, never the dead IMU's
 
 
 @needs_upstream
