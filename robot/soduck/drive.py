@@ -14,8 +14,9 @@ from .controller import to_a_stand
 from .stage import BUILDER, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
-TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped|IMU not working)")
+TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped|IMU not working|the servo board's USB)")
 WHAT_TO_DO = (                              # the first that matches the message
+    (r"servo board's USB", "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"),
     (r"too hot", "Let it cool for ten minutes with the power off"),
     (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),

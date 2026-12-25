@@ -112,7 +112,8 @@ class HWI:
             from .bus import open_serial
             bus = Bus(open_serial(usb_port))
         self.bus = bus
-        bus.forgiving = True             # a port that fails is one that brings no answer: the loop holds the robot up meanwhile
+        bus.forgiving = True             # a port that fails is one that brings no answer: the loop holds the robot up meanwhile.
+                                         # Stage 2's bus wraps the real one (bench.ArmBus), which goes on raising: a hand is beside that arm
         self.ids = list(config.ALL_IDS.values())
         self.head_targets = {name: 0.0 for name in config.HEAD}
         self.goals = {}                  # the legs' goals as last sent, rad; none before the first

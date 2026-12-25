@@ -334,7 +334,7 @@ def by_hand(p):
 
 
 def patient(rig):
-    rig.hands.answers["press A on the gamepad and walk it"] = lambda p: rig.body.presses.extend(
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)])
 
 
@@ -402,13 +402,13 @@ def test_feet_that_stand_elsewhere_still_take_a_step_or_two(tmp_path, steps_help
     """A foot 11 mm on at the policy's own stand cost all the walks (review of PR #115); the program's own advice there is to walk on a little."""
     rig, _, off = stage_5(tmp_path)
     rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
-    walk = rig.hands.answers["press A on the gamepad and walk it"]
+    walk = rig.hands.answers["press A on the gamepad and let it go"]
 
     def steps(p):
         if steps_help and any("stand elsewhere" in t for t in rig.hands.asked):
             off.update(left_hip_roll=0.0)
         return walk(p)
-    rig.hands.answers["press A on the gamepad and walk it"] = steps
+    rig.hands.answers["press A on the gamepad and let it go"] = steps
     assert take(rig, 5) == int(not steps_help) and passes_anew(rig) == steps_help, tail(rig)
 
 

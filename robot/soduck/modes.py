@@ -658,7 +658,7 @@ class ModeMachine:
             self._say(out, "parking")
         if held and status.battery == "critical" and not status.fixture and not any(i.kind == "stop" and i.why == "watch" for i in intents):
             self._say_again(status, out)         # not while a trip lasts: it stops every park. It is told once the trip is over
-        if self.parking and "stop" in kinds and self.mode in ("arm", "moving"):
+        if self.parking and "stop" in kinds and self.mode in ("arm", "moving", "walk"):
             self.parking = False                 # B or a watch ends a park, waiting or moving; the stop itself
             self.pending = None                  # is then handled as for any motion (slowing, or holding)
             self._say(out, "parking cancelled")
@@ -1347,7 +1347,7 @@ class ModeMachine:
             out.walk, out.paused, out.arm = STILL, self._policy_off(status), self.hub[ARM].copy()
             out.jaw = self.jaw = self.jaw_open    # open while walking (decision 3)
             if status.present is None and (status.standing_still or self.held):     # legs held at anything but their reading would jump
-                if self._last_refusal != "park waits" or kinds:                    # and with a leg's servo silent it never reads as still
+                if self._last_refusal != "park waits" or set(kinds) - {"walk"}:                    # and with a leg's servo silent it never reads as still
                     self._last_refusal = "park waits"
                     self._say(out, "a servo does not answer: the park waits for it, the legs held")
             elif status.standing_still and not status.reading:       # a twist of the soles is read first, and goes out before the arm moves

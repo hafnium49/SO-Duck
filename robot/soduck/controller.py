@@ -185,7 +185,7 @@ def deaf():
 
 
 def to_a_stand(c, cycle, say, seconds=3.0):
-    """However the program ends while the policy walks: stopped, and cycled on until it holds the legs (modes.py: once they stand).
+    """However the program ends while the policy walks (an exception in it too): stopped, and cycled on until it holds the legs (modes.py: once they stand).
     With a leg's servo silent a stop is when the robot falls (spikes/walking), so it steps on first until a hand can have it."""
     m = c.machine
     if not c.powered or m.mode != "walk" or m.held:
@@ -269,7 +269,9 @@ class Controller:
         self.low_p_until = None
         self.low_p_sent = False
         self.next_let_go = 0.0
-        self.next_told = 0.0
+        self.next_told = self.next_port_said = 0.0
+        self.let_go = set()              # servos last read without their torque: nobody walks on them
+        self.unconfirmed = False         # a shutdown was asked for that the servos could not hear
         self.leg_turn = 0                # which leg servo is asked next whether it still has its torque
         self.recorder = recorder or Recorder()
         self.trips = {}                              # this cycle's, by servo: the inspections' summary counts them
@@ -503,7 +505,7 @@ class Controller:
         status = Status(start_checks_ok=self.start_checks_ok, link_lost=lost, sticks_centred=controls.sticks_centred(),
                         present=present, jaw=jaw)
         status.fixture = self.hwi.fixture
-        status.tripped = any(why != SILENT for why in self.trips.values())
+        status.tripped = bool(self.let_go) or any(why != SILENT for why in self.trips.values())
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
         status.standing_still = self.still.update(t, angles, command_zero)
@@ -516,7 +518,7 @@ class Controller:
         # the independent stop, or a robot told to stand: no steps. A single miss of another servo does not count.
         counted = {i: self.missed.get(i, 0.0) + (since if i in self.hwi.missing else -since / 4) for i in set(self.missed) | set(self.hwi.missing)}
         self.missed = {i: min(s, 2 * SILENT_S) for i, s in counted.items() if s > 1e-9 or i in self.hwi.missing}
-        if not self.missed:
+        if not self.hwi.missing:
             self.strode = not command_zero
         elif command_zero and status.standing_still:     # it was told to stand since, and does
             self.strode = False
@@ -645,14 +647,16 @@ class Controller:
             arm_ids = [i for i in config.ARM_IDS.values() if i not in self.hwi.missing]        # a silent one only costs the loop its time
             legs = [] if self.hwi.fixture else list(config.LEG_IDS.values())
             self.leg_turn += 1
-            asked = arm_ids + [i for i in legs if i not in self.hwi.missing and (i == legs[self.leg_turn % len(legs)] or self.hwi.errors.get(i, 0) & LET_GO_BITS)]
+            asked = arm_ids + [i for i in legs if i not in self.hwi.missing and (i == legs[self.leg_turn % len(legs)] or i in self.let_go or self.hwi.errors.get(i, 0) & LET_GO_BITS)]
             enabled = {}
             for i in asked:
                 try:
                     enabled[i] = self.hwi.bus.read_register(i, "Torque_Enable")
                 except Exception:
                     pass
-            trips.update(LetGoWatch.check(enabled, asked, self.hwi.errors))
+            off = LetGoWatch.check(enabled, asked, self.hwi.errors)
+            trips.update(off)
+            self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
         for i in self.hwi.missing:
             trips[i] = "did not answer"          # SILENT
         if trips and self.machine.mode in ("arm", "moving"):
@@ -673,25 +677,42 @@ class Controller:
                 self.settle.reset()
                 if reading is not None:
                     self._send_arm(reading[10:], None, reading)
-            stiff = self.hwi.fixture or self._legs_hold()        # left holding by the last run: they may carry the robot, and going soft would drop it
-            if not stiff:
-                self.hwi.bus.sync_write("P_Coefficient", {i: LOW_P for i in config.LEG_IDS.values()})
+            limp = [] if self.hwi.fixture else self._limp_legs()       # those left holding by the last run may carry the robot: soft, they would drop it
+            if limp:
+                self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
             self.hwi.torque(True)
-            self.powered, self.low_p_until = True, None if self.hwi.fixture else t if stiff else t + LOW_P_S
+            self.let_go = set()
+            self.powered, self.low_p_until = True, None if self.hwi.fixture else t + LOW_P_S if limp else t
         if self.low_p_until is not None and t >= self.low_p_until:
             self.hwi.set_kps(self.hwi.kps)       # sent twice, a cycle apart: nothing answers this write
             self.low_p_until = None if self.low_p_sent else t
             self.low_p_sent = not self.low_p_sent
 
-    def _legs_hold(self):
-        """Whether any leg servo has its torque on already."""
+    def _limp_legs(self):
+        """The leg servos whose torque is not on already."""
+        limp = []
         for i in config.LEG_IDS.values():
             try:
                 if self.hwi.bus.read_register(i, "Torque_Enable"):
-                    return True
+                    continue
             except Exception:
-                continue
-        return False
+                pass
+            limp.append(i)
+        return limp
+
+    def _let_go(self, out):
+        """The shutdown's torque off, before it is said: written twice, for nothing answers it. A port that fails has not passed it on."""
+        for _ in range(2):
+            self.hwi.torque(False)
+        if self._port_error() and not self.unconfirmed:
+            self.unconfirmed, out.torque_off, out.halt = True, False, False
+            out.messages = ["the servos did not hear that they should let go: they may still hold. Take hold of the robot and press the stop, then hold B again"]
+            return
+        self.powered = self.legs_held = False
+        self.told_up = None
+
+    def _port_error(self):
+        return getattr(self.hwi.bus, "port_error", None)
 
     def cycle(self, now=None, read=True):
         t = self.clock() if now is None else now
@@ -740,7 +761,12 @@ class Controller:
             typed = [i for i in intents if i.kind == "stop" and i.why != "watch"]       # a person's own stop still counts as one
             intents = [gp.Intent("shutdown")] if shutdown else [*typed, gp.Intent("stop", why="watch")]
         self.feedback_fault = fault
+        if self._port_error() and t >= self.next_port_said:
+            self.next_port_said = t + LET_GO_PERIOD_S
+            self._tell(f"the servo board's USB port fails: {self._port_error()}")
         out = self.machine.cycle(intents, status)
+        if out.torque_off:
+            self._let_go(out)
         if self.repeat and self.machine.need_centre:
             self._tell("a stick is off its centre: the jog is dropped")
             self.repeat.clear()
@@ -754,12 +780,7 @@ class Controller:
         if out.fallen and self.powered:
             for _ in range(2):                   # nothing answers these writes, and they come once
                 self.hwi.bus.sync_write("Torque_Limit", self.fall_limits)
-        if out.torque_off:
-            for _ in range(2):
-                self.hwi.torque(False)
-            self.powered = self.legs_held = False
-            self.told_up = None
-        else:
+        if not out.torque_off:
             self._power(t, out, reading)
             if out.pose is not None:
                 if not self.hwi.fixture:

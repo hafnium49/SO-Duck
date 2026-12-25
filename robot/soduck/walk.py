@@ -55,7 +55,7 @@ import numpy as np
 from . import config
 from . import policy
 from . import upkeep
-from .controller import Controller, heard, to_a_stand
+from .controller import Controller, deaf, heard, to_a_stand
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
@@ -405,15 +405,16 @@ def subclass(upstream):
             return make_action_dict(self.motor_targets, list(self.hwi.joints.keys()))
 
         def finish(self):
-            """After the last cycle: what upstream's script saves, the recording and the hours."""
-            if self.save_obs:
-                pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
-            if self.controller is not None and self.record:
-                self.controller.recorder.save(self.record)
-                heard(f"recorded: {self.record}")
-            if self.hours is not None:
-                self.hours.save()
-                self.tell_hours()
+            """After the last cycle: the hours, the recording and what upstream's script saves."""
+            with deaf():
+                if self.hours is not None:
+                    self.hours.save()
+                    self.tell_hours()
+                if self.controller is not None and self.record:
+                    self.controller.recorder.save(self.record)
+                    heard(f"recorded: {self.record}")
+                if self.save_obs:
+                    pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
 
         def run(self):
             self.begin()
@@ -422,12 +423,21 @@ def subclass(upstream):
                 while self.once():
                     pass
             except KeyboardInterrupt:           # Ctrl-C, or the terminal is gone: never in mid-stride
-                if self.controller is not None:
-                    to_a_stand(self.controller, self.once, heard)
+                self.stand()
                 if self.duck_config.antennas:
                     self.antennas.stop()
+            except Exception:                   # nor by an error in the program, which is told after the stand
+                try:
+                    self.stand()
+                finally:
+                    self.finish()
+                raise
             self.finish()
             heard("TURNING OFF")
+
+        def stand(self):
+            if self.controller is not None:
+                to_a_stand(self.controller, self.once, heard)
 
     return SoDuckWalk
 
