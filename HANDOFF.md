@@ -56,7 +56,7 @@ These rows follow the work order. A completed review can expose a failed limit. 
 | 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
 | 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the walk on the tether and the stage 6 physical grasp. Stage 5 has its policy and its limits since 2026-12-23, from simulation. |
 
-The stage commands ([`robot/stage.sh`](robot/stage.sh)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository, prepared on each new PC.
+The stage commands ([`robot/stage.sh`](robot/stage.sh)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository. On a PC without them the stage command asks for the address once and keeps it. It changes no login: if the PC has no ssh key that the Duck knows, it stops and names the two commands.
 
 ## What the owner has decided
 

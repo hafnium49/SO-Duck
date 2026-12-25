@@ -9,7 +9,8 @@
 # It says what to do by hand and waits for Enter, takes the readings, holds them against the checklist and ends in PASS or
 # STOP. A STOP says in one line what to do; the same command then goes on from there. Results: ~/so-duck-record.
 #
-# The Duck's address and key are in ~/.so-duck/sitting.env (duck_ssh.sh). Every command on it is one ssh command. The walking
+# The Duck's address and key are in ~/.so-duck/sitting.env (duck_ssh.sh); a PC without that file asks for the
+# address once. Every command on it is one ssh command. The walking
 # policy is ~/.so-duck/policy.onnx, with its contract beside it. Without them, the one cleared in soduck/data/walk_gate.json is
 # looked for in this PC's home folder by its checksum. Stage 1 does without it, on the seller's official one;
 # stages 3 to 6 stop.
@@ -49,6 +50,21 @@ prepare() {
     printf '\nPASS: the seven servos are prepared. Next: CONVERSION.md.\n'
 }
 if [[ $what == prepare ]]; then prepare; exit 0; fi
+
+first_contact() {  # on a PC that does not know the Duck: asks for its address once and keeps it. It changes no login, on the PC or the Duck
+    local at name
+    printf '\n>>> This PC does not know the Duck yet. Type its user name, an @ and its address, as you use them for ssh: '
+    IFS= read -r at || at=
+    at=${at//[[:space:]]/}
+    [[ $at =~ ^[A-Za-z0-9._-]+@[A-Za-z0-9.:_-]+$ ]] || stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them. The address is in your router's list of devices."
+    # one command, not a login: a login starts the seller's walking program
+    name=$(ssh "${opts[@]}" "$at" hostname < /dev/null) ||
+        stop "the Duck did not let this PC in without a password" "See that it is on and the address is right. If ssh asks for a password there, give this PC a key of its own with these two, then run the same command again: ssh-keygen -t ed25519 (only if this PC has no key yet), and ssh-copy-id $at"
+    SODUCK_TARGET=$at
+    [[ ! $name =~ ^[A-Za-z0-9-]+$ ]] || SODUCK_TARGET+=" ${at%%@*}@${name}.local"            # its name finds it when its address has changed
+    (umask 077 && mkdir -p "$own" && printf 'SODUCK_TARGET="%s"\n' "$SODUCK_TARGET" > "$env_file")
+    echo "   This PC knows the Duck from now on ($env_file)."
+}
 
 # shellcheck source=duck_ssh.sh
 source "$here/duck_ssh.sh"

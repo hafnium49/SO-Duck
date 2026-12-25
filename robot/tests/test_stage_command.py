@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -318,13 +319,43 @@ exec {sys.executable} "$@"
     assert code == 0 and "PASS" in out, out
 
 
+def test_the_settings_as_windows_writes_them():
+    """A line's carriage return would become part of the address, a backslash would vanish from the key's path."""
+    text = '\ufeffSODUCK_TARGET="me@duck.example me@duck.test"\r\nSODUCK_KEY=C:\\Users\\me\\.ssh\\duck_key\r\n'
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "sitting.env"
+        path.write_bytes(text.encode("utf-8"))
+        out = subprocess.run(["bash", "-c", f'set -euo pipefail; source "{ROBOT}/duck_ssh.sh"; printf "%s|" "$SODUCK_TARGET" "$SODUCK_KEY" "${{opts[@]}}"'],
+                             env=os.environ | {"SODUCK_SETTINGS": str(path)}, capture_output=True, text=True)
+    assert out.stdout.split("|")[:2] == ["me@duck.example me@duck.test", "C:/Users/me/.ssh/duck_key"], out
+    assert out.stdout.split("|")[-5:-1] == ["-i", "C:/Users/me/.ssh/duck_key", "-o", "IdentitiesOnly=yes"]
+
+
 def test_a_silent_duck_and_a_missing_address(desk):
     (desk.pi / "down").touch()
     code, out = desk("3", "\n")
     assert code == 1 and "does not answer" in out
+
+
+def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk):
+    settings = desk.pc / ".so-duck/sitting.env"
+    settings.unlink()
+    other = "old"
+    write(desk.pi / "bin/hostname", f"#!/bin/bash\necho {other}\n")               # its other name does not answer (SSH)
+    code, out = desk("3", "\nmy duck\n")
+    assert code == 1 and "is not a user name and an address" in out and not settings.exists()
+    code, out = desk("1", "\ntest@pi\n\n")
+    assert code == 0 and settings.read_text() == f'SODUCK_TARGET="test@pi test@{other}.local"\n', out
+    assert not (desk.home / ".ssh").exists() and not (desk.pc / ".ssh").exists()           # no login is changed, on either side
+    code, out = desk("1", "\n\n")
+    assert code == 0 and "does not know the Duck" not in out, out
+
+
+def test_a_pc_that_the_duck_does_not_let_in_says_what_to_do(desk):
     (desk.pc / ".so-duck/sitting.env").unlink()
-    code, out = desk("3")
-    assert code == 2 and "No Duck address" in out
+    (desk.pi / "down").touch()
+    code, out = desk("3", "\ntest@pi\n")
+    assert code == 1 and "ssh-copy-id test@pi" in out and not (desk.pc / ".so-duck/sitting.env").exists()
 
 
 def test_the_inspection_and_the_help(desk):
