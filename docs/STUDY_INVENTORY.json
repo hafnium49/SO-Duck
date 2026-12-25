@@ -102,13 +102,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 36255,
-      "sha256": "ea81c1f0b6ae2647959ea64cc3d13236405f27cdd867f45b4063ed876da16e4b"
+      "bytes": 36642,
+      "sha256": "2cdd792ecb3e69c7b893775bbf23a4b1d9d2a11ca5f93ea5a3efd4a6a570bb86"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 55734,
-      "sha256": "25d7b6f2d37502a7580d2a1ff6d4bfa6535776c84cc844c716effcf4d787dbef"
+      "bytes": 55806,
+      "sha256": "c05d7356284535a610829e396d5ebf0f373b55f359d01b960bd81a4450a5cb63"
     },
     {
       "path": "CLAUDE.md",
@@ -117,13 +117,13 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 12417,
-      "sha256": "59ba1e34173257265bb60d6cb136fe3c49e888f4f784338c79a45aec23d1dbf4"
+      "bytes": 12571,
+      "sha256": "2e2e3322d4fa0b2c3a91a97f5cb1dd55c60ad35d7a6cf475897a243f424ce20b"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 83831,
-      "sha256": "44e88e07212ca9469a2fccfc6af0220298f3227d082af26598ce26293725c0f3"
+      "bytes": 83850,
+      "sha256": "831715a24f12fe938ee4600dcb98c8057988647cae76f04ad427e62a6a5194d5"
     },
     {
       "path": "HANDOFF.md",
@@ -142,18 +142,18 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 9172,
-      "sha256": "0e3352cb723d3937ca9a75d8aa31beb6f6a00256a50d88703ceb8c47730a06be"
+      "bytes": 9717,
+      "sha256": "652a86e24d264977daf65752fb35c22fc34280b3ea7033150578dd816d0b722d"
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 20495,
-      "sha256": "834f6802729ba53cff1821d0409b1b0ea57a5c16c80699f01e32e1d731b2e3ad"
+      "bytes": 20638,
+      "sha256": "5bcac1e189fc5b3b50af446ed579db0583b8f34b86bef2730f6338a01a42e78e"
     },
     {
       "path": "README.md",
-      "bytes": 6764,
-      "sha256": "02547afc59dfa712516c8359d73c50482cfb3c83f53caab13166d02acc858328"
+      "bytes": 6787,
+      "sha256": "d3e3a927d0c4fbe5cf220f3010f2bc37597bbde7fdaf7911f20edbc6b07bea38"
     },
     {
       "path": "ROADMAP.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 40689,
-      "sha256": "09ddbe5193b8eea5a84cadf72a5972c790363d0b7b7d273190aefdda4c9285d9"
+      "bytes": 41372,
+      "sha256": "57191100446989a07da7e65ad2cda07142e2eb5e5633e449fd720bd57629efbf"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 27482,
-      "sha256": "9dc692ee5f76d5fb37f6edb289b0d74c5c718064f8ae1123960093f6b30a12d9"
+      "bytes": 30318,
+      "sha256": "4d2d841461b570633e3d83f6cbfb7b594d30461db3ac8d054ac8b5a0e72e1b3c"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1642,13 +1642,13 @@
     },
     {
       "path": "robot/INSTALL.md",
-      "bytes": 16932,
-      "sha256": "5c8b896b787729e2f7d87ef5a2c67372c0ae67d0af4ef7461065b5a5871b46a1"
+      "bytes": 16892,
+      "sha256": "fe05d3327e5d6831bde6be17e98a5c2a8fb22dca866dfe2822b69ed30df9c4ed"
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 21615,
-      "sha256": "3ef56f916110bd2d9d1b1d98a1ce0807c132fb80ae0d22319156f39fc2ac5252"
+      "bytes": 22090,
+      "sha256": "a3a0562cf847e18bdee092011e051a19d7ff23111b732651542f378633ab7e51"
     },
     {
       "path": "robot/README.md",
@@ -1822,8 +1822,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 83850,
-      "sha256": "62a9bae62e8ac82de068fd77f5d02242adc36b70a643cf11678a9302d5b25c4e"
+      "bytes": 83948,
+      "sha256": "7e0419fda4583ce0b49f0ba488269c83baa9bd6ae8e8e8fc70499ca7d9a49b03"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -1972,8 +1972,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 65077,
-      "sha256": "f0d7b2182da8b944b9ba2055b314b375d4fb3813a449d2be1790453b700b00e4"
+      "bytes": 65145,
+      "sha256": "8e2c88b0e8be6bf024c2fa58e2e5262a023938a5a665ba15ecaeb0b4e9a45f59"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116923352
+  "total_bytes": 116928815
 }

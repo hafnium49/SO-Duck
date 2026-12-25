@@ -193,7 +193,7 @@ def test_moving_between_stances_needs_the_robot_lifted_and_the_set_follows():
     run(m, st, [gp.Intent("start")])
     assert m.mode == "arm" and m.stance == "study"
     out = run(m, st, [gp.Intent("stance", "walking")])
-    assert m.mode == "arm" and "lift" in out.messages[0]
+    assert m.mode == "arm" and "on its stand" in out.messages[0]
     st.feet_off_ground = True
     run(m, st, [gp.Intent("stance", "walking")], cycles=300)
     assert np.allclose(st.present, HUB)
@@ -248,7 +248,7 @@ def test_a_stance_change_stopped_half_way_goes_on_or_back_along_its_own_path_onl
     st.feet_off_ground = False                         # set down half way: nothing moves the legs
     for intent in (gp.Intent("go"), gp.Intent("park"), gp.Intent("stance", "walking"), gp.Intent("stance", "study")):
         out = run(m, st, [intent])
-        assert "lift the robot first" in out.messages[-1] and np.allclose(st.present, stopped)
+        assert "set the robot on its stand first" in out.messages[-1] and np.allclose(st.present, stopped)
     assert not m.parking and m.half_way
     st.feet_off_ground = True
     out = run(m, st, [gp.Intent("mode", "walk")])      # Walk: not from half way, and says why
@@ -287,7 +287,7 @@ def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_b
     st.feet_off_ground = False
     before = st.present.copy()
     out = run(m, st)
-    assert m.mode == "arm" and m.half_way and "set down while the legs move between the stances" in out.messages[-1]
+    assert m.mode == "arm" and m.half_way and "a foot touches while the legs move between the stances" in out.messages[-1]
     run(m, st, cycles=20)
     assert np.allclose(st.present, before) and on_the_move(before, study_hub) and not np.allclose(before, study_hub)
     st.feet_off_ground, st.stance, st.feet_in_tolerance = True, "none", False
@@ -298,7 +298,7 @@ def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_b
     waiting.pending = (restance[("study", "walking")], "restance")
     st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=False)
     out = run(waiting, st)
-    assert waiting.pending is None and waiting.mode == "arm" and "lift the robot first" in out.messages[-1]
+    assert waiting.pending is None and waiting.mode == "arm" and "set the robot on its stand first" in out.messages[-1]
 
 
 def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
@@ -656,7 +656,7 @@ def test_a_set_down_while_the_legs_slow_stops_them_at_once_and_a_wait_for_the_ja
     st.feet_off_ground = False                          # set down while B slows the legs
     before = st.present.copy()
     out = run(m, st)
-    assert not m.stopping and m.half_way and "set down while the legs move" in out.messages[-1]
+    assert not m.stopping and m.half_way and "a foot touches while the legs move" in out.messages[-1]
     run(m, st, cycles=10)
     assert np.allclose(st.present, before)
     assert run(m, st, [gp.Intent("jaw")]).jaw == pytest.approx(0.0)     # the jaw keeps to the move's range
@@ -716,7 +716,7 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
     for k in range(20):
         st.present = at + (0.004 if k % 2 else -0.004)   # a reading that flickers by a count or two
         said += m.cycle([], st).messages
-    assert said.count("battery critical: parking") == 1 and sum("lift the robot first" in s for s in said) == 1
+    assert said.count("battery critical: parking") == 1 and sum("set the robot on its stand first" in s for s in said) == 1
     st.feet_off_ground = True                          # lifted: the park goes back along the move, then parks
     for _ in range(600):
         run(m, st)
@@ -733,7 +733,7 @@ def test_b_promises_no_park_where_the_robot_has_to_be_lifted_first():
     st.feet_off_ground, st.battery, said = False, "critical", []
     for k in range(1200):
         said += m.cycle([gp.Intent("stop")] if k == 100 else [], st).messages
-    assert m.mode == "arm" and sum("lift the robot first" in s for s in said) == 1
+    assert m.mode == "arm" and sum("set the robot on its stand first" in s for s in said) == 1
     assert not any("tried again" in s for s in said)
 
 

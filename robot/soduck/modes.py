@@ -488,7 +488,7 @@ class ModeMachine:
             if not _near(self.hold, self.hub):
                 self._say(out, NO_WAY_BACK, True)
             elif "walking" in self.sets and self.stance != "walking":      # the way back ended at another hub
-                self._say(out, "Walk only from the walking stance: lift the robot off the template", True)
+                self._say(out, "Walk only from the walking stance: set the robot on its stand and change the stance there", True)
             elif self._carries(status, out):
                 self.mode, self.paused, self.held, self._arm_asked = "walk", True, True, False
                 self._say(out, "Walk mode, paused: press A to walk")
@@ -914,7 +914,7 @@ class ModeMachine:
             motion, after = self.pending
             if getattr(motion, "between", False) and not status.feet_off_ground:
                 self.pending = None              # set down while the jaw was coming into range
-                self._say(out, "lift the robot first: the legs move with the feet off the ground", True)
+                self._say(out, "set the robot on its stand first: the legs move with both feet hanging free", True)
                 out.pose = self.hold
                 return out
             self._start(motion, status, out, after)
@@ -967,7 +967,7 @@ class ModeMachine:
                 other = next((to for (start, to) in self.restance if start == self.stance), self.stance)
                 self._say(out, f"half way between the stances: finish the move first (stance {other} or stance {self.stance})", True)
             elif status.stance != "walking":
-                self._say(out, "Walk only from the walking stance: lift the robot off the template", True)
+                self._say(out, "Walk only from the walking stance: set the robot on its stand and change the stance there", True)
             elif not status.jaw_open:
                 self._say(out, "open the jaw before walking", True)
             elif self._back_to_hub(status, out, after="walk") is None and self._carries(status, out):
@@ -1149,7 +1149,7 @@ class ModeMachine:
         path from where it stopped, and like the move itself only with the robot lifted."""
         to, motion, i = on
         if not status.feet_off_ground:
-            self._say(out, "lift the robot first: the legs move with the feet off the ground", True)
+            self._say(out, "set the robot on its stand first: the legs move with both feet hanging free", True)
             return False
         rows = motion.postures[i + 1:] if onward else motion.postures[i::-1]
         path = Motion(np.vstack([status.at, rows]), speed=motion.speed, name=f"the move {'on to the ' + to if onward else 'back to the ' + self.stance} hub",
@@ -1263,7 +1263,7 @@ class ModeMachine:
         self.mode, self.after, self.parking = "arm", None, False
         self.hold = self._here(status)
         out.pose = self.hold
-        self._say(out, "set down while the legs move between the stances: holding; lift the robot to go on", True)
+        self._say(out, "a foot touches while the legs move between the stances: holding; free both feet on the stand to go on", True)
         return True
 
     def _restance(self, to, status, out):
@@ -1293,7 +1293,7 @@ class ModeMachine:
         elif not _near(status.at, self.hub):
             self._say(out, "go back to the hub first", True)
         elif not status.feet_off_ground:
-            self._say(out, "lift the robot first: the legs move with the feet off the ground", True)
+            self._say(out, "set the robot on its stand first: the legs move with both feet hanging free", True)
         elif self._start(motion, status, out, after="restance"):
             out.pose = self.player.step()
             return out
