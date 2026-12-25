@@ -439,7 +439,7 @@ def stage_2(tmp_path, decivolts, commands="start\ngo 02\n", cycles=500, record=N
     (50, False, "supply: 5.0 V at the servos, below 6.6 V"),
     (121, False, "supply: 12.1 V at the servos, above 8.8 V")])
 def test_stage_2_runs_on_its_7v5_supply_and_says_what_is_wrong_with_another(tmp_path, decivolts, starts, why):
-    code, said, port = stage_2(tmp_path, decivolts, cycles=40 if not starts else 500)
+    code, said, port = stage_2(tmp_path, decivolts, cycles=250 if not starts else 500)
     assert code == 0 and any(s.startswith(why) for s in said), said
     moved = abs(port.servos[41].get("Goal_Position") - steps_at("shoulder_pitch", math.degrees(library.load()[0]["study"].hub[11])))
     assert ("started in Arm at the hub" in said) == starts and (moved > 20) == starts
