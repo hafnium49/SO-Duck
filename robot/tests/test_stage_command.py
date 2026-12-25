@@ -12,7 +12,10 @@ import pytest
 from soduck import stage
 
 ROBOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(sys.platform == "win32" or not shutil.which("git"), reason="needs bash, git and the Linux tools")
+WINDOWS = sys.platform == "win32"
+BASH = shutil.which("bash")                              # by its whole path: Windows itself looks for another bash first
+pytestmark = pytest.mark.skipif(not BASH or not shutil.which("git") or (WINDOWS and "MSYSTEM" not in os.environ),
+                                reason="needs bash, git and the Linux tools; on Windows, Git Bash has them")
 
 SSH = """#!/bin/bash
 while [[ $1 == -* ]]; do case $1 in -o|-i) shift 2;; *) shift;; esac; done
@@ -73,8 +76,12 @@ BASHRC = "case $- in *i*) ;; *) return;; esac\npython v2_rl_walk_mujoco.py --x &
 
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8", newline="\n")
     path.chmod(0o755)
+
+
+def as_bash_has_it(path):
+    return subprocess.run(["cygpath", "-u", str(path)], capture_output=True, text=True, check=True).stdout.strip() if WINDOWS else str(path)
 
 
 @pytest.fixture
@@ -105,10 +112,10 @@ def desk(tmp_path):
         subprocess.run(git + command, check=True)
 
     def run(what, typed="", fault="", **more):
-        env = os.environ | {"HOME": str(pc), "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "PI": str(pi), "FAULT": fault, "SODUCK_WAIT": "1",
-                            "SODUCK_UPSTREAM": str(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_BOOT_WATCH": "1", "SODUCK_OFF_WAIT": "40",
+        env = os.environ | {"HOME": as_bash_has_it(pc), "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "PI": as_bash_has_it(pi), "FAULT": fault, "SODUCK_WAIT": "1",
+                            "SODUCK_UPSTREAM": as_bash_has_it(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_BOOT_WATCH": "1", "SODUCK_OFF_WAIT": "40",
                             "SODUCK_GATE": str(tmp_path / "no policy is cleared")} | more      # the tests that need one bring their own
-        done = subprocess.run(["bash", str(ROBOT / "stage.sh"), *what.split()], input=typed, capture_output=True, text=True, env=env, timeout=110)
+        done = subprocess.run([BASH, str(ROBOT / "stage.sh"), *what.split()], input=typed, capture_output=True, text=True, env=env, timeout=110)
         return done.returncode, done.stdout + done.stderr
 
     run.pc, run.pi, run.home = pc, pi, home
@@ -133,7 +140,7 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     kept = "".join(p.read_text(errors="replace") for p in (desk.pc / "so-duck-record").rglob("*") if p.is_file() and p.suffix != ".gz")
     assert "hot spot" not in kept and "hot spot" not in out and "my phone" not in kept          # nothing private in the record
     record = desk.pc / "so-duck-record/stages"
-    assert (record / "stage1/reading.json").exists() and (record / "stage1/so_duck_capture.json").exists() and record.stat().st_mode & 0o77 == 0
+    assert (record / "stage1/reading.json").exists() and (record / "stage1/so_duck_capture.json").exists() and (WINDOWS or record.stat().st_mode & 0o77 == 0)
     assert "--record" in (desk.pi / "asked").read_text()
 
     # Once more: the card is not copied again, the Pi not restarted, and a calibration made since is kept.
@@ -322,7 +329,7 @@ def settings(folder, text):
     """What duck_ssh.sh makes of a settings file: its exit code, the address, the key and all it printed."""
     path = Path(folder) / "sitting.env"
     path.write_bytes(text.encode("utf-8"))
-    out = subprocess.run(["bash", "-c", f'set -euo pipefail; source "{ROBOT}/duck_ssh.sh"; printf "%s|" "$SODUCK_TARGET" "${{SODUCK_KEY:-}}" "${{opts[@]}}"'],
+    out = subprocess.run([BASH, "-c", f'set -euo pipefail; source "{ROBOT}/duck_ssh.sh"; printf "%s|" "$SODUCK_TARGET" "${{SODUCK_KEY:-}}" "${{opts[@]}}"'],
                          env=os.environ | {"SODUCK_SETTINGS": str(path)}, capture_output=True, text=True)
     return out.returncode, *(out.stdout.split("|") + ["", ""])[:2], out.stdout + out.stderr
 
@@ -330,7 +337,7 @@ def settings(folder, text):
 @pytest.mark.parametrize("line, key", [
     ("SODUCK_KEY=C:\\keys\\.ssh\\duck_key", "C:/keys/.ssh/duck_key"), ("SODUCK_KEY=C:\\my keys\\.ssh\\k  ", "C:/my keys/.ssh/k"),
     ('SODUCK_KEY="C:\\my keys\\k"', "C:/my keys/k"), ("export SODUCK_KEY='C:/my keys/k'", "C:/my keys/k"),
-    ("SODUCK_KEY=/srv/my\\ keys/k", "/srv/my keys/k"), ('SODUCK_KEY="$HOME/k"', os.environ["HOME"] + "/k"), ("# no key", "")])
+    ("SODUCK_KEY=/srv/my\\ keys/k", "/srv/my keys/k"), ('SODUCK_KEY="$HOME/k"', os.environ.get("HOME", "") + "/k"), ("# no key", "")])
 def test_the_settings_as_windows_writes_them(tmp_path, line, key):
     """A line's carriage return would become part of the address, a backslash would vanish from the key's path."""
     code, target, found, out = settings(tmp_path, f'\ufeffSODUCK_TARGET="me@duck.example me@duck.test"\r\n{line}\r\n')

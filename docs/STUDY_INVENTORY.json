@@ -1877,8 +1877,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 22260,
-      "sha256": "a0710fbbe36b4f7db104eab55e73ab97dda4e63f3b5899b6ba37df91e0b702b3"
+      "bytes": 22388,
+      "sha256": "85ac5b67eb90c9926bd596447b414dae2a25038b19779dabe5ff9879acfe07ea"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -1977,8 +1977,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 24198,
-      "sha256": "9c8bd4434050eab8ae7274efe132df785a4163a1aae99e17a9b89b827c87edcb"
+      "bytes": 24709,
+      "sha256": "4233418a67e2326206360d16eff3ee4233ec898c5f14b83bad8997f96aeafeba"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -3316,5 +3316,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 107731478
+  "total_bytes": 107732117
 }
