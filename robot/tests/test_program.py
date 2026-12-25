@@ -278,6 +278,30 @@ def test_a_stance_change_stopped_half_way_goes_on_or_back_along_its_own_path_onl
     assert fresh.mode == "moving" and fresh.player.motion.name == "park, legs where they stopped"
 
 
+def test_a_battery_that_turns_critical_stops_a_reach_and_no_way_home():
+    """A move between the stances and a way back end at a hub, where the park starts; stopped, the first would leave the legs half way."""
+    sets, restance, study_hub = half_way_setup()
+    told = {}
+    for what, first in (("the move between the stances", [gp.Intent("stance", "walking")]), ("out", [gp.Intent("go")]), ("back", [gp.Intent("go")])):
+        m = ModeMachine(sets=sets, restance=restance)
+        st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+        run(m, st, [gp.Intent("start")])
+        m.arm_mode = "stored"
+        run(m, st, first, cycles=300 if what == "back" else 5)
+        if what == "back":
+            run(m, st, [gp.Intent("go")], cycles=5)
+        assert m.mode == "moving"
+        st.battery, told[what] = "critical", []
+        for _ in range(600):
+            out = run(m, st)
+            told[what] += out.messages
+            if what == "the move between the stances" and np.allclose(st.present, HUB):
+                st.stance = "walking"
+        assert m.mode == "park", (what, told[what][-3:])
+    assert "battery critical: the arm stops here, and then it parks" in told.pop("out")
+    assert all("battery critical: the arm parks after this motion" in t and "stopped: holding" not in t for t in told.values())
+
+
 def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_between_the_stances():
     sets, restance, study_hub = half_way_setup()
     m = ModeMachine(sets=sets, restance=restance)
