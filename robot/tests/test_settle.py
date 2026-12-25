@@ -8,6 +8,7 @@ import pytest
 from soduck import arm as armlib
 from soduck import cli, config, controller, guard, library, settle
 from soduck import feetech as ft
+from soduck import gamepad as gp
 from soduck.hwi import HWI
 from soduck.simbus import World
 
@@ -97,6 +98,27 @@ def test_a_crouch_that_was_asked_for_is_no_fall_and_one_that_was_not_is():
         run.go(f"go {name.removeprefix('hub_to_')}", seconds=25.0)
         assert run.c.machine.mode == ("fallen" if tips else "arm"), run.said
         assert tips or max(read) < 10.0
+
+
+def test_a_stop_typed_while_the_imu_is_silent_gives_its_time_too():
+    """The controller stops everything itself then; the person's stop still counts as one."""
+    run, silent = Run(), [False]
+    still, noise = np.r_[np.zeros(3), settle.up_in_trunk(ARM, STUDY.hub[:10]) * 9.81], np.random.default_rng(1)
+    run.c.imu = lambda: None if silent[0] else still + noise.normal(0, 0.003, 6)      # readings that never change count as a fault
+    run.go("start", seconds=0.2)
+    run.go("stored", "go 13", seconds=4)
+    run.go("stop", seconds=14)                                       # at rest part way, and the time that this stop gave is over
+    assert run.c.machine.mode == "arm"
+    for servo in run.port.servos.values():
+        servo.set("Present_Voltage", 64)
+    silent[0] = True
+    run.go(seconds=1.2)
+    run.go("stop", seconds=0.8)
+    silent[0] = False
+    run.go(seconds=8.5)
+    assert run.c.battery.level == "critical" and run.c.machine.mode == "arm"
+    run.go(seconds=2)
+    assert run.c.machine.mode == "moving"
 
 
 def test_an_imu_that_comes_back_on_the_way_back_from_a_crouch_is_no_fall():
@@ -219,6 +241,204 @@ def test_a_correction_the_guard_refuses_is_not_taken():
     assert run.go(seconds=70, until=lambda: "pickup stopped, not corrected: the guard refuses it: floor" in run.said), run.said
     run.go(seconds=0.5)
     assert run.c.machine.mode == "arm" and not run.c.correction.active
+
+
+@pytest.mark.parametrize("line", ["free", "move 0 0 30 25"])
+def test_a_typed_line_starts_free_control_only_where_the_gamepad_may(line):
+    run = Run(True)
+    run.c.machine.free = armlib.FreeControl(ARM)
+    run.go("start", seconds=2)
+    run.go("go 13", seconds=30, until=lambda: run.c.machine.mode == "arm" and run.t > 5)
+    there = STUDY.library["hub_to_13"].postures[-1]
+    assert run.c.machine.arm_mode == "stored" and np.allclose(run.c.machine.hold, there), run.said
+    run.go(line, seconds=1)
+    said = "the trunk leans too far for free control: back to the hub first (A)"
+    assert run.said.count(said) == 1 and run.c.machine.arm_mode == "stored" and np.allclose(run.c.machine.hold, there), run.said
+    run.go("stored", seconds=0.1)
+    run.go("go 13", seconds=30, until=lambda: run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold, STUDY.hub))
+    run.go(line, seconds=1)                                            # at the hub it does what it says
+    assert run.c.machine.arm_mode == "free" and run.said.count(said) == 1, run.said
+    assert (line == "free") == np.allclose(run.c.machine.hold, STUDY.hub)
+
+
+def test_a_typed_line_starts_no_free_control_while_the_arm_moves():
+    """The pickup's correction, say, comes in only on the way: free control would jog on with it, unknown to its guard."""
+    run = Run(True)
+    run.go("start", seconds=2)
+    run.go("go pickup", seconds=3)
+    assert run.c.machine.mode == "moving"
+    for line in ("free", "move 0 0 30 25"):
+        run.go(line, seconds=0.1)
+        assert run.said[-1] == "free control waits until the arm is at rest: stop, or wait, then again"
+    assert run.c.machine.mode == "moving" and run.c.machine.arm_mode == "stored" and not run.c.repeat
+
+
+def test_a_typed_jog_does_not_wait_for_a_motion_and_then_start_by_itself():
+    """Free control is the mode after every start, so a jog typed while the arm comes off its pad was kept, and ran on its arrival."""
+    run = Run(True)
+    run.go("start", seconds=2)
+    run.go("park", seconds=20)
+    assert run.c.machine.mode == "park" and run.c.machine.arm_mode == "free"
+    run.go("unpark", seconds=1)
+    assert run.c.machine.mode == "moving"
+    run.go("move 0 0 -30 500", seconds=0.1)
+    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said and not run.c.repeat
+    run.go(seconds=20)
+    assert run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold, run.c.machine.hub)
+
+
+@pytest.mark.parametrize("ends", ["stop", "a watch", "the link", "stored", "park"])
+def test_a_typed_jog_ends_with_whatever_ends_the_jog(ends):
+    """It went on after B, a trip and a park for as long as it was typed for: an arm that something held was pushed again every second."""
+    run = Run()
+    m = run.c.machine
+    run.go("start", seconds=3.0)
+    began = m.hold.copy()
+    run.go("move 0 30 0 1500", seconds=1.0)
+    assert m.arm_mode == "free" and np.abs(m.hold - began).max() > math.radians(3)
+    if ends == "a watch":
+        run.c.inject.append(gp.Intent("stop", why="watch"))
+    elif ends == "the link":
+        real = run.c._gamepad
+        run.c._gamepad = lambda t: (*real(t)[:2], True)
+        run.go(seconds=0.5)
+        run.c._gamepad = real
+    elif ends == "stored":
+        run.c.inject.append(gp.Intent("arm_mode", "stored"))
+    else:
+        run.go(ends, seconds=0.1)
+    if ends == "park":
+        assert run.go(seconds=25.0, until=lambda: m.mode == "park"), run.said
+        run.go("unpark", seconds=20.0, until=lambda: m.mode == "arm")
+    run.go(seconds=1.0)
+    stands = m.hold.copy()
+    if ends == "stored":
+        run.go("free", seconds=0.1)
+    run.go(seconds=3.0)
+    assert m.mode == "arm" and np.allclose(m.hold, stands), run.said[-5:]
+
+
+@pytest.mark.parametrize("line", ["stored", "go 13"])
+def test_a_line_typed_in_the_middle_of_a_jog_lets_the_arm_brake(line):
+    """It stopped the goal within one cycle, where RB on the gamepad brakes."""
+    run = Run()
+    m = run.c.machine
+    run.go("start", seconds=3.0)
+    run.go("move 0 30 0 1500", seconds=1.0)
+    assert m.free.moving
+    goals = []
+    for k in range(100):
+        if k == 5:
+            run.c.lines.append(line)
+        run.go(seconds=0.02)
+        goals.append(m._goal.copy())
+    faster = np.abs(np.diff(goals, n=2, axis=0)).max() / 0.02 ** 2
+    assert faster <= math.radians(60.0) * 1.01, math.degrees(faster)
+    assert m.mode == "arm" and m.arm_mode == "stored" and not run.c.repeat, run.said[-5:]
+    assert ("the arm still moves: stop, or wait, then again" in run.said) == (line == "go 13")
+
+
+def test_a_typed_jog_that_a_low_battery_refuses_does_not_start_later():
+    """It ran by itself, 40 degrees, as soon as the pack read a tenth of a volt more."""
+    run = Run()
+    m = run.c.machine
+    run.go("start", seconds=3.0)
+
+    def pack(count):
+        for s in run.port.servos.values():
+            s.set("Present_Voltage", count)
+    pack(69)
+    run.go(seconds=2.0)
+    stands = m.hold.copy()
+    run.go("move 0 30 0 800", seconds=1.0)
+    assert "battery low: no new reach" in run.said, run.said[-5:]
+    pack(74)
+    run.go(seconds=4.0)
+    assert np.allclose(m.hold, stands) and not run.c.repeat
+
+
+def test_a_typed_jog_does_not_go_on_when_stage_2s_supply_comes_back():
+    """After "the arm holds and nothing starts" it did, by itself, 24 degrees."""
+    run = Run()
+    m = run.c.machine
+    run.go("start", seconds=3.0)
+    real = run.c._status
+
+    def status(*args):
+        made = real(*args)
+        made.fixture = "study"
+        return made
+    run.c._status = status
+
+    def supply(count):
+        for s in run.port.servos.values():
+            s.set("Present_Voltage", count)
+    supply(75)
+    run.go("move 0 30 0 1500", seconds=1.0)
+    assert m.jogging
+    supply(65)
+    run.go(seconds=2.0)
+    assert any(t.startswith("supply below") for t in run.said), run.said[-5:]
+    supply(75)
+    stands = m.hold.copy()
+    run.go(seconds=4.0)
+    assert np.allclose(m.hold, stands) and not run.c.repeat
+
+
+def test_a_typed_jog_does_not_wait_for_a_stick_to_come_back():
+    """After B a stick off its centre holds every jog back. A typed one ran when the stick was let go."""
+    run = Run()
+    m = run.c.machine
+    run.go("start", seconds=3.0)
+    real, centred = run.c._status, [False]
+
+    def status(*args):
+        made = real(*args)
+        made.sticks_centred = centred[0]
+        return made
+    run.c._status = status
+    run.c.inject.append(gp.Intent("stop"))
+    run.go(seconds=0.1)
+    stands = m.hold.copy()
+    run.go("move 0 30 0 800", seconds=1.0)
+    centred[0] = True
+    run.go(seconds=3.0)
+    assert np.allclose(m.hold, stands) and "a stick is off its centre: the jog is dropped" in run.said, run.said[-5:]
+
+
+def test_a_jog_typed_where_none_goes_is_not_kept_for_later():
+    run = Run()
+    m = run.c.machine
+    run.go("start", seconds=3.0)
+    assert run.go("park", seconds=25.0, until=lambda: m.mode == "park"), run.said
+    run.go("move 0 30 0 5000", seconds=0.5)
+    assert any("a jog goes only in Arm" in t for t in run.said[-2:]), run.said[-3:]
+    assert run.go("unpark", seconds=25.0, until=lambda: m.mode == "arm")
+    stands = m.hold.copy()
+    run.go(seconds=2.0)
+    assert np.allclose(m.hold, stands)
+
+
+def test_a_typed_line_starts_no_free_control_while_a_motion_waits_for_the_jaw():
+    run = Run(True)
+    run.go("start", seconds=2)
+    run.go("jaw open", seconds=3)
+    run.go("go 13", seconds=0.06)
+    assert run.c.machine.mode == "arm" and run.c.machine.pending is not None
+    run.go("free", seconds=0.04)
+    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said
+    assert run.c.machine.arm_mode == "stored" and run.c.machine.pending is not None
+
+
+def test_a_typed_jog_does_not_wait_behind_a_park_that_waits_for_the_jaw():
+    run = Run(True)
+    m = run.c.machine
+    run.go("start", seconds=2)
+    run.go("jaw open", seconds=3)
+    run.go("park", seconds=0.06)
+    assert m.mode == "arm" and m.parking and m.pending is None
+    run.go("move 0 30 0 500", seconds=0.04)
+    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said and not run.c.repeat
 
 
 def test_free_control_waits_until_the_correction_is_out():

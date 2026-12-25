@@ -354,7 +354,7 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
         def leans(self, pose):
             return False
 
-        def take_over(self, pose, jaw):
+        def take_over(self, pose, jaw, stuck=False):
             self.goal = np.asarray(pose, float)
 
         refuse = False
@@ -516,6 +516,22 @@ def test_a_pickup_stopped_after_its_grasp_goes_back_with_the_jaw_held_on_the_cub
     assert np.allclose(st.present, HUB) and widest == pytest.approx(0.06)     # never opened on the way
 
 
+def test_a_pickup_without_a_checked_way_back_is_a_dead_end_once_it_has_grasped():
+    pickup = Motion([HUB, (HUB + T1) / 2, T1, T1, T1 + np.r_[np.zeros(10), np.full(6, 0.2)]], through=True, jaw_path=[0.0, 1.0, 1.0, 0.06, 0.06], name="pickup")
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_pickup": pickup}, HUB, PARK)
+    st = Status(present=HUB.copy(), jaw=0.0)
+    run(m, st, [gp.Intent("start")])
+    m.arm_mode, m.targets, m.selected = "stored", ["pickup"], 0
+    run(m, st, [gp.Intent("go")])
+    while not (st.jaw < 0.07 and np.abs(st.present - T1).max() > 0.05 and m.player.t > pickup.duration / 2):
+        run(m, st)
+    held = run(m, st, [gp.Intent("stop")], cycles=100) and st.present.copy()
+    assert m.mode == "arm" and not np.allclose(held, pickup.postures[-1])
+    out = run(m, st, [gp.Intent("go")])
+    assert "no checked way back from pickup with the jaw held: jog back, or stop" in out.messages and np.allclose(st.present, held)
+    assert m._stuck()
+
+
 @pytest.mark.parametrize("intent", ["go", "park"])
 def test_a_pickup_stopped_after_the_jaw_closes_and_before_the_lift_keeps_the_cube(intent):
     # The jaw closes with the arm still: the postures repeat, and only the jaw tells the closing apart
@@ -570,7 +586,7 @@ def test_walk_is_refused_half_way_and_never_starts_at_the_study_stance():
         def leans(self, pose):
             return False
 
-        def take_over(self, pose, jaw):
+        def take_over(self, pose, jaw, stuck=False):
             pass
 
         def way_back(self):
@@ -603,7 +619,9 @@ def test_walk_is_refused_half_way_and_never_starts_at_the_study_stance():
     for intents in [[gp.Intent("mode", "walk")]] + [[]] * 300:
         said += run(fresh, st, intents).messages
     assert fresh.mode == "arm" and np.allclose(st.present[:10], legs_off[:10])     # back to the carry posture, no Walk
-    assert "no checked path back to the hub from here: jog back, or stop" in said
+    assert any(t.startswith("the feet are off their place: hold Y to park") for t in said)
+    run(fresh, st, [gp.Intent("park")], cycles=400)
+    assert fresh.mode == "park"                         # and the park does go from there
 
     def legs_off_park(feet_in):
         m = ModeMachine(sets=sets, restance=restance)
@@ -692,6 +710,7 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
     st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
     run(m, st, [gp.Intent("start")])
     stop_half_way(m, st, "walking", study_hub)
+    run(m, st, cycles=400)                             # the ten seconds that B gives are over
     st.feet_off_ground, st.battery = False, "critical"
     said, at = [], st.present.copy()
     for k in range(20):
@@ -702,6 +721,20 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
     for _ in range(600):
         run(m, st)
     assert m.mode == "park" and np.allclose(st.present, np.r_[study_hub[:10], PARK[10:]])
+
+
+def test_b_promises_no_park_where_the_robot_has_to_be_lifted_first():
+    sets, restance, study_hub = half_way_setup()
+    m = ModeMachine(sets=sets, restance=restance)
+    st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+    run(m, st, [gp.Intent("start")])
+    stop_half_way(m, st, "walking", study_hub)
+    run(m, st, cycles=400)
+    st.feet_off_ground, st.battery, said = False, "critical", []
+    for k in range(1200):
+        said += m.cycle([gp.Intent("stop")] if k == 100 else [], st).messages
+    assert m.mode == "arm" and sum("lift the robot first" in s for s in said) == 1
+    assert not any("tried again" in s for s in said)
 
 
 def test_leaving_park_after_a_restart_with_the_legs_at_neither_stance_is_refused():
@@ -847,7 +880,7 @@ class FakeFree:
     def leans(self, present):
         return False
 
-    def take_over(self, present, jaw):
+    def take_over(self, present, jaw, stuck=False):
         self.q, self.start, self.jaw = np.array(present, float), np.array(present, float), jaw
 
     def step(self, value, jaw):

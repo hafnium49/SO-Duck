@@ -37,10 +37,14 @@ CLEARANCE = 0.005                   # m: the guard's clearance, as the stored po
 TOOL_SPEED = 0.05                   # m/s at full stick
 TURN_SPEED = math.radians(30.0)     # rad/s at full stick
 # On legs that give way (spikes/walking/reach.py) reaches with less than 10 mm of support tip the robot over at any speed, and
-# faster ones with more, so a jog turns no joint faster than the slow reaches. And it keeps 16 mm where the guard's own rule is 5:
-# with 12, 6 of 1,125 random jogs tipped the robot over (spikes/walking/free.py). The study's hub has 16.9. Where the legs lean the
-# trunk by 14 degrees or more even 16 did not keep the robot up, so a jog starts only near a level trunk.
-MARGIN = 0.016                      # m, on its feet
+# faster ones with more, so a jog turns no joint faster than the slow reaches. And it keeps more than the guard's own 5 mm, which is
+# for rigid legs. With 16 on every side 8 of 1,080 random jogs at the walking stance tipped the robot over, all of them over its toes and
+# from up to 26 mm inside the front edge. From 34 on the trunk leaned at most 3.2 degrees after the arm, and to the sides and the back at
+# most 2.5 from 16 on (spikes/walking/free.py). The study's hub has 16.9 to the back. Where the legs lean the trunk by 14 degrees or
+# more, 16 did not keep the robot up either, so a jog starts only near a level trunk.
+MARGIN = 0.016                      # m, on its feet, to the sides and to the back
+FRONT = 0.034                       # m, on its feet, to the front edge of the soles
+ON_STAND = 0.0, 0.0                 # to the front and to the others on stage 2's stand, which carries the robot: the guard's own rule is left
 LEAN_DEG = 10.0                     # how far the legs may lean the trunk where a jog starts
 JOINT_SPEED = math.radians(12.0)    # rad/s
 JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
@@ -54,13 +58,13 @@ def load_arm(path=GUARD_DATA):
 
 
 class FreeControl:
-    def __init__(self, arm=None, clearance=CLEARANCE, dt=LOOP_S, margin=MARGIN):
-        """margin: the support a jog keeps. On stage 2's stand 0, which leaves the guard's own rule: there the stand carries the robot,
-        and the arm starts where a hand stood it."""
-        self.arm = copy.copy(arm if arm is not None else load_arm())       # with a margin of its own; the tables are shared
-        self.guards_margin = self.arm.margin_min                           # the guard's own rule
-        self.arm.margin_min = max(self.arm.margin_min, margin)
+    def __init__(self, arm=None, clearance=CLEARANCE, dt=LOOP_S, margins=(FRONT, MARGIN)):
+        """margins: the support a jog keeps to the front edge of the soles and to the others, never less than the guard's own."""
+        self.arm = copy.copy(arm if arm is not None else load_arm())       # with a stance and edges of its own; the tables are shared
+        self.margins = tuple(max(self.arm.margin_min, m) for m in margins)
+        self.keeps = self.margins                # to the front edge and to the others, since the last take_over
         self.clearance, self.dt = clearance, dt
+        self.kept = None                         # the support kept at a dead end, until a checked motion leads away from it
         self.jogger = None
         self.legs = None
         self.trail = []        # (sixteen-joint posture, jaw)
@@ -74,16 +78,37 @@ class FreeControl:
         """Still braking after the stick was let go: keep calling step() with the stick at zero."""
         return self.jogger is not None and self.jogger.moving
 
-    def take_over(self, present, jaw):
-        """Start jogging from `present` (sixteen joints; the legs are held there) with the jaw at `jaw`."""
+    def take_over(self, present, jaw, stuck=False):
+        """Start jogging from `present` (sixteen joints; the legs are held there) with the jaw at `jaw`. stuck: no checked way leads
+        back from there, so the jog is the way out. Where the arm has less support than a jog keeps, it then keeps what there is, but
+        for half a millimetre to start with: with the whole margin no step would pass, with the guard's own the place could get worse.
+        Started again from there it keeps the same, or the half millimetres would add up."""
+        own = self.arm.margin_min
         present = np.asarray(present, float)
         self.legs = present[:10].copy()
         self.arm.set_stance(self.legs)
         jaw = float(np.clip(jaw, self.arm.jaw_low, self.arm.jaw_high))
+        front, inside = self._edges(present[10:], jaw)
+        self.keeps = self.margins
+        if stuck:
+            there = float(inside[front].min()), float(inside[~front].min())
+            self.keeps = tuple(max(min(max(own, t - 0.0005), whole), min(before, max(own, t)))
+                               for t, whole, before in zip(there, self.margins, self.kept or (own, own)))
+        self.kept = self.keeps if stuck else None
+        # the guard holds one margin to every edge: what a jog keeps beyond it moves the edge in
+        self.arm.support_d = self.arm.support_d + np.where(front, self.keeps[0], self.keeps[1]) - own
         self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=JOINT_SPEED * self.dt,
                                    max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
                                    jaw_step=JAW_SPEED * self.dt)
         self.trail = [(present.copy(), jaw)]
+
+    def _edges(self, q, jaw):
+        """(which edges of the support look to the front, how far the centre of mass is inside each, m). As guard.balance."""
+        g = self.arm
+        Rs, ps = g.fk(q, jaw)
+        com = (g.static_moment + g.m @ (np.einsum("nij,nj->ni", Rs[:7], g.c) + ps[:7])) / g.total_m
+        ahead = g.basis @ [1.0, 0.0, 0.0]
+        return g.support_n @ ahead > 0.5 * np.linalg.norm(ahead), -(g.support_n @ (g.basis @ com) + g.support_d)
 
     def leans(self, posture):
         """Whether the legs lean the trunk too far to start from `posture` (sixteen joints, or the ten legs)."""

@@ -15,7 +15,7 @@ from . import armprep, config, servotools
 from . import library as stored_motions
 from . import feetech as ft
 from .arm import load_arm
-from .drive import Drive
+from .drive import Drive, what_to_do
 from .modes import StoredSet
 from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
@@ -122,14 +122,14 @@ def calibration(rig):
 
 def controller(rig, drive, stored, saved, arm, hub_name="study"):
     """The stage 2 controller of `python -m soduck run --bench-study-fixture`, with `drive` as its terminal."""
-    from .arm import FreeControl
+    from .arm import ON_STAND, FreeControl
     from .bench import ArmOnly
     from .cli import saturation_data
     from .controller import Controller
     hwi = ArmOnly(rig.bus(), SimpleNamespace(json_config=saved), stored.hub[:10])
     hwi.record_electrical = True
     settle = Settle.predicted(arm, saturation_data())
-    made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm, margin=0.0), terminal=drive, say=drive.say, settle=settle,
+    made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm, margins=ON_STAND), terminal=drive, say=drive.say, settle=settle,
                       clock=rig.clock, feet_tolerance={hub_name: (2.0, 1.0)})
     failed = [text for _, ok, text in made.start_checks() if not ok]
     if failed:
@@ -365,19 +365,28 @@ def bus_cost(rig, ids, repeats=50):
     return float(a), float(b)
 
 
-TOWARDS_ITSELF = ("right", "up")                    # from the study hub these two bring the arm near itself before anything else ends them
-NEAR = ("arm against itself", "body or legs")
-JOGS = (("forward", (1, 0, 0)), ("back", (-1, 0, 0)), ("left", (0, 1, 0)), ("right", (0, -1, 0)), ("up", (0, 0, 1)), ("down", (0, 0, -1)))
+# From the study hub: name, the ways one after the other (seconds; the last one goes on until the guard refuses), and what has to end it.
+# Three of them are there for a guard that no longer sees the arm, or the body. No single way from there ends at the body.
+JOGS = (("forward", (((1, 0, 0), None),), None), ("back", (((-1, 0, 0), None),), None), ("left", (((0, 1, 0), None),), None),
+        ("right", (((0, -1, 0), None),), "arm against itself"), ("up", (((0, 0, 1), None),), "arm against itself"),
+        ("down", (((0, 0, -1), None),), None), ("down in front", (((1, 0, -1), 3.0), ((0, 0, -1), None)), "body or legs"))
 
 
-def jog_until_refused(drive, direction, speed_mm_s=50, timeout_s=40.0):
-    """Free control one way until the guard refuses. Returns its reason; back at the hub afterwards."""
-    x, y, z = (speed_mm_s * v for v in direction)
-    drive.lines.append(f"move {x:g} {y:g} {z:g} {round(timeout_s * config.LOOP_HZ)}")
+def jog_until_refused(drive, ways, speed_mm_s=50, timeout_s=40.0):
+    """Free control along `ways` until the guard refuses. Returns its reason; back at the hub afterwards."""
     reason = None
-    for _ in range(round(timeout_s * config.LOOP_HZ) + 5):
-        drive.cycle()
-        reason = next((t for t in drive.heard if t.startswith("refused: ")), None)
+    for direction, seconds in ways:
+        x, y, z = (speed_mm_s * v for v in direction)
+        cycles = round((seconds or timeout_s) * config.LOOP_HZ)
+        drive.lines.append(f"move {x:g} {y:g} {z:g} {cycles}")
+        for _ in range(cycles + (5 if seconds is None else round(0.5 * config.LOOP_HZ))):
+            drive.cycle()
+            dropped = next((t for t in drive.heard if t.startswith(("battery low", "a stick is off"))), None)
+            if dropped:
+                raise Stop(dropped, what_to_do(dropped, "Let go of both sticks"))
+            reason = next((t for t in drive.heard if t.startswith("refused: ")), None)
+            if reason:
+                break
         if reason:
             break
     drive.controller.repeat.clear()
@@ -392,16 +401,17 @@ def jog_all_ways(drive, sheet):
     control keeps on the feet, the support would end most jogs before anything came near the body, and a guard that sees no body
     would pass."""
     free = drive.machine.free
-    kept, free.arm.margin_min = free.arm.margin_min, free.guards_margin
+    drive.type("stored", lambda: drive.machine.arm_mode == "stored" and drive.resting(), "stored motions")     # free control takes it when it starts
+    kept, free.margins = free.margins, (free.arm.margin_min,) * 2
     try:
-        for name, direction in JOGS:
-            reason = jog_until_refused(drive, direction)
+        for name, ways, ends_at in JOGS:
+            reason = jog_until_refused(drive, ways)
             sheet.check(f"jogging {name} is refused before any contact", reason is not None, reason or "never refused")
-            if name in TOWARDS_ITSELF:
-                sheet.check(f"what stops the jog {name} is the arm coming near the robot", any(word in reason for word in NEAR), reason)
+            if ends_at is not None:
+                sheet.check(f"jogging {name} comes to {ends_at!r} first", ends_at in reason, reason)
             drive.rows.clear()
     finally:
-        free.arm.margin_min = kept
+        free.margins = kept
 
 
 def refusals(rig, sheet):

@@ -82,6 +82,13 @@ CARRY_RAD = math.radians(5)              # how far from the carry posture an arm
 # moves it swung on and fell backward on a robot with 20 ms of delay each way (spikes/walking/program.py, settle).
 SETTLE_SPEED = math.radians(6.0)         # rad/s
 RISE_CYCLES = 150                        # 3 s: the arm hangs a few degrees below its target in Walk (settle.py)
+PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
+PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
+PARK_LOOKS = 50                          # cycles: how often a refused park looks whether a checked way has come back
+STILL_MOVES = "the arm still moves: stop, or wait, then again"
+NO_WAY_BACK = "no checked path back to the hub from here: jog back, or stop"
+HELD_OFF = "held off its path: clear what holds the arm or a leg, then again; if nothing does, support the arm by hand and use the stop"
+FEET_OFF = "the feet are off their place: hold Y to park; if that is refused too, support the arm by hand and use the stop"
 JAW_READ_TOLERANCE = math.radians(3.0)   # a jaw reading counts as inside a range within this of its ends
 JAW_CLOSED_TOLERANCE = JAW_READ_TOLERANCE
 LEGS_NEAR = math.radians(10.0)           # legs this close to a hub go there by themselves, the arm on its pad: less than between the hubs
@@ -160,6 +167,11 @@ def _on_path(present, postures, jaw=None, jaw_path=None):
     return best[1] if best is not None and _near(present, best[2][:len(present)]) else None
 
 
+def _jaw_held(motion, i):
+    """Whether from segment i on the motion's jaw stays where it ends: the pickup after its grasp."""
+    return motion.jaw_path is not None and np.allclose(motion.jaw_path[i:], motion.jaw_path[-1])
+
+
 def _read_inside(jaw, allowed):
     if allowed is None:
         return True
@@ -186,7 +198,7 @@ class StoredSet:
 class ModeMachine:
     """library, hub, park: one stored set, used in either stance; or sets: stance -> StoredSet.
     restance: (from stance, to stance) -> Motion between the two hubs, run only with the robot lifted.
-    free: an object with leans(pose), take_over(present, jaw), step(jog_value, jaw) -> (pose, jaw, refusal or None),
+    free: an object with leans(pose), take_over(present, jaw, stuck), step(jog_value, jaw) -> (pose, jaw, refusal or None),
     way_back() -> Motion or None, and jaw (arm.FreeControl). jaw_open, jaw_closed: jaw angles, rad."""
 
     def __init__(self, library=None, hub=None, park=None, jaw_open=0.9, jaw_closed=0.0, sets=None, restance=None,
@@ -235,7 +247,16 @@ class ModeMachine:
         self._jaw_sent = None            # the jaw last sent: where a trip holds it
         self._free_backs = []            # ways back along jogs that free control handed over, the latest last
         self._free_goal = False          # the hold is free control's goal, which may run ahead of a blocked arm
+        self._out_of_dead_end = False    # free control was started where no checked way led to the hub: its way back leads there again
+        self._stuck_at = (None, False)   # (the hold and what else decides it, whether it is a dead end): see _stuck
         self._park_refused = None        # where a battery-critical park was refused, not tried again there
+        self._park_again_s = 0.0         # how long that park still waits after B
+        self._again_said = False         # that wait was told
+        self._look_say = 0               # the cycles until it is looked up again whether there is a park to tell of
+        self._stop_owed = False          # a stop typed while the link is lost
+        self._look_again = 0             # the cycles until a refused park looks again whether a checked way has come back
+        self._critical_said = False      # a critical battery was told during a jog out of a dead end
+        self._still, self._look_in = False, 0    # a dead end during a jog, and the cycles until it is looked up again: see _still_stuck
         self._stored_after_brake = False  # RB in the middle of a jog: stored motions once the jog has braked
 
     # ---------------------------------------------------------------- sets
@@ -347,6 +368,8 @@ class ModeMachine:
         self._free_goal = False
         if not getattr(motion, "free", False):
             self._free_backs = []                # a stored path leaves the jogs behind: their ways back are stale
+        if self.free is not None:
+            self.free.kept = None                # and the dead end, if it was one
         self.jaw = clamp_jaw(self.jaw, motion.jaw)
         out.jaw = self.jaw
         return True
@@ -382,16 +405,28 @@ class ModeMachine:
         of the legs to the hub's."""
         if _near(status.at, self.hub):
             return None
-        back = self._free_way_back(status)
-        if back is not None:
-            return self._start(back, status, out, after=("then", after))
+        way = self._way_to_hub(status)
+        if callable(way):
+            return way(out, after)
+        if not self._stuck():                    # the way is there, but the robot does not stand where it is held
+            way = FEET_OFF if _arm_near(status.at, self.hub) else HELD_OFF
+        self.pending = None                      # a park that waited for the jaw ends too, or this would be said in every cycle
+        self._say(out, way, True)
+        return False
+
+    def _way_to_hub(self, status):
+        """The checked way back to the hub, found but not started: way(out, after) starts it and returns whether it
+        did. Where there is none, the reason instead."""
+        jogged = self._free_way_back(status)
+        if jogged is not None:
+            return lambda out, after: self._start(jogged, status, out, after=("then", after))
+        held = "no checked way back from {} with the jaw held: jog back, or stop"
         for motion in self.library.values():
             if _near(status.at, motion.postures[-1]):
                 back = motion.way_back()        # the pickup's keeps the jaw closed on the cube
                 if back is None:
-                    self._say(out, f"no checked way back from {motion.name or 'here'} with the jaw held: jog back, or stop", True)
-                    return False
-                return self._start(back, status, out, after)
+                    return held.format(motion.name or "here")
+                return lambda out, after: self._start(back, status, out, after)
         stopped = self._on_stopped(status)
         if stopped is not None:                  # a stored motion stopped part way: along it, towards the hub
             motion, i = stopped
@@ -400,22 +435,25 @@ class ModeMachine:
                 True if _arm_near(last, self.hub) else None
             if onward is not None:               # on if it was on its way to the hub, back if it had left it;
                 to = last if onward else first   # an end at the carry posture but not the hub: the rest from there
-                return self._along(motion, i, onward, status, out, after if _near(to, self.hub) else ("then", after))
+                if not onward and _jaw_held(motion, i) and motion.way_back() is None:
+                    return held.format(motion.name or "here")
+                return lambda out, after: self._along(motion, i, onward, status, out, after if _near(to, self.hub) else ("then", after))
         on = self._between_hubs(status)
         if on is not None:                       # a move between the stances stopped half way: back along it
-            return self._along_the_move(on, False, status, out, after)
+            return lambda out, after: self._along_the_move(on, False, status, out, after)
         if status.feet_in_tolerance:
             # The settle goes to the hub of the stance the feet read, the one the search checked it for:
             # never to the hub of the set in use when the feet are in the other stance.
             name, stored = self._set_for(status.stance)
             if stored is not None and _arm_near(status.at, stored.hub):
-                if stored is not self.current:
-                    self._say(out, f"the feet read as the {name} stance: its set is in use now")
-                    self.stance = name
-                    self._use_set(stored)
-                return self._start(Motion([status.at, self.hub], speed=SETTLE_SPEED, name="settle at the hub"), status, out, after)
-        self._no_way_back(out)
-        return False
+                def settle(out, after):
+                    if stored is not self.current:
+                        self._say(out, f"the feet read as the {name} stance: its set is in use now")
+                        self.stance = name
+                        self._use_set(stored)
+                    return self._start(Motion([status.at, self.hub], speed=SETTLE_SPEED, name="settle at the hub"), status, out, after)
+                return settle
+        return NO_WAY_BACK
 
     def _arrived(self, after, status, out):
         """What a finished motion's `after` asks for, at the posture it ended in."""
@@ -431,7 +469,7 @@ class ModeMachine:
             return
         if after == "walk":
             if not _near(self.hold, self.hub):
-                self._no_way_back(out)
+                self._say(out, NO_WAY_BACK, True)
             elif "walking" in self.sets and self.stance != "walking":      # the way back ended at another hub
                 self._say(out, "Walk only from the walking stance: lift the robot off the template", True)
             elif self._carries(status, out):
@@ -547,6 +585,18 @@ class ModeMachine:
                 self._say(out, "fallen: nothing moves until the stop and a restart")
             return out
 
+        # A person's B holds the arm, also where the battery turns critical, or reads a little better, just then, or a watch trips in the
+        # same cycle. A trip alone has no hand there. A stop typed while the link is lost is carried out once it is back.
+        held = self.mode in ("arm", "moving") and any(i.kind == "stop" and getattr(i, "why", None) != "watch" for i in intents)
+        if status.link_lost:
+            self._stop_owed = self._stop_owed or held
+        elif self._stop_owed:
+            from .gamepad import Intent
+            self._stop_owed, held = False, True
+            kinds = {k: v for k, v in kinds.items() if k not in ("go", "pause")} | {"stop": kinds.get("stop", Intent("stop"))}
+        self._park_again_s = max(0.0, self._park_again_s - LOOP_S)
+        if held:
+            self._park_again_s, self._again_said, self._look_say = PARK_AGAIN_S, False, 0
         if status.link_lost:
             if self.leg_goal is not None or self.player.motion is None and (self.pending is not None or self.parking):
                 self.leg_goal, self.pending, self.parking = None, None, False     # the press that restores the link must not start it
@@ -584,6 +634,8 @@ class ModeMachine:
             self.parking = True
             self.pending = None
             self._say(out, "parking")
+        if held and status.battery == "critical" and not status.fixture and not any(i.kind == "stop" and i.why == "watch" for i in intents):
+            self._say_again(status, out)         # not while a trip lasts: it stops every park. It is told once the trip is over
         if self.parking and "stop" in kinds and self.mode in ("arm", "moving"):
             self.parking = False                 # B or a watch ends a park, waiting or moving; the stop itself
             self.pending = None                  # is then handled as for any motion (slowing, or holding)
@@ -760,6 +812,8 @@ class ModeMachine:
                     self.jaw = self._jaw_sent     # guard let it go, not where it was asked to; waiting, closing
                 if self.player.motion is not None:   # the jaw kept to the range of the path the arm stopped on
                     self.rest_jaw = self._stopped_jaw(self.player.motion)
+                elif self.rest_jaw is not None:      # a park or a reach that waited had sent it out of the range it rested in
+                    self.rest_jaw = min(self.rest_jaw[0], self.jaw), max(self.rest_jaw[1], self.jaw)
                 self._note_stop()
                 self.player.stop()
                 self.stopping = False
@@ -790,13 +844,15 @@ class ModeMachine:
                 self.mode = "arm"
                 self._say(out, "stopped: holding")
             return out
+        if self.mode == "arm" and status.battery == "critical":
+            self.pending = None                  # a motion that waited for the jaw: the park comes first
         if self.mode == "arm" and self.rest_jaw is None and self.pending is None and (self.arm_mode == "stored" or self._leans()):
             self._jaw_out_of_free(status)        # stored motions entered by a typed command, or free control that may not start here
         free_jaw = self.mode == "arm" and self.arm_mode == "free" and self.free is not None and self.pending is None and not self._leans()
         self._jaw_intents(kinds)
         if not free_jaw:
             self.jaw = clamp_jaw(self.jaw, self._jaw_range())
-        out.jaw = self.jaw
+        out.jaw = self._jaw_sent if free_jaw and self._jaw_sent is not None else self.jaw      # in free control the guard moves it (_free)
         if self.mode == "moving":
             if "pause" in kinds or "go" in kinds:
                 (self.player.resume if self.player.paused else self.player.hold)()
@@ -812,19 +868,34 @@ class ModeMachine:
             if self.mode == "moving":
                 out.pose = self.player.step()
             return out
-        if status.battery != "critical":
-            self._park_refused = None
+        waits = self._park_again_s > 0           # whatever the battery reads meanwhile: a single better reading does not end it
+        if status.battery != "critical" or status.fixture:           # on stage 2's stand the supply reads low, and there is no pad
+            self._park_refused, self._critical_said = None, False
         else:
             lifted, refused = bool(status.feet_off_ground), self._park_refused
-            if refused is not None and refused[0] == lifted and _near(status.at, refused[1]):
-                out.pose = self.hold             # refused here already: said once, not every cycle
+            if waits:
+                self._say_again(status, out)     # where the battery turns critical only after B
+                if any(k in kinds for k in ("go", "stance", "mode")):
+                    self._say(out, "battery low: no new reach", True)
+            elif self._free_braking() and self._still_stuck():           # no park goes from here: tried again once the arm is at rest
+                if not self._critical_said:
+                    self._critical_said = True
+                    self._say(out, "battery critical: jog back to the path, the arm parks from there", True)
+            elif refused is None or refused[0] != lifted or not _near(status.at, refused[1]) or self._way_opened(status):
+                self.parking = True
+                self._say(out, "battery critical: parking")
+                out = self._to_park(status, out)
+                refused_now = not self.parking and self.mode != "moving" and status.at is not None
+                self._park_refused = (lifted, np.asarray(status.at, float).copy(), self._leads_home(status)) if refused_now else None
+                self._look_again = PARK_LOOKS
                 return out
-            self.parking = True
-            self._say(out, "battery critical: parking")
-            out = self._to_park(status, out)
-            refused_now = not self.parking and self.mode != "moving" and status.at is not None
-            self._park_refused = (lifted, np.asarray(status.at, float).copy()) if refused_now else None
-            return out
+            if self.arm_mode != "free" and "arm_mode" not in kinds:       # refused here already: said once, not every cycle
+                out.pose = self.hold
+                return out
+            kinds = {k: v for k, v in kinds.items() if k in ("arm_mode", "jog", "jaw")}      # what leads out of a dead end, and no more
+        if self._free_braking() and ("stance" in kinds or "mode" in kinds and kinds["mode"].value == "walk"):
+            self._say(out, STILL_MOVES, True)    # taken or refused, it would stop the jog's goal within one cycle
+            kinds = {k: v for k, v in kinds.items() if k not in ("stance", "mode")}
         if "arm_mode" in kinds and kinds["arm_mode"].value == "stored" and self.arm_mode == "free" and self._free_braking():
             self._stored_after_brake = True      # RB in the middle of a jog: it brakes first (_free), then this
         elif "arm_mode" in kinds and kinds["arm_mode"].value == "free" and self.arm_mode != "free" and self._leans():
@@ -872,26 +943,91 @@ class ModeMachine:
             return out
         return self._free(kinds, status, out)
 
+    @property
+    def jogging(self):
+        return self.mode == "arm" and self.arm_mode == "free" and self._free_braking()
+
+    @property
+    def jog_refused(self):
+        """The last push of the stick was refused for the battery, stage 2's supply or the trunk's lean, and not by the guard."""
+        return self._last_refusal in ("battery", "supply", "leans")
+
     def _free_braking(self):
         """Free control is still moving the arm: a jog, or the brake after it."""
         return self.free is not None and self.free_ready and bool(getattr(self.free, "moving", False))
 
     def _leans(self):
-        """Free control has not started, and the held legs lean the trunk too far for it to."""
-        return self.free is not None and not self.free_ready and self.free.leans(self.hold)
+        """Free control has not started, and the held legs lean the trunk too far for it to. Not where a trip left the
+        arm off every checked way back: there a jog is the only way out but the stop, which drops the arm."""
+        return self.free is not None and not self.free_ready and self.free.leans(self.hold) and not self._stuck()
+
+    def _stuck(self):
+        """No checked way leads to the hub from where the program holds the robot. Only the hold counts, and no reading: an arm pushed off a
+        hold that is on its path comes back to it when it is let go, and from feet that read off their place the park still goes."""
+        here = (self.hold.tobytes(), self.jaw, self.stance, self.stopped, len(self._free_backs), self.half_way)
+        if self._stuck_at[0] != here:            # looked up once and not every cycle: the search takes milliseconds
+            held = Status(present=self.hold, stance=self.stance)
+            self._stuck_at = here, not _near(self.hold, self.hub) and not callable(self._way_to_hub(held))
+        return self._stuck_at[1]
+
+    def _say_again(self, status, out):
+        """After B, once: when the park of a critical battery is tried again. Not where none goes from here, or where it was refused for
+        something that has not changed, such as a robot to be lifted first. Looked up once a second: a hand may let the arm go."""
+        refused = self._park_refused
+        if self._again_said or refused is not None and refused[2] and refused[0] == bool(status.feet_off_ground) and _near(status.at, refused[1]):
+            return
+        self._look_say -= 1
+        if self._look_say > 0 and self._park_again_s > LOOP_S:       # the last cycle of the wait looks once more
+            return
+        self._look_say = PARK_LOOKS
+        if self.mode == "moving" or self._leads_home(status):
+            self._again_said = True
+            self._park_again_s = max(self._park_again_s, PARK_NOTICE_S)
+            self._say(out, f"battery critical: the park is tried again in {math.ceil(self._park_again_s - 1e-9)} s"
+                      + ("; until then X opens the jaw" if self._x_opens() else ""))
+
+    def _x_opens(self):
+        """Whether X opens the jaw where the arm rests now. On a stored path the jaw keeps that path's range, which is mostly shut,
+        and in free control beside the hub the guard decides."""
+        shut = abs(self.jaw - self.jaw_closed) < abs(self.jaw - self.jaw_open)       # as X itself tells which way to go
+        guarded = self.arm_mode == "free" and not np.allclose(self.hold, self.hub, atol=1e-3)
+        return self.mode == "arm" and shut and not guarded and self.rest_jaw is not None and clamp_jaw(self.jaw_open, self.rest_jaw) > self.jaw + 0.3
+
+    def _still_stuck(self):
+        """Whether a jog out of a dead end has come to no checked way yet. While the arm moves it is looked up a few times a second:
+        each time takes milliseconds here, and more on the robot."""
+        if not self._out_of_dead_end:
+            return False
+        if self._look_in > 0 and self._free_braking():
+            self._look_in -= 1
+        else:
+            self._still, self._look_in = self._stuck(), 10
+        return self._still
+
+    def _way_opened(self, status):
+        """Whether a checked way leads to the hub from where a park was refused for want of one. The path is often within what counts
+        as the same place, so a jog that comes back to it would end beside it with no park. At rest it is looked up once a second, from
+        the readings, as the park itself does: a hand may hold the arm beside a goal that is on the path."""
+        if self._park_refused[2]:                # there was one, so it was refused for something else
+            return False
+        if self._free_braking() and self._out_of_dead_end and not self._still_stuck():
+            return True
+        self._look_again -= 1
+        if self._look_again > 0:
+            return False
+        self._look_again = PARK_LOOKS
+        return self._leads_home(status)
+
+    def _leads_home(self, status):
+        """Whether a park goes from here: at the hub, along a checked way to it, or with the legs as Walk left them, as _to_park has it."""
+        if _near(status.at, self.hub) or callable(self._way_to_hub(status)):
+            return True
+        return _arm_near(status.at, self.hub) and self._between_hubs(status) is None and self._on_stopped(status) is None and \
+            self._park_motion(status.at) is not None
 
     def _say_leans(self, out):
-        if self.arm_mode == "free":              # after a walk stopped before its legs settled; there A does not go back
-            self._say(out, "the trunk leans too far for free control: back to the hub first (RB, then A)", True)
-        else:
-            self._say(out, "the trunk leans too far for free control: back to the hub first (A)", True)
-
-    def _no_way_back(self, out):
-        if self._leans():
-            self._say(out, "no checked path back to the hub from here, and the trunk leans too far to jog: "
-                           "hold the robot and the arm, then press the stop", True)
-        else:
-            self._say(out, "no checked path back to the hub from here: jog back, or stop", True)
+        how = "RB, then A" if self.arm_mode == "free" else "A"       # in free control A does not go back
+        self._say(out, f"the trunk leans too far for free control: back to the hub first ({how})", True)
 
     def _free(self, kinds, status, out):
         jog = kinds.get("jog")
@@ -909,12 +1045,15 @@ class ModeMachine:
             out.jaw = self.jaw = clamp_jaw(self.jaw, self.rest_jaw)
             out.pose = self.hold
             return out
-        if moving and status.battery != "ok":
-            self._say(out, "battery low: no new reach", True)
-            moving = False
         if not self.free_ready:
-            self.free.take_over(self.hold, self.free_jaw_start(status))
+            self._out_of_dead_end = self._stuck()
+            self.free.take_over(self.hold, self.free_jaw_start(status), stuck=self._out_of_dead_end)
             self.free_ready = True
+        low = moving and status.battery != "ok" and not self._still_stuck()     # at a dead end the jog is the way to the pad
+        if low:
+            if self._last_refusal != "battery":
+                self._say(out, "battery low: no new reach", True)
+            moving = False
         if moving or getattr(self.free, "moving", False) or abs(self.jaw - self.free.jaw) > 1e-9:
             value = jog.value if moving else {"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}
             target, jaw, refused = self.free.step(value, self.jaw)
@@ -926,13 +1065,18 @@ class ModeMachine:
             self._last_refusal = refused
             if refused and not moving:
                 self.jaw = jaw                   # a jaw move the guard refuses is given up
+        if low:
+            self._last_refusal = "battery"       # said once a push
+        elif self._last_refusal == "battery":
+            self._last_refusal = None
         out.jaw = self.free.jaw
         self.rest_jaw = None
         out.pose = self.hold
         return out
 
     def free_jaw_start(self, status):
-        return status.jaw if status.jaw is not None else self.jaw
+        """The jaw's goal in force, not its reading: with something between the fingers that would loosen the grip."""
+        return self._jaw_sent if self._jaw_sent is not None else status.jaw if status.jaw is not None else self.jaw
 
     def _between_hubs(self, status):
         """(to, motion, i): after a move between the stances stopped before its end, the move from this
@@ -985,7 +1129,7 @@ class ModeMachine:
         its own, and free control starts afresh when it comes back: at rest, from where the arm and the jaw
         then are, never from its old speed or jaw. Until then the hold is its goal (see the trip's hold)."""
         if self.free is not None and self.free_ready:
-            back = self.free.way_back()
+            back = None if self._out_of_dead_end else self.free.way_back()
             if back is not None:
                 back.free = True
                 self._free_backs.append(back)
@@ -994,8 +1138,8 @@ class ModeMachine:
 
     def _free_way_back(self, status):
         """The way back along the jog from where the arm is: free control's own, or the latest one it handed
-        over; None if the arm is not at the start of one."""
-        if self.free is not None and self.free_ready:
+        over; None if the arm is not at the start of one. A jog out of a dead end has none: it would lead back in."""
+        if self.free is not None and self.free_ready and not self._out_of_dead_end:
             back = self.free.way_back()
             if back is not None and _near(status.at, back.postures[0]):
                 back.free = True
@@ -1035,11 +1179,8 @@ class ModeMachine:
         """On along a stored motion that stopped part way, or back to where it began: its own checked samples
         from where the robot stands, the jaw kept to the range, or the path, it was checked with. Back from
         after the pickup's grasp is its way back: the jaw held on the cube, as the search checked it."""
-        if motion.jaw_path is not None and not onward and np.allclose(motion.jaw_path[i:], motion.jaw_path[-1]):
+        if not onward and _jaw_held(motion, i):
             back = motion.way_back()             # the cube held and lifted: the rest of its checked way back, which
-            if back is None:                     # a second stop then resumes, the jaw still held
-                self._say(out, f"no checked way back from {motion.name or 'here'} with the jaw held: jog back, or stop", True)
-                return False
             return self._along(back, len(motion.postures) - 2 - i, True, status, out, after)
         last = self._along_last                  # built once while it waits for the jaw, not every cycle
         if last is not None and last[0] is motion and last[1:3] == (i, onward) and _near(status.at, last[3].postures[0]):
@@ -1089,7 +1230,7 @@ class ModeMachine:
                     out.pose = self.player.step()
                     return out
             else:
-                self._no_way_back(out)
+                self._say(out, NO_WAY_BACK, True)
             out.pose = self.hold
             return out
         if to == self.stance:
@@ -1129,6 +1270,10 @@ class ModeMachine:
         if self.mode == "moving":
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
             return self._moving(status, out)
+        if self._free_braking():                 # a jog ends as when the stick is let go, not within one cycle
+            return self._free({}, status, out)
+        if self.rest_jaw is None:                # out of free control: from where its guard let the jaw go, not from where it was asked to
+            self._jaw_out_of_free(status)
         stopped = self._on_stopped(status)
         if stopped is not None and stopped[0] is self.park_path:     # a park stopped part way: on to the pad
             out.jaw = self.jaw = clamp_jaw(self.jaw, stopped[0].jaw)

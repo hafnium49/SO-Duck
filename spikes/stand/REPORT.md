@@ -47,6 +47,8 @@ Over every stored motion of both stances and the moves between them, 3,590 postu
 
 The figures come from points at most 3 mm apart on every mesh, so a true gap can be up to about 2 mm smaller. That leaves 4 mm at the front post. Not checked: the legs while a policy walks them. Stage 3 never walks them on the stand.
 
+**The jogs up to the guard's limits** that stages 2 and 3 make are no stored motions, so they were checked on their own: the arm stays at least 113 mm from every piece and from the foot blocks ([`guard_jogs.txt`](guard_jogs.txt)).
+
 **It does not tip.** The robot's weight stays at least 100 mm inside the board's edges at every posture. It passes the front bar's side edge by up to 14 mm when the arm reaches far to one side, which the tape has to hold: 4 N, where a 25 mm strip of such tape holds well over ten times that.
 
 **Not quite in place.** With the soles on their outlines and the trunk 5 mm high, or 2° nose down, or both with 5 mm forward and left, all 27 paths that stage 2 then had stay clear (it has 23 of them now), and a leg joint is at most 7.4° from where the program has it. Too low or nose up costs up to five paths. So the pads go on the bar and the shelf, never into the wood, and a short post is packed up rather than left.
@@ -87,6 +89,7 @@ The older plan led one line steeply up and back from the tail's top. It needs an
 ```
 python scripts/restore_assets.py && python hollow/cad/build_parts.py --stock
 python spikes/stand/stand.py --sheets > spikes/stand/stand.txt     # about 4 minutes on 4 cores
+python spikes/stand/stand.py --guard-jogs > spikes/stand/guard_jogs.txt     # about a minute
 python spikes/stand/print_pdf.py
 ```
 

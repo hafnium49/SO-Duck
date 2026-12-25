@@ -1,6 +1,6 @@
 # Walking: which policy, in which arm posture, and what the program must do
 
-Written 2026-12-23 for package 7.7 of [DESIGN.md](../../DESIGN.md). **Simulation only. No SO-Duck has been built**, and nothing here was tried on a robot. The figures come from [`trials.py`](trials.py), [`reach.py`](reach.py) and [`program.py`](program.py) in this folder; [`results.json`](results.json) has the counts of `trials.py`; those of the others stand in this report, in [`reach.txt`](reach.txt) and in [`free.txt`](free.txt). [What is not kept here](#what-is-not-kept-here) says which runs only the owner can repeat.
+Written 2026-12-23 for package 7.7 of [DESIGN.md](../../DESIGN.md). **Simulation only. No SO-Duck has been built**, and nothing here was tried on a robot. The figures come from [`trials.py`](trials.py), [`reach.py`](reach.py), [`free.py`](free.py) and [`program.py`](program.py) in this folder. [`results.json`](results.json) has the counts of `trials.py`. Those of the others stand in this report and in the five kept outputs of `reach.py` and `free.py`. [What is not kept here](#what-is-not-kept-here) says which runs only the owner can repeat.
 
 ## The answer
 
@@ -68,30 +68,40 @@ The arm can't work from a leaning trunk. So the [walking hub](../stored_motions/
 
 The legs' servos give way under load, and the arm changes that load as it moves. [`reach.py`](reach.py) plays every stored motion on such legs, without the policy: out, two seconds there, and back.
 
-- **Without a correction** the trunk leans after the arm, which loads the legs more, and 45 of the 61 motions offered at the walking stance and 39 of 62 at the study's tip even the nominal robot over.
+- **Without a correction** the trunk leans after the arm, which loads the legs more, and 45 of the 61 motions then offered at the walking stance and 39 of 62 at the study's tip even the nominal robot over.
 - **So the held legs' goals are trimmed** until the readings are on the stored angles ([`settle.py`](../../robot/soduck/settle.py)).
 - **5 mm of support is still too little.** With the trim, 44 of 79 motions at the walking stance and 27 of 80 at the study's still tipped the robot over on one or more of seven slightly different robots.
 - **What helped:** 54 of these reaches got a posture with 9 to 24 mm of support, and every reach now plays at 12°/s instead of 30°/s, which gives the correction time ([stored motions](../stored_motions/REPORT.md#staying-on-its-feet)). Those that still tipped a robot over are left out.
-- **What is offered now** stays up on all seven and on two more with twisted ankles: 59 targets at the walking stance and 59 at the study's, with overhead at both and the pickup at the study's.
-- **Twisted soles are the weak point.** Those two have ankles that read 0.5° off in opposite directions. With twice that, 6 of 61 motions at the walking stance tip one of the two over, and the other leans over before it reaches, in this replay without a policy; at the study's stance 18 of 62 tip a robot over, its park among them. Stage 3 shows that twist from the readings, and stage 4 starts with the reaches that have the most support.
+- **What is offered now** stays up on all seven and on two more with twisted ankles: 57 targets at the walking stance and 59 at the study's, with overhead at both and the pickup at the study's ([`reach.txt`](reach.txt)).
+- **Also with the feet as a person sets them down.** The policy stops with one foot a little ahead and the toes turned in. The stands of the bring-up and a person's hands put the feet where the hub has them. From there targets 50 and 53 at the walking stance tipped one of the nine robots over, though they stay up where the policy stops. They are taken out, and all others stay up on all nine ([`set_down.txt`](set_down.txt)).
+- **Twisted soles are the weak point.** Those two have ankles that read 0.5° off in opposite directions. With twice that, 6 of the 61 motions then offered at the walking stance tip one of the two over, and the other leans over before it reaches, in this replay without a policy; at the study's stance 18 of 62 tip a robot over, its park among them. Stage 3 shows that twist from the readings, and stage 4 starts with the reaches that have the most support.
 
 ### Free control
 
-Under free control the legs stay where they are, and the guard takes a step only where it finds enough support on rigid legs. [`free.py`](free.py) pushes the sticks at random for 60 s from the hub and from every stored motion, on the same nine robots and the same legs. A jog that starts from a stored motion starts at its end, or part way out, where the legs reach the lean that the rule allows.
+Under free control the legs stay where they are, and the guard takes a step only where it finds enough support on rigid legs. [`free.py`](free.py) pushes the sticks for up to a minute from the hub and from every stored motion, on the same nine robots and the same legs. A jog that starts from a stored motion starts at its end, or part way out, where the legs reach the lean that the rule allows. As for the reaches, a robot counts as tipped over once its trunk is more than 10° from where the legs hold it.
 
-| Support kept | Largest lean at the start | Walking stance: jogs that tip the robot over | Study's stance |
-| --- | --- | ---: | ---: |
-| 16 mm | any, so at the ends of the reaches | 28 of 540 | 1 of 540 |
-| 12 mm | 10° | 2 of 558 | 4 of 567 |
-| 12 mm | 5° | 2 of 558 | 4 of 567 |
-| **16 mm, the program's rule** | **10°** | **0 of 558** | **0 of 567** |
+| Support kept to the front, and to the sides and back | Largest lean at the start | Sticks | Walking stance: jogs that tip the robot over | Study's stance |
+| --- | --- | --- | ---: | ---: |
+| 16 mm, 16 mm | any, so at the ends of the reaches | random, 60 s | 28 of 540 | 1 of 540 |
+| 12 mm, 12 mm | 10° | random, 60 s | 2 of 558 | 4 of 567 |
+| 12 mm, 12 mm | 5° | random, 60 s | 2 of 558 | 4 of 567 |
+| 16 mm, 16 mm | 10° | random, 60 s | **8 of 1,080** | 0 of 567 |
+| **34 mm, 16 mm: the program's rule** | **10°** | random, 60 s | **0 of 540** | **0 of 567** |
+| **34 mm, 16 mm: the program's rule** | **10°** | pushed to the front, 30 s | **0 of 540** | **0 of 567** |
 
-- **It takes both limits.** Every jog in the first row that tipped the robot over started where the legs lean the trunk by 14° or more, and kept its 16 mm all the way. With 12 mm kept, a more level start did not help: one of the six in the third row began overhead, where the trunk is level.
-- **What that leaves in practice:** a jog starts at a hub, overhead or at target 19, and from the study's pickup if it was not corrected. From any other target the program asks to go back to the hub first. At a park the guard refuses every step, because the support there is just under or just over the 16 mm.
-- **In stage 2 the robot is on its stand,** so free control keeps only the guard's own 5 mm there. So do stage 3's jogs up to the guard's limits: with 16 mm five of the six ended at the support, and a guard that saw no body would have passed. With 12 mm, as before, an arm that a hand had stood 4° back at two joints was refused at once, and the stage stopped.
-- **27 of the 1,125 jogs in the last row never moved:** those from both parks, and those part way to the study's target 75. They show nothing.
-- **One case has no way back but the stop:** a stop that leaves the arm more than about 5° off its path, as when something blocks it, at a reach that leans the trunk by more than 10°. The program says so. Before, free control still moved the arm there, but did not bring it back to its path either.
-- **What this does not show:** one random jog for each start and robot, on a flat floor, with the jaw empty and the feet where they belong. A person's jogs are not random. The rule was chosen with these results in view, and 0 of 1,125 still allows for a rate of about 3 in 1,000. The result file is [`free.txt`](free.txt).
+- **16 mm on every side was the rule of #111, and it was not enough.** Its run had shown 0 of 1,125. That was one random jog for each start and robot, and the zero was luck: with targets 50 and 53 gone the later starts drew other random numbers, and 6 of the 540 jogs at the walking stance tipped the robot over. A second draw gave 2 more.
+- **All eight went over the toes.** In the seconds before, the rigid-leg figure had them 16 to 26 mm inside the front edge of the soles. The legs give way as the weight goes forward, and more so with the load on one foot. From 34 mm on the trunk leaned at most 3.2° after the arm; to the sides and the back it was at most 2.5° from 16 mm on. So the front gets its own figure. The sides keep theirs, for the study's hub has only 16.9 mm to the back.
+- **The rule was chosen on the first two draws and tried on a third,** and then with sticks that push forward all the time. As a control, 120 forward jogs of two of the robots at the walking stance ended in 2 falls with 16 mm to the front, and the same 120 in none with 34 mm.
+- **It takes the lean limit too.** Every jog in the first row that tipped the robot over started where the legs lean the trunk by 14° or more, and kept its 16 mm all the way. Two of the 28 robots at the walking stance fell before their jog began, at targets 50 and 53, which are no longer offered.
+- **What that leaves in practice:** a jog starts at a hub, overhead or at target 19. From any other target the program asks to go back to the hub first. Until the first refusal a straight jog from the walking hub goes about 17 cm forward, 24 cm to the left, 30 cm down, and 3 to 4 cm back, to the right and up. From the study's hub it goes 24 cm forward, 16 cm down, 4 cm to the left, 2 cm up, and hardly at all back or to the right. From the study's pickup, which has 29.4 mm to the front, no step goes any more, and at a park the guard refuses every one.
+- **54 of the 1,107 jogs in each of the last two rows never moved:** those from both parks and the pickup, and those part way to the walking set's target 29 and the study's 75 and 77. They show nothing.
+- **On a stand the guard's own 5 mm stay.** In stage 2 the stand carries the robot: with 12 mm, as before, an arm that a hand had stood 4° back at two joints was refused at once, and the stage stopped. So do stage 3's jogs up to the guard's limits: with 16 mm five of the six ended at the support, and a guard that saw no body would have passed.
+- **What this does not show:** a flat floor, the jaw empty and the feet where they belong. A person's jogs are not random. A zero in 1,107 still allows for a rate of about 3 in 1,000. The result files are [`free.txt`](free.txt) and [`forward.txt`](forward.txt). The outputs of the first four rows [are not kept](#what-is-not-kept-here), and the first three ran on the motions of an earlier state.
+
+**A dead end is the one exception.** Something that stops the arm on its way to a reach, further beside its path than the program forgives (some degrees, by the joint), leaves it where no checked way leads back, and mostly where the legs lean the trunk by more than 10°. Without a jog only the stop is left, which drops the arm. So there a jog starts at any lean. It keeps the support that it starts with, up to the rule's figures, and leads the arm back to its path.
+
+- **Some of these tip over:** 2 of 504 jogs at the walking stance and 2 of 522 at the study's, one of them before the jog began ([`dead_ends.txt`](dead_ends.txt), `free.py --dead-ends`). On the same draw it was 19 and 3 with 16 mm as the most to the front too. The operator is told to hold the robot by its body first ([OPERATOR.md](../../robot/OPERATOR.md)).
+- **Not every place has that way out.** At 189 of the 693 places drawn at the walking stance and 193 of the 715 at the study's the guard lets no jog start at all, mostly because the arm is too near itself. There only the stop is left: support the arm by hand first.
 
 ## What the program does differently now
 
@@ -112,7 +122,7 @@ Each of these came out of the trials or of the review of this work. The program 
 4. **The arm's centre of mass is an input only.** Upstream's script adds the four head inputs to the head's goals, which come back in the next observation. There is no head, and no policy was scored that way.
 5. **The centre of mass includes the mount** when the policy's contract says so. Leaving it out moved the input by centimetres.
 6. **A joint that sags is where its goal is.** In Walk the arm hangs up to some degrees below its goals. The program wanted 2° before it would start a motion. Walk itself starts only with every arm joint within 5° of the carry posture, which is what the trials covered.
-7. **A deliberate lean is not a fall.** Far reaches lean the trunk on purpose, by up to 55°. The fall watch now moves its reference with the held legs' goals. Before, one of these reaches used up 28° of its 35°.
+7. **A deliberate lean is not a fall.** Far reaches lean the trunk on purpose, by up to 55°. The fall watch now moves its reference with the held legs' goals. Before, one of these reaches used up 28° of its 35°. Past 75° from upright it is a fall wherever the legs were told to lean the trunk.
 8. **It rights itself slowly after a walk.** From the policy's lean to the level hub is 15°. At the other moves' 30°/s the trunk swung on, and with readings and goals 20 ms late the robot fell backward. The move now runs at 6°/s and takes about four seconds.
 9. **A policy without its contract and its clearance is refused,** and so is one whose files belong to another checksum or that was scored with another contract. The gait stays between the two that were tried.
 
@@ -130,7 +140,7 @@ Each of these came out of the trials or of the review of this work. The program 
 | A leg servo silent in mid-stride, holding its last goal | **10 falls in 24** | not run |
 | The walks of [stage 5](../../BRINGUP.md#stage-5-walking-on-a-tether), the stick at its rim and at its least | 12 of 12 | 48 of 48 |
 
-- **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, so no walk of the simulation could have failed them: they say what is unusual on the robot, not what is safe. The least stick was 0.7 of its way, which commands 0.67 of the range, and the stage counts no slower walk. The file names the parts and the contract it was made with, and the stage refuses it with others. Its 33° of tilt comes from one of the four worst robots; the nominal one never tilted by more than 19°.
+- **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, so no walk of the simulation could have failed them: they say what is unusual on the robot, not what is safe. The least stick was 0.7 of its way, which commands 0.67 of the range, and the stage counts no slower walk (until #111 the file asked for 0.6, which no walk had tried). The file names the parts and the contract it was made with, and the stage refuses it with others. Its 33° of tilt comes from one of the four worst robots; the nominal one never tilted by more than 19°.
 - **The fall watch** came to at most 24° of its 35° in the runs with a working IMU.
 - **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: they walked, stopped and settled, but 10 of 18 runs ended in a fall once the arm reached. One robot fell on the first target every time, the other on the target that leans furthest. The robots above have half that twist. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist and says so when it is more than the 1° that the reaches were tried with.
 
@@ -147,6 +157,8 @@ Everything that depends on the file is in two small files beside it, `<policy>.c
    ```
 
    If it falls at full stick, try narrower ranges with `--limits x,y,yaw`; the clearance then carries those, and the program keeps to them.
+
+   For a file that has a clearance in `robot/soduck/data/cleared/` already, put the new one in its place. The program refuses a policy with one clearance beside it and a different one shipped: it does not choose.
 3. If it stops somewhere else, the program says so at its start and will not change from Walk to Arm. Then search the walking stance again from the ten leg angles in the clearance (`spikes/stored_motions/search.py --walking-legs=…`), keep its reaches on their feet (step 4 of its [order](../stored_motions/README.md#steps)), export, replay, run `program.py`, and write the file for stage 5 with `program.py --gate robot/soduck/data/walk_gate.json`.
 
 The same three steps follow a change of the printed parts or of the electronics' masses, with step 1 left out.
@@ -165,6 +177,7 @@ The same three steps follow a change of the printed parts or of the electronics'
 
 - **The private policy and its contract.** The 871 trials, the walks for stage 5 and the runs of the whole program need them. This repository has their results: [`results.json`](results.json), the [clearance](../../robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json) and [`walk_gate.json`](../../robot/soduck/data/walk_gate.json). It has neither the raw outputs nor a trace of the policy's movements, so only someone with that file can repeat them.
 - **The raw outputs of the reaches before the final ones.** The counts of reaches that tipped over in earlier versions are in the reports only.
-- **What anyone can repeat:** `reach.py` and `free.py` need no policy, and their results on the shipped motions are here.
+- **The raw outputs of the rules that were not chosen** for [free control](#free-control): the first four rows of its table, the 120 forward jogs with 16 mm to the front, the 19 and 3 falls out of a dead end, and the leans and distances from the edge that the 34 mm were chosen by.
+- **What anyone can repeat:** `reach.py` and `free.py` need no policy, and their results on the shipped motions are here: `reach.txt`, `set_down.txt`, `free.txt`, `forward.txt` and `dead_ends.txt`, each with the checksum of the motions file it ran on.
 
 Setup: Python 3.11 or later with `mujoco` 3.3.7, `onnxruntime` and `numpy`; [Open_Duck_Playground](https://github.com/apirrone/Open_Duck_Playground) at `b9be205` and [Open_Duck_Mini_Runtime](https://github.com/apirrone/Open_Duck_Mini_Runtime) at `c1876c5`.

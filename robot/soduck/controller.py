@@ -34,7 +34,7 @@ from . import feetech as ft
 from . import gamepad as gp
 from . import settle as settling
 from .arm import JAW_SPEED
-from .modes import ModeMachine, Status
+from .modes import STILL_MOVES, ModeMachine, Status
 from .watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
 
 SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # predicted figures (tools/saturation.py)
@@ -327,13 +327,25 @@ class Controller:
                 continue
             if command.arm_mode == "free" and self._corrected():
                 continue
-            if command.arm_mode:
+            if command.arm_mode == "free" and (self.machine.mode == "moving" or self.machine.pending is not None or self.machine.parking):
+                self._tell("free control waits until the arm is at rest: stop, or wait, then again")
+                continue
+            if command.repeat > 1 and self.machine.mode != "arm":
+                self._tell("a jog goes only in Arm")
+                continue
+            brakes = command.arm_mode == "stored" and self.machine.jogging
+            if brakes or command.arm_mode == "free" and self.machine.mode == "arm" and self.machine.arm_mode != "free":
+                intents.append(gp.Intent("arm_mode", command.arm_mode))      # as RB: the machine may refuse it, and a jog brakes first
+            elif command.arm_mode:
                 self.machine.arm_mode = command.arm_mode
             if command.select is not None:
                 if command.select not in self.machine.targets:
                     self._tell(f"no stored target {command.select} in the {self.machine.stance} set")
                     continue
                 self.machine.selected, self.machine.dropped = self.machine.targets.index(command.select), None
+            if brakes and command.intents:
+                self._tell(STILL_MOVES)
+                continue
             for intent in command.intents:
                 if command.repeat > 1:
                     self.repeat.append([intent, command.repeat])
@@ -557,6 +569,8 @@ class Controller:
             intents = [i for i in intents if i.kind != "arm_mode"]
         intents = self._terminal(intents) + self.inject
         self.inject = []
+        if lost or any(i.kind == "stop" for i in intents):
+            self.repeat.clear()              # a typed jog ends with whatever ends a jog, and does not go on afterwards
         status = self._status(t, present, jaw, controls, lost)
         if lost and self.machine.mode == "park" and any(i.kind == "shutdown" for i in intents):
             # Pad intents have been discarded. Keep terminal shutdown available on the pad.
@@ -584,9 +598,15 @@ class Controller:
             status.link_lost = False
             # Park can switch off torque without motion, even with a silent servo.
             shutdown = self.machine.mode == "park" and any(i.kind == "shutdown" for i in intents)
-            intents = [gp.Intent("shutdown") if shutdown else gp.Intent("stop", why="watch")]
+            typed = [i for i in intents if i.kind == "stop" and i.why != "watch"]       # a person's own stop still counts as one
+            intents = [gp.Intent("shutdown")] if shutdown else [*typed, gp.Intent("stop", why="watch")]
         self.feedback_fault = fault
         out = self.machine.cycle(intents, status)
+        if self.repeat and self.machine.need_centre:
+            self._tell("a stick is off its centre: the jog is dropped")
+            self.repeat.clear()
+        if self.machine.mode != "arm" or self.machine.arm_mode != "free" or self.machine.parking or self.machine.jog_refused:
+            self.repeat.clear()
         step = Step(messages=list(out.messages), events=list(out.events), halt=out.halt)
         for text in out.messages:
             self._tell(text)

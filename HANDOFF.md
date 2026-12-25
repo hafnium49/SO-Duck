@@ -2,14 +2,14 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `cc936ba` on 2026-12-24, with everything up to #109 in it, and #111 on top. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `6a68095` on 2026-12-24, with everything up to #111 in it, and #112 on top. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. **One pull request from another session was open when this was written:** #110, which draws the whole robot as one blueprint. It was made before this handoff, so it needs `main` brought in and `python scripts/study_inventory.py` before it can land. #111, the last of three from a review of #104 to #106, tightened free control: a jog keeps 16 mm of support and starts only where the legs lean the trunk by 10° at most ([why](spikes/walking/REPORT.md#free-control)).
+4. **Nothing from another session was open when this was written.** #112 brings this line with it. It follows #111, whose limits for free control still let the simulated robot tip over in 8 of 1,080 jogs: a jog now keeps 34 mm of support to the front and 16 mm to the other sides, and starts only near a level trunk, except out of a dead end, where some simulated jogs still tip over ([why](spikes/walking/REPORT.md#free-control)). It also took targets 50 and 53 out of the walking set.
 5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).
@@ -23,7 +23,7 @@
   - the parts to print: a 76.3 g mount with a saddle on the trunk, a 47.9 g forearm and a 28.2 g wrist link, in [one project file](hollow/BUILD.md#printing) with their settings;
   - the arm's supply, the stand, the independent stop and [one purchase list](WIRING.md#purchase-list);
   - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
-  - one walking policy cleared by its checksum, the hub where it stops, and 59 stored targets at each stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
+  - one walking policy cleared by its checksum, the hub where it stops, and 59 stored targets at the study's stance and 57 at the walking stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
 - **What the simulation says can still go wrong,** so that nobody has to find it again:
   - the mount has no margin in the default falls: its cautious strength factor is about 1 and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall, if the arm is parked or reaching, can stretch the neck screws' holes and overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md));
   - the robot can still fall with an IMU that dies in mid-walk, a leg servo that goes silent in mid-step, ankle zeros 6° off, or soles twisted 2° against each other ([report](spikes/walking/REPORT.md));
@@ -253,7 +253,7 @@ Nothing below is needed to continue, but it is gone unless copied.
 One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, export revised in #74. All from simulation.
 
 - **The search** of the stored postures and their checked paths for both stances is `spikes/stored_motions/search.py`. Its [README](spikes/stored_motions/README.md) is the work order: what the search does, what has been tried, the steps, and the stop rules.
-- **Its results** are [REPORT.md](spikes/stored_motions/REPORT.md), `stored.json` and `search.txt` in that folder, and `robot/soduck/data/motions.json`, which the program loads: 59 targets at the study's stance with overhead, park and the pickup, 59 at the walking stance with overhead and park, and a feet tolerance for each stance.
+- **Its results** are [REPORT.md](spikes/stored_motions/REPORT.md), `stored.json` and `search.txt` in that folder, and `robot/soduck/data/motions.json`, which the program loads: 59 targets at the study's stance with overhead, park and the pickup, 57 at the walking stance with overhead and park, and a feet tolerance for each stance.
 - **Original search before #74:** the full search ran on the 2026-12-10 version of `search.py` (1 hour 21 minutes, 2.8 GB). `spikes/stored_motions/replay.py` then gave the exported file the search's full check again: 41,319 postures, none failing (24 minutes).
 - **Nine readings** went before the merge, all in that README (items 1 to 17 of its second review): the first two of the search, its export and the program; the third to the ninth of the program's stopped motions, the servo watches' hold and free control's hand-over. The last found nothing serious.
 - **Current limits and checks:**
