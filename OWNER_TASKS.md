@@ -23,7 +23,7 @@ Slide a servo into both links' seats before anything is assembled, and the yaw s
 
 ## 4. Convert the body
 
-[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck: take the follower arm apart, each servo with nothing on its shaft, and keep every screw, horn and cable. Then prepare the arm's seven servos with one command, `bash robot/stage.sh prepare`, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before unplugging anything, take one phone photograph of each place that is opened, the tail, the head and the body: the way back follows them.
+[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck: take the follower arm apart, each servo with nothing on its shaft, and keep every screw, horn and cable. Then prepare the arm's seven servos with one command, `bash robot/stage.sh prepare`, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before the roof goes back on, the Pi gets one minute of power, so that a wrong wire is found while the body is open. Before unplugging anything, take one phone photograph of each place that is opened, the tail, the head and the body: the way back follows them.
 
 At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md#the-pis-place). The support simulation allows the rear location, with the regulator there or at its optional place in front. For a different arrangement, leave the system unpowered and report the change for a new support check.
 

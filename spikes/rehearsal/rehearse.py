@@ -22,6 +22,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -79,7 +80,7 @@ class Room:
         from soduck import config, library
         from soduck.hwi import HWI
         from test_walk import policy_files
-        first, hub = HWI(bus=object()).init_pos, dict(zip(config.STUDY_LEGS, library.load()[0]["walking"].hub[:10]))
+        first, hub = HWI(bus=SimpleNamespace()).init_pos, dict(zip(config.STUDY_LEGS, library.load()[0]["walking"].hub[:10]))
         stands = np.array([(hub.get(n, first[n]) - first[n]) / 0.25 for n in config.POLICY_JOINTS])
         path = self.pc / "Downloads" / "walk.onnx"
         path.parent.mkdir(parents=True)

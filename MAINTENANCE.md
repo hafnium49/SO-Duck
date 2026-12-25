@@ -58,12 +58,16 @@ The shell cannot pass the built arm, so whatever is inside is reached in this or
 1. Switch off and disconnect the 7.5 V supply or the stop's lead. With the robot on its stand, clamped and held down by its cord, take the arm off at the shoulder yaw servo, one hand on the arm until the last screw is out, and its two plugs out of that servo: the four M3 screws into the servo's horn from above, and the four into its idler from below with the flat ratchet of the [purchase list](WIRING.md#purchase-list). The mount with that servo stays on the trunk. Last the cord comes off: it lies over the roof and the tail, and nothing may be opened or lifted under it.
 2. The power switch off, open the tail and take both cells out of their holder. Then the front off, and the roof, straight up. Off the stand now, on its side on a folded towel. For the Pi, take `body_middle_bottom` off as well, downward: the Pi lies on its floor.
 3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 4): only after a fall.
-4. The same pieces back in reverse, the two leads fed through the roof. The power switch off and the stop pressed, put the cells back as they were, then close the tail and the front. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
+4. The same pieces back in reverse, the two leads fed through the roof. The power switch off and the stop pressed, put the cells back as they were, then close the tail and the front. If nothing comes on afterwards, plug the charger in for a few seconds: many protection boards stay off until then once the cells were out or after a trip. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
 5. The arm back on its horn, as in [hollow/BUILD.md](hollow/BUILD.md) step 10. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
 
 ## Calibrating the IMU again
 
 Only if a start or a stage says that the IMU's calibration is missing. It means turning the robot over every side, which the built arm forbids. Take the arm off as [above](#inside-the-body), the shell staying on, and run stage 1. Then the arm goes back on, and stages 2 and 3 follow.
+
+## Charging
+
+When a stage or the program says "Charge the battery": the arm on its pad, the robot on its stand, the power switch off and the stop pressed. Then the Duck's own charger, at the socket where it always went in. The stand's cord may not lie over that socket or over the charger: loosen it there and lay it beside. Stay in the room while it charges, and pull the cord tight again before the next stage.
 
 ## Spares worth keeping
 
@@ -73,6 +77,7 @@ Only if a start or a stage says that the IMU's calibration is missing. It means 
 | The parking pad | Glued, so it is replaced rather than moved |
 | One STS3215 of the 7.4 V kind (1/345), with its horn | Any of the arm's seven joints, or a leg's, takes it: the Duck's fourteen are all of that kind (DESIGN, "The original Duck"). The servos freed from the head are spares already, unless one became the arm's seventh (decision 6). Set its ID and centre it before fitting ([hollow/BUILD.md](hollow/BUILD.md)). |
 | One cable of each length in `hollow/BUILD.md` | The two hops over the forearm roll stage need cables of their own |
+| Two blade fuses, 5 A | For the arm's lead. One that has blown means a cable that is bare somewhere: find that first. The holder is [inside the body](#inside-the-body) |
 | The screws of the screw table | Small and easily lost |
 | The follower arm's five unused parts | Already kept, so the follower can be rebuilt (BUILD_PLAN section 6) |
 
