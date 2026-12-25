@@ -101,13 +101,13 @@ The stand held the robot by its weight and by two strips of tape whose pull is a
 | The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.0° |
 
 - **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 556 N mm are missing, and 875 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
-- **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 41 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
+- **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 54 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
 - **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 15 N, for the listed cord is a soft one of polypropylene whose page gives neither strength nor stretch. Such a cord creeps, so the last column has half the pull left. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
 - **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper, the weight of 1 kg, tilts the robot by about 11°, and by 20° once the cord has crept.
 
 ## Clear of the legs and the arm
 
-Over every stored motion of both stances and the moves between them, 29,021 postures, with the feet free:
+Over every stored motion of both stances and the moves between them, 28,773 postures, with the feet free:
 
 | Piece | Nearest leg | Nearest arm |
 | --- | ---: | ---: |
@@ -115,7 +115,7 @@ Over every stored motion of both stances and the moves between them, 29,021 post
 | Post | 18.8 mm | 213 mm |
 | Beam | 18.2 mm | 71 mm |
 | Belly plate | 15.3 mm | 83 mm |
-| Tail shelf | 27.0 mm | 128 mm |
+| Tail shelf | 28.2 mm | 128 mm |
 
 Every posture is looked at. The run of 2026-12-23 took one in twelve. The figures come from points at most 3 mm apart on every mesh. Where the legs come nearest, the meshes themselves give the same to 0.1 mm. The clamps have 50 mm along, 50 mm across and 60 mm up at each back corner, and nothing comes within 69 mm of that room. Not checked: the legs while a policy walks them, which stage 3 never does on the stand, and the cables, which the model does not have. So the first slow motion of stage 3 is also watched for a cable that catches the stand.
 
@@ -126,7 +126,7 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 | in one way | 10.5 mm |
 | in two ways at once | 9.3 mm |
 | in three ways at once | 7.5 mm |
-| in all five ways at once | 2.7 mm |
+| in all five ways at once | 2.1 mm |
 
 **Setting it down and lifting it off.** Straight up and down, with the arm parked and the legs at either stance, the legs keep 18.9 mm.
 

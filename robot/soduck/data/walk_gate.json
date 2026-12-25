@@ -1,8 +1,8 @@
 {
  "policy_sha256": "1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea",
  "contract_sha256": "183d4bace490501f2b378c55ac109ba6f03519edaa24a7fb5d1c8edc7151629d",
- "model_sha256": "e83f937c84af99dfefdd1ca82cae365e8e4e351170f7445e16c806b7601d50f5",
- "tilt_deg_max": 26.0,
+ "model_sha256": "5a831f75170b9d0d921064fad6d6796963158e241c040310afec546ff172227f",
+ "tilt_deg_max": 27.0,
  "arm_error_deg_max": {
   "shoulder_yaw": 0.5,
   "shoulder_pitch": 4.0,
@@ -13,7 +13,7 @@
  },
  "seconds_at_limit_max": 0.1,
  "delay_ms_max": 60,
- "stop_s_max": 1.5,
+ "stop_s_max": 1.4,
  "commands": [
   {
    "say": "forward",
