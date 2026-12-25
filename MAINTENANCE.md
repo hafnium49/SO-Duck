@@ -35,7 +35,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 1. **Screws.**
    - Every paint mark is unbroken.
    - Check the screws of the six arm joints. The mount's four M2 × 10 in the neck socket hold the whole arm but sit inside the body: they are looked at after a fall, and whenever the body is open.
-   - Tighten any screw that turned, and find out why before walking again.
+   - Tighten any screw that turned, and find out why before walking again. The two M2 × 6 in the holder's rear only until their heads touch, no further: turned firm, they pull so hard at the thin plastic there that it can crack without any fall ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 2).
 2. **Looseness at each horn.** With each servo off, rock its link gently by hand and look where it meets the horn. The link must not move against its horn, nor the horn on its shaft: that is a loose screw, a worn spline or a cracked horn. The small play that turns the horn with the link is the gears' own. Stage 2 looks at the same for the first time ([BRINGUP.md](BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand)).
 3. **Cables where they bend.**
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
