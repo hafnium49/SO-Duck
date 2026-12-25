@@ -27,7 +27,7 @@
 - **What the simulation says can still go wrong,** so that nobody has to find it again:
   - the mount has no margin in the default falls: its cautious strength factor is about 1 and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall can overload the yaw servo's four screws and stretch the neck screws' holes ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md));
   - the robot can still fall with an IMU that dies in mid-walk (8 of 384 on the four worst robots, 1 of 288 on the nominal one) or a leg servo that goes silent in mid-step (72 of 480, and 6 of 120). Both are fewer than before 2026-12-25, and the tether is there for them. Ankle zeros 6° off and soles twisted 2° against each other made it fall too; the program now refuses to walk on the first and corrects the second ([report](spikes/walking/REPORT.md#what-the-program-does-differently-now)).
-- **Not tried anywhere:** the stage commands on Windows' Git Bash, and anything on hardware.
+- **Not tried anywhere:** anything on hardware. On Windows the commands that run on the PC alone have passed on one of GitHub's computers, with simulated servos ([rehearsal](spikes/rehearsal/REPORT.md)).
 
 ### What a change brings with it
 
