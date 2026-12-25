@@ -210,7 +210,7 @@ class Hours:
 
     def status(self):
         """(due, message). Due when the file cannot be trusted, after a fall, or once the interval is walked."""
-        after = "inspect it as MAINTENANCE.md says, then type: python -m soduck inspected"
+        after = "inspect it as MAINTENANCE.md says, then type on the PC: bash robot/stage.sh inspected"
         if self.problem:
             return True, f"INSPECTION DUE: {self.problem}; {after}"
         since, interval = self.since_h(), self.interval_h()

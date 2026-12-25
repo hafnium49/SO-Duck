@@ -45,7 +45,7 @@ pc_python() {  # sets py: a Python of this program's own, with pyserial and nump
 
 prepare() {
     pc_python
-    mkdir -p "$HOME/so-duck-record/servos"
+    (umask 077 && mkdir -p "$HOME/so-duck-record/servos")
     cd "$here"
     "$py" -u -m soduck prepare --dir "$HOME/so-duck-record/servos" || stop "the servos are not all prepared (see above)" "Do what the line above says, then run it again."
     printf '\nPASS: the seven servos are prepared. Next: CONVERSION.md.\n'

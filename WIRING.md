@@ -91,7 +91,7 @@ At stage 2 and in the arm's preparation the arm runs from the follower arm's own
 
 - **The arm's supply: 7.5 V, 6 A DC**, MEAN WELL GST60A07-P1J, into the board's barrel jack (5.5 × 2.1 mm, centre positive).
   - **Not the 5 V supply** that the [SO-101's documents](https://github.com/TheRobotStudio/SO-ARM100) name for the 7.4 V arm. The program stops the arm below 6.6 V, on purpose: that is the battery's second threshold, and the arm has to pass stage 2 at a voltage it will really have. At 7.5 V the predicted stop figures, which are worked out at 6.6 and 7.4 V, hold as they are.
-  - **Not a 12 V one either:** the commands refuse more than 8.8 V, and the servos themselves let go above 9.0 V.
+  - **Not a 12 V one either:** the commands refuse more than 8.8 V, but a servo does not switch itself off for its voltage.
   - **6 A is enough.** The arm's largest motor current with 100 g and the gripper squeezing is 4.4 A, and what it draws from the supply is less ([below](#current-at-the-battery)).
 - **The Duck is switched off.** Stage 2's program runs on the owner's PC, and the follower board's USB cable goes there. The arm's own lead from the Duck stays unplugged, and the board reaches the shoulder yaw servo through one of the pack's 40 cm cables. That reaches only from a box about 15 cm high beside the stand. No plug inside the closed body is touched.
 - **The stop is the same push button.** Its lead unplugs from the Duck and plugs into the short adapter that sits between the 7.5 V supply and the follower's board. It switches the arm's supply in the preparation and in stage 2: no other switch is needed.

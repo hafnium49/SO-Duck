@@ -110,7 +110,7 @@ def test_soles_twisted_beyond_what_the_reaches_were_tried_with_are_told(tmp_path
     rig, _ = duck(tmp_path, 3, legs_off={joint: off})
     assert take(rig, 3, "zeros") == 0, tail(rig)
     said = "\n".join(rig.said)
-    assert "the soles against each other" in said and ("with 2 the robot fell in simulation" in said) == told
+    assert "the soles against each other" in said and ("stage 4 begins with the reaches that need the least of it" in said) == told
 
 
 @pytest.mark.parametrize("degrees", [0.5, 1.6, 1.9, 2.1, 6.0])

@@ -13,7 +13,7 @@ goes through the same mode machine, with the same refusals. One line, one comman
     free | stored         free control or stored motions, as RB
     go <target>           stored motions: go to the target (from the hub)
     jaw open | close | <degrees>
-    stance walking | study   move the legs between the two hubs, with the robot lifted
+    stance walking | study   move the legs between the two hubs, the robot on its stand with both feet hanging free
     move <x> <y> <z> [cycles]   free control: jog the gripper, mm per second in the trunk's frame
     status                print the mode, the set in use, the battery and the last messages
     help
