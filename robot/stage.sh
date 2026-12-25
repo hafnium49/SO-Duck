@@ -31,6 +31,7 @@ stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the sam
 # ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
 pc_python() {  # sets py: a Python of this program's own, with pyserial and numpy
     local python="" p venv=$own/venv
+    export PYTHONUTF8=1             # Windows' Python else writes in an older alphabet, and breaks on a folder named in another
     for p in python3 python py; do
         if "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then python=$p; break; fi
     done
