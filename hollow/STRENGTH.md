@@ -4,7 +4,9 @@ Computed on 2026-12-25 for the mount as it is now printed ([settings](BUILD.md#p
 
 ## The answer
 
-**In the default falls the 80.4 g mount is at the target with no margin to speak of: its factor across the layers is 1.16, and 0.94 in the more cautious model.** The target was 1, and the factor still falls as the mesh gets finer, so [it is to be read as about 1](#limits). The mount of 2026-12-23 had 1.05 and 1.03, and the one before it 0.72. In a stalled push it is 1.77. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part reads 1.12 on 1 mm cubes and 0.96 on 0.75 mm cubes, away from the hook's two ribs, and less right under them. Those edges can yield a little in a default fall; the hook itself is far from breaking.
+**The figures of the 80.4 g mount take for granted a contact that is not there.** The model loads the plastic within 2 mm of the yaw servo as if the servo lay on it. Round the servo's four screws there is a gap of 0.25 to 0.45 mm and more, so this mount is not to be printed. [B17](../ROADMAP.md#open-items) replaces it and these figures.
+
+**In the default falls the 80.4 g mount does not keep the target with certainty: its factor across the layers is 1.16, and 0.94 in the more cautious model.** The target was 1, and the factor still falls as the mesh gets finer, so [it is to be read as about 1](#limits). The mount of 2026-12-23 had 1.05 and 1.03, and the one before it 0.72. In a stalled push it is 1.77. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part reads 1.12 on 1 mm cubes and 0.96 on 0.75 mm cubes, away from the hook's two ribs, and less right under them. Those edges can yield a little in a default fall; the hook itself is far from breaking.
 
 **A harder fall can still crack it.** With the stiffer contacts the factor is 0.60, or 0.49 in the cautious model (0.54 and 0.44 with the mount of 2026-12-23, 0.36 before).
 
