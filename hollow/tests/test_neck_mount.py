@@ -148,22 +148,30 @@ def test_screws_meet_the_servo_holes():
 
 
 def bare_yaw_servo():
-    """The yaw servo without its horn, a disc of 20 mm on the shaft: points of its surface in the trunk frame."""
+    """The yaw servo without its horn, a disc of 20 mm on the shaft: its mesh in the trunk frame."""
     servo = stock.mesh("shoulder_yaw_case")
-    points = np.asarray(trimesh.sample.sample_surface(servo, 6000, seed=0)[0])
-    axis = 1000 * np.asarray(params.FRAME["shoulder_yaw"][0][:2])
-    horn = (points[:, 2] > parts.YAW_SERVO_TOP_SCREWS_MM[0][2] + 0.2) & (np.hypot(*(points[:, :2] - axis).T) < 11.0)
-    shaft = np.hypot(*(points[:, :2] - axis).T) < 4.0
-    return points[~horn | shaft]
+    corners = servo.vertices[servo.faces]
+    out = np.hypot(*np.moveaxis(corners[:, :, :2] - 1000 * np.asarray(params.FRAME["shoulder_yaw"][0][:2]), -1, 0))
+    horn = np.any((corners[:, :, 2] > parts.YAW_SERVO_TOP_SCREWS_MM[0][2] + 0.2) & (out > 4.0) & (out < 11.0), axis=1)
+    return trimesh.Trimesh(servo.vertices, servo.faces[~horn], process=False)
+
+
+def way_in(mesh, servo, out):
+    """The distance between the mount and the yaw servo drawn out straight back by `out` mm; 0 if they touch."""
+    scene = trimesh.collision.CollisionManager()
+    scene.add_object("mount", mesh)
+    return scene.min_distance_single(servo, transform=trimesh.transformations.translation_matrix([-out, 0, 0]))
 
 
 def test_yaw_servo_can_be_inserted(mesh):
     """Without its horn it slides in from behind, through the rear wall's window; with the horn on it does not pass the bridge."""
     servo = bare_yaw_servo()
-    for out in range(2, 80, 3):  # drawn out straight back
-        depth = checks._depth_inside(mesh, servo - [out, 0, 0])
-        assert depth <= 0.05, (out, depth)
-    assert checks.servo_penetration_mm(mesh, "shoulder_yaw_case", shift=stock.placement("shoulder_yaw_case")[:3, :3].T @ [-28.0, 0, 0]) > 1.0
+    for out in range(1, 80):  # over the last millimetre the stock horseshoe closes on its nose, as in the stock arm
+        assert way_in(mesh, servo, out) > 0.03, out
+    behind = trimesh.intersections.slice_mesh_plane(mesh, [-1, 0, 0], [-20, 0, 0])
+    assert way_in(behind, servo, 0) > 0.05  # in its place it clears the neck, whose shelf and bridge the screws pull it to
+    assert way_in(mesh, stock.mesh("shoulder_yaw_case"), 28) == 0
+    assert way_in(mesh, servo.copy().apply_translation([0, 0, -0.15]), 4) == 0  # the control: 0.15 mm lower it would not pass
 
 
 @pytest.mark.parametrize("x, y, z", parts.YAW_SERVO_TOP_SCREWS_MM)

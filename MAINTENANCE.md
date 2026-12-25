@@ -55,7 +55,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 The shell cannot pass the built arm, so whatever is inside is reached in this order. A stage's STOP that names a part inside sends you here.
 
-1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo's horn, its cable unplugged there. The mount with that servo stays on the trunk.
+1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo, its cable unplugged there: the four M3 × 6 on the horn from above, and the four on the idler from below with the low tool of [hollow/BUILD.md](hollow/BUILD.md#assembly) step 4. The mount with that servo stays on the trunk.
 2. Lift the shell off, straight up. Disconnect the battery before anything else is touched.
 3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 2): only after a fall.
 4. Shell on, the two leads fed through. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.

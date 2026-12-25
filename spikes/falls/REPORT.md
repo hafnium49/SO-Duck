@@ -8,7 +8,7 @@ The choice is the owner's. This spike gives the evidence for it from simulation,
 
 ## What was simulated
 
-[`falls.py`](falls.py) uses the converted robot of `hollow/robot.xml` (2.17 kg).
+[`falls.py`](falls.py) uses the converted robot of `hollow/robot.xml` (2.18 kg).
 
 **The stances.** The robot stands on the floor, its two soles flat, the way the study places its stances. It stands in two ways:
 - **walking:** upstream's initial posture of the legs (`rustypot_position_hwi.py` at `c1876c5`), with the arm parked (`hollow/park.csv`);
