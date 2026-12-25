@@ -12,7 +12,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
 - **The battery** is disconnected for the whole conversion: the power switch off now, the two cells out of their holder at step 1. In upstream's design the holder is in the tail, behind `body_back`, with the protection board, the charger's socket and the switch. A robot that was bought may differ.
 - **What this guide calls the shell** is upstream's four pieces: `body_middle_top` (the roof), `body_middle_bottom`, `body_front` and `body_back` (the tail).
 - **To hand:**
-  - stand-offs and screws to hold the Pi's expansion board down;
+  - the set of spacers to hold the Pi's expansion board down;
   - for the [independent stop](WIRING.md#the-independent-stop) of decision 9: its lead, already made for the servos' preparation, the XT60 pigtail with sockets, a WAGO 221-612, two 221-613 and the 16 AWG tails;
   - for [the arm's lead](WIRING.md#the-arms-lead): the servo cables, three WAGO 221-413 and 18 AWG wire;
   - the hook-and-loop tape, for the Pi, the regulator and the speaker;
@@ -46,8 +46,8 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.710
    - The provisional place is the pocket behind the hips: 32 × 67 × 12 mm, centred at x −78 mm in the trunk frame ([WIRING.md](WIRING.md)). The [support replay](spikes/handoff/REPORT.md) passes with the electronics centred there. The alternative front location for the regulator is optional; the lights stay in the head. See [the conversion gate](OWNER_TASKS.md#4-convert-the-body).
    - It lies on the shell's floor, `body_middle_bottom`, so it is fixed there when that piece goes back on at step 9. Until then it hangs by its cables, taped to the trunk.
    - Hold `body_middle_bottom` up in its place and try the Pi with its expansion board on it before anything is fixed. In upstream's CAD it has 62 mm of height. Only if it does not fit, send a photograph: the builder gives another place from it and the earlier ones ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
-   - Stick the heatsink on the Pi's processor, the largest black chip, while the expansion board is off. If the board then does not sit on its header, two stand-offs go one on the other at each corner; if it still does not, leave the heatsink off: stage 1 loads the Pi and says whether it is needed.
-   - Hold the expansion board down on the Pi with stand-offs and screws at the four corners, never by its header alone: it once worked 5 mm loose and cut off the IMU. A cable tie round both boards holds them together, and tape under the Pi holds it to the shell ([WIRING.md](WIRING.md#the-pis-place)).
+   - Stick the heatsink on the Pi's processor, the largest black chip, while the expansion board is off. If the board then does not sit on its header, leave the heatsink off: stage 1 loads the Pi and says whether it is needed.
+   - Hold the expansion board down on the Pi with the four spacers and their screws at the corners, never by its header alone: it once worked 5 mm loose and cut off the IMU. If the 11 mm spacers keep it from going right down on its header, leave them out, and put folded card between the boards at the corners instead. A cable tie round both boards holds them together either way, and tape under the Pi holds it to the shell ([WIRING.md](WIRING.md#the-pis-place)).
    - The regulator, the speaker and its amplifier go beside the Pi, each on a patch of the same tape, their own wires as they are ([WIRING.md](WIRING.md#the-speaker-the-eyes-and-the-projector)).
    - The regulator feeds the Pi and the speaker, as before. Stage 1 loads it harder than the program does (WIRING.md).
 6. **The cables in the body.** Route the originals to the Pi's new place and tie their slack. Never cut one: the way back needs it. The IMU stays where it is in the body; only its wires change.
