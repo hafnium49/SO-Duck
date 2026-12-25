@@ -96,7 +96,16 @@ The parking pad prints with two walls and 15 % infill, its flat side down. The m
 | Zone 8: the front ends of the holder's walls | 3 to 15 | 5 to 25 | 148 to 173 |
 | Zone 9: the holder's upper edge at the collar | −38 to −20 | 11 to 25 | 168 to 173 |
 
-**Another slicer or a printing service** has to set these by hand, the solid zones included. Without the zones or with fewer walls a simulated fall cracks the mount. The settings differ from the SO-101 guide's, which gives 15 % infill and no wall count. The model weighs each printed part with a simple rule of walls and infill, fitted to what PrusaSlicer 2.7.2 lays down ([`cad/params.py`](cad/params.py)). Turning a part on the bed changes its sliced mass by up to 0.6 g.
+**Another slicer or a printing service** has to set these by hand, the solid zones included. Without the zones or with fewer walls a simulated fall cracks the mount.
+
+For a printer that PrusaSlicer has no profile for, such as Bambu Lab's: Bambu Studio is [said to open such a file as shapes only](https://preslice.co/docs/converting/prusa-to-bambu/), and OrcaSlicer, which comes from it, probably does the same. Neither was tried with this file. The parts then lie where they should, and the solid zones come in as modifiers, so nobody has to draw them. What is left to set:
+
+1. Each part: its row of the table above, line width 0.45 mm for every kind of line, layers of 0.2 mm, the infill's anchors as long as the slicer allows, and no arc or other special mode for bridges.
+2. All the modifiers named *solid zone*, picked together: 100 % infill, rectilinear.
+3. The three parts: supports on, 0.2 mm away from the part, none inside the volumes named *no support*. The mount: a brim of 5 mm.
+4. The slicer's own weight for each part against the table: within 2 g without supports, or something was missed.
+
+The settings differ from the SO-101 guide's, which gives 15 % infill and no wall count. The model weighs each printed part with a simple rule of walls and infill, fitted to what PrusaSlicer 2.7.2 lays down ([`cad/params.py`](cad/params.py)). Turning a part on the bed changes its sliced mass by up to 0.6 g.
 
 The model gives the parts 164 g together. They are not weighed ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)): the model treats the three masses separately. The count of 85 targets holds until the two links together weigh about 10 g more than the table, however the extra is split between them, and the mount about 109 g more. The links count most because they hang from the shoulder servo: extra plastic in them loads it and shifts the balance, and 10 g more in the wrist link alone already takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance. With all cables and electronics aboard the room is much smaller, though every target still passes with each part 1 g off ([the replays](PRINT_REPLAY.md#the-chosen-profile)). Heavier settings on all three parts load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 38 g heavier, the stored postures keep 74 targets within the limit instead of 85, and targets 34, 54, 82, 86 and 90 lose their 5 mm support margin. That is by the bare rule of walls and infill; a slicer lays down somewhat more.
 

@@ -192,8 +192,8 @@
     },
     {
       "path": "blueprint/bp_scene.py",
-      "bytes": 40347,
-      "sha256": "e4372489d77e3b0616d0e9957e1d1a93a139bcd4ea1e0688bee18bc3d557b6ac"
+      "bytes": 40334,
+      "sha256": "d82648e5fbdeccd8d69b06e4d3b0b571d0056f0be39065e6491838ba1555fd36"
     },
     {
       "path": "blueprint/bp_set.py",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 30637,
-      "sha256": "fa02bc802672de87b8e68c6efcd38a2dbd39dc2d70e5900d89878f480d43d2b4"
+      "bytes": 31578,
+      "sha256": "15e7eb422277e0abfd7c04a04a0434cd544fda19f291badd540d34fa0c89c555"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -2897,8 +2897,8 @@
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
-      "bytes": 5072,
-      "sha256": "d47e338b398921551b010efc4afe9776ee2e766a83b25d78b492844fa01ca5f2"
+      "bytes": 5127,
+      "sha256": "c938f042f6ff0a6e484c2017f5a1c24decff089c56619d47189ebc05619da08d"
     },
     {
       "path": "spikes/stand/REPORT.md",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116930446
+  "total_bytes": 116931429
 }

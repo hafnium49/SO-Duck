@@ -444,7 +444,7 @@ def build():
                 foot = "foot" in mesh
                 add(id, DUCK_NAMES[mesh], "shell" if b["name"] == "trunk_assembly" else "legs", b["name"], [piece(g, files)], number=mesh,
                     material="TPU, by its file name" if mesh.endswith("tpu") else "PLA, by its file name" if mesh.endswith("pla") else "Not stated in the repository",
-                    mass=inside, source=source, note="Goes back straight down over the fitted mount, before the rest of the arm is built." if mesh == "body_middle_top" else "One in each thigh and each shin." if "ankle" in mesh and not foot else "")
+                    mass=inside, source=source, note="Goes back straight down over the fitted mount, before the arm goes on." if mesh == "body_middle_top" else "One in each thigh and each shin." if "ankle" in mesh and not foot else "")
 
     seen = {}
     for g in trunk_of_stock.findall("geom"):

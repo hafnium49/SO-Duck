@@ -53,7 +53,7 @@ if [[ -n ${MSYSTEM:-} ]]; then                           # Git Bash comes withou
 fi
 : > "$out"
 {   printf 'unset MSYS2_ARG_CONV_EXCL\nexport HOME=%q\n%s\n' "$(native "$HOME")" "$first"
-    for name in REHEARSAL_ROOM REHEARSAL_TESTS REHEARSAL_LEGS_OFF OPENBLAS_NUM_THREADS; do printf 'export %s=%q\n' $name "${!name}"; done      # MSYS2's `script` hands nothing on
+    for name in REHEARSAL_ROOM REHEARSAL_TESTS REHEARSAL_LEGS_OFF OPENBLAS_NUM_THREADS USERPROFILE SYSTEMROOT TEMP TMP; do [[ -z ${!name:-} ]] || printf 'export %s=%q\n' $name "${!name}"; done      # MSYS2's `script` hands nothing on
     printf 'exec bash %q 2\n' "$(native "$root/robot/stage.sh")"
 } > "$work/typed.sh"
 typing() {
