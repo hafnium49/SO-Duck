@@ -59,6 +59,8 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     rig.targets, rig.pickups, rig.stand_s = targets, 1, 2.5
     rig.config.write_text(json.dumps({"arm_signs": ones, "arm_offsets": zeros, "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
                                       "saturation": SATURATION, "start_paused": True} | ({"soles_untwist_deg": 0.0} if number > 3 else {})))
+    (rig.record / "stage3").mkdir(parents=True, exist_ok=True)
+    (rig.record / "stage3" / "soles.json").write_text("0.0")                                # for a test that leaves out the step that reads them
     passed(rig, number)
     return rig, port
 
@@ -93,7 +95,7 @@ def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)
     before = json.loads(rig.config.read_text())
     assert take(rig, 3, "zeros") == (0 if passes else 1), tail(rig)
-    assert json.loads(rig.config.read_text()) == before | {"soles_untwist_deg": 0.0}          # test_soles.py: when it is another
+    assert json.loads(rig.config.read_text()) == before | ({"soles_untwist_deg": 0.0} if passes else {})          # test_soles.py: when it is another
     if not passes:
         stopped(rig, 3, *words)
         assert sum("into its outline" in t for t in rig.hands.asked) == 2       # set in anew once before it counts
