@@ -1892,8 +1892,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 22496,
-      "sha256": "f0d41e3df4a882de889544f34b5b47607689de8f3761afe3b73ee1e904d8c75e"
+      "bytes": 22554,
+      "sha256": "5e8899a043f038e28a3ef5fe23d277a59f378e16a6be09c2b64d4d8f3ecb82ec"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -1942,8 +1942,8 @@
     },
     {
       "path": "robot/tests/test_control.py",
-      "bytes": 20882,
-      "sha256": "5d0ba72756d83e3a842b2ec699f26303524f9134ae0f65524def2cabe5b913f9"
+      "bytes": 20886,
+      "sha256": "c0ce354e0268fb23bcfd2a58180680f75d85c547c1eebe7e3a4c9b0f65cdb103"
     },
     {
       "path": "robot/tests/test_handover.py",
@@ -1997,8 +1997,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 25609,
-      "sha256": "7e7fe938ccbcd0821b47743ccc8eb846e5cb6bf50d80916dc9240d617b83250d"
+      "bytes": 25685,
+      "sha256": "d82442aa9ac7ec8fd24530b1659c204d8bca75da634cc9e30e5914c31bb32b9e"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -2897,8 +2897,8 @@
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
-      "bytes": 4873,
-      "sha256": "e62c7584b0eb52650fd1a3c288a08d63d92f2a992d8bde58ec9b3d5db47c30ee"
+      "bytes": 5072,
+      "sha256": "d47e338b398921551b010efc4afe9776ee2e766a83b25d78b492844fa01ca5f2"
     },
     {
       "path": "spikes/stand/REPORT.md",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116926955
+  "total_bytes": 116927292
 }
