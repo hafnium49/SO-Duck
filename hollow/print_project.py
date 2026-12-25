@@ -37,13 +37,13 @@ import params  # noqa: E402
 OUT = HERE / "parts" / "print_project.3mf"
 PAD = "park_pad"
 # Turn about the vertical, degrees, and shift on the bed, mm, after the part is turned to its print
-# orientation. The gaps between parts are at least 9 mm, 14 mm round the mount with its 5 mm brim, so that
+# orientation. The gaps between parts are at least 7 mm, 12 mm round the mount with its 5 mm brim, so that
 # their supports and brims stay apart: the slicer reports paths that cross.
 LAYOUT = {
-    "neck_socket_mount": (90.4, (-10.5, 158.2)),
-    "elbow_to_forearm_roll": (354.7, (70.2, 63.6)),
-    "forearm_roll_to_wrist": (272.8, (32.5, 57.9)),
-    PAD: (176.3, (170.0, 75.1)),
+    "neck_socket_mount": (90.2, (-13.5, 159.1)),
+    "elbow_to_forearm_roll": (352.6, (69.4, 66.9)),
+    "forearm_roll_to_wrist": (268.6, (28.4, 63.7)),
+    PAD: (168.6, (172.6, 76.5)),
 }
 BED_MM = params.BED_MM
 UP = {
