@@ -260,7 +260,7 @@ def leg_zeros(rig, sheet):
         if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG):
             if attempt >= 2:
                 break
-            prompt = "Once more: lift the robot off, the tail first. " + STAND_OUT + "Set it down so, and both feet in anew. " + seat
+            prompt = "Once more: take the hold-down cord off and lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew, and the cord on again. " + seat
         elif abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG:
             break
         else:                                            # a heel that stands up reads as a twist too, and would be stored as one

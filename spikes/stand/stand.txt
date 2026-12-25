@@ -1,5 +1,5 @@
 All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.
-Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 35d651ecdfb749f5.
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 9f443ab74fee5ab0.
 Soles' floor at the study hub: z -163.25. Belly: z -35.11. Tail over the shelf: z -11.11, 2.0 mm above it.
 
 Pieces
@@ -90,6 +90,38 @@ The wood cut out of square, the soles still on their outlines: a leg joint again
   packed: the post and the plate 0.3 deg out to one side      0.9 deg    1.9 deg   0 of 23
   packed: the post and the plate 0.5 deg out to one side      1.6 deg    3.1 deg   0 of 23
   packed: 0.5 deg nose down                                   2.4 deg    0.0 deg   0 of 23
+
+How firmly the robot sits on the plate. N mm that lift it over an edge, beyond what its weight holds; less than 0: it stays by itself
+  the arm at rest                      over the front edge   -243   study hub_to_66, front, 100 g in the gripper
+  the arm at rest                      over the side  edge    556   study hub_to_pickup, right, 100 g in the gripper
+  the arm as the program moves it      over the front edge   -242   study hub_to_66, front, 100 g in the gripper
+  the arm as the program moves it      over the side  edge    567   study hub_to_pickup, right, 100 g in the gripper
+  the arm stopped dead in 50 ms        over the front edge    -62   walking hub_to_84, front, 100 g in the gripper
+  the arm stopped dead in 50 ms        over the side  edge    875   study hub_to_pickup, right, 100 g in the gripper
+  the two strips of tape hold, if each holds 20 N, 1680 over the front edge and 1400 over a side edge
+  the hold-down: 571 mm of cord from screw to screw, pulled to 40 N, 9 N for each mm longer; all assumed
+  the robot with its arm upright in its zero pose, without tape and cord:
+    a push forward lifts it from   3.0 N at the gripper and   7.5 N at the shoulder yaw horn; at 5 deg it takes   2.5 N at the gripper
+      a hand of 1 kg at 0.5 m/s against the gripper: it tips by 3.2 deg and falls back
+      a hand of 1 kg at 1.0 m/s against the gripper: it tips by 17.2 deg and falls back
+      a limp arm that lands at 4.9 rad/s (study hub_to_overhead): it tips by 15.5 deg and falls back
+    a push sideways lifts it from   1.4 N at the gripper and   3.5 N at the shoulder yaw horn; at 5 deg it takes   0.9 N at the gripper
+      a hand of 1 kg at 0.5 m/s against the gripper: it tips by 10.5 deg and falls back
+      a hand of 1 kg at 1.0 m/s against the gripper: it goes over
+      a limp arm that lands at 4.9 rad/s (study hub_to_pickup): it goes over
+  the robot with its arm upright in its zero pose, held by the cord alone:
+    a push forward lifts it from  33.1 N at the gripper and  83.7 N at the shoulder yaw horn; at 5 deg it takes 259.0 N at the gripper
+      a hand of 1 kg at 0.5 m/s against the gripper: it tips by 0.2 deg and falls back
+      a hand of 1 kg at 1.0 m/s against the gripper: it tips by 0.8 deg and falls back
+      a limp arm that lands at 4.9 rad/s (study hub_to_overhead): it tips by 0.8 deg and falls back
+    a push sideways lifts it from   6.5 N at the gripper and  16.5 N at the shoulder yaw horn; at 5 deg it takes  12.9 N at the gripper
+      a hand of 1 kg at 0.5 m/s against the gripper: it tips by 1.5 deg and falls back
+      a hand of 1 kg at 1.0 m/s against the gripper: it tips by 4.2 deg and falls back
+      a limp arm that lands at 4.9 rad/s (study hub_to_pickup): it tips by 3.0 deg and falls back
+  nearest approach of its surface over the postures of stages 1 and 3, mm
+    the hold-down, left of the mount                   arm    0.8   legs   43.0
+    the hold-down, right of the mount                  arm   17.8   legs   41.2
+    the hold-down, in front of the mount               arm   17.8   legs   62.4
 
 Stages 4 and 5, the tether. Nearest approach, mm
   cord round the mount's foot                          arm   11.2   legs   61.2

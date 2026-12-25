@@ -12,6 +12,7 @@ One wooden stand does for stages 1, 2 and 3. It replaces the two-line sling that
 - **The beam** runs forward from the post's top, along the trunk's centreline and under it, between the legs.
 - **The belly plate** on the beam's front end carries the robot. Two strips of hook-and-loop tape, one at its front end and one at its back end, hold the robot down. To lift the robot off, a hand raises the tail first, and the strips peel open one after the other.
 - **The tail shelf** on the beam steadies the tail.
+- **A cord holds the robot down** while the arm is on it: from two screws on one side of the shelf, over the tail, round the front of the arm's mount and back down to two screws on the other side ([why](#a-cord-holds-it-down)).
 - **Two blocks under the feet**, loose. With them in place each sole stands in its outline at the study's stance, and that sets the ten leg angles by itself: nothing is measured, and no joint is set by hand. With the blocks pulled out, the feet hang free.
 - **The board** has the A3 sheet glued on. The sheet shows where the post and the blocks go. Two clamps hold its back corners to the table.
 
@@ -52,8 +53,9 @@ One person can build it:
 4. Put the shelf on the beam, 11 mm over on each side, its back edge 42 mm from the beam's back end, with two 55 mm screws on its centreline, 15 and 65 mm from its front edge. Draw that line across its whole top, front to back: stage 2 hangs a thread over it.
 5. Put the plate on the beam's front end, flush with it, 16 mm over on each side, with two 38 mm screws on its centreline, 15 mm from each end. [Level it](#an-ordinary-saw-cut-is-good-enough) before the glue sets.
 6. The tape, in 25 mm strips across, hooks and loops pressed together to about 4 mm. One pair goes on the plate's front end and one on its back end. Their upper sides stick to the belly when the robot is first set down. On the shelf's front edge goes a strip of the loops alone, about 2 mm.
-7. Four rubber feet under the board, their middles 15 mm in from both edges at each corner.
-8. Clamp the board to the table at its two back corners whenever the robot is on it, each clamp over a rubber foot.
+7. Four 38 mm screws for the hold-down's cord, two on each side of the shelf: 27 and 78 mm behind its front edge, clear of the two on its centreline, 19 mm above its underside. Drill 2.5 mm, since this is end grain, and let them stand out by 12 mm. Cut 1.5 m of the 5 mm cord, and tie one end to the two screws on the left.
+8. Four rubber feet under the board, their middles 15 mm in from both edges at each corner.
+9. Clamp the board to the table at its two back corners whenever the robot is on it, each clamp over a rubber foot.
 
 A length that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear, and before the arm moves at stage 3 the legs go the last degrees by themselves.
 
@@ -81,7 +83,27 @@ Stage 3 allows 8° against the model and 4° against the twin.
 
 - **Along:** the trunk's front edge 2 mm ahead of the plate's front edge.
 - **Across:** the trunk's sides 20 mm over the plate on each side. 3 mm to one side already sets a leg 2.1° off its twin.
-- **Then the soles** into their outlines on the blocks, and last the belly pressed onto the tape.
+- **Then the soles** into their outlines on the blocks, and the belly pressed onto the tape.
+- **Last the cord,** as soon as the arm is on the robot. Lead it from the left screws up over the tail and forward beside the mount, outside the parking pad. Pass it behind the arm's lead, round the front of the mount's upright, back over the roof's right side and down over the tail. Pull it tight by hand, about as hard as lifting 4 kg, and wind it in three figures of eight round the two screws on the right.
+- **To take the robot off,** unwind the right side and draw the cord out round the mount. It stays on the stand. The tether of stages 4 and 5 is another piece of the same roll.
+
+### A cord holds it down
+
+The stand held the robot by its weight and by two strips of tape whose pull is a guess (20 N each). That is enough for the program's own motions, but not for a hand or a cut of the power: once an edge has lifted, the tape is off and only the weight is left. All of this is from the model and hand formulas; no cord has been pulled yet.
+
+| What happens, the arm upright | Loose on the plate | Held by the cord alone |
+| --- | --- | --- |
+| A sideways push at the gripper that lifts the belly | 1.4 N | 6.5 N |
+| The same at the shoulder yaw horn | 3.5 N | 16.5 N |
+| A push forward at the gripper | 3.0 N | 33.1 N |
+| A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.5° | tips by 1.5° |
+| The same at 1 m/s | goes over | tips by 4.2° |
+| The power is cut and the arm lands at its fastest | goes over | tips by 3.0° |
+
+- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 556 N mm are missing, and 875 if the arm stops dead there. The cord gives about 2,800, and the tape 1,400 if it holds what is assumed.
+- **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 41 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
+- **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 50 N. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
+- **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper still tilts the robot by about 3°.
 
 ## Clear of the legs and the arm
 
@@ -114,7 +136,7 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 **It does not tip by itself, but a hand can tip it.** The robot's weight stays at least 86 mm inside the lines through the board's rubber feet at every posture. With the stand's own 1.4 kg, estimated, it tips at 26° in the least posture, or when something pushes sideways with 12 N at the robot's centre of mass. A hand at the gripper has a longer lever: with the arm upright, 6.3 N sideways or 7.7 N forward tip a loose stand. That is why the board is clamped.
 
-**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.4 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little: the other hand stays on the trunk while a hand moves the arm. The same holds while the arm is built on the robot: with both strips a sideways push of 5.3 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
+**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.4 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little, so a [cord](#a-cord-holds-it-down) holds the robot down as soon as the arm is on it, and the other hand stays on the trunk while a hand moves the arm. While the arm is built on the robot, with both strips a sideways push of 5.3 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
 
 **One post is enough.** Worked out by hand formulas, from stiffnesses assumed on the low side and with tight joints:
 

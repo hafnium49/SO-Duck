@@ -223,6 +223,15 @@ def to_box(P, box):
     return float(box_distances(P, box).min())
 
 
+def cord_distances(P, points):
+    """From each of P to a cord through the points given."""
+    out = np.full(len(P), np.inf)
+    for a, b in zip(points[:-1], points[1:]):
+        t = np.clip((P - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+        out = np.minimum(out, np.linalg.norm(P - a - t[:, None] * (b - a), axis=1))
+    return out
+
+
 def ray_distances(P, origin, direction, length=900.0):
     rel = P - origin
     t = np.clip(rel @ direction, 0, length)
@@ -238,6 +247,71 @@ def tether(azimuth_deg, up_deg):
     """The taut cord from the mount's right rear corner: azimuth from straight back towards the right, and up."""
     a, u = math.radians(azimuth_deg), math.radians(up_deg)
     return np.array([-68.0, -26.0, 112.0]), np.array([-math.cos(a) * math.cos(u), -math.sin(a) * math.cos(u), math.sin(u)])
+
+
+# The hold-down of stages 2 and 3: the tether's cord from two screws on one side of the shelf, up over the tail, round the front of
+# the mount's upright and back down to two screws on the other side.
+CORD = 5.0                  # its thickness
+CORD_PULL_N = 40.0          # how hard a hand pulls it tight before it is made fast, assumed: as much as lifting 4 kg
+CORD_EA_N = 5000.0          # its stiffness, pull per share of stretch, assumed low for 5 mm polyester: 1 % longer at 50 N
+CLEATS = (27.0, 78.0, 19.0)  # the two screws on each side of the shelf: behind its front edge, and above its underside
+BUMP = ((1.0, 0.5), (1.0, 1.0))  # a hand with its forearm that knocks the gripper: kg, m/s
+LIMP_RAD_S = 4.9            # the fastest that a limp arm swung before it landed in spikes/falls
+
+
+def hold_down(stand):
+    """The cord's middle line, mm, one side after the other. Its corners lie on the roof, on the tail's slope and on the mount."""
+    front, half, low = stand["tail shelf"][1][0], stand["tail shelf"][1][1], stand["tail shelf"][0][2]
+    r = CORD / 2
+    side = np.array([[front - CLEATS[0], half + r, low + CLEATS[2]], [-139.0, 36.5, 83.0 + r], [-118.0, 33.0, 108.0 + r],
+                     [-104.0, 28.0 + r, 108.0 + r], [-62.0, 20.0 + r, 108.0 + r], [-11.0 + r, 20.0 + r, 108.0 + r]])
+    return np.vstack([side, (side * (1, -1, 1))[::-1]])
+
+
+class Held:
+    """The robot as one stiff body on the plate, tipping over an edge of it, held by its weight and by the cord; hand formulas.
+    The cord is taken to slide freely round its corners, which holds least."""
+
+    def __init__(self, body, under, cord, tight):
+        d, t = body.d, body.trunk
+        R0 = d.xmat[t].reshape(3, 3)
+        self.P, self.kg = (d.xipos - d.xpos[t]) @ R0 * 1000, body.m.body_mass.copy()
+        self.under, self.cord, self.tight = under, cord, tight
+
+    def turned(self, P, edge, angle):
+        """Points after the robot has tipped by `angle` over the front, left or right edge of the plate."""
+        k, sign, at = {"front": (0, 1, PLATE[1]), "left": (1, 1, PLATE[2]), "right": (1, -1, -PLATE[2])}[edge]
+        out, a = np.array(P, float), sign * (P[:, k] - at)
+        h = P[:, 2] - self.under
+        out[:, k] = at + sign * (a * math.cos(angle) + h * math.sin(angle))
+        out[:, 2] = self.under + h * math.cos(angle) - a * math.sin(angle)
+        return out
+
+    def energy(self, edge, angle):
+        """What it takes to get there, N mm."""
+        total = 9.81 * self.kg @ (self.turned(self.P, edge, angle) - self.P)[:, 2]
+        if self.tight is not None:
+            moved = self.turned(self.cord, edge, angle)
+            moved[[0, -1]] = self.cord[[0, -1]]
+            length = lambda c: np.linalg.norm(np.diff(c, axis=0), axis=1).sum()      # noqa: E731
+            more = length(moved) - length(self.cord)
+            total += self.tight * more + CORD_EA_N / length(self.cord) * more ** 2 / 2 if more > -self.tight * length(self.cord) / CORD_EA_N else 0
+        return total
+
+    def moment(self, edge, angle=0.0):
+        return (self.energy(edge, angle + 1e-4) - self.energy(edge, angle)) / 1e-4
+
+    def inertia(self, edge):
+        k, at = {"front": (0, PLATE[1]), "left": (1, PLATE[2]), "right": (1, -PLATE[2])}[edge]
+        return float(self.kg @ ((self.P[:, k] - at) ** 2 + (self.P[:, 2] - self.under) ** 2))      # kg mm2
+
+    def knocked(self, edge, spin, more=0.0):
+        """How far (deg) it tips when it sets off with the angular momentum `spin` (kg mm2/s) and `more` kg mm2 go along; None if it goes over."""
+        start = spin ** 2 / 2 / (self.inertia(edge) + more) / 1000                       # N mm
+        for deg in np.arange(0, 45, 0.25):
+            if self.energy(edge, math.radians(deg)) >= start:
+                return deg
+        return None
 
 
 def inputs(*more):
@@ -536,8 +610,9 @@ def sweep(todo, boxes, lines, stand=None, places=()):
                 d = clouds.nearest(g, lambda P: box_distances(P, box), near[g][k][0])
                 if d < near[g][k][0]:
                     near[g][k] = d, name, tuple(q)
-            for k, (o, u) in lines.items():
-                ray[g][k] = clouds.nearest(g, lambda P: ray_distances(P, o, u), ray[g][k])
+            for k, line in lines.items():
+                far = ray_distances if isinstance(line, tuple) else lambda P, *points: cord_distances(P, np.array(points))
+                ray[g][k] = clouds.nearest(g, lambda P: far(P, *line), ray[g][k])
         lowest = clouds.nearest("legs", lambda P: P[:, 2], lowest)
         for n, T in enumerate(places):
             for k, box in stand.items():
@@ -545,6 +620,82 @@ def sweep(todo, boxes, lines, stand=None, places=()):
                 if d < off[n][0]:
                     off[n] = d, k, name
     return near, ray, lowest, com, off, grips
+
+
+def asked(body, under, mass, places, speeds):
+    """What moving bodies ask of the plate beyond what their weight holds: N mm over each edge, more than 0 lifts the robot. mm, mm/s2."""
+    push = mass[:, None] * (np.array([0, 0, -9810.0]) - speeds) / 1000
+    h = places[:, 2] - under
+    out = {"front": h @ push[:, 0] - (places[:, 0] - PLATE[1]) @ push[:, 2]}
+    for name, s in (("left", 1), ("right", -1)):
+        out[name] = s * (h @ push[:, 1]) - (s * places[:, 1] - PLATE[2]) @ push[:, 2]
+    return out
+
+
+def firmly(body, sets, restance, under, cord, step):
+    """What the arm's own motions, a limp arm and a knock do to the robot on the plate, with and without the hold-down."""
+    m, d = body.m, body.d
+    grip = m.site("gripperframe").id
+
+    def there(q, jaw):
+        body.pose(q, jaw)
+        R0, p0 = d.xmat[body.trunk].reshape(3, 3), d.xpos[body.trunk]
+        return np.vstack([(d.xipos - p0) @ R0, [(d.site_xpos[grip] - p0) @ R0]]) * 1000
+
+    dt, stop = 0.04, 0.05
+    worst = {}
+    for stance, stored in sets.items():
+        for name, motion in list(stored.library.items())[::step]:
+            times = np.arange(0, motion.duration + 2 * dt, dt)
+            X = np.array([there(motion.at(t), 0.0) for t in times])
+            V = np.gradient(X, dt, axis=0)
+            A = np.gradient(V, dt, axis=0)
+            for load in (0.0, PAYLOAD_KG):
+                mass = np.r_[m.body_mass, load]
+                for label, speeds in (("at rest", 0 * A), ("as the program moves it", A), (f"stopped dead in {1000 * stop:.0f} ms", -V / stop)):
+                    for x, a in zip(X, speeds):
+                        for edge, value in asked(body, under, mass, x, a).items():
+                            key = (label, "front" if edge == "front" else "side")
+                            worst[key] = max(worst.get(key, (-math.inf, "")), (value, f"{stance} {name}, {edge}, {1000 * load:.0f} g in the gripper"))
+    print("\nHow firmly the robot sits on the plate. N mm that lift it over an edge, beyond what its weight holds; less than 0: it stays by itself")
+    for (label, edge), (value, where) in worst.items():
+        print(f"  the arm {label:28s} over the {edge:5s} edge {value:6.0f}   {where}")
+    tape = {"front": sum(TAPE_N * (PLATE[1] - x) for x in (PLATE[1] - STRIP / 2, PLATE[0] + STRIP / 2)), "side": 2 * TAPE_N * PLATE[2]}
+    print(f"  the two strips of tape hold, if each holds {TAPE_N:.0f} N, {tape['front']:.0f} over the front edge and {tape['side']:.0f} over a side edge")
+
+    # a limp arm that lands, all its momentum handed over at once
+    arm = body._below([m.body("shoulder_pitch_linkage").id])
+    joint = m.joint("shoulder_pitch").id
+    spin = {"front": (0.0, ""), "side": (0.0, "")}
+    for name, q, jaw in list(postures(sets, restance, step))[::10]:
+        x = there(q, jaw)
+        R0, p0 = d.xmat[body.trunk].reshape(3, 3), d.xpos[body.trunk]
+        axis, at = R0.T @ d.xaxis[joint], (d.xanchor[joint] - p0) @ R0 * 1000
+        b = sorted(arm)
+        v = m.body_mass[b][:, None] * np.cross(axis * LIMP_RAD_S, x[b] - at)
+        turn = np.cross(x[b] - (PLATE[1], 0, under), v)[:, 1].sum()
+        side = max(abs(np.cross(x[b] - (0, y, under), v)[:, 0].sum()) for y in (PLATE[2], -PLATE[2]))
+        spin["front"], spin["side"] = max(spin["front"], (abs(turn), name)), max(spin["side"], (side, name))
+
+    zero = np.r_[sets["study"].hub[:10], np.zeros(len(sets["study"].hub) - 10)]
+    body.pose(zero)
+    height, yaw = body.grip()[2] - under, (d.xpos[m.body("shoulder_yaw_linkage").id] - d.xpos[body.trunk])[2] * 1000 - under
+    length = np.linalg.norm(np.diff(cord, axis=0), axis=1).sum()
+    print(f"  the hold-down: {length:.0f} mm of cord from screw to screw, pulled to {CORD_PULL_N:.0f} N, {CORD_EA_N / length:.0f} N for each mm longer; all assumed")
+    for label, tight in (("without tape and cord", None), ("held by the cord alone", CORD_PULL_N)):
+        robot = Held(body, under, cord, tight)
+        side = min(("left", "right"), key=robot.moment)
+        print(f"  the robot with its arm upright in its zero pose, {label}:")
+        for edge in ("front", side):
+            first, five = robot.moment(edge), robot.moment(edge, math.radians(5))
+            words = "forward" if edge == "front" else "sideways"
+            print(f"    a push {words} lifts it from {first / height:5.1f} N at the gripper and {first / yaw:5.1f} N at the shoulder yaw horn; at 5 deg it takes {max(0.0, five) / height:5.1f} N at the gripper")
+            for kg, speed in BUMP:
+                far = robot.knocked(edge, 1000 * speed * kg * height, kg * height ** 2)
+                print(f"      a hand of {kg:.0f} kg at {speed:.1f} m/s against the gripper: " + ("it goes over" if far is None else f"it tips by {far:.1f} deg and falls back"))
+            most, where = spin["front" if edge == "front" else "side"]
+            far = robot.knocked(edge, most)
+            print(f"      a limp arm that lands at {LIMP_RAD_S:.1f} rad/s ({where}): " + ("it goes over" if far is None else f"it tips by {far:.1f} deg and falls back"))
 
 
 def main():
@@ -592,6 +743,8 @@ def main():
 
     # stages 1 and 3: the feet free
     lines = {f"taut, {a} deg to the right of straight back, {u} deg up": tether(a, u) for a in (30, 45) for u in (0, 15, 30, 45)}
+    cord = hold_down(stand)
+    ways = {"the hold-down, left of the mount": cord[:6], "the hold-down, right of the mount": cord[6:], "the hold-down, in front of the mount": cord[5:7]}
     lanes = {"cord round the mount's foot": FOOT_CORD, "cord lying on the roof's right rear": ROOF_LANE}
     beam = stand["beam"][0][2]
     nowhere = {k: (np.array([*a, top_of(stand)], float), np.array([*b, beam], float)) for k, (a, b) in NO_POST.items()}
@@ -600,11 +753,11 @@ def main():
                for side, s, y in (("left", 1, b[1]), ("right", -1, a[1]))}
     todo, places = list(postures(sets, restance, args.step)), list(set_down())
     with multiprocessing.Pool(args.jobs) as pool:
-        parts = pool.starmap(sweep, [(todo[k::args.jobs], stand | lanes | nowhere | corners, lines) for k in range(args.jobs)])
+        parts = pool.starmap(sweep, [(todo[k::args.jobs], stand | lanes | nowhere | corners, lines | ways) for k in range(args.jobs)])
         few = todo[::3]
         moved = pool.starmap(sweep, [(few, {}, {}, stand, [tilted(**kw) for *_, kw in places[k::args.jobs]]) for k in range(args.jobs)])
     near = {g: {k: min(p[0][g][k] for p in parts) for k in stand | lanes | nowhere | corners} for g in ("legs", "arm")}
-    ray = {g: {k: min(p[1][g][k] for p in parts) for k in lines} for g in ("legs", "arm")}
+    ray = {g: {k: min(p[1][g][k] for p in parts) for k in lines | ways} for g in ("legs", "arm")}
     lowest, count = min(p[2] for p in parts), len(todo)
     com = [c for p in parts for c in p[3]]
     com = np.array(com)
@@ -715,6 +868,11 @@ def main():
     with multiprocessing.Pool(args.jobs) as pool:
         for line in pool.imap(saw, [(label, leans(turns, stand)) for label, turns in SAW]):
             print(line)
+
+    firmly(body, sets, restance, under, cord, args.step)
+    print("  nearest approach of its surface over the postures of stages 1 and 3, mm")
+    for k in ways:
+        print(f"    {k:50s} arm {ray['arm'][k] - CORD / 2:6.1f}   legs {ray['legs'][k] - CORD / 2:6.1f}")
 
     print("\nStages 4 and 5, the tether. Nearest approach, mm")
     for k in lanes:
