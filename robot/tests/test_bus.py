@@ -91,9 +91,10 @@ def test_a_lost_answer_is_asked_for_once_more_and_a_silent_servo_is_not_waited_f
     port.servos[22].mute = True
     assert not hwi.read() and hwi.asked_again == 1 and hwi.missing == [22]
     assert not hwi.read() and hwi.asked_again == 0           # known by now, and the loop has no time for it
-    for s in list(port.servos.values())[:5]:
-        s.mute = True
-    assert not hwi.read() and hwi.asked_again == 0           # nor for a bus that is gone
+    port.servos[22].mute = False
+    port._answer, hwi.missing = (lambda s, *a, **k: lost.remove(s.id) if s.id in lost else answer(s, *a, **k)), []
+    lost += config.ALL_IDS.values()
+    assert hwi.read() and hwi.asked_again == 17              # a question that nobody heard
 
 
 def test_hwi_returns_none_when_a_leg_servo_is_missing_and_names_it():

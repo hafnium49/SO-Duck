@@ -228,7 +228,7 @@ def the_robot(patch, given, number):
     jaw = port.servos[config.ARM_IDS[config.JAW]]
 
     def feet(value):
-        return lambda p: (setattr(body, "feet", (value, value)), setattr(body, "carried", 5)) and None
+        return lambda p: (setattr(body, "feet", (value, value)), setattr(body, "carried", 25)) and "y"
 
     def opened():
         return SIGNS[config.JAW] * ((jaw.true_position - ft.CENTRE) * 360 / ft.STEPS_PER_TURN - ZEROS[config.JAW])
