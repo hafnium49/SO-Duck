@@ -450,6 +450,35 @@ def under_a_push(points):
     return out
 
 
+def slopes(patches):
+    """For each contact patch a function of points on its face, 1 at its middle and falling to 0 at the middle of the next patch.
+
+    saddle_loads.py cuts a face into patches and finds one force for each. An even pressure on each would jump from patch
+    to patch, and at such a jump the shear under the face has no limit, which no real contact does to a part. With these
+    shares the pressure runs straight from middle to middle, and it still ends at the edge of the face."""
+    out = []
+    for place, axis, push, centre, size in patches:
+        ends = []  # (in-plane axis, sign, distance to the next patch's middle)
+        for other, there in ((k, sign) for k in range(3) if k != axis for sign in (-1, 1)):
+            for place2, axis2, push2, centre2, size2 in patches:
+                gap = centre2 - centre
+                if (place2, axis2, push2) == (place, axis, push) and np.isclose(there * gap[other], size[other] + size2[other]) and np.allclose(np.delete(gap, other), 0):
+                    ends.append((other, there, abs(gap[other])))
+
+        def share(points, centre=centre, size=size, ends=ends, axis=axis):
+            away = points - centre
+            weight = np.ones(len(points))
+            for k in (k for k in range(3) if k != axis):
+                for sign in (-1, 1):
+                    side = sign * away[:, k] > 0
+                    reach = next((far for other, there, far in ends if (other, there) == (k, sign)), None)
+                    weight[side] *= (np.abs(away[side, k]) <= size[k] + 0.1) if reach is None else np.clip(1 - np.abs(away[side, k]) / reach, 0, 1)
+            return weight
+
+        out.append(share)
+    return out
+
+
 class Foot:
     """The mount held at the yaw servo's seat and pushed where it touches the trunk: saddle_loads.Mount on fine cubes."""
 
@@ -460,20 +489,23 @@ class Foot:
         stiff = np.bincount(body.corners.ravel(), np.repeat(body.skin + body.infill**2 * body.core, 8), len(body.nodes))
         self.places, self.areas, self.points, self.pushes, loads = [], [], [], [], []
 
-        def add(place, area, rows, push):
-            weight = stiff[rows] / stiff[rows].sum()
+        def add(place, area, rows, push, share=1.0):
+            weight = share * stiff[rows]
+            weight = weight / weight.sum()
             loads.append((rows, weight[:, None] * push))
             self.places.append(place)
             self.areas.append(area)
             self.points.append(weight @ body.nodes[rows])
             self.pushes.append(push)
 
-        for place, axis, push, centre, size in saddle.patches():
-            near = np.flatnonzero(np.all(np.abs(body.nodes - centre) <= np.where(np.arange(3) == axis, 1.01 * h, size + 0.1), axis=1))
+        patches = list(saddle.patches())
+        for (place, axis, push, centre, size), share in zip(patches, slopes(patches)):
+            near = np.flatnonzero((np.abs(body.nodes[:, axis] - centre[axis]) <= 1.01 * h) & (share(body.nodes) > 0))
             if not len(near):
                 raise ValueError(f"no plastic at the {place} contact {centre}")
             outward = -push * body.nodes[near][:, axis]
-            add(place, float(np.prod(2 * size[size > 0])), near[outward >= outward.max() - 1e-6], push * np.eye(3)[axis])
+            near = near[outward >= outward.max() - 1e-6]
+            add(place, float(np.prod(2 * size[size > 0])), near, push * np.eye(3)[axis], share(body.nodes[near]))
         for x, y, z in saddle.SCREWS:
             centre = np.array([x, np.sign(y) * (parts.PLUG_HALF_MM - parts.PLUG_TAB_MM / 2), z])
             rows = np.flatnonzero(np.all(np.abs(body.nodes - centre) <= (1.1 + 0.6 * h, 2.6, 1.1 + 0.6 * h), axis=1))
