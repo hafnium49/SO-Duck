@@ -6,7 +6,7 @@ import math
 import pytest
 
 from soduck import config, stage, stage_arm
-from stage_rig import Person, Port, SimRig, arm_servos, passed, world
+from stage_rig import Person, Port, SimRig, arm_servos, deaf_to, ignores_writes, passed, steps_at, stops_short, world
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, swinger
 
 
@@ -255,3 +255,131 @@ def test_a_jog_that_nothing_refuses_stops_stage_2(tmp_path, monkeypatch):
     rig, _ = at(tmp_path, "refusals")
     assert stage.run(2, only("set_up", "refusals"), rig) != 0
     assert any("jogging forward is refused before any contact: no (never refused)" in t for t in rig.said), "\n".join(rig.said[-30:])
+
+
+# ------------------------------------------------------------------ each criterion against the fault it is there for
+def test_a_servo_that_does_not_keep_its_own_limits(tmp_path):
+    rig, port = at(tmp_path, "limits")
+    write = port.servos[44].write_bytes
+    port.servos[44].write_bytes = lambda address, data: 0 if address == 9 else write(address, data)       # Min_Position_Limit
+    assert stage.run(2, only("set_up", "limits"), rig) == 1
+    record = stopped(rig, 2, "own angle limits read back as written")
+    assert any("wrist_flex: NOT as written" in t for t in rig.said)
+    assert "offsets" not in stage.Progress(rig.record, stage.program_digest()).steps(2), record       # the zeros are set again first
+
+
+class Swing:
+    """One joint that follows its goal as a weight on a spring does (share of critical damping), or no faster than deg_s."""
+
+    def __init__(self, servo, damping=None, deg_s=None):
+        self.servo, self.damping, self.deg_s, self.speed = servo, damping, deg_s, 0.0
+
+    def step(self, dt):
+        s, goal = self.servo, self.servo.get("Goal_Position")
+        for _ in range(20):
+            if self.damping is not None:
+                w = 40.0                                  # rad/s: up in 30 ms, at rest within half a second
+                self.speed += dt / 20 * (w * w * (goal - s.true_position) - 2 * self.damping * w * self.speed)
+            else:
+                far = self.deg_s * 4096 / 360
+                self.speed = max(-far, min(far, 20 * (goal - s.true_position) / dt))
+            s.true_position += self.speed * dt / 20
+        s.set("Present_Position", int(round(s.true_position)))
+
+
+@pytest.mark.parametrize("fault, words", [
+    ("swings on", "shoulder_yaw: overshoot"), ("slow", "shoulder_yaw: time to rise"), ("stops short", "shoulder_yaw: rests off its goal by")])
+def test_one_small_step_shows_a_joint_that(tmp_path, monkeypatch, fault, words):
+    rig, port = at(tmp_path, "steps")
+    servo, real, seen = port.servos[config.ARM_IDS["shoulder_yaw"]], stage_arm.servotools.step_target, []
+
+    def step_target(*args, **kwargs):                     # the fault begins as the first joint is about to take its step
+        goal = real(*args, **kwargs)
+        if not seen:
+            if fault == "stops short":                    # after 8 of its 10 degrees: something lies in its way
+                stops_short(servo, goal, 2.0)
+            else:
+                servo.step = (Swing(servo, damping=0.2) if fault == "swings on" else Swing(servo, deg_s=12.0)).step
+        seen.append(goal)
+        return goal
+    monkeypatch.setattr(stage_arm.servotools, "step_target", step_target)
+    assert stage.run(2, only("set_up", "steps"), rig) == 1
+    stopped(rig, 2, words)
+    assert len(seen) == 1
+
+
+@pytest.mark.parametrize("key, target, words", [("postures", "02", "posture 02: off its target"), ("sweeps", "sweep_shoulder_yaw_low", "shoulder yaw low: off its target")])
+def test_a_joint_held_a_little_short_of_its_target(tmp_path, monkeypatch, key, target, words):
+    """1.5 degrees: too little for the watch of what holds the arm back, which acts from 2, and the arm would call it arrived."""
+    rig, port = at(tmp_path, key, targets=("02",))
+    held, real = [], stage_arm.arm_drive
+
+    def arm_drive(rig):
+        drive = real(rig)
+        if not held:
+            end = math.degrees(drive.machine.library[f"hub_to_{target}"].postures[-1][10])
+            held.append(stops_short(port.servos[config.ARM_IDS["shoulder_yaw"]], steps_at("shoulder_yaw", end), 1.5))
+        return drive
+    monkeypatch.setattr(stage_arm, "arm_drive", arm_drive)
+    assert stage.run(2, only("set_up", key), rig) == 1
+    stopped(rig, 2, words)
+
+
+def test_a_stage_without_stored_postures_does_not_pass(tmp_path):
+    rig, _ = at(tmp_path, "postures", targets=())
+    assert stage.run(2, only("set_up", "postures"), rig) == 1
+    stopped(rig, 2, "every stored posture of this stage was reached", "0")
+
+
+def warms(rig, port, degrees):
+    """The servo that holds the most, by the end of its minute."""
+    run = []
+
+    def step(dt, real=port.step):
+        real(dt)
+        if rig.held is not None and rig.held.machine.mode == "arm" and rig.held.machine.targets[rig.held.machine.selected] == "load_77_below":
+            run.append(1)
+            if len(run) > 60:
+                port.servos[41].set("Present_Temperature", degrees)
+    port.step = step
+
+
+def test_a_servo_that_warms_too_fast_while_it_holds(tmp_path):
+    rig, port = at(tmp_path, "holding")
+    warms(rig, port, 50)                                  # 20 more than at the start, and 10 below where the watch acts
+    assert stage.run(2, only("set_up", "holding"), rig) == 1
+    stopped(rig, 2, "its rise: 20 C")
+
+
+@pytest.mark.parametrize("deaf", [False, True])
+def test_a_servo_that_gets_hot_while_it_holds(tmp_path, monkeypatch, deaf):
+    """The program's watch acts at the same temperature, so it always stops the stage first. The criterion is there for a stage that does not hear it."""
+    rig, port = at(tmp_path, "holding")
+    warms(rig, port, 65)
+    if deaf:
+        deaf_to(monkeypatch, "too hot")
+    assert stage.run(2, only("set_up", "holding"), rig) == 1
+    stopped(rig, 2, "the warmest servo after a minute's hold: 65 C" if deaf else "servo 41 (shoulder_pitch): too hot")
+
+
+def test_a_bus_too_slow_for_seventeen(tmp_path, monkeypatch):
+    """An adapter that keeps each answer back for a while, as one with a latency timer does."""
+    from types import SimpleNamespace
+    rig, port = at(tmp_path, "timing")
+    write, kept = port.write, [0.0]
+
+    def late(data):
+        kept[0] += 0.016
+        return write(data)
+    port.write = late
+    monkeypatch.setattr(stage_arm, "time", SimpleNamespace(perf_counter=lambda: port.wire_s + kept[0]))
+    assert stage.run(2, only("set_up", "timing"), rig) == 1
+    stopped(rig, 2, "the same for seventeen, worked out")
+
+
+def test_an_arm_that_keeps_its_torque_at_the_end(tmp_path):
+    rig, port = at(tmp_path, "lower")
+    rig.hands.answers["The arm is done"] = lambda p: ignores_writes(p.servos[43])
+    assert stage.run(2, only("set_up", "lower"), rig) == 1
+    stopped(rig, 2, "the arm's torque is off")
+    assert any("support it with one hand" in t for t in rig.said)

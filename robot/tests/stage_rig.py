@@ -148,7 +148,7 @@ class RobotRig(SimRig):
         self.on_say = {}
 
     def heard(self, text):
-        for part, act in self.on_say.items():
+        for part, act in list(self.on_say.items()):         # an act may wait for the next words
             if part in text:
                 act(self)
 
@@ -205,6 +205,50 @@ class RobotRig(SimRig):
                 self.body.presses.pop(0)
         if not self.pad_gone:
             self.pad.latest = gp.Sample(self.now, axes, buttons, (0, 0))
+
+
+# ------------------------------------------------------------------ faults of a joint
+STEPS_DEG = ft.STEPS_PER_TURN / 360
+
+
+def _after_each_step(servo, act):
+    step = servo.step
+
+    def stepped(dt):
+        step(dt)
+        act()
+        servo.set("Present_Position", int(round(servo.true_position)))
+    servo.step = stepped
+
+
+def stops_short(servo, end, by_deg):
+    """Something in its way: the joint comes no nearer to `end` (steps) than by_deg, from the side where it is now."""
+    side = math.copysign(1.0, servo.true_position - end)
+    limit = end + side * by_deg * STEPS_DEG
+
+    def act():
+        servo.true_position = max(servo.true_position, limit) if side > 0 else min(servo.true_position, limit)
+    _after_each_step(servo, act)
+
+
+def gives_way(servo, by_deg):
+    """Its gears slip, or its horn: from now on the joint stands by_deg from here, whatever its goal."""
+    there = servo.true_position + by_deg * STEPS_DEG
+    _after_each_step(servo, lambda: setattr(servo, "true_position", there))
+
+
+def ignores_writes(servo):
+    """It answers, and takes nothing it is told."""
+    servo.write_bytes = lambda address, data: 0
+
+
+def deaf_to(monkeypatch, *words):
+    """The stage no longer hears the program's watch say these words. For a criterion that stands behind that watch."""
+    import re
+    from types import SimpleNamespace
+    from soduck import drive
+    real = drive.TRIPS
+    monkeypatch.setattr(drive, "TRIPS", SimpleNamespace(match=lambda t: None if any(re.search(w, t) for w in words) else real.match(t)))
 
 
 def switch(port, on):
