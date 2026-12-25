@@ -77,7 +77,7 @@ class Hours:
     def __init__(self, path=None):
         self.path = Path(path) if path is not None else PATH      # PATH read here, so a test can move it
         self.problem = None
-        self.unsaved_s = 0.0
+        self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, -math.inf
         self.data = self._load()
         self.data["since"] = _summary(self.data.get("since"))
         self.trips, self.critical = {}, False
@@ -124,7 +124,7 @@ class Hours:
             except OSError:
                 pass
             return False
-        self.unsaved_s = 0.0
+        self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, time.monotonic()
         return True
 
     # ------------------------------------------------------------ counting
@@ -155,7 +155,8 @@ class Hours:
             key = f"{i}: {_kind(trips[i])}"
             since["trips"][key] = since["trips"].get(key, 0) + 1
         since["voltage_stops"] += battery_critical and not self.critical
-        if began or (battery_critical and not self.critical):
+        self.unsaved_events |= bool(began or (battery_critical and not self.critical))
+        if self.unsaved_events and time.monotonic() - self.saved_t >= 1.0:       # a plug that comes and goes would write the card at every cycle
             self.save()
         self.trips, self.critical = dict(trips), battery_critical
 

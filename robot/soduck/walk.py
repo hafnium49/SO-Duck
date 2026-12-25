@@ -55,6 +55,7 @@ import numpy as np
 from . import config
 from . import policy
 from . import upkeep
+from .controller import Controller, heard, to_a_stand
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
@@ -147,14 +148,13 @@ def stop_check(sets, data, cleared):
 
 
 def build_controller(walker, motions=DATA / "motions.json", no_pad=False, contract=None, cleared=None, pad=None,
-                     terminal=None, say=print, recorder=None, clock=None):
+                     terminal=None, say=heard, recorder=None, clock=None):
     """The controller of a live run, wired to the walker's own HWI, IMU and foot switches.
     contract, cleared: what soduck.policy says of the policy file."""
     from . import library
     from .arm import FreeControl, load_arm
     from .com import HeadInputs
     from .commands import Terminal
-    from .controller import Controller
     sets, restance, data = library.load(Path(motions))
     tolerance = library.feet_tolerance(data)         # each stance's own, from the search: none is assumed
     refusal = library.missing_feet_tolerance(motions, tolerance)
@@ -229,7 +229,7 @@ def subclass(upstream):
             self.hwi.set_kps(kps)               # kept for when the controller powers the legs
             self.hwi.set_kds(kds)
 
-        def start_checks(self, say=print):
+        def start_checks(self, say=heard):
             files = [("policy file", self.onnx_model_path), ("gait file", Path("polynomial_coefficients.pkl").resolve()),
                      ("IMU calibration", Path("imu_calib_data.pkl").resolve()),
                      ("stored motions", self.motions), ("guard data", DATA / "guard_data.json")]
@@ -277,14 +277,14 @@ def subclass(upstream):
                 if event[0] == "gait_trim":
                     most = FAST_GAIT - 1.0 if self.cleared is None or self.cleared.fast_gait else 0.0
                     self.phase_frequency_factor_offset = min(max(self.phase_frequency_factor_offset + 0.05 * event[1], 0.0), most)
-                    print(f"Phase frequency factor offset {round(self.phase_frequency_factor_offset, 3)}")
+                    heard(f"Phase frequency factor offset {round(self.phase_frequency_factor_offset, 3)}")
                 elif event[0] == "projector" and self.duck_config.projector:
                     self.projector.switch()
                 elif event[0] == "sound" and self.duck_config.speaker:
                     self.sounds.play_random_sound()
 
         def wait(self, t):
-            time.sleep(max(0, 1 / self.control_freq - (time.time() - t)))
+            time.sleep(max(0, 1 / self.control_freq - (time.monotonic() - t)))
 
         def begin(self):
             """Before the first cycle: the start checks and the hours walked, said."""
@@ -294,7 +294,7 @@ def subclass(upstream):
             self.i = 0
             self.walked_t = None                # the time of the last cycle the policy ran, for the hours walked
             self.told = self.hours.problem if self.hours is not None else None
-            self.start_t = time.time()
+            self.start_t = time.monotonic()
 
         def tell_hours(self):                   # a count that cannot be written is said once; the walk goes on
             if self.hours.problem != self.told:
@@ -303,7 +303,7 @@ def subclass(upstream):
 
         def once(self):
             """One pass of the loop, with its wait. False: the loop ends (halt, or the replay's end)."""
-            t = time.time()
+            t = time.monotonic()
             if self.controller is not None:
                 self.hwi.read()
                 step = self.controller.cycle(read=False)
@@ -338,7 +338,7 @@ def subclass(upstream):
             if self.contract.phase_first:
                 self.advance_phase()
             obs = self.get_obs()
-            if obs is None:
+            if obs is None or not np.isfinite(obs).all():      # the servos hold their last goals meanwhile
                 if self.controller is not None:
                     self.wait(t)
                 return True
@@ -351,7 +351,7 @@ def subclass(upstream):
                 if self.i < len(self.replay_obs):
                     obs = self.replay_obs[self.i]
                 else:
-                    print("BREAKING ")
+                    heard("BREAKING ")
                     return False
 
             action_dict = self.goals_for(obs)
@@ -360,9 +360,9 @@ def subclass(upstream):
                 self.controller.recorder.note(legs=[float(action_dict[n]) for n in config.STUDY_LEGS], policy=True)
             self.i += 1
 
-            took = time.time() - t
+            took = time.monotonic() - t
             if (1 / self.control_freq - took) < 0:
-                print("Policy control budget exceeded by", np.around(took - 1 / self.control_freq, 3))
+                heard(f"Policy control budget exceeded by {took - 1 / self.control_freq:.3f}")
             time.sleep(max(0, 1 / self.control_freq - took))
             return True
 
@@ -376,7 +376,7 @@ def subclass(upstream):
             if self.contract.phase_first:
                 self.advance_phase()
             obs = self.get_obs()
-            if obs is None:
+            if obs is None or not np.isfinite(obs).all():
                 return
             if not self.contract.phase_first:
                 self.advance_phase()
@@ -397,7 +397,7 @@ def subclass(upstream):
             if self.action_filter is not None:
                 self.action_filter.push(self.motor_targets)
                 filtered_motor_targets = self.action_filter.get_filtered_action()
-                if time.time() - self.start_t > 1:
+                if time.monotonic() - self.start_t > 1:
                     self.motor_targets = filtered_motor_targets
             self.prev_motor_targets = self.motor_targets.copy()
             if not self.live:
@@ -410,7 +410,7 @@ def subclass(upstream):
                 pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
             if self.controller is not None and self.record:
                 self.controller.recorder.save(self.record)
-                print(f"recorded: {self.record}")
+                heard(f"recorded: {self.record}")
             if self.hours is not None:
                 self.hours.save()
                 self.tell_hours()
@@ -418,14 +418,16 @@ def subclass(upstream):
         def run(self):
             self.begin()
             try:
-                print("Starting")
+                heard("Starting")
                 while self.once():
                     pass
-            except KeyboardInterrupt:
+            except KeyboardInterrupt:           # Ctrl-C, or the terminal is gone: never in mid-stride
+                if self.controller is not None:
+                    to_a_stand(self.controller, self.once, heard)
                 if self.duck_config.antennas:
                     self.antennas.stop()
             self.finish()
-            print("TURNING OFF")
+            heard("TURNING OFF")
 
     return SoDuckWalk
 
@@ -482,6 +484,8 @@ def main(rlwalk=None, argv=None, halt=None):
                     serial_port=args.serial_port, contract=args.contract,
                     soduck={"motions": args.motions, "no_pad": args.no_pad,
                             "record": args.record, "hours": args.hours})
+    from .cli import _end_as_by_hand
+    _end_as_by_hand()                                    # a lost ssh ends it as Ctrl-C does
     walker.run()
     if walker.halted:
         (halt or _halt)()

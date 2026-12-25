@@ -52,6 +52,7 @@ class Bus:
     def __init__(self, port, baud=BAUD):
         self.port = port
         self.byte_s = 10 / baud
+        self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
@@ -62,15 +63,23 @@ class Bus:
 
     def _exchange(self, request, expect_bytes, timeout):
         start = time.perf_counter()
+        try:
+            return self._sent(request, expect_bytes, timeout)
+        except OSError:                     # pyserial's own error is one
+            if not self.forgiving:
+                raise
+            return b""
+        finally:
+            self.stats["bus_s"] += time.perf_counter() - start
+
+    def _sent(self, request, expect_bytes, timeout):
         self.port.reset_input_buffer()
         self.port.write(request)
         if WINDOWS:                         # pyserial there cuts a timeout to whole ms, and each new one sets the whole port up again
             timeout = max(0.015, math.ceil(1000 * timeout) / 1000)
         if self.port.timeout != timeout:
             self.port.timeout = timeout
-        data = self.port.read(expect_bytes) if expect_bytes else b""
-        self.stats["bus_s"] += time.perf_counter() - start
-        return data
+        return self.port.read(expect_bytes) if expect_bytes else b""
 
     # ---------------------------------------------------------------- reads
     def sync_read(self, ids, address, size):

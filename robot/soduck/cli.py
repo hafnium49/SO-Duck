@@ -55,6 +55,7 @@ from pathlib import Path
 
 from . import config
 from . import feetech as ft
+from .controller import heard
 
 HOME = Path.home()
 DATA = Path(__file__).resolve().parent / "data"
@@ -342,7 +343,7 @@ def stage_steps(number):
 def cmd_stage(args, say=print):
     from . import stage
     scripts = Path(args.scripts).expanduser()
-    rig = stage.Rig(port=args.port, config=args.config, record=args.record, say=_heard if say is print else say,
+    rig = stage.Rig(port=args.port, config=args.config, record=args.record, say=heard if say is print else say,
                     policy=Path(args.policy).expanduser() if args.policy else scripts / "BEST_WALK_ONNX_2.onnx", scripts=scripts,
                     seller=Path(args.seller).expanduser())
     from . import handover
@@ -370,13 +371,6 @@ def _end_as_by_hand():
     for name in ("SIGHUP", "SIGTERM"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), end)
-
-
-def _heard(text):
-    try:
-        print(text, flush=True)
-    except OSError:                         # the terminal is gone
-        pass
 
 
 def _fine_waits():

@@ -417,6 +417,8 @@ STAGE_3 = [
     ("a leg setting that is not taken", ("legs",), lambda r: setattr(servo(r, 13), "write_bytes", lambda a, d: 0), ("return delay is 0",)),
     ("a delay longer than the walking simulation's", ("study", "walking", "delays"), lambda r: (cleared(r, delay_ms_max=30), [slow_to_hear(v, 3) for v in r.sim.servos.values()]), ("the loop's delay", "at most 30 wanted")),
     ("Y never held", ("off",), lambda r: r.on_say.pop("hold Y until"), ("holding Y parks the arm",)),
+    ("a joint that does not come home to the pad", ("off",), lambda r: when(r, "the gamepad is connected", lambda q: stops_short(servo(q, 42), q.held.controller.hwi._arm_steps("forearm_pitch", LOADED[0]["study"].park[12]), 4.0)),
+     ("the arm lies as its pad has it", "lay it back by hand")),
 ]
 
 
@@ -1209,13 +1211,19 @@ def test_a_stage_drives_the_walking_script_itself(tmp_path, monkeypatch):
 
     upstream = checkout(tmp_path, "upstream")
     stand_ins(monkeypatch, upstream, Soles)
+
+    class Imu(sys.modules["mini_bdx_runtime.raw_imu"].Imu):          # the rig's: hands that carry the robot turn it
+        def get_data(self):
+            read = np.array(body.imu())
+            return {"gyro": read[:3], "accelero": read[3:]}
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime.raw_imu", SimpleNamespace(Imu=Imu))
     (upstream / "scripts" / "imu_calib_data.pkl").write_bytes(b"")
     cleared(rig)
     rig.policy = tmp_path / "policy.onnx"
     rig.policy.write_bytes(b"stands still at the hub")
     policy_files(rig.policy)
     from soduck.hwi import HWI
-    first, hub = HWI(bus=object()).init_pos, dict(zip(config.STUDY_LEGS, LOADED[0]["walking"].hub[:10]))
+    first, hub = HWI(bus=SimpleNamespace()).init_pos, dict(zip(config.STUDY_LEGS, LOADED[0]["walking"].hub[:10]))
     action = np.array([(hub.get(n, first[n]) - first[n]) / 0.25 for n in config.POLICY_JOINTS])
     seen = []
     monkeypatch.setitem(sys.modules, "mini_bdx_runtime.onnx_infer",

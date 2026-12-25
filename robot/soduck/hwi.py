@@ -82,6 +82,9 @@ def validate_calibration(data, *, bench=False):
         table("max_error_deg", config.ARM, lambda v: number(v) and v > 0, sat)
 
 
+QUIET_READS = 5
+
+
 class HWI:
     fixture = None
 
@@ -109,6 +112,7 @@ class HWI:
             from .bus import open_serial
             bus = Bus(open_serial(usb_port))
         self.bus = bus
+        bus.forgiving = True             # a port that fails is one that brings no answer: the loop holds the robot up meanwhile
         self.ids = list(config.ALL_IDS.values())
         self.head_targets = {name: 0.0 for name in config.HEAD}
         self.goals = {}                  # the legs' goals as last sent, rad; none before the first
@@ -120,6 +124,7 @@ class HWI:
         self.record_electrical = False
         self.state = {}          # id -> decoded state of the last good read
         self.missing = []        # ids that did not answer the last read, asked twice
+        self.quiet, self.reads = {}, 0       # id -> reads in a row without its answer, and the reads so far
         self.asked_again = 0     # how many had to be asked twice
         self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
         self.errors = {}         # id -> status error byte of the last read
@@ -188,7 +193,12 @@ class HWI:
         """One sync read of all seventeen, and a second one of whoever did not answer it, unless it did not the last time either.
         Returns True when every servo answered."""
         start, before = time.perf_counter(), self.bus.stats["asked_again"]
-        state, missing, errors = self.bus.read_twice(self.ids, electrical=self.record_electrical, gone=self.missing)
+        # each servo that stays silent costs the read its whole timeout, 13 ms of the loop's 20: it is asked in every fifth cycle only
+        self.reads += 1
+        ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
+        state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
+        self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
+        missing = list(self.quiet)
         self.asked_again = self.bus.stats["asked_again"] - before
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)

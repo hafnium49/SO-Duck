@@ -222,7 +222,7 @@ class Clock:
         self.now += config.LOOP_S
         self.port.step(config.LOOP_S)
         self.count += 1
-        if self.count >= self.cycles:
+        if self.count == self.cycles:                    # once, as a person does: the script then brings the robot to a stand
             raise KeyboardInterrupt
 
 

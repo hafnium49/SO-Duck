@@ -273,7 +273,8 @@ def test_link_lost_while_walking_pauses_and_a_resumes():
     out = run(m, Status(present=HUB.copy()), [walk])
     assert out.walk == (0.0, 0.0, 0.0, False)          # still paused after the link returns
     out = run(m, Status(present=HUB.copy()), [gp.Intent("pause"), walk])
-    assert out.walk == walk.value
+    assert out.walk == (0.0, 0.0, 0.0, False) and not out.paused       # on the policy, and once the sticks have been let go it walks
+    assert run(m, Status(present=HUB.copy()), [walk]).walk == walk.value
 
 
 def test_b_slows_a_moving_arm_to_a_stop_on_its_path_then_holds():
