@@ -14,10 +14,12 @@ from .controller import to_a_stand
 from .stage import BUILDER, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
-TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped|IMU not working|the servo board's USB)")
+TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|the servo board's USB)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"),
     (r"too hot", "Let it cool for ten minutes with the power off"),
+    (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
+     "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"no torque in servo", "Press the stop, clear what blocked that servo and let it cool for ten minutes"),
     (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),

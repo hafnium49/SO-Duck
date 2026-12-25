@@ -418,9 +418,6 @@ class ModeMachine:
         if status.battery != "ok" and name != "hub_to_park":
             self._say(out, "battery low: no new reach", True)
             return False
-        if status.leg_off:
-            self._say(out, LEG_OFF, True)
-            return False
         return self._start(self.library[name], status, out, after)
 
     def _park_motion(self, present):
@@ -691,8 +688,8 @@ class ModeMachine:
             self.parking = False                 # B or a watch ends a park, waiting or moving; the stop itself
             self.pending = None                  # is then handled as for any motion (slowing, or holding)
             self._say(out, "parking cancelled")
-        if self.parking and self.mode == "moving" and self.player.paused and ("go" in kinds or "pause" in kinds):
-            self.player.resume()                 # A after a lost link: the park goes on
+        if self.parking and self.mode == "moving" and self.player.paused and {"go", "pause", "park"} & set(kinds):
+            self.player.resume()                 # A, or Y held, after a lost link: the park goes on
         if self.parking and not self.stopping:   # B's slowing ends first; the park then starts from where it held
             return self._to_park(status, out, kinds)
 
@@ -703,6 +700,9 @@ class ModeMachine:
             if self.pending is not None and ("shutdown" in kinds or "stop" in kinds):       # the B that the wait asked for
                 self.pending = None
                 self._say(out, "the arm stays on its pad, and the legs hold. Hold B again to switch off")
+            elif self.pending is not None and status.battery == "critical" and not status.fixture:
+                self.pending = None
+                self._say(out, "battery critical: the arm stays on its pad. Charge it", True)
             elif self.pending is not None and not kinds:
                 if self._start(*self.pending[:1], status, out, self.pending[1]):
                     out.pose = self.player.step()
@@ -995,19 +995,23 @@ class ModeMachine:
             self.jaw = clamp_jaw(self.jaw, self._jaw_range())
         out.jaw = self._jaw_sent if free_jaw and self._jaw_sent is not None else self.jaw      # in free control the guard moves it (_free)
         self._critical_told = self._critical_told and status.battery == "critical"
-        if self.mode == "moving" and status.battery == "critical" and not status.fixture and not self._critical_told:
-            self._critical_told = True
-            outward = self.outward
-            if self.player.paused and not outward:
-                self.player.resume()             # after a lost link it waits for A: nobody may be there to press it before the battery is empty
-            self._say(out, "battery critical: the arm stops here, and then it parks" if outward else "battery critical: the arm parks after this motion", True)
-            if outward:
-                self.player.hold()
-                self.stopping = True
-                out.pose = self.player.step()
-                if self.player.motion.jaw_path is not None:
-                    out.jaw = self.jaw = self.player.motion.jaw_at(self.player.t)
-                return out
+        if self.mode == "moving" and status.battery == "critical" and not status.fixture:
+            asked = "pause" in kinds or "go" in kinds
+            kinds = {k: v for k, v in kinds.items() if k not in ("pause", "go")}
+            if self.after == "walk" or self.after == ("then", "walk"):
+                self.after = None if self.after == "walk" else ("then", None)      # to its pad and not into Walk
+            if self.player.paused and not asked:         # by A, with a hand in there perhaps, or by a lost link: it does not set off by itself
+                self._say(out, "battery critical, and the arm is paused: press A, and it goes to its pad", True)
+            elif self.outward:
+                return self._turn_back(out)
+            else:
+                if self.player.paused:
+                    self.player.resume()
+                elif asked:
+                    self._say(out, "battery critical: the arm goes on, for it parks after this motion. B stops it", True)
+                if not self._critical_told:
+                    self._say(out, "battery critical: the arm parks after this motion", True)
+                self._critical_told = True
         if self.mode == "moving":
             if "pause" in kinds or "go" in kinds:
                 (self.player.resume if self.player.paused else self.player.hold)()
@@ -1048,6 +1052,9 @@ class ModeMachine:
                 out.pose = self.hold
                 return out
             kinds = {k: v for k, v in kinds.items() if k in ("arm_mode", "jog", "jaw")}      # what leads out of a dead end, and no more
+        if status.leg_off and {"go", "stance", "mode"} & set(kinds):
+            self._say(out, LEG_OFF, True)
+            kinds = {k: v for k, v in kinds.items() if k not in ("go", "stance", "mode")}
         if self._free_braking() and ("stance" in kinds or "mode" in kinds and kinds["mode"].value == "walk"):
             self._say(out, STILL_MOVES, True)    # taken or refused, it would stop the jog's goal within one cycle
             kinds = {k: v for k, v in kinds.items() if k not in ("stance", "mode")}
@@ -1104,6 +1111,25 @@ class ModeMachine:
         motion = self.player.motion
         return self.mode == "moving" and motion is not None and self.after is None and not self.stopping and \
             not any(_near(motion.postures[-1], s.hub) for s in self.sets.values())
+
+    @property
+    def heading(self):
+        """Where a motion that runs on by itself ends: "pad", "hub", or None: out at a target, off the pad, between the stances, at rest."""
+        motion = self.player.motion
+        if self.mode != "moving" or motion is None or self.stopping or self.player.paused or self.outward or \
+                getattr(motion, "between", False) or getattr(motion, "unparks", None) is not None:
+            return None
+        return "pad" if self.after == "park" else "hub"
+
+    def _turn_back(self, out):
+        """A reach on a critical battery: slowed to a stop along its path. At rest the park starts."""
+        self._say(out, "battery critical: the arm stops here, and then it parks", True)
+        self.player.hold()
+        self.stopping = True
+        out.pose = self.player.step()
+        if self.player.motion.jaw_path is not None:
+            out.jaw = self.jaw = self.player.motion.jaw_at(self.player.t)
+        return out
 
     @property
     def jogging(self):
@@ -1442,6 +1468,8 @@ class ModeMachine:
             self.parking = False
             out.pose = self.hold
             return out
+        if self.mode == "moving" and status.battery == "critical" and self.outward:
+            return self._turn_back(out)
         if self.mode == "moving":
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
             return self._moving(status, out)
