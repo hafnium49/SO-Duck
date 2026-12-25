@@ -60,6 +60,7 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
     if [[ ! -f $own/policy.onnx ]]; then
+        echo "== looking for the walking policy on this PC; with many files that takes some minutes"
         while IFS= read -r -d '' f; do
             [[ $(sha256sum < "$f") == "$want "* ]] || continue
             cp "$f" "$own/policy.onnx"
