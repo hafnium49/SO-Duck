@@ -115,7 +115,7 @@ def test_the_legs_go_to_their_stance_before_the_arm_leaves_its_pad(tmp_path, deg
     arm = [port.servos[i] for i in config.ARM_IDS.values()]
     act = rig.hands.answers
     act["Pull both blocks"] = lambda p, a=act["Pull both blocks"]: (a(p), pads.update(before=[s.true_position for s in arm]))[0]
-    act["it comes off its pad"] = lambda p: pads.update(after=[s.true_position for s in arm], legs=[abs(rig.controller.hwi.posture16()[k] - LOADED[0]["study"].park[k]) for k in range(10)])
+    act["the arm comes off its pad"] = lambda p: pads.update(after=[s.true_position for s in arm], legs=[abs(rig.controller.hwi.posture16()[k] - LOADED[0]["study"].park[k]) for k in range(10)])
     assert take(rig, 3, "hold") == 0, tail(rig)
     assert max(abs(a - b) for a, b in zip(pads["before"], pads["after"])) < 12 and math.degrees(max(pads["legs"])) < 0.3
 
@@ -334,7 +334,7 @@ STAGE_3 = [
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),
     ("the IMU freezes", ("study",), lambda r: when(r, "study 20", lambda q: setattr(q.body, "imu", lambda: [0.0, 0.0, 0.0, 0.0, 0.0, 9.8])), ("IMU",)),
     ("the shutdown leaves a servo on", ("off",), lambda r: when(r, "until everything lets go", lambda q: setattr(servo(q, 43), "write_bytes", lambda a, d: 0)), ("torque is off all",)),
-    ("the gamepad goes while the arm moves", ("study",), lambda r: r.hands.answers.update({"it comes off its pad": lambda p: setattr(r, "pad_gone", True)}), ("link lost",)),
+    ("the gamepad goes while the arm moves", ("study",), lambda r: r.hands.answers.update({"comes off its pad": lambda p: setattr(r, "pad_gone", True)}), ("link lost",)),
     ("no gamepad", ("off",), lambda r: setattr(r, "pad_there", False), ("gamepad is connected",)),
     ("torque on as the power comes", ("stop",), lambda r: r.hands.answers.update({"Release the stop": lambda p: (switch(p, True), p.servos[44].set("Torque_Enable", 1))}), ("no torque after power-on",)),
     ("a servo that does not come back", ("stop",), lambda r: r.hands.answers.update({"Release it again": lambda p: (switch(p, True), setattr(p.servos[21], "mute", True))}), ("all seventeen answer again",)),
