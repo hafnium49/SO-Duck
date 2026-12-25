@@ -52,6 +52,7 @@ if [[ -n ${MSYSTEM:-} ]]; then                           # Git Bash comes withou
     export MSYS2_ARG_CONV_EXCL='*'                       # its paths are written as Windows has them, for the two have /tmp in two places
 fi
 : > "$out"
+printf 'unset MSYS2_ARG_CONV_EXCL\nexport HOME=%q\nexec bash %q 2\n' "$(native "$HOME")" "$(native "$root/robot/stage.sh")" > "$work/typed.sh"
 typing() {
     printf '\n'
     for _ in $(seq 60); do if grep -q 'Release the stop' "$out"; then break; fi; sleep 1; done
@@ -59,7 +60,7 @@ typing() {
     printf '\003'
     for _ in $(seq 25); do if grep -q '^Results: ' "$out"; then break; fi; sleep 1; done
 }
-typing | timeout 100 "$terminal" -qfec "$shell '$(native "$root/robot/stage.sh")' 2" "$(native "$out")" > "$work/shown.txt" 2>&1 || true
+typing | timeout 100 "$terminal" -qfec "$shell '$(native "$work/typed.sh")'" "$(native "$out")" > "$work/shown.txt" 2>&1 || true
 unset MSYS2_ARG_CONV_EXCL
 [[ -s $out ]] || cat "$work/shown.txt"
 tr -d '\r' < "$out" | tail -14 | tee "$work/end.txt"
