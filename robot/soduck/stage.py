@@ -184,6 +184,7 @@ class Rig:
         self.leave = None                   # what the hands have to take off the robot if the stage stops now
         self.live = False                   # servos hold something without a drive (the offsets, the step tests)
         self._bus = None
+        self.done = []                      # the steps passed before, and in this run
         self.gate = {}                      # what the walking simulation cleared (stage_robot.gate), once read
         self.devices = None                 # stage 1's: the IMU, the foot switches, the raw gamepad
 
@@ -325,6 +326,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                     raise Stop(f"stage {n} passed with another version of the program or its motions", f"Run stage {n} again first")
             raise Stop(f"stage {stage - 1} has not passed", f"Run stage {stage - 1} first")
         progress.withdraw(stage)
+        rig.done = done                     # a step may take what follows it back out
         for n, step in enumerate(steps, 1):
             if step.key in done and not step.every:
                 say(f"[{n}/{len(steps)}] {step.title}: passed before")
