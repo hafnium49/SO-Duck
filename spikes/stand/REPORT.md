@@ -48,7 +48,6 @@ Wood glue goes in every joint, and every screw head below the surface. Drill 4 m
 5. Put the plate on the beam's front end, flush with it, 16 mm over on each side, with two 38 mm screws on its centreline, 15 mm from each end. [Level it](#an-ordinary-saw-cut-is-good-enough) before the glue sets.
 6. The tape, in 25 mm strips across, hooks and loops pressed together to about 4 mm. One pair goes on the plate's front end and one on its back end. Their upper sides stick to the belly when the robot is first set down. On the shelf's front edge goes a strip of the loops alone, about 2 mm.
 7. Four rubber feet under the board, their middles 15 mm in from both edges at each corner.
-
 8. Clamp the board to the table at its two back corners whenever the robot is on it, each clamp over a rubber foot.
 
 A length that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear, and before the arm moves at stage 3 the legs go the last degrees by themselves.
@@ -110,7 +109,7 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 **It does not tip by itself, but a hand can tip it.** The robot's weight stays at least 86 mm inside the lines through the board's rubber feet at every posture. With the stand's own 1.4 kg, estimated, it tips at 26° in the least posture, or when something pushes sideways with 12 N at the robot's centre of mass. A hand at the gripper has a longer lever: with the arm upright, 6.3 N sideways or 7.7 N forward tip a loose stand. That is why the board is clamped.
 
-**The tape holds the robot on the plate.** Each strip is taken to hold 20 N, which is on the low side for such tape. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.4 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little: the other hand stays on the trunk while a hand moves the arm.
+**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.4 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little: the other hand stays on the trunk while a hand moves the arm.
 
 **One post is enough.** Worked out by hand formulas, from stiffnesses assumed on the low side and with tight joints:
 

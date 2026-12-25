@@ -162,8 +162,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 37292,
-      "sha256": "e89c3c5e4fc9f85d5ad0fa0904d69da9d058ccab5c7b70329653eb2820a217e6"
+      "bytes": 37329,
+      "sha256": "e7aad0ff777b04cb03eb4336a6878587223633926b4d758a8b44c14255e81c40"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -2842,8 +2842,8 @@
     },
     {
       "path": "spikes/stand/REPORT.md",
-      "bytes": 14367,
-      "sha256": "91f2e964048e58a30268e3c73329a26a48afce05ce2f8f0906d5cdbbeeaf50db"
+      "bytes": 14353,
+      "sha256": "f52066062e07ab281539b1ee4ce8850fa6b959b232e003b1f6835482e9112513"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
@@ -3276,5 +3276,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116637450
+  "total_bytes": 116637473
 }

@@ -277,7 +277,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Stand-offs for the Pi's expansion board | 4 | 11115475: M2.5 × 5 mm, with M2.5 screws |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Vibra-Tite VC-3, or Loctite 425. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Glue for the parking pad | 1 | 01476642: gel superglue, for PLA |
-| Glue for the stand's sheet, blocks and joints | 1 | Any wood glue |
+| Glue for the stand's joints and blocks, and for its paper | 1 each | Any wood glue, and any glue stick |
 | Paint marker | 1 | Any fine one, white or yellow: a line across each screw head shows whether it has turned ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Cable ties, 100 × 2.5 mm | 1 pack | 57789245 |
 | Insulating tape, red | 1 roll | Any for electrical work: the black wire's mark, the breaker's studs, and the template's corners |
