@@ -509,14 +509,14 @@ class Controller:
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
         status.standing_still = self.still.update(t, angles, command_zero)
-        # Counted up while a servo is missing and down, four times slower, while all answer: one that misses every fifth read is silent too.
+        # Counted up while a servo is missing and down, ten times slower, while all answer: one that misses more than every eleventh read is silent too.
         since, self.silent_t = 0.0 if self.silent_t is None else t - self.silent_t, t
-        self.silent_s = min(self.silent_s + since, 2 * SILENT_S) if self.hwi.missing else max(self.silent_s - since / 4, 0.0)
+        self.silent_s = min(self.silent_s + since, 2 * SILENT_S) if self.hwi.missing else max(self.silent_s - since / 10, 0.0)
         status.silent = self.silent_s >= SILENT_S
         self.hwi.use_last = status.silent           # the policy brings the robot to a stand on the last readings of that servo
         # A leg's servo alone, and gone in a walk that was asked for: then the robot steps on (modes.STEP_ON). A bus that answers nothing,
         # the independent stop, or a robot told to stand: no steps. A single miss of another servo does not count.
-        counted = {i: self.missed.get(i, 0.0) + (since if i in self.hwi.missing else -since / 4) for i in set(self.missed) | set(self.hwi.missing)}
+        counted = {i: self.missed.get(i, 0.0) + (since if i in self.hwi.missing else -since / 10) for i in set(self.missed) | set(self.hwi.missing)}
         self.missed = {i: min(s, 2 * SILENT_S) for i, s in counted.items() if s > 1e-9 or i in self.hwi.missing}
         if not self.hwi.missing:
             self.strode = not command_zero
@@ -688,6 +688,15 @@ class Controller:
             self.low_p_until = None if self.low_p_sent else t
             self.low_p_sent = not self.low_p_sent
 
+    def _ask_legs(self):
+        """Whether each leg servo still has its torque: one that let go without a word is otherwise found within ten seconds only."""
+        for i in config.LEG_IDS.values():
+            if i not in self.hwi.missing:
+                try:
+                    (self.let_go.discard if self.hwi.bus.read_register(i, "Torque_Enable") else self.let_go.add)(i)
+                except Exception:
+                    pass
+
     def _limp_legs(self):
         """The leg servos whose torque is not on already."""
         limp = []
@@ -731,6 +740,8 @@ class Controller:
         self.inject = []
         if lost or any(i.kind == "stop" for i in intents):
             self.repeat.clear()              # a typed jog ends with whatever ends a jog, and does not go on afterwards
+        if self.powered and self.machine.mode == "walk" and self.machine.held and any(i.kind == "pause" for i in intents):
+            self._ask_legs()                 # A is about to walk on: the robot stands on held legs, and the time is there
         status = self._status(t, present, jaw, controls, lost)
         if lost and self.machine.mode == "park" and any(i.kind == "shutdown" for i in intents):
             # Pad intents have been discarded. Keep terminal shutdown available on the pad.

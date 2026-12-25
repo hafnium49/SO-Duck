@@ -59,6 +59,8 @@ LEGS_DEG = 5.0                          # (call) legs that hold, against their p
 DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
 SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
 PEAK_A = 5.4                            # spikes/electrical/walk_current.txt, the supply current's 99th percentile
+LOADED_A = 0.3                          # (call) less than this from the battery says nothing of its sag
+REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
 AMP = 0.0065                            # A per count of Present_Current
 MISSED_SHARE = 1e-3                     # (call) of the loops. The program asks once more in the same cycle, so what is lost in one alone does no harm
 ASKED_SHARE = 1e-3                      # (call) of a motion's or a walk's answers, asked for twice: more is a plug that is working loose
@@ -566,9 +568,11 @@ def voltage(rig, sheet):
     sag = statistics.median(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values())
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
     given = AMP * statistics.median(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in rows)
-    if given > 0.3:                                      # what the battery gives is each motor's current times its duty, which the load reading is
-        dip = max(sag, 0.0) * PEAK_A / given
-        sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V")
+    # what the battery gives is each motor's current times its duty, which the load reading is
+    sheet.reading("the arm draws from the battery", given, "A", low=LOADED_A, do=BUILDER)
+    dip = max(sag, 0.0) * PEAK_A / given if given >= LOADED_A else math.nan
+    rig.file("battery.json", {"dip_v": dip, "walks_from_v": max(7.0, REGULATOR_V + dip)})
+    sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {max(7.0, REGULATOR_V + dip):.1f} V on")
     sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
                   do="With the battery disconnected, press every plug of the arm's lead home. If it repeats, make the arm's lead anew from a spare cable")
@@ -887,6 +891,13 @@ def walk_mode(rig, sheet):
         drive.back()
         jaw_open(drive, 0.85)
         drive.type("walk", lambda: drive.machine.mode == "walk", "Walk", 10.0)
+    try:
+        need = float(json.loads((rig.record / "stage3" / "battery.json").read_text(encoding="utf-8"))["walks_from_v"])
+    except (OSError, ValueError, KeyError, TypeError):
+        need = math.nan
+    volts = drive.controller.battery.volts
+    sheet.reading("the battery, for a walk's peaks", math.nan if volts is None else volts, "V", low=need,
+                  do="Charge the battery" if math.isfinite(need) else "Take stage 3 again: it measures how far the battery sags")
     return drive
 
 

@@ -793,11 +793,11 @@ def standing_robot(tmp_path, **options):
 
 
 def test_a_flaky_servo_does_not_keep_the_walk_of_before(tmp_path):
-    """It missed every fourth reading for a while, so all never answered; the stick was let go long before it went silent for good."""
+    """It missed every eleventh reading for a while, so all never answered; the stick was let go long before it went silent for good."""
     c, port, _ = controller(tmp_path, rocking)
     c.raw, walked = (0.0, 0.0), []
     for k in range(700):
-        port.servos[config.LEG_IDS["left_knee"]].mute = k in (20, 21) or 20 < k < 400 and k % 4 == 1 or k >= 400
+        port.servos[config.LEG_IDS["left_knee"]].mute = k in (20, 21) or 20 < k < 400 and k % 11 == 1 or k >= 400
         if k < 30:
             c.inject.append(STICK)
         walked.append(c.cycle(now=k * config.LOOP_S).commands[0])

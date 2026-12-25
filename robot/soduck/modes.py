@@ -86,6 +86,7 @@ SOLES_DEG, SOLES_TWIST_DEG = 4.5, 4.0    # deg: a sole further off level, nose u
 SETTLE_SPEED = math.radians(6.0)         # rad/s
 RISE_CYCLES = 150                        # 3 s: the arm hangs a few degrees below its target in Walk (settle.py)
 OWN_STOP_S = 2.0                         # s: an A this soon after the program stopped a walk by itself was meant for the stop
+CRITICAL_S = 5.0                         # s: a battery that reads critical for so long ends a walk. A step's peak alone does not
 PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
 PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
 PARK_LOOKS = 50                          # cycles: how often a refused park looks whether a checked way has come back
@@ -240,6 +241,7 @@ class ModeMachine:
         self._silent_said = False           # ... and a silent servo
         self.stepping_on = False           # a leg's servo went silent in stride: it steps on until a hand has the robot
         self._steps_on = 0                  # cycles of that
+        self._critical_s = 0.0              # for how long the battery has read critical in Walk
         self._own_stop_s = 0.0              # s left in which A does not walk on: the program itself has just stopped the walk
         self._soles_said = None             # ... and soles that read too far off level to walk
         self._arm_asked = False             # Y in Walk, which waits for the soles to be read
@@ -757,6 +759,12 @@ class ModeMachine:
             self.stepping_on = self._silent_said = True
             out.walk, out.paused = STEP_ON, self._policy_off(status)
             return out
+        self._critical_s = self._critical_s + LOOP_S if status.battery == "critical" else 0.0
+        if status.battery == "critical" and (self._critical_s >= CRITICAL_S or self.paused):
+            if not self.paused or "pause" in kinds:
+                self._say(out, "battery critical: not walking. Hold Y to park, then charge it", True)
+            self._own_stop(status)
+            kinds = {k: v for k, v in kinds.items() if k != "pause"}
         if self.stepping_on:                    # A was pressed, or the servo is back: a stand, and only A walks again
             self.stepping_on = False
             if "pause" in kinds:
