@@ -2,15 +2,13 @@
 
 This is the only roadmap: every open item, the order of work, and the gates from the first print to the first pickup. Other documents link here and keep the detail, the evidence and the history. **Nothing has been built.** The SO-Duck does not exist yet, and every figure about it comes from simulation, CAD or reading code.
 
-**1 item is left before the SO-Duck is ready to build: 1 for the builder (B) and 0 for the walking repository (W). It is not the owner's.** The list was checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`, and finished by #104, #105 and #106 ([below](#codes-taken-off)). #107 then closed seven gaps in the stage commands, and #108 corrected the strength records. #111 and #112 gave free control limits with which no jog from a level trunk tipped the simulated robot over, and #112 took two reaches out. On 2026-12-25 the three printed parts took over the [original's structure](hollow/README.md#the-originals-structure-carried-over), and everything that depends on them was run again, the walking trials included. That run also found B16, a leg against the stand's front post, and the [stand](spikes/stand/REPORT.md#why-it-has-no-front-post) has none any more. Printing the mount waits for B17. Buying, and making the stand, wait for nothing.
+**0 items are left before the SO-Duck is ready to build: 0 for the builder (B) and 0 for the walking repository (W). None is the owner's.** The list was checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`, and finished by #104, #105 and #106 ([below](#codes-taken-off)). #107 then closed seven gaps in the stage commands, and #108 corrected the strength records. #111 and #112 gave free control limits with which no jog from a level trunk tipped the simulated robot over, and #112 took two reaches out. On 2026-12-25 the three printed parts took over the [original's structure](hollow/README.md#the-originals-structure-carried-over), and everything that depends on them was run again, the walking trials included. That run also found B16, a leg against the stand's front post, and the [stand](spikes/stand/REPORT.md#why-it-has-no-front-post) has none any more. The mount was then made stronger for falls, and its yaw servo, which had stood clear of the plastic, now lies on it. What comes next is the [gates](#gates), and the first are the owner's: print, and buy.
 
 **Ready to build** means what [DESIGN.md](DESIGN.md#2-what-ready-to-build-means) section 2 says. Everything that can be settled without the SO-Duck's hardware is settled and checked, and everything else is on the [bring-up checklist](BRINGUP.md) with a pass criterion and a stop rule. No step by hand counts as preparation.
 
 ## Order of work
 
-1. **Now:** B17. Buying the parts and making the stand do not wait for it.
-
-The order of the build itself is that of the [gates](#gates).
+Nothing is open before the build. The order of the build itself is that of the [gates](#gates).
 
 ## Open items
 
@@ -18,9 +16,7 @@ A new item goes into one of these two tables, with what it waits for and when it
 
 ### Builder
 
-| # | What has to be done | State and waits on | Finished when |
-| --- | --- | --- | --- |
-| B17 | **The neck mount's yaw servo rests on nothing.** In the mount of 2026-12-25 the servo's way in is cut deeper than the shelf under its tail (0.45 mm and more round the lower screws) and higher than the bridge over it (0.25 to 0.4 mm). The mount's stiffness and strength were computed as if the plastic touched the servo there | Open, nothing to wait for. A changed mount is being drawn and computed, and gets a pull request of its own | Plastic lies within 0.15 mm of the servo round each of its four screws, a test stops a mount where it does not, and stiffness, strength, balance and the print project are those of that mount |
+None.
 
 ### Walking repository
 
@@ -32,7 +28,7 @@ Each gate is a step of the build. It opens when its items are finished and the g
 
 | Gate | Who | Opens after | State | Passed when |
 | --- | --- | --- | --- | --- |
-| Print the three parts and the parking pad in one job | [owner](OWNER_TASKS.md#3-print-and-buy) | B17: the mount's file is not final | No part is printed. [One project file](hollow/BUILD.md#printing) holds the parts and their settings. In simulation they pass the checks of stiffness, balance and fit. In the default falls the mount's factor is about 1 (1.16 and 0.94), and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall can overload the yaw servo's four screws and stretch the neck screws' holes ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md)) | The parts pass the [print and fit checklist](hollow/BUILD.md#print-and-fit-checklist) |
+| Print the three parts and the parking pad in one job | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing: the files are final | No part is printed. [One project file](hollow/BUILD.md#printing) holds the parts and their settings. In simulation they pass the checks of stiffness, balance and fit. In the default falls the mount's factor is about 1 (1.16 and 0.94), and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall can overload the yaw servo's four screws and stretch the neck screws' holes ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md)) | The parts pass the [print and fit checklist](hollow/BUILD.md#print-and-fit-checklist) |
 | Buy the parts, and make the [stand](spikes/stand/REPORT.md#to-make-it) | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing: the list is final | Every item has a part number or an exact specification | Everything on the [purchase list](WIRING.md#purchase-list) is there |
 | Prepare the arm's seven servos, then [convert the body](CONVERSION.md) | [owner](OWNER_TASKS.md#4-convert-the-body) | Print, buy | The guide is written and checked in CAD. The program passes its tests on the simulated bus, which must hold before the head comes off: after that the Duck no longer walks on its old program | CONVERSION.md steps 1 to 9 are done, and the Pi fits its place, which is provisional until then |
 | [Stage 1](BRINGUP.md#stage-1-the-pi-in-the-body), the Pi in the body | [owner](OWNER_TASKS.md#5-bring-up) with the builder | The conversion | Its command passes against a stand-in Duck | Stage 1 passes |
@@ -75,6 +71,7 @@ A finished or dropped item keeps its code here, and codes are never used again.
 | B14 | The program follows the walking answers: a policy is refused without its contract and clearance, the legs are never frozen in stride, and [the whole program](spikes/walking/REPORT.md#the-whole-program) runs in the walking simulation. #106 | 2026-12-23 |
 | W1 to W6 | The policy's inputs, its score on today's body, the carry posture, where it stops, the missing trials, and [the file for the first walk](spikes/walking/REPORT.md#the-answer). #106 | 2026-12-23 |
 | W7 | The walking trials, the stored motions' exact check and the whole program [on the parts of the day](spikes/walking/REPORT.md). #106, and again on the parts of 2026-12-25 | 2026-12-23 |
+| B17 | The neck mount's yaw servo stood clear of the plastic at its four screws. It lies on shelf and bridge now, a [test](hollow/tests/test_neck_mount.py) measures that, and the mount was made stronger for falls at the same time ([study](hollow/STRENGTH.md)) | 2026-12-25, #NNN |
 | O1 and B12 | A check of the Duck before the conversion, and the reading of its record. Its readings moved into [steps that the build has anyway](BRINGUP.md#before-the-conversion-the-duck-as-it-is) | 2026-12-23 |
 | O2 | A first printed part tried on a servo. One print job instead | 2026-12-23 |
 | O3 | Where heavy runs go. Each stays where it already runs | 2026-12-23 |

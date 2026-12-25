@@ -24,14 +24,14 @@
     "runs": 8,
     "largest_gear_Nm": {
      "shoulder_yaw": 5.857,
-     "shoulder_pitch": 6.927,
+     "shoulder_pitch": 6.926,
      "forearm_pitch": 10.843,
      "forearm_roll": 5.943,
      "wrist_flex": 8.192,
      "wrist_roll": 0.653
     },
     "largest_gear_share_of_stall": 5.67,
-    "median_gear_share_of_stall": 3.19,
+    "median_gear_share_of_stall": 3.18,
     "fastest_rad_s": 3.0,
     "largest_arm_contact_N": 93.5
    },
@@ -39,25 +39,25 @@
     "runs": 8,
     "largest_gear_Nm": {
      "shoulder_yaw": 5.857,
-     "shoulder_pitch": 6.927,
+     "shoulder_pitch": 6.926,
      "forearm_pitch": 10.843,
      "forearm_roll": 5.943,
      "wrist_flex": 8.192,
      "wrist_roll": 0.676
     },
     "largest_gear_share_of_stall": 5.67,
-    "median_gear_share_of_stall": 3.12,
+    "median_gear_share_of_stall": 3.11,
     "fastest_rad_s": 3.0,
     "largest_arm_contact_N": 93.5
    },
    "limp": {
     "runs": 8,
     "largest_gear_Nm": {
-     "shoulder_yaw": 6.131,
-     "shoulder_pitch": 9.359,
-     "forearm_pitch": 9.934,
+     "shoulder_yaw": 6.132,
+     "shoulder_pitch": 9.36,
+     "forearm_pitch": 9.932,
      "forearm_roll": 9.359,
-     "wrist_flex": 11.476,
+     "wrist_flex": 11.475,
      "wrist_roll": 1.155
     },
     "largest_gear_share_of_stall": 6.0,
@@ -68,12 +68,12 @@
    "damping": {
     "runs": 8,
     "largest_gear_Nm": {
-     "shoulder_yaw": 6.105,
+     "shoulder_yaw": 6.106,
      "shoulder_pitch": 6.505,
-     "forearm_pitch": 10.698,
+     "forearm_pitch": 10.697,
      "forearm_roll": 6.9,
      "wrist_flex": 7.546,
-     "wrist_roll": 0.66
+     "wrist_roll": 0.659
     },
     "largest_gear_share_of_stall": 5.59,
     "median_gear_share_of_stall": 3.03,
@@ -85,11 +85,11 @@
    "hold": {
     "runs": 8,
     "largest_gear_Nm": {
-     "shoulder_yaw": 12.101,
-     "shoulder_pitch": 14.254,
-     "forearm_pitch": 19.158,
+     "shoulder_yaw": 12.1,
+     "shoulder_pitch": 14.253,
+     "forearm_pitch": 19.157,
      "forearm_roll": 13.518,
-     "wrist_flex": 17.905,
+     "wrist_flex": 17.904,
      "wrist_roll": 0.834
     },
     "largest_gear_share_of_stall": 10.02,
@@ -100,11 +100,11 @@
    "hold_low": {
     "runs": 8,
     "largest_gear_Nm": {
-     "shoulder_yaw": 12.101,
-     "shoulder_pitch": 14.254,
-     "forearm_pitch": 19.158,
+     "shoulder_yaw": 12.1,
+     "shoulder_pitch": 14.253,
+     "forearm_pitch": 19.157,
      "forearm_roll": 13.518,
-     "wrist_flex": 17.905,
+     "wrist_flex": 17.904,
      "wrist_roll": 0.835
     },
     "largest_gear_share_of_stall": 10.02,
@@ -115,11 +115,11 @@
    "limp": {
     "runs": 8,
     "largest_gear_Nm": {
-     "shoulder_yaw": 9.736,
-     "shoulder_pitch": 17.904,
-     "forearm_pitch": 21.201,
+     "shoulder_yaw": 9.515,
+     "shoulder_pitch": 17.902,
+     "forearm_pitch": 21.2,
      "forearm_roll": 17.346,
-     "wrist_flex": 15.606,
+     "wrist_flex": 15.605,
      "wrist_roll": 1.149
     },
     "largest_gear_share_of_stall": 11.09,
@@ -131,16 +131,16 @@
     "runs": 8,
     "largest_gear_Nm": {
      "shoulder_yaw": 8.823,
-     "shoulder_pitch": 15.161,
-     "forearm_pitch": 20.427,
-     "forearm_roll": 12.524,
-     "wrist_flex": 16.229,
-     "wrist_roll": 1.096
+     "shoulder_pitch": 15.203,
+     "forearm_pitch": 20.42,
+     "forearm_roll": 12.523,
+     "wrist_flex": 16.228,
+     "wrist_roll": 1.095
     },
     "largest_gear_share_of_stall": 10.68,
-    "median_gear_share_of_stall": 6.27,
-    "fastest_rad_s": 3.35,
-    "largest_arm_contact_N": 214.2
+    "median_gear_share_of_stall": 6.26,
+    "fastest_rad_s": 3.37,
+    "largest_arm_contact_N": 214.5
    }
   }
  },
@@ -152,7 +152,7 @@
    "arm_meets_floor_s": 0.45,
    "gear_Nm": {
     "shoulder_yaw": 5.857,
-    "shoulder_pitch": 6.927,
+    "shoulder_pitch": 6.926,
     "forearm_pitch": 1.995,
     "forearm_roll": 1.787,
     "wrist_flex": 1.923,
@@ -177,7 +177,7 @@
    "arm_meets_floor_s": 0.45,
    "gear_Nm": {
     "shoulder_yaw": 5.857,
-    "shoulder_pitch": 6.927,
+    "shoulder_pitch": 6.926,
     "forearm_pitch": 1.995,
     "forearm_roll": 1.787,
     "wrist_flex": 1.923,
@@ -201,8 +201,8 @@
    "watch_acted_s": 0.252,
    "arm_meets_floor_s": 0.448,
    "gear_Nm": {
-    "shoulder_yaw": 6.131,
-    "shoulder_pitch": 6.327,
+    "shoulder_yaw": 6.132,
+    "shoulder_pitch": 6.326,
     "forearm_pitch": 2.202,
     "forearm_roll": 1.812,
     "wrist_flex": 1.848,
@@ -218,7 +218,7 @@
     "wrist_roll": 0.0
    },
    "back_emf_V": 3.9,
-   "arm_contact_N": 69.6
+   "arm_contact_N": 69.5
   },
   "default/walking/forward/damping": {
    "fell": true,
@@ -226,11 +226,11 @@
    "watch_acted_s": 0.252,
    "arm_meets_floor_s": 0.448,
    "gear_Nm": {
-    "shoulder_yaw": 6.105,
-    "shoulder_pitch": 6.387,
+    "shoulder_yaw": 6.106,
+    "shoulder_pitch": 6.385,
     "forearm_pitch": 2.247,
     "forearm_roll": 1.823,
-    "wrist_flex": 1.866,
+    "wrist_flex": 1.865,
     "wrist_roll": 0.002
    },
    "largest_gear_share_of_stall": 3.34,
@@ -254,11 +254,11 @@
     "shoulder_yaw": 2.86,
     "shoulder_pitch": 2.934,
     "forearm_pitch": 4.739,
-    "forearm_roll": 5.766,
-    "wrist_flex": 2.838,
+    "forearm_roll": 5.765,
+    "wrist_flex": 2.837,
     "wrist_roll": 0.137
    },
-   "largest_gear_share_of_stall": 3.02,
+   "largest_gear_share_of_stall": 3.01,
    "fastest_rad_s": {
     "shoulder_yaw": 1.1,
     "shoulder_pitch": 1.92,
@@ -279,11 +279,11 @@
     "shoulder_yaw": 2.86,
     "shoulder_pitch": 2.934,
     "forearm_pitch": 4.739,
-    "forearm_roll": 5.766,
-    "wrist_flex": 2.838,
+    "forearm_roll": 5.765,
+    "wrist_flex": 2.837,
     "wrist_roll": 0.137
    },
-   "largest_gear_share_of_stall": 3.02,
+   "largest_gear_share_of_stall": 3.01,
    "fastest_rad_s": {
     "shoulder_yaw": 1.1,
     "shoulder_pitch": 1.91,
@@ -297,7 +297,7 @@
   },
   "default/walking/backward/limp": {
    "fell": true,
-   "final_tilt_deg": 111.0,
+   "final_tilt_deg": 111.1,
    "watch_acted_s": 0.198,
    "arm_meets_floor_s": 0.336,
    "gear_Nm": {
@@ -351,10 +351,10 @@
    "watch_acted_s": 0.262,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
-    "shoulder_yaw": 1.83,
-    "shoulder_pitch": 3.49,
+    "shoulder_yaw": 1.829,
+    "shoulder_pitch": 3.489,
     "forearm_pitch": 10.843,
-    "forearm_roll": 1.279,
+    "forearm_roll": 1.28,
     "wrist_flex": 2.433,
     "wrist_roll": 0.006
    },
@@ -376,19 +376,19 @@
    "watch_acted_s": 0.262,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
-    "shoulder_yaw": 1.83,
-    "shoulder_pitch": 3.49,
+    "shoulder_yaw": 1.829,
+    "shoulder_pitch": 3.489,
     "forearm_pitch": 10.843,
     "forearm_roll": 1.178,
     "wrist_flex": 2.433,
-    "wrist_roll": 0.02
+    "wrist_roll": 0.021
    },
    "largest_gear_share_of_stall": 5.67,
    "fastest_rad_s": {
-    "shoulder_yaw": 0.61,
+    "shoulder_yaw": 0.59,
     "shoulder_pitch": 0.72,
     "forearm_pitch": 3.0,
-    "forearm_roll": 0.55,
+    "forearm_roll": 0.54,
     "wrist_flex": 0.61,
     "wrist_roll": 0.0
    },
@@ -397,16 +397,16 @@
   },
   "default/walking/left/limp": {
    "fell": true,
-   "final_tilt_deg": 92.0,
+   "final_tilt_deg": 92.1,
    "watch_acted_s": 0.262,
    "arm_meets_floor_s": 0.444,
    "gear_Nm": {
     "shoulder_yaw": 1.992,
-    "shoulder_pitch": 3.764,
-    "forearm_pitch": 9.934,
-    "forearm_roll": 1.414,
+    "shoulder_pitch": 3.765,
+    "forearm_pitch": 9.932,
+    "forearm_roll": 1.482,
     "wrist_flex": 2.333,
-    "wrist_roll": 0.189
+    "wrist_roll": 0.195
    },
    "largest_gear_share_of_stall": 5.19,
    "fastest_rad_s": {
@@ -428,9 +428,9 @@
    "gear_Nm": {
     "shoulder_yaw": 1.84,
     "shoulder_pitch": 3.56,
-    "forearm_pitch": 10.698,
+    "forearm_pitch": 10.697,
     "forearm_roll": 1.16,
-    "wrist_flex": 2.335,
+    "wrist_flex": 2.334,
     "wrist_roll": 0.007
    },
    "largest_gear_share_of_stall": 5.59,
@@ -452,10 +452,10 @@
    "arm_meets_floor_s": 0.62,
    "gear_Nm": {
     "shoulder_yaw": 3.55,
-    "shoulder_pitch": 4.063,
+    "shoulder_pitch": 4.062,
     "forearm_pitch": 0.841,
     "forearm_roll": 2.982,
-    "wrist_flex": 0.691,
+    "wrist_flex": 0.69,
     "wrist_roll": 0.007
    },
    "largest_gear_share_of_stall": 2.12,
@@ -477,10 +477,10 @@
    "arm_meets_floor_s": 0.62,
    "gear_Nm": {
     "shoulder_yaw": 3.55,
-    "shoulder_pitch": 4.063,
+    "shoulder_pitch": 4.062,
     "forearm_pitch": 0.841,
     "forearm_roll": 2.982,
-    "wrist_flex": 0.691,
+    "wrist_flex": 0.69,
     "wrist_roll": 0.007
    },
    "largest_gear_share_of_stall": 2.12,
@@ -497,12 +497,12 @@
   },
   "default/walking/right/limp": {
    "fell": true,
-   "final_tilt_deg": 105.6,
+   "final_tilt_deg": 105.7,
    "watch_acted_s": 0.324,
    "arm_meets_floor_s": 0.62,
    "gear_Nm": {
     "shoulder_yaw": 3.209,
-    "shoulder_pitch": 4.814,
+    "shoulder_pitch": 4.813,
     "forearm_pitch": 1.038,
     "forearm_roll": 4.899,
     "wrist_flex": 0.869,
@@ -527,7 +527,7 @@
    "arm_meets_floor_s": 0.62,
    "gear_Nm": {
     "shoulder_yaw": 3.574,
-    "shoulder_pitch": 4.211,
+    "shoulder_pitch": 4.21,
     "forearm_pitch": 0.896,
     "forearm_roll": 2.647,
     "wrist_flex": 0.714,
@@ -597,15 +597,15 @@
   },
   "default/reaching/forward/limp": {
    "fell": true,
-   "final_tilt_deg": 105.6,
+   "final_tilt_deg": 105.8,
    "watch_acted_s": 0.202,
    "arm_meets_floor_s": 0.268,
    "gear_Nm": {
-    "shoulder_yaw": 1.865,
-    "shoulder_pitch": 7.423,
+    "shoulder_yaw": 1.867,
+    "shoulder_pitch": 7.422,
     "forearm_pitch": 7.848,
-    "forearm_roll": 7.356,
-    "wrist_flex": 11.476,
+    "forearm_roll": 7.343,
+    "wrist_flex": 11.475,
     "wrist_roll": 0.361
    },
    "largest_gear_share_of_stall": 6.0,
@@ -628,7 +628,7 @@
    "gear_Nm": {
     "shoulder_yaw": 1.375,
     "shoulder_pitch": 6.505,
-    "forearm_pitch": 7.047,
+    "forearm_pitch": 7.046,
     "forearm_roll": 6.019,
     "wrist_flex": 7.546,
     "wrist_roll": 0.316
@@ -654,7 +654,7 @@
     "shoulder_yaw": 0.92,
     "shoulder_pitch": 3.364,
     "forearm_pitch": 2.561,
-    "forearm_roll": 0.508,
+    "forearm_roll": 0.507,
     "wrist_flex": 0.714,
     "wrist_roll": 0.001
    },
@@ -703,8 +703,8 @@
    "gear_Nm": {
     "shoulder_yaw": 1.162,
     "shoulder_pitch": 4.685,
-    "forearm_pitch": 2.955,
-    "forearm_roll": 1.14,
+    "forearm_pitch": 2.954,
+    "forearm_roll": 1.139,
     "wrist_flex": 2.795,
     "wrist_roll": 0.062
    },
@@ -726,10 +726,10 @@
    "watch_acted_s": 0.228,
    "arm_meets_floor_s": 0.538,
    "gear_Nm": {
-    "shoulder_yaw": 1.355,
+    "shoulder_yaw": 1.354,
     "shoulder_pitch": 3.106,
-    "forearm_pitch": 2.927,
-    "forearm_roll": 1.745,
+    "forearm_pitch": 2.923,
+    "forearm_roll": 1.743,
     "wrist_flex": 0.669,
     "wrist_roll": 0.002
    },
@@ -747,7 +747,7 @@
   },
   "default/reaching/left/hold": {
    "fell": true,
-   "final_tilt_deg": 102.8,
+   "final_tilt_deg": 102.7,
    "watch_acted_s": 0.22,
    "arm_meets_floor_s": 0.786,
    "gear_Nm": {
@@ -797,32 +797,32 @@
   },
   "default/reaching/left/limp": {
    "fell": true,
-   "final_tilt_deg": 93.1,
+   "final_tilt_deg": 94.0,
    "watch_acted_s": 0.22,
-   "arm_meets_floor_s": 1.352,
+   "arm_meets_floor_s": 1.35,
    "gear_Nm": {
-    "shoulder_yaw": 4.75,
+    "shoulder_yaw": 4.569,
     "shoulder_pitch": 6.983,
     "forearm_pitch": 2.75,
-    "forearm_roll": 4.058,
-    "wrist_flex": 0.382,
-    "wrist_roll": 0.238
+    "forearm_roll": 4.171,
+    "wrist_flex": 0.383,
+    "wrist_roll": 0.231
    },
    "largest_gear_share_of_stall": 3.65,
    "fastest_rad_s": {
-    "shoulder_yaw": 4.82,
+    "shoulder_yaw": 4.79,
     "shoulder_pitch": 2.77,
     "forearm_pitch": 1.02,
-    "forearm_roll": 1.33,
+    "forearm_roll": 1.31,
     "wrist_flex": 0.29,
     "wrist_roll": 0.05
    },
    "back_emf_V": 6.1,
-   "arm_contact_N": 17.3
+   "arm_contact_N": 17.8
   },
   "default/reaching/left/damping": {
    "fell": true,
-   "final_tilt_deg": 129.2,
+   "final_tilt_deg": 129.1,
    "watch_acted_s": 0.22,
    "arm_meets_floor_s": 0.816,
    "gear_Nm": {
@@ -830,10 +830,10 @@
     "shoulder_pitch": 3.107,
     "forearm_pitch": 3.605,
     "forearm_roll": 1.464,
-    "wrist_flex": 2.754,
+    "wrist_flex": 2.755,
     "wrist_roll": 0.007
    },
-   "largest_gear_share_of_stall": 1.88,
+   "largest_gear_share_of_stall": 1.89,
    "fastest_rad_s": {
     "shoulder_yaw": 1.49,
     "shoulder_pitch": 1.76,
@@ -854,8 +854,8 @@
     "shoulder_yaw": 4.439,
     "shoulder_pitch": 5.786,
     "forearm_pitch": 6.42,
-    "forearm_roll": 4.996,
-    "wrist_flex": 0.448,
+    "forearm_roll": 4.997,
+    "wrist_flex": 0.449,
     "wrist_roll": 0.653
    },
    "largest_gear_share_of_stall": 3.36,
@@ -877,9 +877,9 @@
    "arm_meets_floor_s": 0.866,
    "gear_Nm": {
     "shoulder_yaw": 4.166,
-    "shoulder_pitch": 5.545,
-    "forearm_pitch": 6.136,
-    "forearm_roll": 4.679,
+    "shoulder_pitch": 5.546,
+    "forearm_pitch": 6.138,
+    "forearm_roll": 4.68,
     "wrist_flex": 0.359,
     "wrist_roll": 0.676
    },
@@ -893,7 +893,7 @@
     "wrist_roll": 0.15
    },
    "back_emf_V": 3.7,
-   "arm_contact_N": 46.5
+   "arm_contact_N": 46.4
   },
   "default/reaching/right/limp": {
    "fell": true,
@@ -902,9 +902,9 @@
    "arm_meets_floor_s": 0.844,
    "gear_Nm": {
     "shoulder_yaw": 4.436,
-    "shoulder_pitch": 9.359,
+    "shoulder_pitch": 9.36,
     "forearm_pitch": 6.234,
-    "forearm_roll": 5.178,
+    "forearm_roll": 5.179,
     "wrist_flex": 0.662,
     "wrist_roll": 0.554
    },
@@ -930,8 +930,8 @@
     "shoulder_pitch": 5.045,
     "forearm_pitch": 5.208,
     "forearm_roll": 4.158,
-    "wrist_flex": 0.442,
-    "wrist_roll": 0.66
+    "wrist_flex": 0.443,
+    "wrist_roll": 0.659
    },
    "largest_gear_share_of_stall": 2.72,
    "fastest_rad_s": {
@@ -951,7 +951,7 @@
    "watch_acted_s": 0.25,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
-    "shoulder_yaw": 12.101,
+    "shoulder_yaw": 12.1,
     "shoulder_pitch": 14.188,
     "forearm_pitch": 5.101,
     "forearm_roll": 3.475,
@@ -972,11 +972,11 @@
   },
   "stiffer/walking/forward/hold_low": {
    "fell": true,
-   "final_tilt_deg": 92.8,
+   "final_tilt_deg": 92.7,
    "watch_acted_s": 0.25,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
-    "shoulder_yaw": 12.101,
+    "shoulder_yaw": 12.1,
     "shoulder_pitch": 14.188,
     "forearm_pitch": 5.101,
     "forearm_roll": 3.475,
@@ -1001,35 +1001,35 @@
    "watch_acted_s": 0.25,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
-    "shoulder_yaw": 8.793,
+    "shoulder_yaw": 8.792,
     "shoulder_pitch": 11.971,
-    "forearm_pitch": 5.479,
-    "forearm_roll": 4.706,
+    "forearm_pitch": 5.478,
+    "forearm_roll": 4.927,
     "wrist_flex": 3.491,
-    "wrist_roll": 0.423
+    "wrist_roll": 0.369
    },
    "largest_gear_share_of_stall": 6.26,
    "fastest_rad_s": {
     "shoulder_yaw": 2.19,
     "shoulder_pitch": 3.07,
     "forearm_pitch": 1.52,
-    "forearm_roll": 1.81,
+    "forearm_roll": 1.79,
     "wrist_flex": 0.85,
-    "wrist_roll": 0.16
+    "wrist_roll": 0.1
    },
    "back_emf_V": 3.9,
    "arm_contact_N": 145.8
   },
   "stiffer/walking/forward/damping": {
    "fell": true,
-   "final_tilt_deg": 92.9,
+   "final_tilt_deg": 93.5,
    "watch_acted_s": 0.25,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
     "shoulder_yaw": 8.823,
     "shoulder_pitch": 11.97,
     "forearm_pitch": 4.674,
-    "forearm_roll": 3.093,
+    "forearm_roll": 3.092,
     "wrist_flex": 3.51,
     "wrist_roll": 0.005
    },
@@ -1054,7 +1054,7 @@
     "shoulder_yaw": 4.81,
     "shoulder_pitch": 6.574,
     "forearm_pitch": 11.751,
-    "forearm_roll": 12.209,
+    "forearm_roll": 12.208,
     "wrist_flex": 6.498,
     "wrist_roll": 0.113
    },
@@ -1079,7 +1079,7 @@
     "shoulder_yaw": 4.81,
     "shoulder_pitch": 6.553,
     "forearm_pitch": 11.751,
-    "forearm_roll": 12.209,
+    "forearm_roll": 12.208,
     "wrist_flex": 6.498,
     "wrist_roll": 0.113
    },
@@ -1103,10 +1103,10 @@
    "gear_Nm": {
     "shoulder_yaw": 4.577,
     "shoulder_pitch": 7.628,
-    "forearm_pitch": 14.518,
+    "forearm_pitch": 14.517,
     "forearm_roll": 17.346,
     "wrist_flex": 10.161,
-    "wrist_roll": 0.176
+    "wrist_roll": 0.177
    },
    "largest_gear_share_of_stall": 9.07,
    "fastest_rad_s": {
@@ -1126,14 +1126,14 @@
    "watch_acted_s": 0.198,
    "arm_meets_floor_s": 0.344,
    "gear_Nm": {
-    "shoulder_yaw": 4.588,
+    "shoulder_yaw": 4.587,
     "shoulder_pitch": 6.418,
     "forearm_pitch": 11.847,
-    "forearm_roll": 12.0,
+    "forearm_roll": 11.999,
     "wrist_flex": 5.936,
     "wrist_roll": 0.348
    },
-   "largest_gear_share_of_stall": 6.28,
+   "largest_gear_share_of_stall": 6.27,
    "fastest_rad_s": {
     "shoulder_yaw": 0.75,
     "shoulder_pitch": 1.84,
@@ -1153,9 +1153,9 @@
    "gear_Nm": {
     "shoulder_yaw": 4.321,
     "shoulder_pitch": 4.88,
-    "forearm_pitch": 19.158,
-    "forearm_roll": 2.779,
-    "wrist_flex": 4.672,
+    "forearm_pitch": 19.157,
+    "forearm_roll": 2.783,
+    "wrist_flex": 4.671,
     "wrist_roll": 0.055
    },
    "largest_gear_share_of_stall": 10.02,
@@ -1168,7 +1168,7 @@
     "wrist_roll": 0.0
    },
    "back_emf_V": 4.1,
-   "arm_contact_N": 105.3
+   "arm_contact_N": 105.2
   },
   "stiffer/walking/left/hold_low": {
    "fell": true,
@@ -1178,10 +1178,10 @@
    "gear_Nm": {
     "shoulder_yaw": 4.321,
     "shoulder_pitch": 4.88,
-    "forearm_pitch": 19.158,
+    "forearm_pitch": 19.157,
     "forearm_roll": 2.269,
-    "wrist_flex": 4.672,
-    "wrist_roll": 0.069
+    "wrist_flex": 4.671,
+    "wrist_roll": 0.067
    },
    "largest_gear_share_of_stall": 10.02,
    "fastest_rad_s": {
@@ -1193,7 +1193,7 @@
     "wrist_roll": 0.01
    },
    "back_emf_V": 4.1,
-   "arm_contact_N": 105.3
+   "arm_contact_N": 105.2
   },
   "stiffer/walking/left/limp": {
    "fell": true,
@@ -1201,11 +1201,11 @@
    "watch_acted_s": 0.262,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
-    "shoulder_yaw": 4.54,
+    "shoulder_yaw": 4.539,
     "shoulder_pitch": 5.694,
-    "forearm_pitch": 21.201,
+    "forearm_pitch": 21.2,
     "forearm_roll": 2.512,
-    "wrist_flex": 5.004,
+    "wrist_flex": 5.003,
     "wrist_roll": 0.22
    },
    "largest_gear_share_of_stall": 11.09,
@@ -1222,22 +1222,22 @@
   },
   "stiffer/walking/left/damping": {
    "fell": true,
-   "final_tilt_deg": 105.0,
+   "final_tilt_deg": 105.4,
    "watch_acted_s": 0.262,
    "arm_meets_floor_s": 0.446,
    "gear_Nm": {
     "shoulder_yaw": 4.577,
-    "shoulder_pitch": 5.387,
-    "forearm_pitch": 20.427,
-    "forearm_roll": 2.393,
-    "wrist_flex": 4.849,
+    "shoulder_pitch": 3.688,
+    "forearm_pitch": 20.42,
+    "forearm_roll": 2.392,
+    "wrist_flex": 4.847,
     "wrist_roll": 0.008
    },
    "largest_gear_share_of_stall": 10.68,
    "fastest_rad_s": {
-    "shoulder_yaw": 0.75,
-    "shoulder_pitch": 0.58,
-    "forearm_pitch": 3.35,
+    "shoulder_yaw": 0.74,
+    "shoulder_pitch": 0.65,
+    "forearm_pitch": 3.37,
     "forearm_roll": 0.42,
     "wrist_flex": 0.77,
     "wrist_roll": 0.0
@@ -1252,11 +1252,11 @@
    "arm_meets_floor_s": 0.612,
    "gear_Nm": {
     "shoulder_yaw": 4.592,
-    "shoulder_pitch": 14.254,
+    "shoulder_pitch": 14.253,
     "forearm_pitch": 5.2,
     "forearm_roll": 5.12,
     "wrist_flex": 3.116,
-    "wrist_roll": 0.117
+    "wrist_roll": 0.116
    },
    "largest_gear_share_of_stall": 7.45,
    "fastest_rad_s": {
@@ -1272,16 +1272,16 @@
   },
   "stiffer/walking/right/hold_low": {
    "fell": true,
-   "final_tilt_deg": 106.6,
+   "final_tilt_deg": 106.7,
    "watch_acted_s": 0.32,
    "arm_meets_floor_s": 0.612,
    "gear_Nm": {
     "shoulder_yaw": 4.592,
-    "shoulder_pitch": 14.254,
+    "shoulder_pitch": 14.253,
     "forearm_pitch": 5.2,
     "forearm_roll": 5.12,
     "wrist_flex": 3.116,
-    "wrist_roll": 0.123
+    "wrist_roll": 0.112
    },
    "largest_gear_share_of_stall": 7.45,
    "fastest_rad_s": {
@@ -1297,16 +1297,16 @@
   },
   "stiffer/walking/right/limp": {
    "fell": true,
-   "final_tilt_deg": 101.8,
+   "final_tilt_deg": 102.3,
    "watch_acted_s": 0.32,
    "arm_meets_floor_s": 0.61,
    "gear_Nm": {
     "shoulder_yaw": 3.137,
-    "shoulder_pitch": 17.904,
-    "forearm_pitch": 3.654,
-    "forearm_roll": 5.395,
-    "wrist_flex": 2.919,
-    "wrist_roll": 0.333
+    "shoulder_pitch": 17.902,
+    "forearm_pitch": 3.656,
+    "forearm_roll": 5.394,
+    "wrist_flex": 2.918,
+    "wrist_roll": 0.232
    },
    "largest_gear_share_of_stall": 9.36,
    "fastest_rad_s": {
@@ -1326,41 +1326,41 @@
    "watch_acted_s": 0.32,
    "arm_meets_floor_s": 0.61,
    "gear_Nm": {
-    "shoulder_yaw": 3.757,
-    "shoulder_pitch": 15.161,
-    "forearm_pitch": 4.77,
-    "forearm_roll": 5.059,
-    "wrist_flex": 2.955,
-    "wrist_roll": 0.289
+    "shoulder_yaw": 3.761,
+    "shoulder_pitch": 15.203,
+    "forearm_pitch": 4.771,
+    "forearm_roll": 5.068,
+    "wrist_flex": 2.963,
+    "wrist_roll": 0.319
    },
-   "largest_gear_share_of_stall": 7.93,
+   "largest_gear_share_of_stall": 7.95,
    "fastest_rad_s": {
     "shoulder_yaw": 0.64,
-    "shoulder_pitch": 2.21,
-    "forearm_pitch": 0.87,
+    "shoulder_pitch": 2.22,
+    "forearm_pitch": 0.86,
     "forearm_roll": 0.85,
     "wrist_flex": 0.48,
-    "wrist_roll": 0.04
+    "wrist_roll": 0.05
    },
    "back_emf_V": 2.8,
-   "arm_contact_N": 99.4
+   "arm_contact_N": 99.6
   },
   "stiffer/reaching/forward/hold": {
    "fell": true,
-   "final_tilt_deg": 94.3,
+   "final_tilt_deg": 94.1,
    "watch_acted_s": 0.202,
    "arm_meets_floor_s": 0.268,
    "gear_Nm": {
     "shoulder_yaw": 2.555,
-    "shoulder_pitch": 9.826,
-    "forearm_pitch": 12.813,
+    "shoulder_pitch": 9.825,
+    "forearm_pitch": 12.812,
     "forearm_roll": 13.518,
-    "wrist_flex": 17.905,
+    "wrist_flex": 17.904,
     "wrist_roll": 0.689
    },
    "largest_gear_share_of_stall": 9.36,
    "fastest_rad_s": {
-    "shoulder_yaw": 1.43,
+    "shoulder_yaw": 1.42,
     "shoulder_pitch": 1.49,
     "forearm_pitch": 1.97,
     "forearm_roll": 2.33,
@@ -1377,10 +1377,10 @@
    "arm_meets_floor_s": 0.268,
    "gear_Nm": {
     "shoulder_yaw": 2.555,
-    "shoulder_pitch": 9.826,
-    "forearm_pitch": 12.813,
+    "shoulder_pitch": 9.825,
+    "forearm_pitch": 12.812,
     "forearm_roll": 13.518,
-    "wrist_flex": 17.905,
+    "wrist_flex": 17.904,
     "wrist_roll": 0.689
    },
    "largest_gear_share_of_stall": 9.36,
@@ -1404,8 +1404,8 @@
     "shoulder_yaw": 3.519,
     "shoulder_pitch": 13.701,
     "forearm_pitch": 15.198,
-    "forearm_roll": 13.993,
-    "wrist_flex": 15.606,
+    "forearm_roll": 13.992,
+    "wrist_flex": 15.605,
     "wrist_roll": 0.877
    },
    "largest_gear_share_of_stall": 8.16,
@@ -1426,11 +1426,11 @@
    "watch_acted_s": 0.202,
    "arm_meets_floor_s": 0.266,
    "gear_Nm": {
-    "shoulder_yaw": 2.471,
-    "shoulder_pitch": 9.449,
-    "forearm_pitch": 12.291,
-    "forearm_roll": 12.524,
-    "wrist_flex": 16.229,
+    "shoulder_yaw": 2.47,
+    "shoulder_pitch": 9.448,
+    "forearm_pitch": 12.289,
+    "forearm_roll": 12.523,
+    "wrist_flex": 16.228,
     "wrist_roll": 0.66
    },
    "largest_gear_share_of_stall": 8.49,
@@ -1453,7 +1453,7 @@
    "gear_Nm": {
     "shoulder_yaw": 2.003,
     "shoulder_pitch": 6.456,
-    "forearm_pitch": 5.142,
+    "forearm_pitch": 5.141,
     "forearm_roll": 0.933,
     "wrist_flex": 1.25,
     "wrist_roll": 0.001
@@ -1476,7 +1476,7 @@
    "watch_acted_s": 0.226,
    "arm_meets_floor_s": 0.546,
    "gear_Nm": {
-    "shoulder_yaw": 2.274,
+    "shoulder_yaw": 2.204,
     "shoulder_pitch": 6.475,
     "forearm_pitch": 5.147,
     "forearm_roll": 0.933,
@@ -1485,7 +1485,7 @@
    },
    "largest_gear_share_of_stall": 3.39,
    "fastest_rad_s": {
-    "shoulder_yaw": 0.55,
+    "shoulder_yaw": 0.54,
     "shoulder_pitch": 1.48,
     "forearm_pitch": 0.68,
     "forearm_roll": 0.23,
@@ -1502,11 +1502,11 @@
    "arm_meets_floor_s": 0.536,
    "gear_Nm": {
     "shoulder_yaw": 2.392,
-    "shoulder_pitch": 7.933,
-    "forearm_pitch": 5.386,
-    "forearm_roll": 2.203,
+    "shoulder_pitch": 7.932,
+    "forearm_pitch": 5.385,
+    "forearm_roll": 2.202,
     "wrist_flex": 5.629,
-    "wrist_roll": 0.264
+    "wrist_roll": 0.27
    },
    "largest_gear_share_of_stall": 4.15,
    "fastest_rad_s": {
@@ -1526,37 +1526,37 @@
    "watch_acted_s": 0.226,
    "arm_meets_floor_s": 0.54,
    "gear_Nm": {
-    "shoulder_yaw": 2.971,
-    "shoulder_pitch": 6.596,
-    "forearm_pitch": 7.806,
-    "forearm_roll": 4.437,
-    "wrist_flex": 1.597,
+    "shoulder_yaw": 2.972,
+    "shoulder_pitch": 6.595,
+    "forearm_pitch": 7.823,
+    "forearm_roll": 4.442,
+    "wrist_flex": 1.602,
     "wrist_roll": 0.004
    },
-   "largest_gear_share_of_stall": 4.08,
+   "largest_gear_share_of_stall": 4.09,
    "fastest_rad_s": {
     "shoulder_yaw": 0.64,
     "shoulder_pitch": 1.94,
-    "forearm_pitch": 1.29,
+    "forearm_pitch": 1.3,
     "forearm_roll": 0.81,
     "wrist_flex": 0.24,
     "wrist_roll": 0.0
    },
    "back_emf_V": 2.5,
-   "arm_contact_N": 214.2
+   "arm_contact_N": 214.5
   },
   "stiffer/reaching/left/hold": {
    "fell": true,
-   "final_tilt_deg": 119.6,
+   "final_tilt_deg": 120.6,
    "watch_acted_s": 0.23,
    "arm_meets_floor_s": 0.772,
    "gear_Nm": {
-    "shoulder_yaw": 8.038,
-    "shoulder_pitch": 7.624,
-    "forearm_pitch": 7.032,
+    "shoulder_yaw": 8.039,
+    "shoulder_pitch": 7.625,
+    "forearm_pitch": 7.033,
     "forearm_roll": 4.076,
-    "wrist_flex": 6.297,
-    "wrist_roll": 0.27
+    "wrist_flex": 6.299,
+    "wrist_roll": 0.271
    },
    "largest_gear_share_of_stall": 4.2,
    "fastest_rad_s": {
@@ -1572,16 +1572,16 @@
   },
   "stiffer/reaching/left/hold_low": {
    "fell": true,
-   "final_tilt_deg": 105.7,
+   "final_tilt_deg": 103.8,
    "watch_acted_s": 0.23,
    "arm_meets_floor_s": 0.77,
    "gear_Nm": {
-    "shoulder_yaw": 6.778,
-    "shoulder_pitch": 6.512,
-    "forearm_pitch": 6.296,
-    "forearm_roll": 3.156,
+    "shoulder_yaw": 6.779,
+    "shoulder_pitch": 6.513,
+    "forearm_pitch": 6.298,
+    "forearm_roll": 3.158,
     "wrist_flex": 6.91,
-    "wrist_roll": 0.217
+    "wrist_roll": 0.216
    },
    "largest_gear_share_of_stall": 3.61,
    "fastest_rad_s": {
@@ -1597,40 +1597,40 @@
   },
   "stiffer/reaching/left/limp": {
    "fell": true,
-   "final_tilt_deg": 132.6,
+   "final_tilt_deg": 131.6,
    "watch_acted_s": 0.23,
    "arm_meets_floor_s": 1.06,
    "gear_Nm": {
-    "shoulder_yaw": 9.736,
-    "shoulder_pitch": 7.423,
-    "forearm_pitch": 6.949,
-    "forearm_roll": 4.171,
-    "wrist_flex": 5.624,
-    "wrist_roll": 0.005
+    "shoulder_yaw": 9.515,
+    "shoulder_pitch": 7.424,
+    "forearm_pitch": 6.774,
+    "forearm_roll": 4.244,
+    "wrist_flex": 5.303,
+    "wrist_roll": 0.006
    },
-   "largest_gear_share_of_stall": 5.09,
+   "largest_gear_share_of_stall": 4.98,
    "fastest_rad_s": {
     "shoulder_yaw": 2.94,
     "shoulder_pitch": 2.7,
-    "forearm_pitch": 1.37,
+    "forearm_pitch": 1.33,
     "forearm_roll": 0.82,
-    "wrist_flex": 0.79,
+    "wrist_flex": 0.77,
     "wrist_roll": 0.0
    },
    "back_emf_V": 3.7,
-   "arm_contact_N": 41.9
+   "arm_contact_N": 52.9
   },
   "stiffer/reaching/left/damping": {
    "fell": true,
-   "final_tilt_deg": 109.3,
+   "final_tilt_deg": 109.2,
    "watch_acted_s": 0.23,
    "arm_meets_floor_s": 0.8,
    "gear_Nm": {
     "shoulder_yaw": 6.547,
-    "shoulder_pitch": 5.406,
-    "forearm_pitch": 6.906,
+    "shoulder_pitch": 5.405,
+    "forearm_pitch": 6.909,
     "forearm_roll": 3.427,
-    "wrist_flex": 4.432,
+    "wrist_flex": 4.431,
     "wrist_roll": 0.508
    },
    "largest_gear_share_of_stall": 3.61,
@@ -1652,10 +1652,10 @@
    "arm_meets_floor_s": 0.878,
    "gear_Nm": {
     "shoulder_yaw": 8.242,
-    "shoulder_pitch": 11.458,
-    "forearm_pitch": 12.497,
-    "forearm_roll": 10.784,
-    "wrist_flex": 2.208,
+    "shoulder_pitch": 11.459,
+    "forearm_pitch": 12.499,
+    "forearm_roll": 10.785,
+    "wrist_flex": 2.209,
     "wrist_roll": 0.834
    },
    "largest_gear_share_of_stall": 6.54,
@@ -1668,7 +1668,7 @@
     "wrist_roll": 0.1
    },
    "back_emf_V": 3.1,
-   "arm_contact_N": 91.2
+   "arm_contact_N": 91.3
   },
   "stiffer/reaching/right/hold_low": {
    "fell": true,
@@ -1676,14 +1676,14 @@
    "watch_acted_s": 0.65,
    "arm_meets_floor_s": 0.876,
    "gear_Nm": {
-    "shoulder_yaw": 7.687,
-    "shoulder_pitch": 10.947,
-    "forearm_pitch": 11.978,
-    "forearm_roll": 9.323,
-    "wrist_flex": 1.715,
+    "shoulder_yaw": 7.688,
+    "shoulder_pitch": 10.95,
+    "forearm_pitch": 11.981,
+    "forearm_roll": 9.325,
+    "wrist_flex": 1.716,
     "wrist_roll": 0.835
    },
-   "largest_gear_share_of_stall": 6.26,
+   "largest_gear_share_of_stall": 6.27,
    "fastest_rad_s": {
     "shoulder_yaw": 1.86,
     "shoulder_pitch": 2.46,
@@ -1701,11 +1701,11 @@
    "watch_acted_s": 0.65,
    "arm_meets_floor_s": 0.854,
    "gear_Nm": {
-    "shoulder_yaw": 8.9,
-    "shoulder_pitch": 10.941,
-    "forearm_pitch": 11.657,
-    "forearm_roll": 13.945,
-    "wrist_flex": 2.701,
+    "shoulder_yaw": 8.901,
+    "shoulder_pitch": 10.942,
+    "forearm_pitch": 11.658,
+    "forearm_roll": 13.946,
+    "wrist_flex": 2.702,
     "wrist_roll": 1.149
    },
    "largest_gear_share_of_stall": 7.29,
@@ -1726,12 +1726,12 @@
    "watch_acted_s": 0.65,
    "arm_meets_floor_s": 0.864,
    "gear_Nm": {
-    "shoulder_yaw": 7.843,
-    "shoulder_pitch": 9.566,
-    "forearm_pitch": 10.429,
-    "forearm_roll": 11.563,
-    "wrist_flex": 1.528,
-    "wrist_roll": 1.096
+    "shoulder_yaw": 7.844,
+    "shoulder_pitch": 9.569,
+    "forearm_pitch": 10.432,
+    "forearm_roll": 11.565,
+    "wrist_flex": 1.529,
+    "wrist_roll": 1.095
    },
    "largest_gear_share_of_stall": 6.05,
    "fastest_rad_s": {
@@ -1743,7 +1743,7 @@
     "wrist_roll": 0.12
    },
    "back_emf_V": 3.1,
-   "arm_contact_N": 75.6
+   "arm_contact_N": 75.7
   }
  }
 }

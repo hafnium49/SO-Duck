@@ -1,5 +1,5 @@
 All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.
-Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 9b8f7666a01dca0f.
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 35d651ecdfb749f5.
 Soles' floor at the study hub: z -163.25. Belly: z -35.11. Tail over the shelf: z -11.11, 2.0 mm above it.
 
 Pieces
@@ -27,6 +27,7 @@ Stages 1 and 3, the feet free: 29021 postures of the stored motions. Nearest app
   with the 100 g weight of stage 3 in the gripper the centre of mass reaches x 33 and y -60 to 38; the plate ends at x 44
   over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with 3.4 N forward when the front strip alone holds, each taken at 20 N
   over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with 6.1 N forward when both strips hold, each taken at 20 N
+  over the plate's side edge the robot, its arm built up to the elbow and upright, is tipped by a sideways push at the elbow with 5.3 N when both strips hold, and with 1.6 N without tape
   robot 2.18 kg: the weight passes the belly plate's side edge by up to 14 mm, 0.29 N m, so the tape on the plate pulls with up to 4 N at its other edge
 
 Where a front post cannot stand, from the board to the beam's height. Nearest approach over the same postures, mm
