@@ -592,6 +592,17 @@ def test_a_blocked_jaw_is_never_pushed_with_its_full_goal_again():
     assert max(short) * 360 / 4096 < 3.0
 
 
+def test_a_jaw_that_was_blocked_opens_at_its_full_pace():
+    run = begun("jaw open", seconds=2.0)
+    jaw = run.port.servos[JAW]
+    wide = jaw.get("Goal_Position")
+    between_the_jaws(run, 9.0)
+    run.go("jaw 0", seconds=2.0)
+    assert jaw.get("Present_Position") - jaw.get("Goal_Position") < 35          # eased
+    run.go("jaw open", seconds=0.1)
+    assert jaw.get("Goal_Position") == wide
+
+
 def test_what_lasts_is_told_again_every_few_seconds():
     run = begun("go 13", seconds=4.0)
     run.c.pad.on = False

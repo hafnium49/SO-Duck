@@ -223,7 +223,7 @@ class Controller:
         if settle is not None:
             self.machine.player.rests = settling.rests
         self.grip_at, self.squeezed = None, 0.0      # the jaw's angle on the cube once the pickup has closed it
-        self.jaw_stood = None            # (its reading, for how long it has read that while short of its goal, s)
+        self.jaw_stood = None            # (its reading, for how long it has read that while short of its goal, s, that goal)
         self.leg_off_s, self.leg_told = 0.0, False   # for how long a held leg has been far off its target
         self.shift = np.zeros(6)         # the pickup's correction in the goals now sent
         self.hubs = {name: s.hub[:10] for name, s in sets.items()}
@@ -485,11 +485,12 @@ class Controller:
         if read is None or abs(goal - read) <= SQUEEZE:
             self.jaw_stood = None
             return goal
-        at, stood = self.jaw_stood or (read, 0.0)
+        at, stood, asked = self.jaw_stood or (read, 0.0, goal)
+        if abs(goal - asked) > SQUEEZE:                  # asked elsewhere since: nothing is known to be in that way
+            at, stood, asked = read, 0.0, goal
         if stood >= BLOCKED_S:                           # eased until it has come near its goal: then it closes behind what is taken out
-            self.jaw_stood = at, stood
             return read + math.copysign(SQUEEZE, goal - read)
-        self.jaw_stood = (at, stood + config.LOOP_S) if abs(read - at) < math.radians(0.5) else (read, 0.0)
+        self.jaw_stood = (at, stood + config.LOOP_S, asked) if abs(read - at) < math.radians(0.5) else (read, 0.0, asked)
         return goal
 
     def _squeeze(self, jaw):
