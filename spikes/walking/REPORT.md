@@ -174,8 +174,8 @@ Each of these came out of the trials or of the review of this work. The program 
 | A stop after a walk, then Arm, the settle, a stand and one target | 8 of 8 | 32 of 32 |
 | A pause in mid-stride, then on again | 8 of 8 | 32 of 32 |
 | The gamepad gone in mid-stride | 8 of 8 | 32 of 32 |
-| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | 31 of 32 | **2 falls in 128** (13 before 2026-12-25) |
-| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on | **2 falls in 24** (10 before) | **15 falls in 96** |
+| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | 32 of 32 | **4 falls in 128** (13 before 2026-12-25) |
+| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on | **1 fall in 24** (10 before) | **17 falls in 96** |
 | The walks of [stage 5](../../BRINGUP.md#stage-5-walking-on-a-tether), the stick at its rim and at its least | 12 of 12 | 48 of 48 |
 
 - **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, so no walk of the simulation could have failed them: they say what is unusual on the robot, not what is safe. The least stick was 0.7 of its way, which commands 0.67 of the range, and the stage counts no slower walk (until #111 the file asked for 0.6, which no walk had tried). The file names the parts and the contract it was made with, and the stage refuses it with others. Its 29° of tilt comes from one of the four worst robots; the nominal one never tilted by more than 18°. The parts of 2026-12-23 gave 34° and 19°.

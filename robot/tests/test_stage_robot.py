@@ -801,6 +801,21 @@ def test_stage_5_does_not_walk_on_soles_that_read_off_level(tmp_path):
     stopped(rig, 5, "a sole reads nose up or down off level by at most: 5.")
 
 
+def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):
+    """Each within 4.5 deg of level, and more than 4 deg between the two: the ankles give in opposite directions."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    down = rig.hands.answers["Set it down on the floor"]
+
+    def twisted(p):
+        for name, nm in (("left_ankle", 0.65), ("right_ankle", -0.65)):
+            servo(rig, config.LEG_IDS[name]).external_nm = lambda _, nm=nm: nm
+        return down(p)
+    rig.hands.answers["Set it down on the floor"] = twisted
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "the soles read apart by: 4.")
+
+
 def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):
     """A foot switch that opens just after the policy starts: nothing is read then, however long the person waited before."""
     rig, port = duck(tmp_path, 5)

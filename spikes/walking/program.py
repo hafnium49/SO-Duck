@@ -420,6 +420,7 @@ def session(run):
     yield from run.until("Walk again", lambda: machine.mode == "walk")
     yield from run.hold(0.3)
     yield from run.tap("A")
+    yield from standing(run)
     notes["forward again"] = yield from stick(run, WALK, left_y=-1.0)
     yield from run.hold(1.1, Y=1)                              # Y held: park
     yield from run.until("Park", lambda: machine.mode == "park")
