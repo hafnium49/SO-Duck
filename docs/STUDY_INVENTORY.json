@@ -2112,8 +2112,8 @@
     },
     {
       "path": "scripts/study_inventory.py",
-      "bytes": 2225,
-      "sha256": "a857aa3b2c9218244d7a60c16871e1b2a3d02754f238caa0885a4e387d326155"
+      "bytes": 2408,
+      "sha256": "331bc23ea67327390277acf627ce47df2ecdfb00ab6e58a2945335a2c240fd53"
     },
     {
       "path": "scripts/test_git_tools.py",
@@ -3261,5 +3261,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 115993770
+  "total_bytes": 115993953
 }
