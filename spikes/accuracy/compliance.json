@@ -63,7 +63,7 @@
    ]
   ],
   "zero_pose_tool_mm": 3.506804906195153,
-  "stiffness_csv_tool_mm": 4.33,
+  "stiffness_csv_tool_mm": 3.51,
   "nodes": 206120,
   "seat_nodes": 9955
  },

@@ -99,7 +99,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
     - The jog solver holds limits and the wrist band.
     - On a PC a cycle takes 0.6 ms at the median; the Pi is not yet timed. Stage 1 times it (`bench_pi.py`). If it is too slow, free jogging gets a lower rate or stays off, and stored motions work without it.
     - The guard accepts 35 of the 91 stored postures. Most of the others put the gripper near the forearm, one of them touching, so the next search of the stored postures asks for clearance between the arm's own links.
-    - *Checked on 2026-12-09, and again on 2026-12-25:* against exact meshes, over 5000 random postures and 1000 just inside its boundary, the guard accepted no posture closer than its 5 mm clearance (nearest 5.03 mm). It refuses 6.7 % of the random postures that are clear by 5 mm, mostly for the arm against itself.
+    - *Checked on 2026-12-09, and again on 2026-12-25:* against exact meshes, over 5000 random postures and 1000 just inside its boundary, the guard accepted no posture closer than its 5 mm clearance (nearest 5.30 mm). It refuses 6.7 % of the random postures that are clear by 5 mm, mostly for the arm against itself.
 - **Accuracy budget (7.6).** Add up the mount's flex, joint sag, backlash, offset error and foot placement, for the pickup and for the worst target.
   - *Added up on 2026-12-09 ([spike](spikes/accuracy/REPORT.md); figures in DESIGN 7.6):*
     - Holding the stored joint targets, the pickup misses by up to 84.9 mm (33.3 mm root-sum-square), mostly from sag and gear friction. Reading the joints back once settled and solving the arm again leaves 30.5 mm (14.6 mm). These are the figures rerun on 2026-12-25 with the parts as they are printed.

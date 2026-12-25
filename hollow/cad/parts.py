@@ -523,11 +523,12 @@ YAW_SERVO_HOLES_MM = [(-20.30, 10.27), (-20.30, -10.27)]  # in the servo's frame
 YAW_SERVO_TOP_HOLES_MM = [(-16.58, 10.25), (-16.58, -10.25)]  # in its horn face
 YAW_SERVO_BACK_FACE_MM = -15.9
 YAW_SERVO_HORN_FACE_MM = 15.9
+YAW_SERVO_GAP_MM = 0.1  # from shelf and bridge to the servo's two faces
 SHELF_MM = 2.9  # below the servo's back face, the shelf that stands proud under its tail
 SHELF_SCREW_MM = 4.9  # of plastic between the servo's back face and each lower screw's head
 BRIDGE_X_MM = (-44.0, -23.9)  # over the servo's tail
 BRIDGE_ROOT_MM = 5.0  # radius of the inside corners of the opening behind it
-BRIDGE_FROM_MM = 174.3  # 0.1 mm above the servo's horn face
+BRIDGE_FROM_MM = 174.2 + YAW_SERVO_GAP_MM  # above the servo's horn face
 BRIDGE_SCREW_MM = 2.9  # of plastic between the servo's horn face and each upper screw's head
 BRACKET_FROM_MM = 118.0  # the bracket under the tail starts at this z, inside the upright, so that no slot is left under it
 SHELF_X_MM = (-36.5, -29.2)  # the servo's back is flat only this far from the tail; then its cover stands proud
@@ -543,12 +544,16 @@ SERVO_HEAD_RADIUS_MM = 2.25  # the screw's head and the driver go up this bore
 # the two plugs; the cover round the output shaft; and the shaft.
 SERVO_WAY_MM = (
     (12.9, 141.9, 174.6, -34.0),
-    (12.72, 141.95, 174.45, -20.0),
-    (10.3, 140.4, 174.6, -20.0),
+    (12.72, 142.4 - YAW_SERVO_GAP_MM, BRIDGE_FROM_MM, -20.0),
+    (10.3, 140.4, BRIDGE_FROM_MM, -20.0),
     (8.95, 138.3, 150.0, -20.0),
     (8.0, 170.0, 177.0, -20.0),
     (4.5, 170.0, 179.2, -20.0),
 )
+# Behind its place the way is 0.5 mm wider than the servo below and 0.4 mm above, so that it slides in loosely. At the servo's place
+# floor and roof stand YAW_SERVO_GAP_MM from its two faces, where the four screws pull it: this is how far that narrowing takes.
+SERVO_WAY_RAMP_MM = 1.0
+SERVO_SEAT_ROUND_MM = 1.0  # radius of the four long corners of that place, as round as the servo's own edges let them be
 SERVO_WAY_ROUND_MM = ((9.5, 145.3, 5.0), (8.25, 139.0, 1.0))  # y, z and radius of a round groove along each lower corner, and along those of the idler's disc: sharp corners there were the mount's weakest places
 SERVO_WAY_TOP_ROUND_MM = ((12.0, 173.7, 1.4), (3.8, 178.5, 1.0))  # the same along its upper corners, and along the slot for the shaft
 SERVO_WAY_REAR_ROUND_MM = (10.8, 172.6, 3.2, -46.0)  # wider along the upper corners of the window in the rear wall, up to this x
@@ -608,6 +613,12 @@ def _base_holder():
     holder, servo = so101("base", "base_motor_holder_so101_v1"), so101("base", "sts3215_03a_v1")
     placed = stock.moved(params.donor("Base_motor_holder_SO101"), stock.placement("shoulder_yaw_case") @ np.linalg.inv(servo) @ holder)
     return _join("base holder", placed.intersect(_box(-100, 100, -SHELL_PASS_HALF_MM, SHELL_PASS_HALF_MM, 0, 300)))
+
+
+def _seat_box(x0, x1, half, z0, z1):
+    """The yaw servo's place, its four long corners rounded."""
+    solid = cq.Workplane(obj=_box(x0, x1, -half, half, z0, z1))
+    return solid.edges("|X").fillet(SERVO_SEAT_ROUND_MM - (SERVO_WAY_MM[0][0] - half)).val()
 
 
 def _extrude_xz(points, half):
@@ -790,8 +801,12 @@ def _saddle():
 
 def _servo_way():
     """The space the yaw servo passes on its way in from behind, without its horn."""
-    for half, z0, z1, end in SERVO_WAY_MM:
-        yield _box(-90, end, -half, half, z0, z1)
+    (_, z0, z1, end), (half, floor, roof, seat_end) = SERVO_WAY_MM[:2]
+    yield _seat_box(-90, seat_end, half, floor, roof)
+    for wide, low, high, to in (SERVO_WAY_MM[0], *SERVO_WAY_MM[2:]):
+        yield _box(-90, to, -wide, wide, low, high)
+    narrowing = [(end - 0.5, z0), (end, z0), (end + SERVO_WAY_RAMP_MM, floor), (end + SERVO_WAY_RAMP_MM, roof), (end, z1), (end - 0.5, z1)]
+    yield _extrude_xz(narrowing, half - SERVO_SEAT_ROUND_MM)
     ends = (SERVO_WAY_MM[0], SERVO_WAY_MM[0], SERVO_WAY_MM[0], SERVO_WAY_MM[5])  # the second ends before the lower screws
     for (y, z, radius), (*_, end) in zip(SERVO_WAY_ROUND_MM + SERVO_WAY_TOP_ROUND_MM, ends):
         for side in (1, -1):
@@ -821,20 +836,23 @@ def neck_mount():
     plug = _box(x0, x1, -PLUG_HALF_MM, PLUG_HALF_MM, z0, PLUG_TOP_MM)
     pads = [_box(a, b, *sorted((side * (PLUG_HALF_MM - 1), side * y)), z, PLUG_PAD_TOP_MM) for side, a, b, y, z in PLUG_PADS_MM]
     frame = stock.placement("shoulder_yaw_case")
-    middle, seat = frame[1, 3], frame[2, 3] + YAW_SERVO_BACK_FACE_MM - 0.1
+    middle, seat = frame[1, 3], frame[2, 3] + YAW_SERVO_BACK_FACE_MM - YAW_SERVO_GAP_MM
     bracket = _box(SHELF_X_MM[0], SHELF_X_MM[1], middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat).fuse(
         _box(SHELF_X_MM[0], BRACKET_FRONT_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, BRACKET_FROM_MM, seat - SHELF_MM)
     )
+    # Outside the way of the idler's disc the servo's back is flat further forward, so the shelf goes on there under its edges.
+    way, rail_from = SERVO_WAY_MM[2][0], SHELF_X_MM[1] - 0.5
+    rails = [_box(rail_from, BRACKET_FRONT_MM, *sorted((side * way, side * SHELF_HALF_MM)), seat - SHELF_MM - 0.5, seat) for side in (1, -1)]
     foot = [(-37.0, 110.0), (-37.0, BRACKET_FLARE_MM[-1][0]), (BRACKET_FRONT_MM, BRACKET_FLARE_MM[-1][0]), *BRACKET_FOOT_MM, (-18.0, 110.0)]
     foot = _extrude_xz(foot, 30.0).intersect(_flared(BRACKET_FLARE_MM, 100.0, 140.0))
     tail_block = _box(*TAIL_BLOCK_X_MM, middle - SHELF_HALF_MM, middle + SHELF_HALF_MM, seat, TAIL_BLOCK_TOP_MM)
     mount = _join(
-        "neck mount", _base_holder(), _collar(), _upright(), plug, *pads, bracket, foot, tail_block, *_holder_root_fillets(), *_holder_wall_webs(),
+        "neck mount", _base_holder(), _collar(), _upright(), plug, *pads, bracket, *rails, foot, tail_block, *_holder_root_fillets(), *_holder_wall_webs(),
         *_saddle(), *_shelf_corner_fillets(middle, seat), _collar_floor_fillet(),
     )
     for space in _servo_way():
         mount = mount.cut(space)
-    mount = mount.cut(_box(SERVO_WAY_MM[0][3] - 1.0, NECK_FRONT_MM + 6.0, -SERVO_WAY_MM[0][0], SERVO_WAY_MM[0][0], seat, BRIDGE_FROM_MM))  # the servo's own place in the neck
+    mount = mount.cut(_seat_box(SERVO_WAY_MM[0][3] - 1.0, NECK_FRONT_MM + 6.0, SERVO_WAY_MM[0][0], seat, BRIDGE_FROM_MM))  # the servo's own place in the neck
     for x, y, z in YAW_SERVO_SCREWS_MM:
         head = seat - SHELF_SCREW_MM
         mount = mount.cut(cq.Solid.makeCylinder(SERVO_SCREW_RADIUS_MM, SHELF_SCREW_MM + 2, cq.Vector(x, y, head - 1)))
