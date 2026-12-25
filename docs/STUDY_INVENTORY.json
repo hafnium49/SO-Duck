@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 40623,
-      "sha256": "87858ce6f9c76d22777c2cf87f0c1803c3d302fb13b58ff4e354e05a5fa14629"
+      "bytes": 40788,
+      "sha256": "b929b09a96146157d158ca42974d2966b0faad567028fc4e1adc73cfe4a9d09c"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 10949,
-      "sha256": "32f4b78e09693432ba25e7d7e5830cc234ae5cbc0a24e046b0a9e99ddea10417"
+      "bytes": 11388,
+      "sha256": "670afe939f7716d5abecbdc0d040748529d779758ea95883290ea64df6defb5d"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -3356,5 +3356,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117140238
+  "total_bytes": 117140842
 }
