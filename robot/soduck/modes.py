@@ -226,7 +226,7 @@ class ModeMachine:
         self.held = True                    # in Walk: the policy is off and the legs are held
         self._imu_said = False              # the dead IMU was reported
         self._silent_said = False           # ... and a silent servo
-        self._stepping_on = False           # a leg's servo went silent in stride: it steps on until a hand has the robot
+        self.stepping_on = False           # a leg's servo went silent in stride: it steps on until a hand has the robot
         self._soles_said = False            # ... and soles that read too far off level to walk
         self._policy_stop_s = 0.0           # how long the policy has been stopping
         self.parking = False
@@ -724,15 +724,15 @@ class ModeMachine:
                 out.events.append((kind, kinds[kind].value))
         if "carry" in kinds:
             self._say(out, "no move between carry postures is cleared for walking (decision 3)")
-        if status.leg_silent and status.imu_ok and not self.paused and "pause" not in kinds and (self._stepping_on or not status.standing_still):
-            if not self._stepping_on:
+        if status.leg_silent and status.imu_ok and not self.paused and "pause" not in kinds and (self.stepping_on or not status.standing_still):
+            if not self.stepping_on:
                 self._say(out, "a leg servo does not answer: the robot steps on slowly, for it would fall sooner in a stop. "
                           "Take hold of its body, then press A", True)
-            self._stepping_on = self._silent_said = True
+            self.stepping_on = self._silent_said = True
             out.walk, out.paused = STEP_ON, self._policy_off(status)
             return out
-        if self._stepping_on:                    # A was pressed, or the servo is back: a stand, and only A walks again
-            self._stepping_on, self.paused = False, True
+        if self.stepping_on:                    # A was pressed, or the servo is back: a stand, and only A walks again
+            self.stepping_on, self.paused = False, True
             kinds = {k: v for k, v in kinds.items() if k != "pause"}
         if status.silent:                        # the policy would go on with old readings: stop, whichever servo it is
             if not self._silent_said or "pause" in kinds:

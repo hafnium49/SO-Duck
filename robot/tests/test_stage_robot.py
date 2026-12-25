@@ -790,3 +790,35 @@ def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monke
     monkeypatch.setattr(guard.Arm, "check", blind)
     rig, _ = duck(tmp_path, 3)
     assert take(rig, 3, "refusals") != 0 and any(words in t for t in rig.said), tail(rig)
+
+
+def test_stage_5_does_not_walk_on_soles_that_read_off_level(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    down = rig.hands.answers["Set it down on the floor"]
+    rig.hands.answers["Set it down on the floor"] = lambda p: (down(p), setattr(rig.body, "tilt", 6.0))[0]
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "a sole reads off level by at most: 5.")
+
+
+def test_a_walk_that_ends_with_a_silent_leg_servo_steps_on_until_a_hand_can_have_the_robot(tmp_path):
+    rig, port = duck(tmp_path, 5)
+    cleared(rig)
+    walking(rig, {"left_y": -0.8}, 60.0)
+    count, held = [0], []
+
+    def step(dt, real=port.step):
+        real(dt)
+        drive = rig.held
+        if drive is not None and drive.rows and drive.rows[-1].get("policy") and (drive.rows[-1].get("command") or [0])[0] > 0.05:
+            count[0] += 1
+        if count[0] == 30 and not held:
+            held.append(drive)
+            servo(rig, config.LEG_IDS["left_knee"]).mute = True
+    port.step = step
+    assert take(rig, 5) == 1
+    assert any("Take hold of the robot by its body" in t for t in rig.said)
+    rows = [r for r in held[0].rows if r.get("command") is not None][-400:]
+    on = [r for r in rows if r["policy"] and r["command"][0] == pytest.approx(0.08)]
+    assert 2.5 < len(on) * config.LOOP_S < 3.5
+    assert rows[-1]["policy"] is False and held[0].machine.paused

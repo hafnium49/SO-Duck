@@ -554,3 +554,35 @@ def test_only_a_silent_leg_makes_it_step_on(tmp_path, joint, steps_on):
         c.inject.append(STICK)
         seen.append(c.cycle(now=k * config.LOOP_S).commands[0])
     assert seen[4] > 0 and (seen[-1] > 0) == steps_on, seen          # it walked until then
+
+
+# ------------------------------------------------------------------ soles twisted against each other: the ankles' zeros
+@pytest.mark.parametrize("twist, mode, moved", [(0.8, "walk", 0.0), (2.0, "walk", 1.0), (-3.0, "walk", -1.5), (6.0, "walk", 2.0), (2.0, "arm", 0.0)])
+def test_a_twist_that_the_legs_read_under_the_policy_goes_out_of_the_ankles_zeros(tmp_path, twist, mode, moved):
+    n = [0]
+
+    def imu():
+        n[0] += 1
+        return np.r_[0.01 * math.sin(n[0]), 0, 0, up]
+
+    c, port, _ = controller(tmp_path, imu)
+    up = gravity(c.arm, HUB[:10])
+    c.feet, c.machine.mode = lambda: (True, True), mode
+    for name, sign in (("left_ankle", 1), ("right_ankle", -1)):      # read: soles that lie flat on the floor stand twisted
+        servo = port.servos[config.LEG_IDS[name]]
+        servo.true_position += ft.rad_to_steps(sign * math.radians(twist) / 2) - ft.CENTRE
+        servo.set("Present_Position", int(servo.true_position))
+    raw = dict(c.hwi.joints_offsets)
+    t, said, moves = 0.0, [], []
+    for _ in range(600):
+        before = c.hwi.joints_offsets["left_ankle"]
+        c.cycle(now=t)
+        said += [s for s in c.messages if "twisted" in s and s not in said]
+        moves.append(abs(c.hwi.joints_offsets["left_ankle"] - before))
+        t += config.LOOP_S
+    done = {k: math.degrees(v - raw[k]) for k, v in c.hwi.joints_offsets.items() if v != raw[k]}
+    assert done == ({} if not moved else {"left_ankle": pytest.approx(moved, abs=0.2), "right_ankle": pytest.approx(-moved, abs=0.2)})
+    assert max(moves) <= math.radians(0.5) * config.LOOP_S * 1.001   # no jump under a robot that stands
+    assert any("moved by" in s for s in said) == bool(moved) and any("still read" in s for s in said) == (twist == 6.0)
+    if moved and twist != 6.0:
+        assert abs(c.soles[0] - c.soles[1]) < 0.3

@@ -686,6 +686,8 @@ class Controller:
             share = self.walk_share
             if self.pad is not None and self.link.at_rim(self.pad.latest):
                 share = min(share, self.rim_share)
+            if self.machine.stepping_on:     # the share is the sticks'; a slower walk than this one does not step
+                share = 1.0
             step.commands = [share * float(v) for v in out.walk[:3]] + [float(v) for v in head]
             step.fast = bool(out.walk[3])
             if status.imu_ok:
