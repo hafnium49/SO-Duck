@@ -9,7 +9,7 @@ Written 2026-12-23 for package 7.7 of [DESIGN.md](../../DESIGN.md). **Simulation
 - **For the first walk on a tether: the policy file with SHA-256 `1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea`,** the owner's own, from the owner's private walking repository. At the normal gait it did not fall once in the 871 trials that its clearance rests on: every direction at full stick on fourteen slightly different robots, and stands, stops and pauses at different moments of the stride.
 - **With these limits:** the arm at `fold_waypoint`, the jaw open, and 0.15 m/s forward and back, 0.15 m/s sideways and 0.8 rad/s turning. Upstream's stick reaches 0.2 m/s sideways and 1.0 rad/s. **Not the faster gait** (LB, and the d-pad's trim up to it): it fell once in its 280 trials at full stick, on these parts and on those before, and `report.py --normal-gait` keeps it off. The limits are in the policy's [clearance](../../robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json), and the program keeps to them.
 - **The public policy** (`3c606f93…3a1067`) is not cleared. It stays up with the arm folded, but it walks crooked, and it falls with the arm overhead.
-- **It is still a first walk on a tether.** The clearance counts the standing, walking, stopping and pausing trials alone. An IMU or a leg servo that dies in mid-stride still ended in falls ([below](#what-the-program-does-differently-now)), and so did hard pushes and ankles set 6° off. What no trial shows is [below](#what-this-does-not-show) too.
+- **It is still a first walk on a tether.** The clearance counts the standing, walking, stopping and pausing trials alone. An IMU or a leg servo that dies in mid-stride still ended in falls ([below](#what-the-program-does-differently-now)), and so did hard pushes. Ankles set 6° off fell too, and the program now refuses to walk on them. What no trial shows is [below](#what-this-does-not-show) too.
 
 | 20 s forward at full stick, floor friction 0.6 | Owner's policy | Public policy |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ The legs' servos give way under load, and the arm changes that load as it moves.
 - **What helped:** 54 of these reaches got a posture with 9 to 24 mm of support, and every reach now plays at 12°/s instead of 30°/s, which gives the correction time ([stored motions](../stored_motions/REPORT.md#staying-on-its-feet)). Those that still tipped a robot over are left out.
 - **What is offered now** stays up on all seven and on two more with twisted ankles: 57 targets at the walking stance and 59 at the study's, with overhead at both and the pickup at the study's ([`reach.txt`](reach.txt)).
 - **Also with the feet as a person sets them down.** The policy stops with one foot a little ahead and the toes turned in. The stands of the bring-up and a person's hands put the feet where the hub has them. From there targets 50 and 53 at the walking stance tipped one of the nine robots over, though they stay up where the policy stops. They are taken out, and all others stay up on all nine ([`set_down.txt`](set_down.txt)).
-- **Twisted soles are the weak point.** Those two have ankles that read 0.5° off in opposite directions. With twice that, 6 of the 61 motions then offered at the walking stance tip one of the two over, and the other leans over before it reaches, in this replay without a policy; at the study's stance 18 of 62 tip a robot over, its park among them. Stage 3 shows that twist from the readings, and stage 4 starts with the reaches that have the most support.
+- **Twisted soles are the weak point.** Those two have ankles that read 0.5° off in opposite directions. With twice that, 6 of the 61 motions then offered at the walking stance tip one of the two over, and the other leans over before it reaches, in this replay without a policy; at the study's stance 18 of 62 tip a robot over, its park among them. Since 2026-12-25 the program takes that twist out of the ankles' zeros when it stands after a walk ([11](#what-the-program-does-differently-now)). Stage 3 shows it from the readings, and stage 4 starts with the reaches that have the most support.
 
 ### Free control
 
@@ -125,23 +125,42 @@ Under free control the legs stay where they are, and the guard takes a step only
 Each of these came out of the trials or of the review of this work. The program has them, with tests.
 
 1. **It never freezes the legs in stride.** A pause, a lost gamepad link, a park and a dead IMU used to switch the policy off at once, or to wait without an end. Holding the legs at once made the robot fall in **219 of 480** pauses. Now the policy is told to stop, and the legs are held once the robot stands still, after 1.5 s at the latest: **0 of 480**, and 0 of 192 on the four worst robots. They were held 0.76 to 1.50 s after the press, in 672 pauses.
-2. **A dead IMU.** The policy cannot balance on a dead reading, so it gets the reading of the last time the robot stood still, and is told to stop. A frozen reading counts as dead after 0.1 s while walking (0.5 s elsewhere).
+2. **A dead IMU.** The policy cannot balance on a dead reading, and the IMU's two halves are needed for different things. Gravity it gets from the last time the robot stood still. The turning it gets from the legs (since 2026-12-25): the foot on the floor does not turn, so what its joints did in one cycle is how the trunk turned. Then it is told to stop. A frozen reading counts as dead after 0.1 s while walking (0.5 s elsewhere).
 
-   | An IMU that dies in mid-stride, owner's policy | Falls |
-   | --- | --- |
-   | Hold the legs at once, a frozen one noticed after 0.5 s (the program until 2026-12-23) | 98 in 288 |
-   | Stop first, on the dead reading, noticed after 0.1 s | 39 in 288 |
-   | **Stop first, on the standing reading, noticed after 0.1 s (now)** | **3 in 288** |
-   | The same on the four robots with every fault at once | 92 in 384 |
+   | An IMU that dies in mid-stride, owner's policy | Nominal robot | Four robots with every fault at once |
+   | --- | --- | --- |
+   | Hold the legs at once, a frozen one noticed after 0.5 s (the program until 2026-12-23) | 98 falls in 288 | not run |
+   | Stop first, on the dead reading | 39 in 288 | not run |
+   | Stop first, all from the last stand (until 2026-12-25) | 3 in 288 | 92 in 384 |
+   | **Stop first, gravity from the last stand and the turning from the legs (now)** | **1 in 288** | **32 in 384** |
 
    So it helps, and it is not a cure: an IMU that dies while walking can still end in a fall. The tether is there for it. Afterwards the arm still parks, so the power can go off with the arm on its pad.
-3. **A servo that stops answering ends the walk** after 0.2 s, the same way: the policy steps to a stand on that servo's last reading. An arm servo costs nothing then. A leg servo that holds its last goal in mid-stride made the robot fall in 10 of 24 runs of the whole program (left hip pitch, knee and ankle at eight moments). The tether is there for that too.
+3. **A leg's servo that stops answering no longer ends the walk at once.** It holds its last goal, and a stop on such a leg is when the robot falls. So for ten seconds the policy walks on slowly, at 0.08 m/s straight ahead, on that servo's last reading, and the program says to take hold of the body and press A. Any other silent servo, two of them, a bus that answers nothing and a robot that was told to stand get the stop as before. A stage of the bring-up steps on for three seconds, tells the person beside the robot to take hold of it, and stops.
+
+   | A leg's servo silent for the rest of the run, each of the ten at twelve moments of the stride | Nominal robot | Four robots with every fault at once |
+   | --- | --- | --- |
+   | Stop (until 2026-12-25), falls in 10 s | 22 in 120 | 116 in 480 |
+   | **Step on (now)**, falls in 10 s | **6 in 120** | **72 in 480** |
+   | **Step on (now)**, falls in the first 3 s | 6 in 120 | 46 in 480 |
+
+   The three seconds are what a hand gets. Turning on the spot, walking back and half the speed were tried too, and more robots fell.
 4. **The arm's centre of mass is an input only.** Upstream's script adds the four head inputs to the head's goals, which come back in the next observation. There is no head, and no policy was scored that way.
 5. **The centre of mass includes the mount** when the policy's contract says so. Leaving it out moved the input by centimetres.
 6. **A joint that sags is where its goal is.** In Walk the arm hangs up to some degrees below its goals. The program wanted 2° before it would start a motion. Walk itself starts only with every arm joint within 5° of the carry posture, which is what the trials covered.
 7. **A deliberate lean is not a fall.** Far reaches lean the trunk on purpose, by up to 55°. The fall watch now moves its reference with the held legs' goals. Before, one of these reaches used up 28° of its 35°. Past 75° from upright it is a fall wherever the legs were told to lean the trunk.
 8. **It rights itself slowly after a walk.** From the policy's lean to the level hub is 15°. At the other moves' 30°/s the trunk swung on, and with readings and goals 20 ms late the robot fell backward. The move now runs at 6°/s and takes about four seconds.
 9. **A policy without its contract and its clearance is refused,** and so is one whose files belong to another checksum or that was scored with another contract. The gait stays between the two that were tried.
+10. **Soles that read off level walk nowhere** (since 2026-12-25). On the nominal robot, ankles set 6° off stand, and fall once they walk ([table](#what-was-tried)). Under the policy both soles lie flat on the floor. So after each second of standing the program works out from the legs and from gravity how far each sole reads off level: that is what the leg's zeros are off by, its three pitch joints added up. On the nominal robot it reads an error of up to 5° to about half a degree. Beyond 4.5° in one sole, or 4° between the two, the program refuses to walk and says what it read.
+
+    One or both ankles were set 3° to 6° off on the nominal robot and on the four worst ones, and each walked the six commands:
+
+    | What the soles read | Walks | Falls |
+    | --- | --- | --- |
+    | Within the two limits: the program walks | 138 | **7** |
+    | Beyond them: it refuses now | 282 | 140, of which 78 before the first step |
+
+    So the limits stop most of those falls and not all: with both ankles 3° or 4° off a robot can pass and fall. The floor's slope and a tilted IMU read the same in both soles, and which joint is off does not show. An error in roll does not show either.
+11. **It takes the soles' twist out by itself** (since 2026-12-25). Two ankles that read 1° off in opposite directions press a twist into the floor once the legs are held, and a far reach then tipped the robot over. The policy stands with both soles flat, so the twist the legs read there is their zeros'. When it is more than the 1° that the reaches were tried with, the program moves both ankles' zeros by half of it, at 0.5° a second, and says so. Nothing is written to the configuration, and a sole that is too far off to walk on is not corrected: that is a zero gone wrong, for a person to see.
 
 ## The whole program
 
@@ -153,13 +172,13 @@ Each of these came out of the trials or of the review of this work. The program 
 | A stop after a walk, then Arm, the settle, a stand and one target | 8 of 8 | 32 of 32 |
 | A pause in mid-stride, then on again | 8 of 8 | 32 of 32 |
 | The gamepad gone in mid-stride | 8 of 8 | 32 of 32 |
-| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | 32 of 32 | **13 falls in 128** |
-| A leg servo silent in mid-stride, holding its last goal | **10 falls in 24** | not run |
+| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | @PR_IMU@ |
+| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on | @PR_SV@ |
 | The walks of [stage 5](../../BRINGUP.md#stage-5-walking-on-a-tether), the stick at its rim and at its least | 12 of 12 | 48 of 48 |
 
 - **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, so no walk of the simulation could have failed them: they say what is unusual on the robot, not what is safe. The least stick was 0.7 of its way, which commands 0.67 of the range, and the stage counts no slower walk (until #111 the file asked for 0.6, which no walk had tried). The file names the parts and the contract it was made with, and the stage refuses it with others. Its 29° of tilt comes from one of the four worst robots; the nominal one never tilted by more than 18°. The parts of 2026-12-23 gave 34° and 19°.
-- **The fall watch** came to at most 27° of its 35° in the runs with a working IMU, those of the twisted soles aside.
-- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: they walked, stopped and settled, but 10 of 18 runs ended in a fall once the arm reached. One robot fell on the first target every time, the other on the target that leans furthest. The robots above have half that twist. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist and says so when it is more than the 1° that the reaches were tried with.
+- **The fall watch** came to at most 27° of its 35° in the runs with a working IMU.
+- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: all 18 runs pass: they walked, stopped, settled and reached, and the fall watch read at most 23°. Before the program took the twist out by itself, 10 of 18 runs ended in a fall once the arm reached. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist too, on the stand.
 
 ## Another policy file
 

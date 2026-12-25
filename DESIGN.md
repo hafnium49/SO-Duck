@@ -528,7 +528,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 ## 11. Risks
 
 - **A bought Duck may not match upstream.** Different cells, boards or program would change the power budget, the wiring or the fork. 7.12 now shows that only at stages 1 and 3, after the conversion. What limits the risk: the stop is bought for the worst case, the Pi's supply is loaded at stage 1 harder than it will be, a short battery supply shows while the robot is still held at stage 3, and the program on the Duck was compared with upstream's file by file (section 5).
-- **The IMU fault is not understood.** The check in 7.5 catches a dead IMU; it does not cure one. With the arm on, a dead IMU is less forgiving. The program stops the walk when it notices, and in simulation the robot still falls in some cases ([report](spikes/walking/REPORT.md#what-the-program-does-differently-now)).
+- **The IMU fault is not understood.** The check in 7.5 catches a dead IMU; it does not cure one. With the arm on, a dead IMU is less forgiving. The program stops the walk when it notices, balancing on what the legs read, and in simulation the robot still falls in some cases ([report](spikes/walking/REPORT.md#what-the-program-does-differently-now)).
 - **Simulation is not the robot.** The walking result may not carry over. Stage 5 of bring-up is where it is found out, on a tether.
 - **The seat fit** may force a second print of both links. The seats are opened in CAD first for that reason, and tried before assembly.
 - **Seventeen servos on one bus** may not fit the 20 ms loop. The fallback is a second bus.
