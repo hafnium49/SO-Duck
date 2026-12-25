@@ -113,18 +113,20 @@ class Body:
     """Where the simulated robot is: its soles, its trunk, and what the hands do to it. The simulated bus knows only servos."""
 
     def __init__(self):
+        self.carried = 0                                 # readings left in which hands turn the robot
         self.board, self.side = 0.0, 0.0                 # deg: the IMU's board turned about the vertical, and the trunk leaning to its left with the legs saying nothing
         self.feet, self.tilt, self.n, self.pad_sample, self.presses = (False, False), 0.0, 0, None, []
 
     def imu(self):
         self.n += 1
+        self.carried = max(0, self.carried - 1)
         a = math.radians(self.tilt)
         x, y, z = self.up() if all(self.feet) else (0.0, 0.0, 1.0)            # standing, the legs say how the trunk is; else the stand or a hand
         x, z = x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)
         s, b = math.radians(self.side), math.radians(self.board)
         y, z = y * math.cos(s) + z * math.sin(s), z * math.cos(s) - y * math.sin(s)
         x, y = x * math.cos(b) + y * math.sin(b), y * math.cos(b) - x * math.sin(b)
-        return [0.001 * math.sin(self.n), 0.0, 0.0, 9.81 * x, 9.81 * y, 9.81 * z + 0.001 * math.sin(self.n)]
+        return [0.001 * math.sin(self.n), 0.5 if self.carried else 0.0, 0.0, 9.81 * x, 9.81 * y, 9.81 * z + 0.001 * math.sin(self.n)]
 
     up = staticmethod(lambda: (0.0, 0.0, 1.0))
 

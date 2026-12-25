@@ -32,7 +32,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     body = rig.body
 
     def feet(value):
-        return lambda p: setattr(body, "feet", (value, value))
+        return lambda p: (setattr(body, "feet", (value, value)), setattr(body, "carried", 5)) and None
 
     def cube(p):
         jaw = p.servos[46]
@@ -526,6 +526,18 @@ def test_a_turned_imu_board_is_told_from_a_trunk_that_leans(tmp_path, board, sid
         return
     assert code == 1
     stopped(rig, 4, "trunk leaned", "soles flat")
+
+
+@pytest.mark.parametrize("number, prompt", [(4, "on Enter the legs change their stance"), (4, "back onto its stand"), (5, "back onto its stand")])
+def test_open_foot_switches_alone_do_not_say_that_the_robot_hangs(tmp_path, number, prompt):
+    """Their common wire comes off while the robot stands on the floor: on Enter its legs would let go (review of PR #115)."""
+    rig, port = duck(tmp_path, number)
+    cleared(rig)
+    rig.hands.answers[prompt] = lambda p: setattr(rig.body, "feet", (False, False))
+    assert take(rig, number) == 1, tail(rig)
+    stopped(rig, number, "on its stand")
+    assert any("was not seen to move" in t for t in rig.hands.asked)
+    assert all(port.servos[i].get("Torque_Enable") for i in config.LEG_IDS.values())
 
 
 def test_a_moved_foot_that_the_program_would_take_for_a_stance_stops(tmp_path):
