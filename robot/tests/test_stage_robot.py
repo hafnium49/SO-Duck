@@ -56,7 +56,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     person.answers = dict(answers or {}) | person.answers | dict(answers or {})
     rig.on_say = {k: (lambda r, v=v: body.presses.append(v)) for k, v in PAD.items()}
     rig.on_say["Press down lightly on both feet"] = lambda r: setattr(body, "feet", (True, True))
-    rig.targets, rig.pickups, rig.stand_s = targets, 1, 1.0
+    rig.targets, rig.pickups, rig.stand_s = targets, 1, 2.5
     rig.config.write_text(json.dumps({"arm_signs": ones, "arm_offsets": zeros, "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
                                       "saturation": SATURATION, "start_paused": True}))
     passed(rig, number)
@@ -798,7 +798,7 @@ def test_stage_5_does_not_walk_on_soles_that_read_off_level(tmp_path):
     down = rig.hands.answers["Set it down on the floor"]
     rig.hands.answers["Set it down on the floor"] = lambda p: (down(p), setattr(rig.body, "tilt", 6.0))[0]
     assert take(rig, 5) == 1
-    stopped(rig, 5, "a sole reads off level by at most: 5.")
+    stopped(rig, 5, "a sole reads nose up or down off level by at most: 5.")
 
 
 def test_a_walk_that_ends_with_a_silent_leg_servo_steps_on_until_a_hand_can_have_the_robot(tmp_path):

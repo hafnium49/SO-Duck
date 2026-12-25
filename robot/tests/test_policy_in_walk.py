@@ -261,6 +261,7 @@ def test_the_sticks_and_every_command_stay_inside_what_the_policy_was_cleared_fo
     full = next(i for i in gp.intents("walk", c) if i.kind == "walk")
     assert full.value == (-0.15, 0.2, -1.0, True)
     control, _, _ = controller(tmp_path, None, limits=limits)
+    control.soles = (0.0, 0.0)
     control.inject = [gp.Intent("walk", (0.15, -0.2, 1.0, True))]    # whoever asks
     step = control.cycle(now=0.0)
     assert step.commands[:3] == [0.1, -0.08, 0.4] and not step.fast
@@ -468,7 +469,7 @@ def test_the_soles_are_read_against_level_from_the_legs_and_the_imu():
     assert abs(tipped[0] - tipped[1]) < 0.3 and abs(tipped[0]) == pytest.approx(math.degrees(0.1), abs=0.4)    # a slope: both alike
 
 
-@pytest.mark.parametrize("soles, walks", [(None, True), ((0.0, 0.0), True), ((4.0, -4.0), True), ((5.0, 0.0), False), ((0.0, -5.0), False),
+@pytest.mark.parametrize("soles, walks", [(None, False), ((0.0, 0.0), True), ((4.0, 0.5), True), ((4.0, -4.0), False), ((5.0, 0.0), False), ((0.0, -5.0), False),
                                           ((float("nan"), 0.0), False), ((0.0, float("nan")), False)])
 def test_the_robot_does_not_walk_on_soles_that_read_off_level(soles, walks):
     m, st = walking()
@@ -478,7 +479,7 @@ def test_the_robot_does_not_walk_on_soles_that_read_off_level(soles, walks):
         out = m.cycle([STICK], st)
         said += out.messages
         assert out.walk == (STICK.value if walks else (0.0, 0.0, 0.0, False)) and not out.paused      # the policy goes on balancing
-    assert sum("off level" in s for s in said) == (0 if walks else 1)
+    assert sum("not walking" in s for s in said) == (0 if walks else 1)
     st.soles = (0.0, 0.0)
     assert m.cycle([STICK], st).walk == STICK.value
 
@@ -537,27 +538,51 @@ def test_stepping_on_ends_in_a_stand_when_the_servo_is_back_or_the_imu_dies_too(
         assert m.cycle([STICK], st).walk == (0.0, 0.0, 0.0, False) and m.paused
 
 
-def test_a_robot_that_had_stopped_does_not_step_on():
-    m, st = walking(standing_still=True)
-    st.silent = st.leg_silent = True
-    for _ in range(3):
-        assert m.cycle([STICK], st).walk == (0.0, 0.0, 0.0, False) and m.paused
+def silence(c, port, mute, cycles=100, stick=lambda k: True):
+    """The commands of a walk in which mute(k) names the joints that answer nothing in cycle k."""
+    c.still.update, c.soles, out = lambda *a: False, (0.0, 0.0), []
+    for k in range(cycles):
+        gone = mute(k)
+        for name, i in config.ALL_IDS.items():
+            port.servos[i].mute = name in gone
+        if stick(k):
+            c.inject.append(STICK)
+        step = c.cycle(now=k * config.LOOP_S)
+        out.append(step.commands[0] if step.policy else 0.0)
+    return out
 
 
-@pytest.mark.parametrize("joint, steps_on", [("left_knee", True), ("right_hip_yaw", True), ("shoulder_pitch", False)])
-def test_only_a_silent_leg_makes_it_step_on(tmp_path, joint, steps_on):
-    c, port, _ = controller(tmp_path, lambda: np.r_[0.01 * np.random.rand(3), 0, 0, 9.81])
-    c.still.update = lambda *a: False
-    seen = []
-    for k in range(40):
-        port.servos[config.ALL_IDS[joint]].mute = k >= 5
-        c.inject.append(STICK)
-        seen.append(c.cycle(now=k * config.LOOP_S).commands[0])
-    assert seen[4] > 0 and (seen[-1] > 0) == steps_on, seen          # it walked until then
+def rocking():
+    return np.r_[0.01 * np.random.rand(3), 0, 0, 9.81]
+
+
+@pytest.mark.parametrize("gone, steps_on", [(["left_knee"], True), (["right_hip_yaw"], True), (["shoulder_pitch"], False), (["left_knee", "right_ankle"], False),
+                                            (["left_knee", "gripper"], False), (list(config.ALL_IDS), False)])
+def test_only_one_silent_leg_makes_it_step_on(tmp_path, gone, steps_on):
+    c, port, _ = controller(tmp_path, rocking)
+    seen = silence(c, port, lambda k: gone if k >= 5 else [])
+    assert seen[4] > 0 and seen[-1] == (pytest.approx(0.08) if steps_on else 0.0)        # it walked until then
+
+
+def test_a_robot_that_was_told_to_stand_does_not_step_on(tmp_path):
+    c, port, _ = controller(tmp_path, rocking)
+    assert silence(c, port, lambda k: ["left_knee"] if k >= 20 else [], stick=lambda k: k < 15)[-1] == 0.0
+
+
+@pytest.mark.parametrize("every", [10, 25])
+def test_a_servo_that_answers_now_and_then_does_not_end_it(tmp_path, every):
+    c, port, _ = controller(tmp_path, rocking)
+    assert silence(c, port, lambda k: ["left_knee"] if k >= 20 and k % every else [], cycles=300)[-1] == pytest.approx(0.08)
+
+
+def test_it_steps_on_for_ten_seconds_at_the_most(tmp_path):
+    c, port, _ = controller(tmp_path, rocking)
+    seen = silence(c, port, lambda k: ["left_knee"] if k >= 5 else [], cycles=700)
+    assert sum(v == pytest.approx(0.08) for v in seen) * config.LOOP_S == pytest.approx(10.0, abs=0.1) and seen[-1] == 0.0
 
 
 # ------------------------------------------------------------------ soles twisted against each other: the ankles' zeros
-@pytest.mark.parametrize("twist, mode, moved", [(0.8, "walk", 0.0), (2.0, "walk", 1.0), (-3.0, "walk", -1.5), (6.0, "walk", 2.0), (2.0, "arm", 0.0)])
+@pytest.mark.parametrize("twist, mode, moved", [(0.8, "walk", 0.0), (2.0, "walk", 1.0), (-3.0, "walk", -1.5), (3.8, "walk", 1.9), (6.0, "walk", 0.0), (2.0, "arm", 0.0)])
 def test_a_twist_that_the_legs_read_under_the_policy_goes_out_of_the_ankles_zeros(tmp_path, twist, mode, moved):
     n = [0]
 
@@ -583,6 +608,116 @@ def test_a_twist_that_the_legs_read_under_the_policy_goes_out_of_the_ankles_zero
     done = {k: math.degrees(v - raw[k]) for k, v in c.hwi.joints_offsets.items() if v != raw[k]}
     assert done == ({} if not moved else {"left_ankle": pytest.approx(moved, abs=0.2), "right_ankle": pytest.approx(-moved, abs=0.2)})
     assert max(moves) <= math.radians(0.5) * config.LOOP_S * 1.001   # no jump under a robot that stands
-    assert any("moved by" in s for s in said) == bool(moved) and any("still read" in s for s in said) == (twist == 6.0)
-    if moved and twist != 6.0:
+    assert any("moved by" in s for s in said) == bool(moved)
+    if moved:
         assert abs(c.soles[0] - c.soles[1]) < 0.3
+        assert c.raw_soles()[0] - c.raw_soles()[1] == pytest.approx(twist, abs=0.3)      # what is judged is what the zeros said
+
+
+def test_a_bad_zero_is_not_corrected_away(tmp_path):
+    """One ankle 6 degrees off: shared out between both it would read 3 and 3, and walk."""
+    n = [0]
+
+    def imu():
+        n[0] += 1
+        return np.r_[0.01 * math.sin(n[0]), 0, 0, up]
+
+    c, port, _ = controller(tmp_path, imu)
+    up, c.feet = gravity(c.arm, HUB[:10]), lambda: (True, True)
+    servo = port.servos[config.LEG_IDS["right_ankle"]]
+    servo.true_position += ft.rad_to_steps(math.radians(6.0)) - ft.CENTRE
+    servo.set("Present_Position", int(servo.true_position))
+    for k in range(500):
+        c.cycle(now=k * config.LOOP_S)
+    c.inject.append(STICK)
+    assert c.cycle(now=500 * config.LOOP_S).commands[0] == 0.0 and c.untwisted == 0.0
+
+
+def test_soles_that_were_never_read_are_not_taken_for_level(tmp_path):
+    c, port, _ = controller(tmp_path, rocking)
+    c.feet = lambda: (True, False)                                   # a foot switch that stays open
+    said = []
+    for k in range(200):
+        c.inject.append(STICK) if k > 150 else None
+        step = c.cycle(now=k * config.LOOP_S)
+        said += step.messages
+    assert step.commands[0] == 0.0 and any("a foot switch stays open" in s for s in said)
+
+
+@pytest.mark.parametrize("then", ["pause", "arm"])
+def test_the_twist_goes_out_without_a_jump_after_a_pause_too(tmp_path, then):
+    """In Walk with the policy off nothing writes the legs' goals. Zeros moved there would all come at once with the next goal."""
+    from soduck import settle
+    from soduck.arm import load_arm
+    from soduck.cli import saturation_data
+    n = [0]
+
+    def imu():
+        n[0] += 1
+        return np.r_[0.01 * math.sin(n[0]), 0, 0, up]
+
+    c, port, _ = controller(tmp_path, imu, settle=settle.Settle.predicted(load_arm(), saturation_data()))
+    up, c.feet = gravity(c.arm, HUB[:10]), lambda: (True, True)
+    for name, sign in (("left_ankle", 1), ("right_ankle", -1)):
+        servo = port.servos[config.LEG_IDS[name]]
+        servo.true_position += ft.rad_to_steps(sign * math.radians(1.9)) - ft.CENTRE
+        servo.set("Present_Position", int(servo.true_position))
+    for servo in port.servos.values():
+        servo.set("Torque_Enable", 1)
+    c.cycle(now=0)
+    c.hwi.set_legs(c.hwi.posture16()[:10])
+    c.inject.append(gp.Intent("pause"))
+    goal = []
+    for k in range(1, 900):
+        if k == 500:
+            c.inject.append(gp.Intent("pause") if then == "pause" else gp.Intent("mode", "arm"))
+        step = c.cycle(now=k * config.LOOP_S)
+        if step.policy:                                              # as the walking script does: the policy's goals, every cycle
+            c.hwi.set_legs([c.hwi.goals[name] for name in config.STUDY_LEGS])
+        goal.append(port.servos[config.LEG_IDS["left_ankle"]].get("Goal_Position") * 360 / ft.STEPS_PER_TURN)
+    assert np.abs(np.diff(goal)).max() < 0.3
+    assert c.untwisted == pytest.approx(1.9, abs=0.2)
+
+
+# ------------------------------------------------------------------ a gyro from the legs, for a dead IMU
+def test_the_legs_gyro_turns_the_way_gravity_does():
+    """Gravity's direction in the trunk moves as u x w while the trunk turns at w."""
+    from soduck.arm import LegGyro, load_arm, sole_frames
+    arm, rng = load_arm(), np.random.default_rng(1)
+    for side in (0, 1):
+        feet = (side == 0, side == 1)
+        for _ in range(20):
+            a, b = HUB[:10].copy(), HUB[:10].copy()
+            b[5 * side:5 * side + 5] += rng.normal(0, 0.01, 5)
+            gyro = LegGyro(arm)
+            assert not gyro.rate(a, feet, 0.02).any()
+            w = gyro.rate(b, feet, 0.02)
+            before, after = (sole_frames(arm, q)[side][:3, 2] for q in (a, b))
+            assert np.allclose((after - before) / 0.02, np.cross((before + after) / 2, w), atol=0.03)
+    gyro = LegGyro(arm)
+    gyro.rate(HUB[:10], (True, False), 0.02)
+    swing = HUB[:10] + np.r_[np.zeros(5), np.full(5, 0.1)]
+    assert not gyro.rate(swing, (True, False), 0.02).any()           # the other leg swings: the trunk stands
+    assert np.abs(gyro.rate(HUB[:10] + 0.5, (True, False), 0.02)).max() <= LegGyro.LIMIT
+    assert not gyro.rate(HUB[:10], (False, True), 0.02).any() and not gyro.rate(None, None, 0.02).any()
+
+
+def test_a_dead_imu_gives_the_policy_the_turning_of_the_legs(tmp_path):
+    dead, n = [False], [0]
+
+    def imu():
+        n[0] += 1
+        return np.zeros(6) if dead[0] else np.r_[0.01 * math.sin(n[0]), 0, 0, 0, 0, 9.81]
+
+    c, port, _ = controller(tmp_path, imu)
+    c.feet = lambda: (True, False)
+    for k in range(20):
+        c.cycle(now=k * config.LOOP_S)
+    dead[0], c.still.update = True, lambda *a: False
+    turned = []
+    for k in range(20, 26):
+        servo = port.servos[config.LEG_IDS["left_ankle"]]
+        servo.set("Present_Position", servo.get("Present_Position") + 8)                  # 0.7 deg a cycle: 0.61 rad/s
+        turned.append(c.cycle(now=k * config.LOOP_S).imu)
+    assert not turned[0][:3].any() and np.linalg.norm(turned[-1][:3]) == pytest.approx(0.61, abs=0.05)
+    assert np.allclose(turned[-1][3:], (0, 0, 9.81), atol=0.1)
