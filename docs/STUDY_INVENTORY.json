@@ -162,8 +162,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 36954,
-      "sha256": "ee2045201f9239859238f1b9ee1c679b269fece44e8d7123a487fb4886514754"
+      "bytes": 36972,
+      "sha256": "3f025849bec73994f72bcb58fdfafe76cd1842f9edd2f05f9b1b718028e70020"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -842,8 +842,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 23574,
-      "sha256": "14bc0e8a5b970ab940800ed75930e861cd1bf1af7c2e0baceb492c10b43f25a5"
+      "bytes": 23638,
+      "sha256": "88ee7fec63f761da55de52a4f9a1b1ae4ed27bb559fffce6157803ae2a187030"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -3261,5 +3261,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 115993953
+  "total_bytes": 115994035
 }
