@@ -353,8 +353,8 @@ def to_walk(run):
 
 
 def standing(run):
-    """Until the program itself says that the robot stands still."""
-    return run.until("a stand", lambda: run.stands)
+    """Until the program itself says that the robot stands still, and has read its soles: before that it walks nowhere."""
+    return run.until("a stand", lambda: run.stands and run.walker.controller.raw is not None)
 
 
 def stick(run, seconds, **sticks):
@@ -499,6 +499,10 @@ def imu(moment, kind, fault, soon=False):
     def scenario(run):
         if soon:
             yield from to_walk(run)
+            for _ in range(200):                                    # the stick held from the start: it sets off once its soles are read
+                if any((run.walker.controller.last_walk or (0,))[:3]):
+                    break
+                yield STICKS[kind]
             yield from run.hold(0.5 + moment * 27 / 8 * config.LOOP_S, **STICKS[kind])
         else:
             yield from in_stride(run, moment, **STICKS[kind])
