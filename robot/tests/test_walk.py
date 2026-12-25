@@ -383,6 +383,36 @@ def test_the_head_inputs_reach_the_policy_and_no_goal(tmp_path, monkeypatch):
 
 
 @needs_upstream
+def test_the_policy_looks_ahead_on_held_legs_and_nothing_is_sent(tmp_path, monkeypatch):
+    """What it is given is what it would be given, and the first real cycle is as if it had never looked."""
+    from soduck import config
+    for n in "ab":
+        (tmp_path / n).mkdir()
+    plain, _ = live_walker(tmp_path / "a", monkeypatch, 280, START | {175: "stance?", 250: "pause"})
+    plain.run()
+    walker, _ = live_walker(tmp_path / "b", monkeypatch, 280, START | {175: "stance?", 250: "pause"})
+    cycle, sent = walker.controller.cycle, []
+
+    def looked(*args, **kwargs):
+        step = cycle(*args, **kwargs)
+        if walker.ahead:
+            sent.append({n: walker.hwi.goals[n] for n in config.STUDY_LEGS})
+        if len(walker.controller.recorder.rows) == 200:
+            walker.ahead = []
+        if len(walker.controller.recorder.rows) == 240:
+            looked.goals, walker.ahead = walker.ahead, None
+        return step
+    walker.controller.cycle = looked
+    walker.run()
+    assert len(looked.goals) == 40 and all(len(g) == len(config.STUDY_LEGS) for g in looked.goals)
+    assert len(sent) == 40 and all(s == pytest.approx(sent[0], abs=1e-9) for s in sent)     # not one goal of the look
+    first, again = plain.seen[0][1], walker.seen[len(looked.goals)][1]
+    assert np.allclose(first[1:], again[1:], atol=1e-6)         # the first is the made-up IMU's noise
+    held = [r["pose"] for r in walker.controller.recorder.rows if r.get("pose") is not None][-1]
+    assert np.isfinite(looked.goals).all() and np.abs(np.array(looked.goals) - held[:10]).max() > 0.01
+
+
+@needs_upstream
 def test_the_policy_starts_afresh_after_the_legs_were_held(tmp_path, monkeypatch):
     walker, _ = live_walker(tmp_path, monkeypatch, 330, START | {200: "pause", 280: "pause"})
     watch = walker.controller.still.update

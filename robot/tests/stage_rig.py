@@ -180,6 +180,7 @@ class RobotRig(SimRig):
         def once():
             self.press()
             step = drive.controller.cycle(now=self.now)
+            self.look(drive, step)
             if step.policy:
                 hwi.set_legs(drive.controller.hubs["walking"])
                 drive.controller.recorder.note(policy=True)
@@ -187,8 +188,14 @@ class RobotRig(SimRig):
             return not step.halt
 
         drive.once = once
+        drive.walker = SimpleNamespace(ahead=None)       # soduck.walk's look() is tested in test_walk.py
 
     pad_there, pad_gone = True, False
+    looks = staticmethod(lambda hub: hub)                # what the policy would ask of the legs on held ones
+
+    def look(self, drive, step):
+        if drive.walker.ahead is not None and step.paused and not step.policy:
+            drive.walker.ahead.append(list(self.looks(drive.controller.hubs["walking"])))
 
     def press(self):
         """The gamepad: self.body.presses holds (button or None, axes, seconds) one after the other."""

@@ -1119,6 +1119,26 @@ def test_stage_5_does_not_walk_on_soles_that_read_off_level(tmp_path):
     stopped(rig, 5, "a sole reads nose up or down off level by at most: 5.")
 
 
+@pytest.mark.parametrize("looks, limit, words", [
+    (lambda hub: hub * math.nan, {}, "posture by at most: nan"), (lambda hub: hub + 1.7, {}, "posture by at most: 97"),
+    (lambda hub: hub + 0.7, {"look_ahead_deg_max": 30}, "posture by at most: 40")], ids=["no number", "wild", "past the simulation's"])
+def test_a_policy_that_goes_astray_on_the_robots_readings_never_has_the_legs(tmp_path, looks, limit, words):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, **limit)
+    rig.looks = looks
+    assert take(rig, 5) == 1
+    stopped(rig, 5, words)
+    assert not any(r.get("policy") for r in rig.controller.recorder.rows)
+
+
+def test_a_policy_that_does_not_answer_on_the_robots_readings_never_has_the_legs(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.look = lambda drive, step: None
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "answered on the robot's own readings for: 0")
+
+
 def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):
     """Each within 4.5 deg of level, and more than 4 deg between the two: the ankles give in opposite directions."""
     rig, _ = duck(tmp_path, 5)

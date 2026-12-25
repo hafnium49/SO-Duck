@@ -32,6 +32,7 @@ def crooked(rig, **deg):
         def once():
             rig.press()
             step = c.cycle(now=rig.now)
+            rig.look(drive, step)
             if step.policy:
                 c.hwi.set_legs(c.hubs["walking"] + err() - np.array([c.hwi.joints_offsets[n] - start[n] for n in config.STUDY_LEGS]))
                 c.recorder.note(policy=True)

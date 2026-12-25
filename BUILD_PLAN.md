@@ -249,7 +249,7 @@ These are the six stages of DESIGN 7.8, with the arm's preparation and fitting b
    - Entered only when all of these hold:
      - section 10's items are settled;
      - the as-built masses have been checked in the walking repository;
-     - recorded inputs have been replayed offline, with stale-data handling and the stop path verified;
+     - recorded inputs have been replayed offline, with stale-data handling and the stop path verified *(since 2026-12-25 the stage's own command does the first: the policy runs on the robot's live readings while the legs are held, and nothing is sent; the tests on the simulated bus do the rest)*;
      - the arm's centre of mass computed on the robot agrees with the simulation's;
      - the walking repository's transfer tests have been repeated with the measured values, latency among them.
    - Then, in the walking repository's order but for one posture: a supported stand, a stop and unload check, a slow walk with the arm in the carry posture and the jaw empty (DESIGN 7.8), slow arm motion without load.
