@@ -42,6 +42,7 @@ TOUCH = "See that nothing touches the robot"
 PAIR_DEG = 4.0                          # a leg joint against the other leg's: height, place fore and aft and nose up or down do not show in it, and
                                         # 3 mm to one side with 1 degree of lean makes up to 3.5 (spikes/stand/REPORT.md)
 SOLES_DEG = 1.0                         # the soles against each other: what the reaches were tried with in simulation
+APART_DEG = modes_at.SOLES_TWIST_DEG - 0.5      # (call) at stage 3: the program walks on no more than its own limit, and reads up to half a degree otherwise
 SEATED_DEG = 1.0                        # (call) the same twist on the blocks, read a second time: a heel that stood up the first time shows in it
 SLIPPED_DEG = 2.0                       # (call) the twist between the soles at a stand on the policy against stage 3's: both feet lie flat each time, so only a zero
                                         # moves it, and the readings differ by up to half a degree each. From SOLES_DEG on it is read once more, on another spot
@@ -49,6 +50,8 @@ STAND_DEG = 8.0                         # each leg joint against the stand's pos
 IDLE_V = 0.3                            # (call) the servos' own voltage readings against each other, with nothing drawing current
 STAND_OUT = ("Hold the angle gauge against the stand, set to zero on its board: the post's wide side reads 90 degrees and the plate under the belly level, "
              "both within 0.3 from side to side, and the plate never nose up. Put card under the low side. The trunk lies 20 mm over the plate on each side. ")
+SET_DOWN = "Lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew. "
+SET_DOWN_TIED = "Take the hold-down cord off and lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew, and the cord on again. "
 SOLES_OFF = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off: " + BUILDER
 LEVEL_DEG = 5.0                         # (call) the trunk on the stand, by the accelerometer with its own error
 LEGS_DEG = 5.0                          # (call) legs that hold, against their posture
@@ -202,35 +205,42 @@ def the_stop(rig, sheet):
 def still_as_read(rig, sheet):
     """The legs have no torque yet, and both soles are on the blocks: what stage 3 read there is read again. A horn can have slipped
     since, and held legs read their own goals, so no reach would show it."""
-    arm, hub, was = armlib.load_arm(), hub_legs(), stage_3s_twist(rig)
+    was = stage_3s_legs(rig)
 
     def read():
-        off = off_zero(rig, hub)
-        pair = off[:5] - MIRROR * off[5:]
-        k = int(np.abs(pair).argmax())
-        return twist_on_blocks(arm, hub, off) - was, config.STUDY_LEGS[k].split("_", 1)[1], float(abs(pair[k]))
-    by, joint, pair = read()
-    sound = lambda: abs(by) <= SEATED_DEG and pair <= PAIR_DEG      # noqa: E731
-    if not sound():
-        why = f"The soles read {abs(by):.1f} degrees otherwise than in stage 3" if pair <= PAIR_DEG else f"The two legs read {pair:.1f} degrees apart at the {joint.replace('_', ' ')}"
-        anew = "" if pair <= PAIR_DEG else "Lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew. "
-        rig.ask(f"{why}. {anew}Push each sole flat into its outline on the block: press each heel and each toe down, one after the other. Let go.")
-        by, joint, pair = read()
+        """How far the soles' twist, and the worst pair of joints, are from stage 3's: held against the limits of a reading, a leg could
+        slip from one side of them to the other."""
+        by = off_zero(rig, hub_legs()) - was
+        pair = np.abs(by[:5] - MIRROR * by[5:])
+        k = int(pair.argmax())
+        return float(twist_of(by + was) - twist_of(was)), config.STUDY_LEGS[k].split("_", 1)[1], float(pair[k])
+    twist, joint, pair = read()
+    sound = lambda: abs(twist) <= SEATED_DEG and pair <= PAIR_DEG      # noqa: E731
+    if np.isfinite(was).all() and not sound():
+        why = (f"The soles read {abs(twist):.1f} degrees otherwise than in stage 3. " if pair <= PAIR_DEG else
+               f"The two legs read {pair:.1f} degrees otherwise against each other than in stage 3, at the {joint.replace('_', ' ')}. " + (SET_DOWN_TIED if rig.stage == 3 else SET_DOWN))
+        rig.ask(why + "Push each sole flat into its outline on the block: press each heel and each toe down, one after the other. Let go.")
+        twist, joint, pair = read()
     if rig.stage >= 4:
-        compared(rig, sheet, "on the blocks, the soles' twist has changed since stage 3 by", by, SEATED_DEG)
-        compared(rig, sheet, f"on the blocks, a joint against its twin in the other leg, at most ({joint})", pair, PAIR_DEG)
+        compared(rig, sheet, "on the blocks, the soles' twist has changed since stage 3 by", twist, SEATED_DEG)
+        compared(rig, sheet, f"on the blocks, a joint against its twin has changed since stage 3 by, at most ({joint})", pair, PAIR_DEG)
     elif not sound():
         rig.say("   the legs read otherwise than before: their zeros, and all that came after them, are taken again")
         del rig.done[rig.done.index("zeros"):]
 
 
-def stage_3s_twist(rig):
-    """What stage 3 read between the soles, both feet pressed down (deg). Every later reading is held against this one and never
-    against the last, for small slips add up. Not a number: it is not there."""
+def stage_3s_legs(rig):
+    """What stage 3 read of the ten leg joints on the blocks, both feet pressed down: off the stand's posture (deg). Every later reading
+    is held against this one and never against the last, for small slips add up. Not numbers: it is not there."""
     try:
-        return float(json.loads((rig.record / "stage3" / "soles.json").read_text(encoding="utf-8")))
+        kept = np.array(json.loads((rig.record / "stage3" / "legs.json").read_text(encoding="utf-8")), dtype=float)
     except (OSError, ValueError, TypeError):
-        return math.nan
+        kept = np.zeros(0)
+    return kept if kept.shape == (10,) else np.full(10, math.nan)
+
+
+def stage_3s_twist(rig):
+    return twist_of(stage_3s_legs(rig))
 
 
 def idle_volts(rig, sheet):
@@ -292,11 +302,11 @@ def leg_zeros(rig, sheet):
     for attempt in (1, 2, 3):
         rig.ask(prompt)
         off = off_zero(rig, hub)
-        pair, before, pitch = off[:5] - MIRROR * off[5:], pitch, twist_on_blocks(arm, hub, off)
+        pair, before, pitch = off[:5] - MIRROR * off[5:], pitch, twist_of(off)
         if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG):
             if attempt >= 2:
                 break
-            prompt = "Once more: take the hold-down cord off and lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew, and the cord on again. " + seat
+            prompt = "Once more. " + SET_DOWN_TIED + seat
         elif abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG:
             break
         else:                                            # a heel that stands up reads as a twist too, and would be stored as one
@@ -307,7 +317,7 @@ def leg_zeros(rig, sheet):
     # with 1 degree every reach stayed up in simulation, with 2 the robot fell in the first (spikes/walking/program.py).
     # Its part nose up and down goes into the ankles' zeros, as the program does it under the policy, but before the first reach on the floor.
     legs = hub + np.radians(off)
-    untwist = round(pitch / 2, 2) + 0.0 if abs(pitch) <= modes_at.SOLES_TWIST_DEG else 0.0
+    untwist = round(pitch / 2, 2) + 0.0 if abs(pitch) <= APART_DEG else 0.0
     sheet.note("the ankles' zeros moved for a twist between the soles", untwist, f"{untwist:+.2f} deg the left one, and the right one as far the other way")
     legs[[config.STUDY_LEGS.index("left_ankle"), config.STUDY_LEGS.index("right_ankle")]] -= np.radians([untwist, -untwist])
     left, right = armlib.sole_frames(arm, legs)
@@ -320,16 +330,16 @@ def leg_zeros(rig, sheet):
     again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound leg 2 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd})", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
-    sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=modes_at.SOLES_TWIST_DEG, do=again)
+    sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=APART_DEG, do=again)
     if not abs(pitch) <= SOLES_DEG:
         sheet.reading("the same twist, read twice, differs by", abs(pitch - before), "deg", high=SEATED_DEG, do="Clean both blocks and soles, then " + seat, redo="zeros")
-    rig.file("soles.json", pitch)
+    rig.file("legs.json", off.tolist())
     keep_untwist(rig, untwist)
 
 
-def twist_on_blocks(arm, hub, off):
+def twist_of(off):
     """How far the soles stand apart nose up and down (deg), the left one more: the legs are off the hub by `off`, and the trunk level."""
-    return float(np.subtract(*armlib.soles_off(arm, hub + np.radians(off), (0.0, 0.0, 1.0))))
+    return float(np.subtract(*armlib.soles_off(armlib.load_arm(), hub_legs() + np.radians(off), (0.0, 0.0, 1.0))))
 
 
 def keep_untwist(rig, deg):
@@ -345,11 +355,12 @@ def soles_and_level(rig, sheet):
     closed = seen_within(drive, lambda: drive.controller.last_feet == [True, True], 60.0, for_s=0.3)
     sheet.check("both foot switches close on the blocks", closed, drive.controller.last_feet, "Push both soles flat onto their blocks. If one switch stays open, check its plug at the Pi (MAINTENANCE.md, Inside the body)",
                 redo="zeros")                            # a foot that was not down when the zeros were read is read again
-    pressed = twist_on_blocks(armlib.load_arm(), hub_legs(), off_zero(rig, hub_legs()))
+    off = off_zero(rig, hub_legs())
+    pressed = twist_of(off)
     flat = "Clean both blocks and soles, and push both soles flat onto them"
     sheet.reading("the soles' twist, both feet pressed down, against what was read before", abs(pressed - stage_3s_twist(rig)), "deg", high=SEATED_DEG, do=flat, redo="zeros")
-    sheet.reading("the soles' twist, both feet pressed down", abs(pressed), "deg", high=modes_at.SOLES_TWIST_DEG, do=flat, redo="zeros")
-    rig.file("soles.json", pressed)                      # of the readings the one with a hand on both feet is kept
+    sheet.reading("the soles' twist, both feet pressed down", abs(pressed), "deg", high=APART_DEG, do=flat, redo="zeros")
+    rig.file("legs.json", off.tolist())                   # of the readings the one with a hand on both feet is kept
     keep_untwist(rig, pressed / 2)
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
     sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the stand's plate and the tail on the shelf")
@@ -880,7 +891,8 @@ def soles_since(rig, sheet, drive, when, soles):
     was = stage_3s_twist(rig)
     changed = np.subtract(*soles) - was
     if not (abs(changed) <= SOLES_DEG and modes_at.soles_level(soles)):
-        soles = stand_anew(rig, drive, f"The soles read {soles[0]:+.1f} and {soles[1]:+.1f} degrees off level, {abs(changed):.1f} otherwise than in stage 3. "
+        soles = stand_anew(rig, drive, (f"The soles read {soles[0]:+.1f} and {soles[1]:+.1f} degrees off level, {abs(changed):.1f} otherwise than in stage 3. "
+                                        if math.isfinite(changed) else "The soles could not be read: a foot switch stayed open, or the robot did not stand still. ") +
                            "Take the robot by its body and set it down half a step on, on clear floor, nothing under either foot.")
         changed = np.subtract(*soles) - was
     if math.isfinite(changed):                           # before the limits that say nothing of a slip. Without a reading a foot switch is open, and no horn is loose
@@ -911,9 +923,9 @@ def stand_anew(rig, drive, why):
 
 
 SLIPPED = ("The stop pressed and the robot on its stand, turn each foot, ankle, knee and hip gently by hand: one that has play against its servo has a loose horn screw. "
-           "Tighten it, then run stage 3 again, for its zero has moved. If nothing is loose: " + BUILDER)
+           "Tighten it, then run stage 3 again, for its zero has moved. If nothing is loose, or this comes again after that: " + BUILDER)
 FEET_AWAY = ("The feet stand elsewhere than the held legs would have them. If they stood flat on clear floor, a hip's horn may have slipped sideways: "
-             "the stop pressed and the robot on its stand, turn each leg gently by hand at its hip. Tighten a loose horn screw and run stage 3 again. If nothing is loose: " + BUILDER)
+             "the stop pressed and the robot on its stand, turn each leg gently by hand at its hip. Tighten a loose horn screw and run stage 3 again. If nothing is loose, or this comes again after that: " + BUILDER)
 AXES = {"x": 0, "y": 1, "yaw": 2}
 
 

@@ -51,9 +51,9 @@ def kept(rig):
     return json.loads(rig.config.read_text()).get("soles_untwist_deg")
 
 
-def as_stage_3_read(rig, deg):
-    """Stage 3 found the soles twisted by so much (deg), the left one more, and kept half of it."""
-    (rig.record / "stage3" / "soles.json").write_text(json.dumps(deg))
+def as_stage_3_read(rig, deg, **off):
+    """Stage 3 found the soles twisted by so much (deg), the left one more, and kept half of it. off: what other leg joints read."""
+    (rig.record / "stage3" / "legs.json").write_text(json.dumps([({"left_ankle": deg} | off).get(n, 0.0) for n in config.STUDY_LEGS]))
     armprep.merge_config(rig.config, soles_untwist_deg=deg / 2)
 
 
@@ -86,14 +86,14 @@ def test_a_horn_that_slips_in_the_walks_stops_stage_5(tmp_path, walk, deg):
 
 @pytest.mark.parametrize("number, key, words", [(4, "study", "the trunk leaned by"), (6, "pickups", "corrected at the cube")])
 def test_no_reach_on_held_legs_whose_soles_stand_apart(tmp_path, number, key, words):
-    OFF = {"left_ankle": 3.5}
+    OFF = {"left_ankle": 3.3}
     for n in ("3", "x"):
         (tmp_path / n).mkdir()
     rig, _ = duck(tmp_path / "3", 3, legs_off=OFF)
     assert take(rig, 3, "zeros") == 0                    # stage 3 passes it
-    assert kept(rig) == pytest.approx(1.75, abs=0.05)
+    assert kept(rig) == pytest.approx(1.65, abs=0.05)
     rig, _ = duck(tmp_path / "x", number, legs_off=OFF)
-    as_stage_3_read(rig, 3.5)                            # the same Duck, a day later
+    as_stage_3_read(rig, 3.3)                            # the same Duck, a day later
     crooked(rig, **OFF)
     seen = []
     rig.on_say[words] = lambda r: seen.append(apart(r))
@@ -242,7 +242,7 @@ def test_a_heel_that_is_pressed_down_at_the_second_asking(tmp_path):
 
 def test_a_twist_that_is_another_at_the_second_reading_is_none(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.0})
-    turns = iter([{"left_ankle": 1.5}, {"left_ankle": 3.5}])
+    turns = iter([{"left_ankle": 1.5}, {"left_ankle": 3.2}])
     rig.hands.answers["press each heel and each toe down"] = lambda p: seat(rig, next(turns))
     assert take(rig, 3, "zeros") == 1
     assert "read twice, differs" in rig.said[-1] and kept(rig) is None, rig.said[-1]
@@ -426,7 +426,7 @@ def test_a_foot_not_flat_on_its_block_is_pressed_down_and_no_slip(tmp_path):
     assert take(rig, 4, "stop") == 0, tail(rig)
 
 
-@pytest.mark.parametrize("first, then", [({}, 3.5), ({"left_ankle": 3.0}, 0.0)], ids=["slipped", "tightened"])
+@pytest.mark.parametrize("first, then", [({}, 3.3), ({"left_ankle": 3.0}, 0.0)], ids=["slipped", "tightened"])
 def test_stage_3_taken_up_again_reads_the_soles_again(tmp_path, first, then):
     rig, port = duck(tmp_path, 3, targets=("20",), legs_off=first)
     old = rig.hands.answers["Pull both blocks"]
@@ -444,11 +444,12 @@ def test_two_tolerances_do_not_add_up(tmp_path, soon):
     assert first_steps(rig) == 0 and kept(rig) == pytest.approx(0.95, abs=0.05)
 
 
+@pytest.mark.parametrize("text", ["", "0.0", "[1, 2]", "[NaN, 0, 0, 0, 0, 0, 0, 0, 0, 0]"])
 @pytest.mark.parametrize("number", [4, 5, 6])
-def test_a_reading_of_stage_3_that_is_lost_is_read_again(tmp_path, number):
+def test_a_reading_of_stage_3_that_is_lost_is_read_again(tmp_path, number, text):
     rig, _ = duck(tmp_path, number)
     cleared(rig)
-    (rig.record / "stage3" / "soles.json").write_text("")
+    (rig.record / "stage3" / "legs.json").write_text(text)
     assert take(rig, number) == 1 and "Run stage 3 again" in rig.said[-1] and not passes_anew(rig), rig.said[-1]
 
 
@@ -456,3 +457,68 @@ def test_an_a_pressed_at_the_last_look_does_no_harm(tmp_path):
     rig, _, _ = stage_5(tmp_path)
     rig.hands.answers["The last look at the soles"] = lambda p: rig.body.presses.__setitem__(slice(None), [("A", {}, 0.1), (None, {}, 60.0)])
     assert take(rig, 5) == 0, tail(rig)
+
+
+# ------------------------------------------------------------------ and a fourth
+@pytest.mark.parametrize("number", [4, 5, 6])
+@pytest.mark.parametrize("joint, deg", [("left_hip_yaw", -3.8), ("left_hip_roll", -2.7)])
+def test_a_slip_from_one_side_of_the_limit_to_the_other_is_one(tmp_path, number, joint, deg):
+    rig, _ = duck(tmp_path, number, legs_off={joint: -deg})
+    as_stage_3_read(rig, 0.0, **{joint: deg})
+    cleared(rig)
+    assert take(rig, number) == 1 and not passes_anew(rig)
+    assert "against its twin has changed" in rig.said[-1], rig.said[-1]
+
+
+@pytest.mark.parametrize("number", [4, 5, 6])
+def test_a_trunk_set_down_a_little_otherwise_is_no_slip(tmp_path, number):
+    rig, _ = duck(tmp_path, number, legs_off={"left_hip_roll": 4.6})
+    as_stage_3_read(rig, 0.0, left_hip_roll=3.3)
+    cleared(rig)
+    assert take(rig, number, "stop") == 0, tail(rig)
+    assert not any("otherwise" in t for t in rig.hands.asked)
+
+
+@pytest.mark.parametrize("deg, code", [(3.4, 0), (3.7, 1)])
+def test_stage_3_leaves_room_to_the_limit_of_the_walks(tmp_path, deg, code):
+    """A twist that only just passed here read too far apart at stage 5, over and over."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": deg})
+    assert take(rig, 3, "zeros") == code, tail(rig)
+
+
+def test_the_cord_comes_off_before_the_robot_is_lifted_at_stage_3(tmp_path):
+    rig, port = duck(tmp_path, 3, targets=("20",))
+    rig.hands.answers["Pull both blocks"] = by_hand
+    assert take(rig, 3) == 1
+    next_run(rig, port, {"left_hip_roll": 5.0})
+    rig.hands.answers["press each heel and each toe down"] = lambda p: seat(rig)
+    take(rig, 3)
+    lifts = [t for t in rig.hands.asked if "lift the robot off" in t.lower()]
+    assert lifts and all("cord off" in t and "cord on again" in t for t in lifts), lifts
+
+
+def test_a_stage_taken_from_the_start_and_broken_off_goes_on_in_the_new_run(tmp_path):
+    rig, port = duck(tmp_path, 3, targets=("20",))
+    rig.hands.answers["Pull both blocks"] = by_hand
+    assert take(rig, 3) == 1 and "zeros" in rig.progress.steps(3)
+    next_run(rig, port)
+    rig.hands.answers["Release the stop"] = by_hand
+    assert stage.run(3, stage_robot.STAGES[3], rig, again=True) == 1
+    assert rig.progress.steps(3) == []
+
+
+def test_no_prompt_says_nan(tmp_path):
+    for n in "ab":
+        (tmp_path / n).mkdir()
+    rig, port = duck(tmp_path / "a", 3, targets=("20",))
+    old, rig.hands.answers["Pull both blocks"] = rig.hands.answers["Pull both blocks"], by_hand
+    assert take(rig, 3) == 1
+    (rig.record / "stage3" / "legs.json").write_text("")
+    next_run(rig, port)
+    assert take(rig, 3) == 1 and kept(rig) == 0.0
+    assert np.isfinite(stage_robot.stage_3s_twist(rig))                                     # read again
+    asked = rig.hands.asked
+    rig, _, _ = stage_5(tmp_path / "b")
+    rig.hands.answers["Take the tether short"] = lambda p: setattr(rig.body, "feet", (True, False))
+    take(rig, 5, "stand")
+    assert not any("nan" in t for t in asked + rig.hands.asked)

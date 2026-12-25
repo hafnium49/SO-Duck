@@ -326,6 +326,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                     raise Stop(f"stage {n} passed with another version of the program or its motions", f"Run stage {n} again first")
             raise Stop(f"stage {stage - 1} has not passed", f"Run stage {stage - 1} first")
         progress.withdraw(stage)
+        if again:                           # broken off, it goes on in this run and not in the one before
+            progress.set_steps(stage, [])
         rig.done = done                     # a step may take what follows it back out
         for n, step in enumerate(steps, 1):
             if step.key in done and not step.every:
