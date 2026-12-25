@@ -50,8 +50,8 @@ One person can build it:
 1. Cut the sheet along the board's front and back edge lines, and lay it on the board with the front cut on the board's front edge. A board cut to size by post may be some millimetres longer or shorter: then the back does not meet, which does no harm. The sheet is 3 mm narrower than the board, 1.5 mm on each side. Stick it down with a glue stick, spray glue or double-sided tape, since wet wood glue wrinkles the paper. Cut out its two foot rectangles first, and stick each on a pair of blocks, one block on the other.
 2. Drill the board at the four crosses, then cut the paper out inside the post's rectangle, so that the post is glued to the wood. Four 55 mm screws from below hold it. [Stand it upright](#an-ordinary-saw-cut-is-good-enough) before the glue sets.
 3. Lay the beam on the post, flush with its back and its sides. Four 75 mm screws from above hold it, 15 and 75 mm from the beam's back end and 10 mm in from its sides.
-4. Put the shelf on the beam, 11 mm over on each side, its back edge 42 mm from the beam's back end, with two 55 mm screws on its centreline, 15 and 65 mm from its front edge. Draw that line across its whole top, front to back: stage 2 hangs a thread over it.
-5. Put the plate on the beam's front end, flush with it, 16 mm over on each side, with two 38 mm screws on its centreline, 15 mm from each end. [Level it](#an-ordinary-saw-cut-is-good-enough) before the glue sets.
+4. Put the plate on the beam's front end, flush with it, 16 mm over on each side, with two 38 mm screws on its centreline, 15 mm from each end. [Level it](#an-ordinary-saw-cut-is-good-enough) before the glue sets, and tighten all four screws between the beam and the post: the shelf covers two of them.
+5. Put the shelf on the beam, 11 mm over on each side, its back edge 42 mm from the beam's back end, with two 55 mm screws on its centreline, 15 and 65 mm from its front edge. Draw that line across its whole top, front to back: stage 2 hangs a thread over it.
 6. The tape, in 25 mm strips across, hooks and loops pressed together to about 4 mm. One pair goes on the plate's front end and one on its back end. Their upper sides stick to the belly when the robot is first set down. On the shelf's front edge goes a strip of the loops alone, about 2 mm.
 7. Four 38 mm screws for the hold-down's cord, two on each side of the shelf: 27 and 78 mm behind its front edge, clear of the two on its centreline, 19 mm above its underside. Drill 2.5 mm, since this is end grain, and let them stand out by 12 mm. Cut 1.5 m of the 5 mm cord, and tie one end to the two screws on the left.
 8. Four rubber feet under the board, their middles 15 mm in from both edges at each corner.
@@ -66,7 +66,7 @@ An end of the post that is not square makes the robot lean, and then stage 3 tak
 1. **The post,** its 89 mm side: 90° within 0.3°. If not, push strips of printer paper under the low side of its foot. One sheet is about 0.1 mm, which turns it by 0.15°.
 2. **The plate:** level within 0.3° from side to side, and from level to 0.5° nose down, never nose up. If not, the strips go between the post's top and the beam: there they turn the plate and the shelf together.
 
-Tighten the screws and read both again. If the wood has moved by the day the robot goes on, card under the low side of the belly does the same: stage 3 asks for it from half a degree.
+Tighten the screws and read both again. If the wood has moved by the day the robot goes on, card under the low side of the belly does the same: stage 3 asks for it when the gauge shows more than 0.3° from side to side, or the nose up.
 
 | The wood | A leg joint against the model | Against its twin | Paths of stage 2 lost |
 | --- | ---: | ---: | ---: |
@@ -84,26 +84,26 @@ Stage 3 allows 8° against the model and 4° against the twin.
 - **Along:** the trunk's front edge 2 mm ahead of the plate's front edge.
 - **Across:** the trunk's sides 20 mm over the plate on each side. 3 mm to one side already sets a leg 2.1° off its twin.
 - **Then the soles** into their outlines on the blocks, and the belly pressed onto the tape.
-- **Last the cord,** as soon as the arm is on the robot. Lead it from the left screws up over the tail and forward beside the mount, outside the parking pad. Pass it behind the arm's lead, round the front of the mount's upright, back over the roof's right side and down over the tail. Pull it tight by hand, about as hard as lifting 4 kg, and wind it in three figures of eight round the two screws on the right.
+- **Last the cord,** and before the arm: it takes both hands, and it goes round the foot of the mount, which is there already. It stays on while the arm goes onto the mount and through stages 2 and 3. Lead it from the left screws up over the tail and forward beside the mount, outside the parking pad. Pass it behind the arm's lead, round the front of the mount's upright, back over the roof's right side and down over the tail. Pull it tight by hand, about as hard as lifting 4 kg, and wind it in three figures of eight round the two screws on the right. A cord of this kind creeps: pull it tight again before each stage.
 - **To take the robot off,** unwind the right side and draw the cord out round the mount. It stays on the stand. The tether of stages 4 and 5 is another piece of the same roll.
 
 ### A cord holds it down
 
 The stand held the robot by its weight and by two strips of tape whose pull is a guess (20 N each). That is enough for the program's own motions, but not for a hand or a cut of the power: once an edge has lifted, the tape is off and only the weight is left. All of this is from the model and hand formulas; no cord has been pulled yet.
 
-| What happens, the arm upright | Loose on the plate | Held by the cord alone |
-| --- | --- | --- |
-| A sideways push at the gripper that lifts the belly | 1.4 N | 6.5 N |
-| The same at the shoulder yaw horn | 3.5 N | 16.5 N |
-| A push forward at the gripper | 3.0 N | 33.1 N |
-| A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.5° | tips by 1.5° |
-| The same at 1 m/s | goes over | tips by 4.2° |
-| The power is cut and the arm lands at its fastest | goes over | tips by 3.0° |
+| What happens, the arm upright | Loose on the plate | Held by the cord alone | The cord crept to half its pull |
+| --- | --- | --- | --- |
+| A sideways push at the gripper that lifts the belly | 1.4 N | 6.5 N | 4.0 N |
+| The same at the shoulder yaw horn | 3.5 N | 16.5 N | 10.0 N |
+| A push forward at the gripper | 3.0 N | 33.0 N | 18.0 N |
+| A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.5° | tips by 1.5° | tips by 2.2° |
+| The same at 1 m/s | goes over | tips by 5.2° | tips by 7.2° |
+| The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.0° |
 
-- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 556 N mm are missing, and 875 if the arm stops dead there. The cord gives about 2,800, and the tape 1,400 if it holds what is assumed.
+- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 556 N mm are missing, and 875 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
 - **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 41 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
-- **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 50 N. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
-- **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper still tilts the robot by about 3°.
+- **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 15 N, for the listed cord is a soft one of polypropylene whose page gives neither strength nor stretch. Such a cord creeps, so the last column has half the pull left. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
+- **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper, the weight of 1 kg, tilts the robot by about 11°, and by 20° once the cord has crept.
 
 ## Clear of the legs and the arm
 
@@ -177,7 +177,7 @@ A 5 mm cord, doubled and looped round the foot of the arm's mount where it leave
 | 30° up | 26.2 mm | 74 mm |
 | 45° up | 0.1 mm | 74 mm |
 
-At 45° to the right the figures are 39.6, 38.9, 21.3 and 0.1 mm. **So the hand stays low: no more than 30° above the robot's roof.** A person standing holds the cord about a metre and a half behind the robot, and lower than the hip. The cord itself comes no nearer the arm than 11.2 mm at the mount's foot.
+At 45° to the right the figures are 39.6, 38.9, 21.3 and 0.1 mm. **So the hand stays low: no more than 30° above the robot's roof.** At stage 4 the robot only stands: the cord hangs slack, and a person standing holds it about a metre and a half behind the robot, lower than the hip. At stage 5 it walks: then the hand goes along close behind it and holds the cord short. The cord itself comes no nearer the arm than 11.2 mm at the mount's foot.
 
 The older plan led one line steeply up and back from the tail's top. It needs an anchor on the shell, which nothing has been checked for. The mount is screwed into the trunk's socket with four screws, and the tether loads it less than the arm does: a 2.2 kg robot caught at once pulls with some tens of newtons, low on the mount, beside the plug. **A tether catches a fall late.** It keeps the robot from the floor only when it is short, so a hand on the cord goes with every step of stage 5.
 

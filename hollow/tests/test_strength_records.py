@@ -53,13 +53,26 @@ def pushes(root):
     return table
 
 
-def lowest(fine, pushes, load):
-    """Over both parts, both cubes, both models of the print and every push, with the gaps as drawn."""
-    upper, foot = fine
-    return min(*upper[load].values(), *(v for (gaps, _), v in foot[load].items() if gaps == "as drawn"), *(v for row in pushes[load].values() for v in row))
+@pytest.fixture(scope="module")
+def clamped(root):
+    """{load: (the averaged factor away from the servo's screws, at them)} with the servo as a rigid box on its four screws alone."""
+    table = {}
+    for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").split("clamped at its four screws alone")[1].splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) == 7 and cells[1] == "0.5":
+            table[cells[2]] = float(cells[3]), float(cells[5])
+    assert len(table) == 4
+    return table
 
 
-def test_the_falls_factors_in_the_documents_are_the_outputs(text, table, fine, pushes):
+def lowest(fine, pushes, contacts):
+    """Over every fall with these contacts: both parts, both cubes, both models of the print, every push, and the gaps as drawn and wider."""
+    loads = [load for load in pushes if f"{contacts} contacts" in load]
+    assert len(loads) == 2  # parked or reaching, and from the walking posture
+    return min(v for load in loads for v in (*fine[0][load].values(), *fine[1][load].values(), *(v for row in pushes[load].values() for v in row)))
+
+
+def test_the_falls_factors_in_the_documents_are_the_outputs(root, text, table, fine, pushes, clamped):
     walls, layers = table("strength_075.txt"), table("strength_layers.txt")
     study = text("hollow/STRENGTH.md")
     for load, row in walls.items():
@@ -72,10 +85,14 @@ def test_the_falls_factors_in_the_documents_are_the_outputs(text, table, fine, p
     for load, rows in pushes.items():
         assert "| " + " | ".join(f"{min(row):.2f} to {max(row):.2f}" for row in rows.values()) + " |" in study, load
         assert [row[2] for row in rows.values()] == [upper[load]["layers apart", "0.5"], foot[load]["as drawn", "0.5"]], load  # the push as it is
-    fall, stiff = lowest(fine, pushes, FALL), lowest(fine, pushes, STIFF)
+    fall, stiff = lowest(fine, pushes, "default"), lowest(fine, pushes, "stiffer")
     assert f"keeps a factor of at least {fall:.2f}, and in the harder ones about {stiff:.2f}.**" in study
     for name in ("HANDOFF.md", "ROADMAP.md", "BUILD_PLAN.md", "hollow/README.md"):
         assert f"factor in the default falls is at least {fall:.2f}, and about {stiff:.2f} in the harder ones" in text(name), name
+    (away, at), (hard_away, hard_at) = ([min(clamped[load][k] for load in clamped if f"{contacts} contacts" in load) for k in (0, 1)] for contacts in ("default", "stiffer"))
+    assert f"the lowest factors are {away:.2f} in the default falls and {hard_away:.2f} in the harder ones. At the screws they are {at:.2f} and {hard_at:.2f}" in study
+    pull, tight = re.search(r"each upper one pulls (\d+) N and the factor is ([\d.]+)", (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8")).groups()
+    assert f"would pull {pull} N on each upper screw, with a factor of {tight}" in study
 
 
 def test_no_document_calls_the_mount_safe_in_a_hard_fall(text):
