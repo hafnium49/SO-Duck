@@ -4,7 +4,7 @@ BRINGUP.md's rules leave one choice open, to be made before stage 4. When the ro
 1. hold its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears; or
 2. go limp?
 
-The choice is the owner's. This spike gives the evidence for it from simulation, rerun on 2026-12-25 with MuJoCo 3.17.0 and the printed parts of that day, the mount at 89.2 g. No SO-Duck exists.
+The choice is the owner's. This spike gives the evidence for it from simulation, rerun on 2026-12-25 with MuJoCo 3.17.0 and the printed parts of that day, the mount at 89.4 g. No SO-Duck exists.
 
 ## What was simulated
 

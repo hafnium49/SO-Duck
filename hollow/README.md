@@ -6,7 +6,7 @@ Three printed parts put a six-axis SO-101 arm on the neck socket of an Open Duck
 
 | Part | What it is | Print files |
 | --- | --- | --- |
-| Neck socket mount, 89.2 g, printed with three walls | A plug fills the Duck's neck socket and takes its four screws. Behind it a saddle lies on the solid block of the trunk and hooks down behind it, to carry a fall. A shaped hollow upright leans back to the whole SO-101 base motor holder, which holds the shoulder yaw servo with four screws. The servo slides in from behind. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
+| Neck socket mount, 89.4 g, printed with three walls | A plug fills the Duck's neck socket and takes its four screws. Behind it a saddle lies on the solid block of the trunk and hooks down behind it, to carry a fall. A shaped hollow upright leans back to the whole SO-101 base motor holder, which holds the shoulder yaw servo with four screws. The servo slides in from behind. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
 | Elbow-to-forearm-roll link, 47.6 g | The SO-101 under arm's fork: its two round ends sit on the elbow servo, two thick hollow arms run outside the upper arm, a web joins them, and the full SO-101 seat holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
 | Forearm-roll-to-wrist link, 27.2 g | One round end of the SO-101 under arm sits on the roll servo's horn. A shaped hollow arm with one rounded hole flares into the SO-101 wrist flex seat. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
 
@@ -57,7 +57,7 @@ The [neck and wrist print review](NECK_WRIST_REVIEW.md) shows the printed sectio
 | `Under_arm_SO101` with `Motor_holder_SO101_Wrist`, stock | 48.6 g | 0.195° | |
 | `Upper_arm_SO101`, stock | 48.3 g | 0.242° | |
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
-| `neck_socket_mount` | 89.2 g | 0.247° | 3.51 mm |
+| `neck_socket_mount` | 89.4 g | 0.247° | 3.51 mm |
 | `elbow_to_forearm_roll` | 47.6 g | 0.403° | 0.63 mm |
 | `forearm_roll_to_wrist` | 27.2 g | 0.277° | 0.37 mm |
 
