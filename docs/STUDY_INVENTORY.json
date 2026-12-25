@@ -2917,13 +2917,13 @@
     },
     {
       "path": "spikes/stand/REPORT.md",
-      "bytes": 19105,
-      "sha256": "0ad47ff8ee637978416ca8e7dedf29ff3c8918eda33e1a53f169aa2b646d4dcf"
+      "bytes": 19399,
+      "sha256": "d370ed4a5b15b3dd1b3b652f22eecf32079879e726d6c9741d4476733b68661b"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
       "bytes": 1027,
-      "sha256": "a8558157a8f15f298b1a3d18d79ab157715d61b5623aa6fcfdf7718b809f5f43"
+      "sha256": "a3a2a03c735ce310218c6cfe7835374a91edc43d95c71d6825b3c82f8589023c"
     },
     {
       "path": "spikes/stand/print_a3.pdf",
@@ -2952,8 +2952,8 @@
     },
     {
       "path": "spikes/stand/stand.txt",
-      "bytes": 13214,
-      "sha256": "d19da4700bcab399bc41b9ee10bfd925460bcef9198952262ed6b2a135257a21"
+      "bytes": 13239,
+      "sha256": "39224c17516d5efd049601e13692f71d57c7fd80684d28fca474a18b2dbc4c78"
     },
     {
       "path": "spikes/stand/stand_sheet.svg",
@@ -3351,5 +3351,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117067964
+  "total_bytes": 117068283
 }
