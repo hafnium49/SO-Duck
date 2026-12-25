@@ -310,11 +310,11 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     exit 0
 }
 
-ON_STAND="clamp the stand to the table, set the robot on it, the hook tape of the stand's plate pressed on, both soles in their outlines on the blocks"
+ON_STAND="clamp the stand to the table at both back corners and set the robot on it, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
-    1) before="Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, without the blocks under its feet. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
-    2) before="$OFF $ON_STAND, the arm built on its mount (hollow/BUILD.md). Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo with one of the 40 cm servo cables, and by USB to this PC. The cable is short: put the board on a box about 15 cm high beside the stand. Clamp the back edge of the stand's board to the table, or put a few kilos on it: a hand that pulls sideways at the gripper with less than 1 kg tips the stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
+    1) before="Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
+    2) before="$OFF $ON_STAND, the arm built on its mount (hollow/BUILD.md). Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo with one of the 40 cm servo cables, and by USB to this PC. The cable is short: put the board on a box about 15 cm high beside the stand. See once more that both clamps are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
     3) before="$OFF $ON_STAND. At the shoulder yaw servo, unplug the cable from the arm's own board and plug in the arm's lead that comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
     [4-6]) before="The stop pressed, $ON_STAND. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
 esac

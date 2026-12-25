@@ -237,7 +237,7 @@ class ModeMachine:
         self._silent_said = False           # ... and a silent servo
         self.stepping_on = False           # a leg's servo went silent in stride: it steps on until a hand has the robot
         self._steps_on = 0                  # cycles of that
-        self._soles_said = False            # ... and soles that read too far off level to walk
+        self._soles_said = None             # ... and soles that read too far off level to walk
         self._arm_asked = False             # Y in Walk, which waits for the soles to be read
         self._policy_stop_s = 0.0           # how long the policy has been stopping
         self.parking = False
@@ -490,7 +490,7 @@ class ModeMachine:
             elif "walking" in self.sets and self.stance != "walking":      # the way back ended at another hub
                 self._say(out, "Walk only from the walking stance: lift the robot off the template", True)
             elif self._carries(status, out):
-                self.mode, self.paused, self.held = "walk", True, True
+                self.mode, self.paused, self.held, self._arm_asked = "walk", True, True, False
                 self._say(out, "Walk mode, paused: press A to walk")
         elif after == "park":
             self.mode, self.parking = "park", False
@@ -615,8 +615,8 @@ class ModeMachine:
         if held:
             self._park_again_s, self._again_said, self._look_say = PARK_AGAIN_S, False, 0
         if status.link_lost:
-            if self.leg_goal is not None or self.player.motion is None and (self.pending is not None or self.parking):
-                self.leg_goal, self.pending, self.parking = None, None, False     # the press that restores the link must not start it
+            if self.leg_goal is not None or self._arm_asked or self.player.motion is None and (self.pending is not None or self.parking):
+                self.leg_goal, self.pending, self.parking, self._arm_asked = None, None, False, False     # the press that restores the link must not start it
                 self._say(out, "link lost: what was waiting is cancelled, and nothing goes on by itself")
             if self.mode == "walk":
                 self.paused = True
@@ -799,14 +799,15 @@ class ModeMachine:
     def _soles_level(self, status, out):
         """Whether the soles read level enough to walk. The policy stands on ankles that are 6 degrees off, and falls once it walks."""
         if soles_level(status.soles):
-            self._soles_said = False
+            self._soles_said = None
             return True
-        if not self._soles_said and status.soles is None:
+        why = "unread" if status.soles is None else "off"         # each is told: a stick pushed early hears the first, and then what they read
+        if self._soles_said != why and status.soles is None:
             self._say(out, "the soles were not read against level yet: not walking until it has stood still for two seconds", True)
-        elif not self._soles_said:
+        elif self._soles_said != why:
             left, right = status.soles
             self._say(out, f"the soles read {left:+.0f} and {right:+.0f} deg off level (left, right): not walking", True)
-        self._soles_said = True
+        self._soles_said = why
         return False
 
     def _carries(self, status, out):
@@ -970,7 +971,7 @@ class ModeMachine:
             elif not status.jaw_open:
                 self._say(out, "open the jaw before walking", True)
             elif self._back_to_hub(status, out, after="walk") is None and self._carries(status, out):
-                self.mode, self.paused, self.held = "walk", True, True
+                self.mode, self.paused, self.held, self._arm_asked = "walk", True, True, False
                 self._say(out, "Walk mode, paused")
                 out.walk, out.paused, out.arm = STILL, True, self.hub[ARM].copy()
                 return out
@@ -1301,7 +1302,7 @@ class ModeMachine:
 
     def _to_park(self, status, out):
         if self.mode == "walk":
-            self.paused = True
+            self.paused, self._arm_asked = True, False
             out.walk, out.paused, out.arm = STILL, self._policy_off(status), self.hub[ARM].copy()
             out.jaw = self.jaw = self.jaw_open    # open while walking (decision 3)
             if status.standing_still and status.present is None:     # legs held at anything but their reading would jump

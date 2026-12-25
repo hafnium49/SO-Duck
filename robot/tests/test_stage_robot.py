@@ -91,17 +91,18 @@ def test_stage_3_passes(tmp_path):
     pytest.param({"left_knee": 14.4, "right_knee": 14.4}, False, ("stand's posture",), id="both knees a tooth off")])
 def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes, words):
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)
-    before = rig.config.read_bytes()
+    before = json.loads(rig.config.read_text())
     assert take(rig, 3, "zeros") == (0 if passes else 1), tail(rig)
-    assert rig.config.read_bytes() == before
+    assert json.loads(rig.config.read_text()) == before | {"soles_untwist_deg": 0.0}          # test_soles.py: when it is another
     if not passes:
         stopped(rig, 3, *words)
         assert sum("into its outline" in t for t in rig.hands.asked) == 2       # set in anew once before it counts
 
 
-@pytest.mark.parametrize("off, told", [(0.8, False), (2.0, True)])
-def test_soles_twisted_beyond_what_the_reaches_were_tried_with_are_told(tmp_path, off, told):
-    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": off})
+@pytest.mark.parametrize("joint, off, told", [("left_ankle", 0.8, False), ("left_ankle", 2.0, False), ("left_hip_roll", 2.0, True)])
+def test_soles_twisted_beyond_what_the_reaches_were_tried_with_are_told(tmp_path, joint, off, told):
+    """Nose up and down the ankles take it out. From side to side they cannot."""
+    rig, _ = duck(tmp_path, 3, legs_off={joint: off})
     assert take(rig, 3, "zeros") == 0, tail(rig)
     said = "\n".join(rig.said)
     assert "the soles against each other" in said and ("with 2 the robot fell in simulation" in said) == told

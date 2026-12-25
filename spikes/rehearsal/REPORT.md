@@ -42,6 +42,11 @@ What came out, here and as three independent readers went through the stages aft
 | The change of stance in stages 4 and 5 asked for the robot in both hands, and then for Enter; the first stand of stage 5 for one hand at the tether, one at the stop, and Enter | A second person | The legs change while the robot hangs on its stand, as in stage 3. The policy runs three seconds after Enter |
 | The servos' own limits in stage 2 were written with the whole arm limp, held "with both hands", and then Enter | The same, or a dropped arm | One joint goes free at a time for a moment, the others hold, and one hand is enough |
 | A policy that has to be looked for in a large home folder is looked for without a word | A command that seems to hang | It says so |
+| Soles twisted by an ankle's zero that is some degrees off. The walking work takes that out while the robot walks, and until it is switched off. Stage 4 reaches before any walk, and stage 6 is a new start: both reached on soles 3.4° apart, and passed | In the walking simulation twice 0.5° at each ankle already tips a robot over at some reaches | Stage 3 works the twist out on the blocks and keeps half of it as an entry of its own in the configuration. Every start takes it out of the ankles' zeros. Stage 5 brings it up to date |
+| A leg's horn that slips during stage 5's walks | A PASS for a robot whose zero has moved, up to a point where the program itself would no longer walk | After every walk the robot stands until its soles are read again, and a twist that has changed by more than 2° is a STOP that names the horn screws |
+| Y pressed in Walk just before the gamepad's link was lost | The press that brought the link back sent the legs on their way to Arm, with a person perhaps bent over the robot | A lost link, a park and a new Walk forget the Y |
+| The post of the stand leaning under a plate that was packed level | A sound knee named as the wrong one | The angle gauge is held to the post too |
+| On Windows, a home folder with letters that its older alphabet does not have | The servos' preparation broke off in the middle | The PC's program writes UTF-8 |
 
 **When the person slips** ([`slips.txt`](slips.txt)): Enter at a prompt without doing what it asks ends in a stop that names the step, or changes nothing that matters. What passes undone: releasing a stop that already is released, setting the blocks back under a robot that lies on its stand, and pressing the feet by hand where the blocks press them already. After every stop that the stages' tests can bring about, the same command passes once the fault is put right.
 
@@ -51,7 +56,7 @@ What came out, here and as three independent readers went through the stages aft
 
 - How long the work by hand takes. The clock runs for the robot's motions only. That each prompt leaves a hand free for Enter was read through, not tried.
 - The balance, a fall, the cable, heat, and radio. A simulated servo has no gear play.
-- The stage commands on Windows' Git Bash.
+- Windows' Git Bash in the owner's own window. A [workflow](../../.github/workflows/windows.yml) types `prepare` and stage 2 into Git Bash on one of GitHub's Windows computers ([`windows_pc.sh`](windows_pc.sh)), and runs the tests of the other stages' commands there against a stand-in Duck.
 - Prompts whose effect the simulation does not have (taping the template, a lead over the roof, a look at the stop's lever). The person says yes there, and nothing contradicts them.
 
 ## Running it again

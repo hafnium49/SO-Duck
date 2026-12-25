@@ -43,20 +43,25 @@ grep '^PASS: ' "$out" || fail "prepare gave no PASS"
 mkdir -p "$HOME/so-duck-record/stages"                   # what stage 1 brings from the Duck
 echo '{"steps": {}, "passed": {"1": {"at": "made up", "digest": "made up"}}}' > "$HOME/so-duck-record/stages/stages.json"
 echo '{}' > "$HOME/so-duck-record/stages/duck_config.json"
-echo "== stage 2 ended with Ctrl-C while the arm moves"        # the terminal sends it to everything that the command started
-set -m
-(printf '\n'; sleep 60) | bash "$root/robot/stage.sh" 2 > "$out" 2>&1 &
-group=$(jobs -p %%)
-set +m
-for _ in $(seq 60); do if grep -q 'Release the stop' "$out"; then break; fi; sleep 1; done
-sleep 5
-kill -INT -- "-$group"
-for _ in $(seq 20); do if ! kill -0 -- "-$group" 2> /dev/null; then break; fi; sleep 1; done
-if kill -0 -- "-$group" 2> /dev/null; then tail -20 "$out"; kill -KILL -- "-$group"; fail "Ctrl-C does not end stage 2"; fi
-wait 2> /dev/null || true
-tail -12 "$out"
-if grep -q '^PASS: ' "$out"; then fail "it passed, though it was broken off"; fi
-grep -q '^What to do: ' "$out" || fail "nothing says what to do after Ctrl-C"
+echo "== stage 2 ended with Ctrl-C while the arm moves"        # typed into a terminal of its own, as in the owner's window
+shell=bash terminal=script
+if [[ -n ${MSYSTEM:-} ]]; then                           # Git Bash comes without `script`; GitHub's Windows has MSYS2, which it is made from
+    msys=/c/msys64/usr/bin
+    [[ -x $msys/script.exe ]] || fail "no terminal to type Ctrl-C into: MSYS2 is not here"
+    shell=$msys/bash terminal=$msys/script
+fi
+: > "$out"
+typing() {
+    printf '\n'
+    for _ in $(seq 60); do if grep -q 'Release the stop' "$out"; then break; fi; sleep 1; done
+    sleep 5
+    printf '\003'
+    for _ in $(seq 25); do if grep -q '^Results: ' "$out"; then break; fi; sleep 1; done
+}
+typing | timeout 100 "$terminal" -qfec "$shell '$root/robot/stage.sh' 2" "$out" > /dev/null 2>&1 || true
+tr -d '\r' < "$out" | tail -14 | tee "$work/end.txt"
+if grep -q '^PASS: ' "$work/end.txt"; then fail "it passed, though it was broken off"; fi
+grep -q 'ended by hand' "$work/end.txt" || fail "Ctrl-C did not end stage 2 as it should"
 
 echo "== and taken up again, to its end"
 printf '\n' | bash "$root/robot/stage.sh" 2 > "$out" 2>&1 || { tail -60 "$out"; fail "stage 2"; }

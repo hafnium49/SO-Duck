@@ -115,7 +115,7 @@ class Drive:
             self.rig.say("\n>>> Take hold of the robot by its body, now. It steps on for three seconds, and then it stops.")
             for _ in range(round(HAND_S * config.LOOP_HZ)):
                 self.cycle()
-                if self.machine.mode != "walk" or self.machine.paused:   # A was pressed, or the servo is back
+                if self.machine.mode != "walk" or self.machine.paused or not c.missed:   # A was pressed, or the servo is back
                     break
         for _ in range(round(seconds * config.LOOP_HZ)):
             if not self.machine.paused and "pause" not in self.lines:      # A on the gamepad would start the walk again

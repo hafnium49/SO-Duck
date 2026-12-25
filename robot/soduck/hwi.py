@@ -45,6 +45,9 @@ def _from_config(duck_config, *names):
     return None
 
 
+SOLES, SOLES_MOST_DEG = "soles_untwist_deg", 2.0         # duck_config.json: half the twist between the soles, as stage 3 or 5 last read it
+
+
 def validate_calibration(data, *, bench=False):
     """Validate the saved values themselves, before upstream can fill in missing keys."""
     def number(v):
@@ -70,6 +73,8 @@ def validate_calibration(data, *, bench=False):
             raise ValueError("ambiguous leg offsets")
         key = "joints_offsets" if "joints_offsets" in data else "joints_offset"
         table(key, config.STUDY_LEGS, lambda v: number(v) and abs(v) < math.pi, data)
+        if not number(data.get(SOLES, 0.0)) or abs(data.get(SOLES, 0.0)) > SOLES_MOST_DEG:
+            raise ValueError(f"invalid {SOLES}")
     if not bench or "saturation" in data:
         sat = data.get("saturation")
         if not isinstance(sat, dict) or not number(sat.get("max_time_s")) or sat["max_time_s"] <= 0:
@@ -90,6 +95,9 @@ class HWI:
         self.joints_offsets = {name: 0.0 for name in config.POLICY_JOINTS}
         cfg_offsets = {} if self.fixture else (_from_config(duck_config, "joints_offset", "joints_offsets") or offsets or {})
         self.joints_offsets.update({k: v for k, v in cfg_offsets.items() if k in self.joints_offsets})
+        # what the bring-up found the soles twisted by, out of the ankles' zeros: the Duck's own offsets in the file stay as they are
+        self.untwisted = 0.0 if self.fixture else float(_from_config(duck_config, SOLES) or 0.0)
+        self.untwist(self.untwisted)
         self.init_pos = {name: 0.0 for name in config.POLICY_JOINTS}
         self.init_pos.update({"left_hip_yaw": 0.002, "left_hip_roll": 0.053, "left_hip_pitch": -0.63, "left_knee": 1.368,
                               "left_ankle": -0.784, "right_hip_yaw": -0.003, "right_hip_roll": -0.065,
@@ -116,6 +124,11 @@ class HWI:
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
         self._fresh = False      # a read() not yet used by get_present_positions
+
+    def untwist(self, deg):
+        """Moves the ankles' zeros against each other, the left one up by so much and the right one down."""
+        self.joints_offsets["left_ankle"] += math.radians(deg)
+        self.joints_offsets["right_ankle"] -= math.radians(deg)
 
     # ---------------------------------------------------------------- gains and torque
     def _legs(self):
