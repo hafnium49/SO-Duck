@@ -551,8 +551,8 @@ SERVO_WAY_MM = (
 )
 SERVO_WAY_ROUND_MM = ((9.5, 145.3, 5.0), (8.25, 139.0, 1.0))  # y, z and radius of a round groove along each lower corner, and along those of the idler's disc: sharp corners there were the mount's weakest places
 SERVO_WAY_TOP_ROUND_MM = ((12.0, 173.7, 1.4), (3.8, 178.5, 1.0))  # the same along its upper corners, and along the slot for the shaft
-SERVO_WAY_REAR_ROUND_MM = (11.3, 172.9, 2.4, -46.0)  # wider along the upper corners of the window in the rear wall, up to this x
-SERVO_WAY_EDGES_MM = ((-90.0, -34.0, 9.25, 139.0, 141.0), (-59.5, -46.0, 13.7, 172.9, 176.0))  # x from, to, half-width and z: plain steps in place of the thin lips the grooves would leave beside the disc's way and the top opening
+SERVO_WAY_REAR_ROUND_MM = (10.8, 172.6, 3.2, -46.0)  # wider along the upper corners of the window in the rear wall, up to this x
+SERVO_WAY_EDGES_MM = ((-90.0, -34.0, 9.25, 139.0, 141.0), (-59.5, -46.0, 14.0, 172.6, 176.0))  # x from, to, half-width and z: plain steps in place of the thin lips the grooves would leave beside the disc's way and the top opening
 # The stock holder stands 1.8 mm off the servo's sides. The mount fills that to the width of the servo's way in, from its rear to
 # where the holder closes on the servo's nose: x from, to, |y| from, and the holder wall's own z from, to in front of the collar.
 HOLDER_LINING_MM = (-62.0, 4.0, 12.9, 150.6, 170.1)
@@ -594,7 +594,7 @@ HOOK_RIB_GAP_MM = 0.07  # between the ribs and the block
 # Its underside in front runs along the block's chamfer, this far above it, and is rounded where it leaves the plug and where it
 # turns level: a fall bends the mount there. The larger radius asks for that distance, to clear the block's edge.
 SADDLE_OVER_CHAMFER_MM = 2.45
-SADDLE_UNDER_ROUND_MM = (4.0, 8.0)
+SADDLE_UNDER_ROUND_MM = (12.0, 8.0)
 SADDLE_REAR_MM = ((-66.0, 91.0), (-60.4, 104.0), (-58.4, 110.0), (-59.0, 116.0), (-61.2, 122.5), (-62.4, 128.0))  # the rear edge, curving into the upright's own
 SADDLE_TOP_MM = ((104.0, SADDLE_HALF_MM), (122.0, 20.0))  # (z, half-width): over this height it widens to the upright, so that no notch is left where they meet
 HOOK_CORNER_MM = 2.0  # radius of the round groove in the corner between saddle and hook, cut into the saddle more than into the hook
