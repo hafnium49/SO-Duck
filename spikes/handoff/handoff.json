@@ -1,8 +1,8 @@
 {
  "model": "hollow/robot.xml",
- "model_sha256": "208cca9dde73c99a8e0227acfa850bc350906862736868e5ce1448341a1ff5f6",
+ "model_sha256": "1fb66aebb406649f1481966e55344330535cb611d5ff86f3c947e041cae89d5c",
  "frame_note": "pos_mm in the named body's frame; trunk_assembly and upper_mount share the trunk's frame",
- "guard_sha256": "b8d53c127eb1f01a074ddab0c28b572b27c6160574e1ec4405dd94f8cf00346a",
+ "guard_sha256": "2c94913a86e1ac659919f6ad8a5f8e1d01ac12d2481dcb56f569bc35d22dadfa",
  "motions_sha256": "44fe28bd289be9caca371df533b1fbe5a6c951953222bf0c4971f1d1bf23755b",
  "additions": [
   {
