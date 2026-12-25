@@ -261,7 +261,7 @@ def test_the_sticks_and_every_command_stay_inside_what_the_policy_was_cleared_fo
     full = next(i for i in gp.intents("walk", c) if i.kind == "walk")
     assert full.value == (-0.15, 0.2, -1.0, True)
     control, _, _ = controller(tmp_path, None, limits=limits)
-    control.soles = (0.0, 0.0)
+    control.raw = (0.0, 0.0)
     control.inject = [gp.Intent("walk", (0.15, -0.2, 1.0, True))]    # whoever asks
     step = control.cycle(now=0.0)
     assert step.commands[:3] == [0.1, -0.08, 0.4] and not step.fast
@@ -540,7 +540,7 @@ def test_stepping_on_ends_in_a_stand_when_the_servo_is_back_or_the_imu_dies_too(
 
 def silence(c, port, mute, cycles=100, stick=lambda k: True):
     """The commands of a walk in which mute(k) names the joints that answer nothing in cycle k."""
-    c.still.update, c.soles, out = lambda *a: False, (0.0, 0.0), []
+    c.still.update, c.raw, out = lambda *a: False, (0.0, 0.0), []
     for k in range(cycles):
         gone = mute(k)
         for name, i in config.ALL_IDS.items():
@@ -611,7 +611,7 @@ def test_a_twist_that_the_legs_read_under_the_policy_goes_out_of_the_ankles_zero
     assert any("moved by" in s for s in said) == bool(moved)
     if moved:
         assert abs(c.soles[0] - c.soles[1]) < 0.3
-        assert c.raw_soles()[0] - c.raw_soles()[1] == pytest.approx(twist, abs=0.3)      # what is judged is what the zeros said
+        assert c.raw[0] - c.raw[1] == pytest.approx(twist, abs=0.3)      # what is judged is what the zeros said
 
 
 def test_a_bad_zero_is_not_corrected_away(tmp_path):
@@ -641,7 +641,7 @@ def test_soles_that_were_never_read_are_not_taken_for_level(tmp_path):
         c.inject.append(STICK) if k > 150 else None
         step = c.cycle(now=k * config.LOOP_S)
         said += step.messages
-    assert step.commands[0] == 0.0 and any("a foot switch stays open" in s for s in said)
+    assert step.commands[0] == 0.0 and any("not walking until it has stood still" in s for s in said)
 
 
 @pytest.mark.parametrize("then", ["pause", "arm"])
@@ -758,3 +758,132 @@ def test_a_dead_imu_is_told_the_policys_lean_and_not_the_held_legs(tmp_path):
         c.cycle(now=k * config.LOOP_S)
     dead[0] = True
     assert np.allclose(c.cycle(now=260 * config.LOOP_S).imu, (0, 0, 0, 0, -2.0, 9.6), atol=0.01)
+
+
+# ------------------------------------------------------------------ what the second review of this found
+def leg_off(port, joint, deg):
+    servo = port.servos[config.LEG_IDS[joint]]
+    servo.true_position += ft.rad_to_steps(math.radians(deg)) - ft.CENTRE
+    servo.set("Present_Position", int(servo.true_position))
+
+
+def standing_robot(tmp_path, **options):
+    """A robot that stands on both feet with a live IMU, gravity as the hub's legs have it."""
+    n, up = [0], [None]
+
+    def imu():
+        n[0] += 1
+        return np.r_[0.01 * math.sin(n[0]), 0, 0, up[0]]
+
+    c, port, _ = controller(tmp_path, imu, **options)
+    up[0], c.feet = gravity(c.arm, HUB[:10]), lambda: (True, True)
+    return c, port, up
+
+
+def test_a_flaky_servo_does_not_keep_the_walk_of_before(tmp_path):
+    """It missed every other reading for minutes, so all never answered; the stick was let go long before it went silent for good."""
+    c, port, _ = controller(tmp_path, rocking)
+    c.raw, walked = (0.0, 0.0), []
+    for k in range(700):
+        port.servos[config.LEG_IDS["left_knee"]].mute = k in (20, 21) or 20 < k < 400 and k % 2 == 1 or k >= 400
+        if k < 30:
+            c.inject.append(STICK)
+        walked.append(c.cycle(now=k * config.LOOP_S).commands[0])
+    assert walked[10] > 0 and not any(walked[60:])
+
+
+@pytest.mark.parametrize("twist", [2.5, 3.8])
+def test_a_walk_begun_while_the_zeros_move_goes_on(tmp_path, twist):
+    c, port, _ = standing_robot(tmp_path)
+    leg_off(port, "left_ankle", twist / 2)
+    leg_off(port, "right_ankle", -twist / 2)
+    walked = []
+    for k in range(500):
+        if k >= 80:
+            c.inject.append(STICK)
+            c.still.update = lambda *a: False
+        walked.append(c.cycle(now=k * config.LOOP_S).commands[0])
+    assert all(walked[81:]) and c.untwisted == pytest.approx(twist / 2, abs=0.2)
+
+
+def test_held_legs_say_nothing_of_the_soles(tmp_path):
+    """Legs held in Walk read their own goals. The policy lays the feet flat, and only then a bad ankle shows."""
+    c, port, _ = standing_robot(tmp_path)
+    c.machine.paused = c.machine.held = True
+    leg_off(port, "left_ankle", 1.9)                                 # under a held robot this may be its load
+    for k in range(100):
+        c.cycle(now=k * config.LOOP_S)
+    assert c.raw is None and c.untwisted == 0.0
+    c.inject.append(gp.Intent("pause"))
+    leg_off(port, "left_ankle", 4.1)
+    walked = []
+    for k in range(100, 300):
+        c.inject.append(STICK)
+        walked.append(c.cycle(now=k * config.LOOP_S).commands[0])
+    assert not any(walked) and c.raw[0] == pytest.approx(6.0, abs=0.5)
+
+
+def test_a_robot_told_to_walk_at_once_stands_first_and_then_walks(tmp_path):
+    c, _, _ = standing_robot(tmp_path)
+    walked, said = [], []
+    for k in range(120):
+        c.inject.append(STICK)
+        step = c.cycle(now=k * config.LOOP_S)
+        walked.append(step.commands[0])
+        said += step.messages
+    first = next(k for k, v in enumerate(walked) if v)
+    assert 1.4 < first * config.LOOP_S < 2.0 and all(walked[first:])
+    assert sum("not walking until it has stood still" in s for s in said) == 1
+
+
+def test_an_accelerometer_that_reads_nothing_is_a_dead_imu(tmp_path):
+    """Its gyro lived on, and no gravity at all read as level soles."""
+    c, port, up = standing_robot(tmp_path)
+    leg_off(port, "left_ankle", 6.0)
+    leg_off(port, "right_ankle", 6.0)
+    up[0] = np.zeros(3)
+    for k in range(150):
+        c.cycle(now=k * config.LOOP_S)
+    c.inject.append(STICK)
+    assert c.cycle(now=3.0).commands[0] == 0.0 and c.raw is None and not c.stood and not c.balanced
+
+
+def test_one_missed_reading_of_another_servo_does_not_end_the_steps(tmp_path):
+    c, port, _ = controller(tmp_path, rocking)
+    seen = silence(c, port, lambda k: (["left_knee"] if k >= 5 else []) + (["gripper"] if k == 60 else []), cycles=200)
+    assert seen[-1] == pytest.approx(0.08)
+
+
+def test_the_end_of_the_steps_is_told(tmp_path):
+    for then, words in ((lambda k: ["left_knee", "right_knee"] if k >= 60 else ["left_knee"], "stops now: hold it"), (lambda k: [] if k >= 60 else ["left_knee"], "answers again")):
+        c, port, _ = controller(tmp_path, rocking)
+        said, tell = [], c._tell
+        c._tell = lambda text: (said.append(text), tell(text))
+        seen = silence(c, port, lambda k: then(k) if k >= 5 else [], cycles=200)
+        assert seen[50] == pytest.approx(0.08) and seen[-1] == 0.0
+        assert sum(words in s for s in said) == 1, said
+
+
+@pytest.mark.parametrize("press", ["arm", "park"])
+def test_the_twist_is_read_before_the_arm_may_reach(tmp_path, press):
+    """Y or Park just after a stop: the arm waits for the reading, a second, and the twist goes out on the way to the hub."""
+    from soduck import settle
+    from soduck.arm import load_arm
+    from soduck.cli import saturation_data
+    c, port, _ = standing_robot(tmp_path, settle=settle.Settle.predicted(load_arm(), saturation_data()))
+    leg_off(port, "left_ankle", 1.0)
+    leg_off(port, "right_ankle", -1.0)
+    for servo in port.servos.values():
+        servo.set("Torque_Enable", 1)
+    c.raw, said, left = (0.0, 0.0), [], None
+    for k in range(500):
+        if k < 50:
+            c.inject.append(STICK)
+        if k == 78:                                                  # it has stood for half a second, not for a second and a half
+            c.inject.append(gp.Intent("mode", "arm") if press == "arm" else gp.Intent("park"))
+        step = c.cycle(now=k * config.LOOP_S)
+        said += step.messages
+        if left is None and c.machine.mode != "walk":
+            left = k
+    assert 100 < left < 160 and c.untwisted == pytest.approx(1.0, abs=0.2)
+    assert not any("staying in Walk" in s for s in said) and any("zeros are moved by" in s for s in c.messages)

@@ -109,7 +109,7 @@ class Drive:
         self.watching = False
         self.controller.walk_share = 0.0                 # whatever the sticks do meanwhile
         c = self.controller
-        if not self.machine.paused and c.strode and len(c.gone) == 1 and c.gone <= set(config.LEG_IDS.values()):
+        if not self.machine.paused and c.strode and len(c.missed) == 1 and set(c.missed) <= set(config.LEG_IDS.values()):
             self.rig.say("\n>>> Take hold of the robot by its body, now. It steps on for three seconds, and then it stops.")
             for _ in range(round(HAND_S * config.LOOP_HZ)):
                 self.cycle()

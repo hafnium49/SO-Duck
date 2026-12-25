@@ -801,6 +801,33 @@ def test_stage_5_does_not_walk_on_soles_that_read_off_level(tmp_path):
     stopped(rig, 5, "a sole reads nose up or down off level by at most: 5.")
 
 
+def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):
+    """A foot switch that opens just after the policy starts: nothing is read then, however long the person waited before."""
+    rig, port = duck(tmp_path, 5)
+    cleared(rig)
+    seen = [0]
+
+    def step(dt, real=port.step):
+        real(dt)
+        drive = rig.held
+        if drive is not None and drive.rows and drive.rows[-1].get("policy"):
+            seen[0] += 1
+            if seen[0] == 8:
+                rig.body.feet = (True, False)
+    rig.hands.answers["Hold the tether short"] = lambda p: [rig.held.cycle() for _ in range(45)] and None
+    port.step = step
+    assert take(rig, 5) == 1 and seen[0] > 100
+    stopped(rig, 5, "a sole reads nose up or down off level by at most: nan")
+
+
+def test_a_tilt_that_is_not_a_number_is_not_left_out():
+    from soduck.stage_robot import walk_figures
+    row = dict(policy=True, load={i: 0 for i in config.ARM_IDS.values()})
+    rows = [row | dict(imu=[0, 0, 0, 0, 0, 9.81])] * 30 + [row | dict(imu=[0, 0, 0, 0, 0, 0])] * 30
+    limits = {i: 1000 for i in config.ARM_IDS.values()}
+    assert math.isnan(walk_figures(rows, limits)["tilt_deg"]) and walk_figures(rows[:30], limits)["tilt_deg"] == 0.0
+
+
 def test_a_walk_that_ends_with_a_silent_leg_servo_steps_on_until_a_hand_can_have_the_robot(tmp_path):
     rig, port = duck(tmp_path, 5)
     cleared(rig)
