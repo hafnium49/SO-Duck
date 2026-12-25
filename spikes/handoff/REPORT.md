@@ -27,17 +27,17 @@ The first export failed the 5 mm requirement with all 61 g of electronics in the
 
 | Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
 | --- | ---: | ---: |
-| Bare model | 7.893 | 7.709 |
-| Six inter-servo leads | 8.035 | 7.852 |
-| Six leads and supply lead | 7.992 | 7.809 |
+| Bare model | 7.892 | 7.709 |
+| Six inter-servo leads | 8.035 | 7.851 |
+| Six leads and supply lead | 7.992 | 7.808 |
 | 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 7.806 | 7.623 |
 | 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 8.950 | 8.767 |
 | 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 8.133 | 7.950 |
 | 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 9.277 | 9.094 |
 | 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 7.960 | 7.777 |
-| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 9.105 | 8.921 |
+| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 9.104 | 8.921 |
 | 117.1 g, both forward; connectors 40 mm behind the neck socket | 8.287 | 8.104 |
-| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 9.432 | 9.248 |
+| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 9.431 | 9.248 |
 
 Target 75 at the study's stance sets every one of them, and the least is 7.623 mm (7.860 mm with the 80.4 g mount, 8.225 mm with the parts of 2026-12-23). At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
 
