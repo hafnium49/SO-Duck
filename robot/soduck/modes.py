@@ -78,6 +78,8 @@ ARM = slice(10, 16)
 STILL = (0.0, 0.0, 0.0, False)
 HOLD_AFTER_S = 1.5                       # s: a policy told to stop is switched off after this at the latest (spikes/walking)
 CARRY_RAD = math.radians(5)              # how far from the carry posture an arm joint may read when Walk starts (spikes/walking: arm_off)
+STEP_ON = (0.08, 0.0, 0.0, False)        # a slow walk forward while a leg's servo is silent: a stop fell more often (spikes/walking)
+SOLES_DEG = 4.5                          # deg: a sole that reads further off level than this walks nowhere (spikes/walking: ankle zeros)
 # From where the policy stopped to the hub the trunk rights itself by 15 degrees on legs that give way. At the 30 deg/s of the other
 # moves it swung on and fell backward on a robot with 20 ms of delay each way (spikes/walking/program.py, settle).
 SETTLE_SPEED = math.radians(6.0)         # rad/s
@@ -108,7 +110,9 @@ class Status:
     battery: str = "ok"                 # "ok", "low", "critical"
     imu_ok: bool = True
     silent: bool = False                # a servo has not answered for a while
+    leg_silent: bool = False            # ... and it is a leg's
     fallen: bool = False                # the fall watch has tripped
+    soles: tuple = None                 # how far each sole read off level when the robot last stood still, deg (arm.soles_off)
     present: np.ndarray = None          # sixteen joints as read, rad: ten legs then six arm
     at: np.ndarray = None               # where the machine takes the robot to be (ModeMachine._where); it fills this in
     jaw_open: bool = True               # the jaw reads open
@@ -222,6 +226,8 @@ class ModeMachine:
         self.held = True                    # in Walk: the policy is off and the legs are held
         self._imu_said = False              # the dead IMU was reported
         self._silent_said = False           # ... and a silent servo
+        self._stepping_on = False           # a leg's servo went silent in stride: it steps on until a hand has the robot
+        self._soles_said = False            # ... and soles that read too far off level to walk
         self._policy_stop_s = 0.0           # how long the policy has been stopping
         self.parking = False
         self.park_path = None
@@ -718,6 +724,16 @@ class ModeMachine:
                 out.events.append((kind, kinds[kind].value))
         if "carry" in kinds:
             self._say(out, "no move between carry postures is cleared for walking (decision 3)")
+        if status.leg_silent and status.imu_ok and not self.paused and "pause" not in kinds and (self._stepping_on or not status.standing_still):
+            if not self._stepping_on:
+                self._say(out, "a leg servo does not answer: the robot steps on slowly, for it would fall sooner in a stop. "
+                          "Take hold of its body, then press A", True)
+            self._stepping_on = self._silent_said = True
+            out.walk, out.paused = STEP_ON, self._policy_off(status)
+            return out
+        if self._stepping_on:                    # A was pressed, or the servo is back: a stand, and only A walks again
+            self._stepping_on, self.paused = False, True
+            kinds = {k: v for k, v in kinds.items() if k != "pause"}
         if status.silent:                        # the policy would go on with old readings: stop, whichever servo it is
             if not self._silent_said or "pause" in kinds:
                 self._say(out, "a servo does not answer: not walking", True)
@@ -735,6 +751,8 @@ class ModeMachine:
         if "pause" in kinds:
             self.paused = not self.paused
         cmd = kinds["walk"].value if "walk" in kinds else STILL
+        if any(cmd[:3]) and not self.paused and not self._soles_level(status, out):
+            cmd = STILL
         out.walk = STILL if self.paused else cmd
         out.paused = self._policy_off(status)
         if status.battery == "critical":
@@ -756,6 +774,18 @@ class ModeMachine:
                 out.pose = self.hold.copy()
             self._say(out, "Arm mode: legs held")
         return out
+
+    def _soles_level(self, status, out):
+        """Whether the soles read level enough to walk. The policy stands on ankles that are 6 degrees off, and falls once it walks."""
+        if status.soles is None or all(abs(d) <= SOLES_DEG for d in status.soles):
+            self._soles_said = False
+            return True
+        if not self._soles_said:
+            left, right = status.soles
+            self._say(out, f"the soles read {left:+.0f} and {right:+.0f} deg off level (left, right): not walking. Stand on a level floor; "
+                      "if it says so there too, a leg's zero is off", True)
+        self._soles_said = True
+        return False
 
     def _carries(self, status, out):
         """Whether the arm reads at the carry posture: `sag` forgives more than the walks were tried with."""

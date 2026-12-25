@@ -176,6 +176,47 @@ def sole_frames(arm, legs):
     return frames
 
 
+class LegGyro:
+    """How fast the trunk turns, worked out from the legs: for the policy, once the IMU is dead (controller.py).
+
+    The foot on the floor does not turn, so the trunk's turn from one cycle to the next is what the joints between them did. The
+    foot is the one whose switch is closed alone; with both or neither, the lower one. In the cycle in which the foot changes nothing
+    is said. It is a rough gyro: a foot that slips or rocks on its edge reads as the trunk's turn."""
+
+    LIMIT = 3.0                          # rad/s: more than the trunk turns in a walk; a jump beyond it is the foot's
+
+    def __init__(self, arm):
+        self.arm = arm
+        self.reset()
+
+    def reset(self):
+        self.foot = self.trunk = None
+
+    def rate(self, legs, feet, dt):
+        """(3,) rad/s in the trunk's frame. legs: ten angles as read, or None; feet: the two switches, or None."""
+        if legs is None:
+            self.reset()
+            return np.zeros(3)
+        soles = sole_frames(self.arm, legs)
+        up = np.array([0.0, 0.0, 1.0]) if self.trunk is None else self.trunk[2]
+        if feet is not None and bool(feet[0]) != bool(feet[1]):
+            foot = 0 if feet[0] else 1
+        else:
+            foot = int(np.argmin([S[:3, 3] @ up for S in soles]))
+        trunk = soles[foot][:3, :3].T
+        turn = self.trunk.T @ trunk if foot == self.foot else np.eye(3)
+        self.foot, self.trunk = foot, trunk
+        return np.clip(np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]]) / (2 * dt), -self.LIMIT, self.LIMIT)
+
+
+def soles_off(arm, legs, up):
+    """How far each sole reads nose up from level, deg: (left, right), for ten leg angles read while the robot stands on both
+    feet, and what the accelerometer read then. Soles that stand flat on a level floor read 0 both. A sole that does not has a leg
+    whose zeros are off in pitch (the ankle's, the knee's or the hip's: the sum shows, not which), or the floor slopes, or the IMU
+    sits askew: the last two show in both soles alike."""
+    return tuple(math.degrees(math.atan2(*(S[:3, :3].T @ np.asarray(up, float))[[0, 2]])) for S in sole_frames(arm, legs))
+
+
 def feet_offset(arm, legs, reference_legs):
     """How far the right sole sits from where it does at reference_legs, both seen from the left sole:
     (distance in mm, turn in degrees). The left sole is where the robot stands, so this is how far
