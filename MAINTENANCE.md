@@ -51,7 +51,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 **After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stages 2 and 3 are run again, since the inspection takes the arm off its horn. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its four neck screws and the two in the holder's rear, whether the servo moves in the holder (the two under it are reached only with the mount off, so the mount comes off if it does), the rear upper edge of the holder, the corners of the servo's opening beside its screws, the sides of the upright just above the saddle, the plug round the front neck screws, and the saddle behind the socket with its hook. In the strength check a hard fall can crack the mount there and stretch its screw holes ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
 
-- **A crack, a white mark, or a neck screw that turns without gripping:** the robot does not go on. Print the mount again, alone, with its settings from the project file (89 g), and fit it with four new M2 × 10. A stretched hole is not filled and not given a thicker screw.
+- **A crack, a white mark, or a neck screw that turns without gripping:** the robot does not go on. The mount is printed again ([only if something is found](OWNER_TASKS.md#only-if-something-is-found)), alone, with its settings from the project file (89 g), and goes on with four new M2 × 10. A stretched hole is not filled and not given a thicker screw.
 - **A crack in one of the two links:** the same, that link printed again.
 - **Nothing of the kind:** the screws are tightened as above, and stages 2 and 3 follow.
 
