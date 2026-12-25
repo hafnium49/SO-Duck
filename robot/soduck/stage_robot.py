@@ -131,7 +131,7 @@ def legs_home(drive):
                 raise Stop("the legs stand too far from their stance", "Set both feet into their outlines on the blocks anew, before the stop is released")
             if any("the legs hold where" in t or "deg off" in t for t in drive.heard):
                 break
-        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, the tail lifted first, so that both hang free. Then hands off: on Enter the legs move.")
+        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free: the hold-down cord off first where it is on, the tail lifted first, and the cord on again. Then hands off: on Enter the legs move.")
     raise Stop("the legs did not reach their stance", "See that nothing is under the feet, and that no foot switch sticks")
 
 
