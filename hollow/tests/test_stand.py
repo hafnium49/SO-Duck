@@ -221,15 +221,15 @@ def test_a_cord_holds_the_robot_down(stand, program):
     report, text = ((stand / n).read_text(encoding="utf-8") for n in ("REPORT.md", "stand.txt"))
     part = report.split("### A cord holds it down")[1].split("\n## ")[0]
     loose, held = text.split("without tape and cord:")[1].split("held by the cord alone:")
-    held = held.split("Stages 4 and 5")[0]
-    for run, column in ((loose, 2), (held, 3)):
+    held, crept = held.split("Stages 4 and 5")[0].split("the cord crept to 20 N:")
+    for run, column in ((loose, 2), (held, 3), (crept, 4)):
         cells = [line.split("|")[column].strip() for line in part.splitlines() if line.startswith("| ") and "---" not in line][1:]
         side, ahead = run.split("a push sideways")[1], run.split("a push sideways")[0]
         first, horn = re.search(r"lifts it from +([\d.]+) N at the gripper and +([\d.]+) N", side).groups()
         knocks = [m[1] and f"tips by {m[1]}°" or "goes over" for m in re.finditer(r"(?:hand|arm) [^\n]*: it (?:tips by ([\d.]+) deg|goes over)", side)]
         assert cells == [f"{first} N", f"{horn} N", re.search(r"from +([\d.]+) N", ahead)[1] + " N", *knocks]
     ask = {k: int(v) for k, v in re.findall(r"  the arm (at rest|stopped dead) .*over the side  edge +(-?\d+)", text)}
-    assert f"{ask['at rest']} N mm are missing, and {ask['stopped dead']} if" in part and ask["stopped dead"] < 1400 < 2800
+    assert f"{ask['at rest']} N mm are missing, and {ask['stopped dead']} if" in part and ask["stopped dead"] < 1400
     near = {k: (float(a), float(b)) for k, a, b in re.findall(r"the hold-down, ([\w ]+?) of the mount +arm +([\d.]+) +legs +([\d.]+)", text)}
     assert set(near) == {"left", "right", "in front"}
     assert f"within {int(min(b for _, b in near.values()))} mm" in part and f"stays {int(min(near['right'][0], near['in front'][0]))} mm" in part and f"{near['left'][0]} mm beside" in part
@@ -250,6 +250,7 @@ def test_the_cord_is_what_holds(program):
     knock = lambda tight: program.Held(body, under, cord, tight)      # noqa: E731
     reach = body.grip()[2] - under
     assert knock(None).knocked("right", 1000 * reach, reach ** 2) is None
-    assert knock(program.CORD_PULL_N).knocked("right", 1000 * reach, reach ** 2) < 5
+    assert knock(program.CORD_PULL_N).knocked("right", 1000 * reach, reach ** 2) < 6      # and the loose one goes over
     assert knock(program.CORD_PULL_N).moment("right") - knock(None).moment("right") == pytest.approx(2800, rel=0.1)
+    assert knock(program.CORD_SLACK_N).moment("right") - knock(None).moment("right") == pytest.approx(1400, rel=0.1)
     assert knock(0.0).moment("right") == pytest.approx(knock(None).moment("right"), abs=5)

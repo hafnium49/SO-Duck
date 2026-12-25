@@ -122,3 +122,69 @@ def test_the_slabs_give_the_same_cubes_as_the_studys_grid(monkeypatch):
         first, _, theirs, their_skin, their_core = strength.grid(tube, 1.0, 1.35, layers)
         assert np.array_equal(low, first) and np.array_equal(cells, theirs) and len(cells) > 1000
         assert np.allclose(skin, their_skin, atol=1e-6) and np.allclose(core, their_core, atol=1e-6)
+
+
+def test_the_mounts_solid_zones_and_layers_are_in_the_cubes():
+    body = fine.mount(1.5, True)
+    skin, core, centres = body.skin.copy(), body.core.copy(), body.centres.copy()
+    body.free()
+    for x0, x1, y0, y1, z0, z1 in fine.params.MOUNT_ZONES_MM:
+        inside = np.all((centres > np.array([x0, y0, z0]) + 0.8) & (centres < np.array([x1, y1, z1]) - 0.8), axis=1)
+        assert core[inside].sum() == 0, (x0, y0, z0)  # solid: no infill is left there
+    assert core.sum() > 0.2 * skin.sum()  # and there is infill elsewhere
+
+
+def test_the_mounts_upper_part_reads_as_in_strength_py():
+    """The same cube, loads and model of the print through the other solver: the most stressed cube above UPPER_ABOVE_MM."""
+    name, h = fine.NAME, 1.5
+    stress, centres, centre, _ = strength.unit_cases(h, layers=fine.params.part_layers(name), modifier="print", sliver=0)
+    above = centres[:, 2] > fine.UPPER_ABOVE_MM
+    for load in np.array([(80, 10, 60, 5, 10, 2), (10, 60, -40, 12, 3, 4)], float):  # N and N m about each program's own point
+        shifted = np.r_[load[:3], load[3:] + np.cross(fine.SEAT_CENTRE_MM - centre, load[:3]) / 1000]
+        old = strength.judge(np.r_[shifted, 0, 0, 0][None], stress[:, above])[0]
+        (cube, _), _ = fine.upper_half(h, True, {"one": [load]})["one"]
+        assert 1 / cube == pytest.approx(max(old[2], old[3]), rel=0.1)
+
+
+def test_the_foot_gives_way_as_in_saddle_loads():
+    """Its contacts, screws and hold are those of saddle_loads.Mount: the same places, areas and flexibility."""
+    import saddle_loads as saddle
+
+    foot, mount = fine.Foot(1.5, True), saddle.Mount(1.5)
+    assert list(foot.places) == list(mount.places) and np.allclose(foot.areas, mount.areas)
+    assert np.allclose(foot.points, mount.points, atol=0.3)
+    large = np.abs(mount.flexibility) > 0.05 * np.abs(mount.flexibility).max()
+    assert np.allclose(foot.flexibility[large], mount.flexibility[large], rtol=0.1)
+
+
+def test_the_pressure_on_a_face_does_not_jump_between_its_patches():
+    import saddle_loads as saddle
+
+    patches = list(saddle.patches())
+    shares = fine.slopes(patches)
+    heel = [k for k, patch in enumerate(patches) if patch[0] == "heel"]
+    first, last = np.min([patches[k][3] - patches[k][4] for k in heel], axis=0), np.max([patches[k][3] + patches[k][4] for k in heel], axis=0)
+    line = np.linspace(first + 1e-6, last - 1e-6, 400)  # from corner to corner of the face
+    parts_of = np.array([shares[k](line) for k in heel])
+    assert np.allclose(parts_of.sum(axis=0), 1)  # an even force on every patch is an even pressure on the face
+    assert np.abs(np.diff(parts_of, axis=1)).max() < 0.05  # and no patch's share jumps anywhere
+    assert all(shares[k](patches[k][3][None])[0] == 1 for k in range(len(patches)))
+
+
+def test_what_a_contact_presses_on_is_left_out_and_the_hooks_root_is_not():
+    parts, saddle_x = fine.parts, fine.parts.BLOCK_REAR_MM - fine.parts.HOOK_RIB_GAP_MM
+    rib = np.mean(parts.HOOK_RIBS_MM[1])
+    root = [saddle_x - 1.0, rib, parts.HOOK_FACE_TOP_MM + 0.5]
+    deep = [saddle_x - parts.HOOK_MM + 1.0, rib, 82.0]
+    assert fine.under_a_push(np.array([[saddle_x - 0.5, rib, 82.0], root, deep])).tolist() == [True, False, False]
+
+
+def test_a_fall_that_nothing_holds_is_not_read_as_a_stress(monkeypatch):
+    import saddle_loads as saddle
+
+    foot = object.__new__(fine.Foot)
+    monkeypatch.setattr(saddle, "WORKERS", 1)
+    monkeypatch.setattr(saddle, "flexible_contact", lambda *a, **k: (np.zeros(3), np.inf))
+    foot.flexibility = foot.places = foot.points = foot.pushes = foot.areas = None
+    with pytest.raises(ValueError, match="nothing holds the mount"):
+        foot.judge([np.zeros(6)], saddle.GAPS_MM["as drawn"])

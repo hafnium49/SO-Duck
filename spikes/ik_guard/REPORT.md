@@ -40,7 +40,7 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
      - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2523 (50.5 %).
      - Neighbours across one joint, which the guard leaves to the joint limits, touch in 56 postures, all of them wrist roll link against gripper inside the wrist-roll band the guard refuses.
    - **1000 boundary postures**, found by bisection just on the accepting side of the guard's 5 mm boundary, where a false accept would be: none touches, and the nearest is 5.30 mm clear.
-   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 36 s for the random postures and 6 s for the boundary ones.
+   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 37 s for the random postures and 6 s for the boundary ones.
 
 ## How the guard works
 
@@ -61,7 +61,7 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
 
 ## Faults found and fixed on the way
 
-- **Merge order.** `fit_guard.py` rewrites `guard_data.json` from scratch, so running it after `near_pairs.py` drops the exact tables. Then every step from the zero pose was refused. The order is fit, then `near_pairs.py`, which reuses its cached tables (`near_tables.json`) and takes seconds.
+- **Merge order.** `fit_guard.py` rewrites `guard_data.json` from scratch, so running it after `near_pairs.py` drops the exact tables. Then every step from the zero pose was refused. The order is fit, then `near_pairs.py`, which reuses its cached tables (`near_tables.json`) and takes seconds. It happened again on 2026-12-25: the check passed, because a guard that refuses nearly everything accepts no collision, and only the program's walks in the simulation showed it. So `check_guard.py --check` now also fails when the tables are missing, and when they were measured on another forearm or wrist link; for those `near_pairs.py` measures them again (three minutes on four cores).
 - **Tests that tested nothing.** The solver demo and the timing script first started from covered target 0. The guard refuses target 0 (its jaw is 10.8 mm from the forearm, the bound −5.1 mm), so every step was refused, and the limit tests showed nothing. Both now start from the first stored posture the guard accepts.
 - **The timing script's data.** `make_bench.py` wrote its test vectors as JSON, and Python does not know `false`. They are now written with `repr`.
 - **Like for like.** The demo compared the guard's smallest bound with the smallest exact distance over all pairs of arm bodies, including the three pairs proved never closer than 7 mm. It now compares the pairs the guard checks.

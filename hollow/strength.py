@@ -451,8 +451,17 @@ def under_head_mm(screw, head_z):
 
 
 def shape_judged():
-    """Which mount an output is of: tests/test_strength_records.py stops outputs that are not of today's."""
-    return "Of parts/neck_socket_mount.stl, SHA-256 " + hashlib.sha256((HERE / "parts" / "neck_socket_mount.stl").read_bytes()).hexdigest()[:16]
+    """What an output is of: the mount's shape, how it is printed, and the robot and the pushes whose falls load it.
+    tests/test_strength_records.py stops outputs that are not of today's."""
+    import falls
+
+    name = "neck_socket_mount"
+    settings = (params.part_wall_mm(name), params.part_layers(name), params.part_infill(name), params.MOUNT_ZONES_MM, YIELD_XY_MPA, YIELD_Z_MPA)
+    pushes = (falls.PUSH_N, falls.PUSH_S, falls.SETTLE_S, falls.FALL_S, falls.LOW_LIMIT, falls.FALL_DEG, falls.CONTACTS, falls.DIRECTIONS)
+    short = lambda data: hashlib.sha256(data).hexdigest()[:16]
+    text = lambda path: path.read_bytes().replace(b"\r\n", b"\n")
+    return (f"Of parts/{name}.stl, SHA-256 {short((HERE / 'parts' / f'{name}.stl').read_bytes())}; its print settings, {short(repr(settings).encode())}; "
+            f"robot.xml, {short(text(HERE / 'robot.xml'))}; the pushes, {short(repr(pushes).encode())}")
 
 
 LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - parts.YAW_SERVO_GAP_MM - parts.SHELF_SCREW_MM
