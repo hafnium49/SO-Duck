@@ -23,6 +23,7 @@ Families:
   imu     what the program can do when the IMU dies while walking.
   pause   what it can do when the walk is paused or the gamepad's link is lost while walking.
   react   what it does now in all three cases, on the four robots with every fault at once.
+  zeros   legs whose ankles read wrong by up to 6 deg, with how far the soles then read off level.
   servo   a leg's servo that goes silent while walking: a stop, or slow steps on.
 """
 
@@ -42,7 +43,7 @@ import sim  # noqa: E402
 from sim import DT, REPO, Robot, replace  # noqa: E402
 from soduck import config  # noqa: E402
 from soduck import policy as policylib  # noqa: E402
-from soduck.arm import LegGyro  # noqa: E402
+from soduck.arm import LegGyro, soles_off  # noqa: E402
 from soduck.controller import SILENT_S, StillWatch  # noqa: E402
 from soduck.modes import HOLD_AFTER_S, STEP_ON  # noqa: E402
 from soduck.motions import MAX_ACCEL, MAX_SPEED  # noqa: E402
@@ -143,6 +144,7 @@ def trial(job):
     held = None
     tilt, clearance, arm_error, at_limit, leg_limit, headings, moving = 0.0, math.inf, 0.0, 0, np.zeros(10), [], 0
     late, frozen, standing, still, last = [], None, [], StillWatch(), sim.HOME[sim.LEG]
+    stood, soles = [], {}                        # the legs as read in the last half second before the walk, and what the soles read then
     start = None
     leg_gyro = LegGyro(guard)
     silent, stuck = job.get("silent"), None      # (leg joint, at_s): its servo answers nothing more and holds its last goal
@@ -150,13 +152,17 @@ def trial(job):
     silent_step = None if silent is None else begin + round(silent[1] / DT)
     for i in range(total):
         if r.fell():
-            return dict(fell=True, t_s=round(i * DT, 2), direction=r.fall_direction(),
+            return soles | dict(fell=True, t_s=round(i * DT, 2), direction=r.fall_direction(),
                         phase="stand" if i < begin else "walk" if i < end else "after")
         if i == begin:
             start = (r.d.qpos[:2].copy(), r.heading())
+            if job.get("soles"):                 # without the 1.3 that is added for the policy alone
+                up = np.mean(standing, axis=0)[3:] - (robot.accel_bias, 0, 0)
+                soles = dict(soles_deg=[round(v, 1) for v in soles_off(guard, np.mean(stood, axis=0), up)])
         reading = r.read()
         if begin - 25 <= i < begin:
             standing.append(reading[0])
+            stood.append(reading[1])
         dead = fault_step is not None and i >= fault_step
         if dead:
             if frozen is None:
@@ -223,7 +229,7 @@ def trial(job):
     if start is None:
         start = (r.d.qpos[:2].copy(), headings[-1])
     h = np.unwrap(headings)
-    out = dict(fell=False, tilt_deg=round(tilt, 1), leg_limit_share=round(float(leg_limit.max()) / max(total - begin, 1), 4))
+    out = soles | dict(fell=False, tilt_deg=round(tilt, 1), leg_limit_share=round(float(leg_limit.max()) / max(total - begin, 1), 4))
     if walk_s:
         d = r.d.qpos[:2] - start[0]
         c, s = math.cos(start[1]), math.sin(start[1])
@@ -400,7 +406,19 @@ def servo():
                            dict(robot=robot, arm=CARRY, command=c, walk_s=at + 1, watch_s=9, silent=(joint, at), reaction=reaction))
 
 
-FAMILIES = dict(score=score, carry=carry, stop=stop, command=command, sensor=sensor, body=body, arm_off=arm_off, load=load, imu=imu, pause=pause, react=react, servo=servo)
+def zeros():
+    """Ankles that read wrong, both or one, and how far each sole reads off level while it stands."""
+    for name, robot in ({"nominal": Robot()} | WORST).items():
+        for which, degrees in (("both ankles", (-6, -5, -4, -3, 3, 4, 5, 6)), ("the left ankle", (-6, -5, -4, 4, 5, 6))):
+            for deg in degrees:
+                offset = dict(robot.leg_offset_deg)
+                for joint in ("left_ankle", "right_ankle")[:2 if which == "both ankles" else 1]:
+                    offset[joint] = offset.get(joint, 0) + deg
+                for kind, c in COMMANDS.items():
+                    yield f"{which} {deg:+d} deg; {name}, {kind}", dict(robot=replace(robot, leg_offset_deg=tuple(offset.items())), arm=CARRY, command=c, walk_s=8, watch_s=4, soles=True)
+
+
+FAMILIES = dict(score=score, carry=carry, stop=stop, command=command, sensor=sensor, body=body, arm_off=arm_off, load=load, imu=imu, pause=pause, react=react, servo=servo, zeros=zeros)
 
 
 def run(spec, families, jobs):
