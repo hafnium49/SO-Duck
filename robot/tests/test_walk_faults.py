@@ -83,6 +83,16 @@ def test_a_start_beside_servos_that_still_hold_makes_no_leg_soft(tmp_path):
         assert min(seen) == (30 if holding else controlled.LOW_P) and seen[-1] == 30
 
 
+def test_the_legs_that_are_limp_at_the_start_stiffen_gently_though_another_holds(tmp_path):
+    c, port, _ = controller(tmp_path, None)
+    c.hwi.set_kps([30] * 14)
+    c.machine.mode, c.powered = "park", False
+    for i in config.ALL_IDS.values():
+        port.servos[i].set("Torque_Enable", int(i == KNEE))
+    c.cycle(now=0.0)
+    assert {i: port.servos[i].get("P_Coefficient") for i in config.LEG_IDS.values()} == {i: 30 if i == KNEE else controlled.LOW_P for i in config.LEG_IDS.values()}
+
+
 @pytest.mark.parametrize("lost", [1, 2])
 def test_one_lost_write_leaves_no_leg_soft(tmp_path, lost):
     c, port, _ = controller(tmp_path, None)
@@ -117,6 +127,22 @@ def test_a_servo_that_lets_go_ends_the_walk(walks, name, silent_bits):
     stops = next(k for k, s in enumerate(steps) if speed(s) == 0.0) * config.LOOP_S
     assert stops < (10.5 if silent_bits else 1.1) and speed(steps[-1]) == 0.0
     assert any("torque off by itself" in t for t in run.said) and any("Hold the robot by its body" in t for t in run.said)
+
+
+@pytest.mark.parametrize("name", ["left_knee", "right_hip_yaw", "shoulder_pitch"])
+def test_nobody_walks_on_a_servo_that_has_let_go_until_it_reads_with_its_torque(walks, name):
+    """It is looked for once a second, a leg's once in ten: between two looks A used to walk the robot on it."""
+    c, port, run = walks()
+    servo = port.servos[config.ALL_IDS[name]]
+    servo.set("Torque_Enable", 0)
+    run(round(11.0 * config.LOOP_HZ))
+    assert c.machine.paused
+    for wait in (110, 130, 170, 115):
+        run(wait)
+        assert not any(speed(s) for s in run(100, "pause"))
+    servo.set("Torque_Enable", 1)
+    run(150)
+    assert speed(run(20, "pause")[-1]) > 0
 
 
 def test_a_hot_servo_ends_the_walk_and_is_told_once_a_second(walks):
@@ -193,6 +219,13 @@ def test_a_flaky_plug_does_not_write_the_hours_at_every_cycle(tmp_path, monkeypa
     assert upkeep.Hours(tmp_path / "h.json").data["since"]["trips"][f"{KNEE}: did not answer"] == 250
 
 
+def test_a_leg_whose_plug_flickered_before_the_walk_is_stepped_on_too(walks):
+    c, port, run = walks()
+    run(40, stick=False, mute=lambda k: ("left_knee",) if k % 4 == 0 else ())
+    run(40, mute=lambda k: ("left_knee",) if k % 4 == 0 else ())
+    assert speed(run(30, mute=("left_knee",))[-1]) == pytest.approx(0.08)
+
+
 @pytest.mark.parametrize("how", ["link", "park"])
 def test_the_end_of_the_steps_is_told_when_the_link_or_a_park_ends_them(walks, how):
     c, port, run = walks()
@@ -203,9 +236,12 @@ def test_the_end_of_the_steps_is_told_when_the_link_or_a_park_ends_them(walks, h
     run(200, *(["park"] if how == "park" else []), mute=("left_knee",), stick=False)
     assert any("hold it by its body" in t for t in run.said) and not c.machine.stepping_on
     if how == "park":                                    # a leg that is not read never reads as standing still
+        run(200, mute=("left_knee",))                    # a gamepad says "walk" in every cycle, whatever its stick does
         assert sum("the park waits for it" in t for t in run.said) == 1
         run(1, "pause", mute=("left_knee",), stick=False)
         assert sum("the park waits for it" in t for t in run.said) == 2
+        run(1, "stop", mute=("left_knee",), stick=False)
+        assert not c.machine.parking
 
 
 # ------------------------------------------------------------------ the program ends, or something under it does
@@ -312,6 +348,67 @@ def test_one_failed_read_of_the_port_does_not_end_the_walk(tmp_path, monkeypatch
         c.inject.append(STICK)
         walker.once()
     assert port.read == read and len(walker.seen) >= walked + 18 and walker.last_commands[0] > 0
+
+
+def unplugged(port, error):
+    """Every call of the port raises, as it does on a USB cable that was pulled out."""
+    def raises(*args):
+        raise error
+    port.reset_input_buffer = port.write = port.read = raises
+
+
+@needs_upstream
+@pytest.mark.parametrize("kind", ["OSError", "termios"])
+def test_a_usb_cable_pulled_out_in_a_walk_is_named_and_the_hours_are_kept(tmp_path, monkeypatch, kind):
+    """termios.error, which pyserial lets through as it empties the port, is no OSError."""
+    from soduck import bus as buslib
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    error = OSError("write failed: Input/output error") if kind == "OSError" else buslib._TERMIOS_ERROR(5, "Input/output error")
+    unplugged(walker.hwi.bus.port, error)
+    once, n = walker.once, [0]
+
+    def pressed():
+        n[0] += 1
+        if n[0] == 100:
+            raise KeyboardInterrupt
+        return once()
+    walker.once, walker.begin = pressed, lambda: None
+    said = []
+    c.say = said.append
+    walker.run()
+    assert c.machine.held and any("USB port fails" in t and "Input/output" in t for t in said)
+    assert sum("USB port fails" in t for t in said) <= 5
+    assert (tmp_path / "hours.json").exists()
+
+
+@needs_upstream
+def test_an_error_in_the_program_is_told_after_the_stand(tmp_path, monkeypatch):
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    infer, n = walker.policy.infer, [0]
+
+    def fails_once(obs):
+        n[0] += 1
+        if n[0] == 5:
+            raise RuntimeError("the policy's runtime")
+        return infer(obs)
+    walker.policy, walker.begin = types.SimpleNamespace(infer=fails_once), lambda: None
+    with pytest.raises(RuntimeError, match="the policy's runtime"):
+        walker.run()
+    assert held_up(walker, c) and (tmp_path / "hours.json").exists()
+
+
+def test_a_shutdown_that_no_servo_can_hear_is_not_called_done(tmp_path):
+    c, port, _ = controller(tmp_path, None)
+    said = []
+    c.say, c.machine.mode, c.machine.hold = said.append, "park", PARK.copy()
+    c.cycle(now=0.0)
+    unplugged(port, OSError("gone"))
+    c.inject.append(gp.Intent("shutdown"))
+    step = c.cycle(now=0.02)
+    assert not step.halt and c.powered and any("may still hold" in t for t in said) and not any("torque off with" in t for t in said)
+    c.cycle(now=0.04)
+    c.inject.append(gp.Intent("shutdown"))               # the stop pressed, as it asked
+    assert c.cycle(now=0.06).halt and not c.powered
 
 
 @needs_upstream

@@ -48,10 +48,18 @@ def find_port(ports=None):
     return found[0]
 
 
+try:
+    from termios import error as _TERMIOS_ERROR
+except ImportError:                          # Windows
+    _TERMIOS_ERROR = OSError
+PORT_ERRORS = (OSError, _TERMIOS_ERROR)      # pyserial's own is an OSError. termios.error, from a cable pulled out, is not
+
+
 class Bus:
     def __init__(self, port, baud=BAUD):
         self.port = port
         self.byte_s = 10 / baud
+        self.port_error = None           # what the port said when it last failed, until it works again
         self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
@@ -64,10 +72,13 @@ class Bus:
     def _exchange(self, request, expect_bytes, timeout):
         start = time.perf_counter()
         try:
-            return self._sent(request, expect_bytes, timeout)
-        except OSError:                     # pyserial's own error is one
+            data = self._sent(request, expect_bytes, timeout)
+            self.port_error = None
+            return data
+        except PORT_ERRORS as exc:
             if not self.forgiving:
                 raise
+            self.port_error = f"{type(exc).__name__}: {exc}"        # the controller tells it
             return b""
         finally:
             self.stats["bus_s"] += time.perf_counter() - start

@@ -267,7 +267,7 @@ def the_robot(patch, given, number):
         "Push the blocks under its feet": feet(True), "set it on its stand, the belly": feet(False), "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True),
         "Let the weight hang": lambda p: setattr(p.world, "payload", 0.1), "Take the weight and its thread off": lambda p: setattr(p.world, "payload", 0.0),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw() if hasattr(rig, "free_jaw") else None,
-        "press A on the gamepad and walk it": walks}
+        "press A on the gamepad and let it go": walks}
     rig.on_say = {
         "Press down lightly on both feet": lambda r: setattr(body, "feet", (True, True)), "Let the stick go": lambda r: body.presses.clear(),
         "hold Y until": lambda r: body.presses.append(("Y", {}, 1.3)), "Hold B until": lambda r: body.presses.append(("B", {}, 1.3)),

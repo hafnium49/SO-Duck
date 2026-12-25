@@ -53,7 +53,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
         "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": feet(False), "Push the blocks under its feet": feet(True),
         "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw(),
-        "press A on the gamepad and walk it": lambda p: body.presses.extend(
+        "press A on the gamepad and let it go": lambda p: body.presses.extend(
             [("A", {}, 0.1), (None, {}, 0.1), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)]),
     }
     person.answers = dict(answers or {}) | person.answers | dict(answers or {})
@@ -755,14 +755,14 @@ def test_stage_5_passes_with_a_cleared_policy(tmp_path):
 def test_stage_5_walks_every_cleared_command_the_policy_paused_in_between(tmp_path):
     rig, port = duck(tmp_path, 5)
     cleared(rig, commands=[{"say": "forward, slowly", "axis": "x", "sign": 1, "seconds": 2}, {"say": "forward again", "axis": "x", "sign": 1, "seconds": 2}])
-    paused, walk = [], rig.hands.answers["press A on the gamepad and walk it"]
-    rig.hands.answers["press A on the gamepad and walk it"] = lambda p: (paused.append(rig.held.machine.paused), walk(p))[1]
+    paused, walk = [], rig.hands.answers["press A on the gamepad and let it go"]
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: (paused.append(rig.held.machine.paused), walk(p))[1]
     assert take(rig, 5) == 0, tail(rig)
     assert paused == [True, True]
 
 
 def walking(rig, axes, seconds=2.2):
-    rig.hands.answers["press A on the gamepad and walk it"] = lambda p: rig.body.presses.extend(
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, 0.1), (None, axes, seconds), (None, {}, 60.0)])
 
 
@@ -772,12 +772,12 @@ def test_a_walk_is_judged_by_the_ranges_its_policy_was_cleared_for(tmp_path, pus
     rig, _ = duck(tmp_path, 5)
     cleared(rig, commands=[{"say": "sideways to its left", "axis": "y", "sign": 1, "speed": 0.67, "seconds": 2}])
     walking(rig, {"left_x": push})
-    go = rig.hands.answers["press A on the gamepad and walk it"]
+    go = rig.hands.answers["press A on the gamepad and let it go"]
 
     def narrow(p):
         rig.held.controller.limits = policy.Cleared("", (-0.15, 0.15), (-0.15, 0.15), (-0.8, 0.8), False)
         go(p)
-    rig.hands.answers["press A on the gamepad and walk it"] = narrow
+    rig.hands.answers["press A on the gamepad and let it go"] = narrow
     assert take(rig, 5) == (0 if passes else 1), tail(rig)
     if not passes:
         stopped(rig, 5, "sideways to its left: walked")
@@ -905,7 +905,7 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: cleared(r, delay_ms_max=40), ("loop's delay",), id="slower servos than simulated"),
     pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("loop's delay", "nan"), id="no measured delay"),
     pytest.param(lambda r: (cleared(r), when(r, "forward, slowly for", lambda q: None), r.hands.answers.update(
-        {"press A on the gamepad and walk it": lambda p: None})), ("walked",), id="never walked"),
+        {"press A on the gamepad and let it go": lambda p: None})), ("walked",), id="never walked"),
     pytest.param(lambda r: (cleared(r), r.hands.answers.update({"after Enter the policy runs": lambda p: setattr(r.body, "tilt", 15.0)})), ("trunk tilted",), id="it tilts"),
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".contract.json").unlink()), ("no contract for the policy file",), id="a contract that is not there"),
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".cleared.json").unlink()), ("has not been cleared",), id="a policy without a clearance"),
