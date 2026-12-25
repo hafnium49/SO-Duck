@@ -161,7 +161,7 @@ def arm_drive(rig):
             raise Stop(f"servos not answering: {hwi.missing}", "Check their plugs with the power off")
         way = line(here[10:], hub)
         low, high = np.array([config.arm_limits_rad()[n] for n in config.ARM]).T
-        if abs(jaw) <= math.radians(3) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
+        if math.radians(config.JAW_SHUT_DEG - 3) <= jaw <= math.radians(3) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
             break
         if not limp:                                     # it holds itself where no checked way begins
             rig.live = False

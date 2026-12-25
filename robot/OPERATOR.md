@@ -60,7 +60,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | `pause` | As A |
 | `free`, `stored` | Free control or stored motions, as RB |
 | `go <target>` | Stored motions: go to the target, from the hub |
-| `jaw open`, `jaw close`, `jaw <degrees>` | The jaw |
+| `jaw open`, `jaw close`, `jaw <degrees>` | The jaw. Closed leaves its tips 16 mm apart |
 | `stance walking`, `stance study` | Move the legs between the two hubs, with the robot lifted. Stopped half way: the other stance's name goes on, this one's goes back (so do Park and, in stored motions, A) |
 | `move <x> <y> <z> [cycles]` | Free control: jog the gripper, mm per second in the trunk's frame |
 | `status` | The mode, the set in use, the battery and the last messages |

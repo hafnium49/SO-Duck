@@ -56,9 +56,9 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 The shell cannot pass the built arm, so whatever is inside is reached in this order. A stage's STOP that names a part inside sends you here.
 
 1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo's horn, its cable unplugged there. The mount with that servo stays on the trunk.
-2. Open the tail and take both cells out of their holder. Then lift the roof off, straight up.
+2. The power switch off, open the tail and take both cells out of their holder. Then the front off, and the roof, straight up. For the Pi, take `body_middle_bottom` off as well, downward: the Pi lies on its floor.
 3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 4): only after a fall.
-4. Roof on, the two leads fed through. The power switch off and the stop pressed, put the cells back as they were and close the tail. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
+4. The same pieces back in reverse, the two leads fed through the roof. The power switch off and the stop pressed, put the cells back as they were, then close the tail and the front. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
 5. The arm back on its horn, indexed as [hollow/BUILD.md](hollow/BUILD.md) says. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
 
 ## Calibrating the IMU again

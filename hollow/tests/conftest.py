@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-for folder in ("study", "crosswise", "coverage", "hollow", "hollow/cad"):
+for folder in ("robot", "study", "crosswise", "coverage", "hollow", "hollow/cad"):
     sys.path.insert(0, str(ROOT / folder))
 
 

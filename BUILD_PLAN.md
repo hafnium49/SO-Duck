@@ -202,7 +202,7 @@ A second bus board and a micro-USB OTG hub are bought only if the bus timing fai
 
 ## 7. Converting the body (owner: [OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)), battery disconnected)
 
-[CONVERSION.md](CONVERSION.md) is the guide for these steps: what comes off, what moves into the body, what stays, and how to go back. At its step 1 the inside is photographed with a phone before anything is unplugged, for the way back. Nothing is read, weighed or measured for the builder.
+[CONVERSION.md](CONVERSION.md) is the guide for these steps: what comes off, what moves into the body, what stays, and how to go back. At its steps 1 to 3 the inside is photographed with a phone before anything is unplugged, for the way back. Nothing is read, weighed or measured for the builder.
 
 1. Take off the head, with its servos 31 to 33, and out of it the speaker with its amplifier, the Pi and the regulator. The eyes, the projector and the antennas stay in it, unplugged. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes out with its hip yaw servo first, the reverse of upstream's "Assemble the hips"; note how each went in. Nothing is weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)).
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.

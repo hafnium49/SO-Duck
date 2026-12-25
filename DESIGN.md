@@ -507,9 +507,9 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 **Facts once asked of the owner,** and where they come from instead:
 - **Which SO-101 kit, 7.4 V or 12 V:** decision 8 takes one of the 7.4 V kind; its servos are read at the arm's preparation before anything is written.
 - **The Duck's battery, protection board and regulator:** not read; stages 1 and 3 show whether they hold (WIRING.md).
-- **Where the head's cables enter the trunk:** seen at the conversion's step 1, in its photograph.
+- **Where the head's cables enter the trunk:** seen at the conversion's step 3, in its photograph.
 - **Whether the Pi was set up from upstream's image, which optional parts it switches on, which gamepad is paired:** read over ssh (the capture of 7.12 and the Pi's Bluetooth pairing).
-- **The inside of the body:** one phone photograph at the conversion's step 1, for the way back. Which port carries which chain is no longer needed.
+- **The inside of the body:** phone photographs at the conversion's steps 1 to 3, for the way back. Which port carries which chain is no longer needed.
 - **Whether the SO-101's servos have been set up or calibrated before:** read from the servos at the arm's preparation.
 - **Whether the head servos may be reused, and which arm:** decisions 6 and 8, which go on with their recommendations.
 

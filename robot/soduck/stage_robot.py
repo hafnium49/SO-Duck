@@ -390,9 +390,8 @@ def voltage(rig, sheet):
     """The arm's lead and the battery, by the servos' own voltage readings against those without load (idle_volts). The legs
     hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's."""
     drive = hub_at(rig, sheet, "study")
-    jaw_open(drive, 0.5)
-    rig.ask("Lay the thread with the 100 g weight between the jaws; hold it there. The jaw closes on Enter.")
-    jaw_closed(drive, do="Lay the thread once across between the jaws, without a knot; a thinner one if it repeats")
+    jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
+    rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
     before = drive.run(1.0)                              # just before: the battery's own discharge since the start is not sag
     drive.go("66")
@@ -410,9 +409,7 @@ def voltage(rig, sheet):
     sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
                   do="With the battery disconnected, press every plug of the arm's lead home. If it repeats, make the arm's lead anew from a spare cable")
-    jaw_open(drive, 0.5)
-    rig.ask("Take the weight away, and your hands: the jaw closes on Enter.")
-    jaw_closed(drive)
+    rig.ask("Take the weight and its thread off the jaw, then your hands away.")
 
 
 def refusals(rig, sheet):

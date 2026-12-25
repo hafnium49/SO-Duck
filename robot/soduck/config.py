@@ -30,7 +30,10 @@ ARM_RANGES_DEG = {                                      # hollow/cad/params.py R
 RESERVE_DEG = 2.0                                       # stored motions stay this far inside each range
 BUILD_LIMITS_DEG = {"shoulder_yaw": (-105.0, 104.5), "shoulder_pitch": (None, 98.75)}   # hollow/BUILD.md
 WRIST_ROLL_GAP_DEG = (-117.5, -115.0)                   # refused: the meshes cross there (model.STOCK_WRIST_JOINT)
-JAW_RANGE_DEG = (-8.0, 98.0)
+# The jaw's angles are the model's. At 0, which the program calls closed, the tips are 15.8 mm apart; the 20 mm cube is met
+# at 3.3 degrees; and the tips touch at JAW_SHUT_DEG (hollow/tests/test_zero_marks.py measures all three on the meshes).
+JAW_SHUT_DEG = -11.4
+JAW_RANGE_DEG = (-14.0, 98.0)
 
 STUDY_LEGS = LEGS_LEFT + LEGS_RIGHT                     # the study's order: left five, then right five
 JOINTS_16 = STUDY_LEGS + ARM                            # a stored posture: ten legs, then six arm joints
