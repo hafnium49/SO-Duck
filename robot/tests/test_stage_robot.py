@@ -60,7 +60,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     rig.config.write_text(json.dumps({"arm_signs": ones, "arm_offsets": zeros, "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
                                       "saturation": SATURATION, "start_paused": True} | ({"soles_untwist_deg": 0.0} if number > 3 else {})))
     (rig.record / "stage3").mkdir(parents=True, exist_ok=True)
-    (rig.record / "stage3" / "soles.json").write_text("0.0")                                # for a test that leaves out the step that reads them
+    (rig.record / "stage3" / "legs.json").write_text(json.dumps([0.0] * 10))                            # for a test that leaves out the step that reads them
     passed(rig, number)
     return rig, port
 
