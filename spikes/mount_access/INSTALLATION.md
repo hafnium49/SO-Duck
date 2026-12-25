@@ -1,6 +1,6 @@
 # Installation check for the three-wall mount
 
-**Run again on 2026-12-25** with the 80.4 g mount, whose holder now closes round the servo. Every figure of the table is the same to 0.02 mm. The Pi's 61 g keep all 172 postures on their own too, since target 75 has a steadier posture: at least 5.36 mm.
+**Run again on 2026-12-25** with the 89.4 g mount, whose holder closes round the servo. Every figure of the table is the same to 0.02 mm. The Pi's 61 g keep all 172 postures on their own too, since target 75 has a steadier posture: at least 5.09 mm.
 
 SO-Duck `4ad9fa2`, 75.1 g comparison mount, Physical Engineering `7df7a41`. These are mesh checks and static simulations. The actual body, fasteners, wiring and board stack remain unverified under the [conversion gate](../../OWNER_TASKS.md#4-convert-the-body).
 
@@ -13,7 +13,7 @@ SO-Duck `4ad9fa2`, 75.1 g comparison mount, Physical Engineering `7df7a41`. Thes
 
 The [six cable hops](../cables/cables.txt) reproduce 20.1, 26.3, 25.5, 26.3, 29.5 and 22.6 mm of slack in assembly order. These are geometric reserves at the longest spans after the plug allowance. They do not establish clearance for a loose loop. The assumed 9.6 g of cables retains all 172 static postures in isolation.
 
-The [Pi sensitivity run](../electrical/pi_place.txt) uses the same coordinates as the installed mass model. In isolation 61 g loses no target and leaves at least 5.36 mm, at target 60; 90 g leaves 5.13 mm. Its margins cannot be added to cable margins. The [combined path replay](../handoff/REPORT.md) includes the feed, cable ends, electronics and jaw ranges.
+The [Pi sensitivity run](../electrical/pi_place.txt) uses the same coordinates as the installed mass model. In isolation 61 g loses no target and leaves at least 5.09 mm, at target 60; 90 g would lose that target, at 4.86 mm. Its margins cannot be added to cable margins. The [combined path replay](../handoff/REPORT.md) includes the feed, cable ends, electronics and jaw ranges.
 
 ## Reproduce from the repository root
 

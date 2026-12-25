@@ -25,6 +25,7 @@ and MOUNT_ZONES_MM). What the socket and the saddle do is in saddle_loads.py.
 """
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -442,14 +443,28 @@ def under_head_mm(screw, head_z):
     ends = np.full(len(turn), np.inf)
     for half, z0, z1, end in parts.SERVO_WAY_MM:
         ends = np.where((y < half) & (x < end), np.minimum(ends, (z0 - head_z) if side > 0 else (head_z - z1)), ends)
-    if side > 0:  # the round groove along each lower corner of that way
-        across, z, radius = parts.SERVO_WAY_ROUND_MM
-        reach = np.sqrt(np.maximum(radius**2 - (y - across) ** 2, 0))
-        ends = np.where((reach > 0) & (x < parts.SERVO_WAY_MM[0][3]), np.minimum(ends, z - reach - head_z), ends)
+    if side > 0:  # the round grooves along the lower corners of that way
+        for (across, z, radius), end in zip(parts.SERVO_WAY_ROUND_MM, [parts.SERVO_WAY_MM[0][3]] * 2):
+            reach = np.sqrt(np.maximum(radius**2 - (y - across) ** 2, 0))
+            ends = np.where((reach > 0) & (x < end), np.minimum(ends, z - reach - head_z), ends)
     return float(ends.mean())
 
 
-LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - 0.1 - parts.SHELF_SCREW_MM
+def shape_judged():
+    """What an output is of: the mount's shape, how it is printed, and the robot and the pushes whose falls load it.
+    tests/test_strength_records.py stops outputs that are not of today's."""
+    import falls
+
+    name = "neck_socket_mount"
+    settings = (params.part_wall_mm(name), params.part_layers(name), params.part_infill(name), params.MOUNT_ZONES_MM, YIELD_XY_MPA, YIELD_Z_MPA)
+    pushes = (falls.PUSH_N, falls.PUSH_S, falls.SETTLE_S, falls.FALL_S, falls.LOW_LIMIT, falls.FALL_DEG, falls.CONTACTS, falls.DIRECTIONS)
+    short = lambda data: hashlib.sha256(data).hexdigest()[:16]
+    text = lambda path: path.read_bytes().replace(b"\r\n", b"\n")
+    return (f"Of parts/{name}.stl, SHA-256 {short((HERE / 'parts' / f'{name}.stl').read_bytes())}; its print settings, {short(repr(settings).encode())}; "
+            f"robot.xml, {short(text(HERE / 'robot.xml'))}; the pushes, {short(repr(pushes).encode())}")
+
+
+LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - parts.YAW_SERVO_GAP_MM - parts.SHELF_SCREW_MM
 UPPER_HEAD_Z_MM = parts.BRIDGE_FROM_MM + parts.BRIDGE_SCREW_MM
 LOWER_PUNCH_N, UPPER_PUNCH_N = (
     0.5 * np.pi * 3.8 * min(under_head_mm(screw, z) for screw in pair) * YIELD_Z_MPA / np.sqrt(3)
@@ -535,7 +550,7 @@ def main():
         indices = fall_vertices(loads[:, :6])
         row(f"falls, {contact} contacts", loads[indices], [labels[i] for i in indices])
         counts.append(f"{contact}: {len(indices)} of {len(loads)} loads evaluated for peak stress")
-    lines += ["", *counts]
+    lines += ["", *counts, "", shape_judged()]
 
     lines += [
         "",

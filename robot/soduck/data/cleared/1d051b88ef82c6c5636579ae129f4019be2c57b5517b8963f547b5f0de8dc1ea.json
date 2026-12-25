@@ -20,27 +20,27 @@
  "trials": 871,
  "falls": 0,
  "not_covered": "an IMU or a servo that dies while walking, a push, ankles set 3 deg off or more, a loaded gripper: REPORT.md",
- "mass_kg": 2.2889,
- "model_sha256": "1cf92e79f9d3774bfee23c140479db197c675d20280cd22f798eebf0e7571f0a",
+ "mass_kg": 2.2979,
+ "model_sha256": "5a831f75170b9d0d921064fad6d6796963158e241c040310afec546ff172227f",
  "additions_sha256": "02fabafff72f3b03421ea3f84e1be7eee7a922e084a315ede4d4d654c145ab01",
  "stand": {
   "legs": [
-   -0.19489,
-   -0.21099,
-   -0.86157,
+   -0.19485,
+   -0.21146,
+   -0.86146,
    1.57151,
-   -0.74235,
-   0.23571,
-   -0.28329,
-   0.50863,
-   1.1596,
-   -0.56626
+   -0.74239,
+   0.23573,
+   -0.28324,
+   0.50883,
+   1.15966,
+   -0.56601
   ],
-  "spread_deg": 0.39,
-  "feet_mm": 2.4,
+  "spread_deg": 0.42,
+  "feet_mm": 2.5,
   "feet_deg": 0.8,
-  "worst_robots_feet_mm": 3.6,
-  "worst_robots_feet_deg": 2.0,
+  "worst_robots_feet_mm": 3.8,
+  "worst_robots_feet_deg": 2.1,
   "lean_deg": 15.0
  }
 }
