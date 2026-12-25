@@ -58,7 +58,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     rig.on_say["Press down lightly on both feet"] = lambda r: setattr(body, "feet", (True, True))
     rig.targets, rig.pickups, rig.stand_s = targets, 1, 2.5
     rig.config.write_text(json.dumps({"arm_signs": ones, "arm_offsets": zeros, "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
-                                      "saturation": SATURATION, "start_paused": True}))
+                                      "saturation": SATURATION, "start_paused": True} | ({"soles_untwist_deg": 0.0} if number > 3 else {})))
     passed(rig, number)
     return rig, port
 
