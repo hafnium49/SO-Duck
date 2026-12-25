@@ -122,8 +122,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 35925,
-      "sha256": "4941e0c7b57e9b2e97178d97c5f934ff186af4fd54440fe19a3be7ba1fa24577"
+      "bytes": 35964,
+      "sha256": "955aa45c61531f1205d96bf0520a932b69bd8e8956017599e1b9e30412b191dc"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -998,7 +998,7 @@
     {
       "path": "hollow/cad/params.py",
       "bytes": 9696,
-      "sha256": "4ec7b8fb71428f2012e470dfbd5e2bf6c15311cf6c1bb11ced13ee1f24aab546"
+      "sha256": "ff1cd1f12ef76b9a7aaacde5dfae8c67a5eb54ffc89ac7decdb57e8f73af8666"
     },
     {
       "path": "hollow/cad/parts.py",
@@ -1337,13 +1337,13 @@
     },
     {
       "path": "hollow/strength.txt",
-      "bytes": 2319,
-      "sha256": "d7b1637d63fdee706665dd8048a4e275a590da20da7a645df61b6e1fabc8ef8c"
+      "bytes": 2379,
+      "sha256": "0fb7082a5684adf3880240501793c23b3971ea99c9a688de0b58747e8596e01b"
     },
     {
       "path": "hollow/strength_075.txt",
-      "bytes": 2801,
-      "sha256": "7c2d94fed6516c40296b891eb97c286843b57da5361325876acbcc7314b15cd4"
+      "bytes": 2861,
+      "sha256": "da4e5380ed2667755b3ac413a569244181b1b70ef50b751f7754b6d93bb38470"
     },
     {
       "path": "hollow/strength_layers.txt",
@@ -1522,8 +1522,8 @@
     },
     {
       "path": "hollow/tests/test_strength_records.py",
-      "bytes": 11013,
-      "sha256": "9ea0222c5a9928375473eb11d68ac735928887f1889d56145a3ff3e3ffd5e590"
+      "bytes": 10792,
+      "sha256": "4685b211d03fefab154e103444725fb6ee273e7fcf60b59cc35a12cca5f29bd5"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -2252,8 +2252,8 @@
     },
     {
       "path": "spikes/accuracy/budget.json",
-      "bytes": 29120,
-      "sha256": "df3ec814f0ddd206152713973ab8c3942df16004cfefef109138582d5395c8b6"
+      "bytes": 29103,
+      "sha256": "23f8ccf1bae676840b4ba00fd63a633647b99c508dd5df34f3a05a2d2f59ce11"
     },
     {
       "path": "spikes/accuracy/budget.py",
@@ -2272,8 +2272,8 @@
     },
     {
       "path": "spikes/accuracy/compliance.json",
-      "bytes": 4494,
-      "sha256": "6945ff54bf0de15aa0f40104cf6a5cbf83c5c3855a19ab8842a55af8432a9675"
+      "bytes": 4486,
+      "sha256": "60dd644d367fef2415d315bb6fdd7f17b083066a110cd0ad58c9565191d32131"
     },
     {
       "path": "spikes/accuracy/compliance.py",
@@ -2283,7 +2283,7 @@
     {
       "path": "spikes/accuracy/compliance.txt",
       "bytes": 443,
-      "sha256": "de54b9c885d086065e5c8d50470d75493bc83a2f8440c2ecf659fc2b537c1937"
+      "sha256": "51ae26a3bbc9832365a4eff56c00dc39736973e0f22004321b0750c9fdcd7d12"
     },
     {
       "path": "spikes/accuracy/pickup.json",
@@ -2342,13 +2342,13 @@
     },
     {
       "path": "spikes/accuracy/sweep.json",
-      "bytes": 110306,
-      "sha256": "ed5bc6220bb441d92af055f4648ff1441f7672240541974dfd987d43a3b598c9"
+      "bytes": 110266,
+      "sha256": "4fa477c3aad1b18f511b9a53ce1d60c957087bb19a8beb035245cb8d1ff42cd7"
     },
     {
       "path": "spikes/accuracy/targets_budget.csv",
       "bytes": 11521,
-      "sha256": "d4047e11049866eaba99955f0a3281e0532b5ad688f7ad62be2d10baac0afed5"
+      "sha256": "8fa17ffbfc545379d1f7bac8d5120f3bc2d968d6435ac2270ee2351e9ca9f6fc"
     },
     {
       "path": "spikes/bus_timing/REPORT.md",
@@ -2522,8 +2522,8 @@
     },
     {
       "path": "spikes/ik_guard/REPORT.md",
-      "bytes": 11021,
-      "sha256": "0cc2110d9cc0d4b3d5545391b703cde5d863935bb46b77e9565e934e37cff2a8"
+      "bytes": 11410,
+      "sha256": "243d5405030a2d9c866a34a16c7c1b3dbfcb3cbb26fd482d5cc331e87b743fa1"
     },
     {
       "path": "spikes/ik_guard/armguard.py",
@@ -2537,8 +2537,8 @@
     },
     {
       "path": "spikes/ik_guard/check_guard.py",
-      "bytes": 20836,
-      "sha256": "e6a3e94cbb1defca5914e9208deafd622f2b3a378368f3333cb10cd1d11dae66"
+      "bytes": 20934,
+      "sha256": "74fd49dd287c5b22555a7025b692c29d5b434e98ec3ea4e066769e93acf27ff5"
     },
     {
       "path": "spikes/ik_guard/check_kinematics.py",
@@ -2568,7 +2568,7 @@
     {
       "path": "spikes/ik_guard/guard_check.txt",
       "bytes": 3040,
-      "sha256": "96971b41b083f69de5c92ea80f2fcb4f7b3ff64751b85ac308046d8119a7d88b"
+      "sha256": "593df1eca6ae36127f52913a58aebbbd46f4dfd22727dc37a060c440ebe77ac0"
     },
     {
       "path": "spikes/ik_guard/guard_data.json",
@@ -2592,18 +2592,18 @@
     },
     {
       "path": "spikes/ik_guard/near.txt",
-      "bytes": 2025,
-      "sha256": "54fdef19095ee153778f75540b6013b6cdcf96b61c9c19abd985758edc0d6822"
+      "bytes": 2024,
+      "sha256": "11f64ca6f2c46a9f70a0951ff90fd6be49bb6b49a76e58c89840d5d6e1678d10"
     },
     {
       "path": "spikes/ik_guard/near_pairs.py",
-      "bytes": 9062,
-      "sha256": "fb6e83643abd1b03056d2365eab5bd9893918cf973bb8ab49f897aedd6165c78"
+      "bytes": 10040,
+      "sha256": "f16a630e5b0b43f2e9e3e7f9edac9a5eacbd0ef47ab82a725ca10d30261895ad"
     },
     {
       "path": "spikes/ik_guard/near_tables.json",
-      "bytes": 145682,
-      "sha256": "18f47290a8964ffbbc5386dbbcb63c2418ee70f8c69814bb7a2da7933cf4be44"
+      "bytes": 145878,
+      "sha256": "d537081cbf980a67da51f8bea2fde10d02f3e5afe4bc2be070bbe8d609b60a67"
     },
     {
       "path": "spikes/ik_guard/refit_caps.py",
@@ -3276,5 +3276,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116676012
+  "total_bytes": 116677545
 }
