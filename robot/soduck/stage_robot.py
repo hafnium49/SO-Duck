@@ -26,6 +26,7 @@ from . import arm as armlib
 from . import feetech as ft
 from . import gamepad as gp
 from . import library as stored_motions
+from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, what_to_do
@@ -713,6 +714,11 @@ def supported_stand(rig, sheet):
     rows = list(drive.rows)
     save_rows(rig, drive, "stand.jsonl")
     judge_walk(rig, sheet, rows, "standing")
+    # The program reads this too and walks nowhere beyond it. Under the policy the feet lie flat, so what the legs read here is their zeros'.
+    soles, moved = drive.controller.soles or (math.nan, math.nan), drive.controller.untwisted
+    sheet.reading("standing: a sole reads off level by at most", float(np.abs(soles).max()), "deg", high=modes_at.SOLES_DEG,
+                  do="Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off: " + BUILDER)
+    sheet.note("the ankles' zeros moved for a twist between the soles", round(moved, 2), f"{moved:+.2f} deg the left one, and the right one as far the other way")
 
 
 AXES = {"x": 0, "y": 1, "yaw": 2}
