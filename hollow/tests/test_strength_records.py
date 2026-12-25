@@ -27,29 +27,56 @@ def table(root):
     return read
 
 
-def test_the_falls_factors_in_the_documents_are_the_outputs(text, table):
-    walls, layers, coarse = table("strength_075.txt"), table("strength_layers.txt"), table("strength.txt")
+@pytest.fixture(scope="module")
+def fine(root):
+    """The averaged factors of fine_strength.txt, by load: a list for the part above the saddle and one for the foot, both models and gaps."""
+    upper, foot = {}, {}
+    for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) == 8 and cells[1][0].isdigit():
+            upper.setdefault(cells[2], {})[cells[0], cells[1]] = float(cells[5])
+        if len(cells) == 10 and cells[1][0].isdigit():
+            foot.setdefault(cells[3], {})[cells[2], cells[1]] = float(cells[7])
+    assert len(upper) == len(foot) == 4 and all(len(rows) == 4 for rows in (*upper.values(), *foot.values()))
+    return upper, foot
+
+
+def lowest(fine, load):
+    """Over both parts, both cubes and both models of the print, with the gaps as drawn."""
+    upper, foot = fine
+    return min(*upper[load].values(), *(v for (gaps, _), v in foot[load].items() if gaps == "as drawn"))
+
+
+def test_the_falls_factors_in_the_documents_are_the_outputs(text, table, fine):
+    walls, layers = table("strength_075.txt"), table("strength_layers.txt")
+    study = text("hollow/STRENGTH.md")
     for load, row in walls.items():
-        assert f"| {row[0]:.2f} | {row[1]:.2f} | {layers[load][1]:.2f} |" in text("hollow/STRENGTH.md"), load
-    fall, cautious = walls[FALL][1], layers[FALL][1]
-    assert f"its factor across the layers is {fall:.2f}, and {cautious:.2f} in the more cautious model" in text("hollow/STRENGTH.md")
-    assert f"it is {coarse[FALL][1]:.2f} on 1 mm cubes and {fall:.2f} on 0.75 mm cubes" in text("hollow/STRENGTH.md")
-    assert f"(factor {cautious:.2f} to {fall:.2f}, and still falling as the mesh gets finer)" in text("hollow/README.md")
-    assert f"it can crack ({layers[STIFF][1]:.2f} to {walls[STIFF][1]:.2f})" in text("hollow/README.md")
-    assert f"With the stiffer contacts the factor is {walls[STIFF][1]:.2f}, or {layers[STIFF][1]:.2f} in the cautious model" in text("hollow/STRENGTH.md")
-    assert f"In a stalled push it is {walls['gravity + stalled push at the tool'][1]:.2f}." in text("hollow/STRENGTH.md")
-    assert f"is {fall:.2f}, or {cautious:.2f} in the cautious model, against 1.0." in text("HANDOFF.md")
-    assert f"In stiffer falls it is {layers[STIFF][1]:.2f} to {walls[STIFF][1]:.2f}." in text("HANDOFF.md")
+        assert f"| {row[0]:.2f} | {row[1]:.2f} | {layers[load][1]:.2f} |" in study, load
+    upper, foot = fine
+    for load in upper:
+        pairs = [upper[load]["uniform wall", h] for h in ("0.5", "0.375")], [upper[load]["layers apart", h] for h in ("0.5", "0.375")]
+        pairs += [foot[load]["as drawn", h] for h in ("0.5", "0.375")], [foot[load]["wide", h] for h in ("0.5", "0.375")]
+        assert "| " + " | ".join(f"{a:.2f} / {b:.2f}" for a, b in pairs) + " |" in study, load
+    fall, stiff = lowest(fine, FALL), lowest(fine, STIFF)
+    assert f"keeps a factor of at least {fall:.2f}, and in the harder ones about {stiff:.2f}.**" in study
+    for name in ("HANDOFF.md", "ROADMAP.md", "BUILD_PLAN.md", "hollow/README.md"):
+        assert f"factor in the default falls is at least {fall:.2f}, and about {stiff:.2f} in the harder ones" in text(name), name
 
 
-def test_the_plan_and_the_roadmap_do_not_call_the_mount_safe_in_a_fall(text, table):
-    """About 1 on a mesh that still lowers it is no pass, and the saddle's edges are below 1."""
-    for name in ("hollow/STRENGTH.md", "hollow/README.md"):
-        assert "just meets the target" not in text(name) and "still fall" in text(name), name
-    fall, cautious = table("strength_075.txt")[FALL][1], table("strength_layers.txt")[FALL][1]
-    for name in ("BUILD_PLAN.md", "ROADMAP.md"):
-        assert f"factor is about 1 ({fall:.2f} and {cautious:.2f}), and still falls as the mesh gets finer" in text(name), name
-        assert "pass the default falls" not in text(name) and "They pass their checks in simulation" not in text(name), name
+def test_no_document_calls_the_mount_safe_in_a_hard_fall(text):
+    """The factor there lies inside what the method can be off by."""
+    for name in ("HANDOFF.md", "ROADMAP.md", "BUILD_PLAN.md", "hollow/README.md"):
+        assert "right to about 20 %, so a harder fall can still crack" in text(name), name
+    assert "a hard one may still crack it" in text("hollow/STRENGTH.md")
+
+
+def test_the_averaged_factor_does_not_hang_on_the_mesh(fine):
+    """What the change of method is for: 0.5 and 0.375 mm cubes agree, where single cubes fell by a sixth and more."""
+    for part in fine:
+        for load, rows in part.items():
+            for (kind, h), value in rows.items():
+                if h == "0.5":
+                    assert rows[kind, "0.375"] == pytest.approx(value, rel=0.1), (load, kind)
 
 
 def test_what_leaving_out_the_slivers_of_wall_does_is_on_record(root, text, table):

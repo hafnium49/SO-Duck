@@ -53,11 +53,13 @@ DIRECTIONS = 16
 PLACES = ("back", "floor", "side", "rib", "hook", "heel")
 DRAWN_MM = (0.26, 0.11, 0.20, parts.HOOK_RIB_GAP_MM, parts.SADDLE_GAP_MM, 0.18)  # to trunk_top's mesh; tests measure them
 GAPS_MM = {"no gaps": (0.0,) * 6, "as drawn": DRAWN_MM, "wide": tuple(g + 0.15 for g in DRAWN_MM)}
-# Where the socket's side walls stand close to the plug: (side, x from, to, z from, to). Between
-# these strips both walls are recessed by 1.3 mm and 2.1 mm.
+# Where the socket's side walls stand close to the plug: (side, |y| of the plug, x from, to, z from, to). Between
+# the strips both walls are recessed, and there the plug's two pads stand (parts.PLUG_PADS_MM).
 SIDE_STRIPS_MM = (
-    (1, -11.2, -6.0, 55.0, 72.5), (1, 9.0, 15.5, 55.0, 72.5),
-    (-1, -11.2, 15.5, 55.0, 59.5), (-1, -11.2, -9.0, 59.5, 72.5), (-1, 12.0, 15.5, 59.5, 72.5),
+    *((side, parts.PLUG_HALF_MM, *strip) for side, strip in (
+        (1, (-11.2, -6.0, 55.0, 72.5)), (1, (9.0, 15.5, 55.0, 72.5)),
+        (-1, (-11.2, 15.5, 55.0, 59.5)), (-1, (-11.2, -9.0, 59.5, 72.5)), (-1, (12.0, 15.5, 59.5, 72.5)))),
+    *((side, y, a, b, z, SOCKET_TOP_MM) for side, a, b, y, z in parts.PLUG_PADS_MM),
 )
 JUDGED_BELOW_MM = 118.0
 RIB_SPOT_MM = (2.5, 5.0, 5.0)  # half the box round a rib in which the plastic is meant to give
@@ -76,10 +78,10 @@ def patches():
     faces = [
         ("back", 0, x0, 1, (-y, y), (z0, SOCKET_TOP_MM), 2, 3),
         ("floor", 2, z0, 1, (x0, x1), (-y, y), 3, 2),
-        *(("side", 1, side * y, -side, (a, b), (low, high), 2, 2) for side, a, b, low, high in SIDE_STRIPS_MM),
-        *(("rib", 0, parts.BLOCK_REAR_MM - parts.HOOK_RIB_GAP_MM, -1, rib, (hook_end, parts.BLOCK_TOP_MM), 1, 1) for rib in ribs),
-        *(("hook", 0, hook, -1, span, (hook_end, parts.BLOCK_TOP_MM), n, 1) for span, n in zip(between, (1, 2, 1))),
-        ("heel", 2, heel, 1, (parts.BLOCK_REAR_MM, parts.BLOCK_CHAMFER_X_MM - 0.6), (-half, half), 4, 6),
+        *(("side", 1, side * at, -side, (a, b), (low, high), 2, 2) for side, at, a, b, low, high in SIDE_STRIPS_MM),
+        *(("rib", 0, parts.BLOCK_REAR_MM - parts.HOOK_RIB_GAP_MM, -1, rib, (hook_end, parts.HOOK_FACE_TOP_MM), 1, 1) for rib in ribs),
+        *(("hook", 0, hook, -1, span, (hook_end, parts.HOOK_FACE_TOP_MM), n, 1) for span, n in zip(between, (1, 2, 1))),
+        ("heel", 2, heel, 1, (parts.HEEL_REAR_MM, parts.BLOCK_CHAMFER_X_MM - 0.6), (-half, half), 4, 6),
     ]
     for place, axis, at, push, first, second, n, m in faces:
         across = [a for a in range(3) if a != axis]
@@ -95,7 +97,7 @@ def hook_bending_mpa(newtons):
     """The hook as a cantilever off the saddle: bending stress at its root, along the layers, for a pull at the
     middle of the face that bears on the block, and at worst at that face's lower end."""
     root = parts.BLOCK_TOP_MM + parts.SADDLE_GAP_MM
-    face = parts.HOOK_TO_MM + parts.HOOK_LEAD_MM, parts.BLOCK_TOP_MM
+    face = parts.HOOK_TO_MM + parts.HOOK_LEAD_MM, parts.HOOK_FACE_TOP_MM
     section = 2 * parts.SADDLE_HALF_MM * parts.HOOK_MM**2 / 6
     return newtons * (root - sum(face) / 2) / section, newtons * (root - face[0]) / section
 

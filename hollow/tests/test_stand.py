@@ -200,6 +200,10 @@ def test_a_hand_cannot_tip_it(stand):
     assert f"with {one} N if only the front strip holds, and with {both} N with both" in report and float(both) > float(one)
     ahead, edge = map(int, re.search(r"in the gripper the centre of mass reaches x (\d+) .* the plate ends at x (\d+)", text).groups())
     assert ahead < edge and f"(x {ahead} of {edge} mm)" in report
+    kg = float(re.search(r"robot ([\d.]+) kg: the weight", text)[1]) + 0.1
+    out = max(abs(int(v)) for v in re.search(r"and y (-?\d+) to (-?\d+); the plate ends", text).groups()) - 35
+    pull = kg * 9.81 * out / 70
+    assert pull < 20 and f"{pull:.0f} N with stage 3's 100 g" in report
     rooms = [min(float(a), float(b)) for a, b in re.findall(r"^  room for a clamp, back \w+ +([\d.]+) +([\d.]+) ", text, re.M)]
     assert len(rooms) == 2 and f"nothing comes within {int(min(rooms))} mm of that room" in report
     assert "Clamps for the stand's board" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")

@@ -92,17 +92,21 @@ PRINT_PROFILE = {
 # lays down for each part: 80.4, 47.6 and 27.2 g (print_project.py --slice holds them to it).
 # They weigh the parts only; stiffness.py and strength.py use the infill above. The multiples
 # also apply to FITTING_RULES.
-PRINT_FACTOR = {"neck_socket_mount": (1.5, 0.973), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
+PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.206), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
 # Where the slicer's plastic has its centre of mass, from the centre of the part's solid volume,
 # mm in the part's frame: walls and solid zones weigh more than infill. Held by --slice as well.
-PRINT_SHIFT_MM = {"neck_socket_mount": (0.61, 0.04, 8.22), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
+PRINT_SHIFT_MM = {"neck_socket_mount": (0.79, -0.01, 4.99), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
 # Solid zones inside the mount, (x0, x1, y0, y1, z0, z1) in mm in the trunk frame, each on both
 # sides of y = 0. A fall pulls its layers apart at five pairs of places (STRENGTH.md).
 MOUNT_ZONES_MM = (
     (-44.0, -24.0, 7.0, 25.0, 139.0, 153.0),  # beside the servo's tail and the shelf
-    (-64.0, -24.0, 11.0, 21.0, 136.0, 146.0),  # under the lower corners of the servo's way in, all along it
-    (-13.0, -4.0, 11.0, 21.0, 70.0, 92.0),  # where the body leaves the socket, at the back
-    (3.0, 13.0, 11.0, 25.0, 148.0, 173.0),  # the front ends of the holder's walls
+    (-46.0, -24.0, 11.0, 21.0, 136.0, 146.0),  # under the lower corners of the servo's way in
+    (-68.0, -59.0, 11.0, 20.0, 137.0, 146.0),  # and at their rear ends
+    (-31.0, -20.0, 11.0, 20.0, 123.0, 134.0),  # where the bracket under the shelf leaves the upright
+    (-13.0, -4.0, 11.0, 21.0, 58.0, 92.0),  # the plug's rear corners, and where the body leaves the socket behind them
+    (-68.0, -54.0, 0.0, 18.0, 78.0, 92.0),  # the hook behind the trunk's block and its root
+    (-39.0, -12.0, 6.0, 20.0, 77.0, 91.0),  # the saddle's underside, from the plug past the holes for the screwdriver
+    (3.0, 15.0, 5.0, 25.0, 148.0, 173.0),  # the front ends of the holder's walls
     (-38.0, -20.0, 11.0, 25.0, 168.0, 173.0),  # the holder's upper edge where it meets the collar
 )
 

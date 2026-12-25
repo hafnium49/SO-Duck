@@ -109,6 +109,29 @@ def test_the_plastic_under_the_yaw_servos_screw_heads_is_what_the_strength_check
             assert np.mean(left) > 2.6 and min(left) > 0.8, screw
 
 
+def held_share(mesh, screw, way, face):
+    """How much of a ring round a yaw servo screw has plastic within 0.15 mm of the servo's face there: under the edge of a 3.8 mm head."""
+    turn = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    ring = np.c_[screw[0] + 1.9 * np.cos(turn), screw[1] + 1.9 * np.sin(turn), np.full(72, face - 0.02 * way)]
+    hits, rays, _ = mesh.ray.intersects_location(ring, np.tile([0.0, 0.0, way], (72, 1)), multiple_hits=False)
+    return np.sum(np.abs(hits[:, 2] - face) <= 0.15) / 72
+
+
+def test_the_yaw_servo_lies_on_plastic_at_its_four_screws(mesh):
+    """Each screw pulls the servo's face onto the mount. Under the lower two only the outer half can carry: the idler's disc slides in over the inner one."""
+    servo = stock.mesh("shoulder_yaw_case")
+    for pair, way, share in ((parts.YAW_SERVO_SCREWS_MM, -1.0, 0.3), (parts.YAW_SERVO_TOP_SCREWS_MM, 1.0, 0.9)):
+        for screw in pair:
+            beside = [screw[0], screw[1] + 2.0 * np.sign(screw[1]), 158.0]  # from inside the case out through that face
+            hits, _, _ = servo.ray.intersects_location([beside], [[0.0, 0.0, way]])
+            face = screw[2]
+            assert np.abs(hits[:, 2] - face).min() < 0.05, screw
+            assert held_share(mesh, screw, way, face) >= share, screw
+    loose = mesh.copy()  # the control: the same mount 0.3 mm further from the lower face, which is less than it stood until this test was written
+    loose.apply_translation([0, 0, -0.3])
+    assert all(held_share(loose, screw, -1.0, screw[2]) == 0 for screw in parts.YAW_SERVO_SCREWS_MM)
+
+
 def test_screws_meet_the_servo_holes():
     servo = stock.mesh("shoulder_yaw_case")
 
