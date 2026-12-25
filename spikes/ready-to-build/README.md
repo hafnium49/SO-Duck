@@ -9,6 +9,7 @@ Throwaway scripts written on 2026-12-04 to find out what [DESIGN.md](../../DESIG
 | `passage.py` | Is there a way for the arm's cable from the yaw servo into the trunk? | `passage.png`. The mount's plug fills the neck socket; no passage is designed. |
 | `state.py` and the stance run | How many targets are covered with the feet parallel, as the walking policy leaves them? | `stance.txt`. 79 covered and 88 reached, against 85 and 91 at the study's stance. |
 | `pi_space.py` | Is there room in the body shell for the Raspberry Pi's board? | `pi_space.txt`. One pocket in the modelled shell; the Duck's own electronics are not modelled. |
+| `pi_room.py` | How high can the Pi and its expansion board stand there, with upstream's own electronics in place? | `pi_room.txt`. 62 mm in upstream's CAD, and 3 mm beside the board. |
 | `duck_capture.py` | What is the owner's Duck, really? | Not run on a robot yet. See below. |
 
 ## Running them again

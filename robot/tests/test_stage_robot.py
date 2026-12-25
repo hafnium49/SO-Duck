@@ -725,7 +725,7 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("longest delay", "nan"), id="no measured delay"),
     pytest.param(lambda r: (cleared(r), when(r, "forward, slowly for", lambda q: None), r.hands.answers.update(
         {"press A on the gamepad and walk it": lambda p: None})), ("walked",), id="never walked"),
-    pytest.param(lambda r: (cleared(r), r.hands.answers.update({"On Enter the policy runs": lambda p: setattr(r.body, "tilt", 15.0)})), ("trunk tilted",), id="it tilts"),
+    pytest.param(lambda r: (cleared(r), r.hands.answers.update({"after Enter the policy runs": lambda p: setattr(r.body, "tilt", 15.0)})), ("trunk tilted",), id="it tilts"),
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".contract.json").unlink()), ("no contract for the policy file",), id="a contract that is not there"),
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".cleared.json").unlink()), ("has not been cleared",), id="a policy without a clearance"),
     pytest.param(lambda r: (cleared(r), walking(r, {"left_y": -0.3})), ("walked",), id="a stick barely over"),
@@ -762,7 +762,7 @@ def strained(rig):
 
 @pytest.mark.parametrize("change, words", [
     pytest.param(slow_loop, ("standing: the loop's period, 99th percentile: 30",), id="a slow loop"),
-    pytest.param(lambda r: r.hands.answers.update({"On Enter the policy runs": lambda p: strained(r)}), ("standing: shoulder_yaw at its torque limit for",), id="a joint at its limit"),
+    pytest.param(lambda r: r.hands.answers.update({"after Enter the policy runs": lambda p: strained(r)}), ("standing: shoulder_yaw at its torque limit for",), id="a joint at its limit"),
     pytest.param(lambda r: when(r, "From Walk to Arm and back", lambda q: when(q, "   . Arm mode", walks_at_once)), ("Walk again, paused",), id="Walk begins to walk")])
 def test_stage_5_stops_on_what_only_the_walk_shows(tmp_path, change, words):
     rig, _ = duck(tmp_path, 5)

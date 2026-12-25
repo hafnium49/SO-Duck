@@ -13,8 +13,8 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 | Screws | Threads in | Thread-locker |
 | --- | --- | --- |
 | 4 × M2 × 10, thread-forming: the mount in the neck socket | The printed tabs of the mount's plug | **None** |
-| 2 × M2 × 6: the mount's shelf into the shoulder yaw servo | The servo case's threaded holes | The plastic-safe one |
-| 8 × M2 × 6: the two seats into the forearm roll and wrist flex servos | The servo cases' threaded holes | The plastic-safe one |
+| 2 × M2 × 6: the mount's shelf into the shoulder yaw servo | The servo case's holes, which the thread-forming screw cuts itself | The plastic-safe one |
+| 8 × M2 × 6: the two seats into the forearm roll and wrist flex servos | The servo cases' holes, the same | The plastic-safe one |
 | 12 × M3 × 6: the two printed links onto horns and idlers | The horn and the idler | The plastic-safe one |
 | Each horn's centre screw | The servo's output shaft | The plastic-safe one |
 | The stock SO-101 joints | As the SO-101 guide gives them | The plastic-safe one, where a screw goes into a servo or a horn |
@@ -56,9 +56,9 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 The shell cannot pass the built arm, so whatever is inside is reached in this order. A stage's STOP that names a part inside sends you here.
 
 1. Switch off, disconnect the 7.5 V supply or the stop's lead, and take the arm off at the shoulder yaw servo's horn, its cable unplugged there. The mount with that servo stays on the trunk.
-2. Lift the shell off, straight up. Disconnect the battery before anything else is touched.
-3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 2): only after a fall.
-4. Shell on, the two leads fed through. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
+2. Open the tail and take both cells out of their holder. Then lift the roof off, straight up.
+3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 4): only after a fall.
+4. Roof on, the two leads fed through. The power switch off and the stop pressed, put the cells back as they were and close the tail. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
 5. The arm back on its horn, indexed as [hollow/BUILD.md](hollow/BUILD.md) says. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
 
 ## Calibrating the IMU again

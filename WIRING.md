@@ -93,7 +93,7 @@ At stage 2 and in the arm's preparation the arm runs from the follower arm's own
   - **Not the 5 V supply** that the [SO-101's documents](https://github.com/TheRobotStudio/SO-ARM100) name for the 7.4 V arm. The program stops the arm below 6.6 V, on purpose: that is the battery's second threshold, and the arm has to pass stage 2 at a voltage it will really have. At 7.5 V the predicted stop figures, which are worked out at 6.6 and 7.4 V, hold as they are.
   - **Not a 12 V one either:** the commands refuse more than 8.8 V, and the servos themselves let go above 9.0 V.
   - **6 A is enough.** The arm's largest motor current with 100 g and the gripper squeezing is 4.4 A, and what it draws from the supply is less ([below](#current-at-the-battery)).
-- **The Duck is switched off.** Stage 2's program runs on the owner's PC, and the follower board's USB cable goes there. The arm's own lead from the Duck stays unplugged, and the board reaches the shoulder yaw servo through one of the pack's 40 cm cables. No plug inside the closed body is touched.
+- **The Duck is switched off.** Stage 2's program runs on the owner's PC, and the follower board's USB cable goes there. The arm's own lead from the Duck stays unplugged, and the board reaches the shoulder yaw servo through one of the pack's 40 cm cables. That reaches only from a box about 15 cm high beside the stand. No plug inside the closed body is touched.
 - **The stop is the same push button.** Its lead unplugs from the Duck and plugs into the short adapter that sits between the 7.5 V supply and the follower's board. It switches the arm's supply in the preparation and in stage 2: no other switch is needed.
 
 [`robot/tests/test_armprep.py`](robot/tests/test_armprep.py) runs the stage at 7.5 V and at 6.6 V on the simulated bus, and refuses it at 5 V and at 12 V. Nothing has been powered.
@@ -238,18 +238,18 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 The model has no Pi. It went with the head, whose 0.582 kg the arm and mount replace. The Pi, its expansion board, the regulator and the kept expression parts therefore go into the body. The heavier they are, the more their place matters to balance.
 
 - **Provisional place.** The pocket that [`pi_space.py`](spikes/ready-to-build/pi_space.py) found in the modelled shell. It is 32 × 67 × 12 mm, centred at x −78 mm, in the trunk frame, behind the hips. A 65 × 30 mm board fits flat.
-  - The Duck's own boards and cells are not in that model, and the pocket is 12 mm tall.
-  - Whether the Pi with the expansion board on its header fits there, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
+  - **It is far higher than the 12 mm that the search asked for.** With upstream's cells, boards and IMU where [upstream's CAD](stock/robot.xml) has them, a board of that size lying across the body has 62 mm from the shell's floor up to the IMU, and 3 mm beside it all the way up ([`pi_room.py`](spikes/ready-to-build/pi_room.py), [output](spikes/ready-to-build/pi_room.txt)). So the Pi goes in with the expansion board on its header. Cables are not in that model, and the owner's Duck may differ from it.
+  - Whether it fits on the real robot, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) checks a point mass at the pocket and at slab centres along the body. This sensitivity study covers 91 targets and 81 pickup frames without the extra cables.
   - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves 4.92 mm at target 75, just under the 5 mm requirement, and 90 g leaves 4.55 mm. With the arm's cables aboard as well, which are always there, all 172 postures and every path keep at least 5.05 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
   - Further back, at x −105 mm, even 30 g loses target 75. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
   - **Exported paths.** The [support simulations](spikes/handoff/REPORT.md) pass with all 61 g of electronics at the pocket and with either or both of the regulator and lighting group forward. The optional front centre for the regulator is (22, 31, −11) mm. The one simulated for the lights, (22, −31, −11) mm, is not used: they stay in the head. Each point is at least 12.88 mm from the nearest model mesh surface on the sampled outbound paths. Board dimensions, clearance to unmodelled equipment, fastening and cable reach remain unknown ([conversion gate](OWNER_TASKS.md#4-convert-the-body)).
 - **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Step 6 of the conversion keeps the originals uncut, with slack tied. Reach to the optional front locations has not been verified.
-- **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone.
+- **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone. The Pi itself lies on a patch of the hook-and-loop tape on the shell's floor, with one cable tie round both boards. Insulating tape covers its solder side first.
 
 ## Purchase list
 
-Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list in five orders,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-23. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
+Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list in five orders,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
 
 **DigiKey Japan** (ships free above ¥6,000)
 
@@ -265,30 +265,31 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 
 | Item | Count | Order code, or what it must be |
 | --- | --- | --- |
-| Power cord for that supply | 1 | 01410908 or 72054947: Japanese plug to IEC C13, with earth |
+| Power cord for that supply | 1 | 01410908 (2 m, with an earth wire at its two-pin plug) or 72054947 (1.8 m, no earth): Japanese plug to IEC C13. The earth wire is left insulated where the socket has no screw for it |
 | Silicone wire, 12 AWG, a red and black pair | 3 m | 61453300: 2 m for the stop's lead, the rest to lengthen the pigtail |
-| XT60 pigtails, 12 AWG | 1 with pins for the stop; 2 with sockets, for the robot and for stage 2's adapter | 68820188 and 68820179: which is which *not confirmed*, the page's picture shows it |
+| XT60 pigtails, 12 AWG | 1 with pins for the stop; 2 with sockets, for the robot and for stage 2's adapter | 68820179 is the shop's male one, XT60-30M, for the stop; two of 68820188, its female one, XT60-30F, for the robot and the adapter. 30 cm of wire each. The names mean the contacts, as is usual: *not confirmed*, the page's picture shows it |
 | The independent stop *(decision 9)* | 1 | 12670650: Blue Sea Systems 7182, 40 A, 48 V DC, surface mount, 3,000 A interrupting capacity, red button opens it, lever sets it again, M6 studs, 81 × 48 mm. ¥16,980 without tax, sent within 4 days: *both from a copy of the shop's page saved on 2026-09-24, not today's price or stock.* Cheaper, if DigiKey's checkout sends it to Japan (*not confirmed*): Mechanical Products 175-S0-040-2R, about $26, [3,000 A at 14 V and 1,500 A at 48 V](https://www.mechprod.com/hubfs/_2017/Data%20Sheets/MP%20Series%2017%20Datasheet%20QC-4000-C.pdf). **Not a replacement as it stands:** Marintec CB1-40A (64059924, ¥3,198 in a copy of the page saved on 2026-10-20). No interrupting capacity for it was found, on the shop's page or the maker's, and the shop calls its current rating inexact |
-| Ring terminals for the breaker | 1 pack | 57555759: for 5.5 mm², M6 |
-| Crimping pliers for them, unless at hand | 1 | Any for bare ring terminals (裸圧着端子) that include 5.5 mm² |
+| Ring terminals for the breaker | 1 pack | 57555759: for 5.5 mm², M6, insulated, 50 in a pack. The barrel takes 12 AWG, which is 3.3 mm² |
+| Crimping pliers for them, unless at hand | 1 | Any for **insulated** ring terminals (絶縁被覆付圧着端子) that include 5.5 mm². Those for bare ones cut through the sleeve. Pull hard at each crimp: it must not move |
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |
 | Wire, 16 AWG, red and black, for the tails into the servo board | 0.2 m each | Any stranded hook-up wire of 1.25 to 1.5 mm² |
-| Screws for the three parts: 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | 1 pack of each | 41718047, 41718022 and 49279413 (two packs of 10). [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
-| Stand-offs for the Pi's expansion board | 4 | 11115475: M2.5 × 5 mm, with M2.5 screws |
+| Screws for the three parts: 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | 1 pack of each | 41718047 and 41718022 (both thread-forming, 50 in a pack) and 49279413 (low socket heads, two packs of 10). [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
+| Stand-offs for the Pi's expansion board | 4 | 11115475: M2.5 × 5 mm, threaded pin at one end and hole at the other, 50 in a pack, **without screws:** M2.5 × 5 screws are 68910397 (20 in a pack) and nuts come from any shop. They stand between the Pi and the expansion board, at the four corners: as many screwed together as the gap between the boards needs, usually two |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Vibra-Tite VC-3, or Loctite 425. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
-| Glue for the parking pad | 1 | 01476642: gel superglue, for PLA |
+| Glue for the parking pad | 1 | 17078687: gel superglue, 20 g, for hard plastics |
 | Glue for the stand's sheet and blocks | 1 | Any wood glue |
 | Paint marker | 1 | Any fine one, white or yellow: a line across each screw head shows whether it has turned ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Cable ties, 100 × 2.5 mm | 1 pack | 57789245 |
 | Insulating tape, red | 1 roll | Any for electrical work: the black wire's mark, the breaker's studs, and the template's corners |
 | Caps for an XT60 half with sockets | 1 | Any; a finger of tape folded over does as well |
-| Weight, 100 g, with a hook or an eye | 1 | 02989926. On a thread it is the plumb line of stage 2's marks; hung in the gripper at stage 3 |
-| Digital angle gauge, 0.1° steps, small enough to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. Any small one (デジタル角度計) will do; Shinwa's 18768514 is the larger and dearer kind. The cheaper ones' codes *not confirmed* |
+| Weight, 100 g, with a hook or an eye | 1 | Any 100 g one. 02989926 is a plain cylinder without a hook: the thread is tied round it and held with a strip of tape. On a thread it is the plumb line of stage 2's marks; hung in the gripper at stage 3 |
+| Digital angle gauge, 0.1° steps, small enough to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. 70813645: 59 × 59 × 27 mm, 0.1° steps, ±0.2°, ¥3,198 without tax. It takes one AAA cell, not included. Shinwa's 18768514 is larger and dearer |
 | Cord, 5 mm, for the tether; one strand of it is the weight's thread | 1 roll | 88627262 |
-| Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 0.5 m | 06364106: the stand's bar and shelf, and the speaker |
-| Board for the stand, 360 × 300 × 12 mm | 1 | 05089493: MDF cut to size |
+| Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 1 m of each | 77459865 holds both: the stand's bar and shelf, the Pi and the speaker |
+| Board for the stand, 360 × 300 × 12 mm | 1 | 05089493: MDF cut to size, good to 5 mm |
 | Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the eight cuts |
-| Wood screws and rubber feet for the stand | 1 pack of each | 54701107, 54701003, 05516813; 35844882 |
+| Wood screws and rubber feet for the stand | 1 pack of each | 54701107, 54701003, 05516813; 35844882 is one 100 × 200 × 3 mm sheet of rubber: cut four squares from it and glue them on |
+| Tools, unless at hand | 1 each | Phillips no. 1 screwdriver whose shaft is at least 60 mm long and at most 4 mm thick; a hex key or driver for the M3 screws that reaches 70 mm deep and turns in a 6 mm bore; drill bits of 2, 3 and 3.5 mm; a fine file; a wire stripper; a ruler |
 
 **Akizuki**
 
