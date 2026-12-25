@@ -17,7 +17,7 @@ One print job, one list to buy, a wooden stand, and the stop's lead. The builder
 3. **Make the [stand](spikes/stand/REPORT.md#to-make-it):** a board, a post, a beam with a plate and a shelf on it, and two loose blocks. Seven cuts besides the board and its plate, which a home centre makes, sixteen screws, and a cord that holds the robot down. A strip of paper levels it if a cut is not square. The conversion's Duck is set down on it, and stages 1 to 3 run there.
 4. **Make the stop's lead** and its short adapter for stage 2: wire, plugs and lever connectors, a crimp on the breaker's two studs, no soldering ([WIRING.md](WIRING.md#the-independent-stop)). The arm's servos are prepared through it, so it comes first.
 
-Slide a servo into both links' seats before anything is assembled, and the yaw servo, without its horn and cables, into the mount. A tight seat is eased with a file, never forced. Only if one cracks, or still does not take the servo, see [below](#only-if-something-is-found).
+Slide a servo into both links' seats before anything is assembled, and the yaw servo, without its horn and cables, into the mount. A tight seat is eased with a file, never forced; in the mount only its roof, not the shelf ([step 2](hollow/BUILD.md#assembly)). Only if one cracks, or still does not take the servo, see [below](#only-if-something-is-found).
 
 **Why it cannot be removed.** Printing and buying need hands and a payment. Nothing printed is weighed: see [the end](#taken-off-on-2026-12-10).
 
