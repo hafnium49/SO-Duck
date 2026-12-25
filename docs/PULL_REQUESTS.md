@@ -60,6 +60,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #113 | The three printed parts carry over the structure of the SO-101's own: the forearm's thick hollow Y fork with its web, rounded shape and cable clip, a shaped wrist link, and a neck mount with all four yaw servo screws and the whole holder. Walking sideways is held to 0.15 m/s and turning to 0.8 rad/s | Open when written |
 | #114 | The stand without a front post: its belly plate sits on a beam from one post behind the robot, clear of every leg (B16). Strips of paper level it, two clamps hold it. Builds on #113 and on the neck mount's branch | Open when written |
 | #115 | Every pass criterion of the stages has failed in a test. The whole bring-up, `prepare` to stage 6, runs on a simulated robot through the owner's own commands, and what it and three readers found is fixed: the gripper's zero, letting go only off the floor, prompts for one person alone, two wrong order codes and the order in which the Duck comes apart | Open when written |
+| #116 | Fewer falls while walking: a dead IMU's turning read from the legs, slow steps on with a silent leg servo, no walk on soles that read off level, and a small twist between the soles taken out of the ankles' zeros. Stacked on #113 | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 

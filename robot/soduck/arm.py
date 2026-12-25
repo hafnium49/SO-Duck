@@ -176,6 +176,52 @@ def sole_frames(arm, legs):
     return frames
 
 
+class LegGyro:
+    """How fast the trunk turns, worked out from the legs: for the policy, once the IMU is dead (controller.py).
+
+    A foot on the floor does not turn, so the trunk's turn from one cycle to the next is what the joints between them did. A foot
+    counts that was on the floor in both cycles, by its switch, and with both the mean of the two is taken. With no switch closed
+    the lower foot counts. In the cycle in which the feet change over nothing is said. It is a rough gyro: a foot that slips or
+    rocks on its edge reads as the trunk's turn, or hides it."""
+
+    LIMIT = 3.0                          # rad/s: more than the trunk turns in a walk; a jump beyond it is the foot's
+    SHARE = 0.3                          # of it is told: the joints' noise is as large as the turn itself. In the simulation 0.2 to 0.4 do about
+                                         # as well, and half of it or all of it makes the policy fall on the noise (spikes/walking)
+
+    def __init__(self, arm):
+        self.arm = arm
+        self.reset()
+
+    def reset(self):
+        self.trunks, self.down = None, (False, False)
+
+    def rate(self, legs, feet, dt):
+        """(3,) rad/s in the trunk's frame. legs: ten angles as read, or None; feet: the two switches, or None."""
+        if legs is None:
+            self.reset()
+            return np.zeros(3)
+        soles = sole_frames(self.arm, legs)
+        trunks = [S[:3, :3].T for S in soles]            # the trunk as each foot has it
+        if feet is None or not any(feet):
+            lower = int(soles[1][:3, 3] @ trunks[1][2] < soles[0][:3, 3] @ trunks[0][2])
+            feet = (lower == 0, lower == 1)
+        rates = []
+        for k in range(2):
+            if self.trunks is not None and feet[k] and self.down[k]:
+                turn = self.trunks[k].T @ trunks[k]
+                rates.append(np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]]) / (2 * dt))
+        self.trunks, self.down = trunks, (bool(feet[0]), bool(feet[1]))
+        return self.SHARE * np.clip(np.mean(rates, axis=0), -self.LIMIT, self.LIMIT) if rates else np.zeros(3)
+
+
+def soles_off(arm, legs, up):
+    """How far each sole reads nose up from level, deg: (left, right), for ten leg angles read while the robot stands on both
+    feet, and what the accelerometer read then. Soles that stand flat on a level floor read 0 both. A sole that does not has a leg
+    whose zeros are off in pitch (the ankle's, the knee's or the hip's: the sum shows, not which), or the floor slopes, or the IMU
+    sits askew: the last two show in both soles alike."""
+    return tuple(math.degrees(math.atan2(*(S[:3, :3].T @ np.asarray(up, float))[[0, 2]])) for S in sole_frames(arm, legs))
+
+
 def feet_offset(arm, legs, reference_legs):
     """How far the right sole sits from where it does at reference_legs, both seen from the left sole:
     (distance in mm, turn in degrees). The left sole is where the robot stands, so this is how far
