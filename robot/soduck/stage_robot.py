@@ -122,7 +122,7 @@ def legs_home(drive):
                 raise Stop("the legs stand too far from their stance", "Set both feet into their outlines on the blocks anew, before the stop is released")
             if any("the legs hold where" in t or "deg off" in t for t in drive.heard):
                 break
-        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free. Then hands off: on Enter the legs move.")
+        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, the tail lifted first, so that both hang free. Then hands off: on Enter the legs move.")
     raise Stop("the legs did not reach their stance", "See that nothing is under the feet, and that no foot switch sticks")
 
 
@@ -237,7 +237,7 @@ def leg_zeros(rig, sheet):
     hub = stored_motions.load()[0]["study"].hub[:10]
     seat = "Push each sole flat into its outline on the block, heel and toe against the lines. Let go."
     for attempt in (1, 2):
-        rig.ask(seat if attempt == 1 else "Once more: lift the robot a little, set it down square on the bar and the shelf, and set both feet in anew. " + seat)
+        rig.ask(seat if attempt == 1 else "Once more: lift the robot a little, the tail first, set the angle gauge to zero on the stand's board and lay it where the belly rests: if it shows more than half a degree, either way, put card under the low side. Then set the robot down square, and both feet in anew. " + seat)
         off = off_zero(rig, hub)
         pair = off[:5] - MIRROR * off[5:]
         if np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG:
@@ -253,7 +253,7 @@ def leg_zeros(rig, sheet):
         f"More than the {SOLES_DEG:g} deg the reaches were tried with: with 2 the robot fell in simulation. {BUILDER}"))
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
     odd = config.STUDY_LEGS[k if abs(off[k]) >= abs(off[k + 5]) else k + 5]
-    again = "If both feet and the trunk were in their places, that joint's zero is off. " + BUILDER
+    again = "First compare the stand's board with the place where the belly rests, with the angle gauge: 1 degree sideways puts a sound leg 2 degrees off its twin. If they agree, and the trunk and both feet were in their places, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd})", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
 
@@ -526,7 +526,7 @@ def onto_floor(rig, sheet, stance="study"):
     if where == stance:
         return drive
     if stance == "study":
-        rig.ask("Lift the robot by the upper half of its sides, off the stand, and set it down on the floor template, each sole "
+        rig.ask("Lift the robot by the upper half of its sides, off the stand, the tail first, and set it down on the floor template, each sole "
                 "inside its outline. The tether hangs slack over its right rear, the stop is within reach.")
     else:
         # The legs change on the stand, as in stage 3: held in the air by both hands, the robot leaves none for Enter.
@@ -536,7 +536,7 @@ def onto_floor(rig, sheet, stance="study"):
             sheet.check("the robot is on its stand for the change of stance", on_its_stand(rig, drive, "Lift the robot by the tail end of its sides and set it on its stand, the "
                         "belly on the front bar and the feet hanging free. Then hands off: on Enter the legs change their stance."), do="Set it on its stand so that nothing touches the soles")
         drive = hub_at(rig, sheet, "walking")
-        rig.ask("Lift the robot by the tail end of its sides, off the stand. Set it down on the floor, clear and flat around it, both soles flat. Then take your "
+        rig.ask("Lift the robot by the tail end of its sides, off the stand, the tail first. Set it down on the floor, clear and flat around it, both soles flat. Then take your "
                 "hands off, clear of the arm: it moves next.")
     standing(rig, sheet, drive, stance)
     rig.on_floor = stance
@@ -764,11 +764,14 @@ def supported_stand(rig, sheet):
 AXES = {"x": 0, "y": 1, "yaw": 2}
 
 
-def on_command(row, axis, sign, speed, share):
-    """Whether the policy was told to walk this way at `speed` or more of what this robot allows, and next to nothing else."""
+def on_command(row, axis, sign, speed, share, limits=None):
+    """Whether the policy was told to walk this way at `speed` or more of what this robot allows, and next to nothing else.
+    limits: the ranges the policy was cleared for, which a full stick gives. None: the gamepad's own."""
     if not row.get("command"):
         return False
-    part = [c / (share * full[1]) for c, full in zip(row["command"], (gp.X_RANGE, gp.Y_RANGE, gp.YAW_RANGE))]
+    ranges = (gp.X_RANGE, gp.Y_RANGE, gp.YAW_RANGE) if limits is None else (limits.x, limits.y, limits.yaw)
+    full = [share * abs(low if c < 0 else high) for c, (low, high) in zip(row["command"], ranges)]
+    part = [c / most if most else 0.0 for c, most in zip(row["command"], full)]
     return sign * part[axis] >= speed and all(abs(p) <= 0.3 for n, p in enumerate(part) if n != axis)
 
 
@@ -783,7 +786,7 @@ def walks(rig, sheet):
         need, walked = round(command["seconds"] * config.LOOP_HZ), 0
         for _ in range(round((command["seconds"] + 90) * config.LOOP_HZ)):
             row = drive.cycle()
-            walked += bool(row.get("policy") and on_command(row, k, sign, command.get("speed") or 0.5, drive.controller.walk_share))
+            walked += bool(row.get("policy") and on_command(row, k, sign, command.get("speed") or 0.5, drive.controller.walk_share, drive.controller.limits))
             if walked >= need:
                 break
         sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A, then hold the stick over for the whole time")

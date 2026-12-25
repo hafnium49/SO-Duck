@@ -57,6 +57,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #110 | The whole robot drawn as one blueprint: a 3D page, six sheets and a parts list | 2026-12-24 |
 | #111 | The walking record held against saved outputs, a policy held to its whole clearance, limits that keep the robot up under free control, and stage 3's jogs made to test the guard again | 2026-12-24 |
 | #112 | Free control keeps more room to the front, a jog leads out of a dead end, a typed jog ends with every stop, a critical battery's park starts again where a way has come back, stages 2 and 3 test that the guard sees the body, and reaches 50 and 53 are taken out at the walking stance | Open when written |
+| #115 | Every pass criterion of the stages has failed in a test. The whole bring-up, `prepare` to stage 6, runs on a simulated robot through the owner's own commands, and what it and three readers found is fixed: the gripper's zero, letting go only off the floor, prompts for one person alone, two wrong order codes and the order in which the Duck comes apart | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 

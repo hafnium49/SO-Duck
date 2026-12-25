@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from soduck import config, library, settle, stage, stage_arm, stage_robot
+from soduck import config, library, policy, settle, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
 from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
@@ -668,6 +668,23 @@ def test_stage_5_walks_every_cleared_command_the_policy_paused_in_between(tmp_pa
 def walking(rig, axes, seconds=2.2):
     rig.hands.answers["press A on the gamepad and walk it"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, 0.1), (None, axes, seconds), (None, {}, 60.0)])
+
+
+@pytest.mark.parametrize("push, passes", [(-0.9, True), (-0.6, False)])
+def test_a_walk_is_judged_by_the_ranges_its_policy_was_cleared_for(tmp_path, push, passes):
+    """A stick well over asks for 0.13 m/s where the clearance ends at 0.15. Held against the gamepad's own 0.2 that was too little to count, and stage 5 stopped a sound robot."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=[{"say": "sideways to its left", "axis": "y", "sign": 1, "speed": 0.67, "seconds": 2}])
+    walking(rig, {"left_x": push})
+    go = rig.hands.answers["press A on the gamepad and walk it"]
+
+    def narrow(p):
+        rig.held.controller.limits = policy.Cleared("", (-0.15, 0.15), (-0.15, 0.15), (-0.8, 0.8), False)
+        go(p)
+    rig.hands.answers["press A on the gamepad and walk it"] = narrow
+    assert take(rig, 5) == (0 if passes else 1), tail(rig)
+    if not passes:
+        stopped(rig, 5, "sideways to its left: walked")
 
 
 def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):

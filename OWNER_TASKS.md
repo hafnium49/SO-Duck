@@ -54,7 +54,7 @@ Stage 2 runs on your PC with the Duck switched off, the arm's own board at the P
 Each happens only if the builder finds the condition, and the builder says so at once.
 
 - **The IMU reports an error** at stage 1: push the Pi's expansion board back onto its header, with the battery disconnected, and run the stage again. At stage 1 the arm is not built yet, so the shell comes off. Later, anything inside the body is reached [this way](MAINTENANCE.md#inside-the-body).
-- **A leg's zero is off** at stage 3, by more than 4° against the other leg with the feet set in twice: the stage stops and names the joint, and the builder gives the command that sets it.
+- **A leg's zero is off** at stage 3, by more than 4° against the other leg with the feet set in twice, though the angle gauge finds the belly's place in line with the stand's board: the stage stops and names the joint, and the builder gives the command that sets it.
 - **A part of the supply is short:** the protection board trips or the battery sags past [WIRING.md](WIRING.md)'s thresholds at bring-up stage 3 or 4, or the Pi drops out with every core busy at stage 1. Fit the board, cells or regulator of the next rating that the builder names.
 - **A servo does not go into a printed link after filing, or the seat cracks:** tell the builder, who opens the seat in CAD. Then print both links again, 76 g together.
 - **The mount's saddle does not lie on the trunk's block** once the hook's two ribs are filed ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 3): stop there and send a photograph. The builder changes the saddle in CAD, and the mount is printed again, 76 g. Without the saddle a fall would overload the neck screws.
