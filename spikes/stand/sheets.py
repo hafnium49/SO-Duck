@@ -13,7 +13,7 @@ REPO = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(REPO / "hollow" / "template")]
 import floor_template  # noqa: E402
 
-from stand import SCREWS  # noqa: E402
+from stand import CLEATS, SCREWS, hold_down  # noqa: E402
 
 PAGE = (297.0, 420.0)
 BOARD_FRONT = 20.0                      # mm from the page's top edge to the board's front edge
@@ -105,6 +105,13 @@ def drawing(stand, feet):
         parts += [side(box), face(box, dash="2,1" if name in ("post", "tail shelf") else None)]
     for box in feet.values():
         parts += [side(box, dash="1,1"), face(box, dash="1,1")]
+    # the hold-down: its cord as far as this drawing goes up, and its two screws on the shelf's side
+    (x0, _, z0), (x1, _, _) = hold_down(stand)[:2]
+    front, low_side = stand["tail shelf"][1][0], stand["tail shelf"][0][2] + CLEATS[2]
+    parts.append(_line(145 + k * x0, 20 + k * (top - z0), 145 + k * x1, 20, 0.5))
+    parts += [_line(145 + k * (front - back) - 1.5, 20 + k * (top - low_side) + t, 145 + k * (front - back) + 1.5, 20 + k * (top - low_side) - t, 0.4)
+              for back in CLEATS[:2] for t in (1.5, -1.5)]
+    parts.append(_text(145 + k * -160, 30, "the hold-down's cord", 4, "end"))
     size = {n: b[1] - b[0] for n, b in stand.items()}
     base = 20 + k * (top - low)
     post, beam, plate, shelf, board = (size[n] for n in ("post", "beam", "belly plate", "tail shelf", "board"))
@@ -118,7 +125,8 @@ def drawing(stand, feet):
             f"2x2 (38 x 38): one {beam[0]:.0f} mm (the beam)",
             f"2x4 (38 x 89): one {post[2]:.0f} mm (the post, its 89 mm side fore and aft), one {shelf[1]:.0f} mm (the shelf, its 89 mm side fore and aft), four 120 mm (the blocks, in pairs)",
             "Screws: four of 55 mm through the board into the post, four of 75 mm through the beam into the post, two of 55 mm through the shelf",
-            "and two of 38 mm through the plate, both into the beam. All heads sunk, wood glue in every joint.",
+            "and two of 38 mm through the plate, both into the beam. All these heads sunk, wood glue in every joint.",
+            f"For the hold-down's cord, four of 38 mm standing out by 12 mm: two on each side of the shelf, {CLEATS[0]:.0f} and {CLEATS[1]:.0f} mm behind its front edge, {CLEATS[2]:.0f} mm above its underside.",
             "Hook-and-loop tape, 25 mm strips across: hooks and loops closed on the plate's two ends, both stuck to the belly; loops alone on the shelf's front edge."]
     parts += [_text(10, y + 6 * n, c, 4.5 if n == 0 else 3.8) for n, c in enumerate(cuts)]
     return _svg(395.0, round(y + 46), parts)

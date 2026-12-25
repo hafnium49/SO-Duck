@@ -284,11 +284,11 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Caps for an XT60 half with sockets | 1 | Any; a finger of tape folded over does as well |
 | Weight, 100 g, with a hook or an eye | 1 | 02989926. On a thread it is the plumb line of stage 2's marks; hung in the gripper at stage 3 |
 | Digital angle gauge, 0.1° steps, small enough to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. Any small one (デジタル角度計) will do; Shinwa's 18768514 is the larger and dearer kind. The cheaper ones' codes *not confirmed* |
-| Cord, 5 mm, for the tether; one strand of it is the weight's thread | 1 roll | 88627262 |
+| Cord, 5 mm, for the tether and the stand's hold-down (1.5 m); one strand of it is the weight's thread | 1 roll | 88627262 |
 | Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 0.5 m | 06364106: the stand's plate and shelf, and the speaker |
 | Board for the stand, 12 mm thick: 390 × 300 mm, and 84 × 70 mm for its belly plate | 1 of each | 05089493: MDF cut to size. A home centre cuts both from one piece of 12 mm plywood or MDF |
 | Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the cuts |
-| Wood screws for the stand: 6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 2 × 3.8 × 38 mm; and rubber feet | 1 pack of each | 54701107 (55 mm), 54701028 (75 mm), 05516813 (38 mm); 35844882 |
+| Wood screws for the stand: 6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 6 × 3.8 × 38 mm; and rubber feet | 1 pack of each | 54701107 (55 mm), 54701028 (75 mm), 05516813 (38 mm); 35844882 |
 | Clamps for the stand's board, opening of 100 mm or more, unless at hand | 2 | Any (クランプ). They hold its back corners to the table |
 
 **Akizuki**
