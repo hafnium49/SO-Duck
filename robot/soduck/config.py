@@ -73,7 +73,9 @@ COMMON = {
 # Meanings, units and the standard values: Waveshare's ST servo memory table. Two values are this project's own:
 # Max_Voltage_Limit 9.0 V is above a full 2S pack (8.4 V) and below a 12 V supply; Unloading_Condition lets a servo
 # release its torque on overload (32), too much current (8) and heat (4), but not on voltage (1): a sag of the
-# battery must not drop the arm, and the program's battery watch acts on it instead.
+# battery must not drop the arm, and the program's battery watch acts on it instead. In most joints only heat can act: with
+# their Torque_Limit below 80 % they never reach the overload, and a stall takes less than 3.25 A. The program's own watch of
+# the torque limit acts within a fraction of a second; were it gone too, a jammed joint would warm to 70 C and let go.
 ARM_PROTECTION = {
     "Max_Temperature_Limit": 70,            # C
     "Max_Voltage_Limit": 90,                # 0.1 V

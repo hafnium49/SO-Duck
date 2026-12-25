@@ -36,7 +36,7 @@ from .stage import BUILDER, Step, Stop
 from .stage_arm import ON_TARGET_DEG, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
-PLUGS = "Check the plugs of that servo and the one before it, the Duck switched off. For one inside the body: MAINTENANCE.md, Inside the body"
+PLUGS = "Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. For one inside the body: MAINTENANCE.md, Inside the body"
 POLICY_FILES = "Put the cleared policy file (its SHA-256 begins {}) and its .contract.json anywhere in this PC's home folder, and see that ~/.so-duck holds no other policy.onnx. Then run the same command again: it finds both"
 TOUCH = "See that nothing touches the robot"
 PAIR_DEG = 4.0                          # a leg joint against the other leg's: height, place fore and aft and nose up or down do not show in it, and
@@ -56,8 +56,9 @@ SET_DOWN_TIED = "Take the hold-down cord off and lift the robot off, the tail fi
 SOLES_OFF = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off, or, where both soles read alike, the IMU's board sits tilted: " + BUILDER
 LEVEL_DEG = modes_at.SOLES_DEG - 0.5    # (call) the trunk on the stand, by the accelerometer with its own error: the program walks on no more, and stage 5 would blame a leg
 LEGS_DEG = 5.0                          # (call) legs that hold, against their posture
-DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.3
-SAG_V = 0.4                             # (call) the first battery threshold lies 0.4 V above the second (WIRING.md)
+DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
+SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
+PEAK_A = 5.4                            # spikes/electrical/walk_current.txt, the supply current's 99th percentile
 AMP = 0.0065                            # A per count of Present_Current
 MISSED_SHARE = 1e-3                     # (call) of the loops. The program asks once more in the same cycle, so what is lost in one alone does no harm
 ASKED_SHARE = 1e-3                      # (call) of a motion's or a walk's answers, asked for twice: more is a plug that is working loose
@@ -564,6 +565,10 @@ def voltage(rig, sheet):
     legs = statistics.median(lost[i] for i in config.LEG_IDS.values())
     sag = statistics.median(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values())
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
+    given = AMP * statistics.median(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in rows)
+    if given > 0.3:                                      # what the battery gives is each motor's current times its duty, which the load reading is
+        dip = max(sag, 0.0) * PEAK_A / given
+        sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V")
     sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
                   do="With the battery disconnected, press every plug of the arm's lead home. If it repeats, make the arm's lead anew from a spare cable")

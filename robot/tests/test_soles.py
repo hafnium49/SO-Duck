@@ -187,7 +187,7 @@ def test_stage_3_does_not_share_out_a_twist_that_is_a_bad_zero(tmp_path):
 
 def test_the_program_starts_with_the_kept_correction_and_the_ducks_own_offsets_stay():
     config_file = SimpleNamespace(json_config={"joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.1), "soles_untwist_deg": 1.5})
-    hwi = HWI(duck_config=config_file, bus=object())
+    hwi = HWI(duck_config=config_file, bus=SimpleNamespace())
     assert hwi.joints_offsets["left_ankle"] == pytest.approx(0.1 + math.radians(1.5)) and hwi.joints_offsets["right_ankle"] == pytest.approx(0.1 - math.radians(1.5))
     assert hwi.joints_offsets["left_knee"] == 0.1 and hwi.untwisted == 1.5
 
