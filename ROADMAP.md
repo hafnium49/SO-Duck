@@ -59,7 +59,7 @@ A finished or dropped item keeps its code here, and codes are never used again.
 | B3 | One print profile for the three parts, both servo seats opened in CAD, and one print project with the parking pad ([settings](hollow/BUILD.md#printing)) | 2026-12-23, #105 |
 | B4 | Power for stage 2. A 7.5 V supply for the arm, the stage run at it on the owner's PC, and the Duck switched off ([WIRING.md](WIRING.md#power-for-stage-2)) | 2026-12-23, #104 |
 | B5 | The [stand](spikes/stand/REPORT.md), the feet's blocks and the tether | 2026-12-23, #104 |
-| B16 | The stand's front post, which a leg met on the way to two targets of the walking stance. The [stand](spikes/stand/REPORT.md#why-it-has-no-front-post) stands on one post behind the robot now, and every stored motion keeps the legs 15 mm or more from it | 2026-12-25, #NNN |
+| B16 | The stand's front post, which a leg met on the way to two targets of the walking stance. The [stand](spikes/stand/REPORT.md#why-it-has-no-front-post) stands on one post behind the robot now, and every stored motion keeps the legs 15 mm or more from it | 2026-12-25, #114 |
 | B6 | [The independent stop's wiring](WIRING.md#the-independent-stop) | 2026-12-23, #104 |
 | B7 | A place for the speaker; the eyes and the projector [stay in the head](WIRING.md#the-speaker-the-eyes-and-the-projector) | 2026-12-23, #104 |
 | B8 | A [purchase list](WIRING.md#purchase-list) that can be ordered from. One list, in five orders | 2026-12-23, #104 |

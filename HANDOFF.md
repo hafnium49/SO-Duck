@@ -10,7 +10,7 @@
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
 4. **Nothing from another session was open when this was written.** #112 brings this line with it. It follows #111, whose limits for free control still let the simulated robot tip over in 8 of 1,080 jogs: a jog now keeps 34 mm of support to the front and 16 mm to the other sides, and starts only near a level trunk, except out of a dead end, where some simulated jogs still tip over ([why](spikes/walking/REPORT.md#free-control)). It also took targets 50 and 53 out of the walking set.
-5. Apart from that only B16 waits on the builder. What can come next:
+5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).
    - **A change to a part, a mass or the policy file.** Each has [runs that come again](#what-a-change-brings-with-it).
@@ -37,7 +37,7 @@
 | A printed part's shape, mass or print settings | Stiffness, strength, screws, support, the guard, torque limits, the mount's mass for the policy (`robot/tools/export_mount.py`), falls, the stand's clearances, the stored motions' replay, the accuracy budget and the blueprint ([BUILD.md](hollow/BUILD.md#printing)). Then the walking trials, the whole program and `walk_gate.json` ([which runs](spikes/walking/REPORT.md#another-policy-file)) |
 | Equipment or wiring aboard | The support replay in every layout (`python spikes/handoff/check_paths.py`), and the walking trials if it moves the balance |
 | The policy file | The [three runs](spikes/walking/REPORT.md#another-policy-file) of the walking report. Where it stops is the walking hub |
-| The robot's program or its stored motions | `python scripts/run_checks.py robot`. After new stored motions the [stand's clearances](spikes/stand/REPORT.md#reproducing) too: those of #112 put a leg into its front post, and nothing said so. `hollow/tests/test_stand.py` stops on that now. On hardware, stage 3 and those after it are passed again |
+| The robot's program or its stored motions | `python scripts/run_checks.py robot`. After new stored motions, or a change of the model or the guard, the [stand's clearances](spikes/stand/REPORT.md#reproducing) too: those of #112 put a leg into its front post, and nothing said so. `hollow/tests/test_stand.py` stops on that now. On hardware, stage 3 and those after it are passed again |
 
 ## The seven offline reviews
 
