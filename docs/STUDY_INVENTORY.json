@@ -1902,8 +1902,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 22839,
-      "sha256": "a5a173f86c262afabd983b2449242fd530b4192ce3a226282261b7ad3ff07a3e"
+      "bytes": 22760,
+      "sha256": "7964272693846d4170c44b7fc625ac0453203b51026f8bd35ef42676df9e1a24"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -3351,5 +3351,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117079646
+  "total_bytes": 117079567
 }
