@@ -40,7 +40,7 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
      - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2523 (50.5 %).
      - Neighbours across one joint, which the guard leaves to the joint limits, touch in 56 postures, all of them wrist roll link against gripper inside the wrist-roll band the guard refuses.
    - **1000 boundary postures**, found by bisection just on the accepting side of the guard's 5 mm boundary, where a false accept would be: none touches, and the nearest is 5.30 mm clear.
-   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 36 s for the random postures and 6 s for the boundary ones.
+   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 37 s for the random postures and 6 s for the boundary ones.
 
 ## How the guard works
 

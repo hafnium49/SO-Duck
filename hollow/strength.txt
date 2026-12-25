@@ -15,7 +15,7 @@ Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / s
 default: 52 of 12032 loads evaluated for peak stress
 stiffer: 54 of 12032 loads evaluated for peak stress
 
-Of parts/neck_socket_mount.stl, SHA-256 4ba11f512610315f
+Of parts/neck_socket_mount.stl, SHA-256 4ba11f512610315f; its print settings, d57ebf5bb9f4c28e; robot.xml, 5a831f75170b9d0d; the pushes, caa27fd4f72c0478
 
 Parked, the sustained load: von Mises at most 1.04 MPa (99.9th pct 0.57).
 Walking at park: a vertical bounce of +-4.1 g along the layers, +-4.4 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
