@@ -552,6 +552,7 @@ SERVO_WAY_MM = (
 SERVO_WAY_ROUND_MM = ((9.5, 145.3, 5.0), (8.25, 139.0, 1.0))  # y, z and radius of a round groove along each lower corner, and along those of the idler's disc: sharp corners there were the mount's weakest places
 SERVO_WAY_TOP_ROUND_MM = ((12.0, 173.7, 1.4), (3.8, 178.5, 1.0))  # the same along its upper corners, and along the slot for the shaft
 SERVO_WAY_REAR_ROUND_MM = (11.3, 172.9, 2.4, -46.0)  # wider along the upper corners of the window in the rear wall, up to this x
+SERVO_WAY_EDGES_MM = ((-90.0, -34.0, 9.25, 139.0, 141.0), (-59.5, -46.0, 13.7, 172.9, 176.0))  # x from, to, half-width and z: plain steps in place of the thin lips the grooves would leave beside the disc's way and the top opening
 # The stock holder stands 1.8 mm off the servo's sides. The mount fills that to the width of the servo's way in, from its rear to
 # where the holder closes on the servo's nose: x from, to, |y| from, and the holder wall's own z from, to in front of the collar.
 HOLDER_LINING_MM = (-62.0, 4.0, 12.9, 150.6, 170.1)
@@ -798,6 +799,8 @@ def _servo_way():
     y, z, radius, end = SERVO_WAY_REAR_ROUND_MM
     for side in (1, -1):
         yield cq.Solid.makeCylinder(radius, 90 + end, cq.Vector(-90, side * y, z), cq.Vector(1, 0, 0))
+    for a, b, half, z0, z1 in SERVO_WAY_EDGES_MM:
+        yield _box(a, b, -half, half, z0, z1)
 
 
 def _holder_wall_webs():
