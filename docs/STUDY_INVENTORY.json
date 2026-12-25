@@ -2271,61 +2271,6 @@
       "sha256": "06bcb43c3a9c4fc622c9a910b214360cf7c1d3b23c31a4400d9ce138a5b08226"
     },
     {
-      "path": "spikes/accuracy/model/robot.xml",
-      "bytes": 30358,
-      "sha256": "e0ceb62bb428daf6a6153f8d089042c6377165b2372552fd49caf50b0534e015"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/forearm_pitch_case.stl",
-      "bytes": 954084,
-      "sha256": "e326bf86531facefe73cfeff1ca3cfc50614e1907cc94c45a8ca6ccdb1892a64"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/forearm_pitch_link.stl",
-      "bytes": 957184,
-      "sha256": "56130f3c6d1b139ccb78c34bf755630b1c48c78a08e7c670b8c2987bab0d933b"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/forearm_roll_case.stl",
-      "bytes": 954084,
-      "sha256": "e522911963b46c4bb5ff6674b91ac488835e32518159195faaf943f7f66a466f"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/shoulder_collar.stl",
-      "bytes": 611684,
-      "sha256": "b1b905f0b8371da87df3e33dc96fda8e2b382ad035ea481e6de6c631499d628e"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/shoulder_pitch_case.stl",
-      "bytes": 954084,
-      "sha256": "2cbb08cd5ec3bb17f019adf2889503474647a54672ab9b9fad9c45ca3d1efa5b"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/shoulder_pitch_link.stl",
-      "bytes": 651584,
-      "sha256": "38c6538a38bcf392d6e16d3b3273f4d3e792ec08dde4510902efd15a6587a388"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/shoulder_yaw_case.stl",
-      "bytes": 954084,
-      "sha256": "63e616bf257a240c9be74d1334a45cd92d333d95cb3eb8d591e817e77a59c5f1"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/wrist_flex_case.stl",
-      "bytes": 954084,
-      "sha256": "8d66585c2214b83e341b26c1c44131387cb5e2ad8dcfbb93f52b2e63dbaf02a5"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/wrist_roll_case.stl",
-      "bytes": 865884,
-      "sha256": "939d54851b5eb76b98b61d5b1817b50b98e95d680d19e9e94ae0d5f71cd2b45b"
-    },
-    {
-      "path": "spikes/accuracy/model/stock/wrist_roll_link.stl",
-      "bytes": 1493384,
-      "sha256": "bf9613e97f58ead53d0e67e4f52c72d9d8d81cda8b9ee3b8bb6b1d7f2bf72dd8"
-    },
-    {
       "path": "spikes/accuracy/pickup.json",
       "bytes": 2112,
       "sha256": "4adf380370f8c18dd84ed5e3a60b1ed6f136744c8e24830e9f2651e5dcd815b0"
@@ -3316,5 +3261,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 125374268
+  "total_bytes": 115993770
 }
