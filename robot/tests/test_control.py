@@ -188,7 +188,7 @@ def test_arm_to_walk_refused_from_the_study_stance_and_with_the_jaw_closed():
     m = machine()
     m.mode = "arm"
     out = run(m, Status(present=HUB.copy(), stance="study"), [gp.Intent("mode", "walk")])
-    assert m.mode == "arm" and "template" in out.messages[0]
+    assert m.mode == "arm" and "on its stand" in out.messages[0]
     out = run(m, Status(present=HUB.copy(), jaw_open=False), [gp.Intent("mode", "walk")])
     assert m.mode == "arm" and "jaw" in out.messages[0]
 

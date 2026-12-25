@@ -66,7 +66,7 @@ case $* in
     duck_capture.py) echo '{}' > ~/so_duck_capture.json;;
     *"soduck.boot off") cp ~/.bashrc ~/.bashrc.before-soduck; sed -i 's/^python v2/# &/' ~/.bashrc;;
     *"soduck.boot check") if [[ $FAULT == starts-again ]]; then echo "the seller's program still starts at boot"; exit 1; fi; echo "nothing walks after a restart, nor after a login";;
-    *"soduck.boot look") if [[ -e $PI/walking ]]; then echo "the seller's program runs on the Duck"; exit 1; fi;;
+    *"soduck.boot look") if pgrep -f v2_rl_walk; then echo "the seller's program runs on the Duck"; exit 1; fi;;
     *) exec python "$@";;
 esac
 """
@@ -125,7 +125,7 @@ def desk(tmp_path):
     def run(what, typed="", fault="", **more):
         env = os.environ | {"HOME": as_bash_has_it(pc), "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "PI": as_bash_has_it(pi), "FAULT": fault, "SODUCK_WAIT": "1",
                             "SODUCK_UPSTREAM": as_bash_has_it(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_BOOT_WATCH": "1", "SODUCK_OFF_WAIT": "40",
-                            "SODUCK_GATE": str(tmp_path / "no policy is cleared")} | more      # the tests that need one bring their own
+                            "SODUCK_GATE": as_bash_has_it(tmp_path / "no policy is cleared")} | more      # the tests that need one bring their own
         done = subprocess.run([BASH, str(ROBOT / "stage.sh"), *what.split()], input=typed.encode(), capture_output=True, env=env, timeout=110)      # as bytes: Windows' Python else types CR LF
         return done.returncode, (done.stdout + done.stderr).decode().replace("\r\n", "\n")
 
@@ -240,7 +240,7 @@ def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksu
     write(desk.pc / "Downloads/other.contract.json", json.dumps({"policy_sha256": "0" * 64}))
     write(desk.pc / "Downloads/walk.contract (1).json", json.dumps({"policy_sha256": sha}))
     (desk.pi / "walking").unlink()                                       # stage 1 has seen to that
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 0 and "the walking policy: " in out and "its contract: " in out, out
     assert (desk.home / "so_duck/policy.onnx").read_text() == "the cleared policy"
     assert json.loads((desk.home / "so_duck/policy.contract.json").read_text())["policy_sha256"] == sha
@@ -257,16 +257,16 @@ def test_the_contract_is_the_one_the_policy_was_scored_with(desk, tmp_path):
     write(desk.pc / ".so-duck/policy.contract.json", json.dumps({"policy_sha256": "0" * 64}))
     write(desk.pc / "a/walk.contract.json", json.dumps({"policy_sha256": sha, "scored": 0}))
     (desk.pi / "walking").unlink()
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 1 and "contract file is not on this PC" in out and not (desk.pi / "asked").exists(), out
     write(desk.pc / "z/walk.contract.json", right)
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 0 and (desk.home / "so_duck/policy.contract.json").read_text() == right, out
 
 
 def test_from_stage_3_on_the_cleared_policy_has_to_be_on_this_pc(desk, tmp_path):
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": "ab" * 32}))
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 1 and "walking policy's file is not on this PC" in out and "OWNER_TASKS.md" in out and not (desk.pi / "asked").exists() and "Before anything" not in out, out
 
 
@@ -275,7 +275,7 @@ def test_the_file_in_this_repository_asks_for_the_policy_it_names(desk):
     sha = json.loads(gate.read_text())["policy_sha256"]
     assert json.loads((gate.parent / f"cleared/{sha}.json").read_text())["policy_sha256"] == sha
     write(desk.pc / "walk.onnx", "another policy")
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(gate))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(gate))
     assert code == 1 and "walking policy's file is not on this PC" in out and sha[:12] in out and not (desk.pi / "asked").exists(), out
 
 
@@ -285,7 +285,7 @@ def test_a_policy_put_there_by_hand_is_left_alone(desk, tmp_path):
     write(desk.pc / "walk.onnx", "the cleared policy")
     write(desk.pc / ".so-duck/policy.onnx", "my own")
     (desk.pi / "walking").unlink()
-    assert desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))[0] == 0
+    assert desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))[0] == 0
     assert (desk.home / "so_duck/policy.onnx").read_text() == "my own"
 
 
