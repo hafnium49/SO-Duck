@@ -1,6 +1,7 @@
 """The stand for bring-up stages 1 to 3, the feet's blocks for stage 2, and the tether for stages 4 and 5.
 
     python spikes/stand/stand.py --sheets > spikes/stand/stand.txt     # about 4 minutes on 4 cores
+    python spikes/stand/stand.py --guard-jogs > spikes/stand/guard_jogs.txt     # about a minute
 
 Needs the model's meshes: scripts/restore_assets.py, then hollow/cad/build_parts.py --stock.
 
@@ -13,6 +14,7 @@ joints at the angles the stage 2 runner assumes.
 Checked here, on the model (hollow/robot.xml, simulation only, nothing has been built):
 - the distance from every piece to the legs and to the arm, over the postures of every stored motion of both
   stances and of the moves between the stances (robot/soduck/data/motions.json);
+- the jogs up to the guard's limits that stages 2 and 3 make, against the arm (--guard-jogs, on its own);
 - the stage 2 posture itself, the legs at the study hub, against the posts, the blocks and the arm's paths;
 - what a trunk held a little too high, too low or tilted does to the ten leg angles and to the arm's clearance;
 - where the weight sits over the board, for tipping;
@@ -181,6 +183,25 @@ def postures(sets, restance, step):
                 yield f"{a} to {b}", motion.postures[i], 0.0
 
 
+def guard_jogs(hub, step):
+    """(name, what ends it, the postures) of every jog that stages 2 and 3 make up to the guard's limits, from the study hub."""
+    from soduck.stage_arm import JOGS
+    still = {"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}
+    for name, ways, _ in JOGS:
+        free = armlib.FreeControl(margins=armlib.ON_STAND)
+        free.take_over(hub, 0.0)
+        path, reason = [hub], None
+        for way, seconds in ways:
+            for _ in range(round((seconds or 40.0) / config.LOOP_S)):
+                q, _, reason = free.step({"move": tuple(map(float, way)), "turn": still["turn"]}, 0.0)
+                path.append(np.array(q))
+                if reason:
+                    break
+            while free.moving:
+                path.append(np.array(free.step(still, 0.0)[0]))
+        yield name, reason, path[::step] + [path[-1]]
+
+
 # ------------------------------------------------------------------ stage 2: a trunk held not quite right
 def legs_for(arm, legs, moved):
     """Leg angles whose soles stay on the floor's outlines when the trunk sits at `moved` (4x4, m) from where it should."""
@@ -287,6 +308,7 @@ def main():
     p.add_argument("--step", type=int, default=12, help="every n-th posture of each stored motion")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--sheets", action="store_true", help="write the drawing and the A3 sheets too")
+    p.add_argument("--guard-jogs", action="store_true", help="only the jogs of stages 2 and 3 up to the guard's limits")
     args = p.parse_args()
     body = Model()
     arm = armlib.load_arm()
@@ -300,6 +322,13 @@ def main():
     tail_z = over[:, 2].min()
     under = fixed[(np.abs(fixed[:, 1]) < 35) & (fixed[:, 0] > -19) & (fixed[:, 0] < 44)][:, 2].min()
     stand, feet = pieces(floor_z, tail_z, under), blocks(floor_z)
+    if args.guard_jogs:
+        print("The jogs of stages 2 and 3 up to the guard's limits, from the study hub. Nearest approach of the arm to the stand and the foot blocks, mm")
+        for name, reason, path in guard_jogs(hub, args.step):
+            near = sweep([(name, q, 0.0) for q in path], stand | feet, {})[0]["arm"]
+            piece = min(near, key=lambda k: near[k][0])
+            print(f"  {name:14s} {near[piece][0]:6.1f}  {piece:20s} {len(path):4d} postures; {reason}")
+        return
     print("All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.")
     print(f"Soles' floor at the study hub: z {floor_z:.2f}. Belly: z {under:.2f}. Tail over the rear post: z {tail_z:.2f}.")
     print("\nPieces")

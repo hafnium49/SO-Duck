@@ -221,19 +221,29 @@ def test_a_reach_that_a_sagging_supply_refuses_names_the_supply(tmp_path):
     assert "7.5 V supply" in record["do"], record["do"]
 
 
-def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monkeypatch):
-    """With what free control keeps on the feet, five of the six jogs ended at the support, so this passed with a guard that sees no body."""
+@pytest.mark.parametrize("unseen", ["arm against itself", "body or legs"])
+def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monkeypatch, unseen):
+    """With what free control keeps on the feet, five of the six jogs ended at the support, so this passed with a guard that sees no body.
+    With the guard's own support none of the six ended at the body, so it still passed with one that sees the arm and no body."""
     from soduck import guard
-    real, words = guard.Arm.check, "what stops the jog right is the arm coming near the robot"
+    real, words = guard.Arm.check, f"comes to {unseen!r} first: no"
 
     def blind(self, *args, **kwargs):
         found = real(self, *args, **kwargs)
-        reasons = [r for r in found[1] if r not in stage_arm.NEAR]
+        reasons = [r for r in found[1] if r != unseen]
         return (not reasons, reasons, *found[2:])
     monkeypatch.setattr(guard.Arm, "check", blind)
     rig, _ = at(tmp_path, "refusals")
     code = stage.run(2, only("set_up", "refusals"), rig)
     assert code != 0 and any(words in t for t in rig.said), "\n".join(rig.said[-30:])
+
+
+def test_stage_2_keeps_the_guards_own_support_on_its_stand(tmp_path, monkeypatch):
+    kept, real = [], stage_arm.jog_until_refused
+    monkeypatch.setattr(stage_arm, "jog_until_refused", lambda drive, *args, **kwargs: (real(drive, *args, **kwargs), kept.append(drive.machine.free.keeps))[0])
+    rig, _ = at(tmp_path, "refusals")
+    assert stage.run(2, only("set_up", "refusals"), rig) == 0, "\n".join(rig.said[-30:])
+    assert kept == [(0.005, 0.005)] * 7
 
 
 def test_a_jog_that_nothing_refuses_stops_stage_2(tmp_path, monkeypatch):

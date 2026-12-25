@@ -249,7 +249,7 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
     if refusal:
         say(refusal)
         return 1
-    from .arm import FreeControl, load_arm
+    from .arm import ON_STAND, FreeControl, load_arm
     arm = load_arm()
     if args.bench_study_fixture:
         from .bench import ArmOnly, arm_paths
@@ -292,7 +292,7 @@ def cmd_run(args, say=print, stdin=None, max_cycles=None):
         pad = Device(Device.load_map(mapping) if mapping.exists() else None)
         pad.start()
     terminal = Terminal(stdin or sys.stdin).start()
-    controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm, margin=0.0) if args.bench_study_fixture else FreeControl(arm), pad=pad, terminal=terminal,
+    controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm, margins=ON_STAND) if args.bench_study_fixture else FreeControl(arm), pad=pad, terminal=terminal,
                             say=say, settle=Settle.predicted(arm, saturation_data()),
                             feet_tolerance=tolerance, stands=library.stands(data))
     checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])

@@ -1,0 +1,4 @@
+motions.json 44fe28bd289be9caca371df533b1fbe5a6c951953222bf0c4971f1d1bf23755b, MuJoCo 3.3.7. Simulation only.
+Free control keeps 34 mm of support to the front and 16 mm to the other sides, and starts where the trunk leans 10 degrees at most. 30 s of sticks pushed to the front a jog, numbers 2 to 2.
+walking: 0 of 540 jogs tip over; lean at most 2.2 deg, support down to 32.8 mm to the front, 15.8 mm in all, arm joints moved up to 167.9 deg, 409503 of 810000 steps refused; 522 jogs moved a joint by 1 deg or more
+study: 0 of 567 jogs tip over; lean at most 3.0 deg, support down to 29.4 mm to the front, 13.9 mm in all, arm joints moved up to 150.1 deg, 299629 of 850500 steps refused; 531 jogs moved a joint by 1 deg or more
