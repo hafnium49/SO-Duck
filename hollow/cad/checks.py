@@ -145,6 +145,21 @@ def hole_is_open(part, centre, axis, radius=1.4, depth=8.0):
     return volume(part.intersect(bore)) < 0.2 and volume(part.intersect(collar)) > 5.0
 
 
+def least_pad_mm(part, centre, axis, radius=1.4, rays=16):
+    """The thinnest plastic round a screw passage at this radius: what the screw's head presses on. One continuous layer, for a
+    thin leaf beside a gap carries nothing. axis: out of the part, toward the head."""
+    axis = np.asarray(axis, float) / np.linalg.norm(axis)
+    across = np.cross(axis, (1.0, 0.0, 0.0) if abs(axis[0]) < 0.9 else (0.0, 1.0, 0.0))
+    across /= np.linalg.norm(across)
+    along = np.cross(axis, across)
+    out = []
+    for a in np.linspace(0, 2 * np.pi, rays, endpoint=False) + 0.1:      # off the axes: a line in the plane of a seam is not cut
+        at = np.asarray(centre, float) + radius * (np.cos(a) * across + np.sin(a) * along)
+        ray = cq.Edge.makeLine(cq.Vector(*(at - 4 * axis)), cq.Vector(*(at + 4 * axis)))
+        out.append(max((e.Length() for e in part.intersect(ray).Edges()), default=0.0))
+    return min(out)
+
+
 def fits_bed(solid):
     """Whether the part lies on the bed in some axis-aligned orientation."""
     box = solid.BoundingBox()

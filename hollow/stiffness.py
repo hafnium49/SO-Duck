@@ -2,6 +2,7 @@
 
     python hollow/stiffness.py           # compute every row and write stiffness.csv
     python hollow/stiffness.py --check   # compute again and compare with stiffness.csv
+    python hollow/stiffness.py --contact # the two links held and loaded only where plastic touches metal
 
 Each part is clamped where it is fastened and loaded where it holds its servo. A moment
 of 1 N m about each axis in turn turns the servo seat; the table gives those rotations
@@ -235,12 +236,12 @@ def measure(solid, clamped, seat, load=None, wall=None, infill=None, *, grid=Vox
     """Seat rotation in degrees per N m about x, y and z, the largest for any axis, and the tool's movement in mm under a load.
 
     clamped(nodes) marks the held nodes. seat is the box (low, high) whose plastic holds
-    the servo. load is (kg, centre of mass, tool point), both points in the part's frame.
+    the servo, or marks its nodes as clamped does. load is (kg, centre of mass, tool point), both points in the part's frame.
     layers is as for Voxels.
     """
     body = grid(stock.tessellate(solid, 0.05, 0.2), wall, infill, **({} if layers is None else {"layers": layers}))
     fixed = clamped(body.nodes)
-    region = np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1) & ~fixed
+    region = (seat(body.nodes) if callable(seat) else np.all((body.nodes > seat[0]) & (body.nodes < seat[1]), axis=1)) & ~fixed
     body.clamp(fixed)
     turns = np.zeros((3, 3))
     for axis in range(3):
@@ -265,6 +266,27 @@ def servo_box(frame):
 
 def near_axis(nodes):
     return np.hypot(nodes[:, 0], nodes[:, 1]) < AXIS_RADIUS_MM
+
+
+def contact_only(name, clamped, frame):
+    """The same part held only by the 1 mm layer on the horn and the idler, and loaded only by the plastic within 1 mm of the servo's
+    faces. The table takes everything near them as joined: the two are the bounds of what the screws and the fit give."""
+    import trimesh
+
+    faces = {"elbow_to_forearm_roll": (0.0, 36.4), "forearm_roll_to_wrist": (0.0,)}[name]
+    servo = stock.servo_mesh().copy()
+    servo.apply_transform(frame)
+
+    def held(nodes):
+        return clamped(nodes) & np.any([np.abs(nodes[:, 2] - z) < 1.01 for z in faces], axis=0)
+
+    def touching(nodes):
+        low, high = servo_box(frame)
+        near = np.flatnonzero(np.all((nodes > low) & (nodes < high), axis=1))
+        out = np.zeros(len(nodes), bool)
+        out[near] = trimesh.proximity.ProximityQuery(servo).on_surface(nodes[near])[1] < 1.0
+        return out
+    return held, touching
 
 
 def carried_load(robot, root, into, servo_centre):
@@ -340,7 +362,15 @@ def read():
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="compare with stiffness.csv instead of writing it")
+    parser.add_argument("--contact", action="store_true", help="print the two links as if only touching plastic held them; nothing is written")
     args = parser.parse_args()
+    if args.contact:
+        for name, _, solid, clamped, _, load in cases(robot_model()):
+            if name in ("elbow_to_forearm_roll", "forearm_roll_to_wrist"):
+                held, touching = contact_only(name, clamped, parts.roll_servo_frame() if name.startswith("elbow") else parts.wrist_servo_frame())
+                _, worst, tool = measure(solid, held, touching, load, params.part_wall_mm(name), params.part_infill(name), layers=params.part_layers(name))
+                print(f"{name}: {worst:.3f} deg per N m, {tool:.2f} mm at the tool", flush=True)
+        return
     rows = table(robot_model())
     if not args.check:
         with open(OUT, "w", newline="", encoding="utf-8") as handle:

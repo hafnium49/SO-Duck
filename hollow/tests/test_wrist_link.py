@@ -51,6 +51,12 @@ def test_wrist_servo_is_screwed_to_its_seat(link):
         assert not checks.hole_is_open(link, centre, axis, radius=1.4, depth=5.0), centre  # with a wall under the screw's head
 
 
+def test_every_seat_screw_has_its_pad(link):
+    """The way of the servo's raised cover ran on past one screw, and left a third of the ring under its head as a 0.05 mm leaf."""
+    for centre, axis in parts.seat_screws(parts.wrist_servo_frame()):
+        assert checks.least_pad_mm(link, centre, axis) > 1.5, centre
+
+
 def test_seat_holds_the_wrist_servo_on_all_sides(mesh):
     # pushed 2 mm toward the tail, either flank or either face, the servo meets the seat
     for push in ((-2, 0, 0), (0, 2, 0), (0, -2, 0), (0, 0, 2), (0, 0, -2)):
