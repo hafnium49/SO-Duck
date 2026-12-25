@@ -117,7 +117,7 @@ class _Hardware:
 
 
 class _Time:
-    """The script's clock: half a control period at each read of time.time() (upstream's loop reads it twice,
+    """The script's clock: half a control period at each read of time.time() or monotonic() (upstream's loop reads the one, the fork's the other, twice,
     three times with the low-pass filter), no sleeping. perf_counter(), which a hardware layer may call to time
     its own reads, does not move the clock, so it cannot shift when upstream's filter takes over."""
 
@@ -134,8 +134,7 @@ class _Time:
     def perf_counter(self):
         return self.now
 
-    def monotonic(self):
-        return self.now
+    monotonic = time
 
 
 class _LinearPolicy:

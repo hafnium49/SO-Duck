@@ -33,6 +33,18 @@ def walking(standing_still=False):
     return m, Status(present=HUB.copy(), jaw=0.9, standing_still=standing_still)
 
 
+def let_go_and_walk(m, st):
+    """A, with the stick still held over: the robot stands on the policy until the sticks have been let go."""
+    st.sticks_centred = False
+    out = m.cycle([STICK, gp.Intent("pause")], st)
+    assert not out.paused and not any(out.walk[:3]) and any("let go of both sticks" in s for s in out.messages)
+    assert not any(m.cycle([STICK], st).walk[:3])
+    st.sticks_centred = True
+    m.cycle([], st)
+    st.sticks_centred = False
+    assert m.cycle([STICK], st).walk == STICK.value
+
+
 # ------------------------------------------------------------------ the policy stops before the legs are held
 def test_a_pause_stops_the_policy_before_it_holds_the_legs():
     m, st = walking()
@@ -46,8 +58,7 @@ def test_a_pause_stops_the_policy_before_it_holds_the_legs():
     assert m.cycle([STICK], st).paused
     st.standing_still = False                                        # held legs stay held: a knock starts no policy
     assert m.cycle([STICK], st).paused
-    out = m.cycle([STICK, gp.Intent("pause")], st)
-    assert not out.paused and out.walk == STICK.value
+    let_go_and_walk(m, st)
 
 
 def held_at(m, st, *kinds, cycles=round(3 * HOLD_AFTER_S * config.LOOP_HZ)):
@@ -155,8 +166,7 @@ def test_a_dead_imu_stops_the_policy_and_holds_the_legs_after_a_moment_even_if_t
     st.imu_ok = True
     out = m.cycle([STICK], st)                                       # a reading that comes back starts nothing by itself
     assert out.paused and out.walk == (0.0, 0.0, 0.0, False)
-    out = m.cycle([STICK, gp.Intent("pause")], st)
-    assert not out.paused and out.walk == STICK.value
+    let_go_and_walk(m, st)
 
 
 def test_no_walk_starts_with_a_dead_imu():
@@ -192,6 +202,8 @@ def controller(tmp_path, imu, **options):
     from soduck.simbus import duck
     sets, restance, data = library.load(motions_file(tmp_path))
     port = duck(list(config.ALL_IDS.values()))
+    for servo in port.servos.values():
+        servo.set("Torque_Enable", 1)
     lines = []
     c = Controller(HWI(bus=Bus(port)), sets, restance, arm=load_arm(), imu=imu, terminal=types.SimpleNamespace(pending=lambda: lines),
                    feet_tolerance=library.feet_tolerance(data), say=lambda s: None, **options)
@@ -781,11 +793,11 @@ def standing_robot(tmp_path, **options):
 
 
 def test_a_flaky_servo_does_not_keep_the_walk_of_before(tmp_path):
-    """It missed every other reading for minutes, so all never answered; the stick was let go long before it went silent for good."""
+    """It missed every fourth reading for a while, so all never answered; the stick was let go long before it went silent for good."""
     c, port, _ = controller(tmp_path, rocking)
     c.raw, walked = (0.0, 0.0), []
     for k in range(700):
-        port.servos[config.LEG_IDS["left_knee"]].mute = k in (20, 21) or 20 < k < 400 and k % 2 == 1 or k >= 400
+        port.servos[config.LEG_IDS["left_knee"]].mute = k in (20, 21) or 20 < k < 400 and k % 4 == 1 or k >= 400
         if k < 30:
             c.inject.append(STICK)
         walked.append(c.cycle(now=k * config.LOOP_S).commands[0])
