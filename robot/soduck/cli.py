@@ -233,10 +233,11 @@ def sim_bus(sets, load=False):
     return port, Bus(port)
 
 
-def cmd_run(args, say=print, stdin=None, max_cycles=None):
+def cmd_run(args, say=None, stdin=None, max_cycles=None):
     from . import library
     from .commands import Terminal
-    from .controller import Controller
+    from .controller import Controller, heard
+    say = say or heard                       # a terminal that is gone does not end the loop in the middle of a motion
     from .settle import Settle
     from types import SimpleNamespace
     from .hwi import HWI, validate_calibration

@@ -1204,3 +1204,17 @@ def test_the_press_that_restores_the_link_starts_nothing_that_was_waiting_for_th
     st.feet_off_ground = True
     m.leg_goal = m.hold[:10] + 0.1
     lost_and_back(m, st)
+
+
+def test_a_run_whose_terminal_is_gone_goes_on(tmp_path, monkeypatch):
+    from soduck import cli
+    args = cli.parser().parse_args(["run", "--sim", "--no-pad", "--motions", str(motions_file(tmp_path)), "--record", str(tmp_path / "rec.jsonl")])
+
+    class Gone:
+        def write(self, text):
+            raise OSError("terminal gone")
+
+        flush = write
+    monkeypatch.setattr("sys.stdout", Gone())
+    assert cli.cmd_run(args, stdin=io.StringIO("start\nunpark\n"), max_cycles=300) == 0
+    assert json.loads((tmp_path / "rec.jsonl").read_text(encoding="utf-8").splitlines()[-1])["mode"] in ("moving", "arm")
