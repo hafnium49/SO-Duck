@@ -21,6 +21,7 @@ import hashlib
 import json
 import math
 import sys
+import xml.etree.ElementTree as ET
 from dataclasses import replace
 from multiprocessing import Pool
 from pathlib import Path
@@ -116,9 +117,17 @@ def play(job):
     return {k: round(v, 1) for k, v in seen.items()} | {"tipped": where}
 
 
+def arm_grams(model=sim.MODEL):
+    """The neck mount and all that it carries, g."""
+    mount, = (b for b in ET.parse(model).getroot().iter("body") if b.get("name") == "upper_mount")
+    return 1000 * sum(float(i.get("mass")) for i in mount.iter("inertial"))
+
+
 def heading(motions):
-    """The first line of an output that is kept (reach.txt, set_down.txt, free.txt, dead_ends.txt): which motions it is about."""
-    return f"motions.json {hashlib.sha256(Path(motions).read_bytes()).hexdigest()}, MuJoCo {mujoco.__version__}. Simulation only."
+    """The first line of an output that is kept (reach.txt, set_down.txt, free.txt, forward.txt, dead_ends.txt): which motions it is
+    about, and with which weight on the neck. 9 g more there tipped a robot over at a reach that had stayed up."""
+    return (f"motions.json {hashlib.sha256(Path(motions).read_bytes()).hexdigest()}, mount and arm {arm_grams():.1f} g, "
+            f"MuJoCo {mujoco.__version__}. Simulation only.")
 
 
 def main():
