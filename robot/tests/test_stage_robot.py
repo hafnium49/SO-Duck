@@ -3,11 +3,14 @@
 import json
 import math
 import sys
+import xml.etree.ElementTree as ET
+from collections import deque
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from soduck import config, library, policy, settle, stage, stage_arm, stage_robot
+from soduck import config, library, policy, settle, simbus, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
 from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
@@ -82,7 +85,7 @@ def test_stage_3_passes(tmp_path):
     assert rig.verdict(3)[0].startswith("PASS: stage 3")
     assert not any(s.get("Torque_Enable") for s in port.servos.values())
     assert all(port.servos[i].get("Return_Delay_Time") == 0 for i in config.LEG_IDS.values())
-    assert set(json.loads((rig.folder / "delays.json").read_text())) >= set(config.ARM)
+    assert set(json.loads((rig.folder / "delays.json").read_text())["later"]) >= set(config.ARM)
 
 
 @pytest.mark.parametrize("legs_off, passes, words", [
@@ -410,7 +413,7 @@ STAGE_3 = [
     ("torque on as the power comes", ("stop",), lambda r: r.hands.answers.update({"Release the stop": lambda p: (switch(p, True), p.servos[44].set("Torque_Enable", 1))}), ("no torque after power-on",)),
     ("a servo that does not come back", ("stop",), lambda r: r.hands.answers.update({"Release it again": lambda p: (switch(p, True), setattr(p.servos[21], "mute", True))}), ("all seventeen answer again",)),
     ("a leg setting that is not taken", ("legs",), lambda r: setattr(servo(r, 13), "write_bytes", lambda a, d: 0), ("return delay is 0",)),
-    ("a delay longer than the walking simulation's", ("study", "walking", "delays"), lambda r: cleared(r, delay_ms_max=1), ("the longest", "at most 1 wanted")),
+    ("a delay longer than the walking simulation's", ("study", "walking", "delays"), lambda r: (cleared(r, delay_ms_max=30), [slow_to_hear(v, 3) for v in r.sim.servos.values()]), ("the loop's delay", "at most 30 wanted")),
     ("Y never held", ("off",), lambda r: r.on_say.pop("hold Y until"), ("holding Y parks the arm",)),
 ]
 
@@ -465,11 +468,65 @@ def test_a_delay_without_the_walking_simulations_limit_is_only_noted(tmp_path):
     rig, _ = duck(tmp_path, 3)
     rig.gate_file = tmp_path / "none.json"
     assert take(rig, 3, "study", "walking", "delays") == 0, tail(rig)
-    row = next(r for r in rig.verdict(3)[1]["readings"] if r["name"].startswith("the longest"))
-    assert "ok" not in row and row["value"] > 0, row
+    row = next(r for r in rig.verdict(3)[1]["readings"] if r["name"].startswith("the loop's delay"))
+    assert "ok" not in row and math.isfinite(row["value"]), row
+
+
+def test_the_loops_delay_is_told_from_a_servos_lag_and_its_friction(tmp_path):
+    """The walking simulation's 60 ms were added to servos that lag by themselves. The whole lag, with the friction's in it, was held
+    against them, and that stopped every sound robot at stage 3, for good (review of PR #115)."""
+    sys.path.insert(0, str(Path(config.__file__).parents[1] / "tools"))
+    import latency
+    servo = ET.parse(Path(config.__file__).parents[2] / "collision/inputs/so101.xml").getroot().find(".//default[@class='sts3215']")
+    assert latency.OWN_LAG_S == pytest.approx(float(servo.find("joint").get("damping")) / (config.ARM_GAINS["P_Coefficient"] * simbus.STIFFNESS_NM_RAD_PER_P), abs=5e-4)
+    for friction, cycles in ((0.04, 0), (0.1, 3), (0.15, 5)):
+        (tmp_path / str(cycles)).mkdir()
+        rig, port = duck(tmp_path / str(cycles), 3, targets=("20", "66"), load={"friction": friction})
+        for s in port.servos.values():
+            slow_to_hear(s, cycles)
+        rig.gate_file = tmp_path / "none.json"
+        assert take(rig, 3, "study", "delays") == 0, tail(rig)
+        found = json.loads((rig.folder / "delays.json").read_text())
+        assert min(j["delay_ms"] for j in found["whole"].values() if j["goal_range_deg"] > 60) > 20 * cycles
+        assert abs(stage_robot.loop_delay(found["later"]) - 20 * cycles) < 15, found["later"]
+    good = {n: {"later_ms": 20.0, "rms_deg": 0.3} for n in config.ARM}
+    assert stage_robot.loop_delay(good) == 20
+    for unknown in ({}, dict(list(good.items())[:2]), good | dict.fromkeys(list(good)[:4], {"later_ms": 0.0, "rms_deg": 2.0})):
+        assert math.isnan(stage_robot.loop_delay(unknown)), unknown
+
+
+def slow_to_hear(s, cycles):
+    """The servo gets each goal so many cycles late."""
+    heard, move = deque([s.get("Goal_Position")] * (cycles + 1), maxlen=cycles + 1), s.step
+
+    def step(dt):
+        now = s.get("Goal_Position")
+        heard.append(now)
+        s.set("Goal_Position", heard[0])
+        move(dt)
+        s.set("Goal_Position", now)
+    s.step = step
 
 
 # ------------------------------------------------------------------ stage 4
+@pytest.mark.parametrize("board, side, stops", [(5.0, 0.0, False), (-7.0, 0.0, False), (12.0, 0.0, True), (0.0, 4.0, True)])
+def test_a_turned_imu_board_is_told_from_a_trunk_that_leans(tmp_path, board, side, stops):
+    """A board turned by 3.7 degrees about the vertical passes stage 1, and at the 55 degrees of posture 27 it read as a trunk that
+    leans 3 degrees to one side, each time (review of PR #115). side: the trunk goes over by that much once the arm reaches out."""
+    rig, _ = duck(tmp_path, 4, targets=("20", "27"))
+    rig.body.board = board
+    if side:
+        when(rig, "study 20: the legs", lambda r: setattr(r.body, "side", side))
+    code = take(rig, 4, "template", "set_down", "study")
+    if not stops:
+        assert code == 0, tail(rig)
+        row = next(r for r in rig.verdict(4)[1]["readings"] if r["name"].startswith("study: the IMU's board"))
+        assert abs(row["value"] - board) < 0.5, row
+        return
+    assert code == 1
+    stopped(rig, 4, "trunk leaned", "soles flat")
+
+
 def test_a_moved_foot_that_the_program_would_take_for_a_stance_stops(tmp_path):
     """Two ways to be fooled: a tolerance too wide, and the policy's own stopping place, which the program reads as the stance too."""
     for n, change in enumerate((lambda c: setattr(c, "feet_tolerance", {"study": (2.0, 1.0), "walking": (100.0, 60.0)}),
@@ -649,7 +706,7 @@ def cleared(rig, **change):
     rig.gate_file = rig.config.with_name("walk_gate.json")
     rig.gate_file.write_text(json.dumps(data))
     (rig.record / "stage3").mkdir(parents=True, exist_ok=True)
-    (rig.record / "stage3" / "delays.json").write_text(json.dumps({"left_knee": {"delay_ms": 60.0}}))
+    (rig.record / "stage3" / "delays.json").write_text(json.dumps({"later": {n: {"later_ms": 60.0, "rms_deg": 0.3} for n in config.ARM}}))
 
 
 def test_stage_5_passes_with_a_cleared_policy(tmp_path):
@@ -809,8 +866,8 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: cleared(r, model_sha256="b" * 64), ("walked with the parts", ), id="walked with other parts"),
     pytest.param(lambda r: cleared(r, contract_sha256="b" * 64), ("walked with the contract", ), id="walked with another contract"),
     pytest.param(lambda r: cleared(r, model_sha256=None), ("not complete", "model_sha256"), id="walked with unknown parts"),
-    pytest.param(lambda r: cleared(r, delay_ms_max=40), ("longest delay",), id="slower servos than simulated"),
-    pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("longest delay", "nan"), id="no measured delay"),
+    pytest.param(lambda r: cleared(r, delay_ms_max=40), ("loop's delay",), id="slower servos than simulated"),
+    pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("loop's delay", "nan"), id="no measured delay"),
     pytest.param(lambda r: (cleared(r), when(r, "forward, slowly for", lambda q: None), r.hands.answers.update(
         {"press A on the gamepad and walk it": lambda p: None})), ("walked",), id="never walked"),
     pytest.param(lambda r: (cleared(r), r.hands.answers.update({"after Enter the policy runs": lambda p: setattr(r.body, "tilt", 15.0)})), ("trunk tilted",), id="it tilts"),

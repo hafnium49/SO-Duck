@@ -4,13 +4,19 @@
 
 The recording is the controller's telemetry (`--record` of `python -m soduck run` or of the walking
 script). Each joint's goal is what was last sent to it: the leg goals of the policy or of a stored
-motion, the arm's targets. Its actual angle is what the next reads give. For each joint whose goal
+motion with the sag taken out, the arm's likewise. Its actual angle is what the next reads give. For each joint whose goal
 moved, the delay is the shift of the goal that best matches the angles read (least squares over every
 cycle, refined between cycles by a parabola). It is the joint's whole lag: the write, the servo's own
 response under its gains and load, and the read. One cycle of it is the program's order, since each
 cycle reads before it writes. The walking repository asks for the action delay of a built robot
 (BUILD_PLAN section 10): this is the measured figure to give it, joint by joint, with the conditions of
 the recording stated beside it.
+
+That whole lag is no measure of the loop's delay: a sound servo follows late by its own damping over its stiffness,
+57 ms in the arm, and its friction keeps it behind by an angle, which at a slow motion's 10 degrees a second is
+100 ms more. later() takes both out for the arm's joints. It lets a servo with that lag, a friction to be found and
+a slowly varying sag follow the goals sent, each time some cycles later, and gives the delay with which it does
+what the joint did. That is what the walking simulation's trials added to their servos.
 
 The loop's timing comes from the same rows: the bus read and the whole cycle, against the 20 ms period.
 Delays are given in cycles too: a recording whose cycles were not 20 ms apart (a simulated run that does
@@ -29,6 +35,13 @@ JOINTS = ("left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_
           "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle",
           "shoulder_yaw", "shoulder_pitch", "forearm_pitch", "forearm_roll", "wrist_flex", "wrist_roll")
 PERIOD_S = 0.02
+OWN_LAG_S = 0.057                 # an arm servo's own: 0.60 N m s/rad of damping (collision/inputs/so101.xml) over P 16 at 0.661 N m/rad each (soduck/simbus.py)
+FOLLOWS = 1 - math.exp(-PERIOD_S / OWN_LAG_S)
+SAG_S = 1.0                       # how fast the sag may vary
+FRICTION_DEG = (0.0, .1, .2, .3, .45, .6, .8, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0)
+LATER_CYCLES = 10
+FOLLOW_DEG, FOLLOWED = 10.0, 2    # a joint is followed where its goal moved by so much, in the recordings where each moved the most
+ARM = slice(10, 16)
 MIN_RANGE_DEG = 1.0               # a joint whose goal moved less than this has no delay to find
 
 
@@ -48,8 +61,9 @@ def series(rows):
         goal[k] = current                              # what was sent before this cycle's read
         if row.get("present") is not None:
             present[k] = np.asarray(row["present"], float)
-        if row.get("legs") is not None:
-            current[:10] = np.asarray(row["legs"], float)
+        legs = row.get("leg_goal") if row.get("leg_goal") is not None else row.get("legs")      # what was sent, not the posture asked for
+        if legs is not None:
+            current[:10] = np.asarray(legs, float)
         sent = row.get("arm_goal") if row.get("arm_goal") is not None else row.get("arm")    # the servos' goals, not the targets
         if sent is not None:
             current[10:] = np.asarray(sent, float)
@@ -79,6 +93,45 @@ def delay(goal, present, max_lag):
             lag = best + 0.5 * (a - c) / bend
     samples = int((np.isfinite(goal[: len(goal) - best]) & np.isfinite(present[best:])).sum())
     return lag, float(errors[best]), samples
+
+
+def later(recordings):
+    """{arm joint: {"later_ms", "friction_deg", "rms_deg"}}: by how much more than a sound servo of its own each joint follows late,
+    over these recordings (lists of rows). A joint that never moved by FOLLOW_DEG is left out."""
+    moved = []
+    for rows in recordings:
+        _, goal, present = series(rows)
+        goal, present = goal[:, ARM], present[:, ARM]
+        whole = np.isfinite(goal).all(1) & np.isfinite(present).all(1)
+        if whole.sum() >= 50:
+            goal, present = goal[whole], present[whole]          # a cycle without an answer is left out: one in thousands
+            moved.append((np.degrees(np.ptp(goal, axis=0)), goal, present))
+    used = {k for j in range(6) for k in sorted(range(len(moved)), key=lambda k: -moved[k][0][j])[:FOLLOWED]}
+    lags, behind = np.arange(LATER_CYCLES + 1), np.radians(FRICTION_DEG)[None, None, :]
+    square, count = np.zeros((6, len(lags), len(FRICTION_DEG))), np.zeros(6)
+    for k in sorted(used):
+        span, goal, present = moved[k]
+        x = np.tile(present[0][:, None, None], (1, len(lags), len(FRICTION_DEG)))
+        sag, error = np.zeros_like(x), np.zeros_like(x)
+        for i in range(1, len(goal)):
+            off = goal[np.maximum(i - lags, 0)].T[:, :, None] + sag - x
+            x += FOLLOWS * np.sign(off) * np.maximum(np.abs(off) - behind, 0.0)
+            e = present[i][:, None, None] - x
+            error += e * e
+            sag += e * PERIOD_S / SAG_S
+            x += e * PERIOD_S / SAG_S
+        far = span >= FOLLOW_DEG
+        square[far] += error[far]
+        count[far] += len(goal)
+    out = {}
+    for j in np.flatnonzero(count):
+        a, b = np.unravel_index(np.argmin(square[j]), square[j].shape)
+        rms, lag = np.sqrt(square[j].min(axis=1) / count[j]), float(a)
+        if 0 < a < LATER_CYCLES:
+            bend = rms[a - 1] - 2 * rms[a] + rms[a + 1]
+            lag = a + 0.5 * (rms[a - 1] - rms[a + 1]) / bend if bend > 0 else lag
+        out[JOINTS[10 + j]] = {"later_ms": lag * PERIOD_S * 1000, "friction_deg": float(FRICTION_DEG[b]), "rms_deg": math.degrees(float(rms[a]))}
+    return out
 
 
 def timing(rows):
@@ -111,7 +164,7 @@ def analyse(rows, max_lag_ms=300.0):
         lag, rms, samples = found
         joints[name] = {"delay_ms": lag * step * 1000, "delay_cycles": lag, "rms_deg": math.degrees(rms), "samples": samples,
                         "goal_range_deg": math.degrees(finite.max() - finite.min()),
-                        "at_max_lag": lag >= max_lag}
+                        "at_max_lag": bool(lag >= max_lag)}
     return {"cycles": len(rows), "cycle_s": step, "joints": joints, "timing": timing(rows),
             "policy_cycles": sum(1 for r in rows if r.get("policy"))}
 

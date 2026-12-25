@@ -26,6 +26,7 @@ from . import feetech as ft
 NO_LOAD_STEPS_S = 52 / 60 * ft.STEPS_PER_TURN     # 52 rpm at 7.4 V (Feetech STS3215 specification, A/0)
 STALL_NM = 19.5 * 0.0980665                       # 19.5 kg.cm at 7.4 V (same)
 STIFFNESS_NM_RAD_PER_P = 0.661                    # BAM m6 at 7.4 V: 7.4 * kt / R * 0.166 * ratio
+DAMPING_NM_S = 0.59                               # BAM m6: kt^2 / R, the motor's back-EMF
 NM_PER_A = 8 * 0.0980665                          # 8 kg.cm per A at 7.4 V (the same specification)
 A_PER_COUNT = 0.0065                              # Present_Current
 DUTY_LOAD = 0.558                                 # a real reading per simulated one, at rest at 7.4 V (data/saturation.json)
@@ -56,6 +57,7 @@ class SimServo:
         self.external_nm = lambda servo: 0.0     # a test's load on the output, N m, signed
         self.load_scale = 1.0                    # Present_Load for the same torque: DUTY_LOAD reads as a real servo at rest does
         self.friction_nm = 0.0                   # the gears' friction: a smaller push than this does not move it
+        self.damping = DAMPING_NM_S              # N m s/rad: a servo follows its goal late by this over its stiffness. 0: at once
         self.mute = False                        # answers nothing
         self.overloaded_s = 0.0
 
@@ -103,7 +105,8 @@ class SimServo:
             limit = self.get("Torque_Limit") / 1000 * STALL_NM
             if abs(load_nm) > limit:              # the motor cannot hold: it is pushed by the load
                 target = self.true_position + math.copysign(NO_LOAD_STEPS_S * dt, load_nm)
-            move = max(-NO_LOAD_STEPS_S * dt, min(NO_LOAD_STEPS_S * dt, target - self.true_position))
+            follows = 1 - math.exp(-dt * STIFFNESS_NM_RAD_PER_P * p_gain / self.damping) if self.damping else 1.0
+            move = max(-NO_LOAD_STEPS_S * dt, min(NO_LOAD_STEPS_S * dt, follows * (target - self.true_position)))
             self.true_position += move
             load_share = min(abs(load_nm) / STALL_NM, 1.0)
             self.set("Present_Load", int(round(math.copysign(min(load_share * self.load_scale, 1.0) * 1000, -load_nm))))
