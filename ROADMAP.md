@@ -74,7 +74,7 @@ A finished or dropped item keeps its code here, and codes are never used again.
 | B14 | The program follows the walking answers: a policy is refused without its contract and clearance, the legs are never frozen in stride, and [the whole program](spikes/walking/REPORT.md#the-whole-program) runs in the walking simulation. #106 | 2026-12-23 |
 | W1 to W6 | The policy's inputs, its score on today's body, the carry posture, where it stops, the missing trials, and [the file for the first walk](spikes/walking/REPORT.md#the-answer). #106 | 2026-12-23 |
 | W7 | The walking trials, the stored motions' exact check and the whole program [on the parts of the day](spikes/walking/REPORT.md). #106, and again on the parts of 2026-12-25 | 2026-12-23 |
-| B17 | The neck mount's yaw servo stood clear of the plastic at its four screws. It lies on shelf and bridge now, a [test](hollow/tests/test_neck_mount.py) measures that, and the mount was made stronger for falls at the same time ([study](hollow/STRENGTH.md)) | 2026-12-25, #NNN |
+| B17 | The neck mount's yaw servo stood clear of the plastic at its four screws. It lies on shelf and bridge now, a [test](hollow/tests/test_neck_mount.py) measures that, and the mount was made stronger for falls at the same time ([study](hollow/STRENGTH.md)) | 2026-12-25, #117 |
 | O1 and B12 | A check of the Duck before the conversion, and the reading of its record. Its readings moved into [steps that the build has anyway](BRINGUP.md#before-the-conversion-the-duck-as-it-is) | 2026-12-23 |
 | O2 | A first printed part tried on a servo. One print job instead | 2026-12-23 |
 | O3 | Where heavy runs go. Each stays where it already runs | 2026-12-23 |
