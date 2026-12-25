@@ -616,11 +616,17 @@ def delays(rig, sheet):
 
 
 # ------------------------------------------------------------------ stage 4
+TEMPLATE = "Lay the A3 floor template on a flat floor and tape its corners. "
+TETHER = ("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. "
+          "Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot. No servo holds anything yet.")
+
+
 def onto_floor(rig, sheet, stance="study"):
     """From the stand to the floor template: the legs hold their stance, two hands carry the robot."""
     where = getattr(rig, "on_floor", None)
-    if stance == "walking" and where is None and rig.held is None:           # in stage 4 the template's step has said it
-        rig.ask("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. Nothing has power yet.")
+    if where is None and rig.held is None and not getattr(rig, "tethered", False):       # in stage 4 the template's step has said it, on the day it was taken
+        rig.ask((TEMPLATE if stance == "study" else "") + TETHER)
+        rig.tethered = True
     drive = begin(rig, sheet)
     if where == stance:
         return drive
@@ -660,8 +666,8 @@ def standing(rig, sheet, drive, stance):
 
 
 def template(rig, sheet):
-    rig.ask("Lay the A3 floor template on a flat floor and tape its corners. Fold the tether's cord round the foot of the arm's mount and lead it over the "
-            "roof's right rear, the stop's lead along it. Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot.")
+    rig.ask(TEMPLATE + TETHER)
+    rig.tethered = True
     rig.yes("Hold a ruler to both of the template's bars marked 100 mm, the one along the sheet and the one across. Is each 99.5 to 100.5 mm long?", sheet, "Print the A3 sheet again at 100 %, with no fitting to the page")
 
 
@@ -717,8 +723,8 @@ def park_low(rig, sheet):
     begin(rig, sheet)                                    # a stop in this very step, and the robot is on its stand without power
     drive = finish(rig, sheet)
     if getattr(rig, "on_floor", None):
-        sheet.check("the robot is back on its stand", on_its_stand(rig, drive, "Lift the robot by the upper half of its sides, back onto its stand, the belly on the plate "
-                    "and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
+        sheet.check("the robot is back on its stand", on_its_stand(rig, drive, f"Lift the robot by the {'tail end' if rig.on_floor == 'walking' else 'upper half'} of its sides, back onto its stand, "
+                    "the belly on the plate and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
     rig.ask("Push the blocks under its feet, wherever they hang. Then hands clear: on Enter everything lets go.")
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
     end(rig, sheet, drive)

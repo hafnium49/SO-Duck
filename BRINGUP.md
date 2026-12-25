@@ -10,7 +10,7 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 - **The stop.**
   - It is one push button on a lead, the independent switch of decision 9 ([WIRING.md](WIRING.md#the-independent-stop)). In the arm's preparation and stage 2 it is in the arm's own supply, from stage 3 on in the servos' supply. It does not depend on the Pi. To release it, its lever is pushed back in.
   - Cutting the power drops the arm from wherever it is. Whenever the stop may be used, hands stay clear of the arm and the robot is held by its stand or tether.
-- **Hands.** No wiring is changed and no connector is pulled while anything is powered, on the robot or on the bench. Inside the body, that means the battery disconnected. The few plugs outside it that a stage's command asks to move are moved with the stop pressed, the Duck's switch off and the 7.5 V supply's mains plug pulled. What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
+- **Hands.** No wiring is changed and no connector is pulled while anything is powered, on the robot or on the bench. Inside the body, that means the battery disconnected. The few plugs outside it that a stage's command asks to move are moved with the stop pressed, the Duck's switch off and the 7.5 V supply's mains plug pulled. Only the preparation of the servos, on the bench, changes them one by one with the stop pressed alone: it cuts the supply's + wire. What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
 - **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. The places come from the model ([spike](spikes/handling/REPORT.md)) and are tried whenever the robot is put on its stand:
   - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 53 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
   - **To set it down again,** where a prompt says so, and in the walking stance: hold it at the tail, on the upper half of the sides over the rearmost 40 mm. The legs change their stance on the stand, never in your hands. The tail is at least 39 mm from the legs in every stored stance and 38 mm from the arm.
@@ -237,6 +237,8 @@ Before the jaw closes, the program reads the joints at rest and solves the arm a
 | --- | --- | --- |
 | Set down on the template in the study's stance, as at stage 4 | The feet's places | Within 2 mm and 1° |
 | The pickup of a 20 mm cube from its square, five times (call) | The correction; the jaw on the cube; the legs | Corrected each time; the jaw stopped between 1.7° and 5° open by the cube, at the floor and again at the hub, so the cube is held and not lost on the way |
+
+No stage comes after this one to read the soles again. In simulation an ankle that slips by 3.5° in a pickup stops the stage, and one that slips by 2.5° does not. The program finds it at the next walk, for it reads the soles each time the robot has stood on the policy.
 
 Walking with a load is a separate gate. It waits until the walking repository has cleared a load.
 
