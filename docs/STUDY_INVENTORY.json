@@ -158,7 +158,7 @@
     {
       "path": "ROADMAP.md",
       "bytes": 11100,
-      "sha256": "90cfac42950c891295a5c17b21b318a0a0fdb8cffaa680f44c5f3e46e1409cdc"
+      "sha256": "d5d08758b6251dd91ef03e892a2805a3eb94dc91815ab89f00aa2869e03c60a9"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -792,8 +792,8 @@
     },
     {
       "path": "docs/PULL_REQUESTS.md",
-      "bytes": 12325,
-      "sha256": "f508b21caa8581f8043b9c242d7c8d2adf49a0f0a3d404acafc1cf81957e0a9a"
+      "bytes": 12585,
+      "sha256": "488b0b32b164e35b99dfa09956dba60a091bf820bd9ca88e1089f8dcd54736e2"
     },
     {
       "path": "docs/REPRODUCIBILITY.md",
@@ -1037,8 +1037,8 @@
     },
     {
       "path": "hollow/fine_strength.py",
-      "bytes": 30727,
-      "sha256": "d3702cd38f24cd191e86cf4d5a4a662e0481b1fb52101df2eb0961d70804ec1b"
+      "bytes": 32636,
+      "sha256": "d54005b14600c10d132d959b441dff46ffa8fb0d75fdf1926c4ee603550c6fe1"
     },
     {
       "path": "hollow/fold_waypoint.csv",
@@ -1257,8 +1257,8 @@
     },
     {
       "path": "hollow/print_variation_project.txt",
-      "bytes": 1869,
-      "sha256": "04524a52ef4c1dc6db1d257bf2836f9e8b98c22a8fcb2ef4a48e7a34ec07b444"
+      "bytes": 1868,
+      "sha256": "55f31ab42b15b51ff8d821894204bec6ca341edcbce8ef5e83a47fd18db6effd"
     },
     {
       "path": "hollow/review-meshes/elbow-to-forearm-roll.preview.stl",
@@ -1527,8 +1527,8 @@
     },
     {
       "path": "hollow/tests/test_strength_records.py",
-      "bytes": 9948,
-      "sha256": "3d516d1b1d1987b274da316697f353bb42bb5c00e3a79262ac77193e504e702f"
+      "bytes": 11013,
+      "sha256": "9ea0222c5a9928375473eb11d68ac735928887f1889d56145a3ff3e3ffd5e590"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -1752,8 +1752,8 @@
     },
     {
       "path": "robot/soduck/data/guard_data.json",
-      "bytes": 135418,
-      "sha256": "2c94913a86e1ac659919f6ad8a5f8e1d01ac12d2481dcb56f569bc35d22dadfa"
+      "bytes": 135415,
+      "sha256": "d5a5f2401772588934765aacd647a7e84bd7c0deecef545d416813186c8b3d13"
     },
     {
       "path": "robot/soduck/data/motions.json",
@@ -1767,8 +1767,8 @@
     },
     {
       "path": "robot/soduck/data/park_masses.json",
-      "bytes": 9772,
-      "sha256": "dbd9acde5fcddea65c76bd978d0cf9be6bfc453bb9ef23f24e2a987abefadf07"
+      "bytes": 9702,
+      "sha256": "3cf1581683307e3a87c01a55cee014118fc192ea63f3d755dec80529b8ba3258"
     },
     {
       "path": "robot/soduck/data/saturation.json",
@@ -2428,7 +2428,7 @@
     {
       "path": "spikes/electrical/pi_place.txt",
       "bytes": 4352,
-      "sha256": "3a0eda3337b2fc1740e9877dedf58e9469a14666632c6e39df96c5dadf36d699"
+      "sha256": "7405226f115c506553dae7657a812945ea86eaa305928991a2e0a88805f128de"
     },
     {
       "path": "spikes/electrical/voltage_drop.py",
@@ -2493,7 +2493,7 @@
     {
       "path": "spikes/handoff/REPORT.md",
       "bytes": 11272,
-      "sha256": "6b635d75e10ac522e8b466d4ccd208d349aeb17bfe9fd31f51ecd10ca6764db9"
+      "sha256": "937f39cb78c44df51401b250f97ada1818002a72f916dabfdb0618e09cc06985"
     },
     {
       "path": "spikes/handoff/as_built.py",
@@ -2513,7 +2513,7 @@
     {
       "path": "spikes/handoff/handoff.json",
       "bytes": 5041,
-      "sha256": "049ce9261ea41e05fed15c5fe8c59364fdb2cfb9d5266ea79b928260141a17cd"
+      "sha256": "ab4cc60acc3f3457dd1d4d437ecb5355a417ebb07a152cc1cedd5fc2b757b3fe"
     },
     {
       "path": "spikes/handoff/handoff.txt",
@@ -2542,8 +2542,8 @@
     },
     {
       "path": "spikes/ik_guard/bench_pi.py",
-      "bytes": 181257,
-      "sha256": "a65150efb0f36b2f6f6cd9a184b95b73d5bf17bca50dc88c7633a5d25626ca7f"
+      "bytes": 181254,
+      "sha256": "ce932d102ec11ca251d89a9fe1d75bf9e5858886910865d97c1c918b45cd33b4"
     },
     {
       "path": "spikes/ik_guard/check_guard.py",
@@ -2582,8 +2582,8 @@
     },
     {
       "path": "spikes/ik_guard/guard_data.json",
-      "bytes": 135418,
-      "sha256": "2c94913a86e1ac659919f6ad8a5f8e1d01ac12d2481dcb56f569bc35d22dadfa"
+      "bytes": 135415,
+      "sha256": "d5a5f2401772588934765aacd647a7e84bd7c0deecef545d416813186c8b3d13"
     },
     {
       "path": "spikes/ik_guard/kinematics.txt",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116927292
+  "total_bytes": 116930446
 }
