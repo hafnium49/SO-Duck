@@ -1037,8 +1037,8 @@
     },
     {
       "path": "hollow/fine_strength.py",
-      "bytes": 38908,
-      "sha256": "52914d7180aa6573c2d6cba38fbafbcbf9af7ddc8c30fe588cd67da9290bfc06"
+      "bytes": 45731,
+      "sha256": "857ead07f225fab274c93fbb3f5f75cfc4bb2ad5031320f1bcfc1873da24351d"
     },
     {
       "path": "hollow/fine_strength.txt",
@@ -1432,8 +1432,8 @@
     },
     {
       "path": "hollow/tests/test_fine_strength.py",
-      "bytes": 11525,
-      "sha256": "dc8c677fd581c0acfb3146e917671d4ffd531a6c2117730d59df6aab31f08b16"
+      "bytes": 14332,
+      "sha256": "725440f87292fa7d9b4139c1c2a47f950e0767459f33dd84948644c2c3538fb5"
     },
     {
       "path": "hollow/tests/test_forearm_link.py",
@@ -3351,5 +3351,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117068283
+  "total_bytes": 117077913
 }
