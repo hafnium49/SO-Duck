@@ -883,7 +883,8 @@ def soles_since(rig, sheet, drive, when, soles):
         soles = stand_anew(rig, drive, f"The soles read {soles[0]:+.1f} and {soles[1]:+.1f} degrees off level, {abs(changed):.1f} otherwise than in stage 3. "
                            "Take the robot by its body and set it down half a step on, on clear floor, nothing under either foot.")
         changed = np.subtract(*soles) - was
-    compared(rig, sheet, f"{when}: the soles' twist has changed since stage 3 by", changed)      # before the limits that say nothing of a slip
+    if math.isfinite(changed):                           # before the limits that say nothing of a slip. Without a reading a foot switch is open, and no horn is loose
+        compared(rig, sheet, f"{when}: the soles' twist has changed since stage 3 by", changed)
     soles_judged(sheet, when, soles)
     moved = keep_untwist(rig, drive.controller.untwisted + drive.controller.untwist)
     sheet.note("the ankles' zeros moved for a twist between the soles", moved, f"{moved:+.2f} deg the left one, and the right one as far the other way")

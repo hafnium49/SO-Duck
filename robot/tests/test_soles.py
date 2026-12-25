@@ -374,6 +374,15 @@ def test_soles_too_far_off_before_a_walk_are_looked_at_on_another_spot(tmp_path)
     assert sum("walk it forward, slowly" in t for t in rig.hands.asked) == 2
 
 
+def test_soles_that_were_nearly_too_far_apart_at_stage_3_do_not_walk_with_a_little_more(tmp_path):
+    OFF = {"left_ankle": 3.2}
+    rig, _ = duck(tmp_path, 5, legs_off=OFF)
+    as_stage_3_read(rig, 3.2)
+    cleared(rig)
+    crooked(rig, left_ankle=4.4)
+    assert take(rig, 5) == 1 and "the soles read apart by: 4.4" in rig.said[-1], rig.said[-1]
+
+
 def test_the_first_stand_is_looked_at_once_more_too(tmp_path):
     rig, _, off = stage_5(tmp_path, left_ankle=1.8)
     rig.hands.answers["nothing under either foot"] = lambda p: off.update(left_ankle=0.0)

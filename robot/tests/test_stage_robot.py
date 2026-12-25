@@ -1131,7 +1131,7 @@ def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):
         return down(p)
     rig.hands.answers["Set it down on the floor"] = twisted
     assert take(rig, 5) == 1, tail(rig)
-    stopped(rig, 5, "the soles read apart by: 4.")
+    stopped(rig, 5, "the soles' twist has changed since stage 3 by")
 
 
 def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):
