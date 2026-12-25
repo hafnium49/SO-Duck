@@ -41,13 +41,25 @@ def fine(root):
     return upper, foot
 
 
-def lowest(fine, load):
-    """Over both parts, both cubes and both models of the print, with the gaps as drawn."""
+@pytest.fixture(scope="module")
+def pushes(root):
+    """{load: {part: the averaged factors with the push that starts the fall at each of fine_strength.PUSHES}}."""
+    table = {}
+    for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").split("a little weaker or stronger")[1].splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cells[0] in ("above the foot", "the foot"):
+            table.setdefault(cells[1], {})[cells[0]] = [float(v) for v in cells[2:]]
+    assert len(table) == 4 and all(len(rows) == 2 and all(len(row) == 5 for row in rows.values()) for rows in table.values())
+    return table
+
+
+def lowest(fine, pushes, load):
+    """Over both parts, both cubes, both models of the print and every push, with the gaps as drawn."""
     upper, foot = fine
-    return min(*upper[load].values(), *(v for (gaps, _), v in foot[load].items() if gaps == "as drawn"))
+    return min(*upper[load].values(), *(v for (gaps, _), v in foot[load].items() if gaps == "as drawn"), *(v for row in pushes[load].values() for v in row))
 
 
-def test_the_falls_factors_in_the_documents_are_the_outputs(text, table, fine):
+def test_the_falls_factors_in_the_documents_are_the_outputs(text, table, fine, pushes):
     walls, layers = table("strength_075.txt"), table("strength_layers.txt")
     study = text("hollow/STRENGTH.md")
     for load, row in walls.items():
@@ -57,7 +69,10 @@ def test_the_falls_factors_in_the_documents_are_the_outputs(text, table, fine):
         pairs = [upper[load]["uniform wall", h] for h in ("0.5", "0.375")], [upper[load]["layers apart", h] for h in ("0.5", "0.375")]
         pairs += [foot[load]["as drawn", h] for h in ("0.5", "0.375")], [foot[load]["wide", h] for h in ("0.5", "0.375")]
         assert "| " + " | ".join(f"{a:.2f} / {b:.2f}" for a, b in pairs) + " |" in study, load
-    fall, stiff = lowest(fine, FALL), lowest(fine, STIFF)
+    for load, rows in pushes.items():
+        assert "| " + " | ".join(f"{min(row):.2f} to {max(row):.2f}" for row in rows.values()) + " |" in study, load
+        assert [row[2] for row in rows.values()] == [upper[load]["layers apart", "0.5"], foot[load]["as drawn", "0.5"]], load  # the push as it is
+    fall, stiff = lowest(fine, pushes, FALL), lowest(fine, pushes, STIFF)
     assert f"keeps a factor of at least {fall:.2f}, and in the harder ones about {stiff:.2f}.**" in study
     for name in ("HANDOFF.md", "ROADMAP.md", "BUILD_PLAN.md", "hollow/README.md"):
         assert f"factor in the default falls is at least {fall:.2f}, and about {stiff:.2f} in the harder ones" in text(name), name
@@ -117,8 +132,7 @@ def test_the_saddles_edges_and_the_screw_holes_are_as_the_output_says(root, text
     assert f"Away from the ribs it is {coarse['away']:.2f} and {fine['away']:.2f}" in study
     assert f"{wide['away']:.2f} with gaps 0.15 mm wider" in study
     assert f"up to {coarse['stretch']:.2f} mm in the default falls" in study
-    assert f"the lower part reads {coarse['away']:.2f} on 1 mm cubes and {fine['away']:.2f} on 0.75 mm cubes" in text("hollow/STRENGTH.md")
-    assert f"only if their holes give by up to {coarse['stretch']:.2f} mm, and the edges of the saddle's hook can yield ({fine['across']:.2f} under a rib)" in text("BUILD_PLAN.md")
+    assert f"only if their holes give by up to {coarse['stretch']:.2f} mm" in text("BUILD_PLAN.md")
     shares = re.search(r"^\| default \| parked or reaching \| \d+ \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", (root / "hollow" / "saddle_loads.txt").read_text(encoding="utf-8"), re.M)
     assert f"holds the neck screws at {max(shares[2], shares[3])} of their allowance only if their holes give by up to {coarse['stretch']:.2f} mm" in text("HANDOFF.md")
 

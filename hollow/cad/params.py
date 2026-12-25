@@ -89,7 +89,7 @@ PRINT_PROFILE = {
 }
 # The rule above does not weigh end layers, solid zones or the plastic the slicer adds under
 # sloping faces. These multiples of its walls and of its infill make it give what the slicer
-# lays down for each part: 80.4, 47.6 and 27.2 g (print_project.py --slice holds them to it).
+# lays down for each part: 89.4, 47.6 and 27.2 g (print_project.py --slice holds them to it).
 # They weigh the parts only; stiffness.py and strength.py use the infill above. The multiples
 # also apply to FITTING_RULES.
 PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.206), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
@@ -97,7 +97,7 @@ PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.206), "elbow_to_forearm_roll": (1.0
 # mm in the part's frame: walls and solid zones weigh more than infill. Held by --slice as well.
 PRINT_SHIFT_MM = {"neck_socket_mount": (0.79, -0.01, 5.00), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
 # Solid zones inside the mount, (x0, x1, y0, y1, z0, z1) in mm in the trunk frame, each on both
-# sides of y = 0. A fall pulls its layers apart at five pairs of places (STRENGTH.md).
+# sides of y = 0. A fall pulls its layers apart at nine pairs of places (STRENGTH.md).
 MOUNT_ZONES_MM = (
     (-44.0, -24.0, 7.0, 25.0, 139.0, 153.0),  # beside the servo's tail and the shelf
     (-46.0, -24.0, 11.0, 21.0, 136.0, 146.0),  # under the lower corners of the servo's way in
