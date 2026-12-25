@@ -10,13 +10,13 @@ Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / s
 | gravity | targets 95, 100 g | 3.2 (2.2) | 13.99 | 7.98 | [-30.9, 12.6, 142.6] |
 | gravity x 2 (motion) | targets 95, 100 g | 6.4 (4.3) | 7.00 | 3.99 | [-30.9, 12.6, 142.6] |
 | gravity + stalled push at the tool | target 41 | 16.9 (10.3) | 2.75 | 2.14 | [12.6, 16.4, 75.9] |
-| falls, default contacts | walking forward hold_low, t 1.448 s | 33.0 (21.2) | 1.54020 | 1.04039 | [12.6, 16.4, 75.9] |
-| falls, carry default contacts | carry left hold_low, t 1.658 s | 20.8 (12.8) | 2.23028 | 1.57471 | [-64.6, -3.9, 179.4] |
-| falls, stiffer contacts | walking right limp, t 1.610 s | 41.6 (31.3) | 0.94422 | 0.63592 | [-33.9, 12.6, 174.1] |
-| falls, carry stiffer contacts | carry backward limp, t 1.352 s | 47.0 (28.5) | 1.07977 | 0.77688 | [12.6, 16.4, 75.9] |
+| falls, default contacts | walking forward hold_low, t 1.448 s | 33.0 (21.2) | 1.54032 | 1.04047 | [12.6, 16.4, 75.9] |
+| falls, carry default contacts | carry left hold_low, t 1.658 s | 20.8 (12.8) | 2.23046 | 1.57515 | [-64.6, -3.9, 179.4] |
+| falls, stiffer contacts | walking right limp, t 1.610 s | 41.6 (31.3) | 0.94459 | 0.63625 | [-33.9, 12.6, 174.1] |
+| falls, carry stiffer contacts | carry backward limp, t 1.352 s | 47.0 (28.5) | 1.07988 | 0.77696 | [12.6, 16.4, 75.9] |
 
-default: 53 of 12032 loads evaluated for peak stress
-carry default: 119 of 6016 loads evaluated for peak stress
+default: 52 of 12032 loads evaluated for peak stress
+carry default: 114 of 6016 loads evaluated for peak stress
 stiffer: 54 of 12032 loads evaluated for peak stress
 carry stiffer: 53 of 6016 loads evaluated for peak stress
 
@@ -30,7 +30,7 @@ Screws, the whole load on them alone, and on each pair of the yaw servo's alone 
 | --- | --- | --- | --- | --- |
 | gravity x 2 | 24 | 87 | 109 | 116 |
 | gravity + stalled push | 36 | 241 | 285 | 263 |
-| falls, default contacts | 153 | 467 | 463 | 453 |
+| falls, default contacts | 153 | 467 | 463 | 498 |
 | falls, carry default contacts | 153 | 330 | 387 | 350 |
 | falls, stiffer contacts | 307 | 747 | 1264 | 1120 |
 | falls, carry stiffer contacts | 291 | 656 | 545 | 475 |
