@@ -145,10 +145,10 @@ def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypat
     finally:  # the model is shared by the whole session
         m.body_mass[:], m.body_ipos[:] = mass, centre
         mujoco.mj_setConst(m, robot.data)
-    assert lost == [34, 54, 90] and kept < covered
+    assert lost == [34, 54, 82, 86, 90] and kept < covered
     claim = (
         f"with three walls (1.35 mm) and 20 % infill the robot is {extra} g heavier, the stored postures keep {kept} "
-        f"targets within the limit instead of {covered}, and targets 34, 54 and 90 lose their 5 mm support margin"
+        f"targets within the limit instead of {covered}, and targets 34, 54, 82, 86 and 90 lose their 5 mm support margin"
     )
     assert claim in build, claim
     assert claim[0].upper() + claim[1:] in readme, claim
@@ -194,8 +194,8 @@ def test_guides_state_how_much_weight_the_count_tolerates(robot, build, readme, 
     assert f"in the forearm link alone {loses(forearm)}" in readme
     assert f"target {mount[1]} loses its margin first" in readme
     first, second = first_lost(robot, passing_q), first_lost(robot, passing_q, rank=1)
-    assert first[2] == "load limit" and second[2] == "support margin"
-    assert f"about {first[0]:.0f} g more than the {total:.0f} g the model gives them: target {first[1]} then leaves the load limit, "            f"and at about {second[0]:.0f} g target {second[1]} loses its support margin" in readme
+    assert first[2] == second[2] == "load limit"
+    assert f"about {first[0]:.0f} g more than the {total:.0f} g the model gives them: target {first[1]} then leaves the load limit, "            f"and at about {second[0]:.0f} g target {second[1]} does too" in readme
 
 
 def first_lost(robot, q, parts=None, rank=0):

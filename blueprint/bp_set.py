@@ -309,7 +309,7 @@ def printed(scene, light, draw):
                 s.across(to((-half[0], 0, -half[2])), to((half[0], 0, -half[2])), to((0, 0, -half[2]))[1] + 5, mm(2 * half[0]))
         s.view(draw([(v, f)], ISO, scale, 8), ISO, scale, ((0, 0, 0), (296, y)))
         s.text(336, y - 14, part["name"], 4, weight=700)
-        holds = {"shoulder-mount": ("Goes into the neck socket, 4 × M2 × 10.", "Holds the shoulder yaw servo, 2 × M2 × 6."),
+        holds = {"shoulder-mount": ("Goes into the neck socket, 4 × M2 × 10.", "Holds the shoulder yaw servo, 2 × M2 × 8 and 2 × M2 × 6."),
                  "forearm-roll-link": ("Sits on the elbow servo, 8 × M3 × 6.", "Holds the forearm roll servo, 4 × M2 × 6."),
                  "wrist-flex-link": ("Sits on the forearm roll servo's horn, 4 × M3 × 6.", "Holds the wrist flex servo, 4 × M2 × 6.")}[id]
         for k, words in enumerate((part["mass"] + ", PLA", *holds, part["number"] + ".stl")):

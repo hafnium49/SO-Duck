@@ -4,7 +4,7 @@ BUILD_PLAN section 4 asks two things here:
 - hand the weights, the cables, the Pi and the kept parts to the owner's walking repository, so that its policy is checked against the robot as it will be built;
 - choose carry postures *(decision 3)* and check them against the legs over a walking motion.
 
-This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23 with the new printed parts.
+This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23 and 2026-12-25, each time with the new printed parts.
 
 ## What is handed over
 
@@ -27,19 +27,19 @@ The first export failed the 5 mm requirement with all 61 g of electronics in the
 
 | Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
 | --- | ---: | ---: |
-| Bare model | 8.528 | 8.345 |
-| Six inter-servo leads | 8.669 | 8.485 |
-| Six leads and supply lead | 8.625 | 8.441 |
-| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 8.408 | 8.225 |
-| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 9.559 | 9.375 |
-| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 8.737 | 8.554 |
-| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 9.887 | 9.704 |
-| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 8.563 | 8.380 |
-| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 9.714 | 9.530 |
-| 117.1 g, both forward; connectors 40 mm behind the neck socket | 8.892 | 8.709 |
-| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 10.042 | 9.859 |
+| Bare model | 8.147 | 7.964 |
+| Six inter-servo leads | 8.289 | 8.105 |
+| Six leads and supply lead | 8.246 | 8.062 |
+| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 8.047 | 7.864 |
+| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 9.196 | 9.012 |
+| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 8.375 | 8.192 |
+| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 9.524 | 9.341 |
+| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 8.202 | 8.019 |
+| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 9.351 | 9.167 |
+| 117.1 g, both forward; connectors 40 mm behind the neck socket | 8.530 | 8.347 |
+| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 9.679 | 9.495 |
 
-Target 75 at the study's stance sets every one of them, and the least is 8.225 mm. At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
+Target 75 at the study's stance sets every one of them, and the least is 7.864 mm (8.225 mm with the parts of 2026-12-23). At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
 
 The support check does not depend on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
 
@@ -68,9 +68,9 @@ First the legs are swept wider than any walk: each leg over its model ranges, fi
 
 | Candidate | Legs | Body | At the reference stance |
 | --- | --- | --- | --- |
-| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 17.0 mm; shoulder 24 % of its limit; centre of mass 253 mm up |
-| `overhead` | 63.4 mm | 15.0 mm | margin 43.0 mm; shoulder 48 %; 264 mm up |
-| `park` | −10.2 mm | −29.5 mm | margin 6.8 mm; shoulder 59 %; 222 mm up |
+| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 17.0 mm; shoulder 23 % of its limit; centre of mass 253 mm up |
+| `overhead` | 63.4 mm | 15.0 mm | margin 42.8 mm; shoulder 48 %; 264 mm up |
+| `park` | −10.2 mm | −29.5 mm | margin 6.8 mm; shoulder 59 %; 223 mm up |
 
 Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of the first walk's policy with the arm parked, the jaw closed at park and swept elsewhere. The trace is raw output of the owner's private policy, so it is not in this repository. With that policy file, [`trials.py --legs`](../walking/trials.py) writes it again, and `as_built.py --walk` reads it.
 
@@ -93,9 +93,10 @@ The study checks every stored posture and path with the jaw closed; only the pic
 
 - **At park, the jaw must stay closed.**
   - Closed, the gripper rests on the pad and clears everything else by 3.9 mm.
+  - At 5° it is 0.4 mm from the mount (2.2 mm with the mount of 2026-12-23).
   - Opened by anything from 10° to 75°, the jaw runs into the shoulder mount, and at 75° into the yaw link too. Only past 90° is it clear again.
   - So the jaw cannot open while parked, and it must be closed before the arm comes down onto the pad.
-- **`fold_waypoint` and `overhead` are clear at every opening.** The nearest part of the body is 178 mm away, and the nearest link of the arm 9.6 mm.
+- **`fold_waypoint` and `overhead` are clear at every opening.** The nearest part of the body is 176 mm away, and the nearest link of the arm 9.6 mm.
 - **What this asks of the program.** The program on the open program PR sends the jaw it last had with every step. After Walk that is `jaw_open`, 0.9 rad (52°), so parking from Walk would bring the open jaw down onto the mount. Its fix:
   - the jaw closes when parking starts, before the park path;
   - it stays closed in Park, where the triggers do nothing;
