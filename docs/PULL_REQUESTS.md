@@ -4,7 +4,7 @@ What each merged pull request did. Where the work stands is in [HANDOFF.md](../H
 
 ## The pull requests merged since 2026-12-11
 
-All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. #103, a progress report, was closed without merging: such reports are not kept here. Engineering figures come from CAD and simulation.
+All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. #103, a progress report, was closed on 2026-12-24 without merging, since such reports are not kept here, and is open again since 2026-12-25. Engineering figures come from CAD and simulation.
 
 | PR | What | Merged |
 | --- | --- | --- |

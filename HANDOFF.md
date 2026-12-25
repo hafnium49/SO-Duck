@@ -2,14 +2,18 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `6a68095` on 2026-12-24, with everything up to #111 in it, and #112 on top. The printed parts are those of 2026-12-25, after that snapshot. The [stand](spikes/stand/REPORT.md) is that of 2026-12-25 too, without a front post. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `0c00de5` on 2026-12-25, with everything up to #112 in it, and #113 to #117 on top. The printed parts and the [stand](spikes/stand/REPORT.md) are those of 2026-12-25, from these five. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. **Nothing from another session was open when this was written.** #112 brings this line with it. It follows #111, whose limits for free control still let the simulated robot tip over in 8 of 1,080 jogs: a jog now keeps 34 mm of support to the front and 16 mm to the other sides, and starts only near a level trunk, except out of a dead end, where some simulated jogs still tip over ([why](spikes/walking/REPORT.md#free-control)). It also took targets 50 and 53 out of the walking set.
+4. **What landed last is #113 to #117.** They belong together, and #115 brings this line with it:
+   - #113 and #117: new shapes of all three printed parts. The forearm and the wrist link carry the structure of the SO-101's own parts, the yaw servo lies on its shelf at all four screws, and the mount is stronger in a fall. Nothing printed before them fits this program and its records.
+   - #114: the stand has no front post, and a cord holds the robot down while the arm moves.
+   - #116: the program's answers to an IMU that dies, a leg servo that goes silent and feet that stand twisted.
+   - #115: every stage criterion has been seen to fail, all six stages were [rehearsed](spikes/rehearsal/REPORT.md) from the PC's own commands, and the [build guide](hollow/BUILD.md) puts the arm together on the table, for one person.
 5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).
@@ -106,7 +110,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **Nothing waits on hosted CI** (2026-11-09). `python scripts/run_checks.py` runs the workflows' own commands here, and its table goes into the pull request. Never report a hosted check or its billing as what holds the work up.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`.
 - **One roadmap** (2026-12-23): open work, its order and its gates are in [ROADMAP.md](ROADMAP.md) and nowhere else.
-- **No progress reports here** (2026-12-24): #103 was closed for that. This handoff is kept up to date instead.
+- **No progress reports here** (2026-12-24): #103 was closed for that, and is open again since 2026-12-25; only the owner's word lands it. This handoff is kept up to date instead.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository: not its name, its files, its training or the policy's contract. The policy's checksum is public.
   - `python scripts/push_branch.py` is the only way to push. It looks for general patterns of such details in every new commit, and on the owner's PC for the owner's own terms too, which are private and stay in a hook there. A cloud session has the general patterns alone, so the writer reads the diff for the rest.
   - Never push past it with `--no-verify` without the owner's word.
@@ -157,6 +161,8 @@ These came up over many sessions and are easy to break without knowing them.
 - **The other five it cannot find.** They were missing or too weak, not unable to fail. For those the [stage breaker](.claude/agents/so-duck-stage-breaker.md) asks the five questions and proves each fault with a run.
 - **Ask the program, not a copy of its rule.** The first fix of the moved foot judged the stance without the place where the policy stops, which the program itself counts as the stance. Two readers found that on the same day, each on their own, by comparing the call in the stage with the call in the program.
 - **A review that finds nothing says little.** Say what it read and what it tried to break. The tools of this handoff had 27 passing tests when an independent reader, asked to break them, got a personal address and an unanswered review past them within minutes.
+- **A check that looks only at what is let through passes when nothing is.** The guard had lost its exact tables and refused nearly every motion. Its check passed, for it accepted no collision. Ask of each check what it says of a program that does nothing.
+- **A correction is a reading too.** Stage 3 read the twist between the soles once and wrote it into the configuration, a foot set down askew included, and every later stage was measured against that. It is read twice now, and a later stage that finds another twist takes stage 3's pass back.
 
 ### Landing and reviewing
 
@@ -177,6 +183,8 @@ These came up over many sessions and are easy to break without knowing them.
 - **Take a count from the data.** The print variation checked seven equipment layouts while another branch made them eleven. It passed, on the wrong seven.
 - **Try the whole, not only its pieces.** 5 mm of static support did not keep the robot on its feet once the leg servos gave way under the reaching arm. That came out when the whole program ran in the walking simulation, and 38 of 156 reaches went.
 - **A file carries its own settings.** A printer's default profile would have made the parts 7 g lighter without a word. The print project now holds every setting.
+- **Build it once in the CAD, step by step, as the person who will.** The parts fitted, and the guide could still not be followed: a fork had to go round a servo whose cable was already in, and a driver did not reach. The arm is put together on the table now, in the order in which each screw and plug was tried in the model ([BUILD.md](hollow/BUILD.md)).
+- **Run what the owner runs, where the owner runs it.** The stage commands had passed on Linux alone. On Windows a typed Enter, a path with a space and Ctrl-C each behaved another way ([rehearsal](spikes/rehearsal/REPORT.md)).
 - **For a safety part, the published rating comes before the shop.** The stop was once chosen because a Japanese shop had it, with no interrupting capacity stated anywhere, and had to be chosen again.
 - **Tasks for the owner piled up silently.** They are kept in one list ([OWNER_TASKS.md](OWNER_TASKS.md)), and most could be designed away: three before the build became none. The check's patterns cannot catch every phrasing: a new task written another way is still the writer's to list.
 - **Use words that cannot be taken for something else.** A "recording" of the Duck was read as a video to be watched. It meant servo readings that a command files by itself.
