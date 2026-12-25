@@ -2822,8 +2822,8 @@
     },
     {
       "path": "spikes/ready-to-build/test_sitting.sh",
-      "bytes": 25087,
-      "sha256": "762bd4059ad7341a2de878504b56e6688804e9dd6c7b35739d208bc197d018b9"
+      "bytes": 25490,
+      "sha256": "19f2dcd4e5beccc7d1b93a12937ff7a616960529a9d945bbc99f401b1e2ff3cf"
     },
     {
       "path": "spikes/ready-to-build/walk_arm.py",
@@ -3306,5 +3306,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 107723702
+  "total_bytes": 107724105
 }
