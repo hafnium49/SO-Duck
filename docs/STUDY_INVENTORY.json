@@ -1507,8 +1507,8 @@
     },
     {
       "path": "hollow/tests/test_stand.py",
-      "bytes": 14250,
-      "sha256": "2cab1cee5b29680626639099fbaff71a9f517250bbf09fada9355f12e4ed201d"
+      "bytes": 14512,
+      "sha256": "34baa8bb50e23aba7981e664e390098717ca670637f5c6c0ee6b1e7ddf2ba6a4"
     },
     {
       "path": "hollow/tests/test_stiffness.py",
@@ -2842,8 +2842,8 @@
     },
     {
       "path": "spikes/stand/REPORT.md",
-      "bytes": 14353,
-      "sha256": "f52066062e07ab281539b1ee4ce8850fa6b959b232e003b1f6835482e9112513"
+      "bytes": 15099,
+      "sha256": "130ab30dcd48863479399de88012d54d50851a9caabaf21ed3d9c1fefe8bc079"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
@@ -2867,8 +2867,8 @@
     },
     {
       "path": "spikes/stand/stand.py",
-      "bytes": 38701,
-      "sha256": "c33d8d50d925177c6fa71de67491f06f5c49d39ab7042be03cf4a571df7e289a"
+      "bytes": 39477,
+      "sha256": "6339cc98bd7cb975f537c524d4c6d22e405c7ba715e913d2a9b0c1d4daa7ebe3"
     },
     {
       "path": "spikes/stand/stand.svg",
@@ -2877,8 +2877,8 @@
     },
     {
       "path": "spikes/stand/stand.txt",
-      "bytes": 9043,
-      "sha256": "f2a12ee18068ad0a585d83e9d34c421ab3231fe90d45ae94aa7d1e3540389744"
+      "bytes": 9230,
+      "sha256": "71122cc7ed96f922943bb8210973480af7934f3053a7a82a3e261336362dd7ee"
     },
     {
       "path": "spikes/stand/stand_sheet.svg",
@@ -3276,5 +3276,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116637473
+  "total_bytes": 116639444
 }
