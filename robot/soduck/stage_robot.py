@@ -250,9 +250,8 @@ def leg_zeros(rig, sheet):
 def soles_and_level(rig, sheet):
     drive = robot(rig)                                   # idle: it reads, and nothing has torque
     rig.say("\n>>> Press down lightly on both feet. No Enter needed.")
-    wait_for(drive, lambda: drive.controller.last_feet == [True, True], 60.0, "a foot switch stays open on the blocks",
-             "Check the foot switches' plugs at the Pi (MAINTENANCE.md, Inside the body)")
-    sheet.check("both foot switches close on the blocks", True)
+    closed = seen_within(drive, lambda: drive.controller.last_feet == [True, True], 60.0)
+    sheet.check("both foot switches close on the blocks", closed, drive.controller.last_feet, "Check the foot switches' plugs at the Pi (MAINTENANCE.md, Inside the body)")
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
     sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the front bar and the tail on the shelf")
 
@@ -451,27 +450,29 @@ def gamepad_off(rig, sheet):
     pad = drive.controller.pad
     sheet.check("the gamepad is connected", pad is not None and pad.latest is not None and pad.latest.connected, do="Switch the gamepad on")
     rig.say("\n>>> With the gamepad: hold Y until the arm goes to its pad. No Enter needed.")
-    wait_for(drive, lambda: drive.machine.mode == "park" and drive.at_pad(), 120.0, "the arm did not park", "Hold Y for a full second")
-    sheet.check("holding Y parks the arm", True)
+    sheet.check("holding Y parks the arm", seen_within(drive, lambda: drive.machine.mode == "park" and drive.at_pad(), 120.0), do="Hold Y for a full second")
     rig.ask("Set the blocks back under the feet: the legs go limp next.")
     rig.say("\n>>> Hold B until everything lets go. No Enter needed.")
-    wait_for(drive, lambda: drive.halted, 120.0, "the robot did not switch off", "Hold B for a full second")
+    sheet.check("holding B switches the robot off", seen_within(drive, lambda: drive.halted, 120.0), do="Hold B for a full second")
+    end(rig, sheet, drive)
+
+
+def end(rig, sheet, drive):
+    """The recording saved, and the servos asked: a hand goes to the robot next."""
     on = [i for i in config.ALL_IDS.values() if rig.bus().read_register(i, "Torque_Enable")]
-    sheet.check("holding B takes the torque off all seventeen", not on, on or "none left on")
-    end(rig, drive)
-
-
-def end(rig, drive):
+    rig.live = bool(on)                                  # what still holds itself is told with the stop
+    sheet.check("the torque is off all seventeen", not on, on or "none left on")
     drive.close()
     rig.held = None
 
 
-def wait_for(drive, done, timeout_s, what, do):
+def seen_within(drive, done, timeout_s):
+    """Whether done() came to hold in that time, the loop going on meanwhile."""
     for _ in range(round(timeout_s * config.LOOP_HZ)):
         if done():
-            return
+            return True
         drive.cycle()
-    raise Stop(what, do)
+    return False
 
 
 def delays(rig, sheet):
@@ -588,7 +589,7 @@ def park_low(rig, sheet):
     drive = finish(rig, sheet)
     rig.ask("Lift the robot by the upper half of its sides, back onto its stand, and push the blocks under its feet, which hang a little further forward than at the start. Then hands clear: on Enter everything lets go.")
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
-    end(rig, drive)
+    end(rig, sheet, drive)
     rig.on_floor = None
 
 
@@ -787,7 +788,7 @@ def pickups(rig, sheet):
     """The cube lifted from its square on the template, again and again, each time with the sag's correction."""
     drive = onto_floor(rig, sheet)
     unpark(drive)
-    times = getattr(rig, "pickups", PICKUPS)
+    times, hub = getattr(rig, "pickups", PICKUPS), drive.machine.library["hub_to_pickup"].postures[-1]
     for n in range(1, times + 1):
         drive.back()
         rig.ask(f"Pickup {n} of {times}: set the 20 mm cube into its square on the template. Hands clear.")
@@ -800,11 +801,11 @@ def pickups(rig, sheet):
             why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low", t)), None)
             if why is not None:
                 raise Stop(f"the pickup did not start: {why}", what_to_do(why, "See that the jaw is empty and closed at the start"))
-            if corrected and drive.resting():
+            if drive.resting() and np.allclose(drive.machine.hold[10:], hub[10:], atol=1e-4):     # at the hub it rests too
                 break
         else:
             raise Stop("the pickup did not end", BUILDER)
-        sheet.check(f"pickup {n}: corrected at the cube", bool(corrected), "; ".join(corrected))
+        sheet.check(f"pickup {n}: corrected at the cube", bool(corrected), "; ".join(corrected) or "it went to the cube by the stored angles alone")
         jaw = math.degrees(drive.controller.hwi.jaw())
         sheet.reading(f"pickup {n}: the jaw stands open on the cube", jaw, "deg", low=CUBE_JAW_DEG, do="Set the cube into its square anew, turned as the square is")
         sheet.reading(f"pickup {n}: the legs off their posture", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)

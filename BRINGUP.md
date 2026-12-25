@@ -87,7 +87,7 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 - An answer that is missing, not a number, or of the wrong kind is a STOP, never a pass.
 - The results are on the PC, in `~/so-duck-record`, readable by its user alone.
 
-The stages are [`robot/soduck/stage_pi.py`](robot/soduck/stage_pi.py), [`stage_arm.py`](robot/soduck/stage_arm.py) and [`stage_robot.py`](robot/soduck/stage_robot.py). Every one has run on the simulated bus, to its PASS and into failures of many kinds. The pass criteria that no test has seen fail are [listed](robot/tests/criteria_never_seen_failing.txt). **None has run on hardware.** Limits marked (call) are the author's, without a measurement behind them.
+The stages are [`robot/soduck/stage_pi.py`](robot/soduck/stage_pi.py), [`stage_arm.py`](robot/soduck/stage_arm.py) and [`stage_robot.py`](robot/soduck/stage_robot.py). Every one has run on the simulated bus, to its PASS and into failures of many kinds. Each of their pass criteria has also been seen to fail in a test, on the fault it is there for: the suite [keeps count](robot/tests/criteria.py), and the [list of those that have not](robot/tests/criteria_never_seen_failing.txt) is empty. **None has run on hardware.** Limits marked (call) are the author's, without a measurement behind them.
 
 ## The arm, prepared off the robot
 

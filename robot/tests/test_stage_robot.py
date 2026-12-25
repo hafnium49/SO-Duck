@@ -9,7 +9,7 @@ import pytest
 
 from soduck import config, library, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
-from stage_rig import Person, Port, RobotRig, passed, robot_servos, switch, world
+from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
 from test_walk import needs_upstream, policy_files
 
@@ -207,7 +207,66 @@ def sag(rig, volts=72, ids=tuple(config.ARM_IDS.values())):
         servo(rig, i).set("Present_Voltage", volts)
 
 
+def leg(rig, name):
+    return servo(rig, config.LEG_IDS[name])
+
+
+def short_of(rig, target, stance="study", by_deg=1.5):
+    """The arm's first joint is stopped so far before that posture: less than the watch of what holds the arm back acts on (2 degrees)."""
+    end = LOADED[0][stance].library[f"hub_to_{target}"].postures[-1][10]
+    stops_short(servo(rig, 40), 2048 + end * 4096 / (2 * math.pi), by_deg)
+
+
+def on_the_way_to(rig, target, act, from_s=0.5):
+    """Do `act` once, when the arm is on its way to that posture, so far into the motion."""
+    step, done = rig.sim.step, []
+
+    def stepped(dt):
+        step(dt)
+        m = rig.held.machine if rig.held is not None else None
+        if m is not None and not done and m.mode == "moving" and m.player.motion is m.library.get(f"hub_to_{target}") and m.player.t > from_s:
+            done.append(1)
+            act(rig)
+    rig.sim.step = stepped
+
+
+def takes_any_feet(rig):
+    rig.controller.feet_tolerance = {"study": (0.0, 0.0), "walking": (100.0, 60.0)}
+
+
+def takes_any_jaw(rig):
+    rig.controller.machine.jaw_open = 0.0
+
+
+def walks_at_once(rig):
+    """A program that leaves its pause by itself as soon as it is in Walk."""
+    machine, seen = rig.controller.machine, []
+    cycle = machine.cycle
+
+    def cycled(*args):
+        out = cycle(*args)
+        if machine.mode == "walk" and not seen:
+            seen.append(1)
+            machine.paused = machine.held = False
+        return out
+    machine.cycle = cycled
+
+
 STAGE_3 = [
+    ("a leg gives way as the servos take hold", ("hold",), lambda r: when(r, "started in Park", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("the legs hold their posture within",)),
+    ("a leg gives way as the feet hang", ("hold",), lambda r: when(r, "both feet hang free: yes", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("hanging, the legs hold their stance within",)),
+    ("a foot touches during a reach", ("study",), lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("study 20: the feet touched nothing",)),
+    ("the arm held short of a posture", ("study",), lambda r: when(r, "The stored postures, the study", lambda q: short_of(q, "20")), ("study 20: the arm off its target",)),
+    ("a leg gives way during a reach", ("study",), lambda r: on_the_way_to(r, "20", lambda q: gives_way(leg(q, "left_knee"), -7.0)), ("study 20: the legs off theirs",)),
+    ("no stored posture", ("study",), lambda r: setattr(r, "targets", ()), ("every stored posture of the study stance was reached", "0")),
+    ("nothing recorded", ("delays",), lambda r: None, ("each arm joint's delay is measured", "shoulder_yaw")),
+    ("feet anywhere are the walking stance", ("modes",), lambda r: when(r, "Walk, Arm and Park", takes_any_feet), ("Walk is refused in the study's stance",)),
+    ("a closed jaw is an open one", ("modes",), lambda r: when(r, "Walk is refused in the study's stance: yes", takes_any_jaw), ("Walk is refused with the jaw closed",)),
+    ("Walk begins to walk", ("modes",), lambda r: when(r, "Walk is refused with the jaw closed: yes", walks_at_once), ("Walk starts paused",)),
+    ("the arm held short of its hub after Walk", ("modes",), lambda r: when(r, "Walk starts paused", lambda q: gives_way(servo(q, 40), 1.5)), ("Arm after Walk: the arm off its hub",)),
+    ("the arm slides off its pad", ("modes",), lambda r: when(r, "   . parked", lambda q: gives_way(servo(q, 40), 3.0)), ("parked on the pad",)),
+    ("a leg sags while the arm is parked", ("modes",), lambda r: when(r, "parked on the pad: yes", lambda q: gives_way(leg(q, "left_knee"), 3.0)), ("back at the hub",)),
+    ("B never held", ("off",), lambda r: r.on_say.pop("Hold B until"), ("holding B switches the robot off",)),
     ("stop does not cut", ("stop",), lambda r: r.hands.answers.update({"Press the stop.": lambda p: None}), ("stop cuts all",)),
     ("a silent servo", ("stop",), lambda r: r.hands.answers.update({"Release the stop": lambda p: (switch(p, True), setattr(p.servos[13], "mute", True))}), ("all seventeen", "13")),
     ("an old head servo", ("stop",), lambda r: r.sim.servos.update({31: __import__("soduck.simbus").simbus.SimServo(31)}), ("old head",)),
@@ -222,14 +281,14 @@ STAGE_3 = [
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),
     ("the IMU freezes", ("study",), lambda r: when(r, "study 20", lambda q: setattr(q.body, "imu", lambda: [0.0, 0.0, 0.0, 0.0, 0.0, 9.8])), ("IMU",)),
-    ("the shutdown leaves a servo on", ("off",), lambda r: when(r, "until everything lets go", lambda q: setattr(servo(q, 43), "write_bytes", lambda a, d: 0)), ("torque off all",)),
+    ("the shutdown leaves a servo on", ("off",), lambda r: when(r, "until everything lets go", lambda q: setattr(servo(q, 43), "write_bytes", lambda a, d: 0)), ("torque is off all",)),
     ("the gamepad goes while the arm moves", ("study",), lambda r: r.hands.answers.update({"it comes off its pad": lambda p: setattr(r, "pad_gone", True)}), ("link lost",)),
     ("no gamepad", ("off",), lambda r: setattr(r, "pad_there", False), ("gamepad is connected",)),
     ("torque on as the power comes", ("stop",), lambda r: r.hands.answers.update({"Release the stop": lambda p: (switch(p, True), p.servos[44].set("Torque_Enable", 1))}), ("no torque after power-on",)),
     ("a servo that does not come back", ("stop",), lambda r: r.hands.answers.update({"Release it again": lambda p: (switch(p, True), setattr(p.servos[21], "mute", True))}), ("all seventeen answer again",)),
     ("a leg setting that is not taken", ("legs",), lambda r: setattr(servo(r, 13), "write_bytes", lambda a, d: 0), ("return delay is 0",)),
     ("a delay longer than the walking simulation's", ("study", "walking", "delays"), lambda r: cleared(r, delay_ms_max=1), ("the longest", "at most 1 wanted")),
-    ("Y never held", ("off",), lambda r: r.on_say.pop("hold Y until"), ("did not park",)),
+    ("Y never held", ("off",), lambda r: r.on_say.pop("hold Y until"), ("holding Y parks the arm",)),
 ]
 
 
@@ -407,6 +466,12 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"Hold a ruler": "n"}), ("100.5 mm", "Print the A3 sheet again"), id="the sheet's scale"),
     pytest.param(lambda r: r.hands.answers.update({"set it down on the floor template": lambda p: None}), ("foot switches are closed",), id="a foot in the air"),
     pytest.param(lambda r: r.hands.answers.update({"Is each sole inside": "n"}), ("inside its outline",), id="a sole outside"),
+    pytest.param(lambda r: r.hands.answers.update({"set it down on the floor template": lambda p: (setattr(r.body, "feet", (True, True)), gives_way(leg(r, "left_hip_roll"), 1.5))}),
+                 ("the feet from their stored places: 5.",), id="the feet a little apart"),
+    pytest.param(lambda r: r.hands.answers.update({"set it down on the floor template": lambda p: (setattr(r.body, "feet", (True, True)), gives_way(leg(r, "right_hip_yaw"), 1.5))}),
+                 ("and turned by",), id="a foot a little turned"),
+    pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: (setattr(r.body, "feet", (True, True)), ignores_writes(p.servos[43]))}),
+                 ("the torque is off all seventeen", "[43]"), id="the shutdown leaves a servo on"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 6.0)), ("trunk leaned",), id="it leans"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "after any fall"), id="it falls")])
@@ -594,6 +659,66 @@ def test_stage_5_stops(tmp_path, change, words):
     stopped(rig, 5, *words)
 
 
+def slow_loop(rig):
+    """Every cycle of the policy takes 30 ms: no single one is late."""
+    step = rig.sim.step
+
+    def stepped(dt):
+        step(dt)
+        if rig.held is not None and rig.held.rows and rig.held.rows[-1].get("policy"):
+            rig.now += 0.01
+    rig.sim.step = stepped
+
+
+def strained(rig):
+    """The arm's first joint works against something and does not give way: its load reads the limit it may take."""
+    s = servo(rig, 40)
+    step = s.step
+
+    def stepped(dt):
+        step(dt)
+        s.set("Present_Load", s.get("Torque_Limit"))
+    s.step = stepped
+
+
+@pytest.mark.parametrize("change, words", [
+    pytest.param(slow_loop, ("standing: the loop's period, 99th percentile: 30",), id="a slow loop"),
+    pytest.param(lambda r: r.hands.answers.update({"On Enter the policy runs": lambda p: strained(r)}), ("standing: shoulder_yaw at its torque limit for",), id="a joint at its limit"),
+    pytest.param(lambda r: when(r, "From Walk to Arm and back", lambda q: when(q, "   . Arm mode", walks_at_once)), ("Walk again, paused",), id="Walk begins to walk")])
+def test_stage_5_stops_on_what_only_the_walk_shows(tmp_path, change, words):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    change(rig)
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, *words)
+
+
+@pytest.mark.parametrize("deaf", [False, True])
+@pytest.mark.parametrize("fault, heard, words", [
+    pytest.param(lambda r: when(r, "Let the stick go", lambda q: setattr(q.body, "imu", lambda: [math.nan] * 6)), "IMU not working", "forward, slowly: without an IMU reading for", id="the IMU"),
+    pytest.param(lambda r: when(r, "Let the stick go", silent_for_a_cycle), "did not answer", "forward, slowly: every servo answered every time", id="a servo")])
+def test_what_a_watch_stops_first_the_walks_own_figures_show_too(tmp_path, monkeypatch, deaf, fault, heard, words):
+    """The program says each of these in the cycle in which it happens, and the stage stops on its word. The figures are there for a stage that does not hear it."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    if deaf:
+        deaf_to(monkeypatch, heard)
+    fault(rig)
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, words if deaf else heard)
+
+
+def silent_for_a_cycle(rig):
+    s, answer = servo(rig, 13), rig.sim._answer
+    s.mute = True
+
+    def back(other, *args, **kwargs):
+        answer(other, *args, **kwargs)
+        if other.id == 46:                                # the last one asked: the next read finds it again
+            s.mute = False
+    rig.sim._answer = back
+
+
 # ------------------------------------------------------------------ stage 6
 def test_stage_6_passes(tmp_path):
     rig, port = duck(tmp_path, 6)
@@ -608,6 +733,10 @@ def test_stage_6_passes(tmp_path):
 
 @pytest.mark.parametrize("change, words", [
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p: None}), ("jaw stands open on the cube",), id="no cube"),
+    pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p, cube=r.hands.answers["20 mm cube into its square"]:
+                 (cube(p), setattr(r.controller.machine.player, "rests", lambda motion: []))}), ("corrected at the cube", "stored angles alone"), id="a pickup without its correction"),
+    pytest.param(lambda r: on_the_way_to(r, "pickup", lambda q: gives_way(leg(q, "left_knee"), 7.0), from_s=22.0), ("pickup 1: the legs off their posture",), id="a leg gives way under the cube"),
+    pytest.param(lambda r: when(r, "the jaw stands open on the cube", lambda q: q.free_jaw()), ("pickup 1: still held at the hub",), id="the cube is lost on the way"),
     pytest.param(lambda r: r.hands.answers.update({"Is the cube in the gripper": "n"}), ("cube in the gripper",), id="it touched something")])
 def test_stage_6_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 6)

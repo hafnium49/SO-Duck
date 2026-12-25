@@ -427,8 +427,9 @@ def lower(rig, sheet):
     drive.back()
     rig.ask("The arm is done. Support it with one hand under the forearm.")
     drive.controller.hwi.torque(False)
-    drive.controller.powered = False
-    sheet.check("the arm's torque is off", not any(rig.bus().read_register(i, "Torque_Enable") for i in config.ARM_IDS.values()))
+    on = [i for i in config.ARM_IDS.values() if rig.bus().read_register(i, "Torque_Enable")]
+    drive.controller.powered = bool(on)                  # whatever still holds, the stop's words tell the hand what to do with it
+    sheet.check("the arm's torque is off", not on, on or "none left on")
     rig.say("   lower the arm by hand onto the roof, then press the stop")
 
 
