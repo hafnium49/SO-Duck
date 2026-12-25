@@ -16,9 +16,10 @@ strength, whatever the corner's shape. Here the average is taken over the solid 
   to about 20 %, with a toughness of 3.7 MPa m^0.5. With the strength used here that is a length of 1.7 mm.
 - Between layers the toughness is lower. The lowest reported energy between PLA layers in a review of it (Int. J. Adv. Manuf.
   Technol. 2023, doi 10.1007/s00170-023-12223-1) is 0.74 kJ/m2, which with 3000 MPa is 1.6 MPa m^0.5, and with 27 MPa a length
-  L = (K / strength)^2 / pi of 1.1 mm. The method reads the stress at a point L / 2 from the corner.
-  AVERAGE_MM is that half, for both, and the average is over a ball of that radius round a point of the surface, so it reads more than the
-  stress at that depth: 1.4 times as much beside a corner as sharp as a crack. So the factors here lie below the method's own.
+  L = (K / strength)^2 / pi of 1.1 mm. The method reads the stress at a point L / 2 from the corner, or its average along 2 L.
+  Neither names a direction in a part of many corners, so here the average is over the plastic in a ball round a point of the
+  surface. With L as its radius, AVERAGE_MM, it reads what the point does beside a corner as sharp as a crack (tests/test_fine_strength.py),
+  and on every mesh the same.
 
 How a fall goes hangs on small things: a push a few per cent stronger turns the robot over another edge. So the falls are also
 run with the push 2 % and 5 % weaker and stronger (PUSHES), on the finest cubes of each part and the cautious model, and the lowest factor counts.
@@ -60,8 +61,8 @@ import strength  # noqa: E402
 from strength import params, parts, s, stock  # noqa: E402
 
 NAME = "neck_socket_mount"
-AVERAGE_MM = 0.55
-CELLS_AT_ONCE = 3e8  # that the grid is worked out from in one slab
+AVERAGE_MM = 1.1
+CELLS_AT_ONCE = 1.2e8  # that the grid is worked out from in one slab
 LOADS_AT_ONCE = 8  # right-hand sides the solver takes together
 OUT = HERE / "fine_strength.txt"
 FOOT_BELOW_MM = 118.0

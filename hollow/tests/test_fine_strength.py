@@ -80,8 +80,8 @@ def test_the_average_beside_a_sharp_corner_is_the_same_on_every_mesh():
     away = away[np.linalg.norm(away, axis=1) < fine.AVERAGE_MM]
     exact = strength.YIELD_Z_MPA / np.mean(10 / np.sqrt(np.hypot(away[:, 0], away[:, 1])))  # the ball round the edge itself
     assert exact < averaged[-1] < 1.09 * exact
-    point_method = strength.YIELD_Z_MPA / (10 / np.sqrt(fine.AVERAGE_MM))  # Taylor's: the stress at L / 2 from the edge
-    assert point_method / exact == pytest.approx(1.4, abs=0.05)
+    point_method = strength.YIELD_Z_MPA / (10 / np.sqrt(fine.AVERAGE_MM / 2))  # Taylor's: the stress at L / 2 from the edge
+    assert exact == pytest.approx(point_method, rel=0.03)
     assert max(averaged) / min(averaged) < 1.09  # and what is left is the cubes', not the ball's
 
 
@@ -93,10 +93,10 @@ def test_a_squeeze_across_the_layers_parts_them_only_in_the_upper_part():
 
 
 def test_the_length_is_the_one_the_sources_give():
-    """Half of (K / strength)^2 / pi between the layers, with the lowest reported energy of 0.74 kJ/m2."""
+    """(K / strength)^2 / pi between the layers, with the lowest reported energy of 0.74 kJ/m2."""
     toughness = np.sqrt(740 * s.E_PLASTIC_MPA * 1e6 / (1 - s.POISSON**2)) / 1e6  # MPa m^0.5, plane strain
     length = 1000 * (toughness / strength.YIELD_Z_MPA) ** 2 / np.pi
-    assert fine.AVERAGE_MM == pytest.approx(length / 2, abs=0.01)
+    assert fine.AVERAGE_MM == pytest.approx(length, abs=0.02)
 
 
 def test_a_rigid_box_clamped_to_the_part_passes_on_what_acts_on_it(bracket):
