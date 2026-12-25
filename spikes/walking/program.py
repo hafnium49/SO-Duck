@@ -512,12 +512,17 @@ def imu(moment, kind, fault, soon=False):
     return scenario
 
 
+HAND_S = 3.0                             # s: a person beside the robot has it by its body
+
+
 def servo(moment, kind, joint):
     def scenario(run):
         yield from in_stride(run, moment, **STICKS[kind])
         run.port.servos[config.LEG_IDS[joint]].mute = True
         yield from run.hold(0.5, **STICKS[kind])
-        yield from held_and_steady(run)
+        if run.machine.paused:
+            raise Failed("it stopped on a silent leg servo")
+        yield from run.hold(HAND_S - 0.5)                       # it steps on until a hand has it: no hand here, so this is all it shows
     return scenario
 
 
