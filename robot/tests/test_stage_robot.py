@@ -500,6 +500,23 @@ def test_the_loops_delay_is_told_from_a_servos_lag_and_its_friction(tmp_path):
         assert math.isnan(stage_robot.loop_delay(unknown)), unknown
 
 
+@pytest.mark.parametrize("behind_ms, stops", [(500.0, True), (120.0, False)])
+def test_a_joint_too_slow_for_any_sound_servos_figure_stops_stage_3(tmp_path, monkeypatch, behind_ms, stops):
+    """One that crawls goes unlike the servo that was fitted, so its fitted delay counts for nothing: it once left the comparison with a note only."""
+    rig, _ = duck(tmp_path, 3)
+    monkeypatch.syspath_prepend(str(Path(stage_robot.__file__).resolve().parents[1] / "tools"))
+    import latency
+    slow = "shoulder_pitch"
+    monkeypatch.setattr(latency, "load", lambda path: None)
+    monkeypatch.setattr(latency, "analyse", lambda rows: {"joints": {n: {"goal_range_deg": 60.0, "delay_ms": behind_ms if n == slow else 90.0} for n in config.ARM}})
+    monkeypatch.setattr(latency, "later", lambda recordings: {n: {"later_ms": 30.0, "rms_deg": 2.7 if n == slow else 0.3} for n in config.ARM})
+    (tmp := rig.record / "stage3").mkdir(parents=True, exist_ok=True)
+    (tmp / "study_20.jsonl").write_text("")
+    assert take(rig, 3, "delays") == int(stops), tail(rig)
+    if stops:
+        stopped(rig, 3, "shoulder_pitch, which goes unlike a sound servo", "at most 80 wanted", "turn shoulder_pitch by hand")
+
+
 def slow_to_hear(s, cycles):
     """The servo gets each goal so many cycles late."""
     heard, move = deque([s.get("Goal_Position")] * (cycles + 1), maxlen=cycles + 1), s.step

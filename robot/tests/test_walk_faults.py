@@ -161,17 +161,53 @@ def test_a_battery_that_stays_critical_ends_the_walk_and_a_peak_does_not(walks):
     def volts(v):
         for servo in port.servos.values():
             servo.set("Present_Voltage", round(10 * v))
+    volts(7.4)
+    assert speed(run(300)[-1]) > 0
     volts(6.4)
-    assert speed(run(150)[-1]) > 0                       # a second of it is the sag of some steps
+    assert speed(run(100)[-1]) > 0                       # two seconds of it are the sag of some steps
     volts(7.4)
     assert speed(run(300)[-1]) > 0
     volts(6.4)
     steps = run(400)
-    assert speed(steps[-1]) == 0.0 and next(k for k, s in enumerate(steps) if not speed(s)) * config.LOOP_S == pytest.approx(5.5, abs=0.7)
+    assert speed(steps[-1]) == 0.0 and next(k for k, s in enumerate(steps) if not speed(s)) * config.LOOP_S == pytest.approx(4.7, abs=0.7)
     assert not any(speed(s) for s in run(200, "pause")) and sum("battery critical: not walking" in t for t in run.said) == 2
     volts(7.4)
     run(200)
     assert speed(run(20, "pause")[-1]) > 0
+
+
+@pytest.mark.parametrize("flat, of, ends", [(1, 2, True), (3, 4, True), (1, 4, False)])
+def test_a_battery_that_reads_critical_every_other_second_ends_the_walk_too(walks, flat, of, ends):
+    c, port, run = walks()
+    second, steps = [0], []
+    for second in range(40):
+        for servo in port.servos.values():
+            servo.set("Present_Voltage", 65 if second % of < flat else 74)
+        steps += run(50)
+    assert (not speed(steps[-1])) == ends
+
+
+def test_nobody_walks_on_from_a_stand_once_the_battery_reads_critical(walks):
+    c, port, run = walks()
+    run(120, "pause")
+    for servo in port.servos.values():
+        servo.set("Present_Voltage", 64)
+    while c.battery.level != "critical":
+        run(1)
+    assert c.machine._critical_s < 0.1 and not any(speed(s) for s in run(60, "pause"))
+
+
+def test_a_walk_starts_only_on_the_battery_that_stage_3_asks_for(walks):
+    """Its sag at a walk's peaks is this battery's own: at 6.7 V a weak one takes the Pi down with it."""
+    c, port, run = walks()
+    c.machine.walks_from_v = 7.7
+    run(150, "pause")
+    for volts, walks_on in ((7.6, False), (7.8, True)):
+        for servo in port.servos.values():
+            servo.set("Present_Voltage", round(10 * volts))
+        run(60)
+        assert any(speed(s) for s in run(60, "pause")) == walks_on
+    assert any("7.6 V" in t and "7.7 V" in t for t in run.said)
 
 
 def test_a_asks_each_leg_whether_it_still_holds(walks):
@@ -208,10 +244,32 @@ def test_only_a_robot_in_its_stride_steps_on_as_the_program_ends(walks, walked):
         run(5, stick=False)
         c.still.update = lambda *a: True                 # told to stand, and it stands
         run(5, stick=False)
-    run(15, mute=("left_knee",), stick=walked)
+    run(5, mute=("left_knee",), stick=walked)            # not yet long enough for the walk to have ended by it
+    assert c.missed and not c.machine.held
     said = []
     controlled.to_a_stand(c, lambda: run(1, mute=("left_knee",), stick=False)[0] and None, said.append)
     assert c.machine.held and any("Take hold of the robot" in t for t in said) == walked
+
+
+@pytest.mark.parametrize("why", ["A was pressed", "the arm's servo"])
+def test_no_steps_as_the_program_ends_where_a_stop_is_no_fall(walks, why):
+    c, port, run = walks()
+    gone = ("wrist_roll",) if why == "the arm's servo" else ("left_knee",)
+    run(3, *(["pause"] if why == "A was pressed" else []), mute=gone)
+    assert c.missed and not c.machine.held
+    said = []
+    controlled.to_a_stand(c, lambda: run(1, mute=gone, stick=False)[0] and None, said.append)
+    assert c.machine.held and not said
+
+
+def test_each_time_a_leg_goes_silent_the_steps_go_on_for_their_whole_time(walks):
+    c, port, run = walks()
+    for _ in range(2):
+        assert speed(run(400, mute=("left_knee",))[-1]) == pytest.approx(0.08)
+        run(200)                                         # the plug is back: it stands
+        run(150, stick=False)
+        run(1, "pause", stick=False)
+        assert speed(run(60)[-1]) > 0.08
 
 
 def loses_the_first(port, register, value):

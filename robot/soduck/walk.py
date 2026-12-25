@@ -56,6 +56,7 @@ from . import config
 from . import policy
 from . import upkeep
 from .controller import Controller, deaf, heard, to_a_stand
+from .stage import RECORD
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
@@ -217,7 +218,12 @@ def subclass(upstream):
                 self.hours = upkeep.Hours(options.pop("hours", None))
                 self.motions = Path(options.get("motions") or self.motions)
                 self.imu = StandInImu(self.imu)
+                battery = Path(options.pop("battery", None) or RECORD / "stage3" / "battery.json")
                 self.controller = build_controller(self, contract=self.contract, cleared=self.cleared, **options)
+                try:                                # how far this battery sags at a walk's peaks: stage 3 measured it (stage_robot.voltage)
+                    self.controller.machine.walks_from_v = float(json.loads(battery.read_text(encoding="utf-8"))["walks_from_v"])
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass                            # stage 3 was not taken yet: only a critical battery is refused
 
         # ------------------------------------------------------------ start
         def start(self):
@@ -433,7 +439,8 @@ def subclass(upstream):
                     self.finish()
                 raise
             self.finish()
-            heard("TURNING OFF")
+            heard("TURNING OFF" if self.controller is None or not self.controller.powered else
+                  "ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
 
         def stand(self):
             if self.controller is not None:

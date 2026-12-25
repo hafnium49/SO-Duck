@@ -1,0 +1,398 @@
+"""What goes wrong while the arm moves or holds, the robot standing on its legs: each of these once dropped the arm, snapped it to an old goal,
+let the legs go, or left a person with a message that was not true. test_walk_faults.py has the same for the walk."""
+
+import math
+from collections import Counter
+
+import numpy as np
+import pytest
+
+from soduck import arm as armlib
+from soduck import config, controller, library, settle
+from soduck import feetech as ft
+from soduck import gamepad as gp
+from soduck.bus import Bus
+from soduck.hwi import HWI
+
+from test_settle import ARM, DATA, PREDICTED, STUDY, Run
+from test_walk import START, live_walker, needs_upstream
+
+JAW = config.ARM_IDS[config.JAW]
+
+
+class Pad:
+    def __init__(self, run):
+        self.run, self.on, self.axes = run, True, {}
+        self.buttons = dict.fromkeys(("A", "B", "X", "Y", "LB", "RB"), False)
+
+    @property
+    def latest(self):
+        return gp.Sample(self.run.t, dict(self.axes), dict(self.buttons), (0, 0), connected=self.on)
+
+    def hold(self, name, seconds):
+        self.buttons[name] = True
+        self.run.go(seconds=seconds)
+        self.buttons[name] = False
+        self.run.go(seconds=0.1)
+
+
+def begun(*lines, seconds=0.1, **options):
+    """At the study hub, the legs stiff, a gamepad there; then the lines typed."""
+    run = Run(**options)
+    run.go("start", seconds=2.5)
+    run.c.pad = Pad(run)
+    run.go("stored", *lines, seconds=seconds)
+    return run
+
+
+def volts(run, tenths):
+    for servo in run.port.servos.values():
+        servo.set("Present_Voltage", tenths)
+
+
+def live_imu(run, tilt=lambda: 0.0, spike=lambda: None):
+    """The IMU of a robot whose soles are flat, tipped over by tilt() degrees; spike(): one garbage reading instead."""
+    last = [None]
+
+    def imu():
+        a = math.radians(tilt())
+        up = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]) @ settle.up_in_trunk(ARM, run.joints()[:10])
+        gyro, last[0] = np.zeros(3) if last[0] is None else np.cross(up, last[0]) / config.LOOP_S, up
+        bad = spike()
+        return np.array(bad, float) if bad is not None else np.r_[gyro, 9.81 * up] + 1e-3 * np.random.default_rng(round(1000 * run.t)).normal(size=6)
+    run.c.imu = imu
+
+
+def between_the_jaws(run, degrees):
+    """An object that keeps the jaw `degrees` open. The gripper pushes with the duty of its error and lets go, as its settings have it,
+    after 2 s above Overload_Torque (25 %). Returns a function that takes the object out and presses the jaw to where its goal is."""
+    jaw, over = run.port.servos[JAW], [0.0]
+    step, at = jaw.step, ft.rad_to_steps(math.radians(degrees))
+    jaw.set("Torque_Limit", config.GRIPPER_LIMITS["Torque_Limit"])
+
+    def held(dt):
+        step(dt)
+        jaw.true_position = max(jaw.true_position, at)
+        jaw.set("Present_Position", round(jaw.true_position))
+        push = (at - jaw.get("Goal_Position")) * 2 * math.pi / 4096 * settle.DUTY_PER_RAD_P * jaw.get("P_Coefficient")
+        pushes = jaw.get("Torque_Enable") and jaw.true_position <= at + 1 and 100 * push > config.GRIPPER_LIMITS["Overload_Torque"]
+        over[0] = over[0] + dt if pushes else 0.0
+        if over[0] > 2.0:
+            jaw.let_go()
+    jaw.step = held
+
+    def out():
+        jaw.step = step
+        jaw.true_position = float(jaw.get("Goal_Position"))
+        jaw.set("Present_Position", round(jaw.true_position))
+    return out
+
+
+# ------------------------------------------------------------------ 1: the whole robot snaps
+@pytest.mark.parametrize("where", ["hub_to_park", "hub_to_13"])
+def test_in_idle_a_gamepad_that_is_lost_moves_nothing(where):
+    """After Ctrl-C the servos hold; the program is started again, and before any start the gamepad goes to sleep."""
+    run = Run()
+    for name, angle in zip(config.JOINTS_16, STUDY.library[where].postures[-1]):
+        run.put(config.ALL_IDS[name], angle)
+    for servo in run.port.servos.values():
+        servo.set("Goal_Position", servo.get("Present_Position"))
+        servo.set("Torque_Enable", 1)
+    run.c.pad = Pad(run)
+    run.go(seconds=0.5)
+    before = run.joints()
+    run.c.pad.on = False
+    run.go(seconds=1.0)
+    assert run.c.machine.mode == "idle" and not run.c.powered
+    assert np.degrees(np.abs(run.joints() - before)).max() < 3.0
+
+
+# ------------------------------------------------------------------ 2, 3: the fall watch
+def test_one_garbage_reading_of_the_gyro_is_no_fall():
+    """2000 deg/s on three axes for 20 ms, gravity unchanged before and after: no robot turns so. The arm must not get its torque cut."""
+    run, spike = begun(), [None]
+    live_imu(run, spike=lambda: spike.pop() if len(spike) > 1 else None)
+    run.go(seconds=2.0)
+    run.go("go 13", seconds=27.0)
+    before = run.joints()
+    spike.append([34.9, 34.9, 34.9, 0.0, 0.0, 9.81])
+    run.go(seconds=2.0)
+    assert np.degrees(np.abs(run.joints() - before)).max() < 5.0, run.said[-1]
+    assert run.c.machine.mode != "fallen"
+
+
+@pytest.mark.parametrize("feet", [(False, True), (True, False)])
+def test_a_fall_is_seen_though_a_foot_switch_stays_open(feet):
+    run, tilt = begun(), [0.0]
+    live_imu(run, tilt=lambda: tilt[0])
+    run.c.feet = lambda: feet
+    run.go(seconds=3.0)
+    run.go("go 13", seconds=4.0)
+    for k in range(60):                                      # over within 1.2 s, and it stays there
+        tilt[0] = 1.5 * k
+        run.go(seconds=config.LOOP_S)
+    run.go(seconds=3.0)
+    assert run.c.machine.mode == "fallen" or any("foot switch" in t for t in run.said), (run.c.machine.mode, run.said[-2:])
+
+
+# ------------------------------------------------------------------ 4: something in the jaws
+def test_a_park_with_something_in_the_jaws_can_still_be_done_once_it_is_out():
+    """'parking: waiting for the jaw to close (empty the gripper)': meanwhile the gripper pushes itself into its overload."""
+    run = begun("jaw open", seconds=2.0)
+    take_out = between_the_jaws(run, 9.0)
+    run.go("park", seconds=6.0)
+    take_out()
+    run.go("park", seconds=15.0)
+    assert run.c.machine.mode == "park", Counter(run.said).most_common(5)
+
+
+def test_the_robot_comes_back_from_a_pickup_whose_cube_is_too_large():
+    motion = STUDY.library["hub_to_pickup"]
+    run = begun("go pickup", leg_sag_deg={"left_knee": 1.0, "right_knee": 1.0})
+    player = run.c.machine.player
+    assert run.go(seconds=60, until=lambda: player.motion is not None and player.t > motion.widest_t + 0.5)
+    take_out = between_the_jaws(run, 9.0)                    # 27 mm where 20 were expected
+    assert run.go(seconds=60, until=lambda: run.c.machine.mode == "arm")
+    run.go(seconds=1.0)
+    take_out()
+    run.go("go pickup", seconds=30.0)                        # A: back to the hub
+    off = np.degrees(np.abs(run.joints() - STUDY.hub)).max()
+    assert off < 5.0, (round(off), Counter(run.said).most_common(5))
+
+
+# ------------------------------------------------------------------ 5: leaving the pad
+def off_the_pad_with_the_jaw_held():
+    run = begun("park", seconds=16.0)
+    assert run.c.machine.mode == "park"
+    take_out = between_the_jaws(run, 4.0)
+    run.go(seconds=0.5)
+    run.c.pad.hold("Y", 1.2)
+    assert any("waiting for the jaw" in t and "hold B to stay" in t for t in run.said)
+    return run, take_out
+
+
+def test_the_b_that_a_wait_on_the_pad_asks_for_does_not_let_the_legs_go():
+    run, _ = off_the_pad_with_the_jaw_held()
+    run.c.pad.buttons["B"] = True                            # a firm press
+    legs = [run.port.servos[i] for i in config.LEG_IDS.values()]
+    run.go(seconds=1.2, until=lambda: not all(s.get("Torque_Enable") for s in legs))
+    assert all(s.get("Torque_Enable") for s in legs), run.said[-2:]
+
+
+def test_a_wait_for_the_jaw_on_the_pad_goes_on_once_the_jaw_is_free():
+    run, take_out = off_the_pad_with_the_jaw_held()
+    take_out()
+    run.go(seconds=5.0)
+    assert run.c.machine.mode == "moving" or run.c.machine.pending is None, "it still waits, and says so to nobody"
+
+
+def test_a_shutdown_on_the_floor_says_first_that_the_legs_let_go():
+    run = begun("park", seconds=16.0)
+    run.c.feet = lambda: (True, True)                        # it stands on both feet
+    run.go(seconds=0.2)
+    n = len(run.said)
+    run.c.lines.append("shutdown")
+    legs = [run.port.servos[i] for i in config.LEG_IDS.values()]
+    run.go(seconds=0.1, until=lambda: not all(s.get("Torque_Enable") for s in legs))
+    assert all(s.get("Torque_Enable") for s in legs) and any("hold the robot by its body" in t for t in run.said[n:]), run.said[n:]
+    run.go(seconds=31.0)                                     # an answer that comes this late may be meant for something else
+    run.go("shutdown", seconds=0.2)
+    assert all(s.get("Torque_Enable") for s in legs)
+    run.c.lines.append("shutdown")
+    run.go(seconds=0.2, until=lambda: not run.c.powered)
+    assert not any(s.get("Torque_Enable") for s in legs)
+
+
+# ------------------------------------------------------------------ 6, 7, 8: a trip
+def test_no_motion_starts_while_a_servo_is_known_to_have_let_go():
+    run = begun("go 13", seconds=6.0)
+    run.port.servos[config.ARM_IDS["shoulder_yaw"]].let_go()
+    run.go(seconds=1.5)
+    assert run.c.let_go == {40} and run.c.machine.mode == "arm"
+    moved = []
+    for _ in range(3):
+        run.go("go 13", seconds=0.1, until=lambda: moved.append(run.c.machine.mode))
+        run.go(seconds=1.4)
+    assert "moving" not in moved, run.said[-3:]
+
+
+def test_a_trip_is_not_followed_by_another_push_of_the_stick_that_is_still_over():
+    run = begun("free", seconds=0.3)
+    run.c.pad.axes = {"left_y": -1.0}
+    run.go(seconds=1.0)
+    for i in (41, 42):                                       # a hand holds the arm
+        servo = run.port.servos[i]
+        def held(dt, servo=servo, step=servo.step, at=servo.true_position):
+            step(dt)
+            servo.true_position = at
+            servo.set("Present_Position", round(at))
+        servo.step = held
+    assert run.go(seconds=10.0, until=lambda: "stopped: holding" in run.said)
+    run.go(seconds=0.2)
+    n, off = len(run.said), 0.0
+    for _ in range(400):
+        run.go(seconds=config.LOOP_S)
+        off = max(off, float(np.degrees(np.abs(run.c.arm_targets - run.joints()[10:])).max()))
+    assert off < 3.0, (round(off, 1), run.said[n:])
+
+
+def test_a_leg_far_off_its_goal_stops_the_reach():
+    """The knee gives way by 20 degrees and stays there, answering and with its torque on: a slipped horn, or a load beyond it."""
+    run = begun("go 13", seconds=4.0)
+    knee = run.port.servos[config.LEG_IDS["left_knee"]]
+    step, slip = knee.step, [0.0]
+
+    def slips(dt):
+        step(dt)
+        slip[0] = min(slip[0] + 20 * dt, 20.0)
+        knee.true_position = knee.get("Goal_Position") - slip[0] * 4096 / 360
+        knee.set("Present_Position", round(knee.true_position))
+    knee.step = slips
+    n, t = len(run.said), run.c.machine.player.t
+    run.go(seconds=8.0)
+    m = run.c.machine
+    off = math.degrees(abs(run.joints()[3] - (m._goal if m._goal is not None else m.hold)[3]))
+    assert m.mode != "moving" and any("left_knee stands" in t for t in run.said[n:]), f"the knee is {off:.0f} deg off, and the reach went on for {m.player.t - t:.0f} s without a word"
+
+
+def test_a_leg_that_is_held_off_its_goal_stops_the_arm_once_and_does_not_sink():
+    """A watch's stop takes the readings for the new hold. The leg would follow its own error down, step by step."""
+    run = begun("go 13", seconds=4.0)
+    knee = run.port.servos[config.LEG_IDS["left_knee"]]
+    step = knee.step
+    knee.step = lambda dt: (step(dt), setattr(knee, "true_position", knee.get("Goal_Position") - 228), knee.set("Present_Position", round(knee.true_position)))
+    target = run.c.machine.player.motion.postures[:, 3]
+    run.go(seconds=6.0)
+    m = run.c.machine
+    assert sum("left_knee stands" in t for t in run.said) == 1 and m.mode == "arm", run.said[-3:]
+    assert target.min() - 1e-6 <= m.hold[3] <= target.max() + 1e-6
+    knee.step = step                                         # what held it is gone
+    run.go(seconds=2.0)
+    assert run.go("park", seconds=60.0, until=lambda: m.mode == "park"), run.said[-3:]
+
+
+# ------------------------------------------------------------------ 9: the battery
+def test_a_battery_that_turns_critical_in_a_reach_is_told_and_turns_it_back():
+    run = begun("go 66", seconds=1.0)
+    volts(run, 64)
+    n, t = len(run.said), run.t
+    assert run.go(seconds=6.0, until=lambda: any("battery critical" in s for s in run.said[n:])), "not a word, and the arm goes on outward"
+
+
+def test_an_arm_on_its_way_out_on_a_critical_battery_ends_on_its_pad():
+    run = begun("go 66", seconds=3.0)
+    volts(run, 64)
+    assert run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park"), run.said[-3:]
+    assert any("the arm stops here" in t for t in run.said) and run.t < 40
+
+
+def test_an_arm_on_its_way_back_on_a_critical_battery_is_not_stopped():
+    run = begun("go 13", seconds=27.0)
+    run.go("go 13", seconds=1.0)                             # A: back to the hub
+    volts(run, 64)
+    assert run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park"), run.said[-3:]
+    assert "battery critical: the arm parks after this motion" in run.said and "stopped: holding" not in run.said
+
+
+def test_a_critical_battery_is_told_while_the_link_is_lost():
+    run = begun("go 13", seconds=4.0)
+    run.c.pad.on = False
+    run.go(seconds=1.0)
+    volts(run, 60)
+    n = len(run.said)
+    run.go(seconds=10.0)
+    assert any("battery" in t for t in run.said[n:])
+
+
+def test_one_low_reading_of_the_battery_does_not_send_the_arm_home():
+    run = begun("go 51", seconds=25.0)
+    assert run.c.machine.mode == "arm"
+    volts(run, 65)
+    assert run.go(seconds=1.1, until=lambda: run.c.battery.volts < 6.6)
+    volts(run, 76)
+    run.go(seconds=3.0)
+    assert run.c.battery.level == "ok" and run.c.machine.mode == "arm", run.said[-1]
+
+
+# ------------------------------------------------------------------ 10: what is told
+@pytest.mark.parametrize("why", ["hot", "link", "jaw"])
+def test_a_state_that_lasts_is_not_told_fifty_times_a_second(why):
+    """At fifty lines a second the one line that says which servo it was is off the screen, and `status` forgets it."""
+    run = begun("jaw open" if why == "jaw" else "go 13", seconds=4.0)
+    n = len(run.said)
+    if why == "hot":
+        run.port.servos[44].set("Present_Temperature", 62)
+    elif why == "link":
+        run.c.pad.on = False
+    else:
+        between_the_jaws(run, 3.3)                           # the 20 mm cube
+        run.c.lines.append("park")
+    run.go(seconds=2.0)
+    line, times = Counter(run.said[n:]).most_common(1)[0]
+    assert times <= 4, (line, times)
+
+
+@needs_upstream
+def test_ctrl_c_in_a_reach_says_that_the_servos_still_hold(tmp_path, monkeypatch, capsys):
+    walker, said = live_walker(tmp_path, monkeypatch, 10 ** 9, {2: "start", 5: "unpark"})
+    once, n = walker.once, [0]
+
+    def pressed():
+        n[0] += 1
+        if n[0] == 40:
+            raise KeyboardInterrupt
+        return once()
+    walker.once = pressed
+    walker.run()
+    assert walker.controller.machine.mode == "moving"
+    assert all(s.get("Torque_Enable") for s in walker.hwi.bus.port.servos.values())
+    told = (capsys.readouterr().out.split("Starting")[-1] + " ".join(said[-1:]))
+    assert "hold" in told and "TURNING OFF" not in told, told
+
+
+# ------------------------------------------------------------------ 11: the first torque
+def test_one_lost_write_does_not_leave_the_robot_without_torque():
+    run = Run()
+    write, lost = run.port.write, []
+
+    def lossy(data):
+        asked = ft.parse_instruction(data)
+        if asked and asked[1] == ft.SYNC_WRITE and asked[2][0] == ft.REGISTERS["Torque_Enable"][0] and not lost:
+            lost.append(1)
+            return len(data)
+        return write(data)
+    run.port.write = lossy
+    run.go("start", seconds=3.0)
+    assert lost and all(s.get("Torque_Enable") for s in run.port.servos.values()), Counter(run.said).most_common(3)
+
+
+def test_a_program_started_again_keeps_its_grip():
+    """The servos hold the cube after Ctrl-C. Start takes the jaw's reading for its goal, and a servo on its goal does not push."""
+    run = begun("jaw open", seconds=2.0)
+    between_the_jaws(run, 3.3)
+    run.go("jaw 0.8", seconds=2.0)
+    jaw = run.port.servos[JAW]
+    before = jaw.get("Goal_Position")
+    arm = armlib.load_arm()
+    run.c = controller.Controller(HWI(bus=Bus(run.port)), {"study": STUDY}, {}, arm=arm, free=armlib.FreeControl(arm),
+                                  settle=settle.Settle.predicted(arm, PREDICTED), say=run.said.append, feet_tolerance=library.feet_tolerance(DATA))
+    run.c.start_checks()
+    run.go("start", seconds=2.0)
+    assert run.c.machine.mode == "arm"
+    assert jaw.get("Goal_Position") <= before + 5, f"{(jaw.get('Goal_Position') - before) * 360 / 4096:.1f} deg looser"
+
+
+@needs_upstream
+def test_the_walking_script_takes_the_battery_that_a_walk_needs_from_stage_3(tmp_path, monkeypatch):
+    import json
+
+    from soduck import walk
+    (tmp_path / "record" / "stage3").mkdir(parents=True)
+    (tmp_path / "record" / "stage3" / "battery.json").write_text(json.dumps({"dip_v": 1.5, "walks_from_v": 7.7}))
+    monkeypatch.setattr(walk, "RECORD", tmp_path / "record")
+    walker, _ = live_walker(tmp_path, monkeypatch, 10, {})
+    assert walker.controller.machine.walks_from_v == 7.7
+    monkeypatch.setattr(walk, "RECORD", tmp_path / "none")
+    (tmp_path / "again").mkdir()
+    walker, _ = live_walker(tmp_path / "again", monkeypatch, 10, {})
+    assert walker.controller.machine.walks_from_v == 0.0

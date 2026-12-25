@@ -62,6 +62,9 @@ LET_GO_BITS = 1 << 2 | 1 << 5         # temperature and overload in a servo's st
 SILENT = "did not answer"
 HAND_S = 3.0                          # a person beside the robot has it by its body
 SQUEEZE = math.radians(2.5)          # (call) the jaw's goal beyond the cube; an empty jaw still reads inside the way back's range
+BLOCKED_S = 0.4                       # s: a jaw that stands still so long, well short of its goal, has something between the fingers
+LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
+TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
 SETTLED_S = 0.3                      # the arm on its targets for this long: settled, for the pickup's correction
 
 
@@ -219,6 +222,8 @@ class Controller:
         if settle is not None:
             self.machine.player.rests = settling.rests
         self.grip_at, self.squeezed = None, 0.0      # the jaw's angle on the cube once the pickup has closed it
+        self.jaw_stood = None            # (its reading, for how long it has read that while short of its goal, s)
+        self.leg_off_s, self.leg_told = 0.0, False   # for how long a held leg has been far off its target
         self.shift = np.zeros(6)         # the pickup's correction in the goals now sent
         self.hubs = {name: s.hub[:10] for name, s in sets.items()}
         self.head_inputs = head_inputs
@@ -276,6 +281,7 @@ class Controller:
         self.recorder = recorder or Recorder()
         self.trips = {}                              # this cycle's, by servo: the inspections' summary counts them
         self.messages = deque(maxlen=20)
+        self.lasting = {}                # what the machine said in the last cycle, and when each was last told
         self.last_feet = None
         self.last_imu = None
         self.feedback_fault = None
@@ -469,7 +475,21 @@ class Controller:
             goals = self.settle.goals(goals, None if present is None else present[10:], jaw, volts,
                                       on=self.machine.mode != "walk", trim=self.machine.mode in ("arm", "moving"))
         self.goals = goals
-        self.hwi.set_arm(goals, None if jaw is None else jaw - self._squeeze(jaw))
+        self.hwi.set_arm(goals, None if jaw is None else self._eased(jaw - self._squeeze(jaw)))
+
+    def _eased(self, goal):
+        """The jaw's goal, but no more than SQUEEZE beyond where it stands once something is between the fingers. The servo pushes in proportion
+        to what it is short of its goal, and lets go by itself, for good, after two seconds of a quarter of its torque."""
+        read = self.hwi.jaw()
+        if read is None or abs(goal - read) <= SQUEEZE:
+            self.jaw_stood = None
+            return goal
+        at, stood = self.jaw_stood or (read, 0.0)
+        if stood >= BLOCKED_S:                           # eased until it has come near its goal: then it closes behind what is taken out
+            self.jaw_stood = at, stood
+            return read + math.copysign(SQUEEZE, goal - read)
+        self.jaw_stood = (at, stood + config.LOOP_S) if abs(read - at) < math.radians(0.5) and abs(goal - read) > 1.5 * SQUEEZE else (read, 0.0)
+        return goal
 
     def _squeeze(self, jaw):
         """How much tighter than asked the jaw's goal is. The pickup closes the jaw to the angle at which it meets the cube, and a
@@ -505,6 +525,7 @@ class Controller:
         status = Status(start_checks_ok=self.start_checks_ok, link_lost=lost, sticks_centred=controls.sticks_centred(),
                         present=present, jaw=jaw)
         status.fixture = self.hwi.fixture
+        status.let_go = tuple(sorted(self.let_go))
         status.tripped = bool(self.let_go) or any(why != SILENT for why in self.trips.values())
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
@@ -536,8 +557,9 @@ class Controller:
             left, right = self.feet()
             self.last_feet = [bool(left), bool(right)]
             status.feet_off_ground = not left and not right
+            status.on_feet = not status.feet_off_ground
         volts = [s["voltage"] for i, s in state.items() if i not in self.hwi.missing]
-        status.battery = self.battery.update(t, volts)
+        status.battery, status.volts = self.battery.update(t, volts), self.battery.volts
         if self.imu is not None:
             try:
                 reading = np.asarray(self.imu(), float)
@@ -549,6 +571,7 @@ class Controller:
             frozen_s = ImuWatch.WALKING_S if self.machine.mode == "walk" else None
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading, frozen_s) is None
             on_feet = self.last_feet is None or all(self.last_feet)
+            on_a_foot = self.last_feet is None or any(self.last_feet)        # with one switch stuck open the robot still falls
             if status.imu_ok and status.standing_still and on_feet and 0.8 < np.linalg.norm(reading[3:6]) / 9.81 < 1.2:
                 self.stood.append(reading[3:6])
                 if not self.was_held:
@@ -558,7 +581,7 @@ class Controller:
             else:
                 self.stood_s = 0.0
             if reading is not None and status.imu_ok:
-                status.fallen = self.fall.update(config.LOOP_S, reading[3:6], status.standing_still and on_feet,
+                status.fallen = self.fall.update(config.LOOP_S, reading[3:6], status.standing_still and on_a_foot,
                                                  lifted=status.feet_off_ground, gyro=reading[:3])
             else:
                 status.fallen = self.fall.fallen
@@ -642,6 +665,7 @@ class Controller:
                 trips[config.ARM_IDS[config.ARM[k]]] = "held back from its target"
             if trips:
                 self.settle.drop()       # whatever holds the arm is not pushed harder
+        self._leg_off(out)
         if self.powered and t >= self.next_let_go:
             self.next_let_go = t + LET_GO_PERIOD_S
             arm_ids = [i for i in config.ARM_IDS.values() if i not in self.hwi.missing]        # a silent one only costs the loop its time
@@ -669,6 +693,22 @@ class Controller:
                 self._tell(f"servo {i}: {why}")
         self.trips = trips
 
+    def _leg_off(self, out):
+        """A held leg far off its target stops the arm, once: a slipped horn or a joint that gives way leaves the robot on a stance that no reach
+        was tried on. As B stops it, along its path: a watch's stop would take the leg's reading for its new goal, and the robot would sink further."""
+        reading, held = self.hwi.posture16(), self.machine.mode in ("arm", "moving") and self.powered and self.low_p_until is None and not self.hwi.fixture
+        if reading is None or not held or out.pose is None:
+            self.leg_off_s = 0.0
+            return
+        off = np.degrees(np.abs(reading[:10] - out.pose[:10]))
+        self.leg_off_s = self.leg_off_s + config.LOOP_S if off.max() > LEG_OFF_DEG else 0.0
+        self.leg_told = self.leg_told and off.max() > LEG_OFF_DEG / 2
+        if self.leg_off_s >= LEG_OFF_S and not self.leg_told:
+            self.leg_told = True
+            name = config.STUDY_LEGS[int(off.argmax())]
+            self.inject.append(gp.Intent("stop", why="a leg"))
+            self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body. If nothing holds that leg, support the arm too and press the stop")
+
     def _power(self, t, out, reading):
         """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""
         if not self.powered and self.machine.mode != "idle" and not out.torque_off:
@@ -680,7 +720,8 @@ class Controller:
             limp = [] if self.hwi.fixture else self._limp_legs()       # those left holding by the last run may carry the robot: soft, they would drop it
             if limp:
                 self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
-            self.hwi.torque(True)
+            for _ in range(2):           # nothing answers this write, and without it the robot would stand there without torque
+                self.hwi.torque(True)
             self.let_go = set()
             self.powered, self.low_p_until = True, None if self.hwi.fixture else t + LOW_P_S if limp else t
         if self.low_p_until is not None and t >= self.low_p_until:
@@ -696,6 +737,16 @@ class Controller:
                     (self.let_go.discard if self.hwi.bus.read_register(i, "Torque_Enable") else self.let_go.add)(i)
                 except Exception:
                     pass
+
+    def _jaw_goal_kept(self):
+        """The goal that the gripper still holds to from the run before, rad; None if it holds nothing or does not answer."""
+        i = config.ARM_IDS[config.JAW]
+        try:
+            if self.hwi.bus.read_register(i, "Torque_Enable"):
+                return self.hwi._arm_angle(config.JAW, self.hwi.bus.read_register(i, "Goal_Position"))
+        except Exception:
+            pass
+        return None
 
     def _limp_legs(self):
         """The leg servos whose torque is not on already."""
@@ -743,6 +794,8 @@ class Controller:
         if self.powered and self.machine.mode == "walk" and self.machine.held and any(i.kind == "pause" for i in intents):
             self._ask_legs()                 # A is about to walk on: the robot stands on held legs, and the time is there
         status = self._status(t, present, jaw, controls, lost)
+        if not self.powered and any(i.kind == "start" for i in intents):
+            status.jaw_goal = self._jaw_goal_kept()
         if lost and self.machine.mode == "park" and any(i.kind == "shutdown" for i in intents):
             # Pad intents have been discarded. Keep terminal shutdown available on the pad.
             status.link_lost = False
@@ -784,21 +837,25 @@ class Controller:
         if self.machine.mode != "arm" or self.machine.arm_mode != "free" or self.machine.parking or self.machine.jog_refused:
             self.repeat.clear()
         step = Step(messages=list(out.messages), events=list(out.events), halt=out.halt)
+        told, before = [], self.lasting          # what is said in every cycle is told at once, and then every few seconds
         for text in out.messages:
-            self._tell(text)
-        if out.rumble and self.pad is not None and hasattr(self.pad, "rumble"):
+            if text not in before or t - before[text] >= TOLD_AGAIN_S:
+                self._tell(text)
+                told.append(text)
+        self.lasting = {text: t if text in told else before[text] for text in out.messages}
+        if out.rumble and (told or not out.messages) and self.pad is not None and hasattr(self.pad, "rumble"):
             self.pad.rumble()
         if out.fallen and self.powered:
             for _ in range(2):                   # nothing answers these writes, and they come once
                 self.hwi.bus.sync_write("Torque_Limit", self.fall_limits)
         if not out.torque_off:
             self._power(t, out, reading)
-            if out.pose is not None:
+            if out.pose is not None and self.powered:
                 if not self.hwi.fixture:
                     self._send_legs(out.pose[:10], reading, status.feet_off_ground)
                 self._correct(reading)
                 self._send_arm(out.pose[10:], out.jaw, reading, out.pose)
-            elif out.arm is not None:
+            elif out.arm is not None and self.powered:
                 self.legs_held, self.told_up = False, None
                 self._send_arm(out.arm, out.jaw, reading)
         if out.walk is not None and self.limits is not None:

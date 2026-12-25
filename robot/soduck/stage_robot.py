@@ -632,6 +632,7 @@ def gamepad_off(rig, sheet):
     sheet.check("the arm lies as its pad has it", seen_within(drive, drive.at_pad, 60.0),
                 do="The stop pressed, lift the arm off its pad and lay it back by hand: nothing may lie under it. If this comes again, a joint rubs too hard to come home. " + BUILDER)
     rig.ask("Set the blocks back under the feet: the legs go limp next.")
+    drive.machine.off_asked_s = 180.0                    # the blocks press the soles, and the prompt has said that the legs let go
     rig.say("\n>>> Hold B until everything lets go. No Enter needed.")
     sheet.check("holding B switches the robot off", seen_within(drive, lambda: drive.halted, 120.0, pad=True), do="Hold B for a full second")
     end(rig, sheet, drive)
@@ -688,6 +689,12 @@ def delays(rig, sheet):
     late, by = max(((n, j["later_ms"] - worst) for n, j in beyond.items() if j["rms_deg"] <= FIT_DEG), key=lambda e: e[1], default=("none", math.nan))
     if math.isfinite(worst):                             # the middle one says nothing of a single servo
         sheet.reading(f"the latest arm joint ({late}) beyond the middle one", by, "ms", high=LATE_MS, digits=0)
+        # A joint so slow that no sound servo's figure fits it has none of its own: it is held against the others by its plain delay.
+        plain = {n: found[n]["delay_ms"] for n in beyond if n in found}
+        odd = {n: plain[n] - statistics.median(plain[m] for m in plain if beyond[m]["rms_deg"] <= FIT_DEG) for n in plain if beyond[n]["rms_deg"] > FIT_DEG}
+        for n, by in odd.items():
+            sheet.reading(f"{n}, which goes unlike a sound servo, behind the others", by, "ms", high=LATE_MS, digits=0,
+                          do=f"With the battery disconnected, turn {n} by hand through its range: it must turn as easily as the others. If it does, " + BUILDER[0].lower() + BUILDER[1:])
     cleared_for = gate(rig)
     if cleared_for is None:                              # no limit yet: stage 5 holds this delay against it before anything walks
         sheet.note("the loop's delay, with no limit to hold it against yet", worst, f"{worst:.0f} ms")
@@ -806,6 +813,7 @@ def park_low(rig, sheet):
         sheet.check("the robot is back on its stand", on_its_stand(rig, drive, f"Lift the robot by the {'tail end' if rig.on_floor == 'walking' else 'upper half'} of its sides, back onto its stand, "
                     "the belly on the plate and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
     rig.ask("Push the blocks under its feet, wherever they hang. Then hands clear: on Enter everything lets go.")
+    drive.machine.off_asked_s = 10.0                     # asked and answered just now
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
     end(rig, sheet, drive)
 
