@@ -41,6 +41,11 @@ Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and 
 
 Wood glue goes in every joint, and every screw head below the surface. Drill 4 mm holes where a screw passes through, and 2.5 mm ones where it bites, so that nothing splits. A 2.5 mm bit is too short to go through the beam into the wood under it: mark through the hole with a nail, take the piece off, and drill there.
 
+One person can build it:
+
+- **First dry.** Fit steps 2 to 5 together once without glue, screws only just tight, and take it apart again. Then every hole is drilled before the glue is open.
+- **The board on the table's edge.** For steps 2 to 5 clamp the board's front half to the table, with its back 110 mm over the table's edge. The post then stands in its outline in plain sight, and the nail and the four screws come from below while the other hand holds the post.
+
 1. Cut the sheet along the board's front and back edge lines, and lay it on the board with the front cut on the board's front edge. A board cut to size by post may be some millimetres longer or shorter: then the back does not meet, which does no harm. The sheet is 3 mm narrower than the board, 1.5 mm on each side. Stick it down with a glue stick, spray glue or double-sided tape, since wet wood glue wrinkles the paper. Cut out its two foot rectangles first, and stick each on a pair of blocks, one block on the other.
 2. Drill the board at the four crosses, then cut the paper out inside the post's rectangle, so that the post is glued to the wood. Four 55 mm screws from below hold it. [Stand it upright](#an-ordinary-saw-cut-is-good-enough) before the glue sets.
 3. Lay the beam on the post, flush with its back and its sides. Four 75 mm screws from above hold it, 15 and 75 mm from the beam's back end and 10 mm in from its sides.
@@ -109,7 +114,7 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 **It does not tip by itself, but a hand can tip it.** The robot's weight stays at least 86 mm inside the lines through the board's rubber feet at every posture. With the stand's own 1.4 kg, estimated, it tips at 26° in the least posture, or when something pushes sideways with 12 N at the robot's centre of mass. A hand at the gripper has a longer lever: with the arm upright, 6.3 N sideways or 7.7 N forward tip a loose stand. That is why the board is clamped.
 
-**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.4 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little: the other hand stays on the trunk while a hand moves the arm.
+**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.4 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little: the other hand stays on the trunk while a hand moves the arm. The same holds while the arm is built on the robot: with both strips a sideways push of 5.3 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
 
 **One post is enough.** Worked out by hand formulas, from stiffnesses assumed on the low side and with tight joints:
 

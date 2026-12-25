@@ -643,6 +643,15 @@ def main():
     for words, strips in (("the front strip alone", (PLATE[1] - STRIP / 2,)), ("both strips", (PLATE[1] - STRIP / 2, PLATE[0] + STRIP / 2))):
         keep = -lift * weight + sum(TAPE_N * (PLATE[1] - x) for x in strips)
         print(f"  over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with {keep / (grip[2] - under):.1f} N forward when {words} hold{'s' if len(strips) == 1 else ''}, each taken at {TAPE_N:.0f} N")
+    m, d = body.m, body.d                             # the arm half built: up to the elbow servo, the forearm about to go on
+    fore = {m.body("forearm_pitch_linkage").id}
+    for i in range(m.nbody):
+        if m.body_parentid[i] in fore:
+            fore.add(i)
+    built = weight - 9.81 * sum(m.body_mass[i] for i in fore)
+    elbow = float(((d.xpos[m.body("forearm_pitch_linkage").id] - d.xpos[body.trunk]) @ d.xmat[body.trunk].reshape(3, 3))[2] * 1000)
+    loose, taped = (moment * PLATE[2] / (elbow - under) for moment in (built, built + 2 * TAPE_N))
+    print(f"  over the plate's side edge the robot, its arm built up to the elbow and upright, is tipped by a sideways push at the elbow with {taped:.1f} N when both strips hold, and with {loose:.1f} N without tape")
     half = PLATE[2]
     beyond = max(0.0, np.abs(com[:, 1]).max() - half)
     print(f"  robot {mass:.2f} kg: the weight passes the belly plate's side edge by up to {beyond:.0f} mm, "
