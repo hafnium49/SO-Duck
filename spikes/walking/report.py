@@ -24,6 +24,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "robot")]
 import trials  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
+from soduck.controller import SILENT_S  # noqa: E402
+from soduck.modes import soles_level  # noqa: E402
 
 FAST = "gait 1.3"
 REQUIRED = ("score", "carry", "stop", "command", "pause", "react")
@@ -60,7 +62,10 @@ def grouped(family, name):
         return "one arm joint 5 deg off"
     if family == "load":
         return name.split(",")[0]
-    if family in ("imu", "pause", "react"):
+    if family == "servo":                            # "left_knee, stop; nominal, forward, 4.045 s": the reaction, and one robot or the worst
+        what, on = name.split("; ")
+        return what.split(", ")[1] + (", nominal" if on.startswith("nominal") else ", all faults together")
+    if family in ("imu", "pause", "react", "zeros"):
         return name.split(";")[0]
     return "stops"
 
@@ -89,7 +94,7 @@ def stand(data):
 def summary(data):
     out = {k: data[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "mass_kg", "posture", "limits")}
     out["falls"] = {}
-    for family in REQUIRED[:4] + ("sensor", "body", "arm_off", "load", "imu", "pause", "react"):
+    for family in REQUIRED[:4] + ("sensor", "body", "arm_off", "load", "imu", "pause", "react", "servo", "zeros"):
         rows = {}
         for name, v in data.get(family, {}).items():
             row = rows.setdefault(grouped(family, name), [0, 0])
@@ -100,6 +105,19 @@ def summary(data):
     if "score" in data:
         out["20 s forward, floor 0.6"] = {name.split(",")[0]: "fell" if v["fell"] else {"moved_m": v["moved_m"], "turned_deg": v["turned_deg"]}
                                           for name, v in data["score"].items() if name.endswith("floor 0.6, walk 20 s")}
+    if "zeros" in data:                              # the same trials by what the program would have done: it walks on soles that read level
+        rows = {"walks": [0, 0], "refuses": [0, 0], "of those, fell before the first step": 0}
+        for v in data["zeros"].values():
+            row = rows["walks" if soles_level(v.get("soles_deg")) else "refuses"]
+            row[0] += v["fell"]
+            row[1] += 1
+            rows["of those, fell before the first step"] += "soles_deg" not in v
+        out["falls on wrong ankles, by what the program does"] = rows
+    if "servo" in data:
+        out["falls within 3 s of a silent leg servo"] = {
+            row: sum(v["fell"] and v["t_s"] <= trials.STAND_S + float(name.split(", ")[-1].split()[0]) + SILENT_S + 3.0
+                     for name, v in data["servo"].items() if grouped("servo", name) == row)
+            for row in sorted({grouped("servo", name) for name in data["servo"]})}
     held = [v["held_after_s"] for f in ("pause", "react") for n, v in data.get(f, {}).items() if wanted(f, n) and v.get("held_after_s") is not None]
     if held:
         out["legs held after a pause, s"] = [min(held), max(held)]

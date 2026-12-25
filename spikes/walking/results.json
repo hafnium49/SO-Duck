@@ -309,6 +309,10 @@
      0,
      144
     ],
+    "zero, noticed 0.1 s, stop, told how the legs turn": [
+     0,
+     144
+    ],
     "frozen, noticed 0.1 s, hold": [
      57,
      144
@@ -340,6 +344,14 @@
     "frozen, noticed 0.5 s, stop, told standing": [
      25,
      144
+    ],
+    "frozen, noticed 0.1 s, stop, told how the legs turn": [
+     1,
+     144
+    ],
+    "frozen, noticed 0.5 s, stop, told how the legs turn": [
+     20,
+     144
     ]
    },
    "pause": {
@@ -358,12 +370,88 @@
      192
     ],
     "IMU zero": [
-     46,
+     2,
      192
     ],
     "IMU frozen": [
-     46,
+     6,
      192
+    ]
+   },
+   "servo": {
+    "stop, nominal": [
+     22,
+     120
+    ],
+    "step on, nominal": [
+     6,
+     120
+    ],
+    "stop, all faults together": [
+     116,
+     480
+    ],
+    "step on, all faults together": [
+     72,
+     480
+    ]
+   },
+   "zeros": {
+    "both ankles -6 deg": [
+     30,
+     30
+    ],
+    "both ankles -5 deg": [
+     24,
+     30
+    ],
+    "both ankles -4 deg": [
+     8,
+     30
+    ],
+    "both ankles -3 deg": [
+     2,
+     30
+    ],
+    "both ankles +3 deg": [
+     2,
+     30
+    ],
+    "both ankles +4 deg": [
+     7,
+     30
+    ],
+    "both ankles +5 deg": [
+     11,
+     30
+    ],
+    "both ankles +6 deg": [
+     23,
+     30
+    ],
+    "the left ankle -6 deg": [
+     15,
+     30
+    ],
+    "the left ankle -5 deg": [
+     12,
+     30
+    ],
+    "the left ankle -4 deg": [
+     1,
+     30
+    ],
+    "the left ankle +4 deg": [
+     0,
+     30
+    ],
+    "the left ankle +5 deg": [
+     2,
+     30
+    ],
+    "the left ankle +6 deg": [
+     10,
+     30
     ]
    }
   },
@@ -389,6 +477,23 @@
     ],
     "turned_deg": 30.8
    }
+  },
+  "falls on wrong ankles, by what the program does": {
+   "walks": [
+    7,
+    138
+   ],
+   "refuses": [
+    140,
+    282
+   ],
+   "of those, fell before the first step": 78
+  },
+  "falls within 3 s of a silent leg servo": {
+   "step on, all faults together": 46,
+   "step on, nominal": 6,
+   "stop, all faults together": 91,
+   "stop, nominal": 18
   },
   "legs held after a pause, s": [
    0.78,

@@ -125,14 +125,16 @@ Under free control the legs stay where they are, and the guard takes a step only
 Each of these came out of the trials or of the review of this work. The program has them, with tests.
 
 1. **It never freezes the legs in stride.** A pause, a lost gamepad link, a park and a dead IMU used to switch the policy off at once, or to wait without an end. Holding the legs at once made the robot fall in **219 of 480** pauses. Now the policy is told to stop, and the legs are held once the robot stands still, after 1.5 s at the latest: **0 of 480**, and 0 of 192 on the four worst robots. They were held 0.76 to 1.50 s after the press, in 672 pauses.
-2. **A dead IMU.** The policy cannot balance on a dead reading, and the IMU's two halves are needed for different things. Gravity it gets from the last time the robot stood still. The turning it gets from the legs (since 2026-12-25): the foot on the floor does not turn, so what its joints did in one cycle is how the trunk turned. Then it is told to stop. A frozen reading counts as dead after 0.1 s while walking (0.5 s elsewhere).
+2. **A dead IMU.** The policy cannot balance on a dead reading, and the IMU's two halves are needed for different things. Gravity it gets as the robot last stood on the policy, or, when it walked off at once, from where the clearance says this policy stands: it leans, and the held legs do not. The turning it gets from the legs (since 2026-12-25): the feet on the floor do not turn, so what their joints did in one cycle is how the trunk turned. Then it is told to stop. A frozen reading counts as dead after 0.1 s while walking (0.5 s elsewhere).
 
    | An IMU that dies in mid-stride, owner's policy | Nominal robot | Four robots with every fault at once |
    | --- | --- | --- |
    | Hold the legs at once, a frozen one noticed after 0.5 s (the program until 2026-12-23) | 98 falls in 288 | not run |
    | Stop first, on the dead reading | 39 in 288 | not run |
    | Stop first, all from the last stand (until 2026-12-25) | 3 in 288 | 92 in 384 |
-   | **Stop first, gravity from the last stand and the turning from the legs (now)** | **1 in 288** | **32 in 384** |
+   | **Stop first, gravity from the last stand and three tenths of the turning that the legs show (now)** | **1 in 288** | **8 in 384** |
+
+   Three tenths, because the joints' noise is as large as the turning itself. In 192 of the worst robots' trials, at the full ranges of the stick, the policy fell 4 times with 0.2 of it, 2 times with 0.3, 3 with 0.4, 26 with 0.5 and 86 with all of it. The share was chosen on those. The other 192, at the faster gait, gave 4 falls, where the last stand alone gave 25.
 
    So it helps, and it is not a cure: an IMU that dies while walking can still end in a fall. The tether is there for it. Afterwards the arm still parks, so the power can go off with the arm on its pad.
 3. **A leg's servo that stops answering no longer ends the walk at once.** It holds its last goal, and a stop on such a leg is when the robot falls. So for ten seconds the policy walks on slowly, at 0.08 m/s straight ahead, on that servo's last reading, and the program says to take hold of the body and press A. Any other silent servo, two of them, a bus that answers nothing and a robot that was told to stand get the stop as before. A stage of the bring-up steps on for three seconds, tells the person beside the robot to take hold of it, and stops.
@@ -172,8 +174,8 @@ Each of these came out of the trials or of the review of this work. The program 
 | A stop after a walk, then Arm, the settle, a stand and one target | 8 of 8 | 32 of 32 |
 | A pause in mid-stride, then on again | 8 of 8 | 32 of 32 |
 | The gamepad gone in mid-stride | 8 of 8 | 32 of 32 |
-| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | @PR_IMU@ |
-| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on | @PR_SV@ |
+| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | 31 of 32 | **2 falls in 128** (13 before 2026-12-25) |
+| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on | **2 falls in 24** (10 before) | **15 falls in 96** |
 | The walks of [stage 5](../../BRINGUP.md#stage-5-walking-on-a-tether), the stick at its rim and at its least | 12 of 12 | 48 of 48 |
 
 - **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, so no walk of the simulation could have failed them: they say what is unusual on the robot, not what is safe. The least stick was 0.7 of its way, which commands 0.67 of the range, and the stage counts no slower walk (until #111 the file asked for 0.6, which no walk had tried). The file names the parts and the contract it was made with, and the stage refuses it with others. Its 29° of tilt comes from one of the four worst robots; the nominal one never tilted by more than 18°. The parts of 2026-12-23 gave 34° and 19°.
