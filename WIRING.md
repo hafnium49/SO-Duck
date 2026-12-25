@@ -277,7 +277,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Stand-offs for the Pi's expansion board | 4 | 11115475: M2.5 × 5 mm, with M2.5 screws |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Vibra-Tite VC-3, or Loctite 425. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Glue for the parking pad | 1 | 01476642: gel superglue, for PLA |
-| Glue for the stand's sheet and blocks | 1 | Any wood glue |
+| Glue for the stand's sheet, blocks and joints | 1 | Any wood glue |
 | Paint marker | 1 | Any fine one, white or yellow: a line across each screw head shows whether it has turned ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Cable ties, 100 × 2.5 mm | 1 pack | 57789245 |
 | Insulating tape, red | 1 roll | Any for electrical work: the black wire's mark, the breaker's studs, and the template's corners |
@@ -285,10 +285,10 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Weight, 100 g, with a hook or an eye | 1 | 02989926. On a thread it is the plumb line of stage 2's marks; hung in the gripper at stage 3 |
 | Digital angle gauge, 0.1° steps, small enough to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. Any small one (デジタル角度計) will do; Shinwa's 18768514 is the larger and dearer kind. The cheaper ones' codes *not confirmed* |
 | Cord, 5 mm, for the tether; one strand of it is the weight's thread | 1 roll | 88627262 |
-| Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 0.5 m | 06364106: the stand's bar and shelf, and the speaker |
-| Board for the stand, 360 × 300 × 12 mm | 1 | 05089493: MDF cut to size |
-| Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each, after B16 in [ROADMAP.md](ROADMAP.md) | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the eight cuts |
-| Wood screws and rubber feet for the stand | 1 pack of each | 54701107, 54701003, 05516813; 35844882 |
+| Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 0.5 m | 06364106: the stand's plate and shelf, and the speaker |
+| Board for the stand, 12 mm thick: 390 × 300 mm, and 84 × 70 mm for its belly plate | 1 of each | 05089493: MDF cut to size. A home centre cuts both from one piece of 12 mm plywood or MDF |
+| Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the cuts |
+| Wood screws for the stand: 6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 2 × 3.8 × 38 mm; and rubber feet | 1 pack of each | 54701107 (55 mm), 54701028 (75 mm), 05516813 (38 mm); 35844882 |
 
 **Akizuki**
 

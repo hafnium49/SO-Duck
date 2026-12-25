@@ -483,10 +483,10 @@ def build():
             source="hollow/BUILD.md, Screws for the three printed parts", size=f"{thread} × {length} mm", note=words, bom=f"Screw {thread} × {length}" + (", thread-forming" if length == 10 else ""))
 
     for name, (low, high) in stand_pieces().items():
-        title = {"board": "Stand's board", "front post": "Front post", "front bar": "Front bar, under the belly", "rear post": "Rear post", "rear shelf": "Rear shelf, under the tail",
+        title = {"board": "Stand's board", "post": "Stand's post", "beam": "Beam, from the post to the belly", "belly plate": "Belly plate", "tail shelf": "Tail shelf",
                  "left foot's block": "Block under the left foot", "right foot's block": "Block under the right foot"}[name]
         add("stand-" + name.replace("'", "").replace(" ", "-"), title, "stand", "trunk_assembly", [dict(shape=box(low, high))], number="Four 2×4 offcuts for both feet" if "block" in name else "",
-            bom="Foot block, two layers of 2×4" if "block" in name else title, material="Plywood or MDF" if name == "board" else "2×2 timber" if "post" in name else "2×4 timber", mass="Not given",
+            bom="Foot block, two layers of 2×4" if "block" in name else title, material="Plywood or MDF" if name in ("board", "belly plate") else "2×2 timber" if name == "beam" else "2×4 timber", mass="Not given",
             source="spikes/stand/REPORT.md and stand.txt", note="Loose. In place at stage 2 only, so that the feet set the leg angles." if "block" in name else "")
 
     connectors = np.array(plugs["pos_mm"])

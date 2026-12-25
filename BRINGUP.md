@@ -165,7 +165,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 
 ## Stage 3: the whole robot on its stand
 
-From here on the robot runs on its own battery and servo board, and the stop is in the servos' supply. The robot stays on the stand: the belly on the front bar, the tail on the shelf, the feet first on the blocks and then, with the blocks pulled out, off the ground.
+From here on the robot runs on its own battery and servo board, and the stop is in the servos' supply. The robot stays on the stand: the belly on the plate, the tail on the shelf, the feet first on the blocks and then, with the blocks pulled out, off the ground.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -186,7 +186,7 @@ From here on the robot runs on its own battery and servo board, and the stop is 
 
 ## Stage 4: standing on the floor, on a tether
 
-The tether is a 5 mm cord folded round the foot of the arm's mount, led over the roof's right rear edge and held behind the robot to its right, no more than 30° above level, slack while the robot stands. In every stored posture the arm then stays 17 mm or more from the taut cord, and 11 mm from the cord round the mount's foot ([stand](spikes/stand/REPORT.md)). The stop's lead is tied along it, and held up with it: the robot is not to carry its weight ([why](WIRING.md#the-independent-stop)).
+The tether is a 5 mm cord folded round the foot of the arm's mount, led over the roof's right rear edge and held behind the robot to its right, no more than 30° above level, slack while the robot stands. In every stored posture the arm then stays 21 mm or more from the taut cord, and 11 mm from the cord round the mount's foot ([stand](spikes/stand/REPORT.md)). The stop's lead is tied along it, and held up with it: the robot is not to carry its weight ([why](WIRING.md#the-independent-stop)).
 
 | Step | Reading | Pass |
 | --- | --- | --- |
