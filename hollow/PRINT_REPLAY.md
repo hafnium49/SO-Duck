@@ -2,11 +2,11 @@
 
 ## The chosen profile
 
-**The [print project](BUILD.md#printing) keeps all 85 targets, with at least 5.51 mm of unloaded static support in all eleven equipment layouts, and at least 7.86 mm on the stored motions as played.** The required minimum is 5 mm. Simulation only. The profile is that of 2026-12-23 with less infill in the forearm. The parts are those of 2026-12-25, which carry the [original's structure](README.md#the-originals-structure-carried-over).
+**The [print project](BUILD.md#printing) keeps all 85 targets, with at least 5.65 mm of unloaded static support in all eleven equipment layouts, and at least 7.63 mm on the stored motions as played.** The required minimum is 5 mm. Simulation only. The profile is that of 2026-12-23 with less infill in the forearm. The parts are those of 2026-12-25, which carry the [original's structure](README.md#the-originals-structure-carried-over).
 
 | Part | Walls | End layers | Infill | Sliced mass |
 | --- | ---: | ---: | ---: | ---: |
-| Neck socket mount, with its solid zones | 3 | 4 | 12 % | 80.4 g |
+| Neck socket mount, with its solid zones | 3 | 4 | 12 % | 89.2 g |
 | Elbow-to-forearm-roll link | 2 | 3 | 8 % | 47.6 g |
 | Forearm-roll-to-wrist link | 2 | 3 | 13 % | 27.2 g |
 
@@ -24,11 +24,11 @@ Support in mm. The minimum is 5 mm. The table is the one the profile was chosen 
 | 72.1 g, only lights forward | 5.23 mm (target 75) | 5.38 mm (to 65) | 5.26 mm (to 65) |
 | 72.1 g, both forward | 5.61 mm (target 75) | 5.83 mm (to 65) | 5.72 mm (to 65) |
 
-**With the motions and the eleven layouts the program has now,** which add 45 g of connectors near the neck, the parts of 2026-12-25 keep at least 5.51 mm at the 85 targets, 8.04 mm on the stored rows and 7.86 mm on the servo grid ([equipment replay](../spikes/handoff/REPORT.md)). The far reaches that set the figures above got steadier postures or are [no longer offered](../spikes/stored_motions/REPORT.md#staying-on-its-feet). The parts of 2026-12-23 kept 5.20, 8.41 and 8.23 mm. Target 75, which set the 5.20 mm, got a steadier posture with the heavier mount: with its old one it kept 4.87 mm.
+**With the motions and the eleven layouts the program has now,** which add 45 g of connectors near the neck, the parts of 2026-12-25 keep at least 5.65 mm at the 85 targets, 7.81 mm on the stored rows and 7.63 mm on the servo grid ([equipment replay](../spikes/handoff/REPORT.md)). The far reaches that set the figures above got steadier postures or are [no longer offered](../spikes/stored_motions/REPORT.md#staying-on-its-feet). The parts of 2026-12-23 kept 5.20, 8.41 and 8.23 mm. Target 75, which set the 5.20 mm, got a steadier posture with the heavier mount: with its old one it kept 4.87 mm.
 
 - **The masses are the slicer's.** The model takes each part's mass and centre from the sliced project. Until 2026-12-23 a printed part had its centre at the centre of its solid, 3 to 5 mm from where the slicer puts the plastic of the mount and the forearm.
 - **The wrist link has 13 % infill** and not 15 %. On the parts of 2026-12-23, target 65 kept only 0.7 mN·m below the shoulder's empty limit at 15 % with all equipment aboard, and 2.1 mN·m at 13 %. The lighter links of 2026-12-25 keep 5.6 mN·m, which by extrapolation is about 1.7 g in each part.
-- **Printed a little heavier or lighter:** with each part 1 g off, in all eight combinations and eleven layouts, every target and path passes: the least support is 5.31 mm, and the shoulder keeps 2.2 mN·m below the stock arm's load at target 65 ([output](print_variation_project.txt)). The parts of 2026-12-23 passed with 0.5 g and not with 1 g.
+- **Printed a little heavier or lighter:** with each part 1 g off, in all eight combinations and eleven layouts, every target and path passes: the least support is 5.46 mm, and the shoulder keeps 2.2 mN·m below the stock arm's load at target 65 ([output](print_variation_project.txt)). The parts of 2026-12-23 passed with 0.5 g and not with 1 g.
 - **Turned on the bed:** the mount of 2026-12-23 sliced in another direction weighed 0.6 g less. [`print_replay.py`](print_replay.py) slices the parts that way, and they pass there as well.
 
 ```sh
