@@ -2847,8 +2847,8 @@
     },
     {
       "path": "spikes/stand/REPORT.md",
-      "bytes": 19105,
-      "sha256": "22f16e3c4e48f04ab23cd479433b5cc483735d2bb0ca1b1297f3289bc287398d"
+      "bytes": 19399,
+      "sha256": "d370ed4a5b15b3dd1b3b652f22eecf32079879e726d6c9741d4476733b68661b"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
@@ -3281,5 +3281,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116739566
+  "total_bytes": 116739860
 }
