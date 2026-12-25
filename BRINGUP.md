@@ -188,6 +188,10 @@ From here on the robot runs on its own battery and servo board, and the stop is 
 
 The hold-down's cord comes off before the robot is lifted.
 
+**The floor.** A folding play mat, 180 × 200 cm and 4 cm thick, opened on a level floor with a metre free all round it; on its middle a board of 300 × 420 mm, 12 mm thick; and the floor template taped onto the board. The robot stands on the board as on a hard floor, and falls onto the mat. In the simulated falls the landing arm is what breaks the neck mount, and on a hard floor it does so in most of them. On this mat about one hard fall in ten still passes the limit ([strength](hollow/STRENGTH.md)), so the mount is looked at after every fall. A joint mat of 1 or 2 cm is too thin, and a mattress lets the robot sink and topple.
+
+**The tether does not keep the robot off the floor.** A fall lasts 0.3 to 0.7 s, and a cord held slack behind it turns the fall at best. It is for taking hold of the robot, and for the stop's lead.
+
 The tether is a 5 mm cord folded round the foot of the arm's mount, led over the roof's right rear edge and held behind the robot to its right, no more than 30° above level, slack while the robot stands. In every stored posture the arm then stays 21 mm or more from the taut cord, and 11 mm from the cord round the mount's foot ([stand](spikes/stand/REPORT.md)). The stop's lead is tied along it, and held up with it: the robot is not to carry its weight ([why](WIRING.md#the-independent-stop)).
 
 | Step | Reading | Pass |
@@ -235,7 +239,7 @@ Before the jaw closes, the program reads the joints at rest and solves the arm a
 
 | Step | Reading | Pass |
 | --- | --- | --- |
-| Set down on the template in the study's stance, as at stage 4 | The feet's places | Within 2 mm and 1° |
+| On the mat and the board as at stage 4, set down on the template in the study's stance | The feet's places | Within 2 mm and 1° |
 | The pickup of a 20 mm cube from its square, five times (call) | The correction; the jaw on the cube; the legs | Corrected each time; the jaw stopped between 1.7° and 5° open by the cube, at the floor and again at the hub, so the cube is held and not lost on the way |
 
 No stage comes after this one to read the soles again. In simulation an ankle that slips by 3.5° in a pickup stops the stage, and one that slips by 2.5° does not. The program finds it at the next walk, for it reads the soles each time the robot has stood on the policy.

@@ -102,13 +102,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 39606,
-      "sha256": "036ae6e9ff07c89017c76d036fededcbe3ed2895ebf6f8609a3b7690af5cccfe"
+      "bytes": 40467,
+      "sha256": "88b80c58d8fa399df049d7c3bb764f0b769f683a2263bbc6a9934ad7e5bd2a51"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 56248,
-      "sha256": "5e83facbf44b8b0bd1e6265612e87a6d2821bd8edc2299f59c53a1ea21038703"
+      "bytes": 56283,
+      "sha256": "7ee1f09e4ed0b4cc9db34637edabff98c6dc1a1a20133b79ff7325f521a10438"
     },
     {
       "path": "CLAUDE.md",
@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 21068,
-      "sha256": "e8811495151a218b542e8189f296de0245bfc7158210da2580f6318c894cadd3"
+      "bytes": 21119,
+      "sha256": "390fdae01008be8047647f1873adbb612f11e4f1027b8c47d8e498fb35b16740"
     },
     {
       "path": "README.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 45575,
-      "sha256": "9299bafec80ce8a778f9471d4e34032df6a9803df0d612c43558bcfd1ad02a50"
+      "bytes": 46297,
+      "sha256": "62aac2ca5127686d21186032238ad810301ffee87e241a47aa1878c9f8544ba2"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1877,8 +1877,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 79845,
-      "sha256": "44b772df46220a075991702683d6a2a4d449c69e702940faa3558175a0b4490e"
+      "bytes": 79939,
+      "sha256": "a8e88ef0807a1d27e260d8a4847b6dcdffb0cc5697086c933add4035def30325"
     },
     {
       "path": "robot/soduck/support.py",
@@ -3351,5 +3351,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117051380
+  "total_bytes": 117053143
 }

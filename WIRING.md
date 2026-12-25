@@ -252,7 +252,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 ## Purchase list
 
-Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list in five orders,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
+Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list in five orders, a trip to a home centre and one mat,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
 
 **DigiKey Japan** (ships free above ¥6,000)
 
@@ -294,6 +294,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Cord, 5 mm, 80 m: about 5 m for the tether, 1.5 m for the stand's hold-down | 1 roll | 88627262 |
 | Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 1 m of each | 77459865 holds both: the stand's plate and shelf, the Pi and the speaker |
 | Board for the stand, 12 mm thick: 390 × 300 mm, and 84 × 70 mm for its belly plate | 1 of each | **At a home centre,** sawn from one piece of 12 mm plywood or MDF. The robot is placed by the plate's edges, so the plate has to be right to 1 mm. MonotaRO's 05089493 is cut to 5 mm only, costs some ¥4,200 of freight and does not come to a home without a business name |
+| Board under the feet at stages 4 and 6, 12 mm thick: 300 × 420 mm | 1 | At the same home centre, from the same plywood or MDF. The floor template is taped onto it, on the mat |
 | Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | **At the same home centre,** which makes the cuts: [cut list](spikes/stand/REPORT.md#to-make-it). MonotaRO's 68436725 and 75456703 cost ¥1,800 and ¥2,100 of freight more, and the second may not come to a home |
 | Wood screws for the stand: 6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 6 × 3.8 × 38 mm; and rubber feet | 1 pack of each | 54701107 (55 mm), 54701028 (75 mm), 05516813 (38 mm); 35844882 is one 100 × 200 × 3 mm sheet of rubber: cut four squares from it and glue them on with the parking pad's superglue. Two more screws hold the breaker to its handle, 38 mm long, or 55 mm if less than 20 mm of the shorter ones would go into the wood, each through an M4 washer: the breaker's holes are 6.4 mm wide, hardly less than a screw's head. Two M4 washers for that |
 | Clamps for the stand's board, opening of 100 mm or more, unless at hand | 2 | Any (クランプ). They hold its back corners to the table |
@@ -319,6 +320,8 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 | Item | Count | What it must be |
 | --- | --- | --- |
 | [`print_a3.pdf`](spikes/stand/print_a3.pdf), both pages | 1 | A3, one side, 100 %, no fit to page. Page 1 is the floor template of stages 4 to 6, page 2 the stand's sheet. Both 100 mm bars are measured before use |
+
+**A play mat to fall on,** for the stages on the floor: folding, 180 × 200 cm, **4 cm thick**, with a core of polyethylene foam (EPE). Tansu no Gen's [31800139](https://www.tansu-gen.jp/products/31800139), about ¥17,000 with its freight, on 2026-12-24; the page names no stiffness. Not a joint mat of 1 or 2 cm, which is too thin, and no mattress ([why](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether)). A gymnastics or play mat of the same size, thickness and kind that is at hand does as well.
 
 **Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 500 g or more, unless one is at hand: the print takes about 246 g.
 

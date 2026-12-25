@@ -692,7 +692,7 @@ def delays(rig, sheet):
 
 
 # ------------------------------------------------------------------ stage 4
-TEMPLATE = "Lay the A3 floor template on a flat floor and tape its corners. "
+TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay the thin board on its middle, and tape the A3 floor template onto the board by its corners. "
 TETHER = ("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. "
           "Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot. No servo holds anything yet.")
 
