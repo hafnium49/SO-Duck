@@ -16,7 +16,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | --- | --- |
 | `soduck/feetech.py` | The STS3215 protocol: packets, checksums, sync read and write, the register table (LeRobot v0.3.3's, with its sign bits), and the state read of 8 bytes from address 56. |
 | `soduck/bus.py` | One serial bus. A read waits for the answers' bytes plus a margin (milliseconds, not rustypot's 1 s), and names any servo that did not answer. |
-| `soduck/simbus.py` | A fake serial port in front of simulated servos: register files, the EEPROM lock (a locked write takes effect but is not saved), motion at the no-load speed, sag under load by the P gain's stiffness, the overload let-go, a mute servo, and the wire time. |
+| `soduck/simbus.py` | A fake serial port in front of simulated servos: register files, the EEPROM lock (a locked write takes effect but is not saved), motion at the no-load speed and with a servo's own lag (its damping over its stiffness), sag under load by the P gain's stiffness, the overload let-go, a mute servo, and the wire time. |
 | `soduck/config.py` | IDs, joint order, arm limits and gains, protection settings. |
 | `soduck/hwi.py` | Upstream's HWI interface for 17 servos: the legs as upstream sees them, head joints that report their targets, and the arm read in the same transaction. Offsets and the arm's signs come from `duck_config.json`. |
 | `soduck/motions.py` | Stored motions as paths of 16 joints (10 legs, 6 arm), timed so no joint exceeds the speed and acceleration limits, played without jumps, with the jaw's range or its own path. The player slows to a stop instead of stopping dead. |
@@ -48,7 +48,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `tools/saturation.py` | The saturation stop's figures, predicted from a model of the servo over the stored postures (`data/saturation.json`). |
 | `tools/compare_legs.py` | The ten leg goals of the seller's, upstream's and the fork's walking programs on the same recorded observations (DESIGN 7.5). |
 | `tools/make_fork.py` | The fork, on a branch of a local clone of upstream's runtime: `c1876c5` plus `scripts/soduck_walk.py`. It never pushes. |
-| `tools/latency.py` | From a recording: each joint's delay, goal against reading, and the loop's and bus's timing (section 10's action delay). |
+| `tools/latency.py` | From a recording: each joint's whole delay, goal against reading; what is left of the arm joints' once a sound servo's lag, its friction and its sag are taken out; and the loop's and bus's timing (section 10's action delay). |
 | `tests/` | `python -m pytest robot/tests` needs numpy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, the tests that run upstream's own walking script run too (CI clones it). |
 
 ## Decisions and their sources

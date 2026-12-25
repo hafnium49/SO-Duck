@@ -412,6 +412,13 @@ def test_feet_that_stand_elsewhere_still_take_a_step_or_two(tmp_path, steps_help
     assert take(rig, 5) == int(not steps_help) and passes_anew(rig) == steps_help, tail(rig)
 
 
+def test_the_step_or_two_is_judged_like_a_walk(tmp_path):
+    rig, _, off = stage_5(tmp_path)
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
+    rig.on_say["forward: walked"] = lambda r: setattr(r.body, "tilt", 20.0)
+    assert take(rig, 5) == 1 and "a step or two: the trunk tilted" in rig.said[-1], rig.said[-1]
+
+
 def test_stage_5_keeps_the_correction_it_has_come_to(tmp_path):
     """Stage 3 read 0.8, and on the floor the soles lie 2.0 apart: stage 6 is to start with half of that."""
     rig, _, _ = stage_5(tmp_path, left_ankle=2.0)

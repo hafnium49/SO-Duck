@@ -5,7 +5,6 @@ that moves goes through the same modes, guard and watches as when a person types
 motion that does not end: each raises Stop, with the arm already stopped and holding by the controller's own rule.
 """
 
-import math
 import re
 
 import numpy as np
@@ -13,6 +12,7 @@ import numpy as np
 from . import config
 from .stage import BUILDER, Stop
 
+TURNS_RAD_S = 0.2                    # 11 degrees a second
 TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped|IMU not working)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"too hot", "Let it cool for ten minutes with the power off"),
@@ -78,7 +78,7 @@ class Drive:
     def rows(self):
         return self.controller.recorder.rows
 
-    turned = 0.0                                     # rad/s, the fastest that the gyro has read since this was last put to nothing; without a reading, no bound
+    turned = 0.0                                     # s, for how long the gyro has read more than TURNS_RAD_S, or nothing, since this was last put to 0
 
     def cycle(self):
         """One cycle of the loop, 20 ms. A trip raises Stop. After the shutdown nothing runs any more: another cycle would
@@ -96,7 +96,7 @@ class Drive:
                 self.halted = True
             self.rig.wait(max(0.0, config.LOOP_S - (self.rig.clock() - t)))
         read = self.rows[-1].get("imu") if self.rows else None
-        self.turned = max(self.turned, math.inf if read is None else float(np.linalg.norm(read[:3])))
+        self.turned += config.LOOP_S * (read is None or not np.linalg.norm(read[:3]) <= TURNS_RAD_S)
         for text in self.heard:
             if self.watching and (TRIPS.match(text) or moving and text.startswith("link lost")):
                 raise Stop(named(text), what_to_do(text))

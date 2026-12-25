@@ -32,7 +32,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     body = rig.body
 
     def feet(value):
-        return lambda p: (setattr(body, "feet", (value, value)), setattr(body, "carried", 5)) and None
+        return lambda p: (setattr(body, "feet", (value, value)), setattr(body, "carried", 25)) and "y"
 
     def cube(p):
         jaw = p.servos[46]
@@ -400,7 +400,8 @@ STAGE_3 = [
     ("a foot switch open", ("soles",), lambda r: r.on_say.pop("Press down lightly on both feet"), ("foot switch",)),
     ("the trunk not on its stand", ("soles",), lambda r: setattr(r.body, "tilt", 8.0), ("leans",)),
     ("missed answers", ("bus",), lambda r: r.on_say.update({"two minutes": lambda q: setattr(servo(q, 45), "mute", True)}), ("missed two answers running", "45")),
-    ("answers missed now and then", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), misses(r, 45, 3)), ("missed answers, from [45]", "at most 1 wanted")),
+    ("answers missed now and then", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), misses(r, 45, 3)), ("loops with a missed answer, from [45]", "at most 1 wanted")),
+    ("two arm servos that hear late", ("study", "walking", "delays"), lambda r: (setattr(r, "targets", ("20", "66")), [slow_to_hear(servo(r, i), 8) for i in (42, 44)]), ("the latest arm joint", "at most 80 wanted")),
     ("a slow loop", ("bus",), lambda r: setattr(r, "infer", lambda: lambda: __import__("time").sleep(0.016)), ("the loop",)),
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
     ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
@@ -521,11 +522,31 @@ def test_a_turned_imu_board_is_told_from_a_trunk_that_leans(tmp_path, board, sid
     code = take(rig, 4, "template", "set_down", "study")
     if not stops:
         assert code == 0, tail(rig)
-        row = next(r for r in rig.verdict(4)[1]["readings"] if r["name"].startswith("study: the IMU's board"))
-        assert abs(row["value"] - board) < 0.5, row
+        row = next(r for r in rig.verdict(4)[1]["readings"] if r["name"].startswith("the IMU's board"))
+        assert abs(row["value"] - abs(board)) < 0.7 and abs(stage_robot.kept_board(rig) + board) < 0.7, row
         return
     assert code == 1
-    stopped(rig, 4, "trunk leaned", "soles flat")
+    stopped(rig, 4, "trunk leaned" if side else "the IMU's board reads as turned", "soles flat")
+
+
+def test_a_robot_that_tips_in_a_far_reach_is_no_turned_board(tmp_path):
+    """The sole goes onto its edge as the trunk leans far, and comes back. Fitted to that reach the board seemed turned, and at a second
+    try, whose fit began with it, 6 degrees passed. A stage breaker found it."""
+    rig, port = duck(tmp_path, 4, targets=("20", "27"))
+    plain = rig.body.imu
+
+    def imu():
+        lean = math.degrees(math.acos(min(1.0, rig.body.up()[2])))
+        rig.body.side = 6.0 * max(0.0, lean - 10) / 45
+        return plain()
+    rig.body.imu = imu
+    for _ in range(2):
+        assert take(rig, 4, "template", "set_down", "study") == 1, tail(rig)
+        stopped(rig, 4, "study 27: the trunk leaned")
+        switch(port, False)
+        port_at_start(rig)
+        rig.body.feet, rig.on_floor, rig.held, rig._bus, rig.live = (True, True), None, None, None, False       # another process
+    assert abs(stage_robot.kept_board(rig)) < 1
 
 
 @pytest.mark.parametrize("number, prompt", [(4, "on Enter the legs change their stance"), (4, "back onto its stand"), (5, "back onto its stand")])
@@ -981,6 +1002,14 @@ def test_an_answer_lost_alone_costs_no_stage(tmp_path, number, i, words, keys):
     assert rig.bus().stats["asked_again"] > 0
 
 
+@pytest.mark.parametrize("number, i, words, keys", [(3, 45, "both feet hang free: yes", ("study",)), (4, 45, "both foot switches are closed", ("template", "set_down", "study")), (6, 12, "both foot switches are closed", ())])
+def test_a_plug_that_works_loose_in_a_reach_stops_the_stage(tmp_path, number, i, words, keys):
+    rig, _ = duck(tmp_path, number)
+    when(rig, words, lambda r: misses(r, i, 3))
+    assert take(rig, number, *keys) == 1
+    stopped(rig, number, "asked for twice", "Check the plugs")
+
+
 def test_a_plug_that_works_loose_in_the_walks_stops_stage_5(tmp_path):
     """Each answer comes when it is asked for twice, so the program walks on; the walk's figures tell."""
     rig, _ = duck(tmp_path, 5)
@@ -1004,6 +1033,34 @@ def test_a_walk_that_tilts_more_is_walked_once_more(tmp_path, tilts, stops):
         stopped(rig, 5, "forward, slowly: the trunk tilted")
     else:
         assert (rig.folder / "walk_0_tilted.jsonl").exists() and (rig.folder / "walk_0.jsonl").exists()
+
+
+def test_a_tilted_walk_is_judged_by_all_the_rest_before_it_is_walked_again(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    answer = rig.sim._answer
+    when(rig, "Let the stick go", lambda r: (setattr(r.body, "tilt", 15.0), misses(r, 13, 3)))
+    rig.on_say["walked once more"] = lambda r: (setattr(r.body, "tilt", 0.0), setattr(r.sim, "_answer", answer))
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "the first time: answers that had to be asked for twice")
+
+
+def test_a_walk_that_tilts_far_more_is_not_walked_again(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", 17.0))
+    assert take(rig, 5) == 1 and not any("walked once more" in t for t in rig.said)
+    stopped(rig, 5, "forward, slowly: the trunk tilted")
+
+
+def test_no_third_walk_of_a_stage_is_walked_again(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=[{"say": s, "axis": "x", "sign": 1, "seconds": 2} for s in ("forward one", "forward two", "forward three")])
+    n = []
+    rig.on_say["Let the stick go"] = lambda r: (n.append(1), setattr(r.body, "tilt", 15.0 * (len(n) % 2)))
+    rig.on_say["stands still after"] = lambda r: setattr(r.body, "tilt", 0.0)
+    assert take(rig, 5) == 1 and len(n) == 5, len(n)
+    stopped(rig, 5, "forward three: the trunk tilted")
 
 
 @pytest.mark.parametrize("deg, stops", [(0.9, False), (2.0, True)])

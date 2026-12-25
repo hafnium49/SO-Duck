@@ -19,7 +19,6 @@ BAUD = 1_000_000
 BYTE_S = 10 / BAUD                  # 8N1: ten bits a byte
 ANSWER_ALLOWANCE_S = 0.0006         # per answer: the return delay at its minimum plus the servo's reaction (spikes/bus_timing)
 WINDOWS = sys.platform == "win32"
-ASK_AGAIN = 3
 FIXED_ALLOWANCE_S = 0.003           # USB turnaround and scheduling, once per read
 
 
@@ -94,11 +93,11 @@ class Bus:
         return {i: ft.decode_state(raw) for i, raw in found.items()}, missing, errors
 
     def read_twice(self, ids, electrical=False, gone=()):
-        """read_state, and whoever did not answer asked once more: a bit lost on the wire is no loose plug. Not the servos in
-        `gone`, known to be silent, nor more than ASK_AGAIN at once: then the bus is, and asking costs the loop its time."""
+        """read_state, and whoever did not answer asked once more: a bit lost on the wire is no loose plug, and one lost from the
+        question silences them all. Not the servos in `gone`: they are known to be silent, and asking costs the loop its time."""
         found, missing, errors = self.read_state(ids, electrical)
         again = [i for i in missing if i not in gone]
-        if again and len(again) <= ASK_AGAIN:
+        if again:
             self.stats["asked_again"] += len(again)
             late, _, more = self.read_state(again, electrical)
             found, errors = found | late, errors | more
