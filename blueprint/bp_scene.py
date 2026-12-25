@@ -43,7 +43,7 @@ GROUPS = (
     ("printed", "New printed parts", "The three parts and the parking pad that are printed for the SO-Duck."),
     ("arm", "SO-101 arm and gripper", "Stock SO-101 follower parts."),
     ("servos", "Servos", "Seventeen STS3215: ten in the legs, seven in the arm."),
-    ("screws", "Screws of the new parts", "The 26 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
+    ("screws", "Screws of the new parts", "The 28 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
     ("electronics", "Electronics in the body", "Places from upstream's CAD or provisional. The owner's Duck was bought and may differ."),
     ("wiring", "Cables and the stop", "Plugs and the arm lead's first 111 mm are computed. The rest is schematic."),
     ("links", "Connections", "Which part is wired to which (WIRING.md). Straight lines, not cable runs."),
@@ -330,7 +330,10 @@ def screws():
                     "thread-forming; the tip reaches 9.6 mm from the middle (hollow/BUILD.md)"))
     for at in parts.YAW_SERVO_SCREWS_MM:
         head = seated("neck_socket_mount", np.array(at) - [0, 0, 8], [0, 0, 1], 1.7)
-        out.append(("M2", 6, "upper_mount", "Shelf screw, up into the shoulder yaw servo", head, head + [0, 0, 6], ""))
+        out.append(("M2", 8, "upper_mount", "Lower screw of the shoulder yaw servo, up through the shelf", head, head + [0, 0, 8], ""))
+    for at in parts.YAW_SERVO_TOP_SCREWS_MM:
+        head = seated("neck_socket_mount", np.array(at) + [0, 0, 8], [0, 0, -1], 1.7)
+        out.append(("M2", 6, "upper_mount", "Upper screw of the shoulder yaw servo, down through the holder's rear", head, head - [0, 0, 6], ""))
     for part, body, case, what in (("elbow_to_forearm_roll", "forearm_pitch_linkage", "forearm_roll_case", "Seat screw of the forearm roll servo"),
                                    ("forearm_roll_to_wrist", "forearm_roll_linkage", "wrist_flex_case", "Seat screw of the wrist flex servo")):
         for at, outward in parts.seat_screws(servo[case]):

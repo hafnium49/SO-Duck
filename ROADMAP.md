@@ -2,13 +2,15 @@
 
 This is the only roadmap: every open item, the order of work, and the gates from the first print to the first pickup. Other documents link here and keep the detail, the evidence and the history. **Nothing has been built.** The SO-Duck does not exist yet, and every figure about it comes from simulation, CAD or reading code.
 
-**0 items are left before the SO-Duck is ready to build: 0 for the builder (B) and 0 for the walking repository (W). None is the owner's.** The list was checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`, and finished by #104, #105 and #106 ([below](#codes-taken-off)). #107 then closed seven gaps in the stage commands, and #108 corrected the strength records. #111 and #112 gave free control limits with which no jog from a level trunk tipped the simulated robot over, and #112 took two reaches out. What comes next is the [gates](#gates), and the first are the owner's: print, and buy.
+**1 item is left before the SO-Duck is ready to build: 1 for the builder (B) and 0 for the walking repository (W). None is the owner's.** The list was checked on 2026-12-23 against the code, the documents and the merged pull requests of `main` at `23aea4a`, and finished by #104, #105 and #106 ([below](#codes-taken-off)). #107 then closed seven gaps in the stage commands, and #108 corrected the strength records. #111 and #112 gave free control limits with which no jog from a level trunk tipped the simulated robot over, and #112 took two reaches out. On 2026-12-25 the three printed parts took over the [original's structure](hollow/README.md#the-originals-structure-carried-over), and everything that depends on them was run again, the walking trials included. That run also found B16, which has nothing to do with the parts. The first [gates](#gates), print and buy, do not wait for it; making the stand does.
 
 **Ready to build** means what [DESIGN.md](DESIGN.md#2-what-ready-to-build-means) section 2 says. Everything that can be settled without the SO-Duck's hardware is settled and checked, and everything else is on the [bring-up checklist](BRINGUP.md) with a pass criterion and a stop rule. No step by hand counts as preparation.
 
 ## Order of work
 
-Nothing is open before the build. The order of the build itself is that of the [gates](#gates).
+1. **Now:** B16. Printing and buying the other parts do not wait for it.
+
+The order of the build itself is that of the [gates](#gates).
 
 ## Open items
 
@@ -16,7 +18,9 @@ A new item goes into one of these two tables, with what it waits for and when it
 
 ### Builder
 
-None.
+| # | What has to be done | State and waits on | Finished when |
+| --- | --- | --- | --- |
+| B16 | **The [stand's](spikes/stand/REPORT.md#clear-of-the-legs-and-the-arm) front post is in the way of the legs.** The stand was checked on 2026-12-23 against the stored motions of that day. Those of the walking stance have changed since. With today's, a leg meets the front post on the way to targets 12 and 75 of the walking stance, and comes within 5 mm of it on the way to 6, 14 and 46. Stage 3 plays them on the stand. | Open, nothing to wait for. Moving the post fore and aft under the bar does not help: between the legs there is a gap 25 to 29 mm wide there, and the post is 38 mm | Every stored motion that stage 3 plays on the stand keeps its legs 5 mm or more from every piece, and the cut list, the drawing and `stand.txt` are those of that stand |
 
 ### Walking repository
 
@@ -28,14 +32,14 @@ Each gate is a step of the build. It opens when its items are finished and the g
 
 | Gate | Who | Opens after | State | Passed when |
 | --- | --- | --- | --- | --- |
-| Print the three parts and the parking pad in one job | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing: the files are final | No part is printed. [One project file](hollow/BUILD.md#printing) holds the parts and their settings. In simulation they pass the checks of stiffness, balance and fit. In the default falls the mount's factor is about 1 (1.05 and 1.03), and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall, if the arm is parked or reaching, can stretch the neck screws' holes and overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md)) | The parts pass the [print and fit checklist](hollow/BUILD.md#print-and-fit-checklist) |
-| Buy the parts, and make the [stand](spikes/stand/REPORT.md#to-make-it) | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing: the list is final | Every item has a part number or an exact specification | Everything on the [purchase list](WIRING.md#purchase-list) is there |
+| Print the three parts and the parking pad in one job | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing: the files are final | No part is printed. [One project file](hollow/BUILD.md#printing) holds the parts and their settings. In simulation they pass the checks of stiffness, balance and fit. In the default falls the mount's factor is about 1 (1.17 and 0.95), and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall can overload the yaw servo's four screws and stretch the neck screws' holes ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md)) | The parts pass the [print and fit checklist](hollow/BUILD.md#print-and-fit-checklist) |
+| Buy the parts, and make the [stand](spikes/stand/REPORT.md#to-make-it) | [owner](OWNER_TASKS.md#3-print-and-buy) | Nothing for the parts. The stand's wood and its cuts wait for B16 | Every item has a part number or an exact specification | Everything on the [purchase list](WIRING.md#purchase-list) is there |
 | Prepare the arm's seven servos, then [convert the body](CONVERSION.md) | [owner](OWNER_TASKS.md#4-convert-the-body) | Print, buy | The guide is written and checked in CAD. The program passes its tests on the simulated bus, which must hold before the head comes off: after that the Duck no longer walks on its old program | CONVERSION.md steps 1 to 9 are done, and the Pi fits its place, which is provisional until then |
 | [Stage 1](BRINGUP.md#stage-1-the-pi-in-the-body), the Pi in the body | [owner](OWNER_TASKS.md#5-bring-up) with the builder | The conversion | Its command passes against a stand-in Duck | Stage 1 passes |
 | [Stage 2](BRINGUP.md#stage-2-the-arm-on-the-robot-on-its-stand), the arm built and run on its stand | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 1 | Its command passes on the simulated bus at 7.5 V | Stage 2 passes; offsets, limits, gains and stop figures are measured |
 | [Stage 3](BRINGUP.md#stage-3-the-whole-robot-on-its-stand), the whole robot on its stand | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 2 | Its command passes on the simulated bus. The walking hub is where the first walk's policy stops, and the whole program changes from Walk to Arm in simulation | Stage 3 passes: the stop cuts all 17 servos, and the supply holds |
 | [Stage 4](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether), standing on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 3 | Its command passes on the simulated bus; the reaches stay up on legs that give way ([report](spikes/walking/REPORT.md#reaching)) | Stage 4 passes |
-| [Stage 5](BRINGUP.md#stage-5-walking-on-a-tether), walking on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 4. Also: the walking checks repeated with the measured latency and masses, recorded inputs replayed offline with stale-data handling and the stop path verified, and the arm's centre of mass on the robot agreeing with the simulation's | Its command passes on the simulated bus. One policy file is [named by its checksum](spikes/walking/REPORT.md#the-answer), cleared in simulation on the final parts | Stage 5 passes |
+| [Stage 5](BRINGUP.md#stage-5-walking-on-a-tether), walking on a tether | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 4. Also: the walking checks repeated with the measured latency and masses, recorded inputs replayed offline with stale-data handling and the stop path verified, and the arm's centre of mass on the robot agreeing with the simulation's | Its command passes on the simulated bus. One policy file is [named by its checksum](spikes/walking/REPORT.md#the-answer), cleared in simulation on the parts of 2026-12-25 | Stage 5 passes |
 | [Stage 6](BRINGUP.md#stage-6-the-floor-pickup), the floor pickup | [owner](OWNER_TASKS.md#5-bring-up) with the builder | Stage 5 | The stored motion, the correction for sag and the squeeze pass in simulation | Stage 6 passes |
 
 [STAGE_REVIEW.md](docs/STAGE_REVIEW.md) records which stages have passed on hardware: none so far. Walking with a load is a later gate of its own.
@@ -66,10 +70,10 @@ A finished or dropped item keeps its code here, and codes are never used again.
 | B10 | The [pickup's correction](robot/README.md#the-pickups-correction), and the jaw's squeeze, which was missing too | 2026-12-23, #104 |
 | B11 | A [second known network](robot/INSTALL.md#a-second-network) on the Pi | 2026-12-23, #104 |
 | B15 | [One guided command](BRINGUP.md#how-a-stage-is-run) for each bring-up stage | 2026-12-23, #104 |
-| B13 | The walking hub: it is where the first walk's policy stops, with the motions [searched and replayed](spikes/stored_motions/REPORT.md) from there. The search ran on the parts before the final ones, and the replay on the final parts. 59 targets are offered at the study's stance and 57 at the walking stance: the other 19 and 21 with a posture tip the robot over on legs that give way. #106 | 2026-12-23 |
+| B13 | The walking hub: it is where the first walk's policy stops, with the motions [searched and replayed](spikes/stored_motions/REPORT.md) from there. The search ran on the parts before the final ones, and the replay on the parts of 2026-12-23. 59 targets are offered at the study's stance and 57 at the walking stance: the other 19 and 21 with a posture tip the robot over on legs that give way. #106 | 2026-12-23 |
 | B14 | The program follows the walking answers: a policy is refused without its contract and clearance, the legs are never frozen in stride, and [the whole program](spikes/walking/REPORT.md#the-whole-program) runs in the walking simulation. #106 | 2026-12-23 |
 | W1 to W6 | The policy's inputs, its score on today's body, the carry posture, where it stops, the missing trials, and [the file for the first walk](spikes/walking/REPORT.md#the-answer). #106 | 2026-12-23 |
-| W7 | The walking trials, the stored motions' exact check and the whole program [on the final parts](spikes/walking/REPORT.md). #106 | 2026-12-23 |
+| W7 | The walking trials, the stored motions' exact check and the whole program [on the parts of the day](spikes/walking/REPORT.md). #106, and again on the parts of 2026-12-25 | 2026-12-23 |
 | O1 and B12 | A check of the Duck before the conversion, and the reading of its record. Its readings moved into [steps that the build has anyway](BRINGUP.md#before-the-conversion-the-duck-as-it-is) | 2026-12-23 |
 | O2 | A first printed part tried on a servo. One print job instead | 2026-12-23 |
 | O3 | Where heavy runs go. Each stays where it already runs | 2026-12-23 |

@@ -5,6 +5,6 @@ through the roof front of the upright (x > 15.5): largest ball radius 3.25 mm
 through the roof left of the upright (y > 20): largest ball radius 3.25 mm
 through the roof right of the upright (y < -20): largest ball radius 3.25 mm
 through the roof behind the upright (x < -38): largest ball radius 3.25 mm
-  front: plugs' exit to above the roof 3.25 mm; from there into the interior 9.5 mm
+  front: plugs' exit to above the roof 3.25 mm; from there into the interior 10.0 mm
   back: plugs' exit to above the roof 3.25 mm; from there into the interior 8.75 mm
 (radii are on a 1 mm grid whose marked surfaces take up to one voxel: they are low by up to about 1 mm)
