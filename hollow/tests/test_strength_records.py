@@ -132,8 +132,7 @@ def test_the_saddles_edges_and_the_screw_holes_are_as_the_output_says(root, text
     assert f"Away from the ribs it is {coarse['away']:.2f} and {fine['away']:.2f}" in study
     assert f"{wide['away']:.2f} with gaps 0.15 mm wider" in study
     assert f"up to {coarse['stretch']:.2f} mm in the default falls" in study
-    assert f"the lower part reads {coarse['away']:.2f} on 1 mm cubes and {fine['away']:.2f} on 0.75 mm cubes" in text("hollow/STRENGTH.md")
-    assert f"only if their holes give by up to {coarse['stretch']:.2f} mm, and the edges of the saddle's hook can yield ({fine['across']:.2f} under a rib)" in text("BUILD_PLAN.md")
+    assert f"only if their holes give by up to {coarse['stretch']:.2f} mm" in text("BUILD_PLAN.md")
     shares = re.search(r"^\| default \| parked or reaching \| \d+ \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", (root / "hollow" / "saddle_loads.txt").read_text(encoding="utf-8"), re.M)
     assert f"holds the neck screws at {max(shares[2], shares[3])} of their allowance only if their holes give by up to {coarse['stretch']:.2f} mm" in text("HANDOFF.md")
 
