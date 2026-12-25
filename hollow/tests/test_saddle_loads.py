@@ -1,4 +1,6 @@
 """The saddle has to keep the neck screws within their allowance, and its contacts may only push."""
+from itertools import product
+
 import numpy as np
 import pytest
 
@@ -93,3 +95,29 @@ def test_slivers_of_wall_are_left_out_only_where_walls_are_not_whole_cells():
     assert strength.judged_cubes(body, (1, 0.8)).tolist() == [False, False, True, True]
     assert strength.judged_cubes(body, (1, 0.8), sliver=0).tolist() == [False, True, True, True]
     assert strength.judged_cubes(body, (1, 0.8), sliver=1 / 3).tolist() == [False, False, False, True]
+
+
+def bare_contacts(mount):
+    """The patches that the mount does not fill: of five points each has to lie on its face, but for two where a driver's bore runs through the saddle."""
+    bare = []
+    for place, axis, push, centre, size in saddle.patches():
+        away = -push * np.eye(3)[axis]
+        corners = np.unique([centre + 0.9 * np.array(share) * size for share in product((-1, 1), repeat=3)], axis=0)
+        start = np.vstack([centre, corners]) + away
+        assert len(start) == 5
+        hits, rays, _ = mount.ray.intersects_location(start, np.tile(-away, (len(start), 1)), multiple_hits=False)
+        on_face = np.unique(rays[np.abs((start[rays] - hits) @ away - 1) < 0.03])
+        if len(on_face) < len(start) - (2 if place == "heel" else 0):
+            bare.append((place, *centre.round(1)))
+    return bare
+
+
+def test_the_contacts_lie_where_the_mount_has_faces(root):
+    """The other side of each patch. The control is a plug whose front corners are cut off, as a rounding does."""
+    import trimesh
+
+    mount = trimesh.load(root / "hollow" / "parts" / "neck_socket_mount.stl")
+    assert bare_contacts(mount) == []
+    x, y = saddle.parts.PLUG_X_MM[1], saddle.parts.PLUG_HALF_MM
+    cut = mount.slice_plane((x - 1.8, y, 60), (-1, -1, 0), cap=False)
+    assert bare_contacts(cut)

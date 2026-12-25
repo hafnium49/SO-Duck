@@ -8,38 +8,38 @@
   0.15
  ],
  "y": [
-  -0.2,
-  0.2
+  -0.15,
+  0.15
  ],
  "yaw": [
-  -1.0,
-  1.0
+  -0.8,
+  0.8
  ],
  "fast_gait": false,
  "carry": "fold_waypoint",
  "trials": 871,
  "falls": 0,
  "not_covered": "an IMU or a servo that dies while walking, a push, ankles set 3 deg off or more, a loaded gripper: REPORT.md",
- "mass_kg": 2.2861,
- "model_sha256": "ef7b028f865f18963ddaf200f2d39d172146294202c5ff9a9ecd5b841339c003",
+ "mass_kg": 2.2889,
+ "model_sha256": "e83f937c84af99dfefdd1ca82cae365e8e4e351170f7445e16c806b7601d50f5",
  "additions_sha256": "02fabafff72f3b03421ea3f84e1be7eee7a922e084a315ede4d4d654c145ab01",
  "stand": {
   "legs": [
-   -0.19483,
-   -0.21118,
-   -0.8617,
+   -0.19488,
+   -0.21097,
+   -0.86159,
    1.57151,
-   -0.74241,
-   0.23569,
-   -0.28297,
-   0.50869,
-   1.15951,
-   -0.56633
+   -0.74234,
+   0.23572,
+   -0.28329,
+   0.5086,
+   1.15959,
+   -0.56629
   ],
-  "spread_deg": 0.44,
-  "feet_mm": 2.6,
+  "spread_deg": 0.38,
+  "feet_mm": 2.4,
   "feet_deg": 0.8,
-  "worst_robots_feet_mm": 3.7,
+  "worst_robots_feet_mm": 3.6,
   "worst_robots_feet_deg": 2.0,
   "lean_deg": 15.0
  }

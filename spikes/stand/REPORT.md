@@ -35,7 +35,9 @@ A cut that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear, an
 
 ## Clear of the legs and the arm
 
-Over every stored motion of both stances and the moves between them, 3,590 postures, with the feet free:
+**Not with today's motions.** The table is of the stored motions of 2026-12-23. Run again on 2026-12-25 with those that ship now (2,587 postures), a leg meets the front post on the way to targets 12 and 75 of the walking stance, and comes within 5 mm of it at 6, 14 and 46. The study's stance keeps its 6 mm. The front post has to change before the stand is made (B16 in [ROADMAP.md](../../ROADMAP.md)).
+
+Over every stored motion of both stances and the moves between them as they were then, 3,590 postures, with the feet free:
 
 | Piece | Nearest leg | Nearest arm |
 | --- | ---: | ---: |
@@ -47,7 +49,7 @@ Over every stored motion of both stances and the moves between them, 3,590 postu
 
 The figures come from points at most 3 mm apart on every mesh, so a true gap can be up to about 2 mm smaller. That leaves 4 mm at the front post. Not checked: the legs while a policy walks them. Stage 3 never walks them on the stand.
 
-**The jogs up to the guard's limits** that stages 2 and 3 make are no stored motions, so they were checked on their own: the arm stays at least 113 mm from every piece and from the foot blocks ([`guard_jogs.txt`](guard_jogs.txt)).
+**The jogs up to the guard's limits** that stages 2 and 3 make are no stored motions, so they were checked on their own: the arm stays at least 115 mm from every piece and from the foot blocks ([`guard_jogs.txt`](guard_jogs.txt)).
 
 **It does not tip.** The robot's weight stays at least 100 mm inside the board's edges at every posture. It passes the front bar's side edge by up to 14 mm when the arm reaches far to one side, which the tape has to hold: 4 N, where a 25 mm strip of such tape holds well over ten times that.
 
