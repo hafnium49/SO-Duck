@@ -188,6 +188,7 @@ class Drive:
         if self.at_hub():
             return
         self.type(f"go {self.machine.targets[self.machine.selected]}", self.resting, "the way back to the hub")
+        self.settle("the hub")                           # with a weight in the jaws the arm trails its goal by some degrees as it arrives
         if not self.at_hub():
             raise Stop("the way back did not end at the hub")
 
