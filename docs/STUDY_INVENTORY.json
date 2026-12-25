@@ -1727,8 +1727,8 @@
     },
     {
       "path": "robot/soduck/cli.py",
-      "bytes": 25554,
-      "sha256": "09f8b1680c51a9fec209469d7fff7f75c71b5bf07b4b0b5bd477284e200632b1"
+      "bytes": 25679,
+      "sha256": "1b89bef39972cc29d93fd22bc8453695658eb6300bb44c0307e381bca56de992"
     },
     {
       "path": "robot/soduck/com.py",
@@ -1987,8 +1987,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 65277,
-      "sha256": "940200bd237eed4b9e178881dab856ce5c4e265ff90937f69f3d4e1cd0737d33"
+      "bytes": 65894,
+      "sha256": "d3da2a3bf3ec756a917fe773de50fc1f58835ce641c135fc0f9af0a9847ab083"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -3356,5 +3356,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117128893
+  "total_bytes": 117129635
 }
