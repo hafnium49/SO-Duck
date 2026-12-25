@@ -574,14 +574,17 @@ def stage_5(spec, args):
 
     def up(values, step):
         return round(math.ceil(max(values) / step - 1e-9) * step, 3)
+    # The largest tilt is luck: 28 to 38 deg from one run of the 60 to the next, on robots that differ by a few milligrams, and more
+    # than the fall watch's 35 would be no limit at all. What nine in ten of the walks stay under hardly moves.
+    tilts = sorted(s["tilt_deg"] for s in seen)[:math.ceil(0.9 * len(seen))]
     from soduck import policy as policylib
     data = dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(), contract_sha256=policylib.load(spec[2]).file_sha256,
                 model_sha256=policylib.digest(sim.MODEL),
-                tilt_deg_max=up([s["tilt_deg"] for s in seen], 1.0),
+                tilt_deg_max=up(tilts, 1.0),
                 arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) for j in config.ARM},
                 seconds_at_limit_max=max(0.1, up([t for s in seen for t in s["at_limit_s"].values()], 0.1)),
                 delay_ms_max=DELAY_MS, stop_s_max=up([s["stop_s"] for s in seen], 0.1), commands=GATE_WALKS,
-                source=f"spikes/walking/program.py --gate: the largest figures of {len(found)} walks. Simulation only")
+                source=f"spikes/walking/program.py --gate: the largest figures of {len(found)} walks, and the tilt that nine in ten of them stay under. Simulation only")
     args.gate.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     print(f"written: {args.gate}")
     return 0

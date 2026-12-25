@@ -2,23 +2,25 @@ Neck socket mount, 89.4 g printed, cubes of 0.75 mm, wall 1.35 mm, infill 12 %. 
 Solid core modifier: print, bounds x, y and z, on both sides of y = 0 (mm) ((-44.0, -24.0, 7.0, 25.0, 139.0, 153.0), (-46.0, -24.0, 11.0, 21.0, 136.0, 146.0), (-68.0, -59.0, 11.0, 20.0, 137.0, 146.0), (-31.0, -20.0, 11.0, 20.0, 123.0, 134.0), (-13.0, -4.0, 11.0, 21.0, 58.0, 92.0), (-68.0, -54.0, 0.0, 18.0, 78.0, 92.0), (-39.0, -12.0, 6.0, 20.0, 77.0, 91.0), (3.0, 15.0, 5.0, 25.0, 148.0, 173.0), (-38.0, -20.0, 11.0, 25.0, 168.0, 173.0))
 Sliced mass and first moment, idealized stiffness. Equipment omitted.
 The perimeters and 0.8 mm of solid end layers are counted apart. Cubes with less than 0.1 of wall are not read.
-Seat centre (trunk frame, mm): [-13.36, 0.46, 160.23]
+Seat centre (trunk frame, mm): [-13.35, 0.46, 160.23]
 Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / stress at the worst cube.
 
 | Load | Worst case | Von Mises on that load, max (99.9th pct) MPa | Factor along layers | Factor across layers | Worst place (x, y, z mm) |
 | --- | --- | --- | --- | --- | --- |
-| gravity | targets 95, 100 g | 3.1 (2.2) | 15.21 | 8.89 | [-30.1, 12.6, 142.6] |
-| gravity x 2 (motion) | targets 95, 100 g | 6.2 (4.3) | 7.60 | 4.45 | [-30.1, 12.6, 142.6] |
+| gravity | targets 95, 100 g | 3.2 (2.2) | 13.99 | 7.98 | [-30.9, 12.6, 142.6] |
+| gravity x 2 (motion) | targets 95, 100 g | 6.4 (4.3) | 7.00 | 3.99 | [-30.9, 12.6, 142.6] |
 | gravity + stalled push at the tool | target 41 | 16.9 (10.3) | 2.75 | 2.14 | [12.6, 16.4, 75.9] |
-| falls, default contacts | walking forward hold_low, t 1.448 s | 33.0 (21.2) | 1.54016 | 1.04036 | [12.6, 16.4, 75.9] |
-| falls, carry default contacts | carry left hold_low, t 1.658 s | 20.8 (12.8) | 2.23026 | 1.57473 | [-64.6, -3.9, 179.4] |
-| falls, stiffer contacts | walking right limp, t 1.610 s | 41.6 (31.3) | 0.94409 | 0.63581 | [-33.9, 12.6, 174.1] |
-| falls, carry stiffer contacts | carry backward limp, t 1.352 s | 47.0 (28.5) | 1.07974 | 0.77686 | [12.6, 16.4, 75.9] |
+| falls, default contacts | walking forward hold_low, t 1.448 s | 33.0 (21.2) | 1.54020 | 1.04039 | [12.6, 16.4, 75.9] |
+| falls, carry default contacts | carry left hold_low, t 1.658 s | 20.8 (12.8) | 2.23028 | 1.57471 | [-64.6, -3.9, 179.4] |
+| falls, stiffer contacts | walking right limp, t 1.610 s | 41.6 (31.3) | 0.94422 | 0.63592 | [-33.9, 12.6, 174.1] |
+| falls, carry stiffer contacts | carry backward limp, t 1.352 s | 47.0 (28.5) | 1.07977 | 0.77688 | [12.6, 16.4, 75.9] |
 
 default: 53 of 12032 loads evaluated for peak stress
-carry default: 120 of 6016 loads evaluated for peak stress
+carry default: 119 of 6016 loads evaluated for peak stress
 stiffer: 54 of 12032 loads evaluated for peak stress
 carry stiffer: 53 of 6016 loads evaluated for peak stress
+
+Of parts/neck_socket_mount.stl, SHA-256 4ba11f512610315f
 
 Parked, the sustained load: von Mises at most 1.27 MPa (99.9th pct 0.70).
 Walking at park: a vertical bounce of +-3.4 g along the layers, +-3.0 g across them, reaches the fatigue design amplitude (4.3 and 2.3 MPa at two million cycles).
