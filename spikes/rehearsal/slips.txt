@@ -1,0 +1,117 @@
+Slips of the person in stages 3 to 6, on the simulated bus. Nothing here is hardware.
+
+Enter, without doing what the prompt asks: 34 runs, 9 PASS, 25 STOP
+  stage 3, Release the stop: PASS: stage 3. Every reading was inside its limit.
+  stage 3, Press the stop.: STOP: stage 3, the stop cuts all seventeen: no (still answering: [20, 21, 22, 23, 24, 10, 11, 12, 13, 14, 40, 41, 42, 43, 44, 45, 46]) What to do: Switch the Duck off at its own switch. The stop is not in the servos' supply: WIRING.md, the stop.
+  stage 3, Release it again: STOP: stage 3, all seventeen answer again: no What to do: Check the plugs of that servo and the one before it, the Duck switched off. For one inside the body: MAINTENANCE.md, Inside the body.
+  stage 3, Pull both blocks: STOP: stage 3, both feet hang free: no ([True, True]) What to do: See that the blocks are away and nothing is under the feet.
+  stage 3, Set the blocks back: PASS: stage 3. Every reading was inside its limit.
+  stage 3, hold Y until: STOP: stage 3, holding Y parks the arm: no What to do: Hold Y for a full second.
+  stage 3, Hold B until: STOP: stage 3, holding B switches the robot off: no What to do: Hold B for a full second.
+  stage 3, Press down lightly on both feet: PASS: stage 3. Every reading was inside its limit.
+  stage 4, Release the stop: PASS: stage 4. Every reading was inside its limit.
+  stage 4, Press the stop.: STOP: stage 4, the stop cuts all seventeen: no (still answering: [20, 21, 22, 23, 24, 10, 11, 12, 13, 14, 40, 41, 42, 43, 44, 45, 46]) What to do: Switch the Duck off at its own switch. The stop is not in the servos' supply: WIRING.md, the stop.
+  stage 4, Release it again: STOP: stage 4, all seventeen answer again: no What to do: Check the plugs of that servo and the one before it, the Duck switched off. For one inside the body: MAINTENANCE.md, Inside the body.
+  stage 4, Pull both blocks: STOP: stage 4, both feet hang free: no ([True, True]) What to do: See that the blocks are away and nothing is under the feet.
+  stage 4, back onto its stand: STOP: stage 4, the robot is back on its stand: no What to do: Set it on its stand before the legs let go: standing on the floor, it would fall.
+  stage 4, Push the blocks under its feet: PASS: stage 4. Every reading was inside its limit.
+  stage 4, set it down on the floor template: STOP: stage 4, both foot switches are closed: no ([False, False]) What to do: The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record.
+  stage 4, on Enter the legs change their stance: STOP: stage 4, the robot is on its stand for the change of stance: no What to do: Set it on its stand so that nothing touches the soles.
+  stage 4, Set it down on the floor: STOP: stage 4, both foot switches are closed: no ([False, False]) What to do: The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record.
+  stage 5, Release the stop: PASS: stage 5. Every reading was inside its limit.
+  stage 5, Press the stop.: STOP: stage 5, the stop cuts all seventeen: no (still answering: [20, 21, 22, 23, 24, 10, 11, 12, 13, 14, 40, 41, 42, 43, 44, 45, 46]) What to do: Switch the Duck off at its own switch. The stop is not in the servos' supply: WIRING.md, the stop.
+  stage 5, Release it again: STOP: stage 5, all seventeen answer again: no What to do: Check the plugs of that servo and the one before it, the Duck switched off. For one inside the body: MAINTENANCE.md, Inside the body.
+  stage 5, Pull both blocks: STOP: stage 5, both feet hang free: no ([True, True]) What to do: See that the blocks are away and nothing is under the feet.
+  stage 5, back onto its stand: STOP: stage 5, the robot is back on its stand: no What to do: Set it on its stand before the legs let go: standing on the floor, it would fall.
+  stage 5, Push the blocks under its feet: PASS: stage 5. Every reading was inside its limit.
+  stage 5, Set it down on the floor: STOP: stage 5, both foot switches are closed: no ([False, False]) What to do: The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record.
+  stage 5, press A on the gamepad and walk it: STOP: stage 5, forward, slowly: walked: 0.00 s (at least 1.9 wanted) What to do: Press A, then hold the stick over for the whole time.
+  stage 6, Release the stop: PASS: stage 6. Every reading was inside its limit.
+  stage 6, Press the stop.: STOP: stage 6, the stop cuts all seventeen: no (still answering: [20, 21, 22, 23, 24, 10, 11, 12, 13, 14, 40, 41, 42, 43, 44, 45, 46]) What to do: Switch the Duck off at its own switch. The stop is not in the servos' supply: WIRING.md, the stop.
+  stage 6, Release it again: STOP: stage 6, all seventeen answer again: no What to do: Check the plugs of that servo and the one before it, the Duck switched off. For one inside the body: MAINTENANCE.md, Inside the body.
+  stage 6, Pull both blocks: STOP: stage 6, both feet hang free: no ([True, True]) What to do: See that the blocks are away and nothing is under the feet.
+  stage 6, back onto its stand: STOP: stage 6, the robot is back on its stand: no What to do: Set it on its stand before the legs let go: standing on the floor, it would fall.
+  stage 6, Push the blocks under its feet: PASS: stage 6. Every reading was inside its limit.
+  stage 6, set it down on the floor template: STOP: stage 6, both foot switches are closed: no ([False, False]) What to do: The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record.
+  stage 6, 20 mm cube into its square: STOP: stage 6, pickup 1: the jaw stands open on the cube: 0.79 deg (at least 1.7 and at most 5 wanted) What to do: Set the cube into its square anew, turned as the square is. If it repeats, close the empty jaw: its tips should then stand 16 mm apart. If they do not, take stage 2 again.
+  stage 6, The jaw opens on Enter: STOP: stage 6, the jaw closes: not done after 10 s What to do: Take out what is still between the jaws, and see that nothing holds the jaw. If nothing does, start a session on this repository and give it the record.
+
+The same command again after a stop, the fault put right: 78 runs, 78 PASS
+  stage 3, a leg gives way as the servos take hold: PASS
+  stage 3, a leg gives way as the feet hang: PASS
+  stage 3, a foot touches during a reach: PASS
+  stage 3, the arm held short of a posture: PASS
+  stage 3, a leg gives way during a reach: PASS
+  stage 3, no stored posture: PASS
+  stage 3, nothing recorded: PASS
+  stage 3, feet anywhere are the walking stance: PASS
+  stage 3, a closed jaw is an open one: PASS
+  stage 3, Walk begins to walk: PASS
+  stage 3, the arm held short of its hub after Walk: PASS
+  stage 3, the arm slides off its pad: PASS
+  stage 3, a leg sags while the arm is parked: PASS
+  stage 3, B never held: PASS
+  stage 3, stop does not cut: PASS
+  stage 3, a silent servo: PASS
+  stage 3, an old head servo: PASS
+  stage 3, a servo that reads another voltage: PASS
+  stage 3, a battery not charged: PASS
+  stage 3, a foot switch that closes for a moment only: PASS
+  stage 3, a foot switch open: PASS
+  stage 3, the trunk not on its stand: PASS
+  stage 3, missed answers: PASS
+  stage 3, a slow loop: PASS
+  stage 3, a block left under a foot: PASS
+  stage 3, the weight not hung on: PASS
+  stage 3, a sagging lead: PASS
+  stage 3, a sagging battery: PASS
+  stage 3, a flat battery: PASS
+  stage 3, the IMU freezes: PASS
+  stage 3, the shutdown leaves a servo on: PASS
+  stage 3, the gamepad goes while the arm moves: PASS
+  stage 3, no gamepad: PASS
+  stage 3, torque on as the power comes: PASS
+  stage 3, a servo that does not come back: PASS
+  stage 3, a leg setting that is not taken: PASS
+  stage 3, a delay longer than the walking simulation's: PASS
+  stage 3, Y never held: PASS
+  stage 4, the sheet's scale: PASS
+  stage 4, a foot in the air: PASS
+  stage 4, a sole outside: PASS
+  stage 4, the feet a little apart: PASS
+  stage 4, a foot a little turned: PASS
+  stage 4, the shutdown leaves a servo on: PASS
+  stage 4, a servo goes silent as the torque goes: PASS
+  stage 4, Enter without putting it on the stand for the other stance: PASS
+  stage 4, Enter without lifting it: PASS
+  stage 4, lifted, and set down on the floor again: PASS
+  stage 4, one foot still on the floor: PASS
+  stage 4, a foot lifts: PASS
+  stage 4, it leans: PASS
+  stage 4, it falls: PASS
+  stage 5, another policy: PASS
+  stage 5, a limit that is no number: PASS
+  stage 5, no command: PASS
+  stage 5, walked with other parts: PASS
+  stage 5, walked with another contract: PASS
+  stage 5, walked with unknown parts: PASS
+  stage 5, slower servos than simulated: PASS
+  stage 5, no measured delay: PASS
+  stage 5, never walked: PASS
+  stage 5, it tilts: PASS
+  stage 5, a contract that is not there: PASS
+  stage 5, a policy without a clearance: PASS
+  stage 5, a stick barely over: PASS
+  stage 5, a slanted stick: PASS
+  stage 5, the arm lags: PASS
+  stage 5, a slow loop: PASS
+  stage 5, a joint at its limit: PASS
+  stage 5, Walk begins to walk: PASS
+  stage 6, no cube: PASS
+  stage 6, the jaw's zero off the other way: PASS
+  stage 6, a pickup without its correction: PASS
+  stage 6, a pickup corrected only once: PASS
+  stage 6, a leg gives way under the cube: PASS
+  stage 6, the cube is lost on the way: PASS
+  stage 6, the cube is not taken away: PASS
+  stage 6, it touched something: PASS

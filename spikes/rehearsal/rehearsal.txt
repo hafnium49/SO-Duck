@@ -1,0 +1,34 @@
+The bring-up rehearsed on the simulated bus, program 892a934. Nothing here is hardware.
+
+prepare: PASS: the seven servos are prepared. Next: CONVERSION.md.
+stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand at "Back to level".
+    41 readings held against a limit; 3 prompts end with Enter, 7 without; 1 minutes on the robot's clock; torque left on: none
+    nearest to its limit: the Pi at its warmest 61.00 of 80 C
+    nearest to its limit: an IMU that reads frozen is noticed after 0.52 of 1 s
+    nearest to its limit: an IMU that reads all zero is noticed after 0.02 of 1 s
+stage 2: PASS: stage 2. Every reading was inside its limit, after an end by hand at "wrist_flex: take hold".
+    82 readings held against a limit; 38 prompts end with Enter, 0 without; 24 minutes on the robot's clock; torque left on: none
+    nearest to its limit: shoulder_pitch: rests off its goal by 1.85 of 2.61 deg
+    nearest to its limit: forearm_pitch: rests off its goal by 2.29 of 4.35 deg
+    nearest to its limit: the warmest servo after a minute's hold 30.00 of 60 C
+stage 3: PASS: stage 3. Every reading was inside its limit, after an end by hand at "Let the weight hang".
+    212 readings held against a limit; 15 prompts end with Enter, 5 without; 34 minutes on the robot's clock; torque left on: none
+    nearest to its limit: the longest 35.46 of 60 ms
+    nearest to its limit: walking posture: the arm off its target 0.40 of 1 deg
+    nearest to its limit: Arm after Walk: the arm off its hub 0.15 of 1 deg
+stage 4: PASS: stage 4. Every reading was inside its limit, after an end by hand at "Set it down on the floor".
+    258 readings held against a limit; 15 prompts end with Enter, 1 without; 30 minutes on the robot's clock; torque left on: none
+    nearest to its limit: walking posture: the arm off its target 0.36 of 1 deg
+    nearest to its limit: the feet from their stored places 0.21 of 2 mm
+    nearest to its limit: and turned by 0.06 of 1 deg
+stage 5: PASS: stage 5. Every reading was inside its limit, after an end by hand at "Walk along behind".
+    149 readings held against a limit; 16 prompts end with Enter, 1 without; 3 minutes on the robot's clock; torque left on: none
+    nearest to its limit: sideways to its right: the loop's period, 99th percentile 20.00 of 25 ms
+    nearest to its limit: sideways to its left: the loop's period, 99th percentile 20.00 of 25 ms
+    nearest to its limit: round to its right: the loop's period, 99th percentile 20.00 of 25 ms
+stage 6: PASS: stage 6. Every reading was inside its limit, after an end by hand at "Pickup 3 of 5".
+    53 readings held against a limit; 30 prompts end with Enter, 0 without; 4 minutes on the robot's clock; torque left on: none
+    nearest to its limit: the feet from their stored places 0.21 of 2 mm
+    nearest to its limit: and turned by 0.06 of 1 deg
+    nearest to its limit: pickup 5: the legs off their posture 0.08 of 5 deg
+What the person of the rehearsal can do and was never asked for: nothing.

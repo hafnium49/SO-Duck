@@ -1,0 +1,65 @@
+# The bring-up rehearsed, from the arm's servos to the pickup
+
+What happens when the owner types `bash robot/stage.sh prepare` and then 1 to 6, one after the other? The tests of the stages drive their steps in Python, each from a prepared start. Here the commands themselves run, and every stage starts from what the one before left behind. **On a simulated robot only: nothing here is hardware.** The figures of the last run are in [`rehearsal.txt`](rehearsal.txt), from [`rehearse.py`](rehearse.py), and what happens when the person slips is in [`slips.txt`](slips.txt), from [`slips.py`](slips.py).
+
+## What is real in it and what is made up
+
+| Real | Made up |
+| --- | --- |
+| `robot/stage.sh`, its prompts, the copy of the program it sends and the record it brings back | `ssh` and `scp`: they reach a folder that stands for the Duck |
+| The program that `stage.sh` sent, with its own stored motions, guard data and limits | The servos, on the [simulated bus](../../robot/soduck/simbus.py): gravity, friction, sag and load of the arm, legs without load |
+| Upstream's walking script at `c1876c5`, with the program's own loop in it (stages 3 to 6) | The IMU, the soles, the gamepad, the clock, and a person who does what each prompt asks |
+| `onnxruntime`, running a policy | The policy: a small [made-up one](made_up_policy.py), which holds the walking stance. How the robot walks is not rehearsed here but in the [walking simulation](../walking/REPORT.md) |
+
+Three things differ from the tests of the stages:
+
+- **The arm is put together a few degrees off,** and some of its joints turn the other way, as a built one will. Stage 2 has to find that, and stages 3 to 6 run on what it found.
+- **The servos keep what was written into them** from one command to the next, and lose the rest with their power.
+- **Every stored posture is reached,** not a chosen few, and with the 100 g weight on the arm where a prompt hangs it there.
+
+## What it found
+
+**The whole way passes,** on `main` of 2026-12-25 with the corrections below, the prompts' last changes of wording aside: `prepare` and the six stages, each stage also ended by hand half way and started again. The program finds the arm's directions and zeros that were hidden in the servos, reaches every offered posture at both stances, walks every cleared command and picks the cube up five times. No servo keeps its torque at the end of a stage.
+
+What came out, here and as three independent readers went through the stages after it, is corrected:
+
+| What happened | What it would have cost | Now |
+| --- | --- | --- |
+| The gripper's zero was set with its tips touching. The model, and with it every stored motion, has the tips 15.8 mm apart at zero: 11.4° further open. The rehearsal had put the jaw where the model has it, and so did not see it; a reader of the guide did | On the cube the jaw would have stood 11° wider than the program knows. It would have pressed against its protection, and the first pickup of a sound robot would have ended in a STOP | Stage 2 takes the touching tips for what they are, −11.4°. The person of the rehearsal now shuts the jaw as a hand does, and its tips stop it |
+| The weight's thread was to be held between the tips, which stand 15.8 mm apart when the program calls the jaw closed | The weight on the floor | It is tied round the fixed jaw |
+| "Closed" was taken up to 3.0° and the cube stands at 3.3°. With the jaw's zero 0.4° off, the arm parked with the cube in its gripper, on a path never checked with one | A cube against the pad or the mount | Closed ends at 1.7°, half way to the cube, and stage 2 asks for a ruler between the tips at the zero |
+| Stopped while the 100 g hung on the arm, stage 3 said nothing of them | The weight on the arm through the next start | The stop says to take it off |
+| Stage 3 stopped a sound robot at the 100 g test. With the weight the arm trails its goal by 4° as it arrives at the hub, and the stage looked at that very moment | A session with the record, for nothing, and again at each try | It looks once the arm has settled |
+| Enter without lifting the robot, at the last prompt of stages 4 to 6: the legs let go of a robot that stood on the floor | A fall | The feet have to hang free with the hands off, now and not at some time before. It asks three times, then stops with the servos still holding |
+| Enter with the cube still in the jaws in stage 6, or with the robot not on its stand for the change of stance | A stop that sent the person to a new session with the record | The stop names the step |
+| On the redesigned parts sideways walking is cleared to 0.15 m/s only, and stage 5 held the stick against the gamepad's 0.2 | A stick well over did not count, and a sound robot was stopped | The stick is held against what the policy was cleared for |
+| The robot set down a little off its place in stages 4 to 6 | A stop, the robot back on its stand, the stage from its start | It is set down anew in place, up to three times |
+| A servo that missed the one unanswered write that switches its torque on, as the limits are written | "Hands off", and the arm sinks | Each servo is asked whether it holds before the hand is sent away |
+| A servo that goes silent just as the arm or the robot takes hold, or lets go | A stop without the line on what to support | The line is there |
+| An arm that a stop left limp outside its limits in stage 2 | The same stop at each new try | It asks for the arm to be stood up |
+| The 100 g forgotten or fallen off | A PASS for the arm's lead that had carried nothing | It asks whether the weight hangs free |
+| Stage 5, stopped in its very last step, could not be finished: the next start asked an unpowered robot to park | Stage 5 could never pass, and stage 6 never start | It takes hold on the stand, parks and lets go |
+| The change of stance in stages 4 and 5 asked for the robot in both hands, and then for Enter; the first stand of stage 5 for one hand at the tether, one at the stop, and Enter | A second person | The legs change while the robot hangs on its stand, as in stage 3. The policy runs three seconds after Enter |
+| The servos' own limits in stage 2 were written with the whole arm limp, held "with both hands", and then Enter | The same, or a dropped arm | One joint goes free at a time for a moment, the others hold, and one hand is enough |
+| A policy that has to be looked for in a large home folder is looked for without a word | A command that seems to hang | It says so |
+
+**When the person slips** ([`slips.txt`](slips.txt)): Enter at a prompt without doing what it asks ends in a stop that names the step, or changes nothing that matters. What passes undone: releasing a stop that already is released, setting the blocks back under a robot that lies on its stand, and pressing the feet by hand where the blocks press them already. After every stop that the stages' tests can bring about, the same command passes once the fault is put right.
+
+**The person of the rehearsal hears the prompts' own words,** and does what each asks. When a prompt was reworded, the 100 g once stayed on the arm unnoticed until a servo lagged under them. The rehearsal now fails if there is something the person can do and was never asked for.
+
+## What it does not show
+
+- How long the work by hand takes. The clock runs for the robot's motions only. That each prompt leaves a hand free for Enter was read through, not tried.
+- The balance, a fall, the cable, heat, and radio. A simulated servo has no gear play.
+- The stage commands on Windows' Git Bash.
+- Prompts whose effect the simulation does not have (taping the template, a lead over the roof, a look at the stop's lever). The person says yes there, and nothing contradicts them.
+
+## Running it again
+
+```bash
+git clone https://github.com/apirrone/Open_Duck_Mini_Runtime /tmp/upstream     # it needs commit c1876c5
+python spikes/rehearsal/rehearse.py --upstream /tmp/upstream --slips --write
+python spikes/rehearsal/slips.py --write
+```
+
+With `--slips` it takes about half an hour, and `slips.py` about an hour on four cores. After a run that was broken off, `--room FOLDER --stages 4,5,6` goes on from stage 4, as the real one does. After a change to the robot's program, its stored motions, `stage.sh` or a printed part's mass, it is run anew.

@@ -139,7 +139,7 @@ def imu_state(rig, sheet):
     calibration = Path(rig.scripts) / "imu_calib_data.pkl"
     if not calibration.exists():
         rig.say("   the seller left no calibration of the IMU: it is made now")
-        rig.ask("After Enter lift the robot by its body, with both hands, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
+        rig.ask("After Enter lift the robot by its body, with both hands, the tail first, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
         code, text = rig.shell(*rig.python, "calibrate_imu.py", timeout=300, cwd=str(rig.scripts))
         sheet.check("the IMU calibrated itself", calibration.exists(), text.strip().splitlines()[-1] if text.strip() else code,
                     "Turn it slower, and once in a figure of eight")

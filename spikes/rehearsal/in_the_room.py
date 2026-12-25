@@ -1,0 +1,317 @@
+"""`python -m soduck prepare` or `stage N`, as robot/stage.sh starts it, with a simulated robot on the bus and a simulated person.
+
+rehearse.py puts this in place of the Python on the owner's PC and on the Duck. The program that runs is the one stage.sh
+has put there. What is made up is only what it touches: the servos, the IMU, the soles, the gamepad, the clock and the hands.
+The servos keep what is written into their lasting memory from one stage to the next, in the room's folder, and no more.
+"""
+
+import json
+import math
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOM, TESTS = Path(os.environ["REHEARSAL_ROOM"]), Path(os.environ["REHEARSAL_TESTS"])
+sys.path[:0] = [os.getcwd(), str(TESTS)]                 # the program that was sent, then the tests' simulated bus and hands
+
+import numpy as np  # noqa: E402
+import pytest  # noqa: E402
+
+from soduck import arm as armlib  # noqa: E402
+from soduck import armprep, bus, cli, config, gamepad, library, settle, stage, stage_pi, walk  # noqa: E402
+from soduck import feetech as ft  # noqa: E402
+from soduck.simbus import DUTY_LOAD, SimServo  # noqa: E402
+import stage_rig  # noqa: E402
+import test_armprep  # noqa: E402
+import test_stage_pi  # noqa: E402
+import test_walk  # noqa: E402
+
+RIG = stage.Rig                                         # the real one: main() puts the room in its place
+
+LEGS_OFF = json.loads(os.environ["REHEARSAL_LEGS_OFF"])       # rad, as the Duck's configuration has them
+SIGNS, ZEROS = test_armprep.TRUE_SIGNS, test_armprep.TRUE_ZERO_DEG
+ON_THE_STAND = {"left_hip_pitch": 1.2, "right_hip_pitch": -1.2, "left_knee": -1.5, "right_knee": -1.5}     # deg: the trunk a little off its place
+VOLTS = {"arm": 75, "robot": 78}
+
+
+# ------------------------------------------------------------------ the servos, from one stage to the next
+def kept():
+    path = ROOM / "servos.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def keep(servos):
+    data = kept() | {str(s.id): bytes(s.saved).hex() for s in servos}
+    (ROOM / "servos.json").write_text(json.dumps(data))
+
+
+def servo(i, steps, volts):
+    """Servo i as it is after its power comes on: its lasting memory, no torque, standing at `steps`."""
+    s, memory = SimServo(i, position=int(round(steps)), Present_Voltage=volts), kept().get(str(i))
+    if memory is not None:
+        s.saved = bytearray.fromhex(memory)
+        s.power_cycle()
+    s.true_position = float(steps)
+    s.set("Present_Position", int(round(steps)))
+    return s
+
+
+def arm_steps(pose_deg):
+    return {config.ARM_IDS[j]: ft.CENTRE + (SIGNS[j] * pose_deg.get(j, 0.0) + ZEROS[j]) * ft.STEPS_PER_TURN / 360 for j in config.ARM_IDS}
+
+
+def leg_steps(legs):
+    return {config.LEG_IDS[n]: ft.rad_to_steps(a + LEGS_OFF.get(n, 0.0) + math.radians(ON_THE_STAND.get(n, 0.0))) for n, a in zip(config.STUDY_LEGS, legs)}
+
+
+# ------------------------------------------------------------------ the person
+class Person(stage_rig.Person):
+    """Does what a prompt asks. A prompt that no answer here covers is only confirmed, and listed at the end."""
+
+    def __init__(self, port, answers, swing=None, act=None):
+        super().__init__(port, answers, swing, act)
+        self.plain = []
+
+    def answer(self, text):
+        print(text, flush=True)
+        slip = os.environ.get("REHEARSAL_SLIP")
+        if slip and slip in text:
+            self.asked.append(text)
+            raise KeyboardInterrupt                       # Ctrl-C, in the middle of the stage
+        if not any(part in text for part in self.answers) and "Type y or n" not in text:
+            self.plain.append(" ".join(text.split()))
+        line = super().answer(text)
+        if line:
+            print(f"    [typed: {line}]", flush=True)
+        return line
+
+
+class Pad:
+    """soduck.gamepad.Device without pygame: `latest` is what the hands press."""
+    made = None
+
+    def __init__(self, mapping=None, index=0):
+        self.latest, Pad.made = None, self
+
+    load_map = staticmethod(gamepad.Device.load_map)
+
+    def start(self):
+        pass
+
+    def rumble(self, seconds=0.25):
+        pass
+
+
+# ------------------------------------------------------------------ the room
+class Room(stage_rig.RobotRig):
+    """The rig of a stage. Everything of stage.Rig that is not a device is the program's own."""
+
+    def __init__(self, port, person, given):
+        sets, restance, data = library.load()
+        super().__init__(ROOM, port, person, sets, restance, library.feet_tolerance(data))
+        for name in ("config", "record", "policy", "scripts", "seller"):
+            value = given.get(name) or {"config": Path.home() / "duck_config.json", "record": stage.RECORD}.get(name)
+            setattr(self, name, None if value is None else Path(value).expanduser())
+        self.folder, self.mapping = self.record, Path.home() / "soduck_gamepad.json"
+        self.probe_s = float(os.environ.get("REHEARSAL_PROBE_S", 120))
+        if os.environ.get("REHEARSAL_GATE"):
+            self.gate_file = Path(os.environ["REHEARSAL_GATE"])
+
+    def heard(self, text):
+        print(text, flush=True)
+        super().heard(text)
+
+    infer = RIG.infer
+
+    def robot(self, drive):
+        """As on the Pi: upstream's walking script through soduck.walk. The hands press the gamepad between its cycles."""
+        RIG.robot(self, drive)
+        self.pad, self.controller, once = Pad.made, drive.controller, drive.once
+
+        def pressed():
+            self.press()
+            return once()
+        drive.once = pressed
+        self.body.up = lambda: settle.up_in_trunk(drive.controller.arm, self.legs())
+
+    def legs(self):
+        return np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) - LEGS_OFF.get(n, 0.0) for n in config.STUDY_LEGS])
+
+
+def devices(patch, rig, imu, soles):
+    """Upstream's runtime without its hardware, and the program's own ways to the servo board and the gamepad."""
+    class Imu:
+        def __init__(self, *args, **kwargs):
+            self.imu = SimpleNamespace(_read_register=lambda register: {0x39: 5, 0x3A: 0}[register])
+
+        def get_data(self):
+            v = np.asarray(imu(), float)
+            return {"gyro": v[:3], "accelero": v[3:]}
+
+    class Soles:
+        def get(self):
+            return np.array(soles())
+    real = ROOM / "board"
+    real.touch()
+    here = os.getcwd()
+    test_walk.stand_ins(patch, Path(rig.scripts).parent, Soles)
+    os.chdir(here)
+    patch.delitem(sys.modules, "mini_bdx_runtime.onnx_infer")                # the policy runs as on the Pi
+    patch.setitem(sys.modules, "mini_bdx_runtime.raw_imu", SimpleNamespace(Imu=Imu))
+    patch.setattr(bus, "find_port", lambda: str(real))
+    patch.setattr(bus, "open_serial", lambda *a, **k: rig.sim)
+    patch.setattr(gamepad, "Device", Pad)
+    patch.setattr(walk, "I2C_DEVICE", str(real))
+    patch.setattr(walk, "time", SimpleNamespace(time=lambda: rig.now, monotonic=lambda: rig.now, perf_counter=lambda: rig.now, sleep=lambda s: rig.pass_time(config.LOOP_S)))
+    rig._port, rig.i2c = None, str(real)
+
+
+def study_pose():
+    """The legs as the blocks hold them, and the arm on its pad, its jaw shut by the hand that laid it there."""
+    study = library.load()[0]["study"]
+    return study.hub[:10], {n: math.degrees(a) for n, a in zip(config.ARM, study.park[10:])} | {config.JAW: config.JAW_SHUT_DEG}
+
+
+def powered(port, on):
+    stage_rig.switch(port, on)
+
+
+def stage_1(patch, given):
+    legs, _ = study_pose()
+    port = stage_rig.Port([servo(i, s, VOLTS["robot"]) for i, s in leg_steps(legs).items()])        # the arm is not yet built
+    powered(port, False)
+    hands = test_stage_pi.Duck()
+    person = Person(port, {})
+    rig = Room(port, person, given)
+    hands.now = lambda: rig.now
+    ask, heard = person.ask, rig.heard
+    person.ask = lambda text: (hands.heard(text), ask(text))[1]
+    rig.heard = lambda text: (heard(text), hands.heard(text))
+    devices(patch, rig, hands.imu, hands.soles)
+    patch.setattr(stage_pi, "Pad", lambda: SimpleNamespace(read=hands.pad, rumble=lambda: True))
+    # what only the Pi can answer: its speed, its memory, its heat and its 5 V supply
+    rig.busy = lambda: lambda: {"error": None, "ran": 3000, "free_mb": [150.0], "temperature": [61.0]}
+    rig.strain = lambda seconds: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (True, "IMU status: made up")}
+    shell = rig.shell
+    rig.shell = lambda *command, **kw: (0, "throttled=0x0\n") if command[0] == "vcgencmd" else shell(*command, **kw)
+    return rig
+
+
+def stage_2(patch, given):
+    port = stage_rig.Port([servo(i, s, VOLTS["arm"]) for i, s in arm_steps({}).items()])
+    powered(port, False)
+    port.world = stage_rig.world()
+    act, swing = test_armprep.swinger(port)
+    person = Person(port, {"Release the stop (its lever back in)": lambda p: powered(p, True)}, swing, act)
+    rig = Room(port, person, given | {"scripts": "."})
+    rig.robot = None                                     # nothing of the walking script on this PC
+    patch.setattr(bus, "find_port", lambda: "the arm's own board")
+    patch.setattr(bus, "open_serial", lambda *a, **k: port)
+    rig._port = None
+    rig.bus = lambda: RIG.bus(rig)
+    return rig
+
+
+def the_robot(patch, given, number):
+    legs, pose = study_pose()
+    steps = leg_steps(legs) | arm_steps(pose)
+    port = stage_rig.Port([servo(i, s, VOLTS["robot"]) for i, s in steps.items()])
+    powered(port, False)
+    port.world = stage_rig.world(load_scale=DUTY_LOAD * 7.4 / 7.8)
+    person = Person(port, {})
+    rig = Room(port, person, given)
+    body = rig.body
+    body.feet = (True, True)
+    jaw = port.servos[config.ARM_IDS[config.JAW]]
+
+    def feet(value):
+        return lambda p: setattr(body, "feet", (value, value))
+
+    def opened():
+        return SIGNS[config.JAW] * ((jaw.true_position - ft.CENTRE) * 360 / ft.STEPS_PER_TURN - ZEROS[config.JAW])
+
+    free = jaw.step
+
+    def shuts(dt):                                        # its own two tips stop it
+        free(dt)
+        if opened() < config.JAW_SHUT_DEG:
+            jaw.true_position = ft.CENTRE + (SIGNS[config.JAW] * config.JAW_SHUT_DEG + ZEROS[config.JAW]) * ft.STEPS_PER_TURN / 360
+            jaw.set("Present_Position", int(round(jaw.true_position)))
+    jaw.step = shuts
+
+    def cube(p):
+        step, seen = jaw.step, []
+
+        def blocked(dt):                                  # once the jaw has been open over it, the cube keeps it 3.3 degrees open
+            step(dt)
+            if opened() > 26:
+                seen.append(1)
+            if seen and opened() < 3.34:
+                jaw.true_position = ft.CENTRE + (SIGNS[config.JAW] * 3.34 + ZEROS[config.JAW]) * ft.STEPS_PER_TURN / 360
+                jaw.set("Present_Position", int(round(jaw.true_position)))
+        jaw.step = blocked
+        rig.free_jaw = lambda: setattr(jaw, "step", step)
+
+    def walks(p):
+        text = person.asked[-1]
+        said = max((c for c in json.loads(rig.gate_file.read_text())["commands"] if f"walk it {c['say']} for" in text), key=lambda c: len(c["say"]))
+        stick = {"x": "left_y", "y": "left_x", "yaw": "right_x"}[said["axis"]]
+        body.presses[:] = [("A", {}, 0.1), (None, {}, 0.1), (None, {stick: -0.9 * said["sign"]}, said["seconds"] + 5.0)]
+
+    person.answers |= {
+        "Release the stop": lambda p: powered(p, True), "Press the stop.": lambda p: powered(p, False), "Release it again": lambda p: powered(p, True),
+        "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": feet(False),
+        "Push the blocks under its feet": feet(True), "set it on its stand, the belly": feet(False), "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True),
+        "Let the weight hang": lambda p: setattr(p.world, "payload", 0.1), "Take the weight and its thread off": lambda p: setattr(p.world, "payload", 0.0),
+        "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw() if hasattr(rig, "free_jaw") else None,
+        "press A on the gamepad and walk it": walks}
+    rig.on_say = {
+        "Press down lightly on both feet": lambda r: setattr(body, "feet", (True, True)), "Let the stick go": lambda r: body.presses.clear(),
+        "hold Y until": lambda r: body.presses.append(("Y", {}, 1.3)), "Hold B until": lambda r: body.presses.append(("B", {}, 1.3)),
+        "The gamepad's link is lost": lambda r: body.presses.append(("A", {}, 0.1))}
+    devices(patch, rig, body.imu, lambda: body.feet)
+    return rig
+
+
+def prepare(args):
+    """Seven servos as they come: the follower arm's six on their own IDs, and a new one."""
+    chain = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Overload_Torque=25, Homing_Offset=5 * i) for i in range(1, 7)]
+    seventh = SimServo(1, position=700)
+    port = test_armprep.Recorder([])
+    person = test_armprep.Person(port, test_armprep.plugs(port, chain, seventh))
+    parsed = cli.parser().parse_args(args)
+    parsed.port = "the arm's own board"
+    code = cli.cmd_prepare(parsed, bus.Bus(port), print, person, test_armprep.waiter(port))
+    keep(chain + [seventh])
+    return code
+
+
+def main():
+    args = sys.argv[sys.argv.index("soduck") + 1:]
+    if args[0] == "prepare":
+        return prepare(args)
+    number, patch, made = int(args[1]), pytest.MonkeyPatch(), []
+
+    def rig(**given):
+        made.append(stage_1(patch, given) if number == 1 else stage_2(patch, given) if number == 2 else the_robot(patch, given, number))
+        return made[0]
+    patch.setattr(stage, "Rig", rig)
+    began = time.time()
+    code = cli.main(args)
+    room = made[0]
+    keep(room.sim.servos.values())
+    torque = [i for i, s in room.sim.servos.items() if s.get("Torque_Enable")]
+    prompts = [" ".join(t.split())[:300] for t in room.hands.asked]
+    says = sum(bool(re.search("No Enter needed", t)) for t in room.said)
+    acts = {part: any(part in t for t in room.hands.asked) for part in getattr(room.hands, "answers", {})} | {part: any(part in t for t in room.said) for part in getattr(room, "on_say", {})}
+    with open(ROOM / "seen.jsonl", "a") as f:
+        f.write(json.dumps({"stage": number, "code": code, "simulated_s": round(room.now, 1), "took_s": round(time.time() - began, 1), "torque_left": torque,
+                            "prompts": prompts, "without_enter": says, "acts": acts, "only_confirmed": room.hands.plain}) + "\n")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
