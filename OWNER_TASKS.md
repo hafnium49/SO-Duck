@@ -23,7 +23,7 @@ Slide a servo into both links' seats before anything is assembled. A tight seat 
 
 ## 4. Convert the body
 
-[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck, prepare the arm's seven servos with one command, `bash robot/stage.sh prepare`, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before unplugging anything, take one phone photograph of each place that is opened, the tail, the head and the body: the way back follows them.
+[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck: take the follower arm apart, each servo with nothing on its shaft, and keep every screw, horn and cable. Then prepare the arm's seven servos with one command, `bash robot/stage.sh prepare`, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before unplugging anything, take one phone photograph of each place that is opened, the tail, the head and the body: the way back follows them.
 
 At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md#the-pis-place). The support simulation allows the rear location, with the regulator there or at its optional place in front. For a different arrangement, leave the system unpowered and report the change for a new support check.
 
@@ -33,7 +33,7 @@ At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md
 
 **Build the arm** on its mount after stage 1 has passed and before stage 2, with everything switched off: [hollow/BUILD.md](hollow/BUILD.md) steps 4 to 10.
 
-The rest is [BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stage is one command on your PC, `bash robot/stage.sh 1` to `6`: do what it says and press Enter. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
+The rest is [BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stage is one command on your PC, `bash robot/stage.sh 1` to `6`: do what it says and press Enter. The PC needs a copy of this repository and Python 3.10 or later; on Windows also Git for Windows, whose Git Bash window takes these commands. WSL does not see the arm's board at the USB. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
 
 Stage 1's command first copies the Pi's card to your PC, before it changes anything. That takes up to an hour with nothing to do.
 

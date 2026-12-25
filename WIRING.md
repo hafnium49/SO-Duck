@@ -100,7 +100,7 @@ At stage 2 and in the arm's preparation the arm runs from the follower arm's own
 
 ## The independent stop
 
-**What it is.** A 40 A circuit breaker with a push button: Blue Sea Systems 7182, of their 285 series. [Pushing its red button opens it, and it stays open until its yellow lever is pressed back in by hand](https://www.12volt.com.au/blue-sea-7185-285-series-circuit-breaker-surface-m) (a dealer's words, on the same series' 70 A one). It also opens by itself above its 40 A. [Its maker](https://www.bluesea.com/products/7182/285-Series_Circuit_Breaker_-_Surface_Mount_40A) gives it 48 V DC and **3,000 A of interrupting capacity at 48 V.** A short of the two cells is estimated at 280 A at most (8.4 V across 30 mΩ of cells and wire, *assumed*), a tenth of that. The maker warns against switching high inrush currents with it; here the lever closes onto servos that are not driven. It is screwed to an offcut of the stand's timber as a handle, the button up.
+**What it is.** A 40 A circuit breaker with a push button: Blue Sea Systems 7182, of their 285 series. [Pushing its red button opens it, and it stays open until its yellow lever is pressed back in by hand](https://www.12volt.com.au/blue-sea-7185-285-series-circuit-breaker-surface-m) (a dealer's words, on the same series' 70 A one). It also opens by itself above its 40 A. [Its maker](https://www.bluesea.com/products/7182/285-Series_Circuit_Breaker_-_Surface_Mount_40A) gives it 48 V DC and **3,000 A of interrupting capacity at 48 V.** A short of the two cells is estimated at 280 A at most (8.4 V across 30 mΩ of cells and wire, *assumed*), a tenth of that. The maker warns against switching high inrush currents with it; here the lever closes onto servos that are not driven. It is screwed to an offcut of the stand's timber as a handle, the button up, with two of the 38 mm wood screws.
 
 | Part of the path | Rated | Against 18.7 A |
 | --- | --- | --- |
@@ -274,7 +274,10 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |
 | Wire, 16 AWG, red and black, for the tails into the servo board | 0.2 m each | Any stranded hook-up wire of 1.25 to 1.5 mm² |
 | Screws for the three parts: 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | 1 pack of each | 41718047 and 41718022 (both thread-forming, 50 in a pack) and 49279413 (low socket heads, two packs of 10). [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
-| Stand-offs for the Pi's expansion board | 4, or 8 | 11115475: M2.5 × 5 mm, threaded pin at one end and hole at the other, 50 in a pack, **without screws:** M2.5 × 5 screws are 68910397 (20 in a pack) and nuts come from any shop. They stand between the Pi and the expansion board, at the four corners: one or two screwed together, as the gap between the boards needs |
+| Screwdriver, cross No. 1, shaft at most 4 mm thick and 60 to 150 mm long | 1 | 02197221: Vessel 6100, +1 × 100, shaft 4 mm, about ¥340. An ordinary No. 1 is 5 mm thick and does not go up the mount's 4.5 mm bores to the yaw servo's rear screws. It turns the other M2 screws and the SO-101 kit's M3 screws too |
+| Hexagon driver, 1.5 mm, straight shaft of at least 75 mm | 1 | 05236217: Engineer DH-15, shaft 90 mm, about ¥200. For the low M3 screws above, four of them 67 mm down the wrist link's bores, where a bent key does not reach |
+| Flat ratchet with a short cross No. 1 bit, at most 25 mm high with the bit in it | 1 | 67366434: SK11 SRD-210, 13 mm head and 12 mm bits No. 1 and 2, about ¥1,650. For four screws only: those that go up into the shoulder yaw servo's idler, between the mount and the arm's first part ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 4). The shell's roof leaves 29 mm under them |
+| Stand-offs for the Pi's expansion board | 4, or 8 | 11115475: M2.5 × 5 mm, threaded pin at one end and hole at the other, 50 in a pack, **without screws:** M2.5 × 5 screws are 68910397 (20 in a pack), and four M2.5 nuts come from any shop. They stand between the Pi and the expansion board, at the four corners: one or two screwed together, as the gap between the boards needs |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Vibra-Tite VC-3, or Loctite 425. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Glue for the parking pad | 1 | 17078687: gel superglue, 20 g, for hard plastics |
 | Glue for the stand's sheet and blocks | 1 | Any wood glue |
@@ -283,13 +286,13 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Insulating tape, red | 1 roll | Any for electrical work: the black wire's mark, the breaker's studs, and the template's corners |
 | Caps for an XT60 half with sockets | 1 | Any; a finger of tape folded over does as well |
 | Weight, 100 g, with a hook or an eye | 1 | Any 100 g one. 02989926 is a plain cylinder without a hook: the thread is tied round it and held with a strip of tape. On a thread it is the plumb line of stage 2's marks; tied to the fixed jaw at stage 3 |
-| Digital angle gauge, 0.1° steps, at most 30 mm deep, to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. 70813645: 59 × 59 × 27 mm, 0.1° steps, ±0.2°, ¥3,198 without tax. It takes one AAA cell, not included. Shinwa's 18768514 is larger and dearer |
+| Digital angle gauge, 0.1° steps, at most 30 mm deep, to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. 70813645: 59 × 59 × 27 mm, 0.1° steps, ±0.2°, ¥3,198 without tax. **It takes one AAA cell, not included: buy that too.** Shinwa's 18768514 is larger and dearer |
 | Cord, 5 mm, for the tether; one strand of it is the weight's thread | 1 roll | 88627262 |
 | Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 1 m of each | 77459865 holds both: the stand's bar and shelf, the Pi and the speaker |
 | Board for the stand, 360 × 300 × 12 mm | 1 | 05089493: MDF cut to size, good to 5 mm |
 | Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the eight cuts |
-| Wood screws and rubber feet for the stand | 1 pack of each | 54701107, 54701003, 05516813; 35844882 is one 100 × 200 × 3 mm sheet of rubber: cut four squares from it and glue them on |
-| Tools, unless at hand | 1 each | Phillips no. 1 screwdriver whose shaft is at least 60 mm long and at most 4 mm thick; a hex key or driver for the M3 screws that reaches 70 mm deep and turns in a 6 mm bore; drill bits of 2, 3 and 3.5 mm; a fine file; a wire stripper; a ruler |
+| Wood screws and rubber feet for the stand | 1 pack of each | 54701107, 54701003, 05516813; 35844882 is one 100 × 200 × 3 mm sheet of rubber: cut four squares from it and glue them on with the parking pad's superglue. Two of the 38 mm screws (05516813) hold the breaker to its handle |
+| Tools, unless at hand | 1 each | A drill with bits of 2, 2.5, 3 and 4 mm and a countersink; a fine file; scissors; a wire stripper for 12 to 26 AWG (3.3 to 0.13 mm²); side cutters; a small flat screwdriver for screw terminals; a spanner for the nuts on the breaker's M6 studs; a tape measure. For stage 2, a box about 15 cm high for the follower's board |
 
 **Akizuki**
 
