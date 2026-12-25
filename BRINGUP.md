@@ -87,7 +87,7 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 - An answer that is missing, not a number, or of the wrong kind is a STOP, never a pass.
 - The results are on the PC, in `~/so-duck-record`, readable by its user alone.
 
-The stages are [`robot/soduck/stage_pi.py`](robot/soduck/stage_pi.py), [`stage_arm.py`](robot/soduck/stage_arm.py) and [`stage_robot.py`](robot/soduck/stage_robot.py). Every one has run on the simulated bus, to its PASS and into failures of many kinds. Each of their pass criteria has also been seen to fail in a test, on the fault it is there for: the suite [keeps count](robot/tests/criteria.py), and the [list of those that have not](robot/tests/criteria_never_seen_failing.txt) is empty. **None has run on hardware.** Limits marked (call) are the author's, without a measurement behind them.
+The stages are [`robot/soduck/stage_pi.py`](robot/soduck/stage_pi.py), [`stage_arm.py`](robot/soduck/stage_arm.py) and [`stage_robot.py`](robot/soduck/stage_robot.py). Every one has run on the simulated bus, to its PASS and into failures of many kinds. Each of their pass criteria has also been seen to fail in a test. Most fail there on a fault of the simulated robot or a slip of the person, a few on a fault put into the program, because no fault of a robot reaches them. The suite [keeps count](robot/tests/criteria.py), and the [list of those that never failed](robot/tests/criteria_never_seen_failing.txt) is empty. All six have also been [rehearsed](spikes/rehearsal/REPORT.md) one after the other through `stage.sh`, as they are typed. **None has run on hardware.** Limits marked (call) are the author's, without a measurement behind them.
 
 ## The arm, prepared off the robot
 
@@ -192,7 +192,7 @@ The tether is a 5 mm cord folded round the foot of the arm's mount, led over the
 | --- | --- | --- |
 | Set down on the [floor template](hollow/template/floor_template.svg), both its 100 mm bars measured, in the study's stance | Foot switches; the feet from their stored places by the leg joints | Both closed; within 2 mm and 1° |
 | Reaching through every stored posture, the largest support margin first | The soles; the trunk; arm and legs against their targets | No sole off the floor for longer than 0.1 s; the trunk at most 3° (call) from where its legs have it on flat soles (far reaches lean it on purpose, by up to 55°); 1° and 5° |
-| The same from the walking stance, lifted for the change | The same; the feet within 10 mm and 5° | The same |
+| The same from the walking stance; for the change the robot goes back onto its stand | The same; the feet within 10 mm and 5° | The same |
 | The feet off their place, in software alone: the legs' own readings, then the same with one joint turned past the stance's tolerance | Which stance the program reads | The walking stance as they stand; neither with the joint turned. A foot that stands so far off that a leg joint is held more than 5° from its goal stops every reach, which its tests cover. Nearer, the program takes the difference for sag and reaches: the soles belong in their outlines. No foot is moved |
 | Parked, back on the stand, off | Torque | None left on |
 
@@ -209,7 +209,7 @@ The policy file and its contract are the owner's and not in this repository. The
 Then, in order:
 
 1. The policy file on the Duck, by its checksum, with its contract and its clearance; the delay from stage 3 against the policy's limit.
-2. The robot lifted off its stand and set down on a clear, flat floor in the walking stance. Then a stand by the policy, ten seconds, the tether held short. In the simulation this policy stands and walks **leaning 15° to the left**. That is not a fault.
+2. The legs go to the walking stance while the robot hangs on its stand, as in stage 3. Then it is lifted off and set down on a clear, flat floor. Then a stand by the policy, ten seconds, the tether held short. In the simulation this policy stands and walks **leaning 15° to the left**. That is not a fault.
 3. Slow walks with the arm in the carry posture and the jaw open and empty (DESIGN 7.8), one for each cleared command, each with its stop. The stick is pushed well over in that direction alone, not against its rim; less than about 70 % of the way does not count as walked, because the simulation's limits come from no slower walk. Not with the arm parked: park is not proven clear of the moving legs ([spikes/handoff](spikes/handoff/REPORT.md)).
 4. From Walk to Arm and back, on the floor. The legs first move from the lean to the level hub, at 6°/s, and in the simulation the feet slide by up to 9 mm as they do.
 5. Parked, back on the stand, off.

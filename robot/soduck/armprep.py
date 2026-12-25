@@ -469,11 +469,12 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
         return True
     ids = list(config.ARM_IDS.values())
     if any(bus.read_register(i, "Torque_Enable") for i in ids):
-        hands.ask("The arm goes free while its limits are written. Hold it with both hands, press Enter, and keep holding until this says hands off.")
-        bus.sync_write("Torque_Enable", {i: 0 for i in ids})
+        hands.ask("Each joint goes free for a moment while its limits are written, one after the other; the rest hold. Hold the arm with one hand at the "
+                  "forearm, press Enter with the other, and keep holding until this says hands off.")
         held = True
     else:
         held = False
+    from .servotools import turn_on
     ok = True
     for joint, ends in table.items():
         i = config.ARM_IDS[joint]
@@ -481,9 +482,9 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
         if wrong:
             ok = False
             say(f"  {joint}: NOT as written: {wrong}")
+        if held:
+            turn_on(bus, [i], wait=wait)
     if held:
-        from .servotools import turn_on
-        turn_on(bus, ids, wait=wait)
         say("the arm holds itself again: hands off")
     for i in ids:
         file_registers(directory, i, dump(bus, i), "limits")
