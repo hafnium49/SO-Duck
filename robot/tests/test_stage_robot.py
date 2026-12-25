@@ -399,7 +399,8 @@ STAGE_3 = [
     ("a foot switch that closes for a moment only", ("soles",), lambda r: r.on_say.update({"Press down lightly on both feet": flickers}), ("foot switch",)),
     ("a foot switch open", ("soles",), lambda r: r.on_say.pop("Press down lightly on both feet"), ("foot switch",)),
     ("the trunk not on its stand", ("soles",), lambda r: setattr(r.body, "tilt", 8.0), ("leans",)),
-    ("missed answers", ("bus",), lambda r: r.on_say.update({"two minutes": lambda q: setattr(servo(q, 45), "mute", True)}), ("no missed answer", "45")),
+    ("missed answers", ("bus",), lambda r: r.on_say.update({"two minutes": lambda q: setattr(servo(q, 45), "mute", True)}), ("missed two answers running", "45")),
+    ("answers missed now and then", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), misses(r, 45, 3)), ("missed answers, from [45]", "at most 1 wanted")),
     ("a slow loop", ("bus",), lambda r: setattr(r, "infer", lambda: lambda: __import__("time").sleep(0.016)), ("the loop",)),
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
     ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
@@ -933,14 +934,77 @@ def test_what_a_watch_stops_first_the_walks_own_figures_show_too(tmp_path, monke
 
 
 def silent_for_a_cycle(rig):
-    s, answer = servo(rig, 13), rig.sim._answer
+    """Servo 13 answers nothing in one cycle, asked twice, and nothing in the next."""
+    s, answer, reads = servo(rig, 13), rig.sim._answer, []
     s.mute = True
 
     def back(other, *args, **kwargs):
         answer(other, *args, **kwargs)
-        if other.id == 46:                                # the last one asked: the next read finds it again
-            s.mute = False
+        if other.id == 46:                                # the last one asked in each cycle
+            reads.append(1)
+            s.mute = len(reads) < 2
     rig.sim._answer = back
+
+
+def misses(rig, i, every):
+    """One servo loses every so-manieth of its answers, never two running."""
+    answer, n = rig.sim._answer, [0]
+
+    def lossy(s, *args, **kwargs):
+        n[0] += s.id == i
+        if s.id != i or n[0] % every:
+            answer(s, *args, **kwargs)
+    rig.sim._answer = lossy
+
+
+@pytest.mark.parametrize("number, i, words, keys", [
+    (4, 42, "study 20: the arm off", ("template", "set_down", "study")), (5, 13, "the policy runs in three seconds", ()), (5, 13, "Let the stick go", ()), (5, 42, "the feet from their stored places", ())])
+def test_an_answer_lost_alone_costs_no_stage(tmp_path, number, i, words, keys):
+    """The bus test passes a rate that loses one in stages 3 and 4 nearly every time, and each was a stop (review of PR #115)."""
+    rig, _ = duck(tmp_path, number, targets=("20", "29"))
+    if number == 5:
+        cleared(rig)
+    when(rig, words, lambda r: misses(r, i, 400))
+    assert take(rig, number, *keys) == 0, tail(rig)
+    assert rig.bus().stats["asked_again"] > 0
+
+
+def test_a_plug_that_works_loose_in_the_walks_stops_stage_5(tmp_path):
+    """Each answer comes when it is asked for twice, so the program walks on; the walk's figures tell."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    when(rig, "Let the stick go", lambda r: misses(r, 13, 10))
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "asked for twice", "Check the plugs")
+
+
+@pytest.mark.parametrize("tilts, stops", [((15.0, 0.0), False), ((15.0, 15.0), True)])
+def test_a_walk_that_tilts_more_is_walked_once_more(tmp_path, tilts, stops):
+    """The limit is what nine in ten of the simulation's walks stay under, so six walks would pass it only every other time (review of PR #115)."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    left = list(tilts)
+    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", left.pop(0)))
+    rig.on_say["walked once more"] = lambda r: (setattr(r.body, "tilt", 0.0), when(r, "Let the stick go", lambda q: setattr(q.body, "tilt", left.pop(0))))
+    assert take(rig, 5) == int(stops), tail(rig)
+    assert not left
+    if stops:
+        stopped(rig, 5, "forward, slowly: the trunk tilted")
+    else:
+        assert (rig.folder / "walk_0_tilted.jsonl").exists() and (rig.folder / "walk_0.jsonl").exists()
+
+
+@pytest.mark.parametrize("deg, stops", [(0.9, False), (2.0, True)])
+def test_a_joints_resting_error_is_not_the_walks_doing(tmp_path, deg, stops):
+    """The simulated yaw joint is behind by half a degree at most, and a real one may stand a degree off already in stage 4."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, arm_error_deg_max=dict.fromkeys(config.ARM, 4.0) | {"shoulder_yaw": 0.5})
+    step = servo(rig, 40).step
+    when(rig, "Let the stick go", lambda r: gives_way(servo(r, 40), deg))
+    when(rig, "From Walk to Arm and back", lambda r: setattr(servo(r, 40), "step", step))
+    assert take(rig, 5) == int(stops), tail(rig)
+    if stops:
+        stopped(rig, 5, "shoulder_yaw behind by")
 
 
 # ------------------------------------------------------------------ stage 6

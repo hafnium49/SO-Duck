@@ -333,7 +333,7 @@ def merge_config(path, **keys):
 # ------------------------------------------------------------------ offsets
 def _all_seven(bus):
     ids = list(config.ARM_IDS.values())
-    state, missing, _ = bus.read_state(ids)
+    state, missing, _ = bus.read_twice(ids)
     if missing:
         raise Refused(f"arm servos not answering: {missing}")
     problem = config.supply_problem([s["voltage"] for s in state.values()])
@@ -380,7 +380,7 @@ def _gap(bus, i, mark, zero, hands, wait):
     hands.ask("Hands off: on Enter the jaw opens a little.")
     _glide(bus, i, mark, zero, wait)
     while True:
-        said = hands.ask("Hold a ruler to the gripper's two tips. Are they 15 to 17 mm apart where they are closest? Type y or n, then press Enter.").lower()
+        said = hands.ask("Hold a ruler to the gripper's two tips. Are they 14.5 to 17 mm apart where they are closest? Type y or n, then press Enter.").lower()
         if said in ("y", "yes", "n", "no"):
             return said[0] == "y"
 

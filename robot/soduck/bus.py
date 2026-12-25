@@ -19,6 +19,7 @@ BAUD = 1_000_000
 BYTE_S = 10 / BAUD                  # 8N1: ten bits a byte
 ANSWER_ALLOWANCE_S = 0.0006         # per answer: the return delay at its minimum plus the servo's reaction (spikes/bus_timing)
 WINDOWS = sys.platform == "win32"
+ASK_AGAIN = 3
 FIXED_ALLOWANCE_S = 0.003           # USB turnaround and scheduling, once per read
 
 
@@ -52,7 +53,7 @@ class Bus:
     def __init__(self, port, baud=BAUD):
         self.port = port
         self.byte_s = 10 / baud
-        self.stats = {"reads": 0, "writes": 0, "missed": 0, "bus_s": 0.0}
+        self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
     def read_timeout(self, n_answers, size):
@@ -92,11 +93,30 @@ class Bus:
         found, missing, errors = self.sync_read(ids, ft.STATE_ADDRESS, size)
         return {i: ft.decode_state(raw) for i, raw in found.items()}, missing, errors
 
+    def read_twice(self, ids, electrical=False, gone=()):
+        """read_state, and whoever did not answer asked once more: a bit lost on the wire is no loose plug. Not the servos in
+        `gone`, known to be silent, nor more than ASK_AGAIN at once: then the bus is, and asking costs the loop its time."""
+        found, missing, errors = self.read_state(ids, electrical)
+        again = [i for i in missing if i not in gone]
+        if again and len(again) <= ASK_AGAIN:
+            self.stats["asked_again"] += len(again)
+            late, _, more = self.read_state(again, electrical)
+            found, errors = found | late, errors | more
+            missing = [i for i in missing if i not in late]
+        return found, missing, errors
+
+    def _ask(self, servo_id, request, size):
+        """One servo's answer, asked for once more if it does not come."""
+        for _ in range(2):
+            found = ft.parse_status(self._exchange(request, ft.status_length(size), self.read_timeout(1, size)), [servo_id], size)
+            if servo_id in found:
+                break
+            self.stats["asked_again"] += 1
+        return found
+
     def read_register(self, servo_id, name):
         address, size = ft.REGISTERS[name]
-        request = ft.packet(servo_id, ft.READ, bytes([address, size]))
-        data = self._exchange(request, ft.status_length(size), self.read_timeout(1, size))
-        found = ft.parse_status(data, [servo_id], size)
+        found = self._ask(servo_id, ft.packet(servo_id, ft.READ, bytes([address, size])), size)
         if servo_id not in found:
             raise BusError(f"servo {servo_id} did not answer a read of {name}", [servo_id])
         return ft.decode(name, found[servo_id][1])
@@ -105,8 +125,7 @@ class Bus:
         return {name: self.read_register(servo_id, name) for name in names}
 
     def ping(self, servo_id):
-        data = self._exchange(ft.packet(servo_id, ft.PING), ft.status_length(0), self.read_timeout(1, 0))
-        return servo_id in ft.parse_status(data, [servo_id], 0)
+        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0)
 
     # ---------------------------------------------------------------- writes
     def sync_write(self, name, values):
@@ -120,8 +139,7 @@ class Bus:
         """One write with its status answer. An EEPROM register is saved through a power cycle only after unlock()."""
         address, size = ft.REGISTERS[name]
         request = ft.packet(servo_id, ft.WRITE, bytes([address]) + ft.encode(name, value))
-        data = self._exchange(request, ft.status_length(0), self.read_timeout(1, 0))
-        found = ft.parse_status(data, [servo_id], 0)
+        found = self._ask(servo_id, request, 0)          # written twice is written once
         if servo_id not in found:
             raise BusError(f"servo {servo_id} did not acknowledge {name} = {value}", [servo_id])
         return found[servo_id][0]
