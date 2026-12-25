@@ -202,6 +202,15 @@ def test_a_stop_with_the_weight_on_the_arm_says_to_take_it_off(tmp_path):
     assert not any("Take the weight" in t for t in rig.said[-3:]), tail(rig)
 
 
+def test_what_the_program_says_of_a_leg_a_servo_or_the_battery_has_its_own_advice():
+    from soduck.drive import what_to_do
+    from soduck.modes import LEG_OFF
+    for text, advice in (("servo 23: left_knee stands 12 deg off its goal. Take hold", "horn slips"), (LEG_OFF, "horn slips"),
+                         ("no torque in servo 42: nothing moves until a restart", "let it cool"), ("the battery reads 7.1 V, and by stage 3's reading", "Charge"),
+                         ("battery critical: the arm stops here, and then it parks", "Charge")):
+        assert advice in what_to_do(text), text
+
+
 def test_a_start_with_the_jaw_open_says_what_to_do(tmp_path):
     rig, _ = duck(tmp_path, 4)
     jaw_zero_off(rig, -3.0)
