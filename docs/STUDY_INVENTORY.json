@@ -1922,8 +1922,8 @@
     },
     {
       "path": "robot/tests/random_faults.py",
-      "bytes": 21320,
-      "sha256": "9b0a0075b555122e91b2cfc2e3fb404e6cc3bcdd2df762297a7330c62c73cfad"
+      "bytes": 25975,
+      "sha256": "ee8f5f965f1bcc2ee25ac1e0ee97c75a6655547ef6febacc8d34fc05cdce6dea"
     },
     {
       "path": "robot/tests/stage_rig.py",
@@ -3366,5 +3366,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117191629
+  "total_bytes": 117196284
 }
