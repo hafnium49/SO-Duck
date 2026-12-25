@@ -27,6 +27,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
+HAND_S = 3.0                                # a person beside the robot has it by its body
 
 
 def what_to_do(text, otherwise="See that nothing touches the arm"):
@@ -103,11 +104,19 @@ class Drive:
         return m.mode == "moving" or m.leg_goal is not None or m.pending is not None or m.parking or (m.mode == "walk" and not m.paused)
 
     def stand_still(self, seconds=3.0):
-        """However a stage ends while the policy walks: paused, and cycled on until the program holds the legs (modes.py: once they stand)."""
+        """However a stage ends while the policy walks: paused, and cycled on until the program holds the legs (modes.py: once they stand).
+        With a leg's servo silent a stop is when the robot falls (spikes/walking), so it steps on first until a hand can have it."""
         if self.controller is None or self.halted or not self.powered or self.machine.mode != "walk" or self.machine.held:
             return
         self.watching = False
         self.controller.walk_share = 0.0                 # whatever the sticks do meanwhile
+        c = self.controller
+        if not self.machine.paused and c.strode and len(c.missed) == 1 and set(c.missed) <= set(config.LEG_IDS.values()):
+            self.rig.say("\n>>> Take hold of the robot by its body, now. It steps on for three seconds, and then it stops.")
+            for _ in range(round(HAND_S * config.LOOP_HZ)):
+                self.cycle()
+                if self.machine.mode != "walk" or self.machine.paused:   # A was pressed, or the servo is back
+                    break
         for _ in range(round(seconds * config.LOOP_HZ)):
             if not self.machine.paused and "pause" not in self.lines:      # A on the gamepad would start the walk again
                 self.lines.append("pause")
