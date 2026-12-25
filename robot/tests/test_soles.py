@@ -523,3 +523,11 @@ def test_no_prompt_says_nan(tmp_path):
     rig.hands.answers["Take the tether short"] = lambda p: setattr(rig.body, "feet", (True, False))
     take(rig, 5, "stand")
     assert not any("nan" in t for t in asked + rig.hands.asked)
+
+
+def test_a_twist_past_the_limit_with_both_feet_pressed_down(tmp_path, soon):
+    """Just inside it at the two readings before, and within a degree of them: no correction is kept that the walks could not use."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.3})
+    rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, {"left_ankle": 3.9}), setattr(r.body, "feet", (True, True)))
+    assert first_steps(rig) == 1
+    assert "both feet pressed down: 3." in rig.said[-1], rig.said[-1]
