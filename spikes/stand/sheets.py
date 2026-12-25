@@ -119,7 +119,7 @@ def drawing(stand, feet):
             f"2x4 (38 x 89): one {post[2]:.0f} mm (the post, its 89 mm side fore and aft), one {shelf[1]:.0f} mm (the shelf, its 89 mm side fore and aft), four 120 mm (the blocks, in pairs)",
             "Screws: four of 55 mm through the board into the post, four of 75 mm through the beam into the post, two of 55 mm through the shelf",
             "and two of 38 mm through the plate, both into the beam. All heads sunk, wood glue in every joint.",
-            "Hook-and-loop tape, 25 mm strips across: hooks and loops closed on the plate's two ends, the front one stuck to the belly too; loops alone on the shelf's front edge."]
+            "Hook-and-loop tape, 25 mm strips across: hooks and loops closed on the plate's two ends, both stuck to the belly; loops alone on the shelf's front edge."]
     parts += [_text(10, y + 6 * n, c, 4.5 if n == 0 else 3.8) for n, c in enumerate(cuts)]
     return _svg(395.0, round(y + 46), parts)
 

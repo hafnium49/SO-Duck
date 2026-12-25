@@ -289,6 +289,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Board for the stand, 12 mm thick: 390 × 300 mm, and 84 × 70 mm for its belly plate | 1 of each | 05089493: MDF cut to size. A home centre cuts both from one piece of 12 mm plywood or MDF |
 | Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the cuts |
 | Wood screws for the stand: 6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 2 × 3.8 × 38 mm; and rubber feet | 1 pack of each | 54701107 (55 mm), 54701028 (75 mm), 05516813 (38 mm); 35844882 |
+| Clamps for the stand's board, opening of 100 mm or more, unless at hand | 2 | Any (クランプ). They hold its back corners to the table |
 
 **Akizuki**
 

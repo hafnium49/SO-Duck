@@ -56,8 +56,8 @@ def test_the_pieces_meet(stand):
 
 def test_the_stand_was_checked_on_todays_files(stand, program):
     """On 2026-12-24 new stored motions put a leg into the stand's front post, and no test said so. Run stand.py again when this fails."""
-    assert f"checksum {program.inputs()}." in (stand / "stand.txt").read_text(encoding="utf-8")
-    assert f"checksum {program.inputs(program.GUARD)}." in (stand / "guard_jogs.txt").read_text(encoding="utf-8")
+    for run in ("stand.txt", "guard_jogs.txt"):
+        assert f"checksum {program.inputs(program.GUARD)}." in (stand / run).read_text(encoding="utf-8"), run
 
 
 def test_the_run_and_the_sheets_are_of_todays_pieces(stand, program):
@@ -141,7 +141,7 @@ def test_what_the_stand_can_say_of_a_legs_zero(stand):
     sys.path.insert(0, str(stand.parents[1] / "robot"))
     from soduck.stage_robot import PAIR_DEG, STAND_DEG
     report, text = ((stand / n).read_text(encoding="utf-8") for n in ("REPORT.md", "stand.txt"))
-    part = text[text.index("Stage 3, the legs' zeros"):text.index("Stages 4 and 5")]
+    part = text[text.index("Stage 3, the legs' zeros"):text.index("The wood cut out of square")]
     found = [(label.strip(), float(a), float(b)) for label, a, b in re.findall(r"^  (.*?) +([\d.]+) deg +([\d.]+) deg$", part, re.M)]
     assert len(found) == 7
     for label, model, twin in found[:-1]:
@@ -173,3 +173,33 @@ def test_what_the_stand_carries(stand):
     turn = re.search(r"turns the plate by ([\d.]+) deg sideways", text)[1]
     assert f"about {turn}° from side to side" in report and float(turn) < 0.5
     assert int(inside) > 50 and int(push) >= 10
+
+
+def test_an_ordinary_saw_cut_is_packed_up(stand, program):
+    """As it is, a post cut 1 mm out of square makes stage 3 blame a sound leg. Packed as the report says, it does not, and no path of stage 2 is lost."""
+    from soduck.stage_robot import PAIR_DEG, STAND_DEG
+    report, text = ((stand / n).read_text(encoding="utf-8") for n in ("REPORT.md", "stand.txt"))
+    part = text[text.index("The wood cut out of square"):text.index("Stages 4 and 5")]
+    rows = re.findall(r"^  (.*?) +([\d.]+) deg +([\d.]+) deg +(\d+) of (\d+)$", part, re.M)
+    assert [label for label, *_ in rows] == [label for label, _ in program.SAW]
+    for label, model, twin, lost, paths in rows:
+        assert f"| {model}° | {twin}° | {lost} of {paths} |" in report, label
+        if label.startswith("packed"):
+            assert float(model) <= STAND_DEG and float(twin) <= PAIR_DEG and lost == "0", label
+    assert float(rows[0][2]) > PAIR_DEG and int(rows[2][3]) > 0          # so the packing is needed
+
+    assert "within 0.3°" in report
+
+
+def test_a_hand_cannot_tip_it(stand):
+    """What the report says of a hand at the gripper, of the clamps and of the two strips of tape is the run's."""
+    report, text = ((stand / n).read_text(encoding="utf-8") for n in ("REPORT.md", "stand.txt"))
+    side, front = re.search(r"tips a stand that is not clamped with ([\d.]+) N sideways or ([\d.]+) N forward", text).groups()
+    one, both = re.findall(r"tipped by a hand at the gripper with ([\d.]+) N forward", text)
+    assert f"{side} N sideways or {front} N forward tip a loose stand" in report
+    assert f"with {one} N if only the front strip holds, and with {both} N with both" in report and float(both) > float(one)
+    ahead, edge = map(int, re.search(r"in the gripper the centre of mass reaches x (\d+) .* the plate ends at x (\d+)", text).groups())
+    assert ahead < edge and f"(x {ahead} of {edge} mm)" in report
+    rooms = [min(float(a), float(b)) for a, b in re.findall(r"^  room for a clamp, back \w+ +([\d.]+) +([\d.]+) ", text, re.M)]
+    assert len(rooms) == 2 and f"nothing comes within {int(min(rooms))} mm of that room" in report
+    assert "Clamps for the stand's board" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")
