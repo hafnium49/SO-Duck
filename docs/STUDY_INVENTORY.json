@@ -1997,8 +1997,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 25509,
-      "sha256": "dcdeb737447079d181fb911a952943081495a323480e269b2f0acf14fc0f0155"
+      "bytes": 25609,
+      "sha256": "7e7fe938ccbcd0821b47743ccc8eb846e5cb6bf50d80916dc9240d617b83250d"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -2897,8 +2897,8 @@
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
-      "bytes": 4129,
-      "sha256": "525272cd964e371f24f6c418ae4cfdaf4b55d1f005d638092d3df7f631166f66"
+      "bytes": 4264,
+      "sha256": "8631334375a71bb2cd7960b48c7d4d772e84799fdbb91465fee450c971adbbfb"
     },
     {
       "path": "spikes/stand/REPORT.md",
@@ -3336,5 +3336,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116923117
+  "total_bytes": 116923352
 }

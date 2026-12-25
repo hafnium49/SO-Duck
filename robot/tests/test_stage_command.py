@@ -126,8 +126,8 @@ def desk(tmp_path):
         env = os.environ | {"HOME": as_bash_has_it(pc), "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "PI": as_bash_has_it(pi), "FAULT": fault, "SODUCK_WAIT": "1",
                             "SODUCK_UPSTREAM": as_bash_has_it(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_BOOT_WATCH": "1", "SODUCK_OFF_WAIT": "40",
                             "SODUCK_GATE": str(tmp_path / "no policy is cleared")} | more      # the tests that need one bring their own
-        done = subprocess.run([BASH, str(ROBOT / "stage.sh"), *what.split()], input=typed, capture_output=True, text=True, env=env, timeout=110)
-        return done.returncode, done.stdout + done.stderr
+        done = subprocess.run([BASH, str(ROBOT / "stage.sh"), *what.split()], input=typed.encode(), capture_output=True, env=env, timeout=110)      # as bytes: Windows' Python else types CR LF
+        return done.returncode, (done.stdout + done.stderr).decode().replace("\r\n", "\n")
 
     run.pc, run.pi, run.home = pc, pi, home
     return run
@@ -329,7 +329,7 @@ def test_a_half_made_python_folder_is_made_anew(desk, tmp_path):
     (desk.pc / ".so-duck/venv/bin").mkdir(parents=True)
     write(tmp_path / "bin" / "python3", f"""#!/bin/bash
 if [[ $* == *"-m venv --clear"* ]]; then mkdir -p "${{@: -1}}/bin"; cp "$HERE/stub" "${{@: -1}}/bin/python"; exit 0; fi
-exec {sys.executable} "$@"
+exec '{Path(sys.executable).as_posix()}' "$@"
 """)
     write(tmp_path / "stub", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || echo "$*"\n')
     code, out = desk("prepare", HERE=str(tmp_path))
