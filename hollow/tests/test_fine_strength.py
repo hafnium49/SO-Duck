@@ -46,21 +46,43 @@ def test_an_even_pull_reads_the_same_in_a_cube_and_in_the_average():
     centres = np.array(list(np.ndindex(12, 12, 12))) * 0.5
     stress = np.zeros((len(centres), 6, 1))
     stress[:, 1, 0] = strength.YIELD_Z_MPA / 2  # across the layers
-    (cube, _), (average, _, across) = fine.weakest(stress, [[1.0]], centres, np.ones(len(centres)))
+    (cube, _), (average, _, across) = fine.weakest(stress, [[1.0]], centres, np.ones(len(centres)), 0.5)
     assert cube == pytest.approx(2) and average == pytest.approx(2) and across
 
 
 def test_the_average_takes_the_plastic_within_its_radius_and_no_more():
-    """One cube at ten times the stress of the rest: the average is worked out by hand here."""
-    centres = np.array(list(np.ndindex(12, 12, 12))) * 0.5
+    """One cube at ten times the stress of the rest: it counts by the volume of the ball that it fills."""
+    h = 0.5
+    centres = np.array(list(np.ndindex(12, 12, 12))) * h
     stress = np.full((len(centres), 1), 1.0) * np.eye(6)[1][None]
     middle = np.flatnonzero(np.all(centres == 3.0, axis=1))[0]
     stress[middle] *= 10
-    near = np.linalg.norm(centres - centres[middle], axis=1) <= fine.AVERAGE_MM  # itself and the six beside it
-    assert near.sum() == 7
-    (cube, where), (average, _, _) = fine.weakest(stress[:, :, None], [[1.0]], centres, np.ones(len(centres)))
+    ball = 4 / 3 * np.pi * fine.AVERAGE_MM**3 / h**3  # in cubes; the middle one lies in it whole
+    assert fine.share_of_ball(centres - centres[middle], h).sum() == pytest.approx(ball, rel=0.02)
+    (cube, where), (average, _, _) = fine.weakest(stress[:, :, None], [[1.0]], centres, np.ones(len(centres)), h)
     assert cube == pytest.approx(strength.YIELD_Z_MPA / 10) and np.array_equal(where, centres[middle])
-    assert average == pytest.approx(strength.YIELD_Z_MPA / (16 / 7))
+    means = stress[:, 1] @ fine.share_of_ball(centres - centres[middle], h) / ball
+    assert average == pytest.approx(strength.YIELD_Z_MPA / means, rel=0.02)
+
+
+def test_the_average_beside_a_sharp_corner_is_the_same_on_every_mesh():
+    """A stress that rises as 1 / sqrt(distance) towards an edge, as at a sharp inside corner: the single cube does not settle, the average does."""
+    single, averaged = [], []
+    for h in (0.5, 0.42, 0.375, 0.3):
+        centres = (np.array(list(np.ndindex(*np.ceil(np.array([5, 5, 2.5]) / h).astype(int)))) + 0.5) * h
+        stress = np.zeros((len(centres), 6, 1))
+        stress[:, 1, 0] = 10 / np.sqrt(np.hypot(centres[:, 0], centres[:, 1]))
+        (cube, _), (average, _, _) = fine.weakest(stress, [[1.0]], centres, np.ones(len(centres)), h)
+        single.append(cube)
+        averaged.append(average)
+    assert single[0] / single[-1] > 1.25
+    away = np.random.default_rng(0).uniform(0, fine.AVERAGE_MM, (400000, 3))
+    away = away[np.linalg.norm(away, axis=1) < fine.AVERAGE_MM]
+    exact = strength.YIELD_Z_MPA / np.mean(10 / np.sqrt(np.hypot(away[:, 0], away[:, 1])))  # the ball round the edge itself
+    assert exact < averaged[-1] < 1.09 * exact
+    point_method = strength.YIELD_Z_MPA / (10 / np.sqrt(fine.AVERAGE_MM))  # Taylor's: the stress at L / 2 from the edge
+    assert point_method / exact == pytest.approx(1.4, abs=0.05)
+    assert max(averaged) / min(averaged) < 1.09  # and what is left is the cubes', not the ball's
 
 
 def test_a_squeeze_across_the_layers_parts_them_only_in_the_upper_part():

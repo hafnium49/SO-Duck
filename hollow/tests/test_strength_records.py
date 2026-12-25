@@ -37,7 +37,7 @@ def fine(root):
             upper.setdefault(cells[2], {})[cells[0], cells[1]] = float(cells[5])
         if len(cells) == 10 and cells[1][0].isdigit():
             foot.setdefault(cells[3], {})[cells[2], cells[1]] = float(cells[7])
-    assert len(upper) == len(foot) == 4 and all(len(rows) == 4 for rows in (*upper.values(), *foot.values()))
+    assert len(upper) == len(foot) == 4 and all(len(rows) == 5 for rows in upper.values()) and all(len(rows) == 4 for rows in foot.values())
     return upper, foot
 
 
@@ -79,12 +79,12 @@ def test_the_falls_factors_in_the_documents_are_the_outputs(root, text, table, f
         assert f"| {row[0]:.2f} | {row[1]:.2f} | {layers[load][1]:.2f} |" in study, load
     upper, foot = fine
     for load in upper:
-        pairs = [upper[load]["uniform wall", h] for h in ("0.5", "0.375")], [upper[load]["layers apart", h] for h in ("0.5", "0.375")]
+        pairs = [upper[load]["uniform wall", h] for h in ("0.5", "0.375")], [upper[load]["layers apart", h] for h in ("0.5", "0.375", "0.3")]
         pairs += [foot[load]["as drawn", h] for h in ("0.5", "0.375")], [foot[load]["wide", h] for h in ("0.5", "0.375")]
-        assert "| " + " | ".join(f"{a:.2f} / {b:.2f}" for a, b in pairs) + " |" in study, load
+        assert "| " + " | ".join(" / ".join(f"{v:.2f}" for v in values) for values in pairs) + " |" in study, load
     for load, rows in pushes.items():
         assert "| " + " | ".join(f"{min(row):.2f} to {max(row):.2f}" for row in rows.values()) + " |" in study, load
-        assert [row[2] for row in rows.values()] == [upper[load]["layers apart", "0.5"], foot[load]["as drawn", "0.5"]], load  # the push as it is
+        assert [row[2] for row in rows.values()] == [upper[load]["layers apart", "0.3"], foot[load]["as drawn", "0.375"]], load  # the push as it is
     fall, stiff = lowest(fine, pushes, "default"), lowest(fine, pushes, "stiffer")
     assert f"keeps a factor of at least {fall:.2f}, and in the harder ones about {stiff:.2f}.**" in study
     for name in ("HANDOFF.md", "ROADMAP.md", "BUILD_PLAN.md", "hollow/README.md"):
@@ -102,13 +102,13 @@ def test_no_document_calls_the_mount_safe_in_a_hard_fall(text):
     assert "a hard one may still crack it" in text("hollow/STRENGTH.md")
 
 
-def test_the_averaged_factor_does_not_hang_on_the_mesh(fine):
-    """What the change of method is for: 0.5 and 0.375 mm cubes agree, where single cubes fell by a sixth and more."""
+def test_the_averaged_factor_hangs_little_on_the_mesh(fine):
+    """What the change of method is for: from one mesh to the next it moves by less than the method's own 20 %, where single cubes lose up to half."""
     for part in fine:
         for load, rows in part.items():
-            for (kind, h), value in rows.items():
-                if h == "0.5":
-                    assert rows[kind, "0.375"] == pytest.approx(value, rel=0.1), (load, kind)
+            for kind in {kind for kind, _ in rows}:
+                values = [rows[kind, h] for h in ("0.5", "0.375", "0.3") if (kind, h) in rows]
+                assert len(values) >= 2 and all(b == pytest.approx(a, rel=0.2) for a, b in zip(values, values[1:])), (load, kind)
 
 
 def test_what_leaving_out_the_slivers_of_wall_does_is_on_record(root, text, table):
@@ -145,9 +145,8 @@ def test_the_saddles_edges_and_the_screw_holes_are_as_the_output_says(root, text
     coarse, fine = (one(model=f"layers apart, {h} mm", gaps="as drawn", **usual) for h in ("1", "0.75"))
     wide = one(model="layers apart, 0.75 mm", gaps="wide", **usual)
     study = text("hollow/SOCKET_LOADS.md")
-    assert f"is {coarse['across']:.2f} on 1 mm cubes and {fine['across']:.2f} on 0.75 mm cubes, under a rib of the hook" in study
-    assert f"Away from the ribs it is {coarse['away']:.2f} and {fine['away']:.2f}" in study
-    assert f"{wide['away']:.2f} with gaps 0.15 mm wider" in study
+    assert f"is {coarse['across']:.2f} on 1 mm cubes and {fine['across']:.2f} on 0.75 mm cubes, and {wide['across']:.2f} with gaps 0.15 mm wider; none of these places is under the hook's ribs" in study
+    assert all(row["across"] == row["away"] for row in (coarse, fine, wide))
     assert f"up to {coarse['stretch']:.2f} mm in the default falls" in study
     assert f"only if their holes give by up to {coarse['stretch']:.2f} mm" in text("BUILD_PLAN.md")
     shares = re.search(r"^\| default \| parked or reaching \| \d+ \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", (root / "hollow" / "saddle_loads.txt").read_text(encoding="utf-8"), re.M)

@@ -1,11 +1,11 @@
 """The neck mount's strength in the simulated falls on fine cubes, as a figure that stops falling: the record is
 STRENGTH.md, the figures fine_strength.txt.
 
-    python hollow/fine_strength.py                       # 0.5 and 0.375 mm cubes, both models of the print; writes fine_strength.txt
+    python hollow/fine_strength.py                       # 0.5 mm cubes and finer, both models of the print; writes fine_strength.txt
     python hollow/fine_strength.py --quick               # 0.5 mm cubes and the cautious model alone, not written
     python hollow/fine_strength.py --repo <checkout>     # the mount of another checkout, for a comparison, not written
 
-About two hours on four cores and 15 GB of memory. It needs gcc: fine_solver.c is compiled into a temporary folder.
+About an hour on four cores and 15 GB of memory. It needs gcc: fine_solver.c is compiled into a temporary folder.
 
 strength.py reads the stress at the one most stressed cube. Beside an inside corner that stress has no limit: it rises as
 the cubes get smaller, so its factor never settles. A crack does not start on a point. Under the theory of critical distances
@@ -17,10 +17,11 @@ strength, whatever the corner's shape. Here the average is taken over the solid 
 - Between layers the toughness is lower. The lowest reported energy between PLA layers in a review of it (Int. J. Adv. Manuf.
   Technol. 2023, doi 10.1007/s00170-023-12223-1) is 0.74 kJ/m2, which with 3000 MPa is 1.6 MPa m^0.5, and with 27 MPa a length
   L = (K / strength)^2 / pi of 1.1 mm. The method reads the stress at a point L / 2 from the corner.
-  AVERAGE_MM is that half, for both, and the average is taken from the surface on, so it reads more than the stress at that depth.
+  AVERAGE_MM is that half, for both, and the average is over a ball of that radius round a point of the surface, so it reads more than the
+  stress at that depth: 1.4 times as much beside a corner as sharp as a crack. So the factors here lie below the method's own.
 
 How a fall goes hangs on small things: a push a few per cent stronger turns the robot over another edge. So the falls are also
-run with the push 2 % and 5 % weaker and stronger (PUSHES), on 0.5 mm cubes and the cautious model, and the lowest factor counts.
+run with the push 2 % and 5 % weaker and stronger (PUSHES), on the finest cubes of each part and the cautious model, and the lowest factor counts.
 
 The mesh, the skin, the infill, the solid zones, the two models of the print, the loads and the strengths are strength.py's.
 Two parts are judged:
@@ -69,6 +70,7 @@ RIB_DEPTH_MM = 1.5
 HOLE_ROUND_MM = 2.0
 SERVO_HEAD_MM = 2.25  # round a yaw servo screw, the plastic between its head and the servo, which the screw clamps
 NEAR_SERVO_SCREW_MM = 4.0  # within this of a screw's axis counts as at the screw
+FINEST_MM = {"upper": 0.3, "foot": 0.375}  # what 15 GB of memory hold: the foot has some eighty unit loads, the upper part six
 PUSHES = (0.95, 0.98, 1.0, 1.02, 1.05)  # of falls.PUSH_N
 SEAT_CENTRE_MM = np.array([-11.17, 1.52, 154.42])  # about which the falls' moments are given; any fixed point near the seat does
 
@@ -384,10 +386,20 @@ def indices(stress, squeeze_parts=True):
     return mises / strength.YIELD_XY_MPA, np.sqrt(pull**2 + 3 * (xy**2 + yz**2)) / strength.YIELD_Z_MPA
 
 
-def weakest(stress, loads, centres, skin, squeeze_parts=True, leave=None):
-    """The lowest factor of a single cube and of the average over the plastic within AVERAGE_MM, each with its place.
+def share_of_ball(offsets, h, radius=AVERAGE_MM, fine=6):
+    """How much of a cube of edge h, `offsets` from the ball's middle, lies in the ball. By this the average is over the same
+    ball on every mesh; whole cubes by their middles would make it a half larger or smaller from one mesh to the next."""
+    inner = (np.indices((fine,) * 3).reshape(3, -1).T + 0.5) / fine - 0.5
+    halves = np.round(2 * offsets / h).astype(int)  # the ball's middle is a cube's middle or its corner
+    kinds, which = np.unique(np.sort(np.abs(halves), axis=1), axis=0, return_inverse=True)
+    share = np.array([np.mean(np.linalg.norm((kind / 2 + inner) * h, axis=1) < radius) for kind in kinds])
+    return share[which.ravel()]
 
-    stress: (cubes, 6, unit cases). loads: (loads, unit cases). leave: cubes that are averaged over but not judged."""
+
+def weakest(stress, loads, centres, skin, h, squeeze_parts=True, leave=None, radius=AVERAGE_MM):
+    """The lowest factor of a single cube and of the average over the plastic within `radius`, each with its place.
+
+    stress: (cubes, 6, unit cases). centres: of cubes of edge h. loads: (loads, unit cases). leave: cubes that are averaged over but not judged."""
     used = np.zeros(len(centres), np.float32)
     loads = np.asarray(loads, np.float32)
     for start in range(0, len(centres), 20000):
@@ -396,16 +408,27 @@ def weakest(stress, loads, centres, skin, squeeze_parts=True, leave=None):
     if leave is not None:
         used[leave] = 0
     cube = int(np.argmax(used))
-    # The averages are taken round one cube in every 0.7 mm among the most stressed.
+    tree = cKDTree(centres)
+
+    def average(points):
+        """(use of the strength along and across the layers) over the balls round these points."""
+        near = tree.query_ball_point(points, radius + h * np.sqrt(3) / 2)
+        means = np.array([np.average(stress[rows], axis=0, weights=skin[rows] * share_of_ball(centres[rows] - point, h, radius) + 1e-12) for point, rows in zip(points, near)])
+        along, across = indices(np.einsum("lk,nik->lni", loads, means), squeeze_parts)
+        return along.max(axis=0), across.max(axis=0)
+
+    # The averages are taken round one cube in every 0.7 mm among the most stressed. Beside the worst of those they are taken
+    # round the cubes' corners as well: a ball round a cube's middle starts half a cube under the surface, less deep on a finer mesh.
     first = np.argsort(-used)[:60000]
     _, one = np.unique((centres[first] // 0.7).astype(int), axis=0, return_index=True)
-    tried = first[np.sort(one)][:3000]
-    near = cKDTree(centres).query_ball_point(centres[tried], AVERAGE_MM + 1e-6)
-    means = np.array([np.average(stress[rows], axis=0, weights=skin[rows]) for rows in near])
-    along, across = indices(np.einsum("lk,nik->lni", loads, means), squeeze_parts)
-    worst = np.maximum(along, across).max(axis=0)
-    point = int(np.argmax(worst))
-    return (1 / float(used[cube]), centres[cube]), (1 / float(worst[point]), centres[tried[point]], bool(across[:, point].max() > along[:, point].max()))
+    tried = first[np.sort(one)][: int(3000 * AVERAGE_MM / radius)]
+    worst = np.maximum(*average(centres[tried]))
+    middles = centres[tried[np.argsort(-worst)[:150]]]
+    corners = middles[:, None] + h * (np.array(list(np.ndindex(2, 2, 2))) - 0.5)
+    points = np.vstack([middles, np.unique(np.round(corners.reshape(-1, 3), 4), axis=0)])
+    along, across = average(points)
+    point = int(np.argmax(np.maximum(along, across)))
+    return (1 / float(used[cube]), centres[cube]), (1 / float(max(along[point], across[point])), points[point], bool(across[point] > along[point]))
 
 
 def upper_half(h, layered, groups):
@@ -417,7 +440,7 @@ def upper_half(h, layered, groups):
     pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME) if layered else None, 0) & (body.centres[:, 2] > UPPER_ABOVE_MM))
     stress = body.stress(moves, pick)
     body.free()
-    return {group: weakest(stress, loads, body.centres[pick], body.skin[pick]) for group, loads in groups.items()}
+    return {group: weakest(stress, loads, body.centres[pick], body.skin[pick], h) for group, loads in groups.items()}
 
 
 def clamped_half(h, layered, groups):
@@ -432,7 +455,7 @@ def clamped_half(h, layered, groups):
     stress, tight = body.stress(moves, pick), body.stress(shut, pick)
     body.free()
     near = round_servo_screws(body.centres[pick], NEAR_SERVO_SCREW_MM, 1.5)
-    return {group: [weakest(stress, loads, body.centres[pick], body.skin[pick], leave=leave) for leave in (near, ~near)] for group, loads in groups.items()}, (pull, weakest(tight, [[1.0]], body.centres[pick], body.skin[pick]))
+    return {group: [weakest(stress, loads, body.centres[pick], body.skin[pick], h, leave=leave) for leave in (near, ~near)] for group, loads in groups.items()}, (pull, weakest(tight, [[1.0]], body.centres[pick], body.skin[pick], h))
 
 
 def under_a_push(points):
@@ -485,6 +508,7 @@ class Foot:
     def __init__(self, h, layered):
         import saddle_loads as saddle
 
+        self.h = h
         body = mount(h, layered, plug_held=False)
         stiff = np.bincount(body.corners.ravel(), np.repeat(body.skin + body.infill**2 * body.core, 8), len(body.nodes))
         self.places, self.areas, self.points, self.pushes, loads = [], [], [], [], []
@@ -535,7 +559,7 @@ class Foot:
         stretch = max(slip for _, slip in solved)
         if not np.isfinite(stretch):
             raise ValueError("a fall in which nothing holds the mount: its forces do not balance, so they say nothing about the stress")
-        return stretch, weakest(self.stress, [force for force, _ in solved], self.centres, self.skin, False, under_a_push(self.centres) | (self.skin < strength.SLIVER))
+        return stretch, weakest(self.stress, [force for force, _ in solved], self.centres, self.skin, self.h, False, under_a_push(self.centres) | (self.skin < strength.SLIVER))
 
 
 def _contact(task):
@@ -590,6 +614,7 @@ def main():
 
     import saddle_loads as saddle
 
+    finest = (0.5, 0.5) if args.quick else (FINEST_MM["upper"], FINEST_MM["foot"])
     models = [(h, layered) for h in ((0.5,) if args.quick else (0.5, 0.375)) for layered in ((True,) if args.quick else (False, True))]
     named = {False: "uniform wall", True: "layers apart"}
     say(f"The neck mount in the simulated falls. Factor = strength / stress: at the most stressed cube, and with the stress averaged over the plastic within {AVERAGE_MM} mm.")
@@ -602,13 +627,14 @@ def main():
     say("| --- | ---: | --- | ---: | --- | ---: | --- | --- |")
     several = {push: upper_corners(pushed(push, SEAT_CENTRE_MM)) for push in ((1.0,) if args.quick else PUSHES)}
     corners = several[1.0]
-    for h, layered in models:
-        for name, ((cube, where), (average, there, across)) in upper_half(h, layered, corners).items():
-            say(f"| {named[layered]} | {h} | {name} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
     varied = {}  # {(part, load): the averaged factor at each of PUSHES}
-    if not args.quick:
-        found = upper_half(0.5, True, {(name, push): rows for push, groups in several.items() for name, rows in groups.items()})
-        varied.update({("above the foot", name): [found[name, push][1][0] for push in PUSHES] for name in GROUPS})
+    for h, layered in models + ([] if args.quick else [(finest[0], True)]):
+        found = upper_half(h, layered, {(name, push): rows for push, groups in several.items() if push == 1.0 or h == finest[0] for name, rows in groups.items()})
+        if h == finest[0] and not args.quick:
+            varied.update({("above the foot", name): [found[name, push][1][0] for push in PUSHES] for name in GROUPS})
+        for name in GROUPS:
+            (cube, where), (average, there, across) = found[name, 1.0]
+            say(f"| {named[layered]} | {h} | {name} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
     if not args.upper:
         if not args.repo:  # an older mount has other screws there
             say()
@@ -630,7 +656,7 @@ def main():
                 for name, (_, key) in GROUPS.items():
                     slip, ((cube, where), (average, there, across)) = foot.judge(groups[key], saddle.GAPS_MM[gaps])
                     say(f"| {named[layered]} | {h} | {gaps} | {name} | {slip:.2f} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
-            if h == 0.5 and not args.quick:
+            if h == finest[1] and not args.quick:
                 for push in PUSHES:
                     others = saddle.fall_groups(pushed(push, saddle.CENTRE), saddle.LARGEST)
                     for name, (_, key) in GROUPS.items():
@@ -638,7 +664,7 @@ def main():
             del foot
     if varied:
         say()
-        say("The averaged factor with the push that starts each fall a little weaker or stronger, layers apart, 0.5 mm cubes")
+        say(f"The averaged factor with the push that starts each fall a little weaker or stronger, layers apart, {finest[0]} mm cubes above the foot and {finest[1]} mm in it")
         say("| Part | Load | " + " | ".join(f"{100 * push:.0f} % of the push" for push in PUSHES) + " |")
         say("| --- | --- |" + " ---: |" * len(PUSHES))
         for (part, name), factors in varied.items():
