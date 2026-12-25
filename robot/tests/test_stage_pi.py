@@ -37,8 +37,8 @@ class Duck:
             self.axes[gp.DEFAULT_MAP["axes"][k]] = v
 
     ACTS = {
-        "Tip the robot nose down": lambda d: d.tip(-3.4, 0.2), "Tip it onto its left side": lambda d: d.tip(0.1, -3.4),
-        "Back to level": lambda d: d.tip(0, 0), "Turn the robot to its left": lambda d: setattr(d, "turn", 1.5),
+        "tip it nose down": lambda d: d.tip(-3.4, 0.2), "tip it onto its left side": lambda d: d.tip(0.1, -3.4),
+        "Back to level": lambda d: d.tip(0, 0), "turn it to its left": lambda d: setattr(d, "turn", 1.5),
         "Press the left foot's": lambda d: setattr(d, "feet", (True, False)), "Press the right foot's": lambda d: setattr(d, "feet", (False, True)),
         ">>> Press A.": lambda d: d.press("A"), "Press B": lambda d: d.press("B"), "Press X": lambda d: d.press("X"), "Press Y": lambda d: d.press("Y"),
         "LB": lambda d: d.press("LB"), "RB": lambda d: d.press("RB"),
@@ -182,9 +182,9 @@ def silence(rig):
     fails("no I2C", lambda r: setattr(r, "i2c", "/nonexistent"), "I2C"),
     fails("IMU error", lambda r: setattr(r.duck, "status", (False, "IMU status: system status 1, system error 3")), "IMU works", "expansion board"),
     fails("IMU dead", lambda r: setattr(r.duck, "dead_imu", True), "gravity"),
-    fails("IMU turned round", lambda r: r.duck.act.update({"Tip the robot nose down": lambda d: d.tip(3.4, 0)}), "nose down"),
-    fails("IMU not tipped", lambda r: r.duck.act.update({"Tip the robot nose down": lambda d: None}), "no tilt"),
-    fails("turn the other way", lambda r: r.duck.act.update({"Turn the robot to its left": lambda d: setattr(d, "turn", -1.5)}), "turn to the left"),
+    fails("IMU turned round", lambda r: r.duck.act.update({"tip it nose down": lambda d: d.tip(3.4, 0)}), "nose down"),
+    fails("IMU not tipped", lambda r: r.duck.act.update({"tip it nose down": lambda d: None}), "no tilt"),
+    fails("turn the other way", lambda r: r.duck.act.update({"turn it to its left": lambda d: setattr(d, "turn", -1.5)}), "turn to the left"),
     fails("feet swapped", lambda r: r.duck.act.update({"Press the left foot's": lambda d: setattr(d, "feet", (False, True))}), "left foot switch"),
     fails("a foot switch open", lambda r: r.duck.act.update({"Press the right foot's": lambda d: None}), "right foot switch", "no switch closed"),
     fails("a control that is not there", lambda r: r.duck.act.update({"RB": lambda d: None}), "right bumper", "nothing read"),

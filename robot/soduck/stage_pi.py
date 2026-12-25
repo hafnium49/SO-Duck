@@ -174,14 +174,15 @@ def imu_frame(rig, sheet):
     imu = devices(rig)["imu"]
     level = np.array([imu() for _ in range(25)])
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
-    tilt(rig, "nose down", 0, -1, "Tip the robot nose down", sheet)
-    rig.ask("Back to level.")
-    tilt(rig, "left side down", 1, -1, "Tip it onto its left side", sheet)
-    rig.ask("Back to level.")
-    rig.say("\n>>> Turn the robot to its left, a quarter turn in about a second. No Enter needed.")
+    tilt(rig, "nose down", 0, -1, "Lift the robot off its stand, the tail first, and tip it nose down", sheet)
+    rig.ask("Back to level, on its stand.")
+    tilt(rig, "left side down", 1, -1, "Lift it off again and tip it onto its left side", sheet)
+    rig.ask("Back to level, on its stand.")
+    rig.say("\n>>> Lift it off again and turn it to its left, a quarter turn in about a second. No Enter needed.")
     turned = until(rig, lambda: next((v for v in [imu()[2]] if abs(v) > 0.5), None), 60.0)
     sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{turned:+.1f} rad/s",
                 "Turn it to its own left. If it repeats, keep the record")
+    rig.ask("Set it back on its stand, the belly on the plate.")
 
 
 def imu_watch(rig, sheet):

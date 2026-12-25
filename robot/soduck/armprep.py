@@ -238,7 +238,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
             say(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}).")
 
     hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed. Plug the follower's "
-              "six servos in one chain into the board, set the stop again, then press Enter.")
+              "six servos in one chain into the board. Then put the supply's mains plug in and release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     chain = chain_of(found)
     if chain:
@@ -253,7 +253,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         rest = list(config.ARM_IDS)
     for k, joint in enumerate(rest):
         which = "the new seventh servo" if joint == NEW_JOINT else f"the servo that will be {joint}"
-        hands.ask(f"Press the stop, plug in only {which}, set the stop again, then press Enter.")
+        hands.ask(f"Press the stop, plug in only {which}, release the stop, then press Enter.")
         if reconnect is not None:
             reconnect()
         servo_id = _alone(bus, joint, scan(bus))
@@ -401,7 +401,7 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     saved = load_config(path)
     signs, offs = dict(saved.get("arm_signs") or {}), dict(saved.get("arm_offsets") or {})
     hands.ask("Stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm upright, the gripper level and "
-              "pointing back over the tail, the jaw closed. Hold it, press Enter, and keep holding until this says hands off.")
+              "pointing back over the tail, the jaw closed. Before that, set the angle gauge to zero on the flat roof, front to back and side to side alike. Hold the arm, press Enter, and keep holding until this says hands off.")
     _hold(bus, list(config.ARM_IDS.values()), wait)
     wait(0.5)
     say("the arm holds itself: hands off")
