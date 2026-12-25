@@ -886,3 +886,84 @@ def test_a_battery_too_low_for_the_walk_is_what_the_stage_stops_for():
     with pytest.raises(Stop) as stop:
         policy_runs(drive, True)
     assert "battery" in stop.value.do.lower(), (stop.value.what, stop.value.do)
+
+
+# ------------------------------------------------------------------ found by random_faults.py
+@pytest.mark.parametrize("by", ["a hand", "a silent servo"])
+def test_a_jogs_way_back_that_is_stopped_goes_on(by):
+    """It was lost from there: no park went, with a battery that turns critical neither."""
+    run = begun("move -7 -12 -19 150", seconds=5.0)
+    m = run.c.machine
+    for _ in range(2):                                   # stopped twice, one after the other
+        run.go("park", seconds=1.0)
+        assert m.mode == "moving", run.said[-3:]
+        if by == "a hand":
+            run.go("stop", seconds=1.5)
+        else:
+            servo = run.port.servos[config.LEG_IDS["right_hip_yaw"]]
+            servo.mute = True
+            run.go(seconds=1.0)
+            servo.mute = False
+            run.go(seconds=1.0)
+        assert m.mode == "arm" and not np.allclose(m.hold, STUDY.hub, atol=1e-3)
+    volts(run, 64)
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-4:]
+
+
+def test_a_park_that_the_legs_do_not_allow_says_what_to_do():
+    run = begun(seconds=0.5)
+    slips(run, "left_hip_roll", 25.0)
+    run.go(seconds=2.0)
+    n = len(run.said)
+    run.go("park", seconds=2.0)
+    assert run.c.machine.mode == "arm" and any("by hand and use the stop" in t for t in run.said[n:]), run.said[n:]
+
+
+@pytest.mark.parametrize("name", ["GRIPPER", "a leg", "the wrist"])
+def test_with_a_servo_that_has_let_go_nothing_is_begun_and_the_hand_is_asked_for(name):
+    """A park waited for the jaw of a gripper without torque, was cancelled by the next look at the torques, and said neither why nor what to do.
+    A jog went on with the arm on six servos."""
+    run = begun(seconds=0.5)
+    m = run.c.machine
+    run.port.servos[{"GRIPPER": JAW, "a leg": config.LEG_IDS["left_knee"], "the wrist": config.ARM_IDS["wrist_flex"]}[name]].let_go()
+    if name != "a leg":
+        run.go(seconds=1.5)
+    else:
+        run.go(seconds=11.0)                             # the legs are asked in turn
+    assert run.c.let_go
+    hold = m.hold.copy()
+    for line in ("park", "go 13", "move 10 0 20 100"):
+        n = len(run.said)
+        run.go(line, seconds=5.5)
+        assert any("Support the arm and the robot by hand and press the stop" in t for t in run.said[n:]), (line, run.said[n:])
+        assert m.mode == "arm" and np.degrees(np.abs(m.hold - hold)).max() < 0.1, line
+
+
+@pytest.mark.parametrize("mode, kinds", [("park", ("go", "mode", "stance", "start", "none")), ("arm", ("start", "unpark", "shutdown", "legs")),
+                                         ("moving", ("stance", "mode", "start")), ("idle", ("go", "park", "mode"))])
+def test_a_press_that_does_nothing_gets_a_word(mode, kinds):
+    for kind in kinds:
+        m, st = machine_at()
+        if mode == "park":
+            step(m, st, [gp.Intent("park")], 1500)
+        elif mode == "moving":
+            step(m, st, [gp.Intent("go")], 5)
+        elif mode == "idle":
+            m, st = ModeMachine(sets=half_way_setup()[0]), Status(present=HUB.copy(), jaw=0.0)
+        assert m.mode == mode
+        assert step(m, st, [gp.Intent(kind, "walk" if kind == "mode" else "walking" if kind == "stance" else None)], 2), (mode, kind)
+
+
+def test_a_flat_battery_whose_park_waits_for_the_jaw_goes_on_saying_so():
+    m, st = machine_at()
+    reach = m.library["hub_to_1"]
+    reach.jaw = reach.start_jaw = reach.end_jaw = (0.0, 0.0)
+    step(m, st, [gp.Intent("go")], 60)
+    step(m, st, [gp.Intent("stop")], 100)
+    st.battery, st.jaw = "critical", 0.6
+    for _ in range(3):
+        said = []
+        for _ in range(500):                             # the jaw held open: it reads no goal
+            out = m.cycle([], st)
+            said += out.messages
+        assert m.mode == "arm" and any("waiting for the jaw" in t for t in said[-3:]), said[-3:]

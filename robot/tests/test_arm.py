@@ -283,7 +283,7 @@ def test_a_jog_keeps_more_room_to_the_front_than_to_the_sides(arm, stance):
 
 
 def test_a_level_robot_keeps_the_whole_margin_wherever_a_jog_was_left(arm):
-    """B on the way back along a jog leaves the arm on no checked way, though nothing has stopped it and the trunk is level."""
+    """Without the way back along its jog the arm stands on no checked way, though nothing has stopped it and the trunk is level."""
     r = Standing(arm, "study")
     assert "arm: free" in r.cycle(intent("arm_mode", "free"))
     for _ in range(150):
@@ -292,6 +292,7 @@ def test_a_level_robot_keeps_the_whole_margin_wherever_a_jog_was_left(arm):
     r.cycle(intent("arm_mode", "stored"))
     r.cycle(intent("go"), n=40)
     r.cycle(intent("stop"), n=50)
+    r.m._free_backs.clear()
     assert r.m.mode == "arm" and NO_WAY in r.cycle(intent("go"))
     r.cycle(intent("arm_mode", "free"))
     least = support(r)

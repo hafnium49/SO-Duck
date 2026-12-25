@@ -109,7 +109,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
 | no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
 | … is not stored at the … stance: … is selected now; press A again to go there | The stance changed, and the set now in use lacks the target you had picked. Nothing moved | A goes to the target it names; or pick another |
-| no checked path to the pad | The set in use has no stored park motion, or the legs stand so far off their stance that the parked arm would tip the robot over | In the second case hold the robot by its body, and Y again with both feet flat. Otherwise report it. Before any stop, support the arm by hand: the stop drops it |
+| no checked path to the pad with the legs as they stand: take hold of the robot by its body, set both feet flat, and hold Y again; if it is refused again, support the arm by hand and use the stop | The legs stand so far off their stance that the parked arm would tip the robot over, or the set in use has no stored park motion | As it says. Before any stop, support the arm by hand: the stop drops it |
 | no checked path from the pad | The same, leaving Park | It stays parked. Report it |
 | no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
 | go back to the hub first | A stance change away from the hub | Go back to the hub |
@@ -123,7 +123,13 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | the pickup's correction is in the arm: back to the hub before free control (A) | RB after a pickup was corrected: free control starts only from an uncorrected posture | A goes back to the hub; then RB |
 | the trunk leans too far for free control: back to the hub first (A), or (RB, then A) | RB, or the stick in free control, where the legs lean the trunk by more than 10°, as at most reaches and after a walk. There a jog can tip the robot over, in the simulation (`spikes/walking/free.py`), though the guard finds enough support. The jaw stays where it is too | A in stored motions goes back to the hub; from free control RB first. Then RB. Where no checked way leads back it does start: "no checked path back" above |
 | free control waits until the arm is at rest: stop, or wait, then again | `free` or `move` typed while a motion runs, or waits for the jaw | B, or wait for its end; then type it again |
-| the arm still moves: stop, or wait, then again | `go`, Walk or a change of the stance in the middle of a jog. The jog goes on, but `go` ends it | Let go of the stick, and ask again once the arm is at rest |
+| the arm still moves: stop, or wait, then again | `go`, Walk or a change of the stance while the arm moves. A jog goes on, but `go` ends it | Let go of the stick, and ask again once the arm is at rest |
+| it is started already | Start, pressed or typed again | Nothing: go on |
+| start first: hold A, or type start | Any other press before the start | As it says |
+| it waits for the jaw still: empty the gripper, or B | A press while a motion waits for the jaw to come into its range | As it says. B cancels the wait |
+| that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off | A press that belongs to another mode | As it says |
+| that does nothing in Walk: Y (arm) first | The same, in Walk | As it says |
+| that does nothing in Arm: it is for Park | `unpark`, `shutdown` or `legs` typed with the arm off its pad | Park first |
 | a stick is off its centre: the jog is dropped | `move` typed after B, with a stick of the gamepad off its centre. It is not kept for later | Let go of both sticks, then type it again |
 | a jog goes only in Arm | `move` typed anywhere else: before the start, on the pad, in Walk or after a fall. It is not kept for later | Start, unpark or leave Walk, then type it again. After a fall: the stop |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts, and one that was typed is not kept for later. Only a jog out of a dead end goes on ("no checked path back" above), until a checked way is back | Park, and charge |
