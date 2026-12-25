@@ -198,6 +198,8 @@ def test_a_hand_cannot_tip_it(stand):
     one, both = re.findall(r"tipped by a hand at the gripper with ([\d.]+) N forward", text)
     assert f"{side} N sideways or {front} N forward tip a loose stand" in report
     assert f"with {one} N if only the front strip holds, and with {both} N with both" in report and float(both) > float(one)
+    elbow, loose = map(float, re.search(r"sideways push at the elbow with ([\d.]+) N when both strips hold, and with ([\d.]+) N without tape", text).groups())
+    assert f"push of {elbow} N at the elbow lifts the belly off the plate" in report and elbow > loose
     ahead, edge = map(int, re.search(r"in the gripper the centre of mass reaches x (\d+) .* the plate ends at x (\d+)", text).groups())
     assert ahead < edge and f"(x {ahead} of {edge} mm)" in report
     kg = float(re.search(r"robot ([\d.]+) kg: the weight", text)[1]) + 0.1
