@@ -231,8 +231,12 @@ def test_a_later_stage_brings_the_program_up_to_date_and_takes_the_cleared_polic
     assert (desk.pc / "so-duck-record/stages/stage3/reading.json").exists() and not (desk.home / ".bashrc.before-soduck").exists()
 
 
-def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksum(desk, tmp_path):
+@pytest.mark.parametrize("a_mac", [False, True])
+def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksum(desk, tmp_path, a_mac):
     import hashlib
+    if a_mac:                                                            # an older one has shasum only
+        write(tmp_path / "bin/sha256sum", "#!/bin/sh\necho sha256sum: command not found >&2\nexit 127\n")
+        (tmp_path / "bin/sha256sum").chmod(0o755)
     sha = hashlib.sha256(b"the cleared policy").hexdigest()
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": sha}, indent=1))
     write(desk.pc / "a folder/other.onnx", "another policy")
