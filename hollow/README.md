@@ -59,9 +59,9 @@ The [neck and wrist print review](NECK_WRIST_REVIEW.md) shows the printed sectio
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
 | `neck_socket_mount` | 89.4 g | 0.247° | 3.51 mm |
 | `elbow_to_forearm_roll` | 47.6 g | 0.403° | 0.63 mm |
-| `forearm_roll_to_wrist` | 27.2 g | 0.277° | 0.37 mm |
+| `forearm_roll_to_wrist` | 27.2 g | 0.276° | 0.37 mm |
 
-**The seats of the printed parts turn 1.0 to 1.6 times as far as the seat of the most flexible stock link.** Since 2026-12-23 the table counts the perimeters and the solid end layers of the three printed parts apart, as they are printed. That is the more cautious of two models: for the two links, the plastic where the slicer lays it comes out between them on 1 mm cubes ([study](LINK_STIFFNESS.md)). The stock links keep a skin of one thickness, since their print settings are not known, so the comparison is hard on the printed parts. The paragraphs below were written with the earlier model, in which the skin of a printed part is as thick on every face as its walls.
+**The seats of the printed parts turn 1.0 to 1.6 times as far as the seat of the most flexible stock link.** Since 2026-12-23 the table counts the perimeters and the solid end layers of the three printed parts apart, as they are printed. That is the more cautious of two models: for the two links, the plastic where the slicer lays it comes out between them on 1 mm cubes ([study](LINK_STIFFNESS.md)). The stock links keep a skin of one thickness, since their print settings are not known, so the comparison is hard on the printed parts. The table also takes all plastic within 2 mm of a servo, and the whole depth of a round end, as joined to it. Held and loaded only where plastic touches metal, the forearm link turns 0.484° per N m and moves 0.79 mm, the wrist link 0.311° and 0.42 mm (`stiffness.py --contact`): 13 to 20 % more turning, so read the table for comparing parts. The paragraphs below were written with the earlier model, in which the skin of a printed part is as thick on every face as its walls.
 
 The thin sections they replace weighed 31.3 g, 38.5 g and 24.6 g. The same calculation gave them 4.52°, 2.04° and 0.80° per N m, and 38.7 mm, 3.0 mm and 0.8 mm at the tool point.
 
@@ -116,7 +116,7 @@ Six targets are reached but stay over the limit:
 | Target | Empty | With 100 g |
 | ---: | ---: | ---: |
 | 5 | 0.942 N m | 1.321 N m |
-| 18 | 0.911 N m | 1.246 N m |
+| 18 | 0.912 N m | 1.246 N m |
 | 21 | 0.882 N m | 1.231 N m |
 | 50 | 0.920 N m | 1.287 N m |
 | 53 | 0.919 N m | 1.267 N m |
