@@ -98,12 +98,12 @@
     {
       "path": "BRINGUP.md",
       "bytes": 34485,
-      "sha256": "28971fc41a79658c281592b07428d9ef84357e0e15bf37a0f97967171a652cf9"
+      "sha256": "8d1dc30cf9482cdd5b2f2b322c96b1b2069e618b3c0b595864765e9230e39b56"
     },
     {
       "path": "BUILD_PLAN.md",
       "bytes": 55697,
-      "sha256": "2bdc13a3f98a1e0df6b549e9909e42d3f9e48b48efc28a4effe43f189f8a2b6c"
+      "sha256": "a11e8b0038739a00bb2229049440c9a4e39a5ab2d252d0da2822369bbc99f866"
     },
     {
       "path": "CLAUDE.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 19978,
-      "sha256": "801ef463f00c28e5025c45dc58588c690eb220b94953bcc88f1bb73bff3db856"
+      "bytes": 20092,
+      "sha256": "f32a6f2ca638b412e59abcf9e3563ee8c3e5e1b8ef1fd243d75fbb731239b6f1"
     },
     {
       "path": "README.md",
@@ -152,8 +152,8 @@
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 11262,
-      "sha256": "95fd9ee7e48a5bca38dae401bac4524613797822865ec08f9cf598060d3acc5a"
+      "bytes": 11919,
+      "sha256": "2c6f9509ae7160b77b5387bd6bf71a2e8bfa6b7aebe12c2a9022ffac85bbbf89"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -842,8 +842,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 23638,
-      "sha256": "88ee7fec63f761da55de52a4f9a1b1ae4ed27bb559fffce6157803ae2a187030"
+      "bytes": 24397,
+      "sha256": "b753bd524c2fe2cfb69bd733b52e231abca131dd1de371af5d473e19aa4e93ff"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -907,8 +907,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 35292,
-      "sha256": "13add3e6b28e3e33d2d917eb029bfb56dbc13a6aa52b1cb064cd1d5873c1adb1"
+      "bytes": 35475,
+      "sha256": "88ad9f9918da762c91430501c34bcef0b6f666546c4da4c8ad93a668527c00db"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -922,8 +922,8 @@
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 23334,
-      "sha256": "1edf2dd65f6591ac1ed617e7a290e9c9e0c5d1c177f4a64a0abcbbde01b95042"
+      "bytes": 23670,
+      "sha256": "2b8313849e6e358e12894f94502a43d4d7fed039e6f3df1ec83945693acc79cf"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -2233,7 +2233,7 @@
     {
       "path": "spikes/accuracy/REPORT.md",
       "bytes": 16271,
-      "sha256": "d62ccf316cdfb8408eb97a1c1fc21e48c12b0a673a82773e6abd4467a5a6514a"
+      "sha256": "ec7f5a53b3924c88a6e1515d38746ffea97a1146c6920e6ec0624431aeb0909f"
     },
     {
       "path": "spikes/accuracy/budget.json",
@@ -2263,12 +2263,12 @@
     {
       "path": "spikes/accuracy/compliance.py",
       "bytes": 5364,
-      "sha256": "85875610f015470a16ec0cc107d71ba838c2e6b0400ace6bac9b132de9f3f266"
+      "sha256": "4664e3bc54b9225aa103f344165d103e0734a6c33df2007ab272fb0f66584312"
     },
     {
       "path": "spikes/accuracy/compliance.txt",
       "bytes": 442,
-      "sha256": "06bcb43c3a9c4fc622c9a910b214360cf7c1d3b23c31a4400d9ce138a5b08226"
+      "sha256": "f5a3bce24e4dc7ebb79e6ab19f3ba0643a0b76b6b26522e8fff96d45d1e0a268"
     },
     {
       "path": "spikes/accuracy/pickup.json",
@@ -2453,7 +2453,7 @@
     {
       "path": "spikes/handling/REPORT.md",
       "bytes": 5659,
-      "sha256": "dd1026c4de6a74304b0dcef0a4331cc34df081596fec0efa6cdf7bc3301d7600"
+      "sha256": "82c10f4360cd77149aa80c7c542c1baaa3b07665fb6317450cf9746fc0a929ad"
     },
     {
       "path": "spikes/handling/handling.py",
@@ -2633,7 +2633,7 @@
     {
       "path": "spikes/mount_access/INSTALLATION.md",
       "bytes": 3091,
-      "sha256": "4affe18a59d131604ad697932ac90f1829e62d9178ad61b0a8b9fcb40e89cbc3"
+      "sha256": "048bf52de9977125aea0f699cb95091a852d412b5c56e6b2fdfc8a81a68470bb"
     },
     {
       "path": "spikes/mount_access/REPORT.md",
@@ -2922,8 +2922,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 26913,
-      "sha256": "ac5777a3bd469b413d0f803299f63a18a07947fce5abaf17f3850fc2f38cf8a9"
+      "bytes": 27216,
+      "sha256": "c5d0d2a7940962941d045010df4ef93b805de5b404c6e38121ec69881019b363"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
@@ -3261,5 +3261,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 115994035
+  "total_bytes": 115996387
 }

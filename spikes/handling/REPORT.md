@@ -21,7 +21,7 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
 
 | Place | Arm, any posture | Arm parked | Legs |
 | --- | --- | --- | --- |
-| Hands on the sides' upper half (z 40–86) over the centre of mass (x −60 to −20) | 43–50 mm | 54 mm | **2–3 mm** |
+| Hands on the sides' upper half (z 40–86) over the centre of mass (x −60 to −20) | 43–50 mm | 53 mm | **2–3 mm** |
 | The same, behind the hips (x −110 to −70) | 38–70 mm | 38–72 mm | 7.5–8 mm |
 | The same, at the tail (x −150 to −110) | 38–76 mm | 38–76 mm | **39–41 mm** |
 | Sling lines from the sides' top edges over the centre of mass, 45° out from vertical | 18 mm (right) | 41 mm | 27 mm |
@@ -35,7 +35,7 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
 ## What follows
 
 - **Lifting and carrying**, with the arm parked and the legs held still: both hands on the upper half of the sides, over the centre of mass. That is 20 to 60 mm behind the arm's mount, below the shell's top edge.
-  - The parked arm is 54 mm from the hands.
+  - The parked arm is 53 mm from the hands.
   - The legs come within 2 to 3 mm of these places in some stances: the hip assemblies sit just inside the sides there. So the legs must not move while the hands are there.
   - Never lift from above on the left, where the parked arm overhangs.
 - **Changing stance**, when the legs move with the robot lifted (the program allows it only then): hold the robot at the tail, on the upper half of the sides over the rearmost 40 mm. That is 39 mm or more from the legs in every stored stance, and 38 mm or more from the arm. The centre of mass is then 70 to 110 mm ahead of the hands, a pitching moment of about 2 N·m, which the grip carries.
