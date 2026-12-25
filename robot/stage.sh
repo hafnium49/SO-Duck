@@ -38,7 +38,7 @@ pc_python() {  # sets py: a Python of this program's own, with pyserial and nump
     find_py() { py=$venv/bin/python; [[ -x $py ]] || py=$venv/Scripts/python.exe; "$py" -c 'import pip' 2>/dev/null; }
     # one that a broken-off command left half made is made anew
     find_py || { "$python" -m venv --clear "$venv" && find_py; } || stop "Python cannot make its folder $venv" "See that this PC has room for it, then run it again."
-    "$py" -c 'import serial, numpy' 2>/dev/null || "$py" -m pip install --quiet pyserial numpy ||
+    "$py" -c 'import serial, numpy' 2>/dev/null || "$py" -m pip install --quiet --disable-pip-version-check pyserial numpy ||
         stop "pyserial and numpy could not be fetched" "Check this PC's internet connection, then run it again."
 }
 

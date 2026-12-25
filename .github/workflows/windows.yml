@@ -1,0 +1,18 @@
+name: The owner's PC on Windows
+on:
+  push:
+  pull_request:
+jobs:
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r robot/requirements-test.txt
+      # In Git Bash, which the owner types the commands in: `prepare` and stage 2, the two that run on the PC alone
+      - run: bash spikes/rehearsal/windows_pc.sh
+        shell: bash
+      - run: python -m pytest -q robot/tests
+        shell: bash

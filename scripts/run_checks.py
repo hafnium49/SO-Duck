@@ -51,6 +51,11 @@ def flows():
     return {p.stem: read(p) for p in sorted(FLOWS.glob("*.yml"))}
 
 
+def elsewhere(name):
+    """A workflow for Windows runs on Windows only."""
+    return os.name != "nt" and re.search(r"^\s*runs-on:\s*windows", (FLOWS / f"{name}.yml").read_text(encoding="utf-8"), re.M) is not None
+
+
 def changed():
     """The files that differ from where this branch left origin/main, those not committed included. None if that cannot be told."""
     def git(*args):
@@ -106,8 +111,12 @@ def run(names, say=print):
         (shim / "python").chmod(0o755)
         for name in names:
             broken = False
+            away = elsewhere(name)
             for text, env in known[name]:
                 short = text.splitlines()[0][:110]
+                if away:
+                    results.append((name, short, "not run: needs Windows", 0))
+                    continue
                 if INSTALL.match(text):
                     results.append((name, short, "not run: an install", 0))
                     continue
