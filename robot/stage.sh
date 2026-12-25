@@ -26,6 +26,8 @@ own=$HOME/.so-duck
 UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime
 BASE=c1876c5                    # make_fork.py's
 
+sum256() { sha256sum 2>/dev/null || shasum -a 256; }      # an older Mac has the second only
+export COPYFILE_DISABLE=1       # and its tar else sends a second file beside each
 stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
 
 # ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
@@ -85,16 +87,16 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     if [[ ! -f $own/policy.onnx ]]; then
         echo "== looking for the walking policy on this PC; with many files that takes some minutes"
         while IFS= read -r -d '' f; do
-            [[ $(sha256sum < "$f") == "$want "* ]] || continue
+            [[ $(sum256 < "$f") == "$want "* ]] || continue
             cp "$f" "$own/policy.onnx"
             echo "== the walking policy: $f"
             break
         done < <(find "$HOME" -name '*.onnx' -type f -size -50M -print0 2>/dev/null)
     fi
-    if [[ -f $own/policy.onnx && $(sha256sum < "$own/policy.onnx") == "$want "* ]]; then
+    if [[ -f $own/policy.onnx && $(sum256 < "$own/policy.onnx") == "$want "* ]]; then
         cleared=$(sed -n 's/.*"contract_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "${gate%/*}/cleared/$want.json" 2>/dev/null | head -n 1) || true
         # the contract it was scored with, by its own checksum: another one of the same policy is not it
-        its_contract() { if [[ -n $cleared ]]; then [[ $(sha256sum < "$1") == "$cleared "* ]]; else grep -q "$want" "$1"; fi; }
+        its_contract() { if [[ -n $cleared ]]; then [[ $(sum256 < "$1") == "$cleared "* ]]; else grep -q "$want" "$1"; fi; }
         if [[ ! -f $own/policy.contract.json ]] || ! its_contract "$own/policy.contract.json"; then
             rm -f "$own/policy.contract.json"
             echo "== looking for its contract file"
