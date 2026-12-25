@@ -286,12 +286,13 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
 }
 
 ON_STAND="clamp the stand to the table, set the robot on it, the hook tape of the stand's plate pressed on, both soles in their outlines on the blocks"
+HELD="hold it down with the stand's cord round the foot of the arm's mount (spikes/stand/REPORT.md)"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
     1) before="Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
-    2) before="$OFF $ON_STAND, the arm built on its mount (hollow/BUILD.md). Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo with one of the 40 cm servo cables, and by USB to this PC. Then the mains plug in again. The Duck stays off for this whole stage." ;;
-    3) before="$OFF $ON_STAND. At the shoulder yaw servo, unplug the cable from the arm's own board and plug in the arm's lead that comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
-    [4-6]) before="The stop pressed, $ON_STAND. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
+    2) before="$OFF $ON_STAND, the arm built on its mount (hollow/BUILD.md), and $HELD. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo with one of the 40 cm servo cables, and by USB to this PC. Then the mains plug in again. The Duck stays off for this whole stage." ;;
+    3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, unplug the cable from the arm's own board and plug in the arm's lead that comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
+    [4-6]) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
 esac
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == 2 ]] || pause "$before"

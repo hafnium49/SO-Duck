@@ -3,6 +3,7 @@
 import re
 import sys
 
+import numpy as np
 import pytest
 
 
@@ -96,8 +97,11 @@ def test_the_steps_put_the_pieces_where_they_were_checked(stand, sizes, program)
         assert 15 < screw - through < into - 10, screw
     for words in ("Four 55 mm screws from below", "Four 75 mm screws from above", "with two 55 mm screws", "their middles 15 mm in from both edges"):
         assert words in report, words
+    near, far, up = program.CLEATS                                                             # the hold-down's four, 26 mm deep in the shelf's sides
+    assert f"{near:.0f} and {far:.0f} mm behind its front edge, clear of the two on its centreline, {up:.0f} mm above its underside" in report
+    assert min(abs(c - own) for c in (near, far) for own in (15, 65)) >= 10 and max(near, far) <= 89 - 10 and up == program.TIMBER / 2
     assert program.FOOT_IN == 15
-    assert "6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 2 × 3.8 × 38 mm" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")
+    assert "6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 6 × 3.8 × 38 mm" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")
 
 
 def test_the_clearances_in_the_report_are_the_runs(stand):
@@ -209,3 +213,43 @@ def test_a_hand_cannot_tip_it(stand):
     rooms = [min(float(a), float(b)) for a, b in re.findall(r"^  room for a clamp, back \w+ +([\d.]+) +([\d.]+) ", text, re.M)]
     assert len(rooms) == 2 and f"nothing comes within {int(min(rooms))} mm of that room" in report
     assert "Clamps for the stand's board" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")
+
+
+def test_a_cord_holds_the_robot_down(stand, program):
+    """A knock that throws a loose robot off the plate tips the held one a little; the report has the run's figures, and the lists and prompts have the cord."""
+    root = stand.parents[1]
+    report, text = ((stand / n).read_text(encoding="utf-8") for n in ("REPORT.md", "stand.txt"))
+    part = report.split("### A cord holds it down")[1].split("\n## ")[0]
+    loose, held = text.split("without tape and cord:")[1].split("held by the cord alone:")
+    held = held.split("Stages 4 and 5")[0]
+    for run, column in ((loose, 2), (held, 3)):
+        cells = [line.split("|")[column].strip() for line in part.splitlines() if line.startswith("| ") and "---" not in line][1:]
+        side, ahead = run.split("a push sideways")[1], run.split("a push sideways")[0]
+        first, horn = re.search(r"lifts it from +([\d.]+) N at the gripper and +([\d.]+) N", side).groups()
+        knocks = [m[1] and f"tips by {m[1]}°" or "goes over" for m in re.finditer(r"(?:hand|arm) [^\n]*: it (?:tips by ([\d.]+) deg|goes over)", side)]
+        assert cells == [f"{first} N", f"{horn} N", re.search(r"from +([\d.]+) N", ahead)[1] + " N", *knocks]
+    ask = {k: int(v) for k, v in re.findall(r"  the arm (at rest|stopped dead) .*over the side  edge +(-?\d+)", text)}
+    assert f"{ask['at rest']} N mm are missing, and {ask['stopped dead']} if" in part and ask["stopped dead"] < 1400 < 2800
+    near = {k: (float(a), float(b)) for k, a, b in re.findall(r"the hold-down, ([\w ]+?) of the mount +arm +([\d.]+) +legs +([\d.]+)", text)}
+    assert set(near) == {"left", "right", "in front"}
+    assert f"within {int(min(b for _, b in near.values()))} mm" in part and f"stays {int(min(near['right'][0], near['in front'][0]))} mm" in part and f"{near['left'][0]} mm beside" in part
+    assert min(near["left"]) > 0
+    wiring, prompts = (root / "WIRING.md").read_text(encoding="utf-8"), (root / "robot/stage.sh").read_text(encoding="utf-8")
+    assert "the stand's hold-down (1.5 m)" in wiring and "6 × 3.8 × 38 mm" in wiring
+    before = {k: re.search(rf'^    {re.escape(k)}\) before="(.*)" ;;', prompts, re.M)[1] for k in ("1", "2", "3", "[4-6]")}
+    assert [k for k, v in before.items() if "$HELD" in v] == ["2", "3"] and "hold-down cord taken off" in before["[4-6]"]
+
+
+def test_the_cord_is_what_holds(program):
+    """The control: the same robot and the same knock, once loose and once held by the cord; and a slack cord holds next to nothing."""
+    body = program.Model()
+    q = np.zeros(16)
+    body.pose(q)
+    under = -35.1
+    cord = program.hold_down(program.pieces(-163.2, under))
+    knock = lambda tight: program.Held(body, under, cord, tight)      # noqa: E731
+    reach = body.grip()[2] - under
+    assert knock(None).knocked("right", 1000 * reach, reach ** 2) is None
+    assert knock(program.CORD_PULL_N).knocked("right", 1000 * reach, reach ** 2) < 5
+    assert knock(program.CORD_PULL_N).moment("right") - knock(None).moment("right") == pytest.approx(2800, rel=0.1)
+    assert knock(0.0).moment("right") == pytest.approx(knock(None).moment("right"), abs=5)
