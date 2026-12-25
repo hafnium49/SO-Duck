@@ -691,15 +691,26 @@ def test_the_legs_gyro_turns_the_way_gravity_does():
             b[5 * side:5 * side + 5] += rng.normal(0, 0.01, 5)
             gyro = LegGyro(arm)
             assert not gyro.rate(a, feet, 0.02).any()
-            w = gyro.rate(b, feet, 0.02)
+            w = gyro.rate(b, feet, 0.02) / LegGyro.SHARE
             before, after = (sole_frames(arm, q)[side][:3, 2] for q in (a, b))
             assert np.allclose((after - before) / 0.02, np.cross((before + after) / 2, w), atol=0.03)
     gyro = LegGyro(arm)
     gyro.rate(HUB[:10], (True, False), 0.02)
     swing = HUB[:10] + np.r_[np.zeros(5), np.full(5, 0.1)]
     assert not gyro.rate(swing, (True, False), 0.02).any()           # the other leg swings: the trunk stands
-    assert np.abs(gyro.rate(HUB[:10] + 0.5, (True, False), 0.02)).max() <= LegGyro.LIMIT
+    assert np.abs(gyro.rate(HUB[:10] + 0.5, (True, False), 0.02)).max() <= LegGyro.SHARE * LegGyro.LIMIT
     assert not gyro.rate(HUB[:10], (False, True), 0.02).any() and not gyro.rate(None, None, 0.02).any()
+
+
+def test_with_both_feet_down_the_legs_gyro_does_not_drop_out():
+    """It took the lower foot, and with noise in the joints that is now the one and now the other: most of the time it said nothing."""
+    from soduck.arm import LegGyro, load_arm
+    gyro, rng = LegGyro(load_arm()), np.random.default_rng(1)
+    gyro.rate(HUB[:10], (True, True), 0.02)
+    said = [gyro.rate(HUB[:10] + rng.normal(0, 0.005, 10), (True, True), 0.02) for _ in range(30)]
+    assert all(np.any(w) for w in said)
+    up = gyro.rate(HUB[:10], (False, False), 0.02)                   # a robot in the air, or switches that stay open: the lower foot
+    assert np.isfinite(up).all() and sum(gyro.down) == 1
 
 
 def test_a_dead_imu_gives_the_policy_the_turning_of_the_legs(tmp_path):
@@ -719,5 +730,31 @@ def test_a_dead_imu_gives_the_policy_the_turning_of_the_legs(tmp_path):
         servo = port.servos[config.LEG_IDS["left_ankle"]]
         servo.set("Present_Position", servo.get("Present_Position") + 8)                  # 0.7 deg a cycle: 0.61 rad/s
         turned.append(c.cycle(now=k * config.LOOP_S).imu)
-    assert not turned[0][:3].any() and np.linalg.norm(turned[-1][:3]) == pytest.approx(0.61, abs=0.05)
+    assert not turned[0][:3].any() and np.linalg.norm(turned[-1][:3]) == pytest.approx(0.3 * 0.61, abs=0.02)
     assert np.allclose(turned[-1][3:], (0, 0, 9.81), atol=0.1)
+
+
+def test_a_dead_imu_is_told_the_policys_lean_and_not_the_held_legs(tmp_path):
+    """The held legs stand level and this policy leans. A robot that walks off at once has only been read on held legs."""
+    dead, n, up = [False], [0], [np.array([0.0, 0.0, 9.81])]
+
+    def imu():
+        n[0] += 1
+        return np.zeros(6) if dead[0] else np.r_[0.01 * math.sin(n[0]), 0, 0, up[0]]
+
+    legs = HUB[:10].copy()
+    legs[[1, 6]] += 0.2                                              # both hips rolled: a trunk that leans
+    limits = policy.Cleared("0" * 64, x=(-0.15, 0.15), y=(-0.2, 0.2), yaw=(-1.0, 1.0), fast_gait=True, stand=tuple(legs))
+    c, _, _ = controller(tmp_path, imu, limits=limits)
+    c.machine.paused = c.machine.held = True
+    for k in range(100):                                             # a stand on held legs
+        c.cycle(now=k * config.LOOP_S)
+    c.machine.paused = c.machine.held = False
+    for k in range(100, 110):                                        # the policy is on for a fifth of a second
+        c.cycle(now=k * config.LOOP_S)
+    assert np.allclose(c._standing_reading()[3:], 9.81 * c.lean) and abs(c.lean[1]) > 0.1
+    up[0] = np.array([0.0, -2.0, 9.6])                               # and then stands, as this robot's IMU reads it
+    for k in range(110, 260):
+        c.cycle(now=k * config.LOOP_S)
+    dead[0] = True
+    assert np.allclose(c.cycle(now=260 * config.LOOP_S).imu, (0, 0, 0, 0, -2.0, 9.6), atol=0.01)

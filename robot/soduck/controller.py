@@ -198,6 +198,7 @@ class Controller:
         self.battery = BatteryWatch()
         self.imu_watch = ImuWatch()
         self.stood = deque(maxlen=STOOD_CYCLES)      # the accelerometer's last readings while standing still
+        self.balanced = deque(maxlen=STOOD_CYCLES)   # ... on the policy, which leans the trunk; the held legs stand level
         self.leg_gyro = armlib.LegGyro(self.arm)     # stands in for a dead IMU's gyro
         self.stood_s = 0.0               # for how long it has stood still without a break
         self.untwist, self.untwisted = 0.0, 0.0      # deg still to go, and done: what the ankles' zeros are moved by, the left one up and the right one down
@@ -490,6 +491,8 @@ class Controller:
             on_feet = self.last_feet is None or all(self.last_feet)
             if status.imu_ok and status.standing_still and on_feet:
                 self.stood.append(reading[3:6])
+                if not self.was_held:
+                    self.balanced.append(reading[3:6])
                 self.stood_s += config.LOOP_S
                 self._read_soles()
             else:
@@ -538,9 +541,13 @@ class Controller:
         return None if self.soles is None else (self.soles[0] + self.untwisted, self.soles[1] - self.untwisted)
 
     def _standing_reading(self):
-        """What the IMU read while the robot last stood still: no turning, and gravity where it was. The newest
-        readings are left out: a frozen IMU is noticed only after some. Never stood: gravity straight down the trunk."""
-        kept = list(self.stood)[:-STOOD_DOUBT]
+        """What the IMU read while the robot last stood still on the policy: no turning, and gravity where it was. The newest readings
+        are left out: a frozen IMU is noticed only after some. The policy leans the trunk and the held legs do not, so what was
+        read on held legs would have it lean the wrong way: before it has stood for half a second, gravity where the cleared
+        policy has it (its clearance), and without one, as the robot stood, or straight down the trunk."""
+        kept = list(self.balanced)[:-STOOD_DOUBT]
+        if len(kept) < STOOD_CYCLES // 2:
+            kept = [9.81 * self.lean] if self.lean is not None else list(self.stood)[:-STOOD_DOUBT]
         return np.r_[np.zeros(3), np.mean(kept, axis=0) if kept else (0.0, 0.0, 9.81)]
 
     def _arm_seen(self, present, jaw):
