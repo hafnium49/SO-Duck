@@ -120,7 +120,7 @@ def legs_home(drive):
                 raise Stop("the legs stand too far from their stance", "Set both feet into their outlines on the blocks anew, before the stop is released")
             if any("the legs hold where" in t or "deg off" in t for t in drive.heard):
                 break
-        drive.ask("\n>>> A foot touches something. Lift the robot a little off the front bar or clear what is under its feet, so that both hang free.\n    Then press Enter.")
+        drive.ask("\n>>> A foot touches something. Lift the robot a little off the stand's plate or clear what is under its feet, so that both hang free.\n    Then press Enter.")
     raise Stop("the legs did not reach their stance", "See that nothing is under the feet, and that no foot switch sticks")
 
 
@@ -226,7 +226,7 @@ def leg_zeros(rig, sheet):
     hub = stored_motions.load()[0]["study"].hub[:10]
     seat = "Push each sole flat into its outline on the block, heel and toe against the lines. Let go."
     for attempt in (1, 2):
-        rig.ask(seat if attempt == 1 else "Once more: lift the robot a little, set it down square on the bar and the shelf, and set both feet in anew. " + seat)
+        rig.ask(seat if attempt == 1 else "Once more: lift the robot a little, set it down square on the plate and the shelf, and set both feet in anew. " + seat)
         off = off_zero(rig, hub)
         pair = off[:5] - MIRROR * off[5:]
         if np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG:
@@ -254,7 +254,7 @@ def soles_and_level(rig, sheet):
              "Check the foot switches' plugs at the Pi (MAINTENANCE.md, Inside the body)")
     sheet.check("both foot switches close on the blocks", True)
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
-    sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the front bar and the tail on the shelf")
+    sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the stand's plate and the tail on the shelf")
 
 
 def lean(v, upright):
