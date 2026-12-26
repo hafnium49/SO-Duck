@@ -134,11 +134,19 @@ def test_a_stop_leaves_one_file_that_the_reader_reads(tmp_path, capsys, monkeypa
 
 
 def test_a_file_that_cannot_be_packed_takes_nothing_from_the_stop(tmp_path, monkeypatch):
+    """Nor what is said: the person holds the robot by what the stop says, and only then is anything packed."""
     said, rig = [], Rig(tmp_path)
     rig.say = said.append
-    monkeypatch.setattr(stage.zipfile, "ZipFile", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no zlib")))
-    assert stage.run(1, [stage.Step("move", "Moves", lambda rig, sheet: sheet.check("the plug", False, do="Push it in"))], rig) == 1
-    assert "for_a_session.zip was not made (RuntimeError: no zlib)" in said and said[-1].startswith("\nSTOP: stage 1, the plug")
+
+    def fails(path, *args, **more):
+        Path(path).write_bytes(b"half")
+        assert said[-1].startswith("\nSTOP: stage 1, the plug") and "press the stop" in said[-2].lower()
+        assert json.loads(max(rig.folder.glob("stage1_*.json")).read_text())["what"] == "the plug"          # first: a full card has room for it alone
+        raise why
+    monkeypatch.setattr(stage.zipfile, "ZipFile", fails)
+    for why in (RuntimeError("no zlib"), OSError(28, "No space left on device"), KeyboardInterrupt()):
+        assert stage.run(1, [stage.Step("move", "Moves", lambda rig, sheet: sheet.check("the plug", False, do="Push it in"))], rig) == 1
+        assert said[-1].startswith("\nSTOP: stage 1, the plug") and not list(rig.folder.glob("new_*"))
 
 
 def test_what_led_to_a_stop_is_filed_too(tmp_path, capsys):
@@ -153,7 +161,14 @@ def test_what_led_to_a_stop_is_filed_too(tmp_path, capsys):
     story.repair()
     story.todo.clear()
     story.rig.hands.answers["Then press Enter"] = interrupted
-    assert story.take()[0] == 1 and not (folder / stage.LAST).exists() and not (folder / stage.HANDED).exists()          # by hand there is nothing to find
+    before = (folder / stage.HANDED).read_bytes()
+    assert story.take()[0] == 1 and (folder / stage.HANDED).read_bytes() == before and (folder / stage.LAST).exists()          # by hand there is nothing new to find
+
+
+def test_each_side_of_a_band_round_zero_has_its_own_limit():
+    band = {"low": -0.15, "high": 0.4}
+    assert [round(read_record.share(band | {"value": v}), 2) for v in (0.0, 0.2, 0.4, -0.15)] == [0.0, 0.5, 1.0, 1.0]
+    assert round(read_record.share({"low": 7.0, "high": 8.6, "value": 7.8}), 2) == 0.0 and round(read_record.share({"low": 60.0, "high": None, "value": 80.0}), 2) == 0.75
 
 
 def interrupted(prompt):

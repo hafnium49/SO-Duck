@@ -33,7 +33,7 @@ refused() {  # exit status, what the Duck said, what to do: the Duck's own look 
 
 sum256() { sha256sum 2>/dev/null || shasum -a 256; }      # an older Mac has the second only
 export COPYFILE_DISABLE=1       # and its tar else sends a second file beside each
-stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
+stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and show it these lines.}" >&2; exit 1; }
 
 # ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
 pc_python() {  # sets py: a Python of this program's own, with pyserial and numpy
@@ -293,9 +293,9 @@ EOF
 # ------------------------------------------------------------------ a stage
 fetch() {  # the stage's results, and what stage 2 needs on this PC
     local try
-    rm -f "$rec/stage$1/for_a_session.zip"      # an earlier stop's
+    rm -f "$rec/stage$1/for_a_session.zip" "$rec/stage$1/until_the_stop.jsonl.gz"      # an earlier stop's, unless the Duck still has them
     for try in 1 2 3; do
-        if copy -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
+        if copy -p -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
             rm -f "$rec/not_fetched"
             return 0
         fi

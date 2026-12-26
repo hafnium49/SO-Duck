@@ -104,7 +104,7 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
         fi
     ' EXIT
     if remote <<<"sudo -n true" 2>/dev/null; then
-        while sleep 60 < /dev/null > /dev/null 2>&1; do echo "   $(($(wc -c < "$stage/sd_card.img.gz") / 1000000)) MB so far"; done &          # a sign of life: it takes up to an hour
+        while sleep 60 < /dev/null > /dev/null 2>&1 && kill -0 $$ 2> /dev/null; do echo "   $(($(wc -c < "$stage/sd_card.img.gz") / 1000000)) MB so far"; done &          # a sign of life: it takes up to an hour
         told=$!
         remote <<<"$image" > "$stage/sd_card.img.gz" || exit 1
         kill "$told" 2>/dev/null

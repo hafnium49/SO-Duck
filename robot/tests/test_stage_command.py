@@ -29,7 +29,7 @@ exec bash -c "$*"
 """
 SCP = """#!/bin/bash
 args=()
-while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r) args+=(-r); shift;; test@pi:*) args+=("$PI/home/${1#test@pi:}"); shift;; *) args+=("$1"); shift;; esac; done
+while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r | -p) args+=("$1"); shift;; test@pi:*) args+=("$PI/home/${1#test@pi:}"); shift;; *) args+=("$1"); shift;; esac; done
 [[ ! -e $PI/down ]] || exit 255
 exec cp "${args[@]}"
 """
@@ -541,6 +541,9 @@ def test_a_stop_names_the_one_file_for_a_session(desk):
     code, out = desk("4", "\n\n", "stopped")
     named = next(line for line in out.splitlines() if "this one file" in line).partition(": ")[2]
     assert code == 1 and named.replace("\\", "/").endswith("so-duck-record/stages/stage4/for_a_session.zip") and Path(named).read_text() == "pack\n"
+    os.utime(desk.home / "so_duck_record/stage4/for_a_session.zip", (1.7e9, 1.7e9))
+    code, out = desk("4", "\n\n", "lost")
+    assert code == 1 and "this one file" in out and Path(named).stat().st_mtime == 1.7e9                     # still the last stop's, of its own time
     (desk.home / "so_duck_record/stage4/for_a_session.zip").unlink()
     code, out = desk("4", "\nn\n")
     assert code == 0 and "this one file" not in out

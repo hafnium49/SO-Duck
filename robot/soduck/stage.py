@@ -44,7 +44,7 @@ ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. 
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
 HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
-BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the file for_a_session.zip that is named below"
+BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
 class Stop(Exception):
@@ -349,9 +349,14 @@ def kept(say, write):
     return None
 
 
-def hand_in(rig):
-    """One file with what a session needs to find why a stage stopped: every small file of the record, the configuration, and the newest
+def hand_in(rig, drive=None):
+    """What led to the stop, which no step has filed yet, and one file with what a session needs to find why a stage stopped: every small file of the record, the configuration, and the newest
     recordings as far as there is room. robot/tools/read_record.py reads it. The whole record would be too large to send."""
+    last, pack_of = rig.folder / LAST, rig.folder / HANDED
+    last.unlink(missing_ok=True)
+    if drive is not None and drive.controller is not None and drive.rows:
+        drive.controller.recorder.save(rig.folder / f"new_{LAST}")
+        (rig.folder / f"new_{LAST}").replace(last)
     new, left = rig.folder / f"new_{HANDED}", HANDED_MB * 1_000_000
     files = [p for p in sorted(rig.record.rglob("*")) if p.is_file() and not p.name.startswith("new_") and p.name != HANDED]
     recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: -p.stat().st_mtime)
@@ -363,7 +368,7 @@ def hand_in(rig):
                 pack.write(path, path.relative_to(rig.record).as_posix(), zipfile.ZIP_STORED if path.suffix == ".gz" else None)
         if Path(rig.config).is_file():
             pack.write(rig.config, "duck_config.json")
-    new.replace(rig.folder / HANDED)
+    new.replace(pack_of)
 
 
 @steady()
@@ -379,8 +384,6 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     verdict, stop = "STOP", None
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
-        for name in (HANDED, LAST):
-            (rig.folder / name).unlink(missing_ok=True)
         if stage > 1 and not progress.passed(stage - 1):
             for n in range(3, stage):
                 if str(n) in progress.data["passed"] and not progress.passed(n):
@@ -431,12 +434,10 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")
     try:
         if rig.held is not None:
-            if stop is not None and stop.what != BY_HAND:
-                rig.held.record = rig.folder / LAST       # what led to the stop: no step has filed it yet
             rig.held.close()
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the recording was not saved ({exc})")
-    rig.held = None
+    drive, rig.held = rig.held, None
     if stop is None and verdict != "PASS":
         stop = Stop("a step was taken back and not taken again")
     record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
@@ -446,19 +447,23 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             draft = rig.file(name + ".new", record)
             progress.set_passed(stage, record["ended"], hand_on)
             draft.replace(rig.folder / name)
+            for old in (HANDED, LAST):                   # an earlier stop's. Until then they stay: the same command may be run again before they are looked at
+                (rig.folder / old).unlink(missing_ok=True)
         except OSError as exc:
             stop = Stop(*unwritten(exc))
     if stop is not None:
         record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do}
-        if kept(say, lambda: rig.file(name, record)) is None and stop.what != BY_HAND:
-            try:
-                hand_in(rig)
-            except Exception as exc:                     # the stop has been written down; this is a help and no more
-                say(f"{HANDED} was not made ({type(exc).__name__}: {exc})")
+        unfiled = kept(say, lambda: rig.file(name, record))
     if stop is None:
         say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
         return 0
     if held or stage == 1:
         say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
     say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}. Then run the same command again: it goes on from here.")
+    if unfiled is None and stop.what != BY_HAND:         # last: the person has been told by now, and it takes the Pi some seconds
+        try:
+            hand_in(rig, drive)
+        except (Exception, KeyboardInterrupt):           # the stop has been written down; this is a help and no more
+            for new in rig.folder.glob("new_*"):
+                kept(lambda text: None, new.unlink)
     return 1

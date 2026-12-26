@@ -68,6 +68,8 @@ def share(row):
         return None
     if value != value:
         return float("inf")
+    if low is not None and high is not None and low < 0 < high:          # each side has its own
+        return value / high if value >= 0 else value / low
     if low is not None and high is not None and low != 0:                # in a band: from its middle
         return abs(value - (low + high) / 2) / ((high - low) / 2)
     if high is not None:
@@ -191,7 +193,7 @@ def main(argv=None):
         print("\nFar from the rehearsal's sound robot, though inside its limit:")
         for r in unlike[:12]:
             print("  " + told(r, sound))
-    recordings = sorted((f for f in path.parent.glob("*.jsonl.gz") if not f.name.startswith("new_")), key=lambda f: f.stat().st_mtime)
+    recordings = sorted((f for f in path.parent.glob("*.jsonl.gz") if not f.name.startswith("new_")), key=lambda f: (f.name == stage.LAST, f.stat().st_mtime))
     if recordings:
         print(f"\nIts {len(recordings)} recordings; the last written:")
         for f in recordings[-2:]:
