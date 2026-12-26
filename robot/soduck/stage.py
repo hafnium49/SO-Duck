@@ -47,8 +47,9 @@ HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves fo
 # No "it goes on from here" after this one (run): the look takes the arm off its horn, and what the fall did to a joint shows in stages 2 and 3
 FELL = ("Press the stop. The robot goes back onto its stand and is looked over before anything else, the neck mount first: MAINTENANCE.md, \"After any fall\". "
         "The arm comes off for that, so stage 2 comes next, then stage 3 and the stages after it")
-# Asked at the next command, of a stop while the robot stood on the floor: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
-UPRIGHT = "The robot was on the floor when stage {} stopped. Did it come back onto its stand without a fall or a drop, and has it had none since?"
+# Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
+UPRIGHT = ("Stage {} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
+           "then and since? The arm that goes limp at the stop does not count.")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
@@ -126,7 +127,8 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"])} | {k: {"stage": data[k]["stage"], "two": data[k]["two"]} for k in ("fell", "floor") if k in data}
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | ({"floor": data["floor"]} if "floor" in data else {}) | (
+                    {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
 
@@ -167,6 +169,7 @@ class Progress:
         before = copy.deepcopy(self.data)
         self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
         self.data["steps"][str(stage)] = {"digest": self.digest, "done": [], "parts": []}
+        self.stopped_at(stage)
         self._forget(stage)                 # what came after rested on the earlier pass
         try:
             if hand_on is not None:
@@ -186,11 +189,12 @@ class Progress:
 
     def set_fell(self, stage):
         self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.data.pop("floor", None)             # answered
         self.save()
 
     def set_floor(self, stage):
         """Written before the robot is set down, so that a fall which nothing records is asked about."""
-        self.data["floor"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.data["floor"] = stage
         self.save()
 
     def off_floor(self):
@@ -199,15 +203,20 @@ class Progress:
 
     def fell(self):
         """The stage in which the robot fell, until stage 2 has been passed anew since; and with that pass every later one is forgotten (handover)."""
-        return self._since_two("fell")
+        kept = self.data.get("fell")
+        return kept["stage"] if kept is not None and kept["two"] == self.data["passed"].get("2") else None
 
     def floor(self):
         """The stage that set the robot on the floor and did not see it back on its stand."""
-        return self._since_two("floor")
+        return self.data.get("floor")
 
-    def _since_two(self, what):
-        kept = self.data.get(what)
-        return kept["stage"] if kept is not None and kept.get("two") == self.data["passed"].get("2") else None
+    def stopped_at(self, stage, name=None):
+        """The reading at which this stage stopped the last time. name: at which it stopped now. Kept here, for a Pi without a network has no dates to go by."""
+        kept = self.data.setdefault("stopped", {})
+        before = kept.pop(str(stage), None)
+        if name is not None:
+            kept[str(stage)] = name
+        return before
 
     def _forget(self, stage):
         """Every later stage: its pass, and the steps of one that stopped half way."""
@@ -384,16 +393,6 @@ def failed_at(rows):
     return rows[-1]["name"] if rows and rows[-1].get("ok") is False else None
 
 
-def stopped_here_before(folder, rows):
-    """Whether the run before this one ended at the same reading: what to do names one cause, and it can have been another."""
-    kept = sorted(Path(folder).glob("stage[0-9]_*.json"), key=lambda p: p.stat().st_mtime)
-    try:
-        last = json.loads(kept[-1].read_text(encoding="utf-8")) if kept else {}
-        return failed_at(rows) is not None and last.get("verdict") == "STOP" and failed_at(last["readings"]) == failed_at(rows)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return False
-
-
 def hand_in(rig, drive=None):
     """What led to the stop, which no step has filed yet, and one file with what a session needs to find why a stage stopped: every small file of the record, the configuration, and the newest
     recordings as far as there is room. robot/tools/read_record.py reads it. The whole record would be too large to send."""
@@ -498,7 +497,11 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     if stop is not None and stage > 2 and (stop.what.startswith("fallen") or getattr(getattr(getattr(drive, "controller", None), "fall", None), "fallen", False)):
         stop = Stop(stop.what if "fallen" in stop.what else f"{stop.what}; and the robot fell", FELL)
         kept(say, lambda: progress.set_fell(stage))
-    if stop is not None and "session on this repository" not in stop.do and stopped_here_before(rig.folder, sheet.rows):
+    here = failed_at(sheet.rows) if stop is not None else None
+    if begun and stop is not None:
+        before = progress.stopped_at(stage, here)
+        kept(say, progress.save)
+    if begun and here is not None and here == before and stop.do != FELL and "session on this repository" not in stop.do:
         stop.do += f". It stopped at the same reading the last time. If you had done this then, {BUILDER[0].lower()}{BUILDER[1:]}"
     if stop is None and verdict != "PASS":
         stop = Stop("a step was taken back and not taken again")

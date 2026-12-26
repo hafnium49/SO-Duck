@@ -79,12 +79,12 @@ def test_the_second_stop_at_the_same_reading_says_where_to_turn(tmp_path):
         rig, _ = duck(tmp_path, 4)
         rig.on_say["study 20: the legs"] = lambda r: setattr(r.body, "side", 3.5)
         assert take(rig, 4) == 1
-        what, record = rig.verdict(4)
+        what = rig.verdict(4)[0]
         assert "both soles flat" in what and ("If you had done this then, keep the record. Start a session" in what) == words, (n, what)
-    other = [record["readings"][-1] | {"name": "another reading"}]
-    assert stage.stopped_here_before(rig.folder, record["readings"]) and not stage.stopped_here_before(rig.folder, other)
-    (rig.folder / "stage4_9.json").write_text("not a record")       # a card that lost its supply
-    assert stage.stopped_here_before(rig.folder, record["readings"]) is False
+    for change, words in (({"Is each sole inside": "n"}, False), ({"Is each sole inside": "n"}, True), ({}, None), ({"Hold a ruler": "n"}, False)):      # another reading, the same, a pass, and that one again
+        rig, _ = duck(tmp_path, 4, answers=change)
+        code, what = take(rig, 4), rig.verdict(4)[0]
+        assert (code, "If you had done this then" in what) == ((0, False) if words is None else (1, words)), what
 
 
 def other_pad(d, a="X", b="Y"):
