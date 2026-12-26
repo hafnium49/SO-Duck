@@ -122,8 +122,8 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 84949,
-      "sha256": "31ec0a3bf2d6286e4a1e996918c3533e628f16100208585ad319c40789e5d367"
+      "bytes": 85197,
+      "sha256": "42d3f13e1b897c61161babfbb84ca44b25187924b56199e46bf7caddf9d71f6e"
     },
     {
       "path": "HANDOFF.md",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 36579,
-      "sha256": "e9fcdafde51fd8ad547f6a0d8fd8bd835c7305d94fef01d651978c448b0d7f1c"
+      "bytes": 36666,
+      "sha256": "b2963104b3bc078d760ca11331b1b3e22804bd7cd8153679f1c7d6e19cac14e8"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1692,13 +1692,13 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 35452,
-      "sha256": "3650de61a7831e57c7eb23a5ef3f6e4f241adc77b82531ede5095e12ef1be8cd"
+      "bytes": 35542,
+      "sha256": "5cfa65455a311188eff073c186fb9b651d049fda862afce551913256949c2ace"
     },
     {
       "path": "robot/README.md",
-      "bytes": 37218,
-      "sha256": "fc501f2f3a24380b78712fcf0b84a071969bfba178e0b5a7335b9bd4ef353d7c"
+      "bytes": 37315,
+      "sha256": "8def2bb11ed8decccadcea68f7f10d2b3f0e332e6a9b7eb4a6e218192b61b48e"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1867,8 +1867,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 111122,
-      "sha256": "30021d899ee2a945e578a4cc5e0f0e99312e7c426f6fb7c2eecc41949477a79f"
+      "bytes": 111511,
+      "sha256": "28cc7c8a6a0e40157f6e30634dcf145fc5e8831a22af3b4e4b7a0e68e3c03702"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/tests/test_control.py",
-      "bytes": 21633,
-      "sha256": "5548e459e26a83d25783fa21b0086c5aa92a89412bf0716adda0d26471115e83"
+      "bytes": 22372,
+      "sha256": "dbdabf163b63fb3228f5dc473368dfbeb4e6de801c568ee7128b38ddb72e39dc"
     },
     {
       "path": "robot/tests/test_cut_connection.py",
@@ -3127,8 +3127,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 46174,
-      "sha256": "9262c150fc6477c62c2086479c9777953a936cf1e651fa7ea10c487b673d7b48"
+      "bytes": 46762,
+      "sha256": "fc909e666ac386db15d9b773ffa6f63557c47bce9dd57eecbe1ab6b909c5ae54"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
@@ -3207,8 +3207,8 @@
     },
     {
       "path": "spikes/walking/program.py",
-      "bytes": 36965,
-      "sha256": "f34e938695d8aec09de1d7cc23c504e10fe41228a74a5616cf38eeb8ee9d341d"
+      "bytes": 37698,
+      "sha256": "54e73c8343df2df96a475cd800bd69309028cc7a93f9951b10b7ae0d3e53ee95"
     },
     {
       "path": "spikes/walking/reach.py",
@@ -3531,5 +3531,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117717543
+  "total_bytes": 117720514
 }

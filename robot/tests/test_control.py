@@ -193,16 +193,23 @@ def test_arm_to_walk_refused_from_the_study_stance_and_with_the_jaw_closed():
     assert m.mode == "arm" and "jaw" in out.messages[0]
 
 
-def test_park_from_walk_waits_for_standing_still_then_parks_with_the_legs_where_they_are():
+@pytest.mark.parametrize("feet", [True, False])
+def test_park_from_walk_waits_for_standing_still_then_parks_by_the_hub_or_with_the_legs_where_they_are(feet):
+    """By the hub: from the policy's lean the arm's way to the pad tipped a simulated robot over in 6 of 256 parks. Not with the feet off their place: legs under load do not go to the hub then."""
     m = machine()
     m.mode = "walk"
     legs = np.full(10, 0.05)
-    st = Status(present=np.r_[legs, HUB[10:]], standing_still=False)
+    st = Status(present=np.r_[legs, HUB[10:]], standing_still=False, feet_in_tolerance=feet)
     out = run(m, st, [gp.Intent("park")])
     assert out.walk == (0.0, 0.0, 0.0, False) and m.parking
     st.standing_still = True
-    run(m, st, cycles=400)
-    assert m.mode == "park" and np.allclose(st.present[:10], legs) and np.allclose(st.present[10:], PARK[10:])
+    arm_first = None
+    for _ in range(500):
+        run(m, st, cycles=1)
+        if arm_first is None and not np.allclose(st.present[10:], HUB[10:]):
+            arm_first = st.present[:10].copy()                                    # where the legs are as the arm leaves the carry posture
+    assert m.mode == "park" and np.allclose(st.present[10:], PARK[10:])
+    assert np.allclose(st.present[:10], PARK[:10] if feet else legs) and np.allclose(arm_first, HUB[:10] if feet else legs, atol=math.radians(1.0))
 
 
 def test_walk_to_arm_settles_from_where_it_stopped_to_the_hub_then_reaches():
@@ -235,7 +242,7 @@ def test_out_of_park_after_walking_returns_along_the_same_path():
     m = machine()
     m.mode = "walk"
     legs = np.full(10, 0.05)
-    st = Status(present=np.r_[legs, HUB[10:]])
+    st = Status(present=np.r_[legs, HUB[10:]], feet_in_tolerance=False)       # so it parked with the legs where they stopped
     run(m, st, [gp.Intent("park")], cycles=400)
     assert m.mode == "park"
     run(m, st, [gp.Intent("unpark")], cycles=400)
