@@ -173,3 +173,23 @@ def test_a_stop_whose_last_acts_fail_still_says_what_to_do(tmp_path):
     last = "\n".join(said)
     assert "the walk was not brought to a stand (RuntimeError: the port is gone)" in last and "the recording was not saved (the port is gone)" in last
     assert "STOP: stage 1, the shoulder slipped\nWhat to do: Tighten its horn's screw." in last
+
+
+# ------------------------------------------------------------------ the loop rests while a file is written
+@pytest.mark.parametrize("off_place", [False, True])
+def test_the_reach_after_the_walks_does_not_ask_before_the_robot_was_seen_to_stand(tmp_path, monkeypatch, off_place):
+    """Half a second of readings says that it stands. A recording takes the Pi a second or more to save, the loop at rest, and Enter can
+    come at once. The arm was refused then, three times, and the stage ended with a hip blamed and stage 3 taken back (found by the real clock)."""
+    rig, _, off = stage_5(tmp_path)
+
+    def slow(name, seconds):
+        act = getattr(stage_robot, name)
+        monkeypatch.setattr(stage_robot, name, lambda r, *a: (rig.pass_time(seconds), act(r, *a))[1])
+    slow("save_rows", 2.0)
+    slow("keep_untwist", 0.6)
+    if off_place:                                        # so that it is set down anew, and then takes a step or two
+        rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
+        rig.on_say["forward: walked"] = lambda r: off.update(left_hip_roll=0.0)
+    else:
+        rig.hands.answers["Now the arm reaches to three places"] = lambda p: rig.pass_time(1.0)
+    assert take(rig, 5) == 0, tail(rig)

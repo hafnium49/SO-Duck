@@ -35,6 +35,7 @@ class Cable:
         self.sim, (self.far, self.near) = port, pty.openpty()
         tty.setraw(self.near)
         self.name, self.whole, self.at = os.ttyname(self.near), True, time.monotonic()
+        self.late_s = 0.0                                # every answer takes so much longer
         self.thread = threading.Thread(target=self._serve, daemon=True)
         self.thread.start()
 
@@ -48,6 +49,7 @@ class Cable:
                 while len(came) > 3 and len(came) >= came[3] + 4:       # one packet after another, as the servos see them
                     packet, came = came[:came[3] + 4], came[came[3] + 4:]
                     self.sim.write(packet)
+                    time.sleep(self.late_s)
                     os.write(self.far, self.sim.read(4096))
 
     def pull(self):
@@ -108,13 +110,27 @@ def the_arm():
     return port
 
 
+def test_an_answer_that_comes_late_is_not_read_as_that_of_the_next_register(plugged):
+    """A servo's answer does not say of which register it is. With answers 6 ms late each reading was the one before it (found by the real
+    clock on a busy computer: stage 3 stopped for two registers that nothing had changed)."""
+    port = duck(IDS)
+    cable = plugged(port)
+    bus = buslib.Bus(buslib.open_serial(cable.name))
+    names = ["ID", "Return_Delay_Time", "P_Coefficient", "Max_Temperature_Limit", "Torque_Enable", "Lock"]
+    want = {name: port.servos[41].get(name) for name in names}
+    assert len(set(want.values())) > 3
+    cable.late_s = 0.006
+    assert bus.read_registers(41, names) == want and bus.read_registers(41, reversed(names)) == want
+
+
 @pytest.mark.parametrize("ends", ["Ctrl-C", "the cable is pulled out"])
 def test_the_program_as_its_own_process_on_a_real_port_and_in_real_time(tmp_path, plugged, ends):
     """Its own clock, terminal and serial library. The arm sets off to a target, and both ends leave it held, with a word on what to do."""
     port = the_arm()
     cable, shoulder = plugged(port), port.servos[config.ARM_IDS["shoulder_pitch"]]
     program = subprocess.Popen([sys.executable, "-u", "-m", "soduck", "run", "--port", cable.name, "--no-pad", "--bench-study-fixture", "--config",
-                                str(calibrated(tmp_path))], cwd=ROBOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                                str(calibrated(tmp_path))], cwd=ROBOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               preexec_fn=lambda: signal.signal(signal.SIGINT, signal.default_int_handler))      # a suite in the background ignores Ctrl-C
     said = []
     reader = threading.Thread(target=lambda: said.extend(iter(program.stdout.readline, "")), daemon=True)
     reader.start()
