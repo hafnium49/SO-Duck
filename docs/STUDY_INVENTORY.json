@@ -917,13 +917,13 @@
     },
     {
       "path": "hollow/SOCKET_LOADS.md",
-      "bytes": 11552,
-      "sha256": "93c36c18f5af48454593b6c7789140603a8173184fe44ab3ab4efbe378734b4f"
+      "bytes": 11657,
+      "sha256": "c11cc173cef0ec7a5010370b91b15c98c9fd6dbec5287068a8025dcb3bff6707"
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 35346,
-      "sha256": "16c4ea9c47754c7adb06de0f81d06771235a00a3cc35666888ef8c06699568ad"
+      "bytes": 36349,
+      "sha256": "559eed737fb76ac2a191321ef66d71b13875b31db7475b0e34e3739556c1cc93"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1032,8 +1032,8 @@
     },
     {
       "path": "hollow/fine_strength.py",
-      "bytes": 51574,
-      "sha256": "6b75391c90baab8d53922660a5d3355f1ac8d1d91e2f1b40ae82e99de3993406"
+      "bytes": 51658,
+      "sha256": "7ac7a0ee35d2e87d7d43de42a5165f93d3fe01b438bb6351d6afb516c6a74b77"
     },
     {
       "path": "hollow/fine_strength.txt",
@@ -1527,8 +1527,8 @@
     },
     {
       "path": "hollow/tests/test_strength_records.py",
-      "bytes": 15466,
-      "sha256": "32f11af31835c976aabac921ab45a9c7cef4d924fa78b6efaff770cb08bca623"
+      "bytes": 16008,
+      "sha256": "46c529475ce827a8efed4816a7d9a16c24ef9e726fcf07a1180c35aa69714108"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -2487,8 +2487,8 @@
     },
     {
       "path": "spikes/handoff/REPORT.md",
-      "bytes": 11331,
-      "sha256": "8fc4ece314c134cfd302cff18ab61b383903d62c743ed82971394065540ab02e"
+      "bytes": 11332,
+      "sha256": "19faa646f1e41839dff671f7c1ed58736b3983fc221d43f762c2a99bcfbc7b2f"
     },
     {
       "path": "spikes/handoff/as_built.py",
@@ -3281,5 +3281,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116783449
+  "total_bytes": 116785184
 }

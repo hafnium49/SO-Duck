@@ -93,7 +93,7 @@ def test_the_falls_factors_in_the_documents_are_the_outputs(root, text, table, f
     fall, hard = lowest(fine, around, "default"), lowest(fine, around, "stiffer")
     (many, none, gives), (harder, broken, less), (hardest, most, least) = (falls_said(around, contacts) for contacts in ("default", "stiffer", "stiffest"))
     assert none == 0 and fall > 1  # "holds an ordinary fall"
-    assert f"It holds about {round(5 * (1 - broken / harder))} in 5 harder falls" in study
+    assert f"It holds {harder - broken} of {harder} harder falls" in study
     assert f"In all {many} default falls from standing, in twelve directions and with pushes of about 25 N, its factor stays at {fall:.2f} or more" in study
     assert f"{broken} of {harder} falls go under 1, and the lowest factor is {hard:.2f}" in study
     assert f"it still sinks {least}, and {most} of {hardest} falls go under 1" in study
@@ -103,6 +103,13 @@ def test_the_falls_factors_in_the_documents_are_the_outputs(root, text, table, f
     assert f"the lowest factors are {away:.2f} in the default falls and {hard_away:.2f} in the harder ones. At the screws they are {at:.2f} and {hard_at:.2f}" in study
     pull, tight = re.search(r"each upper one pulls (\d+) N and the factor is ([\d.]+)", (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8")).groups()
     assert f"would pull {pull} N on each upper screw, with a factor of {tight}" in study
+
+
+def test_the_held_load_is_the_outputs(root, text):
+    """The largest stress of the parked arm's weight in any of strength.py's outputs."""
+    held = max(float(re.search(r"Parked, the sustained load: von Mises at most ([\d.]+) MPa", path.read_text(encoding="utf-8"))[1]) for path in (root / "hollow").glob("strength*.txt"))
+    assert f"**Held still**, the mount carries at most {held:.1f} MPa" in text("hollow/STRENGTH.md")
+    assert f"The mount's {held:.1f} MPa held load is less than a tenth of the first" in text("hollow/STRENGTH.md") and held < 1.5
 
 
 def test_no_document_calls_the_mount_safe_on_a_hard_floor(text):
