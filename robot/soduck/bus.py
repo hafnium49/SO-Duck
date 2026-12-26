@@ -66,6 +66,7 @@ class Bus:
         self.byte_s = 10 / baud
         self.port_error = None           # what the port said when it last failed, until it works again
         self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
+        self.patient = True              # False: no waiting for late answers. In the loop (HWI.hurried) each servo is asked for one register, and time is short
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
@@ -142,14 +143,18 @@ class Bus:
             missing = [i for i in missing if i not in late]
         return found, missing, errors
 
-    def _ask(self, servo_id, request, size):
-        """One servo's answer, asked for once more if it does not come."""
-        for _ in range(2):
-            data = self._exchange(request, ft.status_length(size), self.read_timeout(1, size))
+    def _ask(self, servo_id, request, size, wait=True):
+        """One servo's answer, asked for once more if it does not come. wait: also for a late one. An answer does not say of which register it
+        is, or which write it confirms, so a late one would be taken for that of the next question."""
+        whole, wait = ft.status_length(size), wait and self.patient
+        for tries in range(2):
+            data = self._exchange(request, whole, self.read_timeout(1, size))
             found = ft.parse_status(data, [servo_id], size)
-            if servo_id not in found and size:           # an answer does not say which register it is of: a late one would be read as the next one's
-                found = ft.parse_status(data + self._late(ft.status_length(size)), [servo_id], size)
+            if servo_id not in found and wait and len(data) < whole:         # not where it came damaged
+                found = ft.parse_status(data + self._late(whole), [servo_id], size)
             if servo_id in found:
+                if tries and wait:                       # this was the first question's perhaps, and the second one's is still on its way
+                    self._late(whole)
                 break
             self.stats["asked_again"] += 1
         return found
@@ -165,7 +170,7 @@ class Bus:
         return {name: self.read_register(servo_id, name) for name in names}
 
     def ping(self, servo_id):
-        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0)
+        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0, wait=False)      # a scan asks 253
 
     # ---------------------------------------------------------------- writes
     def sync_write(self, name, values):

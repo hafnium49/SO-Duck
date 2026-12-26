@@ -20,6 +20,7 @@ Differences, each one deliberate:
   own; upstream's walking script never calls them.
 """
 
+import contextlib
 import math
 import sys
 import time
@@ -83,6 +84,7 @@ def validate_calibration(data, *, bench=False):
 
 
 QUIET_READS = 5
+GOAL_NEAR = math.radians(20.0)       # a servo that answers again is taken at its word on its goal only so near to where it stands (assumed)
 
 
 class HWI:
@@ -116,8 +118,8 @@ class HWI:
                                          # Stage 2's bus wraps the real one (bench.ArmBus), which goes on raising: a hand is beside that arm
         self.ids = list(config.ALL_IDS.values())
         self.head_targets = {name: 0.0 for name in config.HEAD}
-        self.goals = {}                  # the legs' goals as last sent, rad; none before the first. A servo that no longer answers keeps
-                                         # the one it got: its later ones reach nobody, and what goes on from them would jump
+        self.goals = {}                  # the legs' goals as last sent, rad; none before the first. One that no longer answers keeps the one
+                                         # it seems to have got, and is asked for it when it answers again (read): what went on from another would jump
         self.arm_offsets = {name: 0.0 for name in config.ARM_IDS}
         self.arm_offsets.update(_from_config(duck_config, "arm_offsets") or arm_offsets or {})
         self.arm_signs = dict(config.ARM_SIGNS)
@@ -192,6 +194,15 @@ class HWI:
             self.bus.sync_write("Goal_Position", goals)
 
     # ---------------------------------------------------------------- reads
+    @contextlib.contextmanager
+    def hurried(self):
+        """Within the loop's turn: no waiting for late answers, or an arm whose plug comes loose holds the legs' next goals up for a fifth of a second."""
+        before, self.bus.patient = getattr(self.bus, "patient", True), False
+        try:
+            yield
+        finally:
+            self.bus.patient = before
+
     def read(self):
         """One sync read of all seventeen, and a second one of whoever did not answer it, unless it did not the last time either.
         Returns True when every servo answered."""
@@ -200,7 +211,16 @@ class HWI:
         self.reads += 1
         ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
         state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
+        back = [(n, i) for n, i in self._legs() if i in self.quiet and i in state and n in self.goals]
         self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
+        with self.hurried():
+            for name, i in back:
+                try:
+                    goal = ft.steps_to_rad(self.bus.read_register(i, "Goal_Position"))
+                except BusError:
+                    continue
+                if abs(goal - ft.steps_to_rad(state[i]["position"])) < GOAL_NEAR:       # not one that lost its power, and its goal with it
+                    self.goals[name] = goal - self.joints_offsets[name]
         missing = list(self.quiet)
         self.asked_again = self.bus.stats["asked_again"] - before
         self.last_read_s = time.perf_counter() - start

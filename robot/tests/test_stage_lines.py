@@ -193,3 +193,16 @@ def test_the_reach_after_the_walks_does_not_ask_before_the_robot_was_seen_to_sta
     else:
         rig.hands.answers["Now the arm reaches to three places"] = lambda p: rig.pass_time(1.0)
     assert take(rig, 5) == 0, tail(rig)
+
+
+def test_a_robot_that_does_not_come_to_a_stand_before_the_reach_is_said_so_and_no_hip_is_blamed(tmp_path, monkeypatch):
+    rig, _, _ = stage_5(tmp_path)
+    looks = stage_robot.seen_to_stand
+
+    def restless(drive, *a):
+        still = drive.controller.still
+        monkeypatch.setattr(still, "_stands", lambda *a: False)
+        return looks(drive, *a)
+    monkeypatch.setattr(stage_robot, "seen_to_stand", restless)
+    assert take(rig, 5) == 1
+    assert "does not stand still, so the arm may not set off" in tail(rig) and rig.progress.passed(3), tail(rig)

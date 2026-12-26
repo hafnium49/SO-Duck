@@ -1201,8 +1201,9 @@ def seen_to_stand(drive, seconds=5.0):
     more on the Pi, and Enter can come at once: the line typed then was refused, and the stage blamed the hips."""
     for _ in range(round(seconds * config.LOOP_HZ)):
         drive.cycle()
-        if drive.controller.still.standing:
+        if drive.controller.still.standing or drive.halted:
             return
+    raise Stop("the robot does not stand still, so the arm may not set off", "Let it stand by itself on clear floor, the tether slack, and touch nothing until the arm is back")
 
 
 def after_walk(rig, sheet):

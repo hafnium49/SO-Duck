@@ -85,12 +85,14 @@ class Device:
         pygame.joystick.init()
         pad = None
         while not self._stop.is_set():
-            if gone(pygame, pad) or pygame.joystick.get_count() <= self.index:
-                pad = None                       # a pad that went away may still answer, with its last values or zeros
-            elif pad is None or not pad.get_init():
-                pad = pygame.joystick.Joystick(self.index) if pygame.joystick.get_count() > self.index else None
-                if pad is not None:
+            try:
+                if gone(pygame, pad) or pygame.joystick.get_count() <= self.index:
+                    pad = None                   # a pad that went away may still answer, with its last values or zeros
+                elif pad is None or not pad.get_init():
+                    pad = pygame.joystick.Joystick(self.index)
                     pad.init()
+            except pygame.error:                 # it is there and does not open yet: at the next look
+                pad = None
             if pad is not None and self._rumble_s:
                 try:
                     self.can_rumble = bool(pad.rumble(0.6, 0.6, int(1000 * self._rumble_s)))
