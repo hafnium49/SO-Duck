@@ -842,8 +842,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 26293,
-      "sha256": "dc5a08f83ed7e9d676459ddeebbeafb7781292cfa67c6d4d391bbf0e640399f6"
+      "bytes": 26657,
+      "sha256": "c4ba8278f034906daa852f1b33f5ae58fcf9d0a32a4dba36f13c27d443745d28"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -908,7 +908,7 @@
     {
       "path": "hollow/README.md",
       "bytes": 35970,
-      "sha256": "b2f26f32e1bd1a0f8e44b322949210292bc392180e14f3e7d7e47d0a36c2340c"
+      "sha256": "6867d942777820ca32de7f55bac3b7d14223aadd86edbe28d2acf3fa1f11f2f5"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -997,8 +997,8 @@
     },
     {
       "path": "hollow/cad/params.py",
-      "bytes": 9831,
-      "sha256": "bcf188753871f3f7215fbd9fcb004c170dcccd2448dcb10ebc7cfbab9e718ed3"
+      "bytes": 10200,
+      "sha256": "ee11e460b091ba4db7a6e31811542dcf7397a418a54c024ffaff9d80107c6c8f"
     },
     {
       "path": "hollow/cad/parts.py",
@@ -1032,8 +1032,8 @@
     },
     {
       "path": "hollow/fine_strength.py",
-      "bytes": 51507,
-      "sha256": "9b1726afe032cf61ecc11a5a6b97f657453ef5ca461521ce9f8f260bf055e207"
+      "bytes": 51574,
+      "sha256": "6b75391c90baab8d53922660a5d3355f1ac8d1d91e2f1b40ae82e99de3993406"
     },
     {
       "path": "hollow/fine_strength.txt",
@@ -1187,8 +1187,8 @@
     },
     {
       "path": "hollow/parts/print_project.3mf",
-      "bytes": 1442897,
-      "sha256": "3a67e0a0df5918c82793d30287a5239977042917dfbc4f52fd9a1e7eb3245d66"
+      "bytes": 1443642,
+      "sha256": "78ccf6e22106b7b85e31fd28a4c0165d7a57b5a82c5beceeff2d53297e852104"
     },
     {
       "path": "hollow/path_stiffness.py",
@@ -1337,8 +1337,8 @@
     },
     {
       "path": "hollow/strength.py",
-      "bytes": 30096,
-      "sha256": "d2d2260f9b7a570e760a8a123f4b2bcf76c2122572f4424a39c6d511c833ebfa"
+      "bytes": 30166,
+      "sha256": "7789583acc06ff26923159f1600d2ebf4acfdb1a2359485114d45e180d216f87"
     },
     {
       "path": "hollow/strength.txt",
@@ -2253,7 +2253,7 @@
     {
       "path": "spikes/accuracy/REPORT.md",
       "bytes": 16360,
-      "sha256": "cc5d7ab764df9cf1b177a55ac37532f3de50e58e897039a6951eda4004da7900"
+      "sha256": "e3defd2a7dfd8c90635efefcda94f36fa98838cae5a7562e04e566c661d7c290"
     },
     {
       "path": "spikes/accuracy/budget.json",
@@ -3281,5 +3281,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116703316
+  "total_bytes": 116704931
 }

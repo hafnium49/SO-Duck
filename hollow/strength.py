@@ -44,8 +44,8 @@ import stock  # noqa: E402
 # Prusament PLA, printed (Prusa's technical data sheet): tensile yield along the layers and across them.
 YIELD_XY_MPA = 50.8
 YIELD_Z_MPA = 27.0
-# Fatigue: the design curve of Ezeh and Susmel (2019) for printed PLA, an amplitude of 0.1 of the
-# tensile strength (42.6 MPa) at two million cycles. Across the layers, scaled by the yield ratio.
+# Fatigue: the design curve of Ezeh and Susmel (2019) for printed PLA, a largest stress in each cycle of 0.1 of
+# the tensile strength (42.6 MPa) at two million cycles, whatever the mean. Across the layers, scaled by the yield ratio.
 FATIGUE_XY_MPA = 0.1 * 42.6
 FATIGUE_Z_MPA = FATIGUE_XY_MPA * YIELD_Z_MPA / YIELD_XY_MPA
 DYNAMIC = 2.0  # motion on top of gravity
@@ -555,8 +555,8 @@ def main():
     lines += [
         "",
         f"Parked, the sustained load: von Mises at most {worst_park[0]:.2f} MPa (99.9th pct {worst_park[1]:.2f}).",
-        f"Walking at park: a vertical bounce of +-{FATIGUE_XY_MPA / worst_park[0]:.1f} g along the layers, "
-        f"+-{FATIGUE_Z_MPA / (YIELD_Z_MPA * worst_park[3]):.1f} g across them, reaches the fatigue design amplitude "
+        f"Walking at park: a vertical bounce of +-{FATIGUE_XY_MPA / worst_park[0] - 1:.1f} g along the layers, "
+        f"+-{FATIGUE_Z_MPA / (YIELD_Z_MPA * worst_park[3]) - 1:.1f} g across them, on top of the arm's weight, reaches the fatigue design stress "
         f"({FATIGUE_XY_MPA:.1f} and {FATIGUE_Z_MPA:.1f} MPa at two million cycles).",
         "",
         f"Screws, the whole load on them alone, and on each pair of the yaw servo's alone (capacity: neck pull {NECK_PULL_N:.0f} N, neck shear {NECK_SHEAR_N:.0f} N, lower {LOWER_PUNCH_N:.0f} N, upper {UPPER_PUNCH_N:.0f} N):",

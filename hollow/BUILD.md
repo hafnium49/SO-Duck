@@ -82,7 +82,7 @@ These are the settings in it. All use a 0.4 mm nozzle, 0.2 mm layers, 0.45 mm li
 | `elbow_to_forearm_roll` | 2 | 3 | 8 % | +y | 47.6 g |
 | `forearm_roll_to_wrist` | 2 | 3 | 13 % | +x | 27.2 g |
 
-The parking pad prints with two walls and 15 % infill, its flat side down. The mount also has ten pairs of solid zones, because a fall pulls its layers apart there ([STRENGTH.md](STRENGTH.md)). In millimetres in the part's own frame, each once at +y and once at −y:
+The parking pad prints with two walls and 15 % infill, its flat side down. The mount also has thirteen pairs of solid zones, because a fall pulls its layers apart there and a walk's shaking tires them ([STRENGTH.md](STRENGTH.md)). In millimetres in the part's own frame, each once at +y and once at −y:
 
 | | x | y | z |
 | --- | --- | --- | --- |
@@ -96,6 +96,9 @@ The parking pad prints with two walls and 15 % infill, its flat side down. The m
 | Zone 8: the front ends of the holder's walls | 3 to 15 | 5 to 25 | 148 to 173 |
 | Zone 9: the holder's upper edge at the collar | −38 to −20 | 11 to 25 | 168 to 173 |
 | Zone 10: the plug's front corners, from below the front neck screws to above the socket's edge | 4 to 15.5 | 13 to 21 | 55 to 86 |
+| Zone 11: the rear corners between the holder's walls and its roof | −66 to −58 | 10 to 16 | 172 to 178 |
+| Zone 12: the edges between the walls and the roof, forward of there | −58 to −20 | 11 to 14.5 | 173 to 176 |
+| Zone 13: the upper corners of the window in the rear wall | −66 to −60 | 2 to 8 | 177 to 182 |
 
 **Another slicer or a printing service** has to set these by hand, the solid zones included. Without the zones or with fewer walls a simulated fall cracks the mount. The settings differ from the SO-101 guide's, which gives 15 % infill and no wall count. The model weighs each printed part with a simple rule of walls and infill, fitted to what PrusaSlicer 2.7.2 lays down ([`cad/params.py`](cad/params.py)). Turning a part on the bed changes its sliced mass by up to 0.6 g.
 
