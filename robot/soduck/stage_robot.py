@@ -109,6 +109,7 @@ def live(rig, drive):
     walker.hwi.record_electrical = True
     drive.controller, drive.once, drive.walker = walker.controller, walker.once, walker
     rig._bus = walker.hwi.bus
+    walker.hours.quiet = True                            # the stage has its own look at the mount, and says itself what comes next
     walker.begin()
     drive.finish = walker.finish                         # the hours walked, saved when the drive closes
 
@@ -860,6 +861,9 @@ def mount_look(rig, sheet):
     """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount before anything else (BRINGUP.md, stage 5)."""
     rig.yes("Nothing moves now. Look at the neck mount from behind, with a lamp: the opening that the shoulder servo went in through, above all its two upper corners "
             "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: the second mount goes in (hollow/BUILD.md, Changing the mount), and the next is printed")
+    rig.yes("Lay a fingernail across an upper corner of that opening, half on the bar above it and half on the wall beside it, and press the bar forward beside the corner with your other thumb, "
+            "about 1 kg, three times. Then the other corner. Does the bar stay still under the nail at both?", sheet,
+            "The robot does not walk on: the bar has cracked through, and the second mount goes in (hollow/BUILD.md, Changing the mount), and the next is printed")
     rig.yes("Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?", sheet,
             "The robot does not walk on: a neck screw's hole has worn, or a screw has come loose. Look at the mount's four neck screws, the two rear ones too (MAINTENANCE.md, Inside the body)")
     (rig.folder / WALKED).unlink(missing_ok=True)
@@ -1173,10 +1177,10 @@ def walk_it(rig, drive, command, k, sign):
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, lift it by its body and set it down with room, both soles flat. {BEHIND[command['axis'], sign]} "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
-        rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, press the stop.")
+        rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
     else:
         rig.ask(where + f"Bend down to it: {LOOSE}. That hand has the stop too, the other the gamepad. After Enter press A on the gamepad and let it go. It has to stand for four seconds then, so count to four. Then {walk} "
-                "Push the stick well over, but not against its rim, and leave the other directions alone. If it goes another way than that, or steps on its spot, press the stop. "
+                "Push the stick well over, but not against its rim, and leave the other directions alone. If it goes another way than that, or steps on its spot, let the stick go and take it by its body, then press the stop. "
                 "It leans 15 degrees to its left all the time. If it leans further, let the stick go and take it by its body, never by its arm. If it falls all the same, press the stop and let it lie.")
         rig.walk_told = True
     drive.rows.clear()

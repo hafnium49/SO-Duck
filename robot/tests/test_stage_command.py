@@ -85,7 +85,7 @@ case $* in
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
         echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
-    *"-m soduck inspected"*) echo "$*";;
+    *"-m soduck inspected"* | *"-m soduck mount-changed"*) echo "$*";;
     *"import serial"*) exit 0;;
     *) exec python3 "$@";;
 esac
@@ -466,6 +466,9 @@ def test_the_inspection_and_the_help(desk):
     code, out = desk("inspected 2.5")
     assert code == 0 and "inspected --interval 2.5" in out
     assert desk("inspected")[0] == 0 and desk("inspected 5;reboot")[0] == 1
+    code, out = desk("mount-changed 4")
+    assert code == 0 and "mount-changed --limit 4" in out
+    assert desk("mount-changed")[0] == 0 and desk("mount-changed x")[0] == 1
     code, out = desk("")
     assert code == 2 and "stage.sh 1" in out
 
