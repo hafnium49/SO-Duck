@@ -81,7 +81,7 @@ CARRY_RAD = math.radians(5)              # how far from the carry posture an arm
 STEP_ON = (0.08, 0.0, 0.0, False)        # a slow walk forward while a leg's servo is silent, until a hand holds the robot: a stop at once fells it sooner (spikes/walking)
 STEP_ON_S = 10.0                         # s: ... for this long at the most, then a stop after all
 SOLES_DEG, SOLES_TWIST_DEG = 4.5, 4.0    # deg: a sole further off level, nose up or down, or the two further apart, walk nowhere (spikes/walking: ankle zeros)
-# The floor's slope by both soles. In the simulation it is read to a degree, and of 120 walks at full stick 15 ended in a fall on 3 deg, 36 on 4 and 113 on 6
+# The floor's slope by both soles. In the simulation it is read to a degree, and of 120 walks at full stick 10 ended in a fall on 3 deg, 34 on 4 and 112 on 6
 # (spikes/walking/floor.txt). A robot's own IMU may sit askew by a degree or two: that much is told, and beyond FLOOR_DEG it walks nowhere.
 FLOOR_TOLD_DEG, FLOOR_DEG = 2.5, 3.5
 # From where the policy stopped to the hub the trunk rights itself by 15 degrees on legs that give way. At the 30 deg/s of the other

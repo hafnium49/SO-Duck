@@ -1003,3 +1003,71 @@ def test_the_twist_is_read_before_the_arm_may_reach(tmp_path, press):
             left = k
     assert 150 < left < 210 and c.untwisted == pytest.approx(1.0, abs=0.2)
     assert not any("staying in Walk" in s for s in said) and any("zeros are moved by" in s for s in c.messages)
+
+
+def cycles_of(c, t, cycles, *intents):
+    for _ in range(cycles):
+        c.inject.extend(intents)
+        step = c.cycle(now=t[0] * config.LOOP_S)
+        t[0] += 1
+        yield step
+
+
+@pytest.mark.parametrize("axis", [0, 1, 2])
+def test_a_gyro_axis_that_dies_ends_the_walk_and_no_press_starts_it_again(tmp_path, axis):
+    """The watch alone was tested, not that the program tells it when the robot walks (controller.stepping)."""
+    c, port, up = standing_robot(tmp_path)
+    live = c.imu
+
+    def dead():
+        r = np.array(live())
+        r[axis] = 0.02
+        return r
+    t = [0]
+    c.imu = dead
+    assert not any("IMU" in m for s in cycles_of(c, t, 170) for m in s.messages)          # standing still it says nothing of an axis that keeps still
+    moving = [any(s.commands[:3]) for s in cycles_of(c, t, 60, STICK)]
+    assert moving[0] and 0.45 <= sum(moving) * config.LOOP_S <= 0.6, sum(moving)
+    list(cycles_of(c, t, 100))                                                            # to a stand, the stick let go
+    list(cycles_of(c, t, 1, gp.Intent("pause")))
+    list(cycles_of(c, t, 100))
+    assert not any(any(s.commands[:3]) for s in cycles_of(c, t, 20, STICK) if s.commands is not None)
+
+
+def test_a_dead_axis_stays_dead_until_it_moves():
+    """Otherwise the stop that it causes would clear it, and the robot would walk on."""
+    w, n = ImuWatch(), [0]
+
+    def told(steps, x=0.02):
+        n[0] += 1
+        return w.update(config.LOOP_S, np.r_[x, 0.01 * math.sin(n[0]), 0.01 * math.cos(n[0]), 0.0, 0.1 * math.sin(n[0]), 9.8], steps=steps)
+    assert [told(True) for _ in range(40)].index("the gyro's x axis is dead") * config.LOOP_S == pytest.approx(ImuWatch.AXIS_S, abs=0.021)
+    assert told(False) and told(False)
+    assert told(False, 0.03) is None and told(True, 0.03) is None
+
+
+def test_one_foot_that_touches_badly_under_the_policy_does_not_take_the_reading_back(tmp_path):
+    """Only held legs are carried: under the policy a switch that stays open for a second is a bad switch, not another floor."""
+    c, port, up = standing_robot(tmp_path)
+    t = [0]
+    list(cycles_of(c, t, 170))
+    read = c.raw
+    assert read is not None and not c.was_held
+    c.feet = lambda: (True, False)
+    list(cycles_of(c, t, 80))
+    assert c.raw is read
+
+
+def test_a_robot_carried_with_held_legs_is_not_read_on_them(tmp_path):
+    """Set down on another floor the held legs do not lay the soles flat: no reading until the policy has stood."""
+    c, port, up = standing_robot(tmp_path)
+    t = [0]
+    list(cycles_of(c, t, 170))
+    c.machine.paused = c.machine.held = True
+    list(cycles_of(c, t, 5))
+    assert c.was_held
+    c.feet = lambda: (False, False)
+    list(cycles_of(c, t, 60))
+    c.feet = lambda: (True, True)
+    list(cycles_of(c, t, 250))
+    assert c.was_held and c.raw is None and c.floor is None

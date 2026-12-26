@@ -41,6 +41,7 @@ A hold is 1 s.
 | Y held | Park | Park | Park | Out of Park, to the hub | — |
 
 - **Stops.** In Walk: A pauses, and releasing the sticks commands zero. After A the robot first comes to a stand, about a second, and only then are the legs held. In Arm: B. In every mode: the independent stop.
+- **Nearly over is better than at the rim.** Against its rim a stick reads one value with the gamepad's link and without, so the program then walks at a share of the speed that stage 1 found, and the first walk's policy may stand still on that.
 - **A stick that is only a little over moves nothing.** The first walk's policy stands still on a small command: forward and back below about half of the stick's way, sideways below about three quarters.
 - **After a mode switch or a resume:** nothing moves until both sticks are centred.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
