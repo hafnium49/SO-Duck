@@ -25,6 +25,7 @@ Families:
   react   what it does now in all three cases, on the four robots with every fault at once.
   zeros   legs whose ankles read wrong by up to 6 deg, with how far the soles then read off level.
   servo   a leg's servo that goes silent while walking: a stop, or slow steps on.
+  servo_end  the same to the end: a stop, or steps for 3 or 10 s and then the stop.
 """
 
 import argparse
@@ -186,8 +187,10 @@ def trial(job):
         told = command if begin <= i < end else np.zeros(3)
         if since >= 0 and reaction is not None:
             told = np.zeros(3)
-            if reaction == "step on":
+            steps_s = 0.0 if not reaction.startswith("step on") else float(reaction[8:-2] or "inf")          # "step on", or "step on 3 s" and then a stop
+            if since < steps_s:
                 told = np.array(STEP_ON[:3])
+            since_stop = since - steps_s
             if reaction == "stop, told how the legs turn":  # what the program does: the gyro worked out from the legs, gravity as it stood
                 turn = leg_gyro.rate(reading[1], reading[4], DT)
                 reading = (np.r_[turn, np.mean(standing, axis=0)[3:]], *reading[1:])
@@ -195,8 +198,9 @@ def trial(job):
                 reading = (np.zeros(6) if reaction == "stop, told zeros" else np.r_[0, 0, 0, np.mean(standing, axis=0)[3:]], *reading[1:])
         # The legs are held as the program does it (modes._policy_off): at the last goals, once they stand still as read,
         # or after HOLD_AFTER_S.
-        stands = still.update(i * DT, reading[1], since >= 0 and reaction is not None)
-        if reaction == "hold" and since >= 0 or (reaction or "").startswith("stop") and (stands or since > HOLD_AFTER_S):
+        stopping = since >= 0 and reaction is not None and since_stop >= 0
+        stands = still.update(i * DT, reading[1], stopping)
+        if stopping and (reaction == "hold" or stands or since_stop > HOLD_AFTER_S):
             if held is None:
                 held, held_s = last, since
         if held is None:
@@ -406,6 +410,14 @@ def servo():
                            dict(robot=robot, arm=CARRY, command=c, walk_s=at + 1, watch_s=9, silent=(joint, at), reaction=reaction))
 
 
+def servo_end():
+    """The same moments to the end, 16 s after the servo goes: a stop at once, or the steps that a stage and the operator get and then the stop."""
+    for name, job in servo():
+        if ", stop;" in name:
+            for reaction, walk_s, watch_s in (("stop", 1, 15), ("step on 3 s", 12, 4), ("step on 10 s", 12, 4)):
+                yield name.replace(", stop;", f", {reaction};"), dict(job, reaction=reaction, walk_s=job["silent"][1] + walk_s, watch_s=watch_s)
+
+
 def zeros():
     """Ankles that read wrong, both or one, and how far each sole reads off level while it stands."""
     for name, robot in ({"nominal": Robot()} | WORST).items():
@@ -418,7 +430,7 @@ def zeros():
                     yield f"{which} {deg:+d} deg; {name}, {kind}", dict(robot=replace(robot, leg_offset_deg=tuple(offset.items())), arm=CARRY, command=c, walk_s=8, watch_s=4, soles=True)
 
 
-FAMILIES = dict(score=score, carry=carry, stop=stop, command=command, sensor=sensor, body=body, arm_off=arm_off, load=load, imu=imu, pause=pause, react=react, servo=servo, zeros=zeros)
+FAMILIES = dict(score=score, carry=carry, stop=stop, command=command, sensor=sensor, body=body, arm_off=arm_off, load=load, imu=imu, pause=pause, react=react, servo=servo, servo_end=servo_end, zeros=zeros)
 
 
 def run(spec, families, jobs):
