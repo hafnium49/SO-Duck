@@ -5,6 +5,7 @@ import json
 import math
 import random
 import sys
+import time
 import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
@@ -304,6 +305,12 @@ def sags_with_the_load(rig, volts):
     rig.sim.step = under_load
 
 
+def slow_at(call):
+    """A policy that takes 16 ms at that one call, not at the last."""
+    calls = []
+    return lambda: calls.append(1) or time.sleep(0.016 if len(calls) == call else 0.0)
+
+
 def battery_of(rig, ohm, seed=0):
     """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say."""
     step, rnd = rig.sim.step, random.Random(seed)
@@ -442,6 +449,7 @@ STAGE_3 = [
     ("missed answers", ("bus",), lambda r: r.on_say.update({"two minutes": lambda q: setattr(servo(q, 45), "mute", True)}), ("missed two answers running", "45")),
     ("answers missed now and then", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), misses(r, 45, 3)), ("loops with a missed answer, from [45]", "at most 1 wanted")),
     ("two arm servos that hear late", ("study", "walking", "delays"), lambda r: (setattr(r, "targets", ("20", "66")), [slow_to_hear(servo(r, i), 8) for i in (42, 44)]), ("the latest arm joint", "at most 80 wanted")),
+    ("a loop that is slow once in a while", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), setattr(r, "infer", lambda: slow_at(3))), ("the loop, 99th percentile",)),
     ("a slow loop", ("bus",), lambda r: setattr(r, "infer", lambda: lambda: __import__("time").sleep(0.016)), ("the loop",)),
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
     ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
@@ -1424,12 +1432,15 @@ def test_a_stage_drives_the_walking_script_itself(tmp_path, monkeypatch):
                                                       sleep=lambda s: rig.pass_time(config.LOOP_S)))
     rig.scripts, rig.port = upstream / "scripts", str(rig.config)
     rig.robot = lambda drive: stage.Rig.robot(rig, drive)
+    monkeypatch.chdir(tmp_path)
     body.feet = (True, True)
     steps = [s for s in stage_robot.STAGES[5] if s.key in ("stop", "stand", "off")]
     assert stage.run(5, steps, rig) == 0, tail(rig)
     walked = filed(rig.folder / "stand.jsonl.gz")
     assert sum(r["policy"] for r in walked) >= 45 and set(seen) == {OBS_SIZE}
     assert any("walked 0.0 h since the last inspection" in t for t in rig.said)
+    assert json.loads((tmp_path / "soduck_hours.json").read_text())["walked_s"] == pytest.approx(sum(r["policy"] for r in walked) * config.LOOP_S, abs=0.1)     # saved as the drive closes
+    assert Path.cwd() == rig.scripts                                        # upstream's script reads files of its own by their bare names
 
 
 def test_a_pause_that_took_effect_before_the_link_went_is_not_typed_again(tmp_path):
