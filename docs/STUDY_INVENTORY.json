@@ -3127,8 +3127,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 46762,
-      "sha256": "fc909e666ac386db15d9b773ffa6f63557c47bce9dd57eecbe1ab6b909c5ae54"
+      "bytes": 46797,
+      "sha256": "86ade9b43546929aff43a5d4d067c192f88979a08d80a58a54c2a01783b61e51"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
@@ -3531,5 +3531,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117720544
+  "total_bytes": 117720579
 }
