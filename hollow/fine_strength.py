@@ -30,6 +30,7 @@ How a fall goes hangs on its direction and on small things: a push a few per cen
 besides the four directions of falls.py, whose loads are judged together on several meshes, the falls of twelve directions, both
 answers of the program and pushes 5 % weaker and stronger (ROUND) are judged one by one, on the finest cubes and the cautious model. There
 the contacts are halved in softness once more, to see what a harder floor does: a real floor of wood or tile gives less than any of these.
+Whether the lowest factor above the foot still falls on finer cubes is seen in a cut-out of the mount round its place (cut_out).
 
 The mesh, the skin, the infill, the solid zones, the two models of the print, the loads and the strengths are strength.py's.
 Two parts are judged:
@@ -86,6 +87,10 @@ SERVO_HEAD_MM = 2.25  # round a yaw servo screw, the plastic between its head an
 NEAR_SERVO_SCREW_MM = 4.0  # within this of a screw's axis counts as at the screw
 ROUND_CUBES_MM = {"upper": 0.3, "foot": 0.375}  # the finest that 15 GB of memory hold
 ROUND = {"directions": 12, "pushes": (0.95, 1.0, 1.05), "contacts": {"stiffest": 0.005}}  # pushes of falls.PUSH_N, contacts beside falls.CONTACTS
+CUT_FROM_MM = 0.5  # cubes of the whole mount that say how the cut-out below moves at its faces
+CUT_CUBES_MM = (0.3, 0.2, 0.15, 0.12)  # of the cut-out round the weakest place above the foot
+CUT_REACH_MM = 6.0  # from that place to the faces of the cut-out, a whole number of each of those cubes
+CUT_EDGE_MM = 2.0  # next to those faces nothing is judged
 SAMPLES_A_FALL = 12  # loads of one fall for which the foot's contacts are solved
 SEAT_CENTRE_MM = np.array([-11.17, 1.52, 154.42])  # about which the falls' moments are given; any fixed point near the seat does
 
@@ -116,14 +121,17 @@ Long = ctypes.c_int64
 # --- the cubes ---------------------------------------------------------------------------------------------------------
 
 
-def grid(mesh, h, wall, layers=None, bottom=None):
-    """strength.grid, worked out in slabs along z so that a fine grid fits in memory. `bottom`: leave out what is below this z."""
+def grid(mesh, h, wall, layers=None, bottom=None, window=None):
+    """strength.grid, worked out in slabs along z so that a fine grid fits in memory. `bottom`: leave out what is below this z.
+    `window`: (low, high), give only the cubes in this box; its walls are still those of the whole mesh."""
     pitch = h / s.CELLS
     low = np.floor(mesh.bounds[0] - 2 * h)
     if bottom is not None:
         low[2] = bottom  # a plane of nodes at the clamp
     count = np.ceil((mesh.bounds[1] + 2 * h - low) / h).astype(int)
     halo = int(np.ceil((max(wall, layers[1] if layers else 0) + 0.3) / h)) + 1
+    if window is not None:
+        low, count = window[0] - halo * h, np.round((window[1] - window[0]) / h).astype(int) + 2 * halo
     step = max(8, int(CELLS_AT_ONCE / (count[0] * count[1] * s.CELLS**3)))
     skin, core = np.zeros(count, np.float32), np.zeros(count, np.float32)
     for first in range(0, count[2], step):
@@ -140,9 +148,14 @@ def grid(mesh, h, wall, layers=None, bottom=None):
         keep = slice(halo, halo + last - first)
         skin[:, :, first:last] = walls.reshape(blocks).mean(axis=(1, 3, 5))[:, :, keep]
         core[:, :, first:last] = rest.reshape(blocks).mean(axis=(1, 3, 5))[:, :, keep]
+    if window is not None:
+        (skin, core), low = (part[(slice(halo, -halo),) * 3] for part in (skin, core)), window[0]
     active = skin + core >= 0.2
     label, pieces = ndimage.label(active)
-    if pieces > 1:
+    if window is not None:  # what no face of the window holds would float
+        inner = label[1:-1, 1:-1, 1:-1]
+        active &= ~np.isin(label, np.setdiff1d(np.unique(inner), np.unique(np.concatenate([np.take(label, (0, -1), axis=k).ravel() for k in range(3)]))))
+    elif pieces > 1:
         active = label == 1 + int(np.argmax(np.bincount(label.ravel())[1:]))
     return low, np.argwhere(active), skin[active].astype(float), core[active].astype(float)
 
@@ -299,20 +312,23 @@ def seat_box():
     return yaw.bounds[0] - s.SEAT_PAD_MM, yaw.bounds[1] + s.SEAT_PAD_MM
 
 
-def mount(h, layered, plug_held=True, tied=None):
+def mount(h, layered, plug_held=True, tied=None, window=None):
     """The printed mount's cubes: held at the plug and loaded at the yaw servo's seat, or held at that seat and loaded below.
 
-    tied: a function of node positions, more nodes to hold (a rigid servo's, whose moves are then given)."""
+    tied: a function of node positions, more nodes to hold (a rigid servo's, whose moves are then given).
+    window: (low, high), only what lies in this box, held at the box's faces (whose moves are then given)."""
     layers = params.part_layers(NAME) if layered else None
     mesh = stock.tessellate(parts.neck_mount(), min(0.05, h / 10), 0.2)
     infill = params.part_infill(NAME)
-    low, cells, skin, core = grid(mesh, h, params.part_wall_mm(NAME), layers, strength.CLAMP_BELOW_MM if plug_held else None)
+    low, cells, skin, core = grid(mesh, h, params.part_wall_mm(NAME), layers, strength.CLAMP_BELOW_MM if plug_held else None, window)
     centres = low + h * (cells + 0.5)
     filled = strength.extra_material(centres, core, h, infill, "print") > 0
     skin[filled] += core[filled]
     core[filled] = 0
     first, last = seat_box()
-    if plug_held:
+    if window is not None:
+        held = lambda nodes: np.any((nodes < window[0] + 1e-6) | (nodes > window[1] - 1e-6), axis=1)
+    elif plug_held:
         held = lambda nodes: (nodes[:, 2] < strength.CLAMP_BELOW_MM + 1e-6) | (False if tied is None else tied(nodes))
     else:
         held = lambda nodes: np.all((nodes > first) & (nodes < last), axis=1)
@@ -324,15 +340,33 @@ def mount(h, layered, plug_held=True, tied=None):
     return body
 
 
-def spread(body, force, moment, centre):
-    """Forces on the nodes round the servo that add up to a force (N) at `centre` and a moment (N mm)."""
-    rows = np.flatnonzero(body.weight)
-    weight = body.weight[rows] / body.weight.sum()
-    middle = weight @ body.nodes[rows]
-    arm = body.nodes[rows] - middle
+def spread(body, force, moment, centre, whole=None):
+    """Forces on the nodes round the servo that add up to a force (N) at `centre` and a moment (N mm).
+    whole: the mount that `body` is cut out of; the forces are then its share of the whole mount's."""
+    whole = whole or body
+    rows = np.flatnonzero(whole.weight)
+    weight = whole.weight[rows] / whole.weight.sum()
+    middle = weight @ whole.nodes[rows]
+    arm = whole.nodes[rows] - middle
     moment = moment + np.cross(centre - middle, force)
     turn = np.linalg.solve((weight @ (arm**2).sum(axis=1)) * np.eye(3) - (arm * weight[:, None]).T @ arm, moment)
+    if whole is not body:
+        rows = np.flatnonzero(body.weight)
+        weight, arm = body.weight[rows] * body.h**3 / (whole.weight.sum() * whole.h**3), body.nodes[rows] - middle
     return rows, weight[:, None] * (force + np.cross(turn, arm))
+
+
+def seat_units(body, whole=None):
+    """1 N along each axis at SEAT_CENTRE_MM, then 1 N m about each, spread over the servo's seat."""
+    units = [spread(body, force, np.zeros(3), SEAT_CENTRE_MM, whole) for force in np.eye(3)]
+    return units + [spread(body, np.zeros(3), moment, SEAT_CENTRE_MM, whole) for moment in 1000 * np.eye(3)]
+
+
+def moves_at(body, moves, points):
+    """The moves of a solved body at other points: from the cube nearest to each, or carried on from it."""
+    cubes = cKDTree(body.centres).query(points)[1]
+    inside = (points - body.nodes[body.corners[cubes, 0]]) / body.h
+    return sum(np.prod(np.where(corner == 1, inside, 1 - inside), axis=1)[:, None, None] * moves[body.corners[cubes, k]] for k, corner in enumerate(s.CORNERS))
 
 
 def round_servo_screws(points, radius, beyond=0.0):
@@ -462,11 +496,11 @@ def weakest(stress, loads, centres, skin, h, squeeze_parts=True, leave=None):
 
 
 def _one_fall(fall):
-    return fall, _judge.weakest(_falls[fall])[1][0]
+    return fall, _judge.weakest(_falls[fall])[1][:2]
 
 
 def one_by_one(judge, falls):
-    """{fall: the lowest averaged factor}, each fall read at its own places. falls: {fall: loads}."""
+    """{fall: (the lowest averaged factor, its place)}, each fall read at its own places. falls: {fall: loads}."""
     global _judge, _falls
     _judge, _falls = judge, falls
     with multiprocessing.get_context("fork").Pool(os.cpu_count()) as pool:
@@ -474,16 +508,36 @@ def one_by_one(judge, falls):
 
 
 def upper_half(h, layered, groups, falls=None):
-    """{group of falls: weakest()} for the mount above UPPER_ABOVE_MM, with the plug held fast, and {fall: factor} for `falls`, {fall: loads}."""
+    """{group of falls: weakest()} for the mount above UPPER_ABOVE_MM, with the plug held fast, and one_by_one() of `falls`, {fall: loads}."""
     body = mount(h, layered)
-    units = [spread(body, force, np.zeros(3), SEAT_CENTRE_MM) for force in np.eye(3)]
-    units += [spread(body, np.zeros(3), moment, SEAT_CENTRE_MM) for moment in 1000 * np.eye(3)]
-    moves = body.solve(units)
+    moves = body.solve(seat_units(body))
     pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME) if layered else None, 0) & (body.centres[:, 2] > UPPER_ABOVE_MM))
     judge = Judge(body.stress(moves, pick), body.centres[pick], body.skin[pick], h)
     body.free()
     del moves
     return {group: judge.weakest(loads) for group, loads in groups.items()}, one_by_one(judge, falls) if falls else {}
+
+
+def cut_out(spot, falls):
+    """{edge of the cubes: {fall: weakest()}} round one place above the foot, on cubes that the whole mount would not fit in memory with.
+
+    A box round the place is cut out of the mount and moved at its cut faces as the whole mount on CUT_FROM_MM cubes moves there; layers apart."""
+    whole = mount(CUT_FROM_MM, True)
+    moves = whole.solve(seat_units(whole))
+    whole.free()
+    window, out = (spot - CUT_REACH_MM, spot + CUT_REACH_MM), {}
+    for h in CUT_CUBES_MM:
+        body = mount(h, True, window=window)
+        tied = np.flatnonzero(body.fixed)
+        given = np.zeros((len(body.nodes), 3, 6))
+        given[tied] = moves_at(whole, moves, body.nodes[tied])
+        inside = moved(body, tied, given)[0] + body.solve(seat_units(body, whole))
+        pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME), 0))
+        edge = np.any(np.abs(body.centres[pick] - spot) > CUT_REACH_MM - CUT_EDGE_MM, axis=1)
+        judge = Judge(body.stress(inside, pick), body.centres[pick], body.skin[pick], h, leave=edge)
+        body.free()
+        out[h] = {fall: judge.weakest(loads) for fall, loads in falls.items()}
+    return out
 
 
 def clamped_half(h, layered, groups):
@@ -609,13 +663,13 @@ class Foot:
         return stretch.max(), weakest(self.stress, forces, self.centres, self.skin, self.h, False, under_a_push(self.centres))
 
     def each(self, falls, gaps):
-        """{fall: (factor, stretch of the worst screw hole mm)} for falls, {fall: a few loads}. A fall in which nothing holds the mount gets 0."""
+        """{fall: (factor, its place, stretch of the worst screw hole mm)} for falls, {fall: a few loads}. A fall in which nothing holds the mount gets 0."""
         forces, stretch = self.solve(np.vstack(list(falls.values())), gaps)
         ends = np.cumsum([len(loads) for loads in falls.values()])[:-1]
         forces, stretch = dict(zip(falls, np.split(forces, ends))), {fall: float(slips.max()) for fall, slips in zip(falls, np.split(stretch, ends))}
         judge = Judge(self.stress, self.centres, self.skin, self.h, False, under_a_push(self.centres))
         factors = one_by_one(judge, {fall: forces[fall] for fall in falls if np.isfinite(stretch[fall])})
-        return {fall: (factors.get(fall, 0.0), stretch[fall]) for fall in falls}
+        return {fall: (*factors.get(fall, (0.0, np.zeros(3))), stretch[fall]) for fall in falls}
 
 
 def _contact(task):
@@ -776,22 +830,32 @@ def main():
                     loads = saddle.hull(trace[:, 1:7] / (1, 1, 1, *[saddle.SCALE_MM] * 3))
                     few[fall] = loads[np.argsort(-np.linalg.norm(loads, axis=1))[:SAMPLES_A_FALL]]
                 each = foot.each(few, saddle.GAPS_MM["as drawn"])
-                factors.append({fall: factor for fall, (factor, _) in each.items()})
-                stretches = {fall: stretch for fall, (_, stretch) in each.items()}
+                factors.append({fall: read[:2] for fall, read in each.items()})
+                stretches = {fall: read[2] for fall, read in each.items()}
             del foot
     if factors:
         say()
         say(f"Falls all round, one by one: {ROUND['directions']} directions, both answers of the program, pushes of {', '.join(f'{100 * push:.0f}' for push in ROUND['pushes'])} % of falls.py's; layers apart")
         say(f"Of each fall the lower averaged factor of the two parts: above the foot on {ROUND_CUBES_MM['upper']} mm cubes, the foot on {ROUND_CUBES_MM['foot']} mm cubes with the gaps as drawn." if len(factors) == 2 else "Above the foot alone.")
-        say("| Contacts | The robot sinks into the floor by mm | From | Falls | Lowest factor | One fall in ten is under | Half are under | Falls under 1 | Stretch of the worst screw hole mm |")
-        say("| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
-        lowest = {fall: min(part[fall] for part in factors) for fall in factors[0]}
+        say("| Contacts | The robot sinks into the floor by mm | From | Falls | Lowest factor | One fall in ten is under | Half are under | Falls under 1 | Stretch of the worst screw hole mm | Lowest at |")
+        say("| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+        lowest = {fall: min((part[fall] for part in factors), key=lambda read: read[0]) for fall in factors[0]}
         for contact in sinks:
             for posture, stances in (("parked or reaching", ("walking", "reaching")), ("the walking posture", ("carry",))):
                 names = [fall for fall in lowest if fall[0] == contact and fall[1] in stances]
-                those = np.array([lowest[fall] for fall in names])
+                those = np.array([lowest[fall][0] for fall in names])
                 hole = max((stretches[fall] for fall in names if fall in stretches), default=float("nan"))
-                say(f"| {contact} | {min(sinks[contact]):.0f} to {max(sinks[contact]):.0f} | {posture} | {len(those)} | {those.min():.2f} | {np.percentile(those, 10):.2f} | {np.median(those):.2f} | {np.sum(those < 1)} | {'over 10' if hole > 10 else f'{hole:.2f}'} |")
+                say(f"| {contact} | {min(sinks[contact]):.0f} to {max(sinks[contact]):.0f} | {posture} | {len(those)} | {those.min():.2f} | {np.percentile(those, 10):.2f} | {np.median(those):.2f} | {np.sum(those < 1)} | {'over 10' if hole > 10 else f'{hole:.2f}'} | {place(lowest[names[int(np.argmin(those))]][1])} |")
+    if factors and not args.repo:
+        above = {contact: min((fall for fall in factors[0] if fall[0] == contact), key=lambda fall: factors[0][fall][0]) for contact in ("default", "stiffer")}
+        spot = factors[0][above["default"]][1]
+        say()
+        say(f"The place of the lowest factor above the foot in the default falls, {np.round(spot, 1).tolist()}, cut out of the mount and put on finer cubes; {CUT_REACH_MM:.0f} mm from it on every side the cut-out moves as the whole mount on {CUT_FROM_MM} mm cubes does")
+        say("| Cubes mm | Fall | Factor of one cube | at | Factor averaged | at |")
+        say("| ---: | --- | ---: | --- | ---: | --- |")
+        for h, read in cut_out(spot, {fall: each_fall[fall] for fall in above.values()}).items():
+            for fall, ((cube, where), (average, there, _)) in read.items():
+                say(f"| {h} | {fall[0]} contacts, {fall[1]}, {fall[2]}, {fall[3]} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} |")
     if not (args.quick or args.repo or args.upper):
         OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 

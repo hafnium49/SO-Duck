@@ -47,7 +47,7 @@ def around(root):
     table = {}
     for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").split("Falls all round, one by one")[1].splitlines():
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if len(cells) == 9 and " to " in cells[1]:
+        if len(cells) == 10 and " to " in cells[1]:
             table[cells[0], cells[2]] = (*map(int, cells[1].split(" to ")), int(cells[3]), *map(float, cells[4:7]), int(cells[7]), cells[8])
     assert len(table) == 6 and all(row[2] >= 50 for row in table.values())
     return table
@@ -122,6 +122,21 @@ def test_how_far_the_averaged_factor_moves_with_the_mesh_is_on_record(text, fine
     assert f"Above the foot no step to a finer mesh changes it by more than {largest[0]} %" in study
     assert f"changes it by up to {largest[1]} %" in study
     assert max(largest) <= 30  # more than that and the finest mesh says little
+
+
+def test_the_weakest_place_has_settled_on_finer_cubes(root, text, around):
+    """The cut-out round the lowest default fall's place above the foot reads the same from the finest cubes of the whole mount down to 0.12 mm."""
+    rows = {"default": {}, "stiffer": {}}
+    for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").split("cut out of the mount and put on finer cubes")[1].splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) == 6 and cells[0][0].isdigit():
+            rows[cells[1].split()[0]][float(cells[0])] = float(cells[4])
+    for contacts, factors in rows.items():
+        assert list(factors) == [0.3, 0.2, 0.15, 0.12]
+        assert max(factors.values()) <= 1.05 * min(factors.values()), contacts
+        *first, last = (f"{v:.2f}" for v in factors.values())
+        assert f"{', '.join(first)} and {last} in the worst {contacts if contacts == 'default' else 'harder'}" in text("hollow/STRENGTH.md")
+    assert min(rows["default"].values()) > 1
 
 
 def test_what_leaving_out_the_slivers_of_wall_does_is_on_record(root, text, table):
