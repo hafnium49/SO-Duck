@@ -162,6 +162,7 @@ class Status:
     floor: tuple = None                 # how far the floor falls away ahead and to the left, deg, read with them (arm.floor_off); None: not read
     reading: bool = False               # it stands, and in less than two seconds they will be
     tripped: bool = False               # a watch found a servo too hot, or without its torque, in the last cycle
+    warm: tuple = None                  # a leg's servo too warm to set off on another walk: its name, what it reads, below what it may; C
     let_go: tuple = ()                  # the servos last read without their torque
     leg_off: bool = False               # a held leg joint stands far off its goal: the stance is none that a reach was tried on
     walked_to: np.ndarray = None        # in Walk: the legs' goals as last sent, rad
@@ -1032,6 +1033,8 @@ class ModeMachine:
             self._say(out, "it has just stopped by itself: with nobody's hands on it, press A again to walk on", True)
         elif "pause" in kinds and self.paused and status.volts is not None and status.volts < self.walks_from_v:
             self._say(out, f"the battery reads {status.volts:.1f} V, and by stage 3's reading of its sag a walk needs {self.walks_from_v:.1f} V: charge it", True)
+        elif "pause" in kinds and self.paused and status.warm is not None:
+            self._say(out, "the {} reads {:.0f} C: let the legs cool below {:.0f} before the next walk".format(*status.warm), True)
         elif "pause" in kinds:
             self.paused = not self.paused
             if not self.paused:                  # it stands on the policy until the sticks have been let go

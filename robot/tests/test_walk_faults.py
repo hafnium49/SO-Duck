@@ -156,6 +156,20 @@ def test_a_hot_servo_ends_the_walk_and_is_told_once_a_second(walks):
     assert c.machine.paused
 
 
+def test_legs_that_are_warm_finish_a_walk_and_start_none(walks):
+    """A knee near the watch's figure would end the next walk in mid-room: it is told before."""
+    c, port, run = walks(temperature_limits=dict.fromkeys(config.ALL_IDS.values(), 70))
+    port.servos[config.ARM_IDS["wrist_roll"]].set("Present_Temperature", 50)       # the arm's do not count
+    port.servos[KNEE].set("Present_Temperature", 47)
+    assert speed(run(300)[-1]) > 0 and not any("cool below" in t for t in run.said)
+    run(200, "pause")
+    assert c.machine.paused
+    assert not any(speed(s) for s in run(200, "pause")) and c.machine.paused
+    assert [t for t in run.said if "cool below" in t] == ["the left knee reads 47 C: let the legs cool below 45 before the next walk"]
+    port.servos[KNEE].set("Present_Temperature", 44)
+    assert speed(run(150, "pause")[-1]) > 0
+
+
 def test_a_battery_that_stays_critical_ends_the_walk_and_a_peak_does_not(walks):
     c, port, run = walks()
 

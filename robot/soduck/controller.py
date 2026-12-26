@@ -566,6 +566,8 @@ class Controller:
                         present=present, jaw=jaw)
         status.fixture = self.hwi.fixture
         status.let_go, status.leg_off = tuple(sorted(self.let_go)), self.leg_told
+        warm = self.temperature.warm({i: s["temperature"] for i, s in state.items()}, legs)
+        status.warm = None if warm is None else (next(n.replace("_", " ") for n, i in config.LEG_IDS.items() if i == warm[0]), state[warm[0]]["temperature"], warm[1])
         status.tripped = bool(self.let_go) or any(why != SILENT for why in self.trips.values())
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
