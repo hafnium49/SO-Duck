@@ -4,9 +4,9 @@
 
 ## What they are
 
-One bracket stands on each side of the mount, on the trunk's top plate, under the Duck's roof. Its upright lies against the flat side of the mount's saddle and is screwed to it with two M2 × 12. Its base lies on the plate over a hip yaw servo and is held by three of that servo's own four holes, with two M2 × 12 beside the mount and one M2 × 10 outside. In front it narrows to a beam beside the mount, because the servo's two plugs come up there through a slot in the plate. The fourth hole, beyond the plugs, keeps the servo's own screw. So the arm's load goes from the saddle through the bracket into the servos' cases, which carry the robot's weight already, and only a small part of it through the socket. The mount's four neck screws stay: without the rear pair the trunk tires about twice as fast.
+One bracket stands on each side of the mount, on the trunk's top plate, under the Duck's roof. Its upright lies against the flat side of the mount's saddle and is screwed to it with two M2 × 12. Its base lies on the plate over a hip yaw servo and is held by that servo's own four holes, with two M2 × 12 beside the mount and two M2 × 10 outside. The servo's two plugs come up through a slot in the plate, so the bracket reaches round them: a beam beside the mount, and from its front end a low arm to the fourth hole. On the outside the gap is open, and the plugs' cables go forward over the arm. So the arm's load goes from the saddle through the bracket into the servos' cases, which carry the robot's weight already, and only a small part of it through the socket. The mount's four neck screws stay: without the rear pair the trunk tires about twice as fast.
 
-- **Printed solid,** 6.4 g each, standing on their rear ends. [Print file and settings](BUILD.md#printing), [screws](BUILD.md#screws-for-the-printed-parts), [assembly step 3](BUILD.md#assembly).
+- **Printed solid,** 7.0 g each, standing on their rear ends. [Print file and settings](BUILD.md#printing), [screws](BUILD.md#screws-for-the-printed-parts), [assembly step 3](BUILD.md#assembly).
 - **Nothing of the Duck is cut or printed again.** Upstream's `trunk_top` stays as it is.
 - **The servos' own screws are too short,** some 6 mm where 9 to 10 mm are needed, so longer ones are on the [purchase list](../WIRING.md#purchase-list). The new ones go 2.8 and 3.0 mm into the case, whose holes are 5 mm deep in upstream's drawing.
 - **The mount changed a little for them:** four pilot holes, solid plastic round these, and a plug whose underside stands 0.3 mm higher. The last is so that the saddle lies on the trunk's block before the plug meets the floor of the socket, which would crack if it were pushed down. Outside it is the same.
@@ -60,7 +60,7 @@ What the figures rest on:
 | The legs, over every stored motion and the walks | more than 20 mm |
 | The stand and its cord, the tether | above or outside the roof, so never near |
 
-The [look at the mount and the press on its bar](../MAINTENANCE.md#inspection) are at the holder's rear opening, 60 mm higher, and stay as they were. A screwdriver reaches all ten screws while the roof is off, with the legs in and the other shells on: the two beside the mount with the driver leaning outward by 10°, for which their bores are widened. [`tests/test_trunk_brackets.py`](tests/test_trunk_brackets.py) holds the drawing to all of this.
+The [look at the mount and the press on its bar](../MAINTENANCE.md#inspection) are at the holder's rear opening, 60 mm higher, and stay as they were. A screwdriver reaches all twelve screws while the roof is off, with the legs in and the other shells on: the two beside the mount with the driver leaning outward by 10°, for which their bores are widened. [`tests/test_trunk_brackets.py`](tests/test_trunk_brackets.py) holds the drawing to all of this.
 
 The robot is heavier by 16 g with the mount's 2.4 g and the longer screws, at x −44, y 0, z 91 mm. The 85 covered targets stay. Target 60, which was over the load limit and never counted, loses its support margin ([README.md](README.md#shoulder-load-and-coverage)).
 

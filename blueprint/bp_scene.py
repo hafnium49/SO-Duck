@@ -43,7 +43,7 @@ GROUPS = (
     ("printed", "New printed parts", "The three parts, the trunk's two brackets and the parking pad that are printed for the SO-Duck."),
     ("arm", "SO-101 arm and gripper", "Stock SO-101 follower parts."),
     ("servos", "Servos", "Seventeen STS3215: ten in the legs, seven in the arm."),
-    ("screws", "Screws of the new parts", "The 38 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
+    ("screws", "Screws of the new parts", "The 40 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
     ("electronics", "Electronics in the body", "Places from upstream's CAD or provisional. The owner's Duck was bought and may differ."),
     ("wiring", "Cables and the stop", "Plugs and the arm lead's first 111 mm are computed. The rest is schematic."),
     ("links", "Connections", "Which part is wired to which (WIRING.md). Straight lines, not cable runs."),

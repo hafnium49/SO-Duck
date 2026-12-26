@@ -119,7 +119,7 @@ def mount_units(h):
 
 
 def servo_screws():
-    """x, |y| and the height of the head's seat of the three screws through each bracket."""
+    """x, |y| and the height of the head's seat of the four screws through each bracket."""
     inner = parts.HIP_SERVO_HOLES_MM[1][0]
     return [(x, y, parts.BLOCK_TOP_MM + (parts.BRACKET_SEAT_MM if y == inner else parts.BRACKET_BASE_MM)) for x, y in parts.BRACKET_SERVO_SCREWS_MM]
 
@@ -254,7 +254,7 @@ def trunk_units(h):
 
 
 def bracket_units(h):
-    """The left bracket as its three screws clamp it: 1 N along x and z at each screw into the mount, 1 N outward on each quarter of its flank.
+    """The left bracket as its four screws clamp it: 1 N along x and z at each screw into the mount, 1 N outward on each quarter of its flank.
 
     Under each head the bracket, a column of the plate and the top of the servo's case are one, round a steel screw; the case is held
     CASE_DEEP_MM further down. The head's pressure fades outward, so the column gets softer from CLAMP_FADE_MM[0] to [1]: with

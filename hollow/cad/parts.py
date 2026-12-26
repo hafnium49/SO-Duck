@@ -617,12 +617,13 @@ BRACKET_PILOT_TO_MM = 10.4  # half-width at which their pilot holes end; an M2 x
 HIP_SERVO_HOLES_MM = ((-51.75, -27.3), (24.8, 45.2))  # x, and y either side: upstream's holes in the plate over the hip yaw servos
 BRACKET_GAP_MM = 0.1  # to the saddle's side; the screws draw it shut, for the bracket's own holes leave it room to slide
 HIP_SERVO_PLUGS_MM = ((-35.5, -30.5), (26.0, 44.0), 93.6)  # where a hip yaw servo's two plugs stand up through the slot in the plate: x, y either side, and their top
-BRACKET_SERVO_SCREWS_MM = ((-51.75, 24.8), (-27.3, 24.8), (-51.75, 45.2))  # the fourth hole keeps the servo's own screw: the plugs' cables run out between it and the bracket
-BRACKET_X_MM = (-57.5, -37.0, -35.6, -23.6)  # its rear end, the front of the block behind the plugs, the front of the upright, the front of the beam
+BRACKET_SERVO_SCREWS_MM = tuple((x, y) for x in HIP_SERVO_HOLES_MM[0] for y in HIP_SERVO_HOLES_MM[1])
+BRACKET_X_MM = (-57.5, -37.0, -35.6, -22.2)  # its rear end, the front of the block behind the plugs, the front of the upright, the front of the beam
 BRACKET_FLARE_AWAY_MM = 2.4  # ahead of the upright the mount's flank spreads
 BRACKET_BEAM_TO_MM = 24.9  # y of the beam's outer side, past the plugs
-BRACKET_BEAM_TOP_MM = 94.5  # at its front
+BRACKET_BEAM_TOP_MM = 96.0  # at its front
 BRACKET_PAD_MM = (-29.5, 28.4)  # x and y to which the front screw's seat reaches
+BRACKET_ARM_MM = (-29.5, 2.4)  # (rear x, height): a low arm ahead of the plugs, from the front inner screw to the fourth hole; the cables come out of the plugs above it
 BRACKET_TOP_MM = 100.0
 BRACKET_BASE_MM = 2.4  # under the outer screws' heads
 BRACKET_SEAT_MM = 4.2  # under the inner screws' heads, beside the upright, where the arm pulls
@@ -923,7 +924,8 @@ def trunk_bracket(side):
     side_view = [(step - 1.0, floor), (step - 1.0, top), (step + 0.5, top), (front, BRACKET_BEAM_TOP_MM), (front, floor)]
     ahead = cq.Workplane("XZ", origin=(0, beam, 0)).polyline(side_view).close().extrude(-(BRACKET_BEAM_TO_MM - beam)).val()
     pad = _box(pad_x, front, beam, pad_y, floor, floor + BRACKET_SEAT_MM)
-    bracket = _join("trunk bracket", base, upright, behind, ahead, pad)
+    more = [_box(BRACKET_ARM_MM[0], front, pad_y - 1.0, outer, floor, floor + BRACKET_ARM_MM[1])] if BRACKET_ARM_MM else []
+    bracket = _join("trunk bracket", base, upright, behind, ahead, pad, *more)
     for x, y in BRACKET_SERVO_SCREWS_MM:
         bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 20, cq.Vector(x, y, floor - 1)))
         if y == servo_y[0]:

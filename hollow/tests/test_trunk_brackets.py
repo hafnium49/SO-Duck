@@ -108,7 +108,7 @@ def box(xs, ys, zs):
 
 
 def test_the_hip_yaw_servos_plugs_and_their_way_out_stay_free(brackets, mount):
-    """The plugs stand up through a slot of the plate, beside each bracket, and their cables go forward over the plate's front edge."""
+    """The plugs stand up through a slot of the plate, in each bracket's gap, and their cables go forward between its low arm and the roof."""
     import stock
 
     (x0, x1), (y0, y1), top = parts.HIP_SERVO_PLUGS_MM
@@ -118,8 +118,9 @@ def test_the_hip_yaw_servos_plugs_and_their_way_out_stay_free(brackets, mount):
     for side, sign in zip(SIDES, (1, -1)):
         ys = sorted((sign * y0, sign * y1))
         assert gap(box((x0, x1), ys, (parts.BLOCK_TOP_MM, top)), [brackets[side], mount]) > 0.95, side
-        ys = sorted((sign * 29.0, sign * y1))
-        assert gap(box((x1, -5.0), ys, (parts.BLOCK_TOP_MM + 0.5, top)), [brackets[side], mount, study.duck_part("trunk_top")]) > 0.4, side
+        ys = sorted((sign * 29.0, sign * 40.0))  # the roof comes down to the plate farther out
+        over = parts.BLOCK_TOP_MM + parts.BRACKET_ARM_MM[1] + 0.5
+        assert gap(box((x1, -5.0), ys, (over, over + 6.0)), [brackets[side], mount, study.duck_part("trunk_top"), study.duck_part("body_middle_top")]) > 0.4, side
 
 
 def test_the_arms_lead_passes_clear(brackets):

@@ -9,7 +9,7 @@
 | Neck socket mount, with its solid zones | 3 | 4 | 12 % | 93.6 g |
 | Elbow-to-forearm-roll link | 2 | 3 | 8 % | 47.6 g |
 | Forearm-roll-to-wrist link | 2 | 3 | 13 % | 27.2 g |
-| Each of the trunk's two brackets | 3 | 4 | solid | 6.4 g |
+| Each of the trunk's two brackets | 3 | 4 | solid | 7.0 g |
 
 The parts were chosen together: a heavier link loads the shoulder servo and tips the robot forward, a heavier rear of the mount tips it back.
 
