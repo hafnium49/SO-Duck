@@ -59,6 +59,7 @@ LEGS_DEG = 5.0                          # (call) legs that hold, against their p
 DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
 SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
 PEAK_A = 5.4                            # spikes/electrical/walk_current.txt, the supply current's 99th percentile
+TIRED_V = 0.15                           # (call) half a minute of the arm takes a hundredth of a volt from a sound battery
 LOADED_A = 0.15                         # (call) with less than this more from the battery than at the hub, the servos' 0.1 V steps say nothing of its sag
 FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
 REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
@@ -560,12 +561,13 @@ def voltage(rig, sheet):
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
-    before = list(drive.run(1.0))                        # just before: the battery's own discharge since the start is not sag
+    before = first = list(drive.run(1.0))                # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
     rows = drive.run(4.0)[-3 * config.LOOP_HZ:]
     drive.back()
-    before += drive.run(1.0)                             # and just after, for what the battery falls by itself meanwhile
+    after = list(drive.run(1.0))                         # and just after, for what the battery falls by itself meanwhile
+    before = first + after
     save_rows(rig, drive, "voltage.jsonl")
     volts = lambda some, i: statistics.mean(r["voltage_by_id"][i] for r in some)                            # noqa: E731
     lost = {i: rig.idle[i] - volts(rows, i) for i in config.ALL_IDS.values()}
@@ -584,6 +586,8 @@ def voltage(rig, sheet):
     rig.file("battery.json", {"dip_v": dip, "walks_from_v": need})
     sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {need:.1f} V on")
     sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
+    lower = statistics.mean(volts(first, i) - volts(after, i) for i in config.LEG_IDS.values())
+    sheet.reading("after the load the battery stands lower by", lower, "V", high=TIRED_V, do="Charge the battery. If it repeats, the battery is too weak: it does not recover from the arm alone")
     sheet.reading("so a walk needs a battery of", need, "V", high=FULL_V, digits=1,
                   do="Charge the battery. If it repeats, the battery, its protection board or a wire to it is too weak for a walk (OWNER_TASKS.md, \"A part of the supply is short\")")
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,

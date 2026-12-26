@@ -206,6 +206,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
 | parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw. Once the jaw is free the arm gives your hand three seconds, says so, and sets off by itself. Better: end the wait first, empty the gripper with the arm at rest, and ask again: B ends it |
 | the jaw is free: hands away, the arm sets off in three seconds | What kept the jaw from its range is out. B ends it, on the pad a held B |
+| something keeps the jaw from its range again: the arm waits. Empty the gripper, or … | The jaw was free and is not any more, so the arm does not set off. Once it is free again the three seconds begin anew. B ends the wait, on the pad a held B |
 | a servo does not answer: the park waits for it, the legs held | Park was asked for in Walk and a servo is silent. The robot stands with its legs held. It parks by itself once the servo answers. A short B does not end this wait; `stop` typed does |
 | torque off with the finger on the pad; halting | Shutdown |
 | no stored target … in the … set | `go` named a target the set in use does not have |

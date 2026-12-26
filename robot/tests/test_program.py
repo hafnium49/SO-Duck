@@ -227,6 +227,47 @@ def test_nobody_is_sent_back_to_the_gripper_in_the_three_seconds_before_a_park()
     assert said == ["the jaw is free: hands away, the arm sets off in three seconds"] and m.mode == "arm" and m.parking, said
 
 
+@pytest.mark.parametrize("asked", ["go", "park"])
+def test_a_hand_that_works_a_thing_out_of_the_jaw_gets_its_three_seconds(asked):
+    """It moves the jaw to and fro, so the jaw never stands still."""
+    m, st = kept_open(cycles=1)
+    if asked == "park":
+        run(m, st, [gp.Intent("park")], cycles=1, jaw_follows=False)
+    for n in range(150):
+        st.jaw = 0.3 + 0.035 * math.sin(2 * math.pi * 2.0 * n * 0.02)
+        run(m, st, cycles=1, jaw_follows=False)
+    st.jaw = 0.0
+    assert any("hands away" in t for t in run(m, st, jaw_follows=False).messages)
+    run(m, st, cycles=140, jaw_follows=False)
+    assert m.mode == "arm" and (m.parking or m.pending)
+
+
+@pytest.mark.parametrize("asked", ["go", "park"])
+def test_a_jaw_that_is_blocked_again_in_the_three_seconds_is_told(asked):
+    m, st = kept_open()
+    if asked == "park":
+        run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=50, jaw_follows=False)
+    st.jaw = 0.2
+    said = [t for _ in range(100) for t in run(m, st, jaw_follows=False).messages]
+    assert sum("the arm waits" in t for t in said) == 1 and said[0].endswith("or B"), said
+
+
+def test_on_the_pad_the_way_out_is_a_held_b():
+    m, _ = kept_open(cycles=1)
+    m.mode = "park"
+    assert "hold B" in m._hands_away() and "hold B" in m._way_out()
+
+
+def test_a_press_in_the_three_seconds_before_a_park_is_not_told_that_the_arm_moves():
+    m, st = kept_open(cycles=1)
+    run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=50, jaw_follows=False)
+    assert run(m, st, [gp.Intent("go")], jaw_follows=False).messages == ["the jaw is free: hands away, the arm sets off in three seconds"]
+
+
 def test_a_wait_that_was_ended_does_not_slow_the_next_start():
     m, st = kept_open()
     run(m, st, [gp.Intent("stop")], jaw_follows=False)

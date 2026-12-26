@@ -860,7 +860,7 @@ def test_the_words_after_a_second_fall_at_the_same_reading_are_the_falls_alone(t
         assert "and the robot fell" in last and "same reading" not in last and "goes on from here" not in last, last
 
 
-@pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.008), (0.45, False, 0.0), (0.6, False, 0.0)])
+@pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.002), (0.45, False, 0.0), (0.6, False, 0.0)])
 def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls):
     """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give."""
     rig, _ = duck(tmp_path, 3)
@@ -870,6 +870,14 @@ def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm
     assert need == pytest.approx(max(7.0, 6.2 + 5.4 * ohm), abs=0.4)
     if not sound:
         stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
+
+
+def test_a_battery_that_does_not_come_back_after_the_load_is_told(tmp_path):
+    """Measured between a look before and one after it, half of what such a battery loses is missing from its sag."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, 0.1, falls=0.008)
+    assert take(rig, 3, "voltage") == 1
+    stopped(rig, 3, "after the load the battery stands lower by", "Charge the battery")
 
 
 def interrupted_by_hand(rig):
@@ -896,6 +904,7 @@ def test_a_fall_that_nothing_records_is_asked_about(tmp_path, ends):
     rig, _ = duck(tmp_path, 4)
     looked_over(rig)
     assert take(rig, 4) == 0 and not any("without a fall or a drop" in q for q in rig.hands.asked), tail(rig)
+    assert "back on its stand first" in stage.UPRIGHT and "limp at the stop does not count" in stage.UPRIGHT       # a yes takes the mark off, and the stop itself drops the arm
     assert rig.progress.floor() is None
 
 
