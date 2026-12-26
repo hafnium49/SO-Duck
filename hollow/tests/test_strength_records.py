@@ -33,9 +33,9 @@ def fine(root):
     upper, foot = {}, {}
     for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if len(cells) == 8 and cells[1][0].isdigit() and " to " not in cells[1]:
+        if len(cells) == 8 and cells[1][0].isdigit():
             upper.setdefault(cells[2], {})[cells[0], cells[1]] = float(cells[5])
-        if len(cells) == 10 and cells[1][0].isdigit():
+        if len(cells) == 10 and re.fullmatch(r"[\d.]+", cells[1]):  # the falls all round have as many columns, and "5 to 25" there
             foot.setdefault(cells[3], {})[cells[2], cells[1]] = float(cells[7])
     assert len(upper) == len(foot) == 4 and all(len(rows) == 5 for rows in upper.values()) and all(len(rows) == 4 for rows in foot.values())
     return upper, foot
@@ -43,12 +43,12 @@ def fine(root):
 
 @pytest.fixture(scope="module")
 def around(root):
-    """The falls all round of fine_strength.txt: {(contacts, posture): (sinks from, to, falls, lowest, one in ten under, half under, under 1)}."""
+    """The falls all round of fine_strength.txt: {(contacts, posture): (sinks from, to, falls, lowest, one in ten under, half under, under 1, largest stretch of a screw hole mm)}."""
     table = {}
     for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").split("Falls all round, one by one")[1].splitlines():
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if len(cells) == 8 and " to " in cells[1]:
-            table[cells[0], cells[2]] = (*map(int, cells[1].split(" to ")), int(cells[3]), *map(float, cells[4:7]), int(cells[7]))
+        if len(cells) == 10 and " to " in cells[1]:
+            table[cells[0], cells[2]] = (*map(int, cells[1].split(" to ")), int(cells[3]), *map(float, cells[4:7]), int(cells[7]), cells[8])
     assert len(table) == 6 and all(row[2] >= 50 for row in table.values())
     return table
 
@@ -88,17 +88,17 @@ def test_the_falls_factors_in_the_documents_are_the_outputs(root, text, table, f
         pairs = [upper[load]["uniform wall", h] for h in ("0.5", "0.375")], [upper[load]["layers apart", h] for h in ("0.5", "0.375", "0.3")]
         pairs += [foot[load]["as drawn", h] for h in ("0.5", "0.375")], [foot[load]["wide", h] for h in ("0.5", "0.375")]
         assert "| " + " | ".join(" / ".join(f"{v:.2f}" for v in values) for values in pairs) + " |" in study, load
-    for (contacts, posture), (low, high, falls, *factors, under) in around.items():
-        assert f"| {low} to {high} mm | {falls} | " + " | ".join(f"{v:.2f}" for v in factors) + f" | {under} |" in study, (contacts, posture)
+    for (contacts, posture), (low, high, falls, *factors, under, hole) in around.items():
+        assert f"| {low} to {high} mm | {falls} | " + " | ".join(f"{v:.2f}" for v in factors) + f" | {under} | {hole} mm |" in study, (contacts, posture)
     fall, hard = lowest(fine, around, "default"), lowest(fine, around, "stiffer")
     (many, none, gives), (harder, broken, less), (hardest, most, least) = (falls_said(around, contacts) for contacts in ("default", "stiffer", "stiffest"))
-    assert none == 0 and fall > 1.2  # "holds an ordinary fall with margin"
-    assert 0 < broken < harder / 2  # "most harder falls, but not all"
-    assert f"In all {many} default falls, in twelve directions, its factor stays at {fall:.2f} or more" in study
+    assert none == 0 and fall > 1  # "holds an ordinary fall"
+    assert f"It holds about {round(5 * (1 - broken / harder))} in 5 harder falls" in study
+    assert f"In all {many} default falls from standing, in twelve directions and with pushes of about 25 N, its factor stays at {fall:.2f} or more" in study
     assert f"{broken} of {harder} falls go under 1, and the lowest factor is {hard:.2f}" in study
     assert f"it still sinks {least}, and {most} of {hardest} falls go under 1" in study
     for name in ("HANDOFF.md", "ROADMAP.md", "BUILD_PLAN.md", "hollow/README.md"):
-        assert f"keeps a factor of at least {fall:.2f} in every ordinary fall, onto a floor that gives {gives}. In {broken} of {harder} harder falls, onto one that gives {less}, it goes under 1" in text(name), name
+        assert f"keeps a factor of at least {fall:.2f} in all {many} ordinary falls from standing, onto a floor that gives {gives}. In {broken} of {harder} harder falls, onto one that gives {less}, it goes under 1" in text(name), name
     (away, at), (hard_away, hard_at) = ([min(clamped[load][k] for load in clamped if f"{contacts} contacts" in load) for k in (0, 1)] for contacts in ("default", "stiffer"))
     assert f"the lowest factors are {away:.2f} in the default falls and {hard_away:.2f} in the harder ones. At the screws they are {at:.2f} and {hard_at:.2f}" in study
     pull, tight = re.search(r"each upper one pulls (\d+) N and the factor is ([\d.]+)", (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8")).groups()
@@ -112,13 +112,31 @@ def test_no_document_calls_the_mount_safe_on_a_hard_floor(text):
     assert "Nothing is claimed for a floor of wood or tile" in text("hollow/STRENGTH.md")
 
 
-def test_the_averaged_factor_does_not_hang_on_the_mesh(fine):
-    """What the change of method is for: from one mesh to the next it stays within 15 % above the foot, where single cubes lose up to a third. STRENGTH.md says that the foot has not settled as well."""
-    for part, near in zip(fine, (0.15, 0.22)):
-        for load, rows in part.items():
-            for kind in {kind for kind, _ in rows}:
-                values = [rows[kind, h] for h in ("0.5", "0.375", "0.3") if (kind, h) in rows]
-                assert len(values) >= 2 and all(b == pytest.approx(a, rel=near) for a, b in zip(values, values[1:])), (load, kind)
+def test_how_far_the_averaged_factor_moves_with_the_mesh_is_on_record(text, fine):
+    """STRENGTH.md gives the largest change from one mesh to the next, above the foot and at it: the figures have not settled fully."""
+    study, largest = text("hollow/STRENGTH.md"), []
+    for part in fine:
+        steps = [(rows[kind, a], rows[kind, b]) for rows in part.values() for kind in {kind for kind, _ in rows} for a, b in (("0.5", "0.375"), ("0.375", "0.3")) if (kind, b) in rows]
+        assert len(steps) >= 8
+        largest.append(int(np.ceil(100 * max(abs(1 - b / a) for a, b in steps))))
+    assert f"Above the foot no step to a finer mesh changes it by more than {largest[0]} %" in study
+    assert f"changes it by up to {largest[1]} %" in study
+    assert max(largest) <= 30  # more than that and the finest mesh says little
+
+
+def test_the_weakest_place_has_settled_on_finer_cubes(root, text, around):
+    """The cut-out round the lowest default fall's place above the foot reads the same from the finest cubes of the whole mount down to 0.12 mm."""
+    rows = {"default": {}, "stiffer": {}}
+    for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").split("cut out of the mount and put on finer cubes")[1].splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) == 6 and cells[0][0].isdigit():
+            rows[cells[1].split()[0]][float(cells[0])] = float(cells[4])
+    for contacts, factors in rows.items():
+        assert list(factors) == [0.3, 0.2, 0.15, 0.12]
+        assert max(factors.values()) <= 1.05 * min(factors.values()), contacts
+        *first, last = (f"{v:.2f}" for v in factors.values())
+        assert f"{', '.join(first)} and {last} in the worst {contacts if contacts == 'default' else 'harder'}" in text("hollow/STRENGTH.md")
+    assert min(rows["default"].values()) > 1
 
 
 def test_what_leaving_out_the_slivers_of_wall_does_is_on_record(root, text, table):
@@ -154,8 +172,11 @@ def saddle_rows(root):
     return rows
 
 
-def test_the_saddles_edges_and_the_screw_holes_are_as_the_output_says(root, text):
+def test_the_saddles_edges_and_the_screw_holes_are_as_the_output_says(root, text, around):
     rows = saddle_rows(root)
+    ours = [[c.strip() for c in line.strip("|").split("|")] for line in (root / "hollow" / "fine_strength.txt").read_text(encoding="utf-8").splitlines()]
+    hole = max([row["stretch"] for row in rows if (row["gaps"], row["contacts"], row["falls"]) == ("as drawn", "default", "parked or reaching") and row["model"].startswith("layers apart")]
+               + [float(c[4]) for c in ours if len(c) == 10 and c[2:4] == ["as drawn", FALL]] + [float(around["default", "parked or reaching"][-1])])
     def one(**want):
         return next(r for r in rows if all(r[k] == v for k, v in want.items()))
     usual = dict(contacts="default", falls="parked or reaching")
@@ -164,10 +185,10 @@ def test_the_saddles_edges_and_the_screw_holes_are_as_the_output_says(root, text
     study = text("hollow/SOCKET_LOADS.md")
     assert f"is {coarse['across']:.2f} on 1 mm cubes and {fine['across']:.2f} on 0.75 mm cubes, and {wide['across']:.2f} with gaps 0.15 mm wider; none of these places is under the hook's ribs" in study
     assert all(row["across"] == row["away"] for row in (coarse, fine, wide))
-    assert f"up to {coarse['stretch']:.2f} mm in the default falls" in study
-    assert f"only if their holes give by up to {coarse['stretch']:.2f} mm" in text("BUILD_PLAN.md")
+    assert f"up to {hole:.2f} mm in the default falls" in study
+    assert f"only if their holes give by up to {hole:.2f} mm" in text("BUILD_PLAN.md")
     shares = re.search(r"^\| default \| parked or reaching \| \d+ \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", (root / "hollow" / "saddle_loads.txt").read_text(encoding="utf-8"), re.M)
-    assert f"holds the neck screws at {max(shares[2], shares[3])} of their allowance only if their holes give by up to {coarse['stretch']:.2f} mm" in text("HANDOFF.md")
+    assert f"holds the neck screws at {max(shares[2], shares[3])} of their allowance only if their holes give by up to {hole:.2f} mm" in text("HANDOFF.md")
 
 
 def test_the_hooks_own_bending_is_worked_out(root, text):

@@ -1,32 +1,32 @@
-neck_socket_mount 89.37 g at [-29.26, -0.02, 122.83] mm
+neck_socket_mount 91.18 g at [-28.54, -0.05, 121.86] mm
 elbow_to_forearm_roll 47.59 g at [54.29, -29.63, 15.96] mm
 forearm_roll_to_wrist 27.22 g at [-6.59, -1.4, 41.91] mm
 Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
 Independent +/- 0 g, 11 cases
-  target mm: 5.6554907 at 90, 0 000 six leads
+  target mm: 5.6616264 at 90, 0 000 six leads
   empty reserve mN m: 5.5725721 at 65, 0 000 both forward, connectors back
   loaded reserve mN m: 103.1547500 at 75, 0 000 both forward, connectors back
-  stored mm: 7.8059729 at study hub_to_75 end jaw 0, 0 000 rear, connectors back
-  grid mm: 7.6230093 at study hub_to_75 end jaw 0, 0 000 rear, connectors back
+  stored mm: 10.6349339 at study hub_to_92 out 66, 0 000 rear, connectors back
+  grid mm: 10.3477464 at study hub_to_92 out 279, 0 000 rear, connectors back
   PASS
 Independent +/- 0.25 g, 88 cases
-  target mm: 5.6070105 at 90, 0.25 -++ six leads
+  target mm: 5.6132280 at 90, 0.25 -++ six leads
   empty reserve mN m: 4.7325672 at 65, 0.25 +++ both forward, connectors back
   loaded reserve mN m: 102.2811308 at 75, 0.25 +++ both forward, connectors back
-  stored mm: 7.7847809 at study hub_to_75 end jaw 0, 0.25 +-- rear, connectors back
-  grid mm: 7.6018501 at study hub_to_75 end jaw 0, 0.25 +-- rear, connectors back
+  stored mm: 10.6261565 at study hub_to_92 out 66, 0.25 --+ rear, connectors back
+  grid mm: 10.3390073 at study hub_to_92 out 279, 0.25 --+ rear, connectors back
   PASS
 Independent +/- 0.5 g, 88 cases
-  target mm: 5.5585414 at 90, 0.5 -++ six leads
+  target mm: 5.5648407 at 90, 0.5 -++ six leads
   empty reserve mN m: 3.8925623 at 65, 0.5 +++ both forward, connectors back
   loaded reserve mN m: 101.4075116 at 75, 0.5 +++ both forward, connectors back
-  stored mm: 7.7635844 at study hub_to_75 end jaw 0, 0.5 +-- rear, connectors back
-  grid mm: 7.5806863 at study hub_to_75 end jaw 0, 0.5 +-- rear, connectors back
+  stored mm: 10.6173771 at study hub_to_92 out 66, 0.5 --+ rear, connectors back
+  grid mm: 10.3302663 at study hub_to_92 out 279, 0.5 --+ rear, connectors back
   PASS
 Independent +/- 1 g, 88 cases
-  target mm: 5.4616364 at 90, 1 -++ six leads
+  target mm: 5.4680991 at 90, 1 -++ six leads
   empty reserve mN m: 2.2125526 at 65, 1 +++ both forward, connectors back
   loaded reserve mN m: 99.6602731 at 75, 1 +++ both forward, connectors back
-  stored mm: 7.7211775 at study hub_to_75 end jaw 0, 1 +-- rear, connectors back
-  grid mm: 7.5383449 at study hub_to_75 end jaw 0, 1 +-- rear, connectors back
+  stored mm: 10.5998127 at study hub_to_92 out 66, 1 --+ rear, connectors back
+  grid mm: 10.3127786 at study hub_to_92 out 279, 1 --+ rear, connectors back
   PASS
