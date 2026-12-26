@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from soduck import cli, upkeep
-from soduck.upkeep import LOOK, LOOK_EVERY_S, Hours
+from soduck.upkeep import LOOK, LOOK_EVERY_S, LOOK_FIRST_S, Hours
 
 
 def walk(hours, seconds, cycle=0.1):
@@ -43,28 +43,73 @@ def test_the_interval_is_changed_as_the_inspections_say_and_kept(tmp_path):
             hours.inspected(bad)
 
 
-def test_a_look_at_the_mount_is_asked_for_every_three_minutes(tmp_path):
+def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_five(tmp_path):
     hours = Hours(tmp_path / "h.json")
-    for _ in range(2):
-        walk(hours, 175)
-        assert hours.look() is None
-        walk(hours, 10)
-        said = hours.look()
-        assert said.startswith("walked 3 minutes since the last look: let it stand, set it on its stand, press the stop, and look at the mount")
-        assert hours.look() is None                                            # once
+    walk(hours, 175)                                                           # a new mount
+    assert hours.look() is None
+    walk(hours, 10)
+    assert hours.look().startswith("walked 3 minutes since the last look: let it stand, set it on its stand, press the stop, and look at the mount")
+    assert hours.look() is None                                                # once
+    walk(hours, 290)
+    assert hours.look() is None
+    walk(hours, 20)
+    assert "walked 5 minutes" in hours.look()
     hours.save()
-    later = Hours(tmp_path / "h.json")                                         # each run begins with a look
-    walk(later, 170)
+    later = Hours(tmp_path / "h.json")                                         # each run begins with a look, and knows that the mount is not new
+    walk(later, 290)
     assert later.look() is None and later.walked and not Hours(tmp_path / "h.json").walked
-    assert "a white line or a crack" in LOOK and "means no walking" in LOOK and "rock it gently by hand: it may give, but not knock" in LOOK
+    later.mount_changed()                                                      # but this one is
+    walk(later, 0.1)
+    assert "walked 5 minutes" in later.look()
+    walk(later, 185)
+    assert later.look()
+    walk(later, 400)
+    later.quiet = True                                                         # a stage asks for its own
+    assert later.look() is None
 
 
-def test_the_looks_come_sooner_than_the_shortest_life_in_the_record():
-    record = Path(__file__).resolve().parents[2] / "hollow"
-    alone = [cells[4].split("/")[1].split(",")[0] for name in ("walk_strength.txt", "walk_variants.txt") for line in (record / name).read_text(encoding="utf-8").splitlines()
-             if len(cells := line.split("|")) > 7 and " / " in cells[2] and "parked" not in cells[1]]
-    holes = [line.split("|")[7] for line in (record / "walk_foot.txt").read_text(encoding="utf-8").splitlines() if line.startswith(("| nominal", "| the mount", "| all"))]
-    assert len(alone) == 17 and len(holes) == 6 and LOOK_EVERY_S < 3600 * min(float(h) for h in alone + holes)
+def test_the_look_has_the_eye_the_thumb_and_the_rocking():
+    for words in ("a crack, a white line or a broken paint line means no walking", "a fingernail across the corner: nothing may move", "it may give, but not knock"):
+        assert words in LOOK
+
+
+def test_the_looks_come_sooner_than_the_holders_shortest_life_in_the_record():
+    """The screws' holes tire sooner in the worst row of walk_foot.txt. They are not held against this: a worn hole knocks, and does not let the mount go."""
+    text = (Path(__file__).resolve().parents[2] / "hollow/walk_strength.txt").read_text(encoding="utf-8")
+    rows = [line.split("|") for line in text.splitlines() if ", forward |" in line or ", turn left |" in line]
+    alone = [float(row[4].split("/")[1].split(",")[0]) for row in rows]
+    assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) / 2 * 3600         # good to a factor of two
+
+
+def test_a_mount_is_changed_after_its_hours(tmp_path, capsys):
+    path = tmp_path / "h.json"
+    hours = Hours(path)
+    walk(hours, 2 * 3600 - 20)
+    assert not hours.mount_status()[0] and "2.0 h of its 2.0 h" in hours.mount_status()[1]
+    walk(hours, 40)
+    due, message = hours.mount_status()
+    assert due and message.startswith("MOUNT DUE: this mount has walked 2.0 h") and "bash robot/stage.sh mount-changed" in message
+    hours.save()
+    assert cli.main(["hours", "--file", str(path)]) == 1 and "MOUNT DUE" in capsys.readouterr().out
+    assert cli.main(["mount-changed", "--limit", "4", "--file", str(path)]) == 0 and "after 4.0 h more" in capsys.readouterr().out
+    hours = Hours(path)
+    assert not hours.mount_status()[0] and hours.mount_h() == pytest.approx(0, abs=1e-6)
+    walk(hours, 4 * 3600 + 5)
+    assert hours.mount_status()[0]
+    assert hours.mount_changed() == 2.0                                        # each one anew: a limit is that of one mount
+    for bad in (0, -1, float("nan"), "5", True):
+        with pytest.raises(ValueError):
+            hours.mount_changed(bad)
+    assert cli.main(["mount-changed", "--limit", "0", "--file", str(path)]) == 2
+
+
+@pytest.mark.parametrize("mount", [{"walked_s": 10.0}, {"walked_s": 99.0, "limit_h": 2.0}, {"walked_s": 0.0, "limit_h": 0}, {"walked_s": float("nan"), "limit_h": 2.0}, 5])
+def test_a_mounts_count_that_makes_no_sense_is_not_trusted(tmp_path, mount):
+    (tmp_path / "h.json").write_text(json.dumps({"walked_s": 50.0, "fall": False, "inspections": [], "mount": mount}))
+    hours = Hours(tmp_path / "h.json")
+    assert hours.problem and hours.status()[0]
+    with pytest.raises(ValueError):
+        hours.mount_changed()
 
 
 def test_a_fall_makes_the_inspection_due_until_it_is_done(tmp_path):
@@ -133,7 +178,7 @@ def test_the_commands_show_the_count_and_record_an_inspection(tmp_path):
     walk(hours, 3700)
     hours.save()
     assert cli.cmd_hours(cli.parser().parse_args(["hours", "--file", path]), say=said.append) == 1
-    assert said[-2].startswith("INSPECTION DUE")
+    assert said[0].startswith("INSPECTION DUE") and said[1] == "this mount has walked 1.0 h of its 2.0 h"
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--interval", "nan", "--file", path]),
                              say=said.append) == 2
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", path]), say=said.append) == 0

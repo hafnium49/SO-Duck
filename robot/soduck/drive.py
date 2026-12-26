@@ -23,7 +23,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"feet are off their place", LEG_HELD),
     (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body, support the arm and press the stop. Then clear what blocked that servo and let it cool for ten minutes"),
-    (r"no torque in servo|torque off by itself", "Press the stop, clear what blocked that servo and let it cool for ten minutes"),
+    (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body. Support the arm, press the stop, then clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", ALL_SILENT),
     (r"d(id|oes) not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
@@ -34,8 +34,8 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", FELL),
-    (r"close the jaw by hand", "Press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
-    (r"on its pad by hand", "Press the stop and lay the arm on its pad"),
+    (r"close the jaw by hand", "If the robot stands, hold it by its body. Support the arm, press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
+    (r"on its pad by hand", "If the robot stands, hold it by its body. Support the arm, press the stop and lay the arm on its pad"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
