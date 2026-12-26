@@ -102,13 +102,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 41706,
-      "sha256": "4eaa119bb9201f438c2479da5fa3a9a3f7693a1f4097c008efe2417cb2b55f51"
+      "bytes": 41707,
+      "sha256": "9af067d92cf0c23c483613be92dbf5f84e12dda4766a5ef46d1e4d9d9438ddaf"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 56520,
-      "sha256": "f8d89768e44857a4e71fdbae17aaa6b5280da7444e2eb247451b9f0abf45170c"
+      "bytes": 56562,
+      "sha256": "53ceb27a43bd4a661cd3b9a6afc38920f1ba44d3513a625925472f79a996cc7e"
     },
     {
       "path": "CLAUDE.md",
@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 43324,
-      "sha256": "297c8cd4978142773021c5c47c5d4a62678f2be63943d2e473732477b58fc944"
+      "bytes": 43358,
+      "sha256": "92730fd4382235ef3848e488a573a48e31614c727b00da5f78b38a59039a0701"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -157,8 +157,8 @@
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 12054,
-      "sha256": "10a549920292315cde0e8680f5f29c6f4ef54bbbb8896924894a8eeaa087083f"
+      "bytes": 12071,
+      "sha256": "97f7ee49a7cc2cc2cfbd31030f14f1b90b8bd3b923dc9b0cf4d2b3cee05708be"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -777,8 +777,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 9572,
-      "sha256": "ad52e12967531bb9047ee1947c6eb0b809a303e1b2ca4c133db929d6cbc29981"
+      "bytes": 9581,
+      "sha256": "2123a47ce54cf3136815ad2e01f2d8feafc6ff3c7b62dcab60b5f3300734ff81"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -912,8 +912,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 35953,
-      "sha256": "f34c11231c8aabe549cda68f2ac0a49c7d4fd3edf16a18aec16ecebcfea7cdce"
+      "bytes": 35970,
+      "sha256": "c33b74cc837665995f0d3215386218769056a205ec0310778ee5d50c54756248"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -922,13 +922,13 @@
     },
     {
       "path": "hollow/SOCKET_LOADS.md",
-      "bytes": 11411,
-      "sha256": "5db6318a85fff527df8d259feb37408a3154bfe57d54ebcaf9899e9ae065efcb"
+      "bytes": 11552,
+      "sha256": "6ca852781063e27c318a531d075417dcd7bc37b068df63593939008b9c767ed8"
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 31162,
-      "sha256": "6b2b239c6b3ea3e1f38ceffdd903fc9a4c083759784eb57b83c5cb2d0355b86a"
+      "bytes": 32147,
+      "sha256": "c42ee01c58ac0782fe76b8172c2159902b3381159207b08b935f39b1f9687e60"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1037,13 +1037,13 @@
     },
     {
       "path": "hollow/fine_strength.py",
-      "bytes": 45731,
-      "sha256": "857ead07f225fab274c93fbb3f5f75cfc4bb2ad5031320f1bcfc1873da24351d"
+      "bytes": 46903,
+      "sha256": "07000fe46d45902c04cce4c9bb5eb8db5e9bd8c056b822218f780021235f64b9"
     },
     {
       "path": "hollow/fine_strength.txt",
-      "bytes": 8014,
-      "sha256": "dea8dd65dd1f5a10f7676774234e3c0c6c86c80c651cc36385c9710b148ad932"
+      "bytes": 8154,
+      "sha256": "f90cfec25558430440371eb76c689d2ca21743f4c3b15dc0913cbab7ea908514"
     },
     {
       "path": "hollow/fold_waypoint.csv",
@@ -1432,8 +1432,8 @@
     },
     {
       "path": "hollow/tests/test_fine_strength.py",
-      "bytes": 14332,
-      "sha256": "725440f87292fa7d9b4139c1c2a47f950e0767459f33dd84948644c2c3538fb5"
+      "bytes": 17315,
+      "sha256": "4bce3d1885067ffd8aab8867f239c3165ad2708059f7fb1e233b2d790e40343e"
     },
     {
       "path": "hollow/tests/test_forearm_link.py",
@@ -1537,8 +1537,8 @@
     },
     {
       "path": "hollow/tests/test_strength_records.py",
-      "bytes": 13582,
-      "sha256": "20ca95246135935a07a3172e6e9a90c3a11cf9707c85d9e4e3919760dce02fc0"
+      "bytes": 14351,
+      "sha256": "8a810f39dc8f87f5f411e72625b69857c304f773fe50301a7d0d6b4cd3d1c70b"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -3366,5 +3366,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117214983
+  "total_bytes": 117221293
 }
