@@ -142,6 +142,7 @@ def test_stage_1_started_without_the_pcs_half_says_how_it_is_started(tmp_path, t
 
 def test_stage_1_passes(tmp_path):
     rig = pi(tmp_path)
+    rig.mapping.write_text(json.dumps(gp.DEFAULT_MAP | {"hat": 7}))                # another gamepad's, from an earlier day
     assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-30:])
     last, record = rig.verdict(1)
     assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"

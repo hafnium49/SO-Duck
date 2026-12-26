@@ -150,6 +150,14 @@ def test_an_arm_stood_where_no_checked_way_begins_is_stood_up_again_and_never_mo
             stopped(rig, 2, "no checked way from where the arm stands to its start")
 
 
+def test_a_servo_whose_plug_comes_off_while_the_arm_is_stood_up_is_named(tmp_path):
+    rig, port = at(tmp_path, "loose")
+    act = rig.hands.act
+    rig.hands.act = lambda text: (act(text), setattr(port.servos[44], "mute", True) if "Stand the arm upright by hand" in text else None)[0]
+    assert stage.run(2, only("set_up", "loose", "lower"), rig) == 1
+    assert "power off" in stopped(rig, 2, "servos not answering: [44]")["do"] and not port.servos[42].get("Torque_Enable")
+
+
 def test_an_arm_that_holds_itself_where_no_checked_way_begins_is_let_go_by_the_stop_in_a_hand(tmp_path):
     """After a stage that ended in mid-motion, say."""
     rig, port = at(tmp_path, "loose", stood={"shoulder_pitch": -40.0})
