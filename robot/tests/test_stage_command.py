@@ -507,3 +507,9 @@ def test_a_card_that_takes_nothing_is_told_before_anything_is_sent(desk, number,
     assert fault != "full" or "ssh -t test@pi 'sudo journalctl --vacuum-size=20M" in out
     assert not list((desk.pc / "so-duck-record").glob("card-*"))             # an hour's copy of the card first would be an hour lost
     assert not (desk.home / "so_duck.new").exists() and not (desk.pi / "asked").exists()
+
+
+def test_the_runtime_comes_from_where_the_documents_say():
+    """Every other test here brings its own copy, so nothing else would see a slip in the address."""
+    text = (ROBOT / "stage.sh").read_text(encoding="utf-8")
+    assert "UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in text and "git clone https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in (ROBOT / "INSTALL.md").read_text(encoding="utf-8")

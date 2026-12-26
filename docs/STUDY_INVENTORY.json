@@ -87,8 +87,8 @@
     },
     {
       "path": ".github/workflows/windows.yml",
-      "bytes": 876,
-      "sha256": "e132131a7ab3960ecfb47e44daa24cc2e8a778ee6486a45d462e03f6cf5516e9"
+      "bytes": 941,
+      "sha256": "0b244eff3c6b020c1c6a2a5068dceb399ecc7eca0bf11bb6ff34801b02ccf574"
     },
     {
       "path": ".gitignore",
@@ -2067,8 +2067,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 30159,
-      "sha256": "8c5bef92922b82d24df718b18e771d51417efc47e01b098a6a30358321d29e93"
+      "bytes": 30588,
+      "sha256": "4476a9cae10f2035e2caccb65e572f208b00301e03888947eeb41aacd7d2afed"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -3421,5 +3421,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117371046
+  "total_bytes": 117371540
 }

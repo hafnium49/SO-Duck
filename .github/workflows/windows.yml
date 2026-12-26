@@ -17,5 +17,5 @@ jobs:
         timeout-minutes: 10
       # What the PC's part of the program consists of. The whole suite takes half an hour there
       - if: success() || failure()
-        run: python -m pytest -q robot/tests/test_stage_command.py robot/tests/test_cut_connection.py robot/tests/test_armprep.py robot/tests/test_handover.py robot/tests/test_bus.py robot/tests/test_motions_file.py
+        run: python -m pytest -q robot/tests/test_stage_command.py robot/tests/test_cut_connection.py robot/tests/test_armprep.py robot/tests/test_random_prepare.py robot/tests/test_full_card.py robot/tests/test_handover.py robot/tests/test_bus.py robot/tests/test_motions_file.py
         shell: bash
