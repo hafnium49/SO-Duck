@@ -109,6 +109,7 @@ def live(rig, drive):
     walker.hwi.record_electrical = True
     drive.controller, drive.once, drive.walker = walker.controller, walker.once, walker
     rig._bus = walker.hwi.bus
+    walker.hours.quiet = True                            # the stage has its own look at the mount, and says itself what comes next
     walker.begin()
     drive.finish = walker.finish                         # the hours walked, saved when the drive closes
 
@@ -860,6 +861,9 @@ def mount_look(rig, sheet):
     """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount before anything else (BRINGUP.md, stage 5)."""
     rig.yes("Nothing moves now. Look at the neck mount from behind, with a lamp: the opening that the shoulder servo went in through, above all its two upper corners "
             "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: the second mount goes in (hollow/BUILD.md, Changing the mount), and the next is printed")
+    rig.yes("Lay a fingernail across an upper corner of that opening, half on the bar above it and half on the wall beside it, and press the bar forward beside the corner with your other thumb, "
+            "about 1 kg, three times. Then the other corner. Does the bar stay still under the nail at both?", sheet,
+            "The robot does not walk on: the bar has cracked through, and the second mount goes in (hollow/BUILD.md, Changing the mount), and the next is printed")
     rig.yes("Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?", sheet,
             "The robot does not walk on: a neck screw's hole has worn, or a screw has come loose. Look at the mount's four neck screws, the two rear ones too (MAINTENANCE.md, Inside the body)")
     (rig.folder / WALKED).unlink(missing_ok=True)

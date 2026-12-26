@@ -299,7 +299,10 @@ def subclass(upstream):
             """Before the first cycle: the start checks and the hours walked, said."""
             if self.controller is not None:
                 self.start_checks(self.controller.say)
-                self.controller.say(self.hours.status()[1])
+                if self.hours.problem or not self.hours.quiet:
+                    self.controller.say(self.hours.status()[1])
+                if self.hours.mount_status()[0]:
+                    self.controller.say(self.hours.mount_status()[1])
             self.i = 0
             self.walked_t = None                # the time of the last cycle the policy ran, for the hours walked
             self.told = self.hours.problem if self.hours is not None else None
@@ -425,7 +428,7 @@ def subclass(upstream):
                 if self.hours is not None:
                     self.hours.save()
                     self.tell_hours()
-                    if self.hours.walked:
+                    if self.hours.walked and not self.hours.quiet:
                         self.controller.say(f"It has walked. With it off and on its stand, {upkeep.LOOK}")
                 if self.controller is not None and self.record:
                     self.controller.recorder.save(self.record)
