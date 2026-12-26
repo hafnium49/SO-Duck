@@ -24,7 +24,7 @@ The whole robot in one drawing: the Duck's body and legs, the three new printed 
 | Drawn | From | Trust |
 | --- | --- | --- |
 | Body, legs, arm, gripper, servos, new parts, parking pad | [`hollow/robot.xml`](../hollow/robot.xml) and its meshes | The model itself. The page's lighter meshes lie within 0.2 mm |
-| 40 screws of the new parts | [`hollow/cad/parts.py`](../hollow/cad/parts.py), with each head's seat found on the printed mesh | Place, thread and length. The heads are not drawn |
+| 38 screws of the new parts | [`hollow/cad/parts.py`](../hollow/cad/parts.py), with each head's seat found on the printed mesh | Place, thread and length. The heads are not drawn |
 | Cells, holder, protection board, charger, switch, servo board, IMU | Upstream's CAD, in [`stock/robot.xml`](../stock/robot.xml) | **Not confirmed.** The robot was bought and differs from upstream's in places |
 | Pi with its expansion board | [WIRING.md](../WIRING.md#the-pis-place) | **Provisional.** The box is the pocket kept free for them, not the boards |
 | Speaker, regulator, foot switches, lever connectors, XT60 plug | [WIRING.md](../WIRING.md) and the [mass model](../spikes/handoff/handoff.json) | **Approximate.** Markers: the repository has no sizes, and some places are only points of the mass model |

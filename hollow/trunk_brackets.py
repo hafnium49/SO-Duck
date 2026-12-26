@@ -7,7 +7,7 @@ loads.npz is what walk_strength.py reads: spikes/walking/mount_loads.py makes it
 in this repository. The falls are fine_strength.py's, all round.
 
 Three bodies are solved for unit loads on cubes: the mount's foot, held at the yaw servo; upstream's `trunk_top` with both brackets on it,
-the hip yaw servos screwed under them and held in their middle; and one bracket alone, held under its four servo screws. Mount and trunk
+the hip yaw servos screwed under them and held in their middle; and one bracket alone, held under its three servo screws. Mount and trunk
 press on each other only where they touch (saddle_loads.py's patches, and the saddle's sides against the brackets) and are joined by the
 four neck screws and the brackets' four. For every load the forces there are solved with both sides giving, contacts that only push, and
 screws that yield at saddle_loads.ALLOWANCE_N. Stress is judged as fine_strength.py and walk_strength.py judge the mount's: averaged
@@ -119,9 +119,9 @@ def mount_units(h):
 
 
 def servo_screws():
-    """x, |y| and the height of the head's seat of the four screws through each bracket."""
-    xs, ys = parts.HIP_SERVO_HOLES_MM
-    return [(x, y, parts.BLOCK_TOP_MM + (parts.BRACKET_SEAT_MM if y == ys[0] else parts.BRACKET_BASE_MM)) for x in xs for y in ys]
+    """x, |y| and the height of the head's seat of the three screws through each bracket."""
+    inner = parts.HIP_SERVO_HOLES_MM[1][0]
+    return [(x, y, parts.BLOCK_TOP_MM + (parts.BRACKET_SEAT_MM if y == inner else parts.BRACKET_BASE_MM)) for x, y in parts.BRACKET_SERVO_SCREWS_MM]
 
 
 def faded(r):
@@ -247,14 +247,14 @@ def trunk_units(h):
     one_leg = stress + np.einsum("nij,jk->nik", body.stress(moves.astype(np.float32), pick), let_go.astype(np.float32))
     where, centres = at[pick], (low + h * (cells + 0.5))[pick]
     leave = np.any([(np.hypot(where[:, 0] - x, where[:, 2] - z) < 3.2) & (where[:, 1] * y > 15 * abs(y)) for x, y, z in SCREWS[:NECK_SCREWS]], axis=0)
-    leave |= (off(where) < CLAMPED_MM) & (where[:, 2] > 79) | inside_box(where, tuple((a - 3, b + 3) for a, b in HELD_MM))
+    leave |= (np.min([np.hypot(where[:, 0] - x, np.abs(where[:, 1]) - y) for x in parts.HIP_SERVO_HOLES_MM[0] for y in parts.HIP_SERVO_HOLES_MM[1]], axis=0) < CLAMPED_MM) & (where[:, 2] > 79) | inside_box(where, tuple((a - 3, b + 3) for a, b in HELD_MM))
     out = dict(stress=stress, one_leg=one_leg, centres=centres, skin=skin[pick], leave=leave, h=h, gives=gives, one_leg_gives=gives + pulls @ let_go)
     body.free()
     return out
 
 
 def bracket_units(h):
-    """The left bracket as its four screws clamp it: 1 N along x and z at each screw into the mount, 1 N outward on each quarter of its flank.
+    """The left bracket as its three screws clamp it: 1 N along x and z at each screw into the mount, 1 N outward on each quarter of its flank.
 
     Under each head the bracket, a column of the plate and the top of the servo's case are one, round a steel screw; the case is held
     CASE_DEEP_MM further down. The head's pressure fades outward, so the column gets softer from CLAMP_FADE_MM[0] to [1]: with
@@ -364,14 +364,21 @@ def units_of(path):
         kept = path and path.with_name(f"{path.stem}_{part}.npz")
         if kept and kept.exists():
             stored = np.load(kept)
-            if str(stored["shape"]) == shape_judged() or part == "mount" and str(stored["shape"]).startswith(strength.shape_judged()):
+            if str(stored["shape"]) == shape_of(part):
                 units[part] = {key: stored[key] for key in stored.files if key != "shape"}
                 continue
         print(part, flush=True)
         units[part] = make(CUBE_MM[part])
         if kept:
-            np.savez(kept, shape=shape_judged(), **units[part])
+            np.savez(kept, shape=shape_of(part), **units[part])
     return units
+
+
+def shape_of(part):
+    """What the unit loads of a part hang on. The robot's weights are not among it: they only change the loads."""
+    whole = shape_judged()
+    mount, bracket = whole[: whole.index("; robot.xml")], whole[whole.index("Bracket:"):]
+    return mount if part == "mount" else bracket
 
 
 def shape_judged():
