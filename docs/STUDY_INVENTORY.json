@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 46506,
-      "sha256": "ba65c12f65ec2af8a4522b87864c48b624dbc0dd56b12210124bd04e5729f2e9"
+      "bytes": 46664,
+      "sha256": "5ae67e85e72c8812805487eae5e1132c54796ba5b98ea4008c70cbf56c0bfee8"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1916,6 +1916,11 @@
       "sha256": "4c75e5fe80e4b7556ed98a6c992777df63db66a47f9819bddf0d22346ce141ff"
     },
     {
+      "path": "robot/tests/by_the_clock.py",
+      "bytes": 4454,
+      "sha256": "200115e57ce5e293fbf42d6dc7eee3d64fb7c8f9d7ad6d5cb29bb2d5e87ee2d3"
+    },
+    {
       "path": "robot/tests/conftest.py",
       "bytes": 618,
       "sha256": "5ee22c0324715d40048f7f3a70fbd43f8abc3615b526c556b6125c7f8929564a"
@@ -2052,8 +2057,8 @@
     },
     {
       "path": "robot/tests/test_real_port.py",
-      "bytes": 7586,
-      "sha256": "3223456d3d9598673381eb18ec12542e771064e86d5e42c780ac2c4d8081ac7a"
+      "bytes": 7924,
+      "sha256": "7c3337f477f1cb8957729ae4f03a82b21f44c91c63150d1f09026ab241bf3039"
     },
     {
       "path": "robot/tests/test_real_robot.py",
@@ -2982,8 +2987,8 @@
     },
     {
       "path": "spikes/rehearsal/REPORT.md",
-      "bytes": 14485,
-      "sha256": "13eab2ba129bcf6f3900e2d55b5a308ef871bec6795f399c74bdce31956a383e"
+      "bytes": 15451,
+      "sha256": "a04683b1326dcdb648eb989a4312c26a65cf3e55f0817d1afc946f5e974b8354"
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
@@ -3461,5 +3466,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117548415
+  "total_bytes": 117554331
 }
