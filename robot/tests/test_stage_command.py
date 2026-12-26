@@ -254,7 +254,7 @@ def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksu
     import hashlib
     if a_mac:                                                            # an older one has shasum only
         write(tmp_path / "bin/sha256sum", "#!/bin/sh\necho sha256sum: command not found >&2\nexit 127\n")
-        if not shutil.which("shasum"):                                   # Git Bash has the first only
+        if WINDOWS or not shutil.which("shasum"):                        # Git Bash has the first only
             write(tmp_path / "bin/shasum", f'#!/bin/bash\n[[ "$1 $2" == "-a 256" ]] && exec "{as_bash_has_it(shutil.which("sha256sum"))}"\n')
     sha = hashlib.sha256(b"the cleared policy").hexdigest()
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": sha}, indent=1))
