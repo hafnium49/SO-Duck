@@ -181,10 +181,10 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
 
 | Part | Notes |
 | --- | --- |
-| `neck_socket_mount` (91.2 g), `elbow_to_forearm_roll` (47.6 g) and `forearm_roll_to_wrist` (27.2 g), with the parking pad in one job | PLA, 0.4 mm nozzle. [`hollow/parts/print_project.3mf`](hollow/parts/print_project.3mf) holds all four with their settings ([hollow/BUILD.md](hollow/BUILD.md#printing)). They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 10 g more than the table, or the mount about 110 g more. That is without cables and electronics; with all of them aboard it holds to 1 g a part ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)), and the project file settles the weight to within that. A changed profile needs its own balance and strength checks. |
+| `neck_socket_mount` (93.6 g), `elbow_to_forearm_roll` (47.6 g) and `forearm_roll_to_wrist` (27.2 g), `trunk_bracket_left` and `trunk_bracket_right` (7.5 g each), with the parking pad in one job | PLA, 0.4 mm nozzle. [`hollow/parts/print_project.3mf`](hollow/parts/print_project.3mf) holds all six with their settings ([hollow/BUILD.md](hollow/BUILD.md#printing)). They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 10 g more than the table, or the mount about 110 g more. That is without cables and electronics; with all of them aboard it holds to 1 g a part ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)), and the project file settles the weight to within that. A changed profile needs its own balance and strength checks. |
 | Both links' seats | Tried with a servo before assembly, and eased with a file if tight ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)). |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
-| A holder for the Pi | Only if section 4 finds no way to hold the board without one, and the owner says yes: it is a fourth printed part ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). |
+| A holder for the Pi | Only if section 4 finds no way to hold the board without one, and the owner says yes: it would be one more printed part ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)). |
 | The floor template, on paper | For the study's stance (7.9): [`hollow/template/floor_template.svg`](hollow/template/floor_template.svg) printed on A3 at 100 %, ordered with the purchase list. Both scale bars are measured at stage 4, before its first use. One piece: the budget counts on soles placed to 1 mm and 0.5°. |
 
 The follower arm supplies six stock parts: `Rotation_Pitch_SO101`, `Motor_holder_SO101_Base`, `Upper_arm_SO101`, `Wrist_Roll_Pitch_SO101`, `Wrist_Roll_Follower_SO101` and `Moving_Jaw_SO101`. Five of its parts are not used: the base, the base motor holder, the under arm, the wrist motor holder and the mounting plate. Keep them, so the follower can be rebuilt.
@@ -193,7 +193,7 @@ The follower arm supplies six stock parts: `Rotation_Pitch_SO101`, `Motor_holder
 
 - One STS3215 of the 7.4 V kind (1/345), unless decision 6 reuses a head servo. The shop's page names no horn with it: a freed head servo's fits.
 - Servo cables of 26 AWG: six in the lengths section 4 gives, two spares, and three of 40 cm for the arm's own lead (300 mm to the yaw servo) and stage 2.
-- Screws: 4 × M2 × 10, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 with heads no wider than 5.4 mm.
+- Screws: 12 × M2 × 10, 4 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 with heads no wider than 5.4 mm.
 - The thread-locker of [MAINTENANCE.md](MAINTENANCE.md), spacers for the Pi's expansion board, a heatsink, cable ties and the parking pad's glue.
 - The [independent stop](WIRING.md#the-independent-stop) of decision 9 with its wire and plugs, the fuse of the arm's lead, and [stage 2's supply](WIRING.md#power-for-stage-2).
 - The wood, tape and cord of the [stand and the tether](spikes/stand/REPORT.md), and for the stages on the floor a mat to fall on and a board under the feet.

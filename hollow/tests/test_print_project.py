@@ -24,14 +24,15 @@ def test_committed_project_is_what_the_parts_and_settings_give():
 
 def test_every_part_carries_its_own_settings():
     objects = config()
-    assert set(objects) == {*params.PRINT_PROFILE, "park_pad"}
-    for name, profile in params.PRINT_PROFILE.items():
+    assert set(objects) == {*project.PROFILES, "park_pad"}
+    for name, profile in project.PROFILES.items():
         stored, volumes = objects[name]
         assert int(stored["perimeters"]) == profile["walls"]
         assert int(stored["top_solid_layers"]) == int(stored["bottom_solid_layers"]) == profile["caps"]
-        assert stored["fill_density"] == f"{100 * profile['infill']:g}%" and stored["fill_pattern"] == "gyroid"
+        assert stored["fill_density"] == f"{100 * profile['infill']:g}%" and stored["fill_pattern"] == ("gyroid" if name in params.PRINT_PROFILE else "rectilinear")  # gyroid cannot fill to 100 %
         assert float(stored["extrusion_width"]) == params.LINE_MM and float(stored["layer_height"]) == params.LAYER_MM
-        assert params.part_wall_mm(name) == pytest.approx(profile["walls"] * params.LINE_MM)
+        if name in params.PRINT_PROFILE:
+            assert params.part_wall_mm(name) == pytest.approx(profile["walls"] * params.LINE_MM)
         solid = [v for v in volumes if v["volume_type"] == "ParameterModifier"]
         assert len(solid) == (2 * len(params.MOUNT_ZONES_MM) if name == "neck_socket_mount" else 0)
         assert all(v["fill_density"] == "100%" for v in solid)
@@ -56,7 +57,7 @@ def test_layout_fits_the_bed_and_keeps_the_parts_apart():
     for name, meshes, matrix in project.placed():
         part = meshes[0][1]
         assert part.bounds[0, 2] == pytest.approx(0, abs=1e-9)
-        up = params.PRINT_PROFILE.get(name, {"up": "+z"})["up"]
+        up = project.PROFILES.get(name, {"up": "+z"})["up"]
         assert np.allclose(matrix[:3, :3] @ np.eye(3)["xyz".index(up[1])], [0, 0, 1])
         flat = [Polygon(t) for t in part.triangles[:, :, :2]]
         shadows[name] = unary_union([t for t in flat if t.area > 1e-6])
