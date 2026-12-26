@@ -537,7 +537,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 - **No room for the Pi in the body.** The model shows one pocket, and the Duck's own electronics may be in it. If so, another place is given from the conversion's photograph. Only a part that needs a printed holder goes to the owner ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **The radio link from inside the body** may be weaker than from the head. The link watch makes a lost gamepad safe, not rare.
 - **A cut of power drops the arm** from wherever it is: the switch, an empty battery, or the protection board tripping. Parking first and the voltage watch reduce this; nothing removes it.
-- **Sideways walking, turning and the faster gait** were tried with the arm in simulation, last on the parts of 2026-12-25. Turning is cleared for the owner's policy up to 0.8 rad/s and sideways walking up to 0.15 m/s; the faster gait is not ([spikes/walking](spikes/walking/REPORT.md)).
+- **Sideways walking, turning and the faster gait** were tried with the arm in simulation, last on the parts of 2026-12-26. Turning is cleared for the owner's policy up to 0.8 rad/s and sideways walking up to 0.15 m/s; the faster gait is not ([spikes/walking](spikes/walking/REPORT.md)).
 - **Accuracy.** The mount's flex alone is three times the tolerance the targets are solved to. The budget of 7.6 may show that some stored motions do not do on a real arm what they do in the model.
 - **A servo that protects itself** may let go without the program having asked. 7.4 finds out what the firmware does.
 
