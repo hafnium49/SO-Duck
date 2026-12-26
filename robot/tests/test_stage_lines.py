@@ -1,5 +1,6 @@
 """Lines of the stage program that no other test reached, found by breaking each line once. Each test here fails without its line."""
 import json
+import math
 from types import SimpleNamespace
 
 import numpy as np
@@ -110,3 +111,24 @@ def test_the_gamepad_is_kept_awake_no_oftener_than_it_needs(tmp_path, monkeypatc
     rig.hands.answers["Press LB on the gamepad"] = lambda p: asked.append(rig.clock())
     take(rig, 3, "study")
     assert len(asked) >= 2 and np.diff(asked).min() > 45.0, asked
+
+
+# ------------------------------------------------------------------ stage 2: a step of one joint, read as figures
+@pytest.mark.parametrize("positions, why", [
+    ([100.0] * 5, "five readings of the way out are no shape"),
+    ([0.0] * 3 + [3.0] * 30, "a joint that hardly moved has no time to rise, and none is not a short one"),
+    ([0.0] * 40, "nor has one that did not move"),
+])
+def test_a_step_without_a_shape_gives_no_figures(positions, why):
+    """No figure is no pass: a limit is failed by what is not a number."""
+    from soduck.stage_arm import shape
+    samples = [{"goal": 100, "position": p, "t": 0.02 * k} for k, p in enumerate(positions)]
+    assert all(math.isnan(figure) for figure in shape({"start": 0, "goal": 100, "samples": samples})), why
+
+
+def test_a_step_with_a_shape_gives_its_three_figures():
+    from soduck.stage_arm import shape
+    positions = [0.0, 20.0, 50.0, 80.0, 95.0, 104.5] + [95.0] * 30
+    samples = [{"goal": 100, "position": p, "t": 0.02 * k} for k, p in enumerate(positions)]
+    rise, over, rest = shape({"start": 0, "goal": 100, "samples": samples + [{"goal": 0, "position": 0.0, "t": 9.0}]})
+    assert (rise, over, rest) == (pytest.approx(0.06), pytest.approx(10.0), pytest.approx(5 * 360 / 4096))
