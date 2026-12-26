@@ -18,7 +18,7 @@ was, head included, and so cannot run on the converted robot:
   records position, speed, load and current as fast as the bus allows, steps it back, and files the
   record with its rise time, overshoot and error.
 
-Gains written by on and step go in with the servo's lock on: they act at once and are not saved
+Gains written by on go in with the servo's lock on: they act at once and are not saved
 through a power cycle (the Waveshare memory table; soduck.simbus models it).
 """
 
