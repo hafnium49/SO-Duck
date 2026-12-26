@@ -34,7 +34,7 @@ A mount that bends, gaps that have to close first and stiff screws would load th
 | Stiffer contacts, parked or reaching | 0.69 mm | 1.68 mm | 2.40 mm |
 | Stiffer contacts, from the walking posture | 0.35 mm | 1.35 mm | 2.03 mm |
 
-These are the largest of any screw in any fall, with the end layers counted apart. On 0.75 mm cubes, and in the other model of the print, they are the same to 0.05 mm.
+These are the largest of any screw in the falls of the four directions, with the end layers counted apart. The points below take in all twelve ([falls all round](STRENGTH.md#the-answer)). On 0.75 mm cubes, and in the other model of the print, they are the same to 0.05 mm.
 
 - **In a default fall** the worst screw's hole stretches by up to 1.26 mm before the block has the load. The screw can be loose afterwards. The two rear holes have only 1.05 mm of plastic behind them, so that edge can tear. The hook and the saddle still hold the mount. A fall from the walking posture stretches them by up to 0.97 mm.
 - **In a stiffer fall** it is up to 1.89 mm, near the width of the screw. Then the screws and their holes are to be taken as spent, and the mount may have to be printed again.
