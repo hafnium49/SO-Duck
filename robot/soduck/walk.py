@@ -260,9 +260,10 @@ def subclass(upstream):
 
         # ------------------------------------------------------------ the loop
         def advance_phase(self):
-            factor = self.phase_frequency_factor + self.phase_frequency_factor_offset
+            normal = 1.0 if self.cleared is None else self.cleared.gait
+            factor = max(self.phase_frequency_factor, normal) + self.phase_frequency_factor_offset
             if self.cleared is not None:             # LB and the d-pad's trim together: no faster, or slower, than the trials
-                factor = min(max(factor, self.cleared.gait), FAST_GAIT if self.cleared.fast_gait else self.cleared.gait)
+                factor = min(max(factor, normal), FAST_GAIT if self.cleared.fast_gait else normal)
             self.imitation_i += factor
             self.imitation_i = self.imitation_i % self.PRM.nb_steps_in_period
             angle = self.imitation_i / self.PRM.nb_steps_in_period * 2 * np.pi
