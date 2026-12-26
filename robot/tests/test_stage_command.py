@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,7 +39,7 @@ printf '%s\\n' "$*" >> "$PI/sudo.log"
 shift
 case $1 in
     true) [[ $FAULT != no-sudo ]];;
-    dd) [[ $FAULT != card ]] || { printf part; exit 1; }; head -c 100000 /dev/zero;;
+    dd) [[ $FAULT != card ]] || { printf part; exit 1; }; [[ $FAULT != slow ]] || { head -c 3000000 /dev/urandom; /bin/sleep 1; }; head -c 100000 /dev/zero;;
     reboot) [[ $FAULT == no-restart ]] || date +%N > "$PI/boot"; [[ $FAULT != starts-again ]] || touch "$PI/walking";;
     poweroff) touch "$PI/down";;
     nmcli | bash) [[ $FAULT != network ]] || exit 4; "$@";;
@@ -543,3 +544,11 @@ def test_a_stop_names_the_one_file_for_a_session(desk):
     (desk.home / "so_duck_record/stage4/for_a_session.zip").unlink()
     code, out = desk("4", "\nn\n")
     assert code == 0 and "this one file" not in out
+
+
+@pytest.mark.parametrize("fault", ["slow", "card"])
+def test_the_copy_of_the_card_shows_that_it_goes_on(desk, fault):
+    """An hour without a word would be taken for a command that hangs."""
+    code, out = desk("1", "\n\n\n", fault)
+    end = out.find("incomplete card backup") if fault == "card" else out.index("copied as an image")
+    assert code == int(fault == "card") and end > 0 and bool(re.search(r"   [23] MB so far", out)) == (fault == "slow") and " MB so far" not in out[end:], out

@@ -88,10 +88,11 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
     if [[ -n ${SODUCK_DRY:-} ]]; then remote <<<"$image"; exit 0; fi
 
     # Only publish a completed stream. Publish each fallback pair in a single rename.
-    local stage
+    local stage told=
     stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX") || exit 1
     trap '
         if (( $? != 0 )); then echo "STOP: incomplete card backup. See the step 3 output." >&2; fi
+        [[ -z $told ]] || kill "$told" 2>/dev/null
         rm -f "$stage/sd_card.img.gz"
         if [[ -s $stage/home.tar.gz ]]; then  # part of a home folder is worth keeping, part of a card image is not
             kept="$rec/incomplete-fallback-${stage##*.}"
@@ -103,7 +104,11 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
         fi
     ' EXIT
     if remote <<<"sudo -n true" 2>/dev/null; then
+        while sleep 60 < /dev/null > /dev/null 2>&1; do echo "   $(($(wc -c < "$stage/sd_card.img.gz") / 1000000)) MB so far"; done &          # a sign of life: it takes up to an hour
+        told=$!
         remote <<<"$image" > "$stage/sd_card.img.gz" || exit 1
+        kill "$told" 2>/dev/null
+        told=
         test -s "$stage/sd_card.img.gz" || exit 1
         mv "$stage/sd_card.img.gz" "$rec/sd_card.img.gz" || exit 1
         echo "copied as an image"
