@@ -18,7 +18,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
   - the hook-and-loop tape, for the Pi, the regulator and the speaker;
   - the heatsink for the Pi, and insulating tape;
   - the Duck's own charger, and a phone for the photographs;
-  - for the mount and the trunk's two brackets: the brackets, twelve M2 × 10 and four M2 × 12, the thin cross No. 1 driver, the fine file (two ribs and two pads may need a stroke) and a folded towel, for the robot has no head to stand on and lies on its side or its back while it is open;
+  - for the mount and the trunk's two brackets: the brackets, eight M2 × 10 and eight M2 × 12, the thin cross No. 1 driver, the fine file (two ribs and two pads may need a stroke) and a folded towel, for the robot has no head to stand on and lies on its side or its back while it is open;
   - the thread-locker, for the leg screws that upstream's guide puts it on;
   - the wire stripper, side cutters, a small flat screwdriver and cable ties;
   - drivers for the Duck's own screws, as [upstream's assembly guide](https://github.com/apirrone/Open_Duck_Mini/blob/v2/docs/assembly_guide.md) uses them.

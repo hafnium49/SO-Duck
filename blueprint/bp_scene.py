@@ -332,7 +332,7 @@ def screws():
     for name, (_, side) in BRACKETS.items():
         for x, z in parts.BRACKET_SCREWS_MM:
             head = seated(name, [x, side * 60, z], [0, -side, 0], 1.7)
-            out.append(("M2", 10, "trunk_assembly", "Bracket screw, into the mount's side", head, head - [0, side * 10, 0], "thread-forming; draws the bracket against the mount"))
+            out.append(("M2", 12, "trunk_assembly", "Bracket screw, into the mount's side", head, head - [0, side * 12, 0], "thread-forming; draws the bracket against the mount"))
         for x in parts.HIP_SERVO_HOLES_MM[0]:
             for y, length, where in zip(parts.HIP_SERVO_HOLES_MM[1], (12, 10), ("inner", "outer")):
                 head = seated(name, [x, side * y, 120], [0, 0, -1], 1.7)

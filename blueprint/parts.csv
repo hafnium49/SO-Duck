@@ -1,12 +1,12 @@
 item,count,name,group,part number or file,material,mass,place in the drawing,source
-1,1,Front shell,Duck body,body_front,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_front.stl
-2,1,Rear shell,Duck body,body_back,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_back.stl
-3,1,Lower shell,Duck body,body_middle_bottom,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_middle_bottom.stl
-4,1,Battery lid,Duck body,battery_pack_lid,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/battery_pack_lid.stl
-5,1,Upper shell (roof),Duck body,body_middle_top,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_middle_top.stl
-6,2,Hip yaw bearing,Duck body,roll_bearing,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/roll_bearing.stl
-7,1,"Trunk frame, lower",Duck body,trunk_bottom,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/trunk_bottom.stl
-8,1,"Trunk frame, upper, with the neck socket",Duck body,trunk_top,Not stated in the repository,"In its link's 658 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/trunk_top.stl
+1,1,Front shell,Duck body,body_front,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_front.stl
+2,1,Rear shell,Duck body,body_back,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_back.stl
+3,1,Lower shell,Duck body,body_middle_bottom,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_middle_bottom.stl
+4,1,Battery lid,Duck body,battery_pack_lid,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/battery_pack_lid.stl
+5,1,Upper shell (roof),Duck body,body_middle_top,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/body_middle_top.stl
+6,2,Hip yaw bearing,Duck body,roll_bearing,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/roll_bearing.stl
+7,1,"Trunk frame, lower",Duck body,trunk_bottom,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/trunk_bottom.stl
+8,1,"Trunk frame, upper, with the neck socket",Duck body,trunk_top,Not stated in the repository,"In its link's 659 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/trunk_top.stl
 9,2,"Hip roll servo holder, lower",Duck legs,roll_motor_bottom,Not stated in the repository,"In its link's 66.5 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/roll_motor_bottom.stl
 10,2,"Hip roll servo holder, upper",Duck legs,roll_motor_top,Not stated in the repository,"In its link's 66.5 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/roll_motor_top.stl
 11,1,"Hip bracket, left",Duck legs,left_roll_to_pitch,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/left_roll_to_pitch.stl
@@ -20,8 +20,8 @@ item,count,name,group,part number or file,material,mass,place in the drawing,sou
 19,2,"Foot, top",Duck legs,foot_top,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/foot_top.stl
 20,1,"Hip bracket, right",Duck legs,right_roll_to_pitch,Not stated in the repository,"In its link's 75.2 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/right_roll_to_pitch.stl
 21,1,"Thigh cover, right",Duck legs,right_cache,Not stated in the repository,"In its link's 124 g, servos included. Not given alone.",from the model,collision/inputs/duck_meshes/right_cache.stl
-22,1,"Trunk bracket, left",New printed parts,trunk_bracket_left,"PLA, printed solid",7.4 g as printed,from the model,hollow/parts/trunk_bracket_left.step and .stl
-23,1,"Trunk bracket, right",New printed parts,trunk_bracket_right,"PLA, printed solid",7.4 g as printed,from the model,hollow/parts/trunk_bracket_right.step and .stl
+22,1,"Trunk bracket, left",New printed parts,trunk_bracket_left,"PLA, printed solid",7.8 g as printed,from the model,hollow/parts/trunk_bracket_left.step and .stl
+23,1,"Trunk bracket, right",New printed parts,trunk_bracket_right,"PLA, printed solid",7.8 g as printed,from the model,hollow/parts/trunk_bracket_right.step and .stl
 24,1,Parking pad,New printed parts,park_pad,"PLA, printed",0.0 g in the model,from the model,crosswise/park_pad.stl
 25,1,Neck socket mount,New printed parts,neck_socket_mount,"PLA, printed",93.6 g as printed,from the model,hollow/parts/neck_socket_mount.step and .stl
 26,1,Elbow-to-forearm-roll link,New printed parts,elbow_to_forearm_roll,"PLA, printed",47.6 g as printed,from the model,hollow/parts/elbow_to_forearm_roll.step and .stl
@@ -34,8 +34,8 @@ item,count,name,group,part number or file,material,mass,place in the drawing,sou
 33,1,Moving jaw,SO-101 arm and gripper,Moving_Jaw_SO101,"Printed, stock SO-101",12 g in the model,from the model,"TheRobotStudio/SO-ARM100, Moving_Jaw_SO101"
 34,10,"Servo with its horns, STS3215, in the legs",Servos,,"Feetech STS3215, 7.4 V, 1/345",55 g (hollow/cad/params.py),from the model,hollow/robot.xml; IDs: WIRING.md
 35,7,"Servo with its horn, STS3215, in the arm",Servos,,"Feetech STS3215, 7.4 V, 1/345",55 g (hollow/cad/params.py),from the model,hollow/BUILD.md; IDs: WIRING.md
-36,12,"Screw M2 × 10, thread-forming",Screws of the new parts,M2 × 10,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the printed parts"
-37,4,"Screw M2 × 12, thread-forming",Screws of the new parts,M2 × 12,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the printed parts"
+36,8,"Screw M2 × 10, thread-forming",Screws of the new parts,M2 × 10,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the printed parts"
+37,8,"Screw M2 × 12, thread-forming",Screws of the new parts,M2 × 12,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the printed parts"
 38,2,"Screw M2 × 8, thread-forming",Screws of the new parts,M2 × 8,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the printed parts"
 39,10,"Screw M2 × 6, thread-forming",Screws of the new parts,M2 × 6,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the printed parts"
 40,12,Screw M3 × 6,Screws of the new parts,M3 × 6,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the printed parts"
