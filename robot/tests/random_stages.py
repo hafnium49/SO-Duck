@@ -60,6 +60,11 @@ def imu_reads(rig, what):
     rig.body.imu = dead
 
 
+def held(servo):
+    at = servo.true_position
+    servo.step = lambda dt: servo.set("Present_Position", int(at))
+
+
 def interrupted(rig):
     raise KeyboardInterrupt
 
@@ -77,16 +82,20 @@ FAULTS = {
     "the gamepad is gone": (lambda r, i: setattr(r, "pad_gone", True), lambda r, i: setattr(r, "pad_gone", False), False),
     "the stop is pressed": (lambda r, i: switch(r.sim, False), lambda r, i: None, True),
     "Ctrl-C": (lambda r, i: interrupted(r), lambda r, i: None, False),
+    "something holds a joint": (lambda r, i: held(r.sim.servos[i]), lambda r, i: None, False),
+    "the robot falls": (lambda r, i: setattr(r.body, "tilt", 70.0), lambda r, i: None, True),
 }
 
 
 OF_THE_ROBOT = ("the IMU reads zero", "the IMU raises", "the gamepad is gone")       # at stage 2 there is the arm alone
+ON_ITS_FEET = ("the robot falls",)               # at stage 3 it is tied to its stand, and the watch for falls waits for feet on the floor
 
 
 # What a STOP has to say, in itself or in what it tells to do.
 NAMES = {"a servo is silent": "answer|silent", "a servo is silent for 0.3 s": "answer|silent|asked for twice", "a servo lets go": "torque|let go", "a servo is hot": "hot|cool",
          "the battery is flat": "battery|supply|volt", "the USB port fails": "USB", "the IMU reads zero": "IMU", "the IMU raises": "IMU",
-         "the gamepad is gone": "gamepad|link", "the stop is pressed": "answer|silent|stop", "Ctrl-C": "ended by hand"}
+         "the gamepad is gone": "gamepad|link", "the stop is pressed": "answer|silent|stop", "Ctrl-C": "ended by hand",
+         "something holds a joint": "touch|held|holds|rub|loose|blocked|horn|jaw|zero|slip|turn", "the robot falls": "fall|lean|level|tilt"}
 
 
 OF_ONE_SERVO = ("a servo is silent", "a servo lets go", "a servo is hot")
@@ -96,7 +105,7 @@ class Story:
     def __init__(self, seed, folder, number=None, fault=None):
         rng = random.Random(seed)
         self.number = number or rng.choice((2, 3, 4, 5, 6))
-        self.what = fault or rng.choice([f for f in FAULTS if self.number > 2 or f not in OF_THE_ROBOT])
+        self.what = fault or rng.choice([f for f in FAULTS if not (self.number == 2 and f in OF_THE_ROBOT or self.number < 4 and f in ON_ITS_FEET)])
         self.rig, self.port = arm.bench(folder) if self.number == 2 else robot.duck(folder, self.number)
         self.servo, self.at = rng.choice(list(self.port.servos)), rng.uniform(0, SPAN_S[self.number])
         self.rig.volts, self.start = 75 if self.number == 2 else 78, {i: s.true_position for i, s in self.port.servos.items()}

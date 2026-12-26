@@ -11,7 +11,7 @@ import numpy as np
 
 from . import config
 from .controller import to_a_stand
-from .stage import BUILDER, USB_CABLE, Stop
+from .stage import BUILDER, LEG_HELD, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
 TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|the servo board's USB)")
@@ -21,6 +21,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
      "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
+    (r"feet are off their place", LEG_HELD),
     (r"no torque in servo", "Press the stop, clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", "If the stop was not pressed, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, of the stop, and of the lead to the first servo"),
     (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),

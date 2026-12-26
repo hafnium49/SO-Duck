@@ -32,7 +32,7 @@ from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, what_to_do
-from .stage import BUILDER, Step, Stop
+from .stage import BUILDER, LEG_HELD, Step, Stop
 from .stage_arm import ON_TARGET_DEG, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
@@ -122,12 +122,12 @@ def begin(rig, sheet):
     rig.live = True                                      # until the servos have been read without torque (end): whatever goes wrong in between is told what to hold
     drive.type("start", lambda: drive.powered and drive.machine.mode in ("park", "arm"), "the start", 5.0)
     drive.run(1.5)
-    sheet.reading("the legs hold their posture within", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
+    legs_reading(sheet, drive, "the legs hold their posture within")
     rig.ask("The legs hold themselves. Pull both blocks out from under the feet, then hands clear: the feet hang free, and the legs may move a little.")
     drive.run(0.5)
     sheet.check("both feet hang free", drive.controller.last_feet == [False, False], drive.controller.last_feet, "See that the blocks are away and nothing is under the feet")
     legs_home(drive)
-    sheet.reading("hanging, the legs hold their stance within", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
+    legs_reading(sheet, drive, "hanging, the legs hold their stance within")
     return drive
 
 
@@ -167,11 +167,11 @@ def jaw_closed(drive, do="Take out what is still between the jaws, and see that 
     drive.type("jaw close", lambda: abs(drive.controller.hwi.jaw()) < math.radians(config.JAW_CLOSED_DEG), "the jaw closes", 10.0, do=do)
 
 
-def legs_off(drive):
+def legs_reading(sheet, drive, what):
+    """How far the leg joint is off that is furthest from where it is held, and which it is."""
     present, hold = drive.controller.hwi.posture16(), drive.machine.hold
-    if present is None or hold is None:
-        return math.nan
-    return float(np.degrees(np.abs(present[:10] - hold[:10]).max()))
+    off = np.full(10, math.nan) if present is None or hold is None else np.degrees(np.abs(present[:10] - hold[:10]))
+    sheet.reading(what, float(off.max()), "deg", high=LEGS_DEG, do=f"The furthest off is {config.STUDY_LEGS[int(off.argmax())]}. {LEG_HELD}")
 
 
 def finish(rig, sheet):
@@ -450,7 +450,7 @@ def play(rig, sheet, drive, stance, floor=False):
             awake = rig.clock()
         drive.go(name)
         sheet.reading(f"{stance} {name}: the arm off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do=TOUCH)
-        sheet.reading(f"{stance} {name}: the legs off theirs", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
+        legs_reading(sheet, drive, f"{stance} {name}: the legs off theirs")
         drive.back()
         rows = list(drive.rows)
         asked_twice(sheet, rows, f"{stance} {name}")
@@ -539,6 +539,7 @@ def hub_at(rig, sheet, stance):
         drive.run(3.0)
         drive.type(f"stance {stance}", lambda: drive.resting() and drive.machine.stance == stance, f"the change to the {stance} stance",
                    do="See that the robot is on its stand and that nothing touches its soles")
+        legs_reading(sheet, drive, f"at the {stance} stance, the legs off theirs")
     return drive
 
 
@@ -1225,7 +1226,7 @@ def pickups(rig, sheet):
                     f"{len(corrected)} of {rests} times: {'; '.join(corrected) or 'it went to the cube by the stored angles alone'}")
         jaw = math.degrees(drive.controller.hwi.jaw())
         sheet.reading(f"pickup {n}: the jaw stands open on the cube", jaw, "deg", low=CUBE_JAW_DEG[0], high=CUBE_JAW_DEG[1], do=ON_THE_CUBE)
-        sheet.reading(f"pickup {n}: the legs off their posture", legs_off(drive), "deg", high=LEGS_DEG, do=TOUCH)
+        legs_reading(sheet, drive, f"pickup {n}: the legs off their posture")
         drive.back()
         jaw = math.degrees(drive.controller.hwi.jaw())
         sheet.reading(f"pickup {n}: still held at the hub, the jaw open", jaw, "deg", low=CUBE_JAW_DEG[0], high=CUBE_JAW_DEG[1], do=ON_THE_CUBE)

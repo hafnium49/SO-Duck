@@ -33,6 +33,8 @@ from .bus import BusError, PortError
 
 HOME = Path.home()
 RECORD = HOME / "so_duck_record"
+LEG_HELD = ("The stop pressed and the robot on its stand, see whether something holds a leg joint: the stand, a cable, a sole that touches. If nothing does, look for a horn that turns "
+            "on its servo, and tighten its screw (MAINTENANCE.md)")
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the record's folder"
 
