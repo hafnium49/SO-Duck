@@ -338,7 +338,7 @@ def pad_link(rig, sheet):
     sheet.note("the system reports the lost gamepad after", late, f"{late:.2f} s")
     told = min(late, frozen_s or math.inf)
     # At a lower speed the policy may stand still (spikes/walking), so a late link does not slow the walk down
-    sheet.reading("the program notices the lost gamepad after", told, "s", high=LATEST_S, do="Another gamepad, or this one with another receiver")
+    sheet.reading("the program notices the lost gamepad after", told, "s", high=LATEST_S, do="Another gamepad, or this one with another receiver", redo="pad")
     # A stick against its rim reads one value with the link and without: there only the system's own report counts.
     rim = min(1.0, LOST_S / late)
     sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed" + ("" if rim >= 0.8 else ": the policy may stand still on that. Walk with the stick nearly there, not against its rim"))

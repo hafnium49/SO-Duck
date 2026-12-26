@@ -1620,7 +1620,7 @@ def test_a_crack_in_the_mount_after_the_first_walks_ends_the_walking(tmp_path):
     rig, port = duck(tmp_path, 5)
     rig.hands.answers["Look at the neck mount"] = "n"
     assert stage.run(5, [s for s in stage_robot.STAGES[5] if s.key == "mount"], rig) == 1
-    assert "printed again" in stopped(rig, 5, "Is it whole, with no crack")["do"]
+    assert "the second mount goes in" in stopped(rig, 5, "Is it whole, with no crack")["do"]
     assert stage_robot.STAGES[5][-1].key == "mount" and stage_robot.STAGES[5][-1].every
 
 
