@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 35449,
-      "sha256": "3e9e1fec3e8de5271949e37c0341688cf080a88954f6c51e673dbf1cc218c698"
+      "bytes": 35476,
+      "sha256": "b4c251cf89c9ec8ba9dd28b90c005591be4a1ce67906847911c9781c616c23a9"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -2072,8 +2072,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 33539,
-      "sha256": "09842af1a14111d42efc3854eebf39582becccd821c39f72e1948db299e1b67f"
+      "bytes": 34140,
+      "sha256": "a590a5f96ecb59d38ce63084e5f8ded9098e5acc7b4e40a4a7c000f60d856c1e"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -3436,5 +3436,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117456150
+  "total_bytes": 117456778
 }
