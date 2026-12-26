@@ -334,7 +334,7 @@ class Modes:
         m, st, was = self.m, self.st, self.pose
         self.see()
         for i in intents:
-            if i.kind in ASKED:
+            if i.kind in ASKED and not (self.t < self.silent_until and m.mode in ("arm", "moving", "park")):     # then the controller answers it, not the machine
                 self.asked = (self.t, i.kind, m.mode, m.player.motion, m.player.paused)
         there = st.present
         if self.t < self.silent_until:           # as the controller has it: a stop goes with it

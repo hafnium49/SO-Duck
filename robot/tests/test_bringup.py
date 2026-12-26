@@ -224,7 +224,8 @@ def test_park_feedback_stop_still_allows_shutdown(tmp_path, fault):
 
     sets, rest, _ = library.load(motions_file(tmp_path))
     port, bus = cli.sim_bus(sets)
-    c = controller.Controller(HWI(bus=bus), sets, rest, say=lambda _: None)
+    said = []
+    c = controller.Controller(HWI(bus=bus), sets, rest, say=said.append)
     c.start_checks()
     c.lines.append("start")
     c.cycle(now=0.)
@@ -236,6 +237,12 @@ def test_park_feedback_stop_still_allows_shutdown(tmp_path, fault):
     c.lines.append("unpark")
     assert not c.cycle(now=.02).halt
     assert c.machine.mode == "park" and c.powered and c.feedback_fault
+    said.clear()
+    c.cycle(now=.03)
+    assert not [text for text in said if "feedback stop" in text]    # told once, and again to a press that does nothing for it
+    c.lines.append("unpark")
+    c.cycle(now=.035)
+    assert len([text for text in said if "feedback stop" in text]) == 1
     c.lines.append("shutdown")
     assert c.cycle(now=.04).halt
     assert not c.powered
