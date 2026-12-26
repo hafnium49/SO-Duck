@@ -249,3 +249,24 @@ class Drive:
             self.finish()
         if self.record is not None and self.controller is not None:
             self.controller.recorder.save(self.record)
+
+
+class Unheard:
+    """An A that fell into a moment in which the loop rested is lost, and the robot just stands. A is a switch: whoever is asked for it again has
+    to hear at once that it came, or the next press ends the walk. Once the policy has run, a person has stopped it, and for a reason."""
+
+    def __init__(self, rig, drive):
+        self.rig, self.drive, self.idle, self.asked, self.ran = rig, drive, 0, 0, False
+
+    def look(self, policy):
+        self.idle = 0 if policy else self.idle + 1
+        if policy and self.asked and not self.ran:
+            self.rig.say("\n>>> The A was heard. Do not press it again: let the robot stand, then push the stick, as before.")
+        self.ran = self.ran or bool(policy)
+        if self.idle == 15 * config.LOOP_HZ and self.ran:
+            self.rig.say("\n>>> The walk was stopped before its time. To go on, set the robot down with room, both soles flat, take the tether, and press A. To end here, press Ctrl-C.")
+        elif self.idle == 15 * config.LOOP_HZ * (self.asked + 1) and self.asked < 4:         # a later A would come too late for the walk
+            self.asked += 1
+            self.rig.say("\n>>> The robot does not walk yet. If nothing above says why, " + (
+                "the gamepad's link was lost: press A to bring it back and let it go, and a second time for the walk, then as before." if self.drive.controller.link.lost else
+                "the A was not heard: press it once more and let it go, then as before."))
