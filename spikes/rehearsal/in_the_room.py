@@ -33,6 +33,7 @@ CLOCK = os.environ.get("REHEARSAL_BY_THE_CLOCK", "")       # "": the room's own 
 if CLOCK:
     import by_the_clock  # noqa: E402
     by_the_clock.ByTheClock.wire = by_the_clock.WIRE_S if CLOCK == "slow" else 0.0
+    by_the_clock.BEGAN = 0.0                              # the gamepad's samples carry this time, and walk.py's loop holds them against the computer's
 OPEN = bus.open_serial
 
 RIG = stage.Rig                                         # the real one: main() puts the room in its place
