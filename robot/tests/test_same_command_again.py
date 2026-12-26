@@ -81,6 +81,8 @@ def test_the_second_stop_at_the_same_reading_says_where_to_turn(tmp_path):
         assert take(rig, 4) == 1
         what, record = rig.verdict(4)
         assert "both soles flat" in what and ("If you had done this then, keep the record. Start a session" in what) == words, (n, what)
+    other = [record["readings"][-1] | {"name": "another reading"}]
+    assert stage.stopped_here_before(rig.folder, record["readings"]) and not stage.stopped_here_before(rig.folder, other)
     (rig.folder / "stage4_9.json").write_text("not a record")       # a card that lost its supply
     assert stage.stopped_here_before(rig.folder, record["readings"]) is False
 
