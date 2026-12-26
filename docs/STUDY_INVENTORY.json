@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 43943,
-      "sha256": "3c33110d19ad30dddd41bb60db4fd297ca6059e215d41e0d9b572afb1bd75010"
+      "bytes": 44399,
+      "sha256": "519c657c7b2a52e9ff88f5b27932182493eb51dad55bfc83bff327c947b34701"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 11468,
-      "sha256": "949bc0477ddba3c58e933523237532adf6539a32ab45a10cebeb6e193c585911"
+      "bytes": 11531,
+      "sha256": "96e180f6e2cb3166b2c2a83b1a44c5b19aa3671cdf99b0662ed14da4dd7355a9"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -1662,8 +1662,8 @@
     },
     {
       "path": "robot/INSTALL.md",
-      "bytes": 17413,
-      "sha256": "3c7727d022f91fbdd4ef6db95c2e9821abf0944b1290bd8435152a069f735840"
+      "bytes": 17895,
+      "sha256": "631b8ec1cf503309d751359a802c0873981764a76bd3518ed3c0a5852b89aa89"
     },
     {
       "path": "robot/OPERATOR.md",
@@ -1672,8 +1672,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 36736,
-      "sha256": "c856dd05b5d63d0cc16809e232e0f8cb6374dca8157a22607284002b463a5baf"
+      "bytes": 37045,
+      "sha256": "c266d14e1b21edbd4c32b0fbf90a62bbeef98edd69cb506a2a5cd30a2e286a57"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1857,8 +1857,8 @@
     },
     {
       "path": "robot/soduck/servotools.py",
-      "bytes": 12598,
-      "sha256": "3f7fbf501a8c32862b3c4d18ba15a5d05450731999ed82185d8e04e2fa5a7f45"
+      "bytes": 12589,
+      "sha256": "06381ec0db77f30d933fa1c6128884afade6d5cfbeebe05081b918d36c54e8c8"
     },
     {
       "path": "robot/soduck/settle.py",
@@ -3441,5 +3441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117505248
+  "total_bytes": 117506549
 }
