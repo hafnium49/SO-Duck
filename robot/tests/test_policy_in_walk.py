@@ -1034,6 +1034,20 @@ def test_the_twist_is_read_before_the_arm_may_reach(tmp_path, press):
     assert not any("staying in Walk" in s for s in said) and any("zeros are moved by" in s for s in c.messages)
 
 
+def test_a_pause_holds_the_legs_once_the_robot_has_stood_for_two_seconds(tmp_path):
+    """Half a second of stillness is not yet the policy's stand: held there, one of the worst simulated robots fell in 2 of 128 changes to Arm."""
+    c, port, _ = standing_robot(tmp_path)
+    c.raw, held = (0.0, 0.0), None
+    for k in range(300):
+        if k < 50:
+            c.inject.append(STICK)
+        if k == 50:
+            c.inject.append(gp.Intent("pause"))
+        if not c.cycle(now=k * config.LOOP_S).policy and held is None:
+            held = k
+    assert 50 + 100 < held < 50 + 150
+
+
 def cycles_of(c, t, cycles, *intents):
     for _ in range(cycles):
         c.inject.extend(intents)
