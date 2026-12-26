@@ -319,7 +319,7 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
         assert port.servos[config.LEG_IDS[name]].get("Goal_Position") == ft.rad_to_steps(last[k])
     assert rows[-1]["feet"] == [True, True] and len(rows[-1]["imu"]) == 6
     assert any(line.startswith("walked 0.0 h since the last inspection (no inspection recorded yet)") for line in said)
-    looks = [line for line in said if "press the stop, and look at the mount" in line]
+    looks = [line for line in said if "since the last look: let it stand" in line and "press the stop, and look at the mount" in line]
     assert len(looks) == int(sum(r["policy"] for r in rows) * 0.02 / 0.5) >= 1          # each time that long was walked
     assert sum(line.startswith("It has walked.") for line in said) == 1               # and at the run's end
     if not writable:                                                   # said once, and the run went on to the end
