@@ -138,8 +138,7 @@ def trial(job):
     r, w = job.get("duck", so_duck)(spec, robot, posture, jaw, session, contract, guard)
     command, gait = np.array(job.get("command", (0, 0, 0)), float), job.get("gait", 1.0)
     walk_s, watch = job.get("walk_s", 0.0), job.get("watch_s", WATCH_S)
-    stand_s = job.get("stand_s", STAND_S)        # with another one the walk begins at another moment of the stride
-    begin, end = round(stand_s / DT), round((stand_s + walk_s) / DT)
+    begin, end = round(STAND_S / DT), round((STAND_S + walk_s) / DT)
     total = end + round(watch / DT)
     move = job.get("move")                       # (from, to, start_s): an arm move that starts start_s into the walk
     mover = ArmMove(sim.carry(move[0]), sim.carry(move[1])) if move else None
@@ -181,8 +180,8 @@ def trial(job):
             legs[joint], speeds[joint] = stuck[0], 0.0
             reading = (reading[0], legs, speeds, *reading[3:])
         paused = job.get("pause")                    # (what the program does, at_s): "hold" the legs at once, or "stop" first
-        if paused and i * DT - stand_s >= paused[1]:
-            since, reaction = i * DT - stand_s - paused[1], paused[0]
+        if paused and i * DT - STAND_S >= paused[1]:
+            since, reaction = i * DT - STAND_S - paused[1], paused[0]
         else:
             since = None
         # What the program notices: all zeros at once, a frozen reading after `notice_s` (watches.ImuWatch), and what it does then.
@@ -209,12 +208,12 @@ def trial(job):
             if held is None:
                 held, held_s = last, since
         if held is None:
-            last = w.step(reading, told, gait if i >= begin else job.get("stand_gait", 1.0))
+            last = w.step(reading, told, gait if i >= begin else 1.0)
         if stuck is not None:
             last = np.where(np.arange(10) == joint, stuck[1], last)
         r.write_legs(last)
         if mover is not None:
-            t = i * DT - stand_s - move[2]
+            t = i * DT - STAND_S - move[2]
             goal = mover.at(t)
             r.write_arm(goal)
             if 0 <= t <= mover.total:
@@ -223,7 +222,7 @@ def trial(job):
                 arm_error = max(arm_error, float(np.abs(r.true_arm()[:6] - goal).max()))
         if push is not None:
             wrist = r.m.body("wrist_flex_linkage").id
-            now = push[2] <= i * DT - stand_s < push[2] + 0.1
+            now = push[2] <= i * DT - STAND_S < push[2] + 0.1
             a = r.heading() + math.radians(push[1])
             r.d.xfrc_applied[wrist, :3] = push[0] * np.array([math.cos(a), math.sin(a), 0]) if now else 0
         r.advance()
