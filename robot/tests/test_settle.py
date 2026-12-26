@@ -529,6 +529,23 @@ def test_solve_puts_the_gripper_back_seen_from_the_soles():
     assert zero < 1e-9 and np.allclose(same, pose[10:])
 
 
+def test_solve_says_so_where_no_posture_puts_the_gripper_back():
+    """Joints at their ends bring it near at best. An answer is held against where the gripper then is, 1.5 mm and 4 degrees off at most."""
+    fix, rng, seen = settle.Correction(ARM), np.random.default_rng(4), []
+    pose = STUDY.library["hub_to_pickup"].postures[-1]
+    for degrees in (2.0, 6.0, 12.0, 20.0) * 6:
+        legs = pose[:10] + np.radians(rng.uniform(-degrees, degrees, 10))
+        q, moved = fix.solve(pose[10:], pose[:10], legs)
+        seen.append(q is None)
+        if q is None:
+            assert moved is None
+            continue
+        places = [now @ np.linalg.inv(stored) @ np.r_[ARM.fk(pose[10:])[1][7], 1.0]
+                  for stored, now in zip(armlib.sole_frames(ARM, pose[:10]), armlib.sole_frames(ARM, legs))]
+        assert np.linalg.norm(ARM.fk(q)[1][7] - np.mean(places, axis=0)[:3]) <= settle.POINT_LEFT + 1e-9
+    assert any(seen) and not all(seen)
+
+
 def test_the_pickups_rests_are_with_the_legs_in_place_and_the_jaw_open():
     motion = STUDY.library["hub_to_pickup"]
     times = settle.rests(motion)
