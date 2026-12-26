@@ -193,16 +193,51 @@ def test_arm_to_walk_refused_from_the_study_stance_and_with_the_jaw_closed():
     assert m.mode == "arm" and "jaw" in out.messages[0]
 
 
-def test_park_from_walk_waits_for_standing_still_then_parks_with_the_legs_where_they_are():
+@pytest.mark.parametrize("feet", [True, False])
+def test_park_from_walk_waits_for_standing_still_then_parks_by_the_hub_or_with_the_legs_where_they_are(feet):
+    """By the hub: from the policy's lean the arm's way to the pad tipped a simulated robot over in 6 of 256 parks. Not with the feet off their place: legs under load do not go to the hub then."""
     m = machine()
     m.mode = "walk"
     legs = np.full(10, 0.05)
-    st = Status(present=np.r_[legs, HUB[10:]], standing_still=False)
+    st = Status(present=np.r_[legs, HUB[10:]], standing_still=False, feet_in_tolerance=feet)
     out = run(m, st, [gp.Intent("park")])
     assert out.walk == (0.0, 0.0, 0.0, False) and m.parking
     st.standing_still = True
-    run(m, st, cycles=400)
-    assert m.mode == "park" and np.allclose(st.present[:10], legs) and np.allclose(st.present[10:], PARK[10:])
+    arm_first = None
+    for _ in range(500):
+        run(m, st, cycles=1)
+        if arm_first is None and not np.allclose(st.present[10:], HUB[10:]):
+            arm_first = st.present[:10].copy()                                    # where the legs are as the arm leaves the carry posture
+    assert m.mode == "park" and np.allclose(st.present[10:], PARK[10:])
+    assert np.allclose(st.present[:10], PARK[:10] if feet else legs) and np.allclose(arm_first, HUB[:10] if feet else legs, atol=math.radians(1.0))
+
+
+@pytest.mark.parametrize("end", ["a pause", "a dead IMU", "a lost link", "a flat battery", "a flat battery on the way to Arm"])
+def test_every_end_of_a_walk_parks_by_the_hub(end):
+    """The robot stands upright before the arm leaves the carry posture, whatever ended the walk."""
+    m = machine()
+    m.mode, m.paused, m.held = "walk", False, False
+    lean = np.full(10, 0.05)
+    st = Status(present=np.r_[lean, HUB[10:]])
+    ends = {"a pause": gp.Intent("pause"), "a dead IMU": gp.Intent("pause", why="watch"), "a lost link": gp.Intent("pause", why="link"), "a flat battery": gp.Intent("pause", why="watch")}
+    if end in ends:
+        run(m, st, [ends[end]], cycles=60)
+        assert m.mode == "walk" and m.held
+    if "battery" in end:
+        st.battery = "critical"
+    if end in ends:
+        run(m, st, [gp.Intent("park")], cycles=1)
+    else:
+        st.battery = "ok"
+        run(m, st, [gp.Intent("mode", "arm")], cycles=1)
+        assert m.mode == "moving"
+        st.battery = "critical"                                                   # nobody asks for the park then
+    arm_first = None
+    for _ in range(600):
+        run(m, st, cycles=1)
+        if arm_first is None and not np.allclose(st.present[10:], HUB[10:]):
+            arm_first = st.present[:10].copy()
+    assert m.mode == "park" and np.allclose(st.present, PARK) and np.allclose(arm_first, HUB[:10], atol=math.radians(1.0))
 
 
 def test_walk_to_arm_settles_from_where_it_stopped_to_the_hub_then_reaches():
@@ -235,7 +270,7 @@ def test_out_of_park_after_walking_returns_along_the_same_path():
     m = machine()
     m.mode = "walk"
     legs = np.full(10, 0.05)
-    st = Status(present=np.r_[legs, HUB[10:]])
+    st = Status(present=np.r_[legs, HUB[10:]], feet_in_tolerance=False)       # so it parked with the legs where they stopped
     run(m, st, [gp.Intent("park")], cycles=400)
     assert m.mode == "park"
     run(m, st, [gp.Intent("unpark")], cycles=400)
