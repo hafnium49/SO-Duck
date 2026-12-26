@@ -340,13 +340,11 @@ def unwritten(exc):
 
 
 def kept(say, write):
-    """write(), at the end of a stage, where nothing may keep the robot's own end from being seen to. The error, or None."""
+    """write(), at the end of a stage, where nothing may keep the robot's own end from being seen to."""
     try:
         write()
     except OSError as exc:
         say(f"not written down: {exc}")
-        return exc
-    return None
 
 
 def hand_in(rig, drive=None):
@@ -453,14 +451,14 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             stop = Stop(*unwritten(exc))
     if stop is not None:
         record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do}
-        unfiled = kept(say, lambda: rig.file(name, record))
+        kept(say, lambda: rig.file(name, record))
     if stop is None:
         say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
         return 0
     if held or stage == 1:
         say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
     say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}. Then run the same command again: it goes on from here.")
-    if unfiled is None and stop.what != BY_HAND:         # last: the person has been told by now, and it takes the Pi some seconds
+    if stop.what != BY_HAND:         # last: the person has been told by now, and it takes the Pi some seconds
         try:
             hand_in(rig, drive)
         except (Exception, KeyboardInterrupt):           # the stop has been written down; this is a help and no more
