@@ -6,7 +6,7 @@
 "gravity, level": 9.8,
 "of its 20 ms cycles it kept": 100.0,
 "the Pi at its warmest": 61.0,
-"the program's own turn, 99th percentile, with the policy": 1.37,
+"the program's own turn, 99th percentile, with the policy": 5.15,
 "walking speed allowed by how soon a lost link shows": 1.0
 },
 "2": {
@@ -64,7 +64,7 @@
 "shoulder_yaw: rests off its goal by": 0.176,
 "shoulder_yaw: time to rise": 0.12,
 "the arm's supply at its servos": 7.5,
-"the same for seventeen, worked out": 0.0983,
+"the same for seventeen, worked out": 0.103,
 "the warmest servo after a minute's hold": 30.0,
 "wrist flex high: off its target": 0.251,
 "wrist flex low: off its target": 0.297,
