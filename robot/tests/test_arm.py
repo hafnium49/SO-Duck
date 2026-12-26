@@ -669,6 +669,23 @@ def test_only_a_person_makes_the_park_of_a_critical_battery_wait(arm):
         assert r.m.mode == "park"
 
 
+def test_a_on_the_way_back_does_not_pause_the_arm_of_a_critical_battery_and_says_what_does(arm):
+    """It is on its way to its pad already. Paused there it would hold itself up on the last of the pack."""
+    for asked in ("pause", "go"):
+        r = Standing(arm)
+        r.go("13")
+        r.cycle(intent("go"), n=40)
+        assert r.m.mode == "moving" and not r.m.outward
+        r.st.battery = "critical"
+        said = r.cycle(n=5)
+        assert said.count("battery critical: the arm parks after this motion") == 1
+        said = r.cycle(intent(asked)) + r.cycle(n=5)
+        assert said.count("battery critical: the arm goes on, for it parks after this motion. B stops it") == 1, said
+        assert r.m.mode == "moving" and not r.m.player.paused
+        r.cycle(n=2500)
+        assert r.m.mode == "park"
+
+
 def test_one_better_reading_does_not_shorten_the_time_that_b_gives(arm):
     """The pack reads 6.6 V once and 6.5 again: one step of the reading, with a hand at the open jaw."""
     r = Standing(arm)
