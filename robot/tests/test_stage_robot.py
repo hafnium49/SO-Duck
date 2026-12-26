@@ -1,5 +1,6 @@
 """Stages 3 to 6 on the simulated bus: a whole pass of each, and a STOP for each kind of failure."""
 
+import gzip
 import json
 import math
 import sys
@@ -539,9 +540,9 @@ def test_a_joint_too_slow_for_any_sound_servos_figure_stops_stage_3(tmp_path, mo
     slow = "shoulder_pitch"
     monkeypatch.setattr(latency, "load", lambda path: None)
     monkeypatch.setattr(latency, "analyse", lambda rows: {"joints": {n: {"goal_range_deg": 60.0, "delay_ms": behind_ms if n == slow else 90.0} for n in config.ARM}})
-    monkeypatch.setattr(latency, "later", lambda recordings: {n: {"later_ms": 30.0, "rms_deg": 2.7 if n == slow else 0.3} for n in config.ARM})
+    monkeypatch.setattr(latency, "later", lambda recordings: list(recordings) and {n: {"later_ms": 30.0, "rms_deg": 2.7 if n == slow else 0.3} for n in config.ARM})
     (tmp := rig.record / "stage3").mkdir(parents=True, exist_ok=True)
-    (tmp / "study_20.jsonl").write_text("")
+    (tmp / "study_20.jsonl.gz").write_text("")
     assert take(rig, 3, "delays") == int(stops), tail(rig)
     if stops:
         stopped(rig, 3, "shoulder_pitch, which goes unlike a sound servo", "at most 80 wanted", "turn shoulder_pitch by hand")
@@ -924,6 +925,11 @@ def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
     stopped(rig, 5, "stands still after", "nan")
 
 
+def filed(path):
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        return [json.loads(line) for line in stream]
+
+
 def test_a_stick_against_its_rim_walks_only_as_far_as_a_late_loss_allows(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
@@ -932,7 +938,7 @@ def test_a_stick_against_its_rim_walks_only_as_far_as_a_late_loss_allows(tmp_pat
     seen = []
     walking(rig, {"left_y": -1.0}, 1.0)
     take(rig, 5)
-    seen = [r["command"][0] for path in rig.folder.glob("walk_*.jsonl") for r in map(json.loads, path.read_text().splitlines()) if r.get("command")] or \
+    seen = [r["command"][0] for path in rig.folder.glob("walk_*.jsonl.gz") for r in filed(path) if r.get("command")] or \
         [r["command"][0] for r in rig.controller.recorder.rows if r.get("command")]
     assert max(seen) == pytest.approx(0.2 * 0.15, rel=0.05)
 
@@ -1086,7 +1092,7 @@ def test_a_walk_that_tilts_more_is_walked_once_more(tmp_path, tilts, stops):
     if stops:
         stopped(rig, 5, "forward, slowly: the trunk tilted")
     else:
-        assert (rig.folder / "walk_0_tilted.jsonl").exists() and (rig.folder / "walk_0.jsonl").exists()
+        assert (rig.folder / "walk_0_tilted.jsonl.gz").exists() and (rig.folder / "walk_0.jsonl.gz").exists()
 
 
 def test_a_tilted_walk_is_judged_by_all_the_rest_before_it_is_walked_again(tmp_path):
@@ -1291,7 +1297,7 @@ def test_a_stage_drives_the_walking_script_itself(tmp_path, monkeypatch):
     body.feet = (True, True)
     steps = [s for s in stage_robot.STAGES[5] if s.key in ("stop", "stand", "off")]
     assert stage.run(5, steps, rig) == 0, tail(rig)
-    walked = [json.loads(line) for line in (rig.folder / "stand.jsonl").read_text().splitlines()]
+    walked = filed(rig.folder / "stand.jsonl.gz")
     assert sum(r["policy"] for r in walked) >= 45 and set(seen) == {OBS_SIZE}
     assert any("walked 0.0 h since the last inspection" in t for t in rig.said)
 

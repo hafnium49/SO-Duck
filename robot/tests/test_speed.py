@@ -3,15 +3,17 @@
 import cProfile
 import gc
 import pstats
+import shutil
 import statistics
 import time
 import tracemalloc
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import cli, controller, settle, stage, stage_pi, watches
+from soduck import cli, controller, settle, stage, stage_pi, stage_robot, watches
 
 import random_faults
 
@@ -103,6 +105,26 @@ def test_the_telemetry_takes_no_more_than_stage_1_sets_aside_for_it():
     finally:
         tracemalloc.stop()
     assert 5 < taken < stage_pi.TELEMETRY_MB, taken
+
+
+def test_the_delays_are_worked_out_in_the_memory_of_one_recording(tmp_path):
+    """Stage 3 files about 117 of them, a gigabyte together once they are read, and the Pi has 0.5."""
+    run = random_faults.Walks.begin()
+    run.go("arm", seconds=3.0)
+    run.c.recorder.save(tmp_path / "one.gz")
+    peaks = {}
+    for n in (2, 12):
+        rig = SimpleNamespace(folder=tmp_path / str(n), say=lambda text: None, file=lambda name, data: None)
+        rig.folder.mkdir()
+        for k in range(n):
+            shutil.copy(tmp_path / "one.gz", rig.folder / f"study_{k:02d}.jsonl.gz")
+        tracemalloc.start()
+        try:
+            stage_robot.delays(rig, SimpleNamespace(check=lambda *a: None, note=lambda *a: None, reading=lambda *a, **k: None))
+            peaks[n] = tracemalloc.get_traced_memory()[1] / 1e6
+        finally:
+            tracemalloc.stop()
+    assert peaks[12] < 1.3 * peaks[2], peaks
 
 
 def test_the_soles_are_kept_for_the_same_legs_only():

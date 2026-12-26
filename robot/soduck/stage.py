@@ -25,6 +25,7 @@ import math
 import sys
 import time
 import traceback
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,7 +42,8 @@ LEG_HELD = ("The stop pressed and the robot on its stand, see whether something 
 ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. If it was not, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, "
               "of the stop, and of the lead to the first servo")
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
-BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the record's folder"
+HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
+BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the file for_a_session.zip that is named below"
 
 
 class Stop(Exception):
@@ -346,6 +348,23 @@ def kept(say, write):
     return None
 
 
+def hand_in(rig):
+    """One file with what a session needs to find why a stage stopped: every small file of the record, the configuration, and the newest
+    recordings as far as there is room. robot/tools/read_record.py reads it. The whole record would be too large to send."""
+    new, left = rig.folder / f"new_{HANDED}", HANDED_MB * 1_000_000
+    files = [p for p in sorted(rig.record.rglob("*")) if p.is_file() and not p.name.startswith("new_") and p.name != HANDED]
+    recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: -p.stat().st_mtime)
+    with zipfile.ZipFile(new, "w", zipfile.ZIP_DEFLATED, compresslevel=1, strict_timestamps=False) as pack:      # a Pi without a network starts in 1970
+        for path in [p for p in files if p not in recordings] + recordings:
+            size = path.stat().st_size
+            if size <= left:
+                left -= size
+                pack.write(path, path.relative_to(rig.record).as_posix(), zipfile.ZIP_STORED if path.suffix == ".gz" else None)
+        if Path(rig.config).is_file():
+            pack.write(rig.config, "duck_config.json")
+    new.replace(rig.folder / HANDED)
+
+
 @steady()
 def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
     """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts."""
@@ -359,6 +378,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     verdict, stop = "STOP", None
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
+        (rig.folder / HANDED).unlink(missing_ok=True)
         if stage > 1 and not progress.passed(stage - 1):
             for n in range(3, stage):
                 if str(n) in progress.data["passed"] and not progress.passed(n):
@@ -426,7 +446,11 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             stop = Stop(*unwritten(exc))
     if stop is not None:
         record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do}
-        kept(say, lambda: rig.file(name, record))
+        if kept(say, lambda: rig.file(name, record)) is None and stop.what != "ended by hand":
+            try:
+                hand_in(rig)
+            except Exception as exc:                     # the stop has been written down; this is a help and no more
+                say(f"{HANDED} was not made ({type(exc).__name__}: {exc})")
     if stop is None:
         say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
         return 0

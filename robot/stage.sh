@@ -293,6 +293,7 @@ EOF
 # ------------------------------------------------------------------ a stage
 fetch() {  # the stage's results, and what stage 2 needs on this PC
     local try
+    rm -f "$rec/stage$1/for_a_session.zip"      # an earlier stop's
     for try in 1 2 3; do
         if copy -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
             rm -f "$rec/not_fetched"
@@ -302,6 +303,13 @@ fetch() {  # the stage's results, and what stage 2 needs on this PC
     done
     echo "$1" > "$rec/not_fetched"
     return 1
+}
+
+for_a_session() {  # the folder of the stage's results on this PC: names the one file that a session needs, if the stop left one
+    local file=$1/for_a_session.zip
+    [[ -s $file ]] || return 0
+    [[ -z $(command -v cygpath) ]] || file=$(cygpath -w "$file")
+    echo "If a session is to look into it, give it this one file: $file"
 }
 
 switch_off() {
@@ -324,6 +332,7 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     ended=yes
     ((code <= 1)) || printf '\nSTOP: the program ended by itself (%s).\nWhat to do: Support the arm with one hand and press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
     echo "Results: $mine/stage2"
+    for_a_session "$mine/stage2"
     ((code == 0)) || exit 1
     printf '\n>>> Press the stop, and pull the supply'\''s mains plug. The Duck takes over what was found when stage 3 starts.\n'
     exit 0
@@ -386,7 +395,7 @@ if ((code == 255)); then
 elif ((code > 1)); then
     printf '\nSTOP: the program on the Duck ended by itself (%s).\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
 fi
-if fetch "$what"; then echo "Results: $rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
+if fetch "$what"; then echo "Results: $rec/stage$what"; for_a_session "$rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
 ended=yes
 ((code == 0)) || exit 1
 printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '

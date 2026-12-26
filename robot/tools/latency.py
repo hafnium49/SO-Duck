@@ -24,6 +24,7 @@ not sleep) is read in cycles.
 """
 
 import argparse
+import gzip
 import json
 import math
 import sys
@@ -46,7 +47,8 @@ MIN_RANGE_DEG = 1.0               # a joint whose goal moved less than this has 
 
 
 def load(path):
-    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    with (gzip.open if str(path).endswith(".gz") else open)(path, "rt", encoding="utf-8") as stream:
+        return [json.loads(line) for line in stream if line.strip()]
 
 
 def series(rows):
@@ -97,7 +99,7 @@ def delay(goal, present, max_lag):
 
 def later(recordings):
     """{arm joint: {"later_ms", "friction_deg", "rms_deg"}}: by how much more than a sound servo of its own each joint follows late,
-    over these recordings (lists of rows). A joint that never moved by FOLLOW_DEG is left out."""
+    over these recordings (lists of rows, which may come one by one). A joint that never moved by FOLLOW_DEG is left out."""
     moved = []
     for rows in recordings:
         _, goal, present = series(rows)
