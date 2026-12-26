@@ -500,7 +500,7 @@ class ModeMachine:
     def _onto_the_path(self, status):
         """Where no checked way leads home: a jog's way back to where something had held the arm back, or from there back onto its path."""
         jogged = self._free_way_back(status)
-        if jogged is not None and getattr(jogged, "to_a_dead_end", False):
+        if jogged is not None:                   # to a dead end: any other is a way home by itself (_way_to_hub)
             if not status.feet_off_ground and _moves_legs(jogged):
                 # begun on the stand, and now the legs carry the robot: the arm's part of it alone, where the legs are not far from their end
                 end = jogged.postures[-1]

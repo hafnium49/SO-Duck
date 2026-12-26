@@ -1466,3 +1466,14 @@ def test_what_acts_at_rest_gets_a_word_where_it_does_not(press):
     m, st = machine_at()
     step(m, st, [gp.Intent("park")], 3000)
     assert m.mode == "park" and any("that does nothing in Park" in t for t in step(m, st, [gp.Intent(*press)], 1))
+
+
+def test_a_flat_battery_sends_no_arm_off_that_has_a_joint_without_torque():
+    """Nobody asks here: the battery does. It would move for up to a second, until the next look at the torques."""
+    m, st = machine_at()
+    step(m, st, [gp.Intent("go")], 3000)
+    assert m.mode == "arm" and not np.allclose(m.hold, m.hub)
+    st.let_go, st.battery, at = (45,), "critical", st.present.copy()
+    for _ in range(100):
+        step(m, st, [], 1)
+        assert m.mode == "arm" and np.allclose(st.present, at)
