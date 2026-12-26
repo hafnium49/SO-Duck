@@ -231,3 +231,10 @@ def test_the_strength_solver_is_run_far_enough():
     settings = params.part_wall_mm("neck_socket_mount"), params.part_infill("neck_socket_mount")
     loose, tight = (strength.unit_cases(2.0, *settings, tol=tol)[0] for tol in (1e-7, 1e-9))  # the stresses
     assert np.abs(loose - tight).max() < 1e-4 * np.abs(tight).max()
+
+
+def test_the_robot_that_falls_is_the_one_whose_falls_were_judged():
+    """The outputs' method has the strength programs in it and not these: a change here moves the falls' loads, and fine_strength.py has to run again."""
+    import falls
+    assert (falls.LEG_P, falls.ARM_P) == (32, 16)
+    assert falls.TORQUE_LIMITS == {"shoulder_yaw": 473, "shoulder_pitch": 1000, "forearm_pitch": 744, "forearm_roll": 399, "wrist_flex": 300, "wrist_roll": 300, "gripper": 500}

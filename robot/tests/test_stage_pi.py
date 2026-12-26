@@ -111,7 +111,7 @@ def pi(tmp_path, **pc):
     duck, port = Duck(), Port([])
     person = Person(port)
     scripts = tmp_path / "fork" / "scripts"
-    scripts.mkdir(parents=True)
+    scripts.mkdir(parents=True, exist_ok=True)              # a second start finds what the first one left
     for name in ("polynomial_coefficients.pkl", "imu_calib_data.pkl", "policy.onnx"):
         (scripts / name).write_bytes(b"x")
     rig = SimRig(tmp_path, port, person, policy=scripts / "policy.onnx", scripts=scripts, seller=tmp_path / "seller", mapping=tmp_path / "pad.json")
@@ -131,9 +131,10 @@ def pi(tmp_path, **pc):
     rig.strain = lambda seconds: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}
     rig.answers = {"compare_legs.py": (0, "seller: 200 writes\nfork: the same within 0.001534 rad\n"), "vcgencmd": (0, "throttled=0x0\n")}
     rig.shell = lambda *command, **kw: next(v for k, v in rig.answers.items() if any(k in str(c) for c in command))
-    rig.config.write_text(json.dumps({"joints_offsets": {}, "imu_upside_down": False}))
+    if not rig.config.exists():
+        rig.config.write_text(json.dumps({"joints_offsets": {}, "imu_upside_down": False}))
     folder = rig.record / "stage1"
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / "pc.json").write_text(json.dumps({"copy": "ok", "copied": "sd_card.img.gz", "boot": "ok", "network": "stored"} | pc))
     return rig
 
@@ -232,6 +233,8 @@ def test_stage_1_stops(tmp_path, change, words, pc):
     change(rig)
     assert stage.run(1, stage_pi.STEPS, rig) == 1
     stopped(rig, 1, *words)
+    rig = pi(tmp_path)                                      # put right, and the same command again
+    assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-30:])
 
 
 def test_what_the_reader_took_before_the_enter_is_not_taken_for_level(tmp_path):
@@ -313,6 +316,7 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
         time.sleep(0.1)
     seen = end()
     assert seen["error"] is None and len(steps) >= seen["ran"] >= 20, (seen["error"], seen["ran"], len(steps))
+    assert seen["telemetry"].nbytes == stage_pi.TELEMETRY_MB * 10 ** 6 and seen["telemetry"].all()      # written, so that the Pi has to find it
 
 
 def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
