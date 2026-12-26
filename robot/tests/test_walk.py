@@ -446,6 +446,24 @@ def test_the_gait_stays_between_the_two_that_were_tried(tmp_path, monkeypatch):
 
 
 @needs_upstream
+def test_a_fall_in_a_walk_is_written_down_for_the_mount_and_the_end_says_what_to_hold(tmp_path, monkeypatch, capsys):
+    class Falling(FakeImu):
+        def get_data(self):
+            data = super().get_data()
+            tip = min(max(self.n - 260, 0) * 0.05, 1.5)                  # 2.5 rad/s, to a robot that lies on its face
+            return {"gyro": data["gyro"] + [0.0, 2.5 if 0 < tip < 1.5 else 0.0, 0.0], "accelero": 9.81 * np.array([-np.sin(tip), 0.0, np.cos(tip)])}
+
+    for imu, fell, last in ((Falling, True, "not every servo holds. Hold the robot by its body"), (FakeImu, False, "every servo still holds the robot where it is")):
+        folder = tmp_path / str(fell)
+        folder.mkdir()
+        walker, said = live_walker(folder, monkeypatch, 420, START, imu=imu)
+        walker.run()
+        assert (walker.controller.machine.mode == "fallen") == fell, said[-15:]
+        assert json.loads((folder / "hours.json").read_text())["fall"] is fell
+        assert last in capsys.readouterr().out.splitlines()[-1]
+
+
+@needs_upstream
 def test_a_dead_imu_never_reaches_the_policy(tmp_path, monkeypatch):
     class Dying(FakeImu):
         def get_data(self):
