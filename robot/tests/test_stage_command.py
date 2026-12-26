@@ -19,8 +19,10 @@ pytestmark = pytest.mark.skipif(not BASH or not shutil.which("git") or (WINDOWS 
                                 reason="needs bash, git and the Linux tools; on Windows, Git Bash has them")
 
 SSH = """#!/bin/bash
-while [[ $1 == -* ]]; do case $1 in -o|-i) shift 2;; *) shift;; esac; done
+options=
+while [[ $1 == -* ]]; do case $1 in -o|-i) options+="$2 "; shift 2;; *) shift;; esac; done
 host=$1; shift
+printf '%s| %s\\n' "$options" "${1%%$'\\n'*}" >> "$PI/ssh.log"
 [[ $host != *@old* ]] || exit 255
 [[ ! -e $PI/down ]] || exit 255
 export HOME=$PI/home PATH=$PI/bin:$PATH
@@ -321,6 +323,7 @@ def test_a_policy_put_there_by_hand_is_left_alone(desk, tmp_path):
 
 PC_PYTHON = """#!/bin/bash
 [[ $* == *"soduck stage 2"* ]] || exit 0
+[[ -d soduck ]] || { echo "not started where the program is"; exit 1; }
 while (($#)); do [[ $1 != --record ]] || record=$2; [[ $1 != --fetched ]] || fetched=$2; shift; done
 [[ -s $fetched/stages.json && -s $fetched/duck_config.json ]] || { echo "nothing fetched"; exit 1; }
 [[ $FAULT != stopped ]] || { echo "STOP: stage 2, made up"; exit 1; }
@@ -427,7 +430,12 @@ def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk, name, stored):
         code, out = desk("3", f"\n{typed}\n")
         assert code == 1 and "is not a user name and an address" in out and "SODUCK_TARGET" not in env.read_text(), out
     code, out = desk("1", "\n ssh test@pi \n\n")
+    assert "Type its user name, an @ and its address" in out and "go on connecting, type yes" in out and "knows the Duck from now on" in out, out
     assert code == 0 and env.read_text().split("\n") == [f'SODUCK_KEY="{as_bash_has_it(key)}"', f'SODUCK_TARGET="{stored.format(name)}"', ""], out
+    asked = (desk.pi / "ssh.log").read_text().splitlines()
+    # the first time ssh may ask whether it is the Duck, and takes no password; ssh goes by the first of two like options
+    assert asked[0].startswith("BatchMode=no PreferredAuthentications=publickey ") and asked[0].endswith("| hostname") and as_bash_has_it(key) in asked[0], asked
+    assert all(a.startswith("BatchMode=yes ConnectTimeout=") and as_bash_has_it(key) in a for a in asked if not a.endswith(("| hostname", "| true")) and "|" in a), asked
     assert not (desk.home / ".ssh").exists() and not (desk.pc / ".ssh").exists()           # no login is changed, on either side
     code, out = desk("1", "\n\n")
     assert code == 0 and "does not know the Duck" not in out, out
@@ -462,7 +470,7 @@ def test_the_inspection_and_the_help(desk):
 
 
 def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
-    write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ $FAULT != servo ]]; }\n')
+    write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ -d soduck && $FAULT != servo ]]; }\n')      # started where the program is
     code, out = desk("prepare")
     assert WINDOWS or (desk.pc / "so-duck-record").stat().st_mode & 0o077 == 0       # there the user's folder is closed to others by itself
     assert code == 0 and "PASS" in out and "so-duck-record/servos" in out

@@ -1,5 +1,5 @@
 All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.
-Ran on the stored motions, the model and its meshes, and the guard's data with the checksum d18e27da20d02443.
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum dc952af10010e0c3.
 Soles' floor at the study hub: z -163.25. Belly: z -35.11. Tail over the shelf: z -11.11, 2.0 mm above it.
 
 Pieces
@@ -92,12 +92,12 @@ The wood cut out of square, the soles still on their outlines: a leg joint again
   packed: 0.5 deg nose down                                   2.4 deg    0.0 deg   0 of 23
 
 How firmly the robot sits on the plate. N mm that lift it over an edge, beyond what its weight holds; less than 0: it stays by itself
-  the arm at rest                      over the front edge   -243   study hub_to_66, front, 100 g in the gripper
+  the arm at rest                      over the front edge   -244   study hub_to_66, front, 100 g in the gripper
   the arm at rest                      over the side  edge    556   study hub_to_pickup, right, 100 g in the gripper
-  the arm as the program moves it      over the front edge   -242   study hub_to_66, front, 100 g in the gripper
-  the arm as the program moves it      over the side  edge    567   study hub_to_pickup, right, 100 g in the gripper
-  the arm stopped dead in 50 ms        over the front edge    -62   walking hub_to_84, front, 100 g in the gripper
-  the arm stopped dead in 50 ms        over the side  edge    875   study hub_to_pickup, right, 100 g in the gripper
+  the arm as the program moves it      over the front edge   -243   study hub_to_66, front, 100 g in the gripper
+  the arm as the program moves it      over the side  edge    566   study hub_to_pickup, right, 100 g in the gripper
+  the arm stopped dead in 50 ms        over the front edge    -63   walking hub_to_84, front, 100 g in the gripper
+  the arm stopped dead in 50 ms        over the side  edge    874   study hub_to_pickup, right, 100 g in the gripper
   the two strips of tape hold, if each holds 20 N, 1680 over the front edge and 1400 over a side edge
   the hold-down: 571 mm of cord from screw to screw, pulled to 40 N, 3 N for each mm longer; all assumed
   the robot with its arm upright in its zero pose, without tape and cord:
@@ -106,7 +106,7 @@ How firmly the robot sits on the plate. N mm that lift it over an edge, beyond w
       a hand of 1 kg at 1.0 m/s against the gripper: it tips by 17.2 deg and falls back
       a limp arm that lands at 4.9 rad/s (walking hub_to_overhead): it tips by 15.5 deg and falls back
     a push sideways lifts it from   1.4 N at the gripper and   3.5 N at the shoulder yaw horn; at 5 deg it takes   0.9 N at the gripper
-      a hand of 1 kg at 0.5 m/s against the gripper: it tips by 10.5 deg and falls back
+      a hand of 1 kg at 0.5 m/s against the gripper: it tips by 10.2 deg and falls back
       a hand of 1 kg at 1.0 m/s against the gripper: it goes over
       a limp arm that lands at 4.9 rad/s (study hub_to_pickup): it goes over
   the robot with its arm upright in its zero pose, held by the cord alone:
