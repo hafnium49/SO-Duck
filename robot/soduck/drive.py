@@ -200,7 +200,13 @@ class Drive:
         self.type(f"go {self.machine.targets[self.machine.selected]}", self.resting, "the way back to the hub")
         self.settle("the hub")                           # with a weight in the jaws the arm trails its goal by some degrees as it arrives
         if not self.at_hub():
-            raise Stop("the way back did not end at the hub")
+            now, hold = self.controller.hwi.posture16(), self.machine.hold
+            if now is None or hold is None:
+                raise Stop("the way back did not end at the hub")
+            off = np.degrees(np.abs(now - np.r_[hold[:10], self.machine.hub[10:]]))
+            k = int(off.argmax())
+            raise Stop(f"the way back did not end at the hub: {[*config.STUDY_LEGS, *config.ARM][k]} stands {off[k]:.0f} deg off",
+                       LEG_HELD if k < 10 else "See that nothing touches the arm")
 
     def at_hub(self):
         from .modes import _near

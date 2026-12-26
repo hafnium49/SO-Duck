@@ -39,7 +39,7 @@ shift
 case $1 in
     true) [[ $FAULT != no-sudo ]];;
     dd) [[ $FAULT != card ]] || { printf part; exit 1; }; head -c 100000 /dev/zero;;
-    reboot) [[ $FAULT == no-restart ]] || echo second > "$PI/boot"; [[ $FAULT != starts-again ]] || touch "$PI/walking";;
+    reboot) [[ $FAULT == no-restart ]] || date +%N > "$PI/boot"; [[ $FAULT != starts-again ]] || touch "$PI/walking";;
     poweroff) touch "$PI/down";;
     nmcli | bash) [[ $FAULT != network ]] || exit 4; "$@";;
 esac
@@ -161,6 +161,14 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     assert code == 0 and "copying the Pi's card" not in out and "restarting" not in out, out
     assert (scripts / "imu_calib_data.pkl").read_text() == "made in stage 1"
     assert (desk.pi / "down").exists() and "Switch the power off now" in out
+
+
+def test_a_calibration_outlives_a_power_cut_between_the_two_moves_of_the_program(desk):
+    assert desk("1", "\n\nn\n")[0] == 0
+    (desk.home / "so_duck/runtime/scripts/imu_calib_data.pkl").write_text("made in stage 1")
+    (desk.home / "so_duck").rename(desk.home / "so_duck.old")
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and (desk.home / "so_duck/runtime/scripts/imu_calib_data.pkl").read_text() == "made in stage 1", out
 
 
 def test_the_networks_password_is_no_argument_of_sudo_and_keeps_its_blanks(desk):

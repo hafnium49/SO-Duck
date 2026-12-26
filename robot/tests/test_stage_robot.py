@@ -1521,3 +1521,22 @@ def test_a_stop_that_stays_in_is_told_as_the_stop(tmp_path, number, prompt):
         switch(port, False)
     assert take(rig, number) == 1
     assert "If the stop is pressed" in stopped(rig, number, "no servo answers")["do"]
+
+
+@pytest.mark.parametrize("joint, do", [("right_hip_pitch", "holds a leg joint"), ("shoulder_yaw", "touches the arm")])
+def test_a_joint_that_is_off_at_the_hub_is_named(tmp_path, monkeypatch, joint, do):
+    rig, port = duck(tmp_path, 4)
+    from soduck import drive
+    settle = drive.Drive.settle
+
+    def settled(d, what):
+        settle(d, what)
+        if what == "the hub" and any("study 20: the arm off" in t for t in rig.said):
+            servo = port.servos[{**config.LEG_IDS, **config.ARM_IDS}[joint]]
+            at = servo.true_position + 8 * 4096 / 360
+            servo.step = lambda dt: servo.set("Present_Position", int(at))
+            servo.step(0)
+            d.controller.hwi.read()
+    monkeypatch.setattr(drive.Drive, "settle", settled)
+    assert take(rig, 4, "study") == 1
+    assert do in stopped(rig, 4, f"the hub: {joint} stands")["do"]
