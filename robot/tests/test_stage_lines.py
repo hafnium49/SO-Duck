@@ -200,7 +200,7 @@ def test_a_robot_that_does_not_come_to_a_stand_before_the_reach_is_set_down_once
     rig, _, _ = stage_5(tmp_path)
     looks, anew = stage_robot.seen_to_stand, stage_robot.stand_anew
 
-    def restless(rig, sheet, drive):
+    def restless(rig, sheet, drive, **more):
         with monkeypatch.context() as patch:
             patch.setattr(drive.controller.still, "_stands", lambda *a: False)
 
@@ -209,8 +209,37 @@ def test_a_robot_that_does_not_come_to_a_stand_before_the_reach_is_set_down_once
                     patch.undo()
                 return anew(*a)
             patch.setattr(stage_robot, "stand_anew", set_down)
-            return looks(rig, sheet, drive)
+            return looks(rig, sheet, drive, **more)
     monkeypatch.setattr(stage_robot, "seen_to_stand", restless)
     assert take(rig, 5) == (times > 1), tail(rig)
     assert rig.progress.passed(3) and sum("does not stand still. Set it down" in p for p in rig.hands.asked) == 1
     assert ("does not stand still, so the arm may not set off" in tail(rig)) == (times > 1), tail(rig)
+
+
+def test_a_foot_switch_that_stays_open_after_the_robot_was_set_down_is_named(tmp_path, monkeypatch):
+    rig, _, _ = stage_5(tmp_path)
+    looks, anew = stage_robot.seen_to_stand, stage_robot.stand_anew
+
+    def restless(rig, sheet, drive, **more):
+        with monkeypatch.context() as patch:
+            patch.setattr(drive.controller.still, "_stands", lambda *a: False)
+
+            def set_down(*a):
+                patch.undo()
+                rig.body.feet = (True, False)
+                drive.controller.feet = lambda: (True, False)
+                return anew(*a)
+            patch.setattr(stage_robot, "stand_anew", set_down)
+            return looks(rig, sheet, drive, **more)
+    monkeypatch.setattr(stage_robot, "seen_to_stand", restless)
+    assert take(rig, 5) == 1
+    assert "does not stand still, so the arm" not in tail(rig) and "foot switch" in tail(rig), tail(rig)
+
+
+def test_who_set_the_robot_down_again_is_told_to_stay_clear_before_the_arm_sets_off(tmp_path):
+    rig, _, off = stage_5(tmp_path)
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
+    rig.on_say["forward: walked"] = lambda r: off.update(left_hip_roll=0.0)
+    assert take(rig, 5) == 0, tail(rig)
+    asked = [t for t in rig.hands.asked if "set it down half a step on" in t or "Now the arm reaches" in t]
+    assert len(asked) >= 3 and all("Stay clear" in b for a, b in zip(asked, asked[1:]) if "half a step" in a), asked

@@ -120,6 +120,7 @@ class HWI:
         self.head_targets = {name: 0.0 for name in config.HEAD}
         self.goals = {}                  # the legs' goals as last sent, rad; none before the first. One that no longer answers keeps the one
                                          # it seems to have got, and is asked for it when it answers again (read): what went on from another would jump
+        self.unasked = set()             # leg servos that answer again and have not said their goal yet
         self.arm_offsets = {name: 0.0 for name in config.ARM_IDS}
         self.arm_offsets.update(_from_config(duck_config, "arm_offsets") or arm_offsets or {})
         self.arm_signs = dict(config.ARM_SIGNS)
@@ -211,10 +212,12 @@ class HWI:
         self.reads += 1
         ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
         state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
-        back = {i: n for n, i in self._legs() if self.quiet.get(i, 0) >= 2 and i in state and n in self.goals}
+        back = {i: n for n, i in self._legs() if (self.quiet.get(i, 0) >= 2 or i in self.unasked) and i in state and n in self.goals}
         self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
-        if back:                                         # one question for all of them, and no second one: this is in the middle of a step
-            for i, raw in self.bus.sync_read(back, *ft.REGISTERS["Goal_Position"])[0].items():
+        if back:                                         # one question for all of them, for this is in the middle of a step: who does not answer is asked in the next cycle
+            got = self.bus.sync_read(back, *ft.REGISTERS["Goal_Position"])[0]
+            self.unasked = self.unasked - set(back) | set(back) - set(got)
+            for i, raw in got.items():
                 goal = ft.steps_to_rad(ft.decode("Goal_Position", raw))
                 if abs(goal - ft.steps_to_rad(state[i]["position"])) < GOAL_NEAR:       # not one that lost its power, and its goal with it
                     self.goals[back[i]] = goal - self.joints_offsets[back[i]]

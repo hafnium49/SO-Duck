@@ -145,7 +145,8 @@ class Bus:
 
     def _ask(self, servo_id, request, size, wait=True):
         """One servo's answer, asked for once more if it does not come. wait: also for a late one. An answer does not say of which register it
-        is, or which write it confirms, so a late one would be taken for that of the next question."""
+        is, or which write it confirms, so a late one would be taken for that of the next question. Two in a row that are both more than 14 ms
+        late, and not alike, can still be."""
         whole, wait, usual, awaited = ft.status_length(size), wait and self.patient, self.read_timeout(1, size), False
         for tries in range(2):
             data = self._exchange(request, whole, usual)
