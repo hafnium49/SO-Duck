@@ -102,8 +102,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 55945,
-      "sha256": "20ea295d27049ce76cb88db357bcbf3f045d51baf14e1da048b9ff57697c9588"
+      "bytes": 55987,
+      "sha256": "c045c4ff5b120db29e6cd107bdc5d6dfb288477212988c338d7ff837ba24755f"
     },
     {
       "path": "CLAUDE.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 36869,
-      "sha256": "4fe60d1dbe6454362db6d7bdc564f85f34ace641060602600f419ca48b70ff80"
+      "bytes": 36903,
+      "sha256": "2495bb6db1f1ed7e49a5bf8f0503b9236a3e91e2fefcd588faa18eece3c26dc2"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -152,8 +152,8 @@
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 11787,
-      "sha256": "bded168aacdfa3334db0d46b4406dd9fd8f17466275ae75d3356e854f29d39e1"
+      "bytes": 11804,
+      "sha256": "a61566d9f9b311f01a51d99714e47d9bfc15105c85646046aef59edf4ab45923"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -772,8 +772,8 @@
     },
     {
       "path": "docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md",
-      "bytes": 9572,
-      "sha256": "ad52e12967531bb9047ee1947c6eb0b809a303e1b2ca4c133db929d6cbc29981"
+      "bytes": 9581,
+      "sha256": "2123a47ce54cf3136815ad2e01f2d8feafc6ff3c7b62dcab60b5f3300734ff81"
     },
     {
       "path": "docs/PRIOR_ART.md",
@@ -907,8 +907,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 35953,
-      "sha256": "f34c11231c8aabe549cda68f2ac0a49c7d4fd3edf16a18aec16ecebcfea7cdce"
+      "bytes": 35970,
+      "sha256": "c33b74cc837665995f0d3215386218769056a205ec0310778ee5d50c54756248"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -917,13 +917,13 @@
     },
     {
       "path": "hollow/SOCKET_LOADS.md",
-      "bytes": 11411,
-      "sha256": "5db6318a85fff527df8d259feb37408a3154bfe57d54ebcaf9899e9ae065efcb"
+      "bytes": 11552,
+      "sha256": "6ca852781063e27c318a531d075417dcd7bc37b068df63593939008b9c767ed8"
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 31162,
-      "sha256": "6b2b239c6b3ea3e1f38ceffdd903fc9a4c083759784eb57b83c5cb2d0355b86a"
+      "bytes": 32147,
+      "sha256": "c42ee01c58ac0782fe76b8172c2159902b3381159207b08b935f39b1f9687e60"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1032,13 +1032,13 @@
     },
     {
       "path": "hollow/fine_strength.py",
-      "bytes": 45731,
-      "sha256": "857ead07f225fab274c93fbb3f5f75cfc4bb2ad5031320f1bcfc1873da24351d"
+      "bytes": 46903,
+      "sha256": "07000fe46d45902c04cce4c9bb5eb8db5e9bd8c056b822218f780021235f64b9"
     },
     {
       "path": "hollow/fine_strength.txt",
-      "bytes": 8014,
-      "sha256": "dea8dd65dd1f5a10f7676774234e3c0c6c86c80c651cc36385c9710b148ad932"
+      "bytes": 8154,
+      "sha256": "f90cfec25558430440371eb76c689d2ca21743f4c3b15dc0913cbab7ea908514"
     },
     {
       "path": "hollow/fold_waypoint.csv",
@@ -1422,8 +1422,8 @@
     },
     {
       "path": "hollow/tests/test_fine_strength.py",
-      "bytes": 14332,
-      "sha256": "725440f87292fa7d9b4139c1c2a47f950e0767459f33dd84948644c2c3538fb5"
+      "bytes": 17315,
+      "sha256": "4bce3d1885067ffd8aab8867f239c3165ad2708059f7fb1e233b2d790e40343e"
     },
     {
       "path": "hollow/tests/test_forearm_link.py",
@@ -1527,8 +1527,8 @@
     },
     {
       "path": "hollow/tests/test_strength_records.py",
-      "bytes": 13582,
-      "sha256": "20ca95246135935a07a3172e6e9a90c3a11cf9707c85d9e4e3919760dce02fc0"
+      "bytes": 14351,
+      "sha256": "8a810f39dc8f87f5f411e72625b69857c304f773fe50301a7d0d6b4cd3d1c70b"
     },
     {
       "path": "hollow/tests/test_targets.py",
@@ -3291,5 +3291,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116753832
+  "total_bytes": 116760141
 }
