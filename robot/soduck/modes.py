@@ -92,6 +92,7 @@ CRITICAL_S = 2.0                         # s: a battery whose level is critical 
 OFF_ASKED_S = 30.0                       # s: a shutdown asked for with the soles on something is carried out if it is asked for again within this time
 KEPT_S = 0.3                             # s (call): a jaw that stands still outside its range for so long is kept from it by something
 JAW_STILL = math.radians(1.0)            # and within this it stands still
+WORKED_S = 2.0                           # s (call): or it is outside for so long in all, for a hand that works a thing loose moves it; a free one is in within 0.3 s
 HAND_S = 3.0                             # s (call): for the hand that has taken it out
 PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
 PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
@@ -101,6 +102,8 @@ ASKED = ("go", "park", "unpark", "mode", "stance", "start", "shutdown", "legs", 
 ASKED_AT_REST = ("jaw", "jaw_to", "arm_mode", "select")    # X, RB and the d-pad: they act where the arm rests, and are answered where it does not
 STARTED, START_FIRST = "it is started already", "start first: hold A, or type start"
 HANDS_AWAY = "the jaw is free: hands away, the arm sets off in three seconds"
+KEPT_AGAIN = "something keeps the jaw from its range again: the arm waits. Empty the gripper"
+OR_B, OR_HOLD_B = ", or B", ", or hold B to stay on the pad"
 STILL_WAITS = "it waits for the jaw still: empty the gripper, or B"
 NOT_IN_PARK = "that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off"
 NOT_IN_WALK = "that does nothing in Walk: Y (arm) first"
@@ -434,14 +437,16 @@ class ModeMachine:
                 if self._jaw_at is None or abs(jaw - self._jaw_at) > JAW_STILL:
                     self._jaw_at, self._still_s = jaw, 0.0
                 self._still_s += LOOP_S
-                self._jaw_kept |= self._still_s > KEPT_S
-                if self._outside_s > KEPT_S:
-                    self._hand_s = 0.0
+                self._waited_s += LOOP_S
+                self._jaw_kept |= self._still_s > KEPT_S or self._waited_s > WORKED_S
+                if self._outside_s > KEPT_S and self._hand_s:
+                    self._hand_s = 0.0           # it was told that the arm sets off, and that is no longer so
+                    self._say(out, KEPT_AGAIN + self._way_out())
             return False
         self._outside_s = 0.0
         if self._jaw_kept and self._hand_s < HAND_S:
             if self._hand_s == 0.0:
-                self._say(out, HANDS_AWAY)
+                self._say(out, self._hands_away())
             self._hand_s += LOOP_S
             return False
         self._no_wait_for_the_jaw()
@@ -449,7 +454,13 @@ class ModeMachine:
 
     def _no_wait_for_the_jaw(self):
         self._jaw_kept, self._jaw_at = False, None
-        self._still_s = self._outside_s = self._hand_s = 0.0
+        self._still_s = self._waited_s = self._outside_s = self._hand_s = 0.0
+
+    def _way_out(self):
+        return OR_HOLD_B if self.mode == "park" else OR_B
+
+    def _hands_away(self):
+        return HANDS_AWAY + (" (hold B to stay on the pad)" if self.mode == "park" else "")
 
     def _start(self, motion, status, out, after=None):
         """Start a motion; if the jaw reads outside the motion's range, bring it in and wait (pending)."""
@@ -717,8 +728,8 @@ class ModeMachine:
             self._say(out, START_FIRST)
         elif kind == "start":
             self._say(out, STARTED)
-        elif self.pending is not None:
-            self._say(out, HANDS_AWAY if self._hand_s else STILL_WAITS)
+        elif self.pending is not None or self._hand_s:
+            self._say(out, self._hands_away() if self._hand_s else STILL_WAITS)
         elif self.mode == "park":
             self._say(out, NOT_IN_PARK)
         elif self.mode == "walk":
