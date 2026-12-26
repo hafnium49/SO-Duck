@@ -216,8 +216,9 @@ def deaf():
             signal.signal(number, signal.default_int_handler if handler is None else handler)
 
 
-def to_a_stand(c, cycle, say, seconds=3.0):
-    """However the program ends while the policy walks (an exception in it too): stopped, and cycled on until it holds the legs (modes.py: once they stand).
+def to_a_stand(c, cycle, say, seconds=5.0):
+    """However the program ends while the policy walks (an exception in it too): stopped, and cycled on until it holds the legs (modes.py: once they stand, 3.4 s
+    after the stop at the most in the simulation; ended before that, they would keep a goal of the policy's from the middle of its balancing).
     With a leg's servo silent a stop is when the robot falls (spikes/walking), so it steps on first until a hand can have it."""
     m = c.machine
     if not c.powered or m.mode != "walk" or m.held:

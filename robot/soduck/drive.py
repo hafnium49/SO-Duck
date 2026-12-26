@@ -119,7 +119,7 @@ class Drive:
         m = self.machine
         return m.mode == "moving" or m.leg_goal is not None or m.pending is not None or m.parking or (m.mode == "walk" and not m.paused)
 
-    def stand_still(self, seconds=3.0):
+    def stand_still(self, seconds=5.0):
         """However a stage ends while the policy walks (controller.to_a_stand)."""
         if self.controller is None or self.halted:
             return
