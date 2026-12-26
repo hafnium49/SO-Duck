@@ -99,6 +99,21 @@ def test_another_pad_that_lacks_a_control_is_no_link_and_does_not_end_the_readin
     assert looked().connected
 
 
+def test_a_pad_that_does_not_open_yet_is_no_link_and_does_not_end_the_reading(sdl, looked, monkeypatch):
+    """Over Bluetooth it can be in the list before it opens."""
+    opens, tries = pygame.joystick.Joystick, []
+
+    def not_yet(index):
+        tries.append(index)
+        if len(tries) < 3:
+            raise pygame.error("Unable to open /dev/input/event5")
+        return opens(index)
+    monkeypatch.setattr(pygame.joystick, "Joystick", not_yet)
+    plug(sdl)
+    looked()
+    assert looked().connected and len(tries) == 3
+
+
 def test_stage_1s_raw_pad_reads_the_one_that_is_there(sdl):
     pad = stage_pi.Pad()
     assert pad.read() is None

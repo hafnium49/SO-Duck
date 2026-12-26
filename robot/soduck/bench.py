@@ -44,6 +44,8 @@ class ArmBus:
         self.read_register = bus.read_register
         self.read_state, self.read_twice, self.stats = bus.read_state, bus.read_twice, bus.stats
 
+    patient = property(lambda self: self._bus.patient, lambda self, value: setattr(self._bus, "patient", value))
+
     def sync_write(self, name, values):
         if not set(values) <= set(config.ARM_IDS.values()):
             raise ValueError("stage 2 only writes arm IDs")

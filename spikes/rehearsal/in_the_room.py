@@ -29,6 +29,13 @@ import test_armprep  # noqa: E402
 import test_stage_pi  # noqa: E402
 import test_walk  # noqa: E402
 
+CLOCK = os.environ.get("REHEARSAL_BY_THE_CLOCK", "")       # "": the room's own time, which stands still while the program works
+if CLOCK:
+    import by_the_clock  # noqa: E402
+    by_the_clock.ByTheClock.wire = by_the_clock.WIRE_S if CLOCK == "slow" else 0.0
+    by_the_clock.BEGAN = 0.0                              # the gamepad's samples carry this time, and walk.py's loop holds them against the computer's
+OPEN = bus.open_serial
+
 RIG = stage.Rig                                         # the real one: main() puts the room in its place
 
 LEGS_OFF = json.loads(os.environ["REHEARSAL_LEGS_OFF"])       # rad, as the Duck's configuration has them
@@ -106,7 +113,7 @@ class Pad:
 
 
 # ------------------------------------------------------------------ the room
-class Room(stage_rig.RobotRig):
+class Room(*([by_the_clock.ByTheClock] if CLOCK else []), stage_rig.RobotRig):
     """The rig of a stage. Everything of stage.Rig that is not a device is the program's own."""
 
     def __init__(self, port, person, given):
@@ -125,6 +132,10 @@ class Room(stage_rig.RobotRig):
         super().heard(text)
 
     infer = RIG.infer
+
+    def board(self, *args, **kwargs):
+        """What bus.open_serial gives: the simulated port, or by the clock a real one, at whose far end it is."""
+        return OPEN(self.wired().name) if CLOCK else self.sim
 
     def robot(self, drive):
         """As on the Pi: upstream's walking script through soduck.walk. The hands press the gamepad between its cycles."""
@@ -164,10 +175,11 @@ def devices(patch, rig, imu, soles):
     patch.delitem(sys.modules, "mini_bdx_runtime.onnx_infer")                # the policy runs as on the Pi
     patch.setitem(sys.modules, "mini_bdx_runtime.raw_imu", SimpleNamespace(Imu=Imu))
     patch.setattr(bus, "find_port", lambda: str(real))
-    patch.setattr(bus, "open_serial", lambda *a, **k: rig.sim)
+    patch.setattr(bus, "open_serial", rig.board)
     patch.setattr(gamepad, "Device", Pad)
     patch.setattr(walk, "I2C_DEVICE", str(real))
-    patch.setattr(walk, "time", SimpleNamespace(time=lambda: rig.now, monotonic=lambda: rig.now, perf_counter=lambda: rig.now, sleep=lambda s: rig.pass_time(config.LOOP_S)))
+    if not CLOCK:
+        patch.setattr(walk, "time", SimpleNamespace(time=lambda: rig.now, monotonic=lambda: rig.now, perf_counter=lambda: rig.now, sleep=lambda s: rig.pass_time(config.LOOP_S)))
     rig._port, rig.i2c = None, str(real)
 
 
@@ -211,7 +223,7 @@ def stage_2(patch, given):
     rig = Room(port, person, given | {"scripts": "."})
     rig.robot = None                                     # nothing of the walking script on this PC
     patch.setattr(bus, "find_port", lambda: "the arm's own board")
-    patch.setattr(bus, "open_serial", lambda *a, **k: port)
+    patch.setattr(bus, "open_serial", rig.board)
     rig._port = None
     rig.bus = lambda: RIG.bus(rig)
     return rig
@@ -302,7 +314,10 @@ def main():
         return made[0]
     patch.setattr(stage, "Rig", rig)
     began = time.time()
+    if CLOCK == "slow":
+        sys.settrace(by_the_clock.slowed)
     code = cli.main(args)
+    sys.settrace(None)
     room = made[0]
     keep(room.sim.servos.values())
     torque = [i for i, s in room.sim.servos.items() if s.get("Torque_Enable")]

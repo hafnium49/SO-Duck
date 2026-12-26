@@ -66,6 +66,7 @@ class Bus:
         self.byte_s = 10 / baud
         self.port_error = None           # what the port said when it last failed, until it works again
         self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
+        self.patient = True              # False: no waiting for late answers. In the loop (HWI.hurried) each servo is asked for one register, and time is short
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
@@ -88,13 +89,13 @@ class Bus:
         finally:
             self.stats["bus_s"] += time.perf_counter() - start
 
-    def _late(self, expect_bytes):
+    def _late(self, expect_bytes, longer=0.0):
         """What still comes of an answer after its time."""
         if self.port_error is not None:
             return b""
         start = time.perf_counter()
         try:
-            self.port.timeout = max(LATE_S, 0.015 if WINDOWS else 0.0)
+            self.port.timeout = max(LATE_S, 0.015 if WINDOWS else 0.0) + longer
             return self.port.read(expect_bytes)
         except PORT_ERRORS:                              # the next question says so
             return b""
@@ -142,16 +143,21 @@ class Bus:
             missing = [i for i in missing if i not in late]
         return found, missing, errors
 
-    def _ask(self, servo_id, request, size):
-        """One servo's answer, asked for once more if it does not come."""
-        for _ in range(2):
-            data = self._exchange(request, ft.status_length(size), self.read_timeout(1, size))
+    def _ask(self, servo_id, request, size, wait=True):
+        """One servo's answer, asked for once more if it does not come. wait: also for a late one. An answer does not say of which register it
+        is, or which write it confirms, so a late one would be taken for that of the next question."""
+        whole, wait, usual, awaited = ft.status_length(size), wait and self.patient, self.read_timeout(1, size), False
+        for tries in range(2):
+            data = self._exchange(request, whole, usual)
             found = ft.parse_status(data, [servo_id], size)
-            if servo_id not in found and size:           # an answer does not say which register it is of: a late one would be read as the next one's
-                found = ft.parse_status(data + self._late(ft.status_length(size)), [servo_id], size)
+            if servo_id not in found and wait and len(data) < whole:         # not where it came damaged
+                found = ft.parse_status(data + self._late(whole), [servo_id], size)
             if servo_id in found:
                 break
+            awaited |= wait and len(data) < whole
             self.stats["asked_again"] += 1
+        if awaited:                                      # what came was the first question's perhaps, and the second one's is on its way for as long as
+            self._late(whole if servo_id in found else 2 * whole, usual + 0.001)         # the first was waited for
         return found
 
     def read_register(self, servo_id, name):
@@ -165,7 +171,7 @@ class Bus:
         return {name: self.read_register(servo_id, name) for name in names}
 
     def ping(self, servo_id):
-        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0)
+        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0, wait=False)      # a scan asks 253
 
     # ---------------------------------------------------------------- writes
     def sync_write(self, name, values):
