@@ -27,7 +27,7 @@
 - **Goal, set by the owner on 2026-12-04:** prepare the SO-Duck so that it is ready to build in the real world, as an update of the owner's existing Open Duck Mini v2, covering all bases.
 - **Nothing has been built, printed, wired or run on a robot. The SO-Duck does not exist.** Every figure about it comes from simulation, CAD or reading code, and every result says so.
 - **Finished in simulation and CAD on 2026-12-23 to 26:**
-  - the parts to print: a 91.2 g mount with a saddle on the trunk, a 47.6 g forearm and a 27.2 g wrist link, with the structure of the SO-101's own parts, in [one project file](hollow/BUILD.md#printing) with their settings;
+  - the parts to print: a 93.6 g mount with a saddle on the trunk, two solid 7.5 g brackets that carry its load round the Duck's neck socket ([why](hollow/TRUNK_BRACKETS.md)), a 47.6 g forearm and a 27.2 g wrist link, with the structure of the SO-101's own parts, in [one project file](hollow/BUILD.md#printing) with their settings;
   - the arm's supply, the stand, the independent stop and [one purchase list](WIRING.md#purchase-list);
   - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
   - one walking policy cleared by its checksum on the parts of 2026-12-26, with sideways walking held to 0.15 m/s and turning to 0.8 rad/s, the hub where it stops, and 58 stored targets at the study's stance and 57 at the walking stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
@@ -201,7 +201,7 @@ These came up over many sessions and are easy to break without knowing them.
 ### Evidence
 
 - **Hold a figure in a document against a saved output.** The same review found strength figures in #105's documents that no committed output backed (#108).
-- **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets, reaches 91 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 58 study and 57 walking targets. None of these counts physical grasps.
+- **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets, reaches 90 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 58 study and 57 walking targets. None of these counts physical grasps.
 - **Make every new check fail once on purpose before trusting it.** The guard's check first missed meshes that touch (a distance of exactly 0). The operator's card test first missed a message fragment that starts with a space.
 - **Check what a document tells someone to do against the code that does it.** The operator's card first gave a cure that the gamepad cannot carry out, and the conversion guide an order in which two screws cannot be reached.
 - **Read what a check covered before relying on its conclusion.** The mount spike computed a raised shell for the front screws only, yet three documents relied on it for the rear pair.
