@@ -111,14 +111,23 @@ def rows(name):
 def test_the_strength_page_has_the_figures_of_the_output():
     page = (ROOT / "hollow/STRENGTH.md").read_text(encoding="utf-8")
     lives = rows("walk_strength.txt")
-    for robot, words in {"nominal": "taken as rigid", "the mount gives way": "with the mount's own give", "all together 3": "with every fault at once, with"}.items():
-        line = next(x for x in page.splitlines() if x.startswith("| ") and words in x)
-        assert line.split("|")[-2].strip() == lives[robot][0].split(" / ")[1], robot       # the finest cubes
-    worst = lives["all together 3"]
-    assert min(float(v[0].split(" / ")[1]) for k, v in lives.items() if "together" in str(k)) == float(worst[0].split(" / ")[1])
-    assert f"{worst[2].split(' / ')[1].split(',')[0]} hours, or 11 minutes" in page
-    half = [lives[k][1].split(" / ")[1] for k in ("nominal", "the mount gives way", "all together 3")]
-    assert "{} hours, {} and {} in".format(*half) in page
-    lowest = {c: (min(float(v[2]) for k, v in lives.items() if k[0] == c and "standing" not in k[1]), lives[c, "from standing, pushed over"][2]) for c in ("default", "stiffer")}
-    assert f"stay at {lowest['default'][0]} or more, against {lowest['default'][1]} for" in page
-    assert f"the lowest {lowest['stiffer'][0]:.2f}, against {lowest['stiffer'][1]} from standing" in page
+    foot = rows("walk_foot.txt")
+    table = page[page.index("| Simulated robot | The foot's plastic"):].split("\n\n")[0].splitlines()[2:]
+    for robot, line in zip(("nominal", "the mount gives way", "all together 3"), table, strict=True):
+        plastic, _, _, shear, _, hole, half = foot[robot]
+        assert [c.strip() for c in line.strip("|").split("|")[1:]] == [plastic, hole, half, f"{shear} N"], robot
+
+
+def test_the_variants_table_is_the_output():
+    page = (ROOT / "hollow/STRENGTH.md").read_text(encoding="utf-8")
+    fine_ = {name: [cell.split(" / ")[1] for cell in cells[:2]] + [cells[-1]] for name, cells in rows("walk_variants.txt").items() if name != "Robot"}
+    table = page[page.index("| What is changed |"):].split("\n\n")[0].splitlines()[2:]
+    told = sorted([c.strip() for c in line.strip("|").split("|")][1:] for line in table)
+    assert told == sorted([f"{sunk} mm", design, half] for name, (design, half, sunk) in fine_.items() if "parked" not in name)
+    assert float(fine_["all together 3 and the arm parked"][0]) * 60 < 6 and "in about 5 minutes" in page
+
+
+def test_a_hole_wears_by_the_same_curve():
+    allowance = w.strength.NECK_SHEAR_N                      # half the strength of the plastic behind it
+    share = 0.5 * w.strength.YIELD_XY_MPA / 4.26
+    assert w.holes_wear(np.array([[allowance, 0.0]] * 3), "design") == pytest.approx([3 * share**5.5 / 2e6, 0.0])

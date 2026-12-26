@@ -2,11 +2,11 @@ Neck socket mount, 91.2 g, the cautious model of the print. Simulation only.
 
 The same for the foot, below z = 118 mm, with the socket and the saddle in contact, on cubes of 0.5 mm.
 
-| Robot | Nine in ten last longer, all six commands | Half last longer | Weakest at (x, y, z mm) | Largest shear on a neck screw N | Its hole stretches by mm |
-| --- | ---: | ---: | --- | ---: | ---: |
-| nominal | 96 | 1100 | [-11.2, 15.8, 75.8] | 111 | 0.00 |
-| the mount gives way | 9.6 | 140 | [-11.2, 15.8, 75.8] | 142 | 0.00 |
-| all together 1 | 3.9 | 57 | [-11.2, 15.8, 75.8] | 151 | 1.06 |
-| all together 2 | 13 | 180 | [-11.2, 15.8, 75.8] | 144 | 0.00 |
-| all together 3 | 2.3 | 36 | [-11.2, 15.8, 75.8] | 151 | 1.08 |
-| all together 4 | 7.9 | 120 | [-11.2, 15.8, 75.8] | 151 | 1.07 |
+| Robot | Nine in ten last longer, all six commands | Half last longer | Weakest at (x, y, z mm) | Largest shear on a neck screw N | Its hole stretches by mm | The worst hole, by hand: nine in ten last longer | Half last longer |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| nominal | 96 | 1100 | [-11.2, 15.8, 75.8] | 111 | 0.00 | 1.5 | 24 |
+| the mount gives way | 9.6 | 140 | [-11.2, 15.8, 75.8] | 142 | 0.00 | 0.2 | 3.8 |
+| all together 1 | 3.9 | 57 | [-11.2, 15.8, 75.8] | 151 | 1.06 | 0.078 | 1.5 |
+| all together 2 | 13 | 180 | [-11.2, 15.8, 75.8] | 144 | 0.00 | 0.21 | 3.8 |
+| all together 3 | 2.3 | 36 | [-11.2, 15.8, 75.8] | 151 | 1.08 | 0.076 | 1.4 |
+| all together 4 | 7.9 | 120 | [-11.2, 15.8, 75.8] | 151 | 1.07 | 0.16 | 2.9 |
