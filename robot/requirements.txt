@@ -1,4 +1,4 @@
-# On the robot's Pi. The tests need only numpy and pytest (requirements-test.txt).
+# On the robot's Pi. The tests need numpy, pytest and pyserial (requirements-test.txt).
 numpy
 pyserial
 pygame

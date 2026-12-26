@@ -609,6 +609,41 @@ class Walks(Story):
         return super().home()
 
 
+class LoosePlug:
+    """And once in each story a plug of a servo chain has no contact: every servo behind it is silent and without power, and comes back
+    limp, with the settings that it keeps."""
+    CHAINS = ([config.LEG_IDS[n] for n in config.LEGS_LEFT], [config.LEG_IDS[n] for n in config.LEGS_RIGHT], [*ARM_IDS, JAW])
+    out = None
+
+    def fault(self):
+        r, servos, run = self.random, self.run.port.servos, self.run
+        if self.out is not None or r.random() < 0.5:
+            return super().fault()
+        chain = r.choice(self.CHAINS)
+        self.out = behind = chain[r.randrange(len(chain)):]
+        seconds, said = r.choice([0.02, 0.06, 0.2, 1.0, 4.0, None]), len(run.said)
+        self.note(f"the plug before servo {behind[0]} is out {'for good' if seconds is None else f'for {seconds} s'}")
+        self.was_held = True                             # a hand may be asked for at the end
+        self.watch.excused.update(behind)
+        for i in behind:
+            servos[i].power_cycle()
+            servos[i].mute = True
+        self.go(seconds or 1.0)
+        if (seconds or 1.0) >= 1.0 and run.c.powered and not any(f"servo {behind[0]}" in t for t in run.said[said:]):
+            raise Broken(f"no word of servo {behind[0]}: {run.said[said:]}")
+        if seconds is not None:
+            for i in behind:
+                servos[i].mute = False
+
+
+class StoryPlugs(LoosePlug, Story):
+    pass
+
+
+class WalksPlugs(LoosePlug, Walks):
+    pass
+
+
 def try_seed(seed, steps=None, kind=Story):
     """(how it ended, the story's lines) or (None, what broke and the story)."""
     story = kind(seed, *([] if steps is None else [steps]))
@@ -621,7 +656,7 @@ def try_seed(seed, steps=None, kind=Story):
 
 
 if __name__ == "__main__":
-    kind, first, last = {"story": Story, "walks": Walks, "modes": Modes}[sys.argv[1]], int(sys.argv[2]), int(sys.argv[3])
+    kind, first, last = {"story": Story, "walks": Walks, "modes": Modes, "plugs": StoryPlugs, "walks_plugs": WalksPlugs}[sys.argv[1]], int(sys.argv[2]), int(sys.argv[3])
     ends = {}
     for number in range(first, last):
         ended, told = try_seed(number, kind=kind)

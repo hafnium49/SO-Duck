@@ -1,0 +1,114 @@
+"""The gamepad's device layer on the real pygame, with SDL's own virtual gamepad in place of one of plastic: a pad that goes, comes back,
+is swapped for another within one look, or lacks a control. Everywhere else in the suite the samples are made up."""
+
+import ctypes
+import os
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+pygame = pytest.importorskip("pygame", reason="pygame is not installed here; on the Duck it is")
+
+from soduck import stage_pi  # noqa: E402
+from soduck.gamepad import Device  # noqa: E402
+
+XBOX = (6, 12, 1)                                        # axes, buttons, hats
+
+
+@pytest.fixture
+def sdl():
+    """SDL as pygame has loaded it, with no gamepad there at the start and none left at the end."""
+    try:
+        with open("/proc/self/maps", encoding="utf-8") as maps:
+            path = next(line.split(maxsplit=5)[5].strip() for line in maps if "libSDL2-2" in line)
+    except (OSError, StopIteration):
+        pytest.skip("SDL is not to be found in this process")
+    lib = ctypes.CDLL(path)
+    lib.SDL_JoystickOpen.restype = ctypes.c_void_p
+    pygame.init()
+    pygame.joystick.init()
+    yield lib
+    while lib.SDL_NumJoysticks() > 0:
+        lib.SDL_JoystickDetachVirtual(0)
+    pygame.event.get()
+
+
+def plug(sdl, controls=XBOX):
+    assert sdl.SDL_JoystickAttachVirtual(1, *controls) >= 0
+
+
+def push(sdl, value, axis=1):
+    assert sdl.SDL_JoystickSetVirtualAxis(ctypes.c_void_p(sdl.SDL_JoystickOpen(0)), axis, ctypes.c_int16(round(value * 32767))) == 0
+
+
+@pytest.fixture
+def looked(sdl, monkeypatch):
+    """seen(): the device's sample of a moment later. Its thread must live through all of it."""
+    broke = []
+    monkeypatch.setattr(threading, "excepthook", lambda args: broke.append(args.exc_value))
+    device = Device()
+    device.start()
+
+    def seen():
+        time.sleep(0.25)
+        assert not broke and device._thread.is_alive(), broke
+        return device.latest
+    yield seen
+    device.stop()
+    device._thread.join(5)
+
+
+def test_a_pad_that_comes_goes_and_comes_back(sdl, looked):
+    assert not looked().connected
+    for value in (0.5, -0.25):
+        plug(sdl)
+        push(sdl, value)
+        there = looked()
+        assert there.connected and there.axes["left_y"] == pytest.approx(value, abs=0.001) and not there.buttons["A"]
+        sdl.SDL_JoystickDetachVirtual(0)
+        assert not looked().connected
+
+
+@pytest.mark.parametrize("first", ["the new one is there first", "the old one goes first"])
+def test_a_pad_that_comes_back_within_one_look_is_the_one_that_is_read(sdl, looked, first):
+    """The old one would answer for ever, its sticks centred: the robot stands, and no button does anything."""
+    plug(sdl)
+    push(sdl, 0.5)
+    assert looked().axes["left_y"] == pytest.approx(0.5, abs=0.001)
+    if first == "the new one is there first":
+        plug(sdl)
+        sdl.SDL_JoystickDetachVirtual(0)
+    else:
+        sdl.SDL_JoystickDetachVirtual(0)
+        plug(sdl)
+    push(sdl, -0.7)
+    now = looked()
+    assert now.connected and now.axes["left_y"] == pytest.approx(-0.7, abs=0.001)
+
+
+def test_another_pad_that_lacks_a_control_is_no_link_and_does_not_end_the_reading(sdl, looked):
+    plug(sdl, (2, 4, 0))
+    assert not looked().connected
+    sdl.SDL_JoystickDetachVirtual(0)
+    plug(sdl)
+    assert looked().connected
+
+
+def test_stage_1s_raw_pad_reads_the_one_that_is_there(sdl):
+    pad = stage_pi.Pad()
+    assert pad.read() is None
+    plug(sdl)
+    axes, buttons, hats = pad.read()
+    assert (len(axes), len(buttons), len(hats)) == XBOX and not pad.rumble()
+    sdl.SDL_JoystickDetachVirtual(0)
+    plug(sdl)
+    push(sdl, -0.7)
+    pad.read()
+    assert pad.read()[0][1] == pytest.approx(-0.7, abs=0.001)
+    sdl.SDL_JoystickDetachVirtual(0)
+    assert pad.read() is None
