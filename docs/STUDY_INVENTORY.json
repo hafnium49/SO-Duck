@@ -2047,8 +2047,8 @@
     },
     {
       "path": "robot/tests/test_same_command_again.py",
-      "bytes": 8974,
-      "sha256": "1727b960ba332c51081132fc8ce0a3bdd1da9a510824a2b261da2f3db8f7fdb2"
+      "bytes": 10288,
+      "sha256": "fd30b853e89e188ac1853ed3ac27f4b8fe3fb59c02c4fde9fb759d24843b5fad"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -3441,5 +3441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117510786
+  "total_bytes": 117512100
 }

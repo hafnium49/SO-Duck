@@ -154,3 +154,28 @@ def test_a_board_fitted_to_a_sole_that_stood_crooked_does_not_stay(tmp_path):
         if code == 0:
             break
     assert code == 0, (board, stage_robot.kept_board(rig), rig.said[-1])
+
+
+# ------------------------------------------------------------------ lines that no test had reached (every line of stage_robot.py broken once)
+def test_a_start_check_that_fails_ends_the_stage_before_anything_takes_hold(tmp_path):
+    rig, port = duck(tmp_path, 4)
+    real = rig.robot
+
+    def robot(drive):
+        port.servos[44].mute = True                     # its plug, after the stop was tried and before the program reads the limits
+        real(drive)
+    rig.robot = robot
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "a start check failed: see above", "check its plugs")
+    assert not any("the servos take hold now" in q for q in rig.hands.asked) and any("44" in t and "limits" in t for t in rig.said), rig.said[-8:]
+
+
+@pytest.mark.parametrize("predicted, noted", [(0.0, False), (50.0, True)])
+def test_the_loop_is_noted_beside_stage_2s_prediction(tmp_path, predicted, noted):
+    rig, _ = duck(tmp_path, 3)
+    rig.infer_ms = lambda infer: 0.0
+    (rig.record / "stage2").mkdir(parents=True, exist_ok=True)
+    (rig.record / "stage2" / "bus_arm.json").write_text(json.dumps({"seventeen_ms": predicted}))
+    take(rig, 3, "bus")
+    said = [t for t in rig.said if f"predicted {predicted:.1f} ms" in t]
+    assert len(said) == 1 and ("further apart than 2 ms" in said[0]) == noted, rig.said[-12:]
