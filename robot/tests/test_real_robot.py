@@ -72,8 +72,12 @@ def test_it_starts_walks_stops_for_a_lost_gamepad_and_ends_by_ctrl_c(tmp_path, m
             broke.append(exc)
         os.kill(os.getpid(), signal.SIGINT)
     person = threading.Thread(target=hands, daemon=True)
+    ctrl_c = signal.signal(signal.SIGINT, signal.default_int_handler)            # a suite in the background ignores it
     person.start()
-    walker.run()
+    try:
+        walker.run()
+    finally:
+        signal.signal(signal.SIGINT, ctrl_c)
     person.join(5)
     assert not broke, broke
     assert all(s.get("Torque_Enable") for s in port.servos.values())             # it ends in a stand, held
