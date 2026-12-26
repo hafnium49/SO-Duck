@@ -2062,8 +2062,8 @@
     },
     {
       "path": "robot/tests/test_soles.py",
-      "bytes": 26288,
-      "sha256": "ce45d2047fc24d8d4172109946eb56e78be8654ad0c009a5af6ffc53f71739f4"
+      "bytes": 26444,
+      "sha256": "7728c3323d8c1ccea156fe81b2eb210cc224a26a8ca54a55bee383bbc9eeefe3"
     },
     {
       "path": "robot/tests/test_speed.py",
@@ -3441,5 +3441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117510630
+  "total_bytes": 117510786
 }
