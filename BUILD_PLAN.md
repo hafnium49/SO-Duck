@@ -190,10 +190,10 @@ The follower arm supplies six stock parts: `Rotation_Pitch_SO101`, `Motor_holder
 
 **To buy: the [purchase list](WIRING.md#purchase-list),** with a part number or an exact specification for each item, in four orders, a mat, a trip to a home centre and a print on A3. It covers:
 
-- One STS3215 of the 7.4 V kind (1/345), with its horn, unless decision 6 reuses a head servo.
+- One STS3215 of the 7.4 V kind (1/345), unless decision 6 reuses a head servo. The shop's page names no horn with it: a freed head servo's fits.
 - Servo cables of 26 AWG: six in the lengths section 4 gives, two spares, and three of 40 cm for the arm's own lead (300 mm to the yaw servo) and stage 2.
 - Screws: 4 × M2 × 10 thread-forming, 2 × M2 × 8, 10 × M2 × 6, and 12 × M3 × 6 with heads no wider than 5.4 mm.
-- The thread-locker of [MAINTENANCE.md](MAINTENANCE.md), stand-offs for the Pi's expansion board, a heatsink, cable ties and the parking pad's glue.
+- The thread-locker of [MAINTENANCE.md](MAINTENANCE.md), spacers for the Pi's expansion board, a heatsink, cable ties and the parking pad's glue.
 - The [independent stop](WIRING.md#the-independent-stop) of decision 9 with its wire and plugs, the fuse of the arm's lead, and [stage 2's supply](WIRING.md#power-for-stage-2).
 - The wood, tape and cord of the [stand and the tether](spikes/stand/REPORT.md), and for the stages on the floor a mat to fall on and a board under the feet.
 - For the readings: an angle gauge, a 100 g weight, a 20 mm cube, and the two A3 sheets printed at 100 %. No voltmeter.

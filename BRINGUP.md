@@ -34,10 +34,10 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 
     | Move while walking | Takes | Longest at the limit | Largest error |
     | --- | --- | --- | --- |
-    | `fold_waypoint` to `overhead` | 2.83 s | 1.12 s | 5.3° |
-    | `overhead` to `fold_waypoint` | 2.83 s | 1.84 s | 3.5° |
-    | `fold_waypoint` to `park` | 1.95 s | 1.26 s | 2.6° |
-    | `park` to `fold_waypoint` | 1.95 s | 0.64 s | 6.3° |
+    | `fold_waypoint` to `overhead` | 2.83 s | 1.14 s | 5.2° |
+    | `overhead` to `fold_waypoint` | 2.83 s | 1.88 s | 3.6° |
+    | `fold_waypoint` to `park` | 1.95 s | 1.28 s | 2.6° |
+    | `park` to `fold_waypoint` | 1.95 s | 0.60 s | 6.3° |
 
     The program offers none of these in Walk yet (decision 3): it holds `fold_waypoint`.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:

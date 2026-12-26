@@ -91,7 +91,7 @@ class Story:
         self.run.c.imu = lambda: None if self.dead else alive()
         self.run.c.feet = lambda: self.feet
         self.lines, self.steps = [], steps
-        self.slipped, self.held = False, None        # a leg that has given way; what a hand or an object holds: (servo, its step)
+        self.slipped, self.was_held, self.held = False, False, None        # a leg that has given way; what a hand or an object holds: (servo, its step)
 
     @staticmethod
     def begin():
@@ -229,7 +229,7 @@ class Story:
     def hold(self, servo, closing_only=False):
         """Held where it stands: the servo answers and pushes. closing_only: an object, which the jaw can open away from."""
         step, at = servo.step, servo.true_position
-        self.held = servo, step
+        self.held, self.was_held = (servo, step), True
 
         def held(dt):
             step(dt)
@@ -287,7 +287,7 @@ class Story:
             self.go(1.0)
             self.go(60.0, until=lambda: m.mode in ("park", "arm") and m.pending is None and not m.parking)
         end = m.mode if run.c.powered else "off"
-        excused = run.c.let_go or self.slipped or self.held is not None          # then a line that asks for a hand is an end too
+        excused = run.c.let_go or self.slipped or self.was_held          # then a line that asks for a hand is an end too
         if end not in ("park", "idle", "off", "fallen") and not (excused and any(w in t for t in run.said[n:] for w in BY_HAND)):
             raise Broken(f"no way home, and not told to take it by hand: {end}; {run.said[n:][-6:]}")
         return end

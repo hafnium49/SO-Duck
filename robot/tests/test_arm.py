@@ -195,7 +195,7 @@ def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
     assert r.m.free_ready and np.abs(r.st.present - r.stored.hub).max() > 0.01
 
 
-NO_WAY = "no checked path back to the hub from here: jog back, or stop"
+NO_WAY = "no checked path back to the hub from here: jog back, or support the arm by hand and use the stop"
 
 
 @pytest.mark.parametrize("stance, target, n, joint, deg", [("walking", "13", 600, 12, 8.0), ("walking", "13", 600, 11, -8.0),
@@ -209,6 +209,7 @@ def test_a_reach_stopped_off_every_checked_way_can_be_jogged_out_of(arm, stance,
     held = r.st.present.copy()
     least = [min(there - 0.0005, whole) - 1e-6 for there, whole in zip(edges(held), (armlib.FRONT, armlib.MARGIN))]
     assert r.m.free.leans(held) and r.m.mode == "arm" and np.allclose(r.m.hold, held)
+    r.m._held_from = None                                             # as where the guard refuses the straight way back onto the path
     assert NO_WAY in r.cycle(intent("go"))
     assert "arm: free" in r.cycle(intent("arm_mode", "free"))
     moved = 0.0
@@ -545,7 +546,7 @@ def test_the_support_kept_at_a_dead_end_does_not_wear_down(arm, stance, way):
         r.go("27", 740)
         r.tripped(11, 8.0)
         r.off[:] = 0.0
-    else:                                                             # level, B on the way back along a jog
+    else:                                                             # level, on the way back along a jog, which is lost
         r.cycle(intent("arm_mode", "free"))
         for _ in range(150):
             r.cycle(push(0.8, 0, 0))
@@ -553,6 +554,7 @@ def test_the_support_kept_at_a_dead_end_does_not_wear_down(arm, stance, way):
         r.cycle(intent("arm_mode", "stored"))
         r.cycle(intent("go"), n=40)
         r.cycle(intent("stop"), n=50)
+        r.m._free_backs.clear()
     assert r.m._stuck()
     first = [min(there - 0.0005, whole) for there, whole in zip(edges(r.st.present), (armlib.FRONT, armlib.MARGIN))]
     for again in range(6):

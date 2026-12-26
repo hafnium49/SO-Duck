@@ -1037,3 +1037,63 @@ def test_with_a_servo_that_has_let_go_the_legs_on_the_pad_stay_too():
     st.present, st.feet_off_ground, st.let_go = st.present + np.r_[np.full(10, np.radians(4)), np.zeros(6)], True, (12,)
     m.hold = st.present.copy()
     assert any("no torque in servo 12" in t for t in step(m, st, [gp.Intent("legs")], 1)) and m.leg_goal is None
+
+
+def held_back(joint="wrist_flex", line="go 13", seconds=4.0):
+    """On the way a hand holds one joint until the arm stops, and lets it go: the arm is held where it read, on no path."""
+    run = begun(line, seconds=seconds)
+    m, servo = run.c.machine, run.port.servos[config.ARM_IDS[joint]]
+    assert m.mode == "moving"
+    step, at = servo.step, servo.true_position
+
+    def held(dt):
+        step(dt)
+        servo.true_position = at
+        servo.set("Present_Position", round(at) % 4096)
+    servo.step = held
+    assert run.go(seconds=6.0, until=lambda: m.mode == "arm"), run.said[-3:]
+    run.go(seconds=1.0)
+    servo.step = step
+    run.go(seconds=1.0)
+    return run
+
+
+@pytest.mark.parametrize("joint", ["wrist_flex", "forearm_pitch"])      # 9 and 15 degrees behind as they stop
+def test_an_arm_that_was_held_back_goes_home_when_it_is_asked(joint):
+    run = held_back(joint)
+    m = run.c.machine
+    assert not callable(m._way_to_hub(Status(present=m.hold, stance=m.stance)))
+    run.go("park", seconds=0.2)
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-4:]
+
+
+def test_a_flat_battery_alone_does_not_push_an_arm_that_was_held_back():
+    run = held_back()
+    m = run.c.machine
+    hold = m.hold.copy()
+    volts(run, 64)
+    run.go(seconds=20.0)
+    assert m.mode == "arm" and np.array_equal(m.hold, hold) and any("something held the arm back" in t for t in run.said), run.said[-3:]
+    run.go("park", seconds=0.2)                          # a person's is another matter
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-4:]
+
+
+def test_a_jog_from_where_the_arm_was_held_back_keeps_the_way():
+    run = held_back()
+    m = run.c.machine
+    run.go("move 5 5 15 60", seconds=3.0)
+    assert np.degrees(np.abs(m.hold - m._held_from[0])).max() > 3.0
+    run.go("park", seconds=0.2)
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-4:]
+
+
+def test_the_way_onto_the_path_is_the_guards():
+    """What the guard refuses on the few degrees, a jaw through the trunk for one, is not gone."""
+    free = armlib.FreeControl(armlib.load_arm())
+    hub = STUDY.hub
+    there = hub + np.r_[np.zeros(11), np.radians(6.0), np.zeros(4)]
+    assert free.line(there, hub, 0.0) is not None and free.line(hub + np.r_[np.zeros(11), np.radians(20.0), np.zeros(4)], hub, 0.0) is None
+    assert free.line(there + np.r_[np.radians(4), np.zeros(15)], hub, 0.0) is None                      # the legs do not go along
+    low = hub.copy()
+    low[11] = free.arm.high[1] + 0.05                                                                    # beyond the joint's end
+    assert free.line(low, low - np.r_[np.zeros(11), np.radians(6.0), np.zeros(4)], 0.0) is None

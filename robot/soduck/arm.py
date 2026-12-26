@@ -148,6 +148,21 @@ class FreeControl:
             if len(self.trail) > TRAIL_MAX:
                 self.trail = self.trail[:1] + self.trail[1:-1][1::2] + self.trail[-1:]
 
+    def line(self, here, there, jaw, most=math.radians(18), step=math.radians(0.5)):
+        """The straight way of the arm from `here` to `there` (sixteen joints), the legs but for their sag as at `there`, where the guard passes all of it; else None."""
+        here, there = np.asarray(here, float), np.asarray(there, float)
+        if jaw is None or not np.all(np.abs(there - here) <= most) or np.abs(there[:10] - here[:10]).max() > math.radians(3):
+            return None
+        arm = copy.copy(self.arm)
+        arm.set_stance(there[:10])
+        n = max(1, math.ceil(np.abs(there - here).max() / step))
+        dq = np.r_[(there[10:] - here[10:]) / n, 0.0]
+        for k in range(n + 1):
+            q = here[10:] + (there[10:] - here[10:]) * k / n
+            if not arm.check(q, jaw, *arm.fk(q, jaw), self.clearance, dq=dq if k else None)[0]:
+                return None
+        return Motion(np.linspace(here, there, n + 1), speed=JOINT_SPEED, name="back onto the path", through=True, jaw_path=np.full(n + 1, float(jaw)))
+
     def leave_trail(self, home):
         """At the hub, where the jog did not begin (home: whether a posture is there): the way back leads to here from now on."""
         if self.jogger is not None and not home(self.trail[0][0]):

@@ -554,7 +554,7 @@ def test_a_pickup_without_a_checked_way_back_is_a_dead_end_once_it_has_grasped()
     held = run(m, st, [gp.Intent("stop")], cycles=100) and st.present.copy()
     assert m.mode == "arm" and not np.allclose(held, pickup.postures[-1])
     out = run(m, st, [gp.Intent("go")])
-    assert "no checked way back from pickup with the jaw held: jog back, or stop" in out.messages and np.allclose(st.present, held)
+    assert "no checked way back from pickup with the jaw held: jog back, or support the arm by hand and use the stop" in out.messages and np.allclose(st.present, held)
     assert m._stuck()
 
 
