@@ -7,7 +7,7 @@ import pytest
 
 from soduck import config, stage, stage_robot
 from test_soles import patient, stage_5
-from test_stage_robot import duck, servo, tail, take
+from test_stage_robot import LOADED, duck, servo, tail, take
 
 GATE = json.loads(stage_robot.GATE.read_text(encoding="utf-8"))
 
@@ -104,9 +104,9 @@ def test_after_each_pickup_the_hand_is_told_that_the_jaw_closes_and_the_readings
 
 
 def test_the_gamepad_is_kept_awake_no_oftener_than_it_needs(tmp_path, monkeypatch):
-    monkeypatch.setattr(stage_robot, "PAD_AWAKE_S", 20.0)
-    rig, _ = duck(tmp_path, 3, targets=("20", "29", "19", "66", "1"))
+    monkeypatch.setattr(stage_robot, "PAD_AWAKE_S", 45.0)
+    rig, _ = duck(tmp_path, 3, targets=tuple(list(LOADED[0]["study"].targets)[:7]))
     asked = []
     rig.hands.answers["Press LB on the gamepad"] = lambda p: asked.append(rig.clock())
     take(rig, 3, "study")
-    assert len(asked) >= 2 and np.diff(asked).min() > 20.0, asked
+    assert len(asked) >= 2 and np.diff(asked).min() > 45.0, asked

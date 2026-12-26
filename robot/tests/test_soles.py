@@ -410,6 +410,7 @@ def test_feet_that_stand_elsewhere_still_take_a_step_or_two(tmp_path, steps_help
         return walk(p)
     rig.hands.answers["press A on the gamepad and let it go"] = steps
     assert take(rig, 5) == int(not steps_help) and passes_anew(rig) == steps_help, tail(rig)
+    assert any("a step or two: stands still after" in t for t in rig.said)              # its stop is timed like a walk's
 
 
 def test_the_step_or_two_is_judged_like_a_walk(tmp_path):
