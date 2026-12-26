@@ -313,7 +313,7 @@ def printed(scene, light, draw):
         holds = {"shoulder-mount": ("Goes into the neck socket, 4 × M2 × 10.", "Carries a bracket each side, 2 × M2 × 12.", "Holds the shoulder yaw servo,", "2 × M2 × 8 and 2 × M2 × 6."),
                  "forearm-roll-link": ("Sits on the elbow servo, 8 × M3 × 6.", "Holds the forearm roll servo, 4 × M2 × 6."),
                  "wrist-flex-link": ("Sits on the forearm roll servo's horn, 4 × M3 × 6.", "Holds the wrist flex servo, 4 × M2 × 6."),
-                 "trunk-bracket-left": ("On the trunk, 2 × M2 × 12 and 1 × M2 × 10.", "Two of them: the right one is its mirror image.")}[id]
+                 "trunk-bracket-left": ("On the trunk, 2 × M2 × 12 and 2 × M2 × 10.", "Two of them: the right one is its mirror image.")}[id]
         for k, words in enumerate((part["mass"] + ", PLA", *holds, part["number"] + ".stl")):
             s.text(328, y - 7.5 + 5 * k, words, 3.1, SOFT if words.endswith(".stl") else LINE)
     s.text(16, 281, "Drawn as they stand on the robot in the assembly posture. The parking pad, 10 × 10 × 4 mm, is glued to the roof and is not drawn here. The slanted views are not to scale.", 3.1, SOFT)

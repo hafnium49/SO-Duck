@@ -27,7 +27,7 @@
 - **Goal, set by the owner on 2026-12-04:** prepare the SO-Duck so that it is ready to build in the real world, as an update of the owner's existing Open Duck Mini v2, covering all bases.
 - **Nothing has been built, printed, wired or run on a robot. The SO-Duck does not exist.** Every figure about it comes from simulation, CAD or reading code, and every result says so.
 - **Finished in simulation and CAD on 2026-12-23 to 26:**
-  - the parts to print: a 93.6 g mount with a saddle on the trunk, two solid 6.4 g brackets that carry its load round the Duck's neck socket ([why](hollow/TRUNK_BRACKETS.md)), a 47.6 g forearm and a 27.2 g wrist link, with the structure of the SO-101's own parts, in [one project file](hollow/BUILD.md#printing) with their settings;
+  - the parts to print: a 93.6 g mount with a saddle on the trunk, two solid 7.0 g brackets that carry its load round the Duck's neck socket ([why](hollow/TRUNK_BRACKETS.md)), a 47.6 g forearm and a 27.2 g wrist link, with the structure of the SO-101's own parts, in [one project file](hollow/BUILD.md#printing) with their settings;
   - the arm's supply, the stand, the independent stop and [one purchase list](WIRING.md#purchase-list);
   - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
   - one walking policy cleared by its checksum on the parts of 2026-12-26, with sideways walking held to 0.15 m/s and turning to 0.8 rad/s, the hub where it stops, and 58 stored targets at the study's stance and 57 at the walking stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
