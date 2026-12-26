@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 44520,
-      "sha256": "ec30a9b1af405da20f808aca6fe936ed04806b9bfa79f59f8c6d155bb2004cbd"
+      "bytes": 45291,
+      "sha256": "786aa5f11acbae00447479bd85b7664ac4ede4322ae27c6f5768392b0099da70"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -1967,8 +1967,8 @@
     },
     {
       "path": "robot/tests/test_armprep.py",
-      "bytes": 32017,
-      "sha256": "938ec85a92674c1af2f84c4a2a260dd46034d4ab6ad58fdaf243df64dc4a5f52"
+      "bytes": 32145,
+      "sha256": "2962ab641428eac5f93a5575aa8367ab049b20bdb0fa0c7cb78a0c74bfc0b93a"
     },
     {
       "path": "robot/tests/test_boot.py",
@@ -1982,13 +1982,13 @@
     },
     {
       "path": "robot/tests/test_bus.py",
-      "bytes": 6497,
-      "sha256": "a39c6beb9246fa579d00157a019b488c64c62fd544875f1530d13fe86d993eae"
+      "bytes": 7018,
+      "sha256": "20434be8491a64da57b64e39bddde3959f8c2c6f915c1557d3ec79ee04b021ac"
     },
     {
       "path": "robot/tests/test_control.py",
-      "bytes": 28500,
-      "sha256": "7ef19e90794f425ffa5c8c1663fad3f030050ac31f46800f23da75c30d516bad"
+      "bytes": 29907,
+      "sha256": "8273a35fe43c26b530f9c7a15be4e70c5c7a6b664cf84aabe600e859429c2f11"
     },
     {
       "path": "robot/tests/test_cut_connection.py",
@@ -2087,8 +2087,8 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 27286,
-      "sha256": "43607c2405a08f24146d0250545725cb55ed7c8bbec2a262e7bf5c563c56a2b4"
+      "bytes": 28900,
+      "sha256": "16dd6880948771241db7d30be0c7e28135a0f90c523a6cd3fac39f63fd98f00d"
     },
     {
       "path": "robot/tests/test_soles.py",
@@ -3002,8 +3002,8 @@
     },
     {
       "path": "spikes/rehearsal/REPORT.md",
-      "bytes": 15451,
-      "sha256": "a04683b1326dcdb648eb989a4312c26a65cf3e55f0817d1afc946f5e974b8354"
+      "bytes": 15658,
+      "sha256": "a115d8c146f15d9ff8ab57144892297480c0cab9f43f3493cd3a292a8b5d4cf3"
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
@@ -3481,5 +3481,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117617235
+  "total_bytes": 117621883
 }
