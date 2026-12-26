@@ -49,6 +49,17 @@ What came out, here and as three independent readers went through the stages aft
 | The post of the stand leaning under a plate that was packed level | A sound knee named as the wrong one | The angle gauge is held to the post too |
 | On Windows, a home folder with letters that its older alphabet does not have | The servos' preparation broke off in the middle | The PC's program writes UTF-8 |
 
+**What a machine found that no reader had** (2026-12-26). [Random stories](../../robot/tests/random_stages.py) break one thing at a random moment of a stage, on the simulated bus, and hold the program to a few rules. After some 250 of them, with the [link to the Duck cut](../../robot/tests/test_cut_connection.py) at each call of stages 1 and 3 and the preparation cut off at each of its 2,061 messages:
+
+| What happened | What it would have cost | Now |
+| --- | --- | --- |
+| A loose USB cable, or the stop pressed, was told as seventeen servos' plugs | An evening with the plugs | Each is named as what it is |
+| A servo that let go was told as a joint that something touches, or as a loose horn | The same command again, with a servo without torque | Its torque is asked first, and it gets its own advice: let it cool |
+| Something that held a leg joint, or an arm joint on its way home, gave "start a session with the record" | A session for a cable in the way | The joint is named, with what to look for |
+| The supply sagging between two of stage 2's step tests ended the command with an error of its own | A STOP without its reason | It is told as the supply |
+| The link lost right after stage 1's restart gave a STOP without a word of why | The same | It says that the connection was lost |
+| A power cut in the moment in which the program on the Duck is replaced lost stage 1's calibration of the IMU | The seller's calibration in its place, unnoticed | It is taken from the older copy |
+
 **When the person slips** ([`slips.txt`](slips.txt)): Enter at a prompt without doing what it asks ends in a stop that names the step, or changes nothing that matters. What passes undone: releasing a stop that already is released, setting the blocks back under a robot that lies on its stand, and pressing the feet by hand where the blocks press them already. After every stop that the stages' tests can bring about, the same command passes once the fault is put right.
 
 **The person of the rehearsal hears the prompts' own words,** and does what each asks. When a prompt was reworded, the 100 g once stayed on the arm unnoticed until a servo lagged under them. The rehearsal now fails if there is something the person can do and was never asked for.

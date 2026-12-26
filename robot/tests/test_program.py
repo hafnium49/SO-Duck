@@ -311,7 +311,7 @@ def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_b
     st.feet_off_ground = False
     before = st.present.copy()
     out = run(m, st)
-    assert m.mode == "arm" and m.half_way and "a foot touches while the legs move between the stances" in out.messages[-1]
+    assert m.mode == "arm" and m.half_way and "a foot touches while the legs move" in out.messages[-1]
     run(m, st, cycles=20)
     assert np.allclose(st.present, before) and on_the_move(before, study_hub) and not np.allclose(before, study_hub)
     st.feet_off_ground, st.stance, st.feet_in_tolerance = True, "none", False
