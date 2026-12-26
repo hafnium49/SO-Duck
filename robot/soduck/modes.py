@@ -21,9 +21,10 @@ Rules, each from the design:
 - Arm -> Walk (Y): only in the walking stance, with the jaw open; the robot goes back to the hub
   first, and walking starts paused.
 - Park (Y held) from anywhere. From Walk, command zero and wait until standing still.
-  Outside the stored start tolerance the arm follows the park path with the legs held
-  where they stopped, provided the support check passes there. From Arm, return to the
-  hub before parking. Once parked the legs stay where they were.
+  Then the legs go to the hub first, as for Arm: the policy stands leaning, and there the
+  arm's way to the pad can tip the robot over (spikes/walking/REPORT.md). With the feet out
+  of tolerance the arm follows the park path with the legs held where they stopped, provided
+  the support check passes there. From Arm, return to the hub before parking.
 - The jaw stays inside the range each path was checked over. Every stored motion carries that
   range (robot/tools/export_motions.py); the jaw command is held inside it while the motion runs
   and while the arm rests at the motion's end, and a motion starts only when the jaw's servo
@@ -1119,12 +1120,14 @@ class ModeMachine:
         return False
 
     def _policy_off(self, status):
-        """Whether the policy is off this cycle and the legs held: once it has stopped, or had the time to."""
+        """Whether the policy is off this cycle and the legs held: once it has stopped, or had the time to. For a park it
+        balances until its soles are read: held legs give way, and then no longer stand flat."""
         if not self.paused:
             self.held, self._policy_stop_s = False, 0.0
         elif not self.held:
             self._policy_stop_s += LOOP_S
-            self.held = status.standing_still or self._policy_stop_s > HOLD_AFTER_S
+            reads = self.parking and status.standing_still and status.reading
+            self.held = not reads and (status.standing_still or self._policy_stop_s > HOLD_AFTER_S)
         return self.held
 
     def _jaw_intents(self, kinds):
@@ -1723,7 +1726,9 @@ class ModeMachine:
         elif self._between_hubs(status) is None and stopped is None and \
                 (_near(status.at, self.hub) or _arm_near(status.at, self.hub)):
             motion = self._park_motion(status.at)
-            if motion is not None:
+            if motion is not None and not _near(status.at, self.hub) and callable(self._way_to_hub(status)):
+                started = self._back_to_hub(status, out, after="park_from_hub")      # by the hub: from the policy's lean the arm's way to the pad can tip it over
+            elif motion is not None:
                 out.jaw = self.jaw = clamp_jaw(clamp_jaw(self.jaw_closed, motion.start_jaw), motion.jaw)
                 if not self._jaw_there(motion, status, out):
                     out.pose = self.hold
