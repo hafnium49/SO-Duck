@@ -1303,6 +1303,20 @@ def test_no_third_walk_of_a_stage_is_walked_again(tmp_path):
     stopped(rig, 5, "forward three: the trunk tilted")
 
 
+@pytest.mark.parametrize("change, named", [
+    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": 2.0}]}, "commands' speed"),
+    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": "half"}]}, "commands' speed"),
+    ({"commands": [{"say": "forward", "axis": "up", "sign": 1, "seconds": 2}]}, "commands"),
+    ({"arm_error_deg_max": {"shoulder_yaw": 4.0}}, "arm_error_deg_max"), ({"tilt_deg_max": -3}, "tilt_deg_max"),
+    ({"look_ahead_deg_max": "9"}, "look_ahead_deg_max"), ({"model_sha256": "abc"}, "model_sha256")])
+def test_a_file_of_limits_that_is_not_whole_is_refused_by_name(tmp_path, change, named):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, **change)
+    with pytest.raises(stage.Stop) as why:
+        stage_robot.gate(rig)
+    assert named in why.value.what, why.value.what
+
+
 @pytest.mark.parametrize("deg, stops", [(0.9, False), (2.0, True)])
 def test_a_joints_resting_error_is_not_the_walks_doing(tmp_path, deg, stops):
     """The simulated yaw joint is behind by half a degree at most, and a real one may stand a degree off already in stage 4."""

@@ -142,6 +142,16 @@ def test_stage_1_passes(tmp_path):
     assert sum(t.count("press Enter") for t in rig.hands.asked) <= 6               # the rest goes on by itself
 
 
+@pytest.mark.parametrize("text", [None, "", "{\"copy\": \"ok\""], ids=["no file", "empty", "cut off"])
+def test_stage_1_started_without_the_pcs_half_says_how_it_is_started(tmp_path, text):
+    rig = pi(tmp_path)
+    path = rig.record / "stage1" / "pc.json"
+    path.unlink() if text is None else path.write_text(text)
+    assert stage.run(1, stage_pi.STEPS, rig) == 1
+    last, record = rig.verdict(1)
+    assert "nothing recorded from the PC" in last and record["do"].startswith("Start the stage with bash robot/stage.sh 1"), last
+
+
 def test_a_steady_thumb_and_a_late_radio_make_it_walk_slower_and_a_later_one_stops(tmp_path):
     rig = pi(tmp_path)
     rig.duck.jitter, rig.duck.late_s = 0.0, 0.5
