@@ -90,16 +90,36 @@ def test_a_driver_reaches_every_screw(brackets, mount):
     """A shank of 3 mm. The mount's holder stands over the two inner screws, so there it leans outward, and the bore lets it."""
     for side, sign in zip(SIDES, (1, -1)):
         around = [brackets[side], mount]
-        for x in parts.HIP_SERVO_HOLES_MM[0]:
-            for y, seat, lean in zip(parts.HIP_SERVO_HOLES_MM[1], (parts.BRACKET_SEAT_MM, parts.BRACKET_BASE_MM), (10, 0)):
-                start = np.array([x, sign * y, parts.BLOCK_TOP_MM + seat + 1.4])  # in the cross of a head 1.4 mm high
-                way = np.array([0, sign * np.sin(np.radians(lean)), np.cos(np.radians(lean))])
-                line = start + np.linspace(0, 90, 300)[:, None] * way
-                off = min(trimesh.proximity.closest_point(mesh, line)[1].min() for mesh in around)
-                assert off > (1.5 if y == parts.HIP_SERVO_HOLES_MM[1][1] or lean else 0), (side, x, y, round(float(off), 2))
+        for x, y in parts.BRACKET_SERVO_SCREWS_MM:
+            seat, lean = (parts.BRACKET_SEAT_MM, 10) if y == parts.HIP_SERVO_HOLES_MM[1][0] else (parts.BRACKET_BASE_MM, 0)
+            start = np.array([x, sign * y, parts.BLOCK_TOP_MM + seat + 1.4])  # in the cross of a head 1.4 mm high
+            way = np.array([0, sign * np.sin(np.radians(lean)), np.cos(np.radians(lean))])
+            line = start + np.linspace(0, 90, 300)[:, None] * way
+            off = min(trimesh.proximity.closest_point(mesh, line)[1].min() for mesh in around)
+            assert off > 1.5, (side, x, y, round(float(off), 2))
         for x, z in parts.BRACKET_SCREWS_MM:
             line = np.array([x, 0, z]) + np.linspace(parts.SADDLE_HALF_MM + parts.BRACKET_UPRIGHT_MM + 1.6, 90, 200)[:, None] * [0, sign, 0]
             assert trimesh.proximity.closest_point(brackets[side], line)[1].min() > 1.5
+
+
+def box(xs, ys, zs):
+    solid = trimesh.creation.box(bounds=np.array([xs, ys, zs]).T)
+    return solid.subdivide().subdivide().subdivide()
+
+
+def test_the_hip_yaw_servos_plugs_and_their_way_out_stay_free(brackets, mount):
+    """The plugs stand up through a slot of the plate, beside each bracket, and their cables go forward over the plate's front edge."""
+    import stock
+
+    (x0, x1), (y0, y1), top = parts.HIP_SERVO_PLUGS_MM
+    low, high = np.min([c[0] for c in stock.SERVO_CONNECTORS], axis=0), np.max([c[1] for c in stock.SERVO_CONNECTORS], axis=0)
+    servo = np.array([(study.CASE_MM[0][0] + study.CASE_MM[0][1]) / 2, (study.CASE_MM[1][0] + study.CASE_MM[1][1]) / 2])  # its horn points down
+    assert np.allclose((x0, x1), servo[0] + [low[0], high[0]], atol=0.3) and np.allclose((y0, y1), servo[1] + [low[1], high[1]], atol=0.3)
+    for side, sign in zip(SIDES, (1, -1)):
+        ys = sorted((sign * y0, sign * y1))
+        assert gap(box((x0, x1), ys, (parts.BLOCK_TOP_MM, top)), [brackets[side], mount]) > 0.95, side
+        ys = sorted((sign * 29.0, sign * y1))
+        assert gap(box((x1, -5.0), ys, (parts.BLOCK_TOP_MM + 0.5, top)), [brackets[side], mount, study.duck_part("trunk_top")]) > 0.4, side
 
 
 def test_the_arms_lead_passes_clear(brackets):

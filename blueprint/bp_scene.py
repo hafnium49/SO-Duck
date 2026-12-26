@@ -43,7 +43,7 @@ GROUPS = (
     ("printed", "New printed parts", "The three parts, the trunk's two brackets and the parking pad that are printed for the SO-Duck."),
     ("arm", "SO-101 arm and gripper", "Stock SO-101 follower parts."),
     ("servos", "Servos", "Seventeen STS3215: ten in the legs, seven in the arm."),
-    ("screws", "Screws of the new parts", "The 40 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
+    ("screws", "Screws of the new parts", "The 38 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
     ("electronics", "Electronics in the body", "Places from upstream's CAD or provisional. The owner's Duck was bought and may differ."),
     ("wiring", "Cables and the stop", "Plugs and the arm lead's first 111 mm are computed. The rest is schematic."),
     ("links", "Connections", "Which part is wired to which (WIRING.md). Straight lines, not cable runs."),
@@ -333,11 +333,11 @@ def screws():
         for x, z in parts.BRACKET_SCREWS_MM:
             head = seated(name, [x, side * 60, z], [0, -side, 0], 1.7)
             out.append(("M2", 12, "trunk_assembly", "Bracket screw, into the mount's side", head, head - [0, side * 12, 0], "thread-forming; draws the bracket against the mount"))
-        for x in parts.HIP_SERVO_HOLES_MM[0]:
-            for y, length, where in zip(parts.HIP_SERVO_HOLES_MM[1], (12, 10), ("inner", "outer")):
-                head = seated(name, [x, side * y, 120], [0, 0, -1], 1.7)
-                out.append(("M2", length, "trunk_assembly", f"Bracket screw, {where}, through the trunk's plate into the hip yaw servo", head, head - [0, 0, length],
-                            "in place of the servo's own screw, which is too short for the bracket"))
+        for x, y in parts.BRACKET_SERVO_SCREWS_MM:
+            length, where = (12, "inner") if y == parts.HIP_SERVO_HOLES_MM[1][0] else (10, "outer")
+            head = seated(name, [x, side * y, 120], [0, 0, -1], 1.7)
+            out.append(("M2", length, "trunk_assembly", f"Bracket screw, {where}, through the trunk's plate into the hip yaw servo", head, head - [0, 0, length],
+                        "in place of the servo's own screw, which is too short for the bracket"))
     for at in parts.YAW_SERVO_SCREWS_MM:
         head = seated("neck_socket_mount", np.array(at) - [0, 0, 8], [0, 0, 1], 1.7)
         out.append(("M2", 8, "upper_mount", "Lower screw of the shoulder yaw servo, up through the shelf", head, head + [0, 0, 8], ""))
