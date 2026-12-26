@@ -599,6 +599,24 @@ def test_the_fall_watch_sees_a_fall_out_of_a_deep_lean():
     assert w.fallen
 
 
+def test_an_accelerometer_that_reads_nothing_is_a_dead_imu_though_the_gyro_lives():
+    w = ImuWatch()
+    assert w.update(0.02, [0.1, 0.0, 0.0, 0.0, 0.0, 9.8]) is None
+    assert w.update(0.02, [0.2, 0.1, 0.0, 0.0, 0.0, 0.0]) == "all zero"
+    assert w.update(0.02, [0.0, 0.0, 0.0, 0.0, 0.1, 9.8]) is None                      # and a gyro at rest is none
+
+
+def test_one_knock_on_the_accelerometer_alone_is_no_fall():
+    """Without a gyro the direction comes from the accelerometer, low-passed."""
+    w = FallWatch(35.0)
+    for _ in range(50):
+        w.update(0.02, [0.0, 0.0, 9.81], standing=True)
+    assert not w.update(0.02, [12.0, 0.0, 9.81], standing=True)
+    for _ in range(20):
+        last = w.update(0.02, [12.0, 0.0, 9.81], standing=True)
+    assert last                                                                       # and 51 degrees that stay are one
+
+
 def test_let_go_and_imu_watches():
     assert "overload" in LetGoWatch.check({41: 0}, [41], {41: 1 << 5})[41]
     w = ImuWatch(frozen_s=0.1)
