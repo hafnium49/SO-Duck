@@ -47,8 +47,8 @@ FOOT_CUBE_MM = 0.5
 PLACES = 250  # the most stressed ones, one in every 0.7 mm
 
 
-def whole_steps(rows):
-    return np.asarray(rows, np.float32)[: len(rows) // STEP * STEP]
+def whole_steps(rows, step=STEP):
+    return np.asarray(rows, np.float32)[: len(rows) // step * step]
 
 
 def wear(rows, stress, curve, step=STEP, squeeze_parts=True):
@@ -62,10 +62,10 @@ def wear(rows, stress, curve, step=STEP, squeeze_parts=True):
     return out / CYCLES
 
 
-def places(judge, walks):
+def places(judge, walks, step=STEP):
     """The unit stresses, averaged as in fine_strength.py, round the most stressed cubes under the rows of these walks that are large in any
     direction, and those places."""
-    rows = np.vstack([whole_steps(w) for w in walks])
+    rows = np.vstack([whole_steps(w, step) for w in walks])
     top = rows[np.argsort(-np.abs(rows / np.maximum(np.abs(rows).max(axis=0), 1e-9)).max(axis=1))[:200]]
     used = np.concatenate([np.maximum(*judge.use(judge.stress[some], top)).max(axis=0) for some in np.array_split(judge.judged, len(judge.judged) // 20000 + 1)])
     first = judge.judged[np.argsort(-used)[: 40 * PLACES]]
@@ -76,10 +76,10 @@ def places(judge, walks):
     return stress[filled >= fine.LEAST_WALL], points[filled >= fine.LEAST_WALL]
 
 
-def hours(walks, stress, points, curve):
+def hours(walks, stress, points, curve, step=STEP):
     """(hours of these walks that use up the life at the worst of the points, that point)."""
-    rows = np.vstack([whole_steps(w) for w in walks])
-    share = wear(rows, stress, curve)
+    rows = np.vstack([whole_steps(w, step) for w in walks])
+    share = wear(rows, stress, curve, step)
     return len(rows) * ROW_S / 3600 / share.max(), points[int(np.argmax(share))]
 
 
@@ -150,12 +150,13 @@ def main():
     ap.add_argument("--out", type=Path, default=HERE / "walk_strength.txt")
     args = ap.parse_args()
     data = np.load(args.loads)
-    walks = {}
+    walks, step = {}, {}                                        # step: rows of a foot's step, fewer at a quicker gait
     title = f"Neck socket mount, {params.part_grams(fine.NAME, fine.parts.neck_mount()):.1f} g, the cautious model of the print. Simulation only."
     for key in data.files:
         if key.startswith("walk; ") and key.endswith("|walk"):
             robot, command = key.split("|")[0][6:].split(", ")
             walks.setdefault(robot, {})[command] = data[key]
+            step[robot] = int(data[key[:-4] + "step"][0]) if key[:-4] + "step" in data.files else STEP
     if args.foot:
         write(args.out, [title, "", *foot_lines(walks)])
         return
@@ -163,10 +164,10 @@ def main():
     for h in CUBES_MM:
         judge = judge_of(h)
         for robot, its in walks.items():
-            read = places(judge, its.values())
+            read = places(judge, its.values(), step[robot])
             for curve in CURVES:
-                lives[robot, curve, h] = hours(its.values(), *read, curve)
-            lives[robot, "worst", h] = min((hours([rows], *read, "design")[0], command) for command, rows in its.items())
+                lives[robot, curve, h] = hours(its.values(), *read, curve, step[robot])
+            lives[robot, "worst", h] = min((hours([rows], *read, "design", step[robot])[0], command) for command, rows in its.items())
     sunk = {robot: max(float(data[f"walk; {robot}, {command}|sunk"][0]) for command in its) for robot, its in walks.items()} if args.walks else {}
     write(args.out, [title, "", *([] if args.walks else [*fall_lines(judge, data), ""]), *life_lines(walks, lives, sunk)])
 
