@@ -410,7 +410,7 @@ def hand_in(rig, drive=None):
             if size <= left:
                 left -= size
                 pack.write(path, path.relative_to(rig.record).as_posix(), zipfile.ZIP_STORED if path.suffix == ".gz" else None)
-        if Path(rig.config).is_file():
+        if Path(rig.config).is_file() and Path(rig.config).resolve() not in {p.resolve() for p in files}:       # stage 2's lies in the record
             pack.write(rig.config, "duck_config.json")
     new.replace(pack_of)
 
