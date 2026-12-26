@@ -299,8 +299,7 @@ def subclass(upstream):
             """Before the first cycle: the start checks and the hours walked, said."""
             if self.controller is not None:
                 self.start_checks(self.controller.say)
-                if self.hours.problem or not self.hours.quiet:
-                    self.controller.say(self.hours.status()[1])
+                self.controller.say(self.hours.status()[1])
                 if self.hours.mount_status()[0]:
                     self.controller.say(self.hours.mount_status()[1])
             self.i = 0
