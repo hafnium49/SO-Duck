@@ -13,6 +13,7 @@ broken and gives the same command again. The rules, whatever broke and whenever:
 - once the fault is gone the stage passes.
 """
 import contextlib
+import errno
 import json
 import random
 import re
@@ -65,6 +66,18 @@ def held(servo):
     servo.step = lambda dt: servo.set("Present_Position", int(at))
 
 
+WRITE = Path.write_text
+
+
+def card(rig, full):
+    """The memory card with nothing left on it, or repaired. Files that are not the record's are the test's own."""
+    def no_room(self, *args, **more):
+        if rig.record in self.parents:
+            raise OSError(errno.ENOSPC, "No space left on device", str(self))
+        return WRITE(self, *args, **more)
+    Path.write_text = no_room if full else WRITE
+
+
 def interrupted(rig):
     raise KeyboardInterrupt
 
@@ -81,6 +94,7 @@ FAULTS = {
     "the IMU raises": (lambda r, i: imu_reads(r, "raises"), lambda r, i: r.body.__dict__.pop("imu", None), True),
     "the gamepad is gone": (lambda r, i: setattr(r, "pad_gone", True), lambda r, i: setattr(r, "pad_gone", False), False),
     "the stop is pressed": (lambda r, i: switch(r.sim, False), lambda r, i: None, True),
+    "the card is full": (lambda r, i: card(r, True), lambda r, i: card(r, False), False),
     "Ctrl-C": (lambda r, i: interrupted(r), lambda r, i: None, False),
     "something holds a joint": (lambda r, i: held(r.sim.servos[i]), lambda r, i: None, False),
     "the robot falls": (lambda r, i: setattr(r.body, "tilt", 70.0), lambda r, i: None, True),
@@ -94,7 +108,7 @@ ON_ITS_FEET = ("the robot falls",)               # at stage 3 it is tied to its 
 # What a STOP has to say, in itself or in what it tells to do.
 NAMES = {"a servo is silent": "answer|silent", "a servo is silent for 0.3 s": "answer|silent|asked for twice|acknowledge", "a servo lets go": "torque|let go", "a servo is hot": "hot|cool",
          "the battery is flat": "battery|supply|volt", "the USB port fails": "USB", "the IMU reads zero": "IMU", "the IMU raises": "IMU",
-         "the gamepad is gone": "gamepad|link", "the stop is pressed": "no servo answers", "Ctrl-C": "ended by hand",
+         "the gamepad is gone": "gamepad|link", "the stop is pressed": "no servo answers", "Ctrl-C": "ended by hand", "the card is full": "nothing can be written",
          "something holds a joint": "touch|held|holds|rub|loose|blocked|horn|jaw|zero|slip|turn", "the robot falls": "fall|lean|level|tilt"}
 
 
@@ -143,12 +157,24 @@ class Story:
             text = error.read_text()
             error.unlink()
             raise Broken("the command failed by itself:\n" + text)
-        last, record = self.rig.verdict(self.number)
+        last, record = self.verdict()
         if code and not record.get("do"):
             raise Broken("a STOP that says nothing to do: " + last)
         return code, last
 
+    def verdict(self):
+        if self.what != "the card is full" or self.mended or self.broke_at is None:
+            return self.rig.verdict(self.number)
+        last = self.rig.said[-1].strip()                         # there is no record of it
+        return last, {"do": last.partition("What to do: ")[2]}
+
     def run(self):
+        try:
+            return self._run()
+        finally:
+            Path.write_text = WRITE
+
+    def _run(self):
         code, last = self.take()
         if self.broke_at is None:
             self.todo.clear()
@@ -162,11 +188,11 @@ class Story:
         told = "\n".join(self.rig.said[-6:])
         if holding and not re.search(r"press the (independent )?stop|stop pressed", told, re.I):
             raise Broken(f"servos {holding} hold and nobody is told")
-        words = last + self.rig.verdict(self.number)[1].get("do", "")
+        words = last + self.verdict()[1].get("do", "")
         joint = next(n for n, i in config.ALL_IDS.items() if i == self.servo)
         if code and not (re.search(NAMES[self.what], words, re.I) and (self.what not in OF_ONE_SERVO or re.search(rf"\b{self.servo}\b|{joint}", words))):
-            raise Broken("the STOP does not name what broke: " + last + "\n" + self.rig.verdict(self.number)[1]["do"])
-        do = self.rig.verdict(self.number)[1].get("do", "")
+            raise Broken("the STOP does not name what broke: " + last + "\n" + self.verdict()[1]["do"])
+        do = self.verdict()[1].get("do", "")
         if code and self.what in ADVICE and not re.search(ADVICE[self.what], do, re.I):
             raise Broken("the STOP names it, and tells to do something else: " + last + "\n" + do)
         if code:

@@ -50,6 +50,10 @@ esac
     "pkill": "#!/bin/bash\n[[ $FAULT == walks-on ]] || rm -f \"$PI/walking\"\n",
     "sleep": "#!/bin/bash\nexit 0\n",
     "python": "#!/bin/bash\ntouch \"$PI/walking\"\n",                    # what the login file starts
+    "df": """#!/bin/bash
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+if [[ $FAULT == full ]]; then echo "/dev/root 15000000 14900000 23456 100% /"; else echo "/dev/root 15000000 5000000 9900000 34% /"; fi
+""",
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
 case $* in
@@ -492,3 +496,13 @@ def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk,
     write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
     code, out = desk("4", f"\n{typed}\n")
     assert code == 0 and (desk.pi / "down").exists() == off, out
+
+
+def test_a_full_card_is_told_before_anything_is_sent(desk):
+    (desk.pi / "walking").unlink()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("4", "\n\n", "full")
+    assert code == 1 and "the Duck's memory card is full: 23 MB left" in out and "ssh test@pi 'sudo journalctl --vacuum-size=20M" in out
+    assert not (desk.home / "so_duck.new").exists() and not (desk.pi / "asked").exists()
+    code, out = desk("4", "\n\n")
+    assert code == 0, out

@@ -122,7 +122,7 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
 }
 
 send_program() {
-    local make=$own/upstream part f
+    local make=$own/upstream part f free
     policy_files
     remote <<'EOF'
 # A stage whose connection was lost can still be running there, on the same servos. It ends as by Ctrl-C.
@@ -139,6 +139,11 @@ while [[ -n $(stages) ]]; do
     sleep 1
 done
 EOF
+    free=$(remote <<<'df -Pk ~ | tail -n 1') || free=                  # a link that is lost shows with the next command
+    if [[ $free =~ ([0-9]+)[[:space:]]+[0-9]+% ]] && ((BASH_REMATCH[1] < 100000)); then
+        stop "the Duck's memory card is full: $((BASH_REMATCH[1] / 1000)) MB left, and a stage needs 100" \
+            "Run this one command, which throws away the system's old messages and the installers it has fetched, and then the stage's command again: ssh $target 'sudo journalctl --vacuum-size=20M; sudo apt-get clean'"
+    fi
     if [[ ! -d $make ]]; then
         rm -rf "$make.part"
         git clone --quiet "${SODUCK_UPSTREAM:-$UPSTREAM}" "$make.part" || stop "upstream's runtime could not be fetched" "Check this PC's internet connection, then run it again."
