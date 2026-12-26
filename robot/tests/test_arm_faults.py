@@ -1212,8 +1212,12 @@ def test_half_way_between_the_stances_the_way_back_onto_the_move_is_found_too(li
     assert m.mode == "arm" and m.half_way and not callable(m._way_to_hub(st))
     st.feet_off_ground, legs = lifted, m.hold[:10].copy()
     line = m._line_back(st)
-    assert line is not None and np.allclose(line.postures[-1][:10], legs) != lifted
-    if lifted:
+    assert (line is not None) == lifted                           # a leg too far off for the path to go on: on the floor nothing is begun
+    if not lifted:
+        hold = m.hold.copy()
+        assert any("set the robot on its stand first" in t for t in step(m, st, [gp.Intent("stance", "walking")], 50)) and np.array_equal(m.hold, hold)
+    else:
+        assert not np.allclose(line.postures[-1][:10], legs)
         said = step(m, st, [gp.Intent("stance", "walking")], 3000)
         assert m.mode == "arm" and m.stance == "walking", said
 
