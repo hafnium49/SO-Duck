@@ -11,7 +11,9 @@ the program's acceleration limit. With it, a joint slows before it reaches a lim
 taken only if the arm could still brake to a stop on a path the guard accepts, and a refused
 step brakes along the last one when that is clear instead of stopping dead. With
 max_change=None, Jogger is the spike's.
-Arm, the guard itself, is unchanged; tests/test_arm.py compares it with the spike's file.
+Arm, the guard itself, gives the spike's answers to the last digits, and tests/test_arm.py
+compares it with the spike's file. The products it needs most are written out, because a small
+array's np.cross or np.clip costs the Pi more than the sum itself.
 
 Units: metres, radians, kilograms, newton metres. Every vector is in the frame of the
 Duck's trunk (body trunk_assembly of hollow/robot.xml) unless named otherwise.
@@ -66,6 +68,14 @@ def matrix_to_rotvec(R):
     return angle / (2.0 * math.sin(angle)) * v
 
 
+def _and(x, last):
+    return np.concatenate((x, (last,)))
+
+
+def _unit(x):
+    return np.minimum(np.maximum(x, 0.0), 1.0)
+
+
 def segment_distances(p1, q1, p2, q2):
     """Distance between segments p1-q1 and p2-q2, row by row (Ericson, Real-Time Collision Detection, 5.1.9)."""
     d1 = q1 - p1
@@ -77,11 +87,12 @@ def segment_distances(p1, q1, p2, q2):
     c = np.einsum("ij,ij->i", d1, r)
     b = np.einsum("ij,ij->i", d1, d2)
     denom = a * e - b * b
-    s = np.where(denom > 1e-18, np.clip((b * f - c * e) / np.where(denom > 1e-18, denom, 1.0), 0.0, 1.0), 0.0)
+    apart = denom > 1e-18
+    s = np.where(apart, _unit((b * f - c * e) / np.where(apart, denom, 1.0)), 0.0)
     t = (b * s + f) / e
     low, high = t < 0.0, t > 1.0
-    s = np.where(low, np.clip(-c / a, 0.0, 1.0), np.where(high, np.clip((b - c) / a, 0.0, 1.0), s))
-    t = np.clip(t, 0.0, 1.0)
+    s = np.where(low, _unit(-c / a), np.where(high, _unit((b - c) / a), s))
+    t = _unit(t)
     gap = (p1 + d1 * s[:, None]) - (p2 + d2 * t[:, None])
     return np.sqrt(np.einsum("ij,ij->i", gap, gap))
 
@@ -139,6 +150,8 @@ class Arm:
         self.cap_ends_body = np.concatenate([self.cap_body, self.cap_body])
         self.cap_r = np.array(caps["r"])
         self.ncap = len(self.cap_r)
+        self.moves = np.arange(7)[None, :] <= np.where(self.cap_body == 6, 5, self.cap_body)[:, None]  # the joints that move each capsule
+        self.moves[:, 6] = self.cap_body == 6
         polys = data["polys"]
         self.poly_names = [p["name"] for p in polys]
         self.poly_frame = [p["frame"] for p in polys]  # "trunk" or a leg body index
@@ -227,10 +240,15 @@ class Arm:
         """Frames of the 7 arm bodies and the tool point: R (8,3,3), p (8,3); index 7 is the tool."""
         Rs = np.empty((8, 3, 3))
         ps = np.empty((8, 3))
-        R, p = np.eye(3), np.zeros(3)
-        for i in range(6):
+        c, s = np.cos(q)[:, None], np.sin(q)[:, None]
+        turned = np.empty((6, 3, 3))  # each body in its parent: self.Rf[i] @ _rz(q[i])
+        x, y = self.Rf[:, :, 0], self.Rf[:, :, 1]
+        turned[:, :, 0], turned[:, :, 1], turned[:, :, 2] = c * x + s * y, c * y - s * x, self.Rf[:, :, 2]
+        R, p = turned[0], self.pf[0]
+        Rs[0], ps[0] = R, p
+        for i in range(1, 6):
             p = p + R @ self.pf[i]
-            R = R @ self.Rf[i] @ _rz(q[i])
+            R = R @ turned[i]
             Rs[i], ps[i] = R, p
         Rs[6] = R @ self.jaw_R @ _rz(jaw)
         ps[6] = R @ self.jaw_p + p
@@ -242,7 +260,8 @@ class Arm:
         """Geometric Jacobian of the tool point, 6 x 6: rows are linear velocity then angular velocity."""
         z = Rs[:6, :, 2]
         J = np.empty((6, 6))
-        J[:3] = np.cross(z, ps[7] - ps[:6]).T
+        x, y, w = (ps[7] - ps[:6]).T
+        J[0], J[1], J[2] = z[:, 1] * w - z[:, 2] * y, z[:, 2] * x - z[:, 0] * w, z[:, 0] * y - z[:, 1] * x
         J[3:] = z.T
         return J
 
@@ -267,11 +286,10 @@ class Arm:
             # by dq_j. Here L is measured at the new posture; along the way it can differ by at most
             # the path length D itself, so D <= S + D sum|dq|, i.e. D <= S / (1 - sum|dq|), with
             # S = sum_j L_j |dq_j|. This holds for any path on which each joint moves one way.
-            lever = np.linalg.norm(ends[:, None, :] - ps[None, :7, :], axis=2)  # (2N, 7) to each joint origin
+            away = ends[:, None, :] - ps[None, :7, :]
+            lever = np.sqrt(np.einsum("ijk,ijk->ij", away, away))  # (2N, 7) to each joint origin
             lever = np.maximum(lever[:n], lever[n:]) + r[:, None]
-            chain = np.arange(7)[None, :] <= np.where(self.cap_body == 6, 5, self.cap_body)[:, None]
-            chain[:, 6] = self.cap_body == 6
-            turn = np.abs(dq)[None, :] * chain
+            turn = np.abs(dq)[None, :] * self.moves
             room = 1.0 - turn.sum(axis=1)
             r = np.where(room > 0.1, r + (lever * turn).sum(axis=1) / np.maximum(room, 0.1), np.inf)  # a step this large is refused
         a, b = ends[:n], ends[n:]
@@ -283,13 +301,13 @@ class Arm:
         i, j = self.pair_i, self.pair_j
         between = segment_distances(a[i], b[i], a[j], b[j]) - r[i] - r[j]
         if self.n_near:  # table lookup at the nearest node, less how far the body can be from it
-            angles = np.r_[q, jaw][self.near_joints]
+            angles = _and(q, jaw)[self.near_joints]
             idx = np.clip(np.rint((angles - self.near_low) / self.near_step[:, None]), 0, self.near_n - 1).astype(int)
             delta = np.abs(angles - (self.near_low + idx * self.near_step[:, None]))
             if dq is not None:
                 delta = delta + np.abs(dq)[self.near_joints]
             table = self.near_table[self.near_offset + idx[:, 0] * self.near_n[:, 1] + idx[:, 1]]
-            between = np.r_[between, table - (self.near_lever * delta).sum(axis=1)]
+            between = np.concatenate((between, table - (self.near_lever * delta).sum(axis=1)))
         # Floor.
         floor = np.minimum(ends[:n] @ self.up, ends[n:] @ self.up) + self.height - r
         if lower.min() < clearance:
@@ -314,11 +332,11 @@ class Arm:
         flat = self.basis @ com
         margin = -np.max(self.support_n @ flat + self.support_d)
         g = -G * self.up
-        arms = centres[1:] - ps[1]
-        moment = np.cross(arms, g) * self.m[1:, None]
         axis = Rs[1, :, 2]
-        torque = axis @ moment.sum(axis=0)
-        payload = axis @ (self.payload * np.cross(ps[7] - ps[1], g))
+        a, b = axis.tolist(), g.tolist()  # axis . (r x g) is r . (g x axis)
+        pull = np.array((b[1] * a[2] - b[2] * a[1], b[2] * a[0] - b[0] * a[2], b[0] * a[1] - b[1] * a[0]))
+        torque = self.m[1:] @ ((centres[1:] - ps[1]) @ pull)
+        payload = self.payload * ((ps[7] - ps[1]) @ pull)
         return margin, abs(torque), abs(torque + payload)
 
 
@@ -429,7 +447,7 @@ class Jogger:
         self.sigma_min = smin
         new = q + dq
         Rn, pn = arm.fk(new, jaw)
-        ok, reasons = arm.check(new, jaw, Rn, pn, self.clearance, dq=np.r_[dq, jaw - self.jaw])
+        ok, reasons = arm.check(new, jaw, Rn, pn, self.clearance, dq=_and(dq, jaw - self.jaw))
         if ok and self.max_change is not None:
             ok, reasons = self._stop_clear(new, dq, jaw, low, high)
         braking = False
@@ -438,7 +456,7 @@ class Jogger:
             brake = np.sign(self.last_dq) * np.maximum(np.abs(self.last_dq) - self.max_change, 0.0)
             brake = np.clip(q + brake, low, high) - q
             Rb, pb = arm.fk(q + brake, self.jaw)
-            clear, _ = arm.check(q + brake, self.jaw, Rb, pb, self.clearance, dq=np.r_[brake, 0.0])
+            clear, _ = arm.check(q + brake, self.jaw, Rb, pb, self.clearance, dq=_and(brake, 0.0))
             if clear:
                 clear, _ = self._stop_clear(q + brake, brake, self.jaw, low, high)
             if clear:
@@ -469,7 +487,7 @@ class Jogger:
             return True, []
         stop = np.clip(q + dq * (n - 1) / 2.0, low, high)
         Rs, ps = self.arm.fk(stop, jaw)
-        ok, reasons = self.arm.check(stop, jaw, Rs, ps, self.clearance, dq=np.r_[stop - q, 0.0])
+        ok, reasons = self.arm.check(stop, jaw, Rs, ps, self.clearance, dq=_and(stop - q, 0.0))
         return ok, [] if ok else [r + " ahead" for r in reasons]
 
 
