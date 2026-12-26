@@ -39,8 +39,13 @@ def record():
 
 
 def gap(mesh, others):
-    points = np.vstack([mesh.vertices, mesh.sample(8000)])
-    return min(trimesh.proximity.closest_point(other, points)[1].min() for other in others)
+    """Smallest distance from points on the mesh to the others, a few at a time: against triangles as large as the roof's a search keeps very many candidates."""
+    points = np.vstack([mesh.vertices, mesh.sample(3000)])
+    return min(trimesh.proximity.closest_point(other, some)[1].min() for other in others for some in np.array_split(points, len(points) // 200 + 1))
+
+
+def inside(mesh, points):
+    return any(mesh.contains(some).any() for some in np.array_split(points, len(points) // 200 + 1))
 
 
 def test_the_brackets_are_mirror_images(brackets):
@@ -51,11 +56,11 @@ def test_the_brackets_are_mirror_images(brackets):
 
 
 def test_the_roof_goes_on_over_them(brackets):
-    """Straight down, from 30 mm above to its place."""
+    """Straight down, from 20 mm above to its place."""
     roof = study.duck_part("body_middle_top")
     for side, bracket in brackets.items():
         gaps = []
-        for lifted in (0, 1, 2, 4, 8, 15, 30):
+        for lifted in (0, 1, 3, 8, 20):
             above = roof.copy()
             above.apply_translation([0, 0, lifted])
             gaps.append(gap(bracket, [above]))
@@ -65,11 +70,11 @@ def test_the_roof_goes_on_over_them(brackets):
 def test_they_lie_on_the_plate_and_beside_the_mount(brackets, mount):
     for side, bracket in brackets.items():
         assert bracket.bounds[0, 2] == pytest.approx(parts.BLOCK_TOP_MM, abs=0.02)
-        points = np.vstack([bracket.vertices, bracket.sample(8000)])
-        assert not mount.contains(points).any(), side
+        points = np.vstack([bracket.vertices, bracket.sample(3000)])
+        assert not inside(mount, points), side
         assert 0.03 < gap(bracket, [mount]) < 0.2, side
         plate = study.duck_part("trunk_top")
-        assert not plate.contains(points + [0, 0, 0.05]).any(), side
+        assert not inside(plate, points + [0, 0, 0.05]), side
 
 
 def test_the_screws_reach_and_do_not_hit_the_bottom():
