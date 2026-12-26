@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 21540,
-      "sha256": "c2778680329cd4bd84f0d5f028c6faf0abe9b82900a83f9cc90ebd319a4b2333"
+      "bytes": 21856,
+      "sha256": "037a05480abd37ab81dd11bb60de0ea8558e126d60a5d81ee2cdb3a49b796bb9"
     },
     {
       "path": "README.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 47019,
-      "sha256": "e80749e9f052c021daeddffef946f118b1d4a5ff9994be20998bdb08d6888fe7"
+      "bytes": 47094,
+      "sha256": "3be7e23c182499a37c3c221e7fddce5b14f81abdb297fc9f880c9274a8886fe3"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -2072,8 +2072,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 33272,
-      "sha256": "e7fc5722ea5fe96d75811dd339c046c68edf0743e630be0e4c0270279d546ff6"
+      "bytes": 33393,
+      "sha256": "7921c9ec988714e1e4818a05f0e4fcfc4ef0411e6aab10205f7e6f186c1af3f9"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -3436,5 +3436,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117453034
+  "total_bytes": 117453546
 }

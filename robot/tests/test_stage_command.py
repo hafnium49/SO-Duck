@@ -321,6 +321,7 @@ def test_a_policy_put_there_by_hand_is_left_alone(desk, tmp_path):
 
 PC_PYTHON = """#!/bin/bash
 [[ $* == *"soduck stage 2"* ]] || exit 0
+[[ -d soduck ]] || { echo "not started where the program is"; exit 1; }
 while (($#)); do [[ $1 != --record ]] || record=$2; [[ $1 != --fetched ]] || fetched=$2; shift; done
 [[ -s $fetched/stages.json && -s $fetched/duck_config.json ]] || { echo "nothing fetched"; exit 1; }
 [[ $FAULT != stopped ]] || { echo "STOP: stage 2, made up"; exit 1; }
@@ -462,7 +463,7 @@ def test_the_inspection_and_the_help(desk):
 
 
 def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
-    write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ $FAULT != servo ]]; }\n')
+    write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ -d soduck && $FAULT != servo ]]; }\n')      # started where the program is
     code, out = desk("prepare")
     assert WINDOWS or (desk.pc / "so-duck-record").stat().st_mode & 0o077 == 0       # there the user's folder is closed to others by itself
     assert code == 0 and "PASS" in out and "so-duck-record/servos" in out
