@@ -289,6 +289,7 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
         time.sleep(0.1)
     seen = end()
     assert seen["error"] is None and len(steps) >= seen["ran"] >= 20, (seen["error"], seen["ran"], len(steps))
+    assert seen["telemetry"].nbytes == stage_pi.TELEMETRY_MB * 10 ** 6 and seen["telemetry"].all()      # written, so that the Pi has to find it
 
 
 def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):

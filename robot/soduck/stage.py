@@ -407,7 +407,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except Stop as exc:
         stop = exc
     except Refused as exc:
-        stop = Stop(str(exc), "Do what the line above says")
+        from .drive import what_to_do
+        stop = Stop(str(exc), what_to_do(str(exc), "Do what the line above says"))
     except PortError as exc:
         stop = Stop(str(exc), USB_CABLE)
     except BusError as exc:

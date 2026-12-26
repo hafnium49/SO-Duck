@@ -1,5 +1,6 @@
 """Stage 2's command on the simulated bus: a whole pass, and a STOP for each kind of failure."""
 
+import gzip
 import json
 import math
 
@@ -483,3 +484,26 @@ def test_a_supply_that_sags_or_a_servo_that_goes_silent_between_two_step_tests_i
     port.step = break_it
     assert stage.run(2, only("set_up", "steps", "lower"), rig) == 1, "\n".join(rig.said[-20:])
     assert not (rig.folder / "error.txt").exists() and do in stopped(rig, 2, words)["do"]
+
+
+def test_a_horn_whose_range_does_not_fit_gets_a_new_zero_after_the_repair(tmp_path):
+    """The limits are worked out from the zeros of the step before. With only its own step taken again, it would say the same for ever."""
+    rig, _ = at(tmp_path, "limits")
+    data = json.loads(rig.config.read_text())
+    data["arm_offsets"]["forearm_roll"] = math.radians(60)
+    rig.config.write_text(json.dumps(data))
+    assert stage.run(2, stage_arm.STEPS, rig) == 1
+    stopped(rig, 2, "forearm_roll calibration exceeds servo travel", "horn again", "sets the zeros anew")
+    assert rig.progress.steps(2) == ["set_up", "settings"]
+
+
+def test_a_recording_with_a_hole_is_made_again(tmp_path):
+    rig, _ = at(tmp_path, "figures")
+    (rig.record / "stage2").mkdir(parents=True, exist_ok=True)
+    row = {"mode": "moving", "arm": [0.0] * 6, "present": [0.0] * 16, "missing": [41]}
+    with gzip.open(rig.record / "stage2" / "posture_02.jsonl.gz", "wt") as file:
+        file.write(json.dumps(row) + "\n")
+    assert stage.run(2, stage_arm.STEPS, rig) == 1
+    stopped(rig, 2, "did not answer in this recording", "makes the sweeps and the postures again")
+    done = rig.progress.steps(2)
+    assert "loads" in done and not {"sweeps", "postures", "holding", "figures"} & set(done)
