@@ -118,6 +118,21 @@ def test_one_lost_write_leaves_no_leg_soft(tmp_path, lost):
     assert len(dropped) == lost and port.servos[KNEE].get("P_Coefficient") == (30 if lost == 1 else controlled.LOW_P)
 
 
+def test_a_leg_silent_while_the_others_stiffen_does_not_stay_soft(tmp_path):
+    """Its plug loose for a second, just as the gains go out: it would carry the robot at a fraction of its stiffness, and nothing says so."""
+    c, port, _ = controller(tmp_path, None)
+    c.hwi.set_kps([30] * 14)
+    c.machine.mode, c.powered = "park", False
+    for i in config.ALL_IDS.values():
+        port.servos[i].set("Torque_Enable", 0)
+    for k in range(200):
+        port.servos[KNEE].mute = 25 <= k < 100
+        c.cycle(now=k * config.LOOP_S)
+        if k == 90:                                      # the others do not wait for it
+            assert port.servos[config.LEG_IDS["right_knee"]].get("P_Coefficient") == 30 and port.servos[KNEE].get("P_Coefficient") == controlled.LOW_P
+    assert port.servos[KNEE].get("P_Coefficient") == 30 and c.low_p_until is None
+
+
 # ------------------------------------------------------------------ the walk ends
 @pytest.mark.parametrize("name, silent_bits", [("left_knee", False), ("right_hip_yaw", True), ("shoulder_pitch", False)])
 def test_a_servo_that_lets_go_ends_the_walk(walks, name, silent_bits):
