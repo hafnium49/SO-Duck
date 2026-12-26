@@ -2,9 +2,9 @@
  {
   "policy_sha256": "1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea",
   "contract_sha256": "183d4bace490501f2b378c55ac109ba6f03519edaa24a7fb5d1c8edc7151629d",
-  "model_sha256": "5a831f75170b9d0d921064fad6d6796963158e241c040310afec546ff172227f",
+  "model_sha256": "0f7decd128418fcaeae03d6ba366f80c0bce835a191ba952e63642f62d223041",
   "additions_sha256": "02fabafff72f3b03421ea3f84e1be7eee7a922e084a315ede4d4d654c145ab01",
-  "mass_kg": 2.2979,
+  "mass_kg": 2.2997,
   "posture": "fold_waypoint",
   "limits": [
    0.15,
@@ -72,7 +72,7 @@
      400
     ],
     "all faults together": [
-     0,
+     1,
      160
     ]
    },
@@ -86,7 +86,7 @@
      6
     ],
     "goals 3 steps late": [
-     0,
+     1,
      6
     ],
     "IMU 1 steps late": [
@@ -102,7 +102,7 @@
      6
     ],
     "IMU 5 steps late": [
-     3,
+     6,
      6
     ],
     "joints 1 steps late": [
@@ -134,11 +134,11 @@
      6
     ],
     "goals 2, IMU and joints 2 steps late": [
-     0,
+     1,
      6
     ],
     "goals 1, IMU and joints 3 steps late": [
-     1,
+     0,
      6
     ],
     "noise": [
@@ -170,11 +170,11 @@
      21
     ],
     "IMU frozen while standing": [
-     3,
+     0,
      21
     ],
     "IMU frozen while walking": [
-     11,
+     10,
      21
     ]
    },
@@ -216,7 +216,7 @@
      6
     ],
     "both ankle zeros +3 deg": [
-     0,
+     2,
      6
     ],
     "both hip_pitch zeros +3 deg": [
@@ -232,15 +232,15 @@
      6
     ],
     "both ankle zeros +6 deg": [
-     4,
+     6,
      6
     ],
     "both hip_pitch zeros +6 deg": [
-     0,
+     1,
      6
     ],
     "both ankle zeros -6 deg": [
-     6,
+     5,
      6
     ],
     "both hip_pitch zeros -6 deg": [
@@ -298,11 +298,11 @@
    },
    "imu": {
     "zero, noticed 0.1 s, hold": [
-     38,
+     36,
      144
     ],
     "zero, noticed 0.1 s, stop": [
-     12,
+     11,
      144
     ],
     "zero, noticed 0.1 s, stop, told standing": [
@@ -314,27 +314,27 @@
      144
     ],
     "frozen, noticed 0.1 s, hold": [
-     59,
+     57,
      144
     ],
     "frozen, noticed 0.5 s, hold": [
-     54,
+     59,
      144
     ],
     "frozen, noticed 0.1 s, stop": [
-     32,
+     33,
      144
     ],
     "frozen, noticed 0.5 s, stop": [
-     51,
+     49,
      144
     ],
     "frozen, noticed 0.1 s, stop, told zeros": [
-     14,
+     8,
      144
     ],
     "frozen, noticed 0.5 s, stop, told zeros": [
-     26,
+     29,
      144
     ],
     "frozen, noticed 0.1 s, stop, told standing": [
@@ -342,21 +342,21 @@
      144
     ],
     "frozen, noticed 0.5 s, stop, told standing": [
-     24,
+     25,
      144
     ],
     "frozen, noticed 0.1 s, stop, told how the legs turn": [
-     3,
+     1,
      144
     ],
     "frozen, noticed 0.5 s, stop, told how the legs turn": [
-     17,
+     20,
      144
     ]
    },
    "pause": {
     "hold": [
-     222,
+     214,
      480
     ],
     "stop": [
@@ -374,13 +374,13 @@
      192
     ],
     "IMU frozen": [
-     10,
+     12,
      192
     ]
    },
    "servo": {
     "stop, nominal": [
-     17,
+     19,
      120
     ],
     "step on, nominal": [
@@ -388,17 +388,17 @@
      120
     ],
     "stop, all faults together": [
-     125,
+     127,
      480
     ],
     "step on, all faults together": [
-     70,
+     76,
      480
     ]
    },
    "servo_end": {
     "stop, nominal": [
-     18,
+     19,
      120
     ],
     "step on 3 s, nominal": [
@@ -406,25 +406,25 @@
      120
     ],
     "step on 10 s, nominal": [
-     25,
+     23,
      120
     ],
     "stop, all faults together": [
-     131,
+     132,
      480
     ],
     "step on 3 s, all faults together": [
-     136,
+     139,
      480
     ],
     "step on 10 s, all faults together": [
-     134,
+     148,
      480
     ]
    },
    "zeros": {
     "both ankles -6 deg": [
-     30,
+     29,
      30
     ],
     "both ankles -5 deg": [
@@ -436,31 +436,31 @@
      30
     ],
     "both ankles -3 deg": [
-     2,
-     30
-    ],
-    "both ankles +3 deg": [
      1,
      30
     ],
+    "both ankles +3 deg": [
+     3,
+     30
+    ],
     "both ankles +4 deg": [
-     7,
+     9,
      30
     ],
     "both ankles +5 deg": [
-     17,
+     15,
      30
     ],
     "both ankles +6 deg": [
-     23,
+     24,
      30
     ],
     "the left ankle -6 deg": [
-     14,
+     19,
      30
     ],
     "the left ankle -5 deg": [
-     10,
+     11,
      30
     ],
     "the left ankle -4 deg": [
@@ -468,15 +468,15 @@
      30
     ],
     "the left ankle +4 deg": [
-     1,
+     0,
      30
     ],
     "the left ankle +5 deg": [
-     5,
+     4,
      30
     ],
     "the left ankle +6 deg": [
-     8,
+     9,
      30
     ]
    }
@@ -484,365 +484,365 @@
   "20 s forward, floor 0.6": {
    "fold_waypoint": {
     "moved_m": [
-     2.188,
-     -0.094
+     2.184,
+     -0.102
     ],
-    "turned_deg": 13.4
+    "turned_deg": 13.7
    },
    "park": {
     "moved_m": [
-     2.048,
-     -0.501
+     2.055,
+     -0.457
     ],
-    "turned_deg": 3.1
+    "turned_deg": 5.0
    },
    "overhead": {
     "moved_m": [
-     1.919,
-     0.347
+     1.929,
+     0.362
     ],
-    "turned_deg": 28.0
+    "turned_deg": 28.4
    }
   },
   "falls on wrong ankles, by what the program does": {
    "walks": [
-    6,
-    120
+    7,
+    114
    ],
    "refuses": [
-    152,
-    300
+    157,
+    306
    ],
-   "of those, fell before the first step": 66
+   "of those, fell before the first step": 72
   },
   "falls within 3 s of a silent leg servo": {
-   "step on, all faults together": 47,
-   "step on, nominal": 4,
-   "stop, all faults together": 109,
-   "stop, nominal": 16
+   "step on, all faults together": 48,
+   "step on, nominal": 5,
+   "stop, all faults together": 106,
+   "stop, nominal": 15
   },
   "legs held after a pause, s": [
-   0.78,
+   0.76,
    1.52
   ],
   "per command, nominal robot": {
    "forward, gait 1.0": {
     "moved_m": [
-     0.869,
-     -0.111
+     0.86,
+     -0.13
     ],
-    "turned_deg": 4.5
+    "turned_deg": 4.8
    },
    "backward, gait 1.0": {
     "moved_m": [
-     -1.027,
-     -0.053
+     -1.029,
+     -0.079
     ],
-    "turned_deg": 2.5
+    "turned_deg": 3.5
    },
    "left, gait 1.0": {
     "moved_m": [
-     -0.159,
-     0.746
+     -0.153,
+     0.762
     ],
-    "turned_deg": 8.6
+    "turned_deg": 7.6
    },
    "right, gait 1.0": {
     "moved_m": [
-     0.027,
-     -0.905
+     0.016,
+     -0.911
     ],
-    "turned_deg": 19.3
+    "turned_deg": 18.4
    },
    "turn left, gait 1.0": {
     "moved_m": [
-     -0.006,
-     -0.013
+     -0.008,
+     -0.005
     ],
-    "turned_deg": 373.1
+    "turned_deg": 372.2
    },
    "turn right, gait 1.0": {
     "moved_m": [
-     -0.025,
-     -0.011
+     -0.024,
+     -0.012
     ],
-    "turned_deg": -368.3
+    "turned_deg": -367.6
    },
    "forward, left, gait 1.0": {
     "moved_m": [
-     0.839,
-     0.796
+     0.833,
+     0.788
     ],
     "turned_deg": -3.2
    },
    "forward, right, gait 1.0": {
     "moved_m": [
-     0.913,
-     -0.979
+     0.958,
+     -0.918
     ],
-    "turned_deg": 0.4
+    "turned_deg": 2.1
    },
    "backward, left, gait 1.0": {
     "moved_m": [
-     -0.895,
-     0.583
+     -0.887,
+     0.613
     ],
-    "turned_deg": 3.0
+    "turned_deg": 2.7
    },
    "backward, right, gait 1.0": {
     "moved_m": [
      -0.997,
-     -0.838
+     -0.836
     ],
-    "turned_deg": 4.0
+    "turned_deg": 3.3
    },
    "forward, turn left, gait 1.0": {
     "moved_m": [
-     0.006,
-     -0.006
+     -0.013,
+     0.019
     ],
-    "turned_deg": 370.3
+    "turned_deg": 364.7
    },
    "forward, turn right, gait 1.0": {
     "moved_m": [
-     -0.001,
-     -0.044
+     -0.012,
+     -0.034
     ],
-    "turned_deg": -378.0
+    "turned_deg": -377.9
    },
    "backward, turn left, gait 1.0": {
     "moved_m": [
-     0.021,
-     -0.047
+     0.017,
+     -0.033
     ],
-    "turned_deg": 373.5
+    "turned_deg": 373.1
    },
    "backward, turn right, gait 1.0": {
     "moved_m": [
-     -0.061,
-     -0.029
+     -0.112,
+     -0.049
     ],
-    "turned_deg": -374.8
+    "turned_deg": -374.6
    },
    "left, turn left, gait 1.0": {
     "moved_m": [
-     0.01,
-     -0.006
+     0.019,
+     -0.032
     ],
-    "turned_deg": 371.2
+    "turned_deg": 370.4
    },
    "left, turn right, gait 1.0": {
     "moved_m": [
-     -0.014,
-     -0.01
+     -0.003,
+     -0.02
     ],
-    "turned_deg": -376.7
+    "turned_deg": -377.2
    },
    "right, turn left, gait 1.0": {
     "moved_m": [
-     0.004,
-     -0.049
+     0.001,
+     -0.04
     ],
-    "turned_deg": 377.9
+    "turned_deg": 376.2
    },
    "right, turn right, gait 1.0": {
     "moved_m": [
-     -0.015,
-     -0.037
+     -0.014,
+     -0.035
     ],
-    "turned_deg": -369.2
+    "turned_deg": -370.8
    },
    "all, left, gait 1.0": {
     "moved_m": [
-     -0.023,
-     -0.035
+     -0.02,
+     -0.046
     ],
-    "turned_deg": 352.7
+    "turned_deg": 356.1
    },
    "all, right, gait 1.0": {
     "moved_m": [
-     0.03,
-     0.016
+     0.013,
+     0.02
     ],
-    "turned_deg": -362.9
+    "turned_deg": -363.7
    },
    "forward, gait 1.3": {
     "moved_m": [
-     1.012,
-     0.086
+     1.003,
+     0.096
     ],
-    "turned_deg": 10.3
+    "turned_deg": 10.9
    },
    "backward, gait 1.3": {
     "moved_m": [
-     -1.107,
-     -0.107
+     -1.097,
+     -0.033
     ],
-    "turned_deg": 3.9
+    "turned_deg": 1.3
    },
    "left, gait 1.3": {
     "moved_m": [
-     -0.035,
-     0.762
+     -0.032,
+     0.774
     ],
-    "turned_deg": 3.5
+    "turned_deg": 2.7
    },
    "right, gait 1.3": {
     "moved_m": [
-     0.134,
-     -1.08
+     0.146,
+     -1.087
     ],
-    "turned_deg": 16.6
+    "turned_deg": 18.0
    },
    "turn left, gait 1.3": {
     "moved_m": [
-     -0.0,
-     -0.01
+     0.004,
+     -0.015
     ],
-    "turned_deg": 378.6
+    "turned_deg": 379.8
    },
    "turn right, gait 1.3": {
     "moved_m": [
-     -0.022,
-     -0.038
+     -0.031,
+     -0.041
     ],
-    "turned_deg": -394.2
+    "turned_deg": -394.9
    },
    "forward, left, gait 1.3": {
     "moved_m": [
-     1.077,
-     0.816
+     1.068,
+     0.792
     ],
-    "turned_deg": -7.6
+    "turned_deg": -7.5
    },
    "forward, right, gait 1.3": {
     "moved_m": [
-     1.093,
-     -0.894
+     1.078,
+     -0.918
     ],
-    "turned_deg": 10.7
+    "turned_deg": 9.2
    },
    "backward, left, gait 1.3": {
     "moved_m": [
-     -1.019,
-     0.614
+     -1.034,
+     0.642
     ],
-    "turned_deg": 2.5
+    "turned_deg": 5.2
    },
    "backward, right, gait 1.3": {
     "moved_m": [
      -1.131,
-     -0.883
+     -0.858
     ],
-    "turned_deg": 2.8
+    "turned_deg": 2.9
    },
    "forward, turn left, gait 1.3": {
     "moved_m": [
-     -0.031,
-     -0.015
+     -0.026,
+     -0.006
     ],
-    "turned_deg": 364.1
+    "turned_deg": 366.7
    },
    "forward, turn right, gait 1.3": {
     "moved_m": [
-     0.023,
-     -0.068
+     0.009,
+     -0.052
     ],
-    "turned_deg": -387.9
+    "turned_deg": -389.3
    },
    "backward, turn left, gait 1.3": {
     "moved_m": [
-     -0.003,
-     -0.036
+     0.001,
+     -0.021
     ],
-    "turned_deg": 373.9
+    "turned_deg": 375.8
    },
    "backward, turn right, gait 1.3": {
     "moved_m": [
-     -0.083,
-     -0.008
+     -0.066,
+     -0.003
     ],
-    "turned_deg": -393.6
+    "turned_deg": -396.3
    },
    "left, turn left, gait 1.3": {
     "moved_m": [
-     -0.001,
-     0.02
+     -0.007,
+     0.011
     ],
-    "turned_deg": 372.6
+    "turned_deg": 375.1
    },
    "left, turn right, gait 1.3": {
     "moved_m": [
-     -0.008,
+     -0.006,
      -0.003
     ],
     "turned_deg": -389.8
    },
    "right, turn left, gait 1.3": {
     "moved_m": [
-     0.012,
+     0.026,
      -0.033
     ],
-    "turned_deg": 394.0
+    "turned_deg": 392.5
    },
    "right, turn right, gait 1.3": {
     "moved_m": [
-     -0.024,
-     -0.056
+     -0.044,
+     -0.066
     ],
-    "turned_deg": -387.0
+    "turned_deg": -388.7
    },
    "all, left, gait 1.3": {
     "moved_m": [
-     -0.067,
-     -0.089
+     -0.089,
+     -0.09
     ],
-    "turned_deg": 347.0
+    "turned_deg": 346.3
    },
    "all, right, gait 1.3": {
     "moved_m": [
-     -0.095,
-     -0.057
+     -0.084,
+     -0.054
     ],
-    "turned_deg": -396.7
+    "turned_deg": -394.4
    }
   },
   "arm moves": {
    "move fold_waypoint to overhead, stiff arm": {
     "falls": 0,
     "move_s": 2.83,
-    "at_limit_s": 1.14,
-    "arm_error_deg": 0.75
+    "at_limit_s": 1.12,
+    "arm_error_deg": 0.61
    },
    "move overhead to fold_waypoint, stiff arm": {
     "falls": 0,
     "move_s": 2.83,
-    "at_limit_s": 1.88,
-    "arm_error_deg": 0.87
+    "at_limit_s": 1.9,
+    "arm_error_deg": 0.79
    },
    "move fold_waypoint to park, stiff arm": {
     "falls": 0,
     "move_s": 1.95,
-    "at_limit_s": 1.28,
-    "arm_error_deg": 0.63
+    "at_limit_s": 1.3,
+    "arm_error_deg": 0.62
    },
    "move park to fold_waypoint, stiff arm": {
     "falls": 0,
     "move_s": 1.95,
-    "at_limit_s": 0.6,
+    "at_limit_s": 0.54,
     "arm_error_deg": 1.38
    },
    "move fold_waypoint to overhead, soft arm": {
     "falls": 0,
     "move_s": 2.83,
     "at_limit_s": 0.0,
-    "arm_error_deg": 5.25
+    "arm_error_deg": 5.32
    },
    "move overhead to fold_waypoint, soft arm": {
     "falls": 0,
     "move_s": 2.83,
     "at_limit_s": 0.0,
-    "arm_error_deg": 3.6
+    "arm_error_deg": 3.62
    },
    "move fold_waypoint to park, soft arm": {
     "falls": 0,
@@ -854,27 +854,27 @@
     "falls": 0,
     "move_s": 1.95,
     "at_limit_s": 0.0,
-    "arm_error_deg": 6.26
+    "arm_error_deg": 6.25
    }
   },
   "least clearance of the arm at the carry posture, mm": 15.0,
   "stand": {
    "legs": [
-    -0.19485,
-    -0.21146,
+    -0.19483,
+    -0.21149,
     -0.86146,
     1.57151,
-    -0.74239,
-    0.23573,
+    -0.74248,
+    0.23574,
     -0.28324,
     0.50883,
-    1.15966,
-    -0.56601
+    1.15963,
+    -0.56606
    ],
-   "spread_deg": 0.42,
+   "spread_deg": 0.38,
    "feet_mm": 2.5,
    "feet_deg": 0.8,
-   "worst_robots_feet_mm": 3.8,
+   "worst_robots_feet_mm": 3.6,
    "worst_robots_feet_deg": 2.1,
    "lean_deg": 15.0
   }
