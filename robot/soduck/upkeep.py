@@ -10,7 +10,7 @@ count is kept apart from it, and kept whether or not the run is recorded.
 At start-up the walking script says how long the robot has walked since the last inspection, and
 says plainly when one is due. The shaking of the walk tires the neck mount (hollow/STRENGTH.md), so the
 script asks for a look at it: at start-up when no inspection is due, after a new robot's first three
-minutes, after every ten minutes walked, and at the end of every run that walked. It does not refuse to
+minutes, after every five minutes walked, and at the end of every run that walked. It does not refuse to
 start: the inspection is the operator's.
 
     python -m soduck hours                   the count and whether an inspection is due
@@ -46,7 +46,7 @@ SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
 HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
 LOOK = "look at the mount from behind: a white line or a crack in the two upper corners of the opening that holds the servo means no walking (MAINTENANCE.md)"
 LOOK_FIRST_S = 180.0            # (call) walked seconds until a new robot's first look: a mount half as compliant tires in 4 minutes (hollow/walk_variants.txt)
-LOOK_EVERY_S = 600.0            # (call) and between those after it: less than the shortest life in hollow/walk_strength.txt, 0.18 h
+LOOK_EVERY_S = 300.0            # (call) and between those after it: half the shortest life in hollow/walk_strength.txt is 0.09 h, and those hours are good to a factor of two
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
 

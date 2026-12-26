@@ -40,38 +40,41 @@ Until this day the falls were judged by the single most stressed cube, and every
 
 ## Walking tires it
 
-**The shaking of a walk uses up the mount's design life within hours, not years.** Walking was simulated for this at full stick, in all six directions, with the arm parked. At every landing of a foot the arm rocks sideways, and the force and the moment on the mount were kept every 2 ms. [`mount_loads.py`](../spikes/walking/mount_loads.py) makes those loads. They come from the owner's private walking policy, so they are not in this repository; what they do to the mount is here, from [`walk_strength.py`](walk_strength.py) ([output](walk_strength.txt)). The hours are for the most tired place, by the same averaged stress as the falls, on 0.375 mm cubes in the more cautious model:
+**The shaking of a walk uses up the mount's design life within hours, not years.** Walking was simulated for this at full stick, in all six directions, with the arm at its carry posture. At every landing of a foot the arm rocks sideways, and the force and the moment on the mount were kept every 2 ms. [`mount_loads.py`](../spikes/walking/mount_loads.py) makes those loads. They come from the owner's private walking policy, so they are not in this repository; what they do to the mount is here, from [`walk_strength.py`](walk_strength.py) ([output](walk_strength.txt)). The hours are for the most tired place, by the same averaged stress as the falls, on 0.375 mm cubes in the more cautious model:
 
 | Simulated robot | Hours, ten pairs of solid zones | Hours, thirteen pairs as printed now |
 | --- | ---: | ---: |
 | As designed, the mount taken as rigid | 19 | 43 |
 | As designed, with the mount's own give | 0.97 | 2.2 |
-| The worst of four with every fault at once, rigid | 0.24 | 0.53 |
+| The worst of four with every fault at once, the mount's own give among them | 0.24 | 0.53 |
 
+- **Read them as good to a factor of two:** a second calculation, with its own mesh and its own sums, gave half of each. So one to two hours as designed with the mount's give, and a quarter to half an hour on the worst robot.
 - **These are design hours, not a time to breaking.** The curve is one that nine in ten samples or more outlast. Printed PLA in fatigue averages the stress over a longer length than the 0.45 mm used here, which would give more hours. That a stress across the layers tires them as it does along them, scaled by the strengths, is an assumption, and with this curve a stress 10 % too low makes the hours 1.8 times too many.
 - **Where:** the rear upper corners of the holder come first (x −65 mm, |y| 12 mm, z 175 mm in the trunk frame), then the upper corners of the window in the rear wall (x −64 mm, |y| 4 mm, z 179 mm). They were infill behind three walls. Now they are solid, at 0.2 g. Only another shape would give clearly more, about twice as many hours by a first estimate.
 - **Half of all mounts would last some 15 times longer** by the same tests: 540 hours, 34 and 9.1 in the last column's three rows. The other three robots with every fault stand at 0.63, 1.3 and 2.5 design hours. The one command that tires the mount most, walked alone, uses the worst robot's up in 0.18 hours, or 11 minutes.
-- **So the mount is looked at early,** at these corners, after the first minutes of walking and after every later walk. A white line or a crack there shows on the outside. The walking program counts the time and asks for the look: after a new robot's first three minutes, then after every ten walked, and at the end of each run ([maintenance](../MAINTENANCE.md#inspection)).
+- **So the mount is looked at early,** at these corners, after the first minutes of walking and after every later walk. A white line or a crack there shows on the outside. The walking program counts the time and asks for the look: after a new robot's first three minutes, then after every five walked, and at the end of each run ([maintenance](../MAINTENANCE.md#inspection)).
+- **Never with the arm parked.** There the worst robot's mount would last some five minutes. The program walks only with the arm at its carry posture, and its tests hold it to that.
 
 **A fall from a walk is no harder than one from standing.** The falls that this program does not prevent, after a leg servo that goes silent or an IMU that dies in a walk, were followed to the ground at twelve moments of the stride. On the default contacts 289 of them stay at 1.87 or more, against 1.57 for 24 falls from standing on the same cubes. On the stiffer contacts 4 of 289 go under 1, the lowest 0.90, against 1.06 from standing.
 
 **The hours hang most on how softly a foot lands and on how much the mount gives.** The robot whose mount gives way walked again with one thing changed at a time ([output](walk_variants.txt)):
 
-| What is changed | Design hours | Half last |
-| --- | ---: | ---: |
-| Nothing: it gives by 0.259° per N m and lands with a time constant of 0.02 s | 2.2 | 34 |
-| Landing with 0.005 s, four times as hard | 6.8 | 96 |
-| Landing with 0.01 s | 2.3 | 35 |
-| Landing with 0.03 s | 11 | 160 |
-| Landing with 0.04 s, twice as soft | 58 | 740 |
-| The mount gives half as much | 0.32 | 5.8 |
-| The mount gives twice as much | 23 | 300 |
-| The mount damps 2 % in place of 5 % | 2.1 | 33 |
-| The mount damps 10 % | 2.8 | 44 |
-| The arm's servos a third softer | 2.9 | 45 |
-| The stick 0.8 over in place of full | 3.2 | 50 |
+| What is changed | A foot sinks into the floor by up to | Design hours | Half last |
+| --- | ---: | ---: | ---: |
+| Nothing: it gives by 0.259° per N m and lands with a time constant of 0.02 s | 3.2 mm | 2.2 | 34 |
+| Landing with 0.005 s, four times as hard | 0.8 mm | 6.8 | 96 |
+| Landing with 0.01 s | 1.4 mm | 2.3 | 35 |
+| Landing with 0.03 s | 4.3 mm | 11 | 160 |
+| Landing with 0.04 s, twice as soft | 5.7 mm | 58 | 740 |
+| The mount gives half as much | 3.1 mm | 0.32 | 5.8 |
+| The mount gives twice as much | 2.8 mm | 23 | 300 |
+| The mount damps 2 % in place of 5 % | 3.1 mm | 2.1 | 33 |
+| The mount damps 10 % | 2.8 mm | 2.8 | 44 |
+| The arm's servos a third softer | 3.0 mm | 2.9 | 45 |
+| The stick 0.8 over in place of full | 2.9 mm | 3.2 | 50 |
 
-- **How soft a real landing is, nobody has measured.** The walking model lands at MuJoCo's usual 0.02 s, which is a choice, not a floor. That makes it the largest unknown in these hours, and the largest lever: softer soles, or a thin firm mat, would do more for the mount than any other change here. Neither is planned: every change of the soles is a change for the walking policy, and two of four faulty robots [tipped over](../spikes/walking/REPORT.md#on-foam-mats) on a 2 cm mat.
+- **On a bare hard floor take the rows up to 0.02 s,** 2.2 to 6.8 hours. In those a foot sinks by 0.8 to 3.2 mm as it lands, sole and floor together, and a printed sole on a hard floor gives no more than that. Nobody has measured it.
+- **The long lives need 4 to 6 mm of give under every step.** A sole that soft is another sole, and with it another walking policy. A mat that soft makes the walk itself less sure ([foam mats](../spikes/walking/REPORT.md#on-foam-mats)). So neither is planned.
 - **A mount that gives half as much would last a seventh as long,** and its worst command alone would use it up in 4 minutes. Yet a rigid one lasts longest of all but the softest. The likely reason, not tried by itself, is that the arm then rocks on its mount in step with the landings. So a stiffer mount is no cure by itself. The printed mount's give is computed and not measured, and it moves these hours in both directions. This is why the first look comes after three minutes.
 
 ## The other loads
