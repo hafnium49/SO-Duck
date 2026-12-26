@@ -5,7 +5,7 @@ STRENGTH.md, the figures fine_strength.txt.
     python hollow/fine_strength.py --quick               # 0.5 mm cubes and the cautious model alone, not written
     python hollow/fine_strength.py --repo <checkout>     # the mount of another checkout, for a comparison, not written
 
-About an hour on four cores and 15 GB of memory. It needs gcc: fine_solver.c is compiled into a temporary folder.
+About two hours on four cores and 15 GB of memory. It needs gcc: fine_solver.c is compiled into a temporary folder.
 
 strength.py reads the stress at the one most stressed cube. Beside an inside corner that stress has no limit: it rises as
 the cubes get smaller, so its factor never settles. A crack does not start on a point. Under the theory of critical distances
@@ -14,19 +14,21 @@ strength, whatever the corner's shape. Here the average is taken over the solid 
 
 - Printed PLA pulled along its layers: Ahmed and Susmel, Fatigue Fract. Eng. Mater. Struct. 42 (2019) 883, found the method right
   to about 20 %, with a toughness of 3.7 MPa m^0.5. With the strength used here that is a length of 1.7 mm.
-- Between layers the toughness is lower, and no test of the method there was found. AVERAGE_MM is the length L = (K / strength)^2 / pi for
+- Between layers the toughness is lower, and no test of the method there was found. LENGTH_MM is the length L = (K / strength)^2 / pi for
   the weakest bond between PLA layers that was found measured: K 1.18 MPa m^0.5 (Bolat and Eker, Front. Mater. 13 (2026) 2049073, compact
   tension, parts of half infill). With 27 MPa that is 0.6 mm. Another study's 0.74 to 3.9 kJ/m2 (Int. J. Adv. Manuf. Technol. 2023,
   doi 10.1007/s00170-023-12223-1) is 1.6 MPa m^0.5 and more, or 1.1 mm and more, and a longer length gives a higher factor.
 - The method reads the stress at a point L / 2 from the corner, or its average along 2 L. Neither names a direction in a part of many
-  corners, so here the average is over the plastic in a ball of radius L round a point of the surface. Beside a corner as sharp as a crack
-  that reads the same as the point (tests/test_fine_strength.py). A ball that is mostly air would be a single cube again, so only
-  points whose ball is at least LEAST_WALL solid plastic are judged: a flat face fills it by half, a square outer edge by a quarter.
+  corners, so here the average is over the plastic in a ball round a point of the surface. Its radius, AVERAGE_MM, is three quarters of L:
+  in the field round the tip of a crack, on the cubes used for the falls, that reads what the point reads or a little more
+  (tests/test_fine_strength.py); a ball of radius L would read 11 to 15 % less stress. A ball that is mostly air would be a single
+  cube again, so only points whose ball is at least LEAST_WALL solid plastic are judged: a flat face fills it by half, a square outer
+  edge by a quarter.
 - The theory wants a part much thicker than L. The mount's wall is 1.35 mm.
 
 How a fall goes hangs on its direction and on small things: a push a few per cent stronger turns the robot over another edge. So
 besides the four directions of falls.py, whose loads are judged together on several meshes, the falls of twelve directions, both
-answers of the program and pushes 5 % weaker and stronger (ROUND) are judged one by one, on 0.375 mm cubes and the cautious model. There
+answers of the program and pushes 5 % weaker and stronger (ROUND) are judged one by one, on the finest cubes and the cautious model. There
 the contacts are halved in softness once more, to see what a harder floor does: a real floor of wood or tile gives less than any of these.
 
 The mesh, the skin, the infill, the solid zones, the two models of the print, the loads and the strengths are strength.py's.
@@ -47,11 +49,13 @@ import argparse
 import ast
 import ctypes
 import hashlib
+import io
 import multiprocessing
 import os
 import subprocess
 import sys
 import tempfile
+import tokenize
 from pathlib import Path
 
 import numpy as np
@@ -68,7 +72,8 @@ import strength  # noqa: E402
 from strength import params, parts, s, stock  # noqa: E402
 
 NAME = "neck_socket_mount"
-AVERAGE_MM = 0.6
+LENGTH_MM = 0.6
+AVERAGE_MM = 0.45
 LEAST_WALL = 0.3  # of the ball's volume
 CELLS_AT_ONCE = 1.2e8  # that the grid is worked out from in one slab
 LOADS_AT_ONCE = 8  # right-hand sides the solver takes together
@@ -79,7 +84,7 @@ RIB_DEPTH_MM = 1.5
 HOLE_ROUND_MM = 2.0
 SERVO_HEAD_MM = 2.25  # round a yaw servo screw, the plastic between its head and the servo, which the screw clamps
 NEAR_SERVO_SCREW_MM = 4.0  # within this of a screw's axis counts as at the screw
-ROUND_CUBES_MM = 0.375
+ROUND_CUBES_MM = {"upper": 0.3, "foot": 0.375}  # the finest that 15 GB of memory hold
 ROUND = {"directions": 12, "pushes": (0.95, 1.0, 1.05), "contacts": {"stiffest": 0.005}}  # pushes of falls.PUSH_N, contacts beside falls.CONTACTS
 SAMPLES_A_FALL = 12  # loads of one fall for which the foot's contacts are solved
 SEAT_CENTRE_MM = np.array([-11.17, 1.52, 154.42])  # about which the falls' moments are given; any fixed point near the seat does
@@ -407,61 +412,65 @@ def share_of_ball(offsets, h, radius=AVERAGE_MM, fine=6):
 
 
 class Judge:
-    """The stresses of many loads read at the places that they stress most.
+    """Reads the stresses of a mesh under any loads, each time at the places that those loads stress most.
 
-    stress: (cubes, 6, unit cases). centres: of cubes of edge h. loads: (loads, unit cases), all that will be judged or their hull.
-    leave: cubes that are averaged over but not judged themselves; those with less than SLIVER of wall are left out as well."""
+    stress: (cubes, 6, unit cases). centres: of cubes of edge h. leave: cubes that are averaged over but not judged themselves;
+    those with less than SLIVER of wall are left out as well."""
 
-    def __init__(self, stress, loads, centres, skin, h, squeeze_parts=True, leave=None):
+    def __init__(self, stress, centres, skin, h, squeeze_parts=True, leave=None):
         self.stress, self.centres, self.skin, self.h, self.squeeze_parts = stress, centres, skin, h, squeeze_parts
-        self.tree = cKDTree(centres)
-        used = np.zeros(len(centres), np.float32)
-        loads = np.asarray(loads, np.float32)
-        for start in range(0, len(centres), 20000):
-            used[start : start + 20000] = np.maximum(*self.use(stress[start : start + 20000], loads)).max(axis=0)
-        used[skin < strength.SLIVER] = 0
+        self.tree, self.known = cKDTree(centres), {}
+        judged = skin >= strength.SLIVER
         if leave is not None:
-            used[leave] = 0
-        self.cube, self.cube_use = int(np.argmax(used)), used
-        # The averages are taken round one cube in every 0.7 mm among the most stressed, and beside the worst of those round the cubes'
-        # corners as well: a ball round a cube's middle starts half a cube under the surface, less deep on a finer mesh.
-        first = np.argsort(-used)[:60000]
-        _, one = np.unique((centres[first] // 0.7).astype(int), axis=0, return_index=True)
-        tried = centres[first[np.sort(one)][:3000]]
-        means, filled = self.average(tried)
-        worst = np.maximum(*self.use(means, loads)).max(axis=0) * (filled >= LEAST_WALL)
-        corners = tried[np.argsort(-worst)[:150]][:, None] + h * (np.array(list(np.ndindex(2, 2, 2))) - 0.5)
-        corners = np.unique(np.round(corners.reshape(-1, 3), 4), axis=0)
-        means2, filled2 = self.average(corners)
-        keep = np.r_[filled, filled2] >= LEAST_WALL
-        self.points, self.means = np.vstack([tried, corners])[keep], np.vstack([means, means2])[keep].astype(np.float32)
+            judged &= ~leave
+        self.judged = np.flatnonzero(judged)
 
     def use(self, stress, loads):
         """How much of the strength along and across the layers these stresses use under each load."""
         return indices(np.einsum("lk,nik->lni", loads, stress), self.squeeze_parts)
 
     def average(self, points):
-        """The average stress over the wall in the ball round each point, and how much of the ball is wall."""
-        near = self.tree.query_ball_point(points, AVERAGE_MM + self.h * np.sqrt(3) / 2)
+        """The average stress over the wall in the ball round each point, and how much of the ball is wall. Kept, since the falls share their places."""
+        names = [tuple(point) for point in np.round(points, 4)]
+        new = [name for name in dict.fromkeys(names) if name not in self.known]
         ball = 4 / 3 * np.pi * AVERAGE_MM**3 / self.h**3
-        means, filled = np.empty((len(points), *self.stress.shape[1:])), np.empty(len(points))
-        for k, (point, rows) in enumerate(zip(points, near)):
+        for point, rows in zip(new, self.tree.query_ball_point(new, AVERAGE_MM + self.h * np.sqrt(3) / 2) if new else ()):
             weight = self.skin[rows] * share_of_ball(self.centres[rows] - point, self.h)
-            filled[k] = weight.sum() / ball
-            means[k] = np.average(self.stress[rows], axis=0, weights=weight + 1e-12)
-        return means, filled
+            self.known[point] = np.average(self.stress[rows], axis=0, weights=weight + 1e-12).astype(np.float32), weight.sum() / ball
+        return np.array([self.known[name][0] for name in names]), np.array([self.known[name][1] for name in names])
 
-    def factor(self, loads):
-        """The lowest averaged factor under these loads: (factor, place, whether the layers part there)."""
-        along, across = (part.max(axis=0) for part in self.use(self.means, np.asarray(loads, np.float32)))
+    def weakest(self, loads, cells=1000):
+        """The lowest factor of a single cube and of the average, each with its place, and for the average whether the layers part there.
+
+        The averages are taken round the most stressed cube in every 0.7 mm, `cells` of them, and round those cubes' corners as well: a
+        ball round a cube's middle starts half a cube under the surface, less deep on a finer mesh."""
+        loads = np.asarray(loads, np.float32)
+        used = np.concatenate([np.maximum(*self.use(self.stress[some], loads)).max(axis=0) for some in np.array_split(self.judged, len(self.judged) // 20000 + 1)])
+        first = self.judged[np.argsort(-used)[: 20 * cells]]
+        _, one = np.unique((self.centres[first] // 0.7).astype(int), axis=0, return_index=True)
+        tried = self.centres[first[np.sort(one)][:cells]]
+        points = np.vstack([tried, (tried[:, None] + self.h * (np.array(list(np.ndindex(2, 2, 2))) - 0.5)).reshape(-1, 3)])
+        means, filled = self.average(points)
+        points, means = points[filled >= LEAST_WALL], means[filled >= LEAST_WALL]
+        along, across = (part.max(axis=0) for part in self.use(means, loads))
         point = int(np.argmax(np.maximum(along, across)))
-        return 1 / float(max(along[point], across[point])), self.points[point], bool(across[point] > along[point])
+        return (1 / float(used.max()), self.centres[first[0]]), (1 / float(max(along[point], across[point])), points[point], bool(across[point] > along[point]))
 
 
 def weakest(stress, loads, centres, skin, h, squeeze_parts=True, leave=None):
-    """The lowest factor of a single cube and of the average over the wall within AVERAGE_MM, each with its place."""
-    judge = Judge(stress, loads, centres, skin, h, squeeze_parts, leave)
-    return (1 / float(judge.cube_use[judge.cube]), centres[judge.cube]), judge.factor(loads)
+    return Judge(stress, centres, skin, h, squeeze_parts, leave).weakest(loads)
+
+
+def _one_fall(fall):
+    return fall, _judge.weakest(_falls[fall])[1][0]
+
+
+def one_by_one(judge, falls):
+    """{fall: the lowest averaged factor}, each fall read at its own places. falls: {fall: loads}."""
+    global _judge, _falls
+    _judge, _falls = judge, falls
+    with multiprocessing.get_context("fork").Pool(os.cpu_count()) as pool:
+        return dict(pool.imap(_one_fall, falls, chunksize=max(1, len(falls) // 40)))
 
 
 def upper_half(h, layered, groups, falls=None):
@@ -471,15 +480,10 @@ def upper_half(h, layered, groups, falls=None):
     units += [spread(body, np.zeros(3), moment, SEAT_CENTRE_MM) for moment in 1000 * np.eye(3)]
     moves = body.solve(units)
     pick = np.flatnonzero(strength.judged_cubes(body, params.part_layers(NAME) if layered else None, 0) & (body.centres[:, 2] > UPPER_ABOVE_MM))
-    stress = body.stress(moves, pick)
-    centres, skin = body.centres[pick], body.skin[pick]
+    judge = Judge(body.stress(moves, pick), body.centres[pick], body.skin[pick], h)
     body.free()
-    each = {}
-    if falls:
-        every = np.vstack(list(falls.values()))
-        judge = Judge(stress, every[strength.fall_vertices(every)], centres, skin, h)
-        each = {fall: judge.factor(loads)[0] for fall, loads in falls.items()}
-    return {group: weakest(stress, loads, centres, skin, h) for group, loads in groups.items()}, each
+    del moves
+    return {group: judge.weakest(loads) for group, loads in groups.items()}, one_by_one(judge, falls) if falls else {}
 
 
 def clamped_half(h, layered, groups):
@@ -604,17 +608,14 @@ class Foot:
             raise ValueError("a fall in which nothing holds the mount: its forces do not balance, so they say nothing about the stress")
         return stretch.max(), weakest(self.stress, forces, self.centres, self.skin, self.h, False, under_a_push(self.centres))
 
-    def each(self, falls, groups, gaps):
-        """{fall: factor} for falls, {fall: a few loads}. groups: the hulls of all of them, by which the places to read are chosen.
-        A fall in which nothing holds the mount gets 0."""
-        forces, stretch = self.solve(groups, gaps)
-        judge = Judge(self.stress, forces[np.isfinite(stretch)], self.centres, self.skin, self.h, False, under_a_push(self.centres))
+    def each(self, falls, gaps):
+        """{fall: (factor, stretch of the worst screw hole mm)} for falls, {fall: a few loads}. A fall in which nothing holds the mount gets 0."""
         forces, stretch = self.solve(np.vstack(list(falls.values())), gaps)
-        out, start = {}, 0
-        for fall, loads in falls.items():
-            these = slice(start, start := start + len(loads))
-            out[fall] = judge.factor(forces[these])[0] if np.isfinite(stretch[these]).all() else 0.0
-        return out
+        ends = np.cumsum([len(loads) for loads in falls.values()])[:-1]
+        forces, stretch = dict(zip(falls, np.split(forces, ends))), {fall: float(slips.max()) for fall, slips in zip(falls, np.split(stretch, ends))}
+        judge = Judge(self.stress, self.centres, self.skin, self.h, False, under_a_push(self.centres))
+        factors = one_by_one(judge, {fall: forces[fall] for fall in falls if np.isfinite(stretch[fall])})
+        return {fall: (factors.get(fall, 0.0), stretch[fall]) for fall in falls}
 
 
 def _contact(task):
@@ -688,15 +689,24 @@ def upper_corners(histories):
     return {name: rows[strength.fall_vertices(rows[:, :6])][:, :6] for name, (rows, _) in ((name, cases[key]) for name, (key, _) in GROUPS.items())}
 
 
-def method_judged():
-    """Which method an output is of: this program's code without its texts, and the solver's."""
-    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
+def code_alone(text):
+    """A program's lines without its comments, docstrings, blank lines and line ends' spaces."""
+    lines = text.splitlines()
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type == tokenize.COMMENT:
+            lines[token.start[0] - 1] = lines[token.start[0] - 1][: token.start[1]]
+    for node in ast.walk(ast.parse(text)):
         body = getattr(node, "body", None)
-        if isinstance(body, list) and body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant):
-            node.body = body[1:] or [ast.Pass()]
-    code = ast.dump(tree).encode() + (HERE / "fine_solver.c").read_bytes().replace(b"\r\n", b"\n")
-    return f"By the method of fine_strength.py and fine_solver.c, SHA-256 {hashlib.sha256(code).hexdigest()[:16]}: averages over {AVERAGE_MM} mm, balls at least {100 * LEAST_WALL:.0f} % wall"
+        if isinstance(body, list) and body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+            lines[body[0].lineno - 1 : body[0].end_lineno] = [""] * (body[0].end_lineno - body[0].lineno + 1)
+    return "\n".join(line.rstrip() for line in lines if line.strip())
+
+
+def method_judged():
+    """Which method an output is of: the code of this program and of those whose functions and constants it uses, and the solver's."""
+    code = "".join(code_alone((HERE / name).read_text(encoding="utf-8")) for name in ("fine_strength.py", "strength.py", "saddle_loads.py", "stiffness.py"))
+    code = code.encode() + (HERE / "fine_solver.c").read_bytes().replace(b"\r\n", b"\n")
+    return f"By the method of fine_strength.py, SHA-256 {hashlib.sha256(code).hexdigest()[:16]}: averages over {AVERAGE_MM} mm, balls at least {100 * LEAST_WALL:.0f} % wall"
 
 
 def place(point):
@@ -717,7 +727,7 @@ def main():
 
     import saddle_loads as saddle
 
-    models = [(h, layered) for h in ((0.5,) if args.quick else (0.5, ROUND_CUBES_MM)) for layered in ((True,) if args.quick else (False, True))]
+    models = [(h, layered) for h in ((0.5,) if args.quick else (0.5, 0.375)) for layered in ((True,) if args.quick else (False, True))]
     named = {False: "uniform wall", True: "layers apart"}
     say(f"The neck mount in the simulated falls. Factor = strength / stress: at the most stressed cube, and with the stress averaged over the plastic within {AVERAGE_MM} mm.")
     say("Places in the trunk frame, mm, with y as its size.")
@@ -730,10 +740,10 @@ def main():
     say("| --- | ---: | --- | ---: | --- | ---: | --- | --- |")
     corners = upper_corners(strength.fall_loads(SEAT_CENTRE_MM, carry=True))
     histories, sinks = ({}, {}) if args.quick else all_round()
-    one_by_one = {fall: loads[strength.fall_vertices(loads)] for fall, loads in ((fall, trace[:, 1:7] / (1, 1, 1, 1000, 1000, 1000)) for fall, trace in histories.items())}
-    factors = []
-    for h, layered in models + ([] if args.quick else [(0.3, True)]):
-        found, each = upper_half(h, layered, corners, one_by_one if (h, layered) == (ROUND_CUBES_MM, True) else None)
+    each_fall = {fall: loads[strength.fall_vertices(loads)] for fall, loads in ((fall, trace[:, 1:7] / (1, 1, 1, 1000, 1000, 1000)) for fall, trace in histories.items())}
+    factors, stretches = [], {}
+    for h, layered in models + ([] if args.quick else [(ROUND_CUBES_MM["upper"], True)]):
+        found, each = upper_half(h, layered, corners, each_fall if (h, layered) == (ROUND_CUBES_MM["upper"], True) else None)
         factors += [each] if each else []
         for name in GROUPS:
             (cube, where), (average, there, across) = found[name]
@@ -759,25 +769,29 @@ def main():
                 for name, (_, key) in GROUPS.items():
                     slip, ((cube, where), (average, there, across)) = foot.judge(groups[key], saddle.GAPS_MM[gaps])
                     say(f"| {named[layered]} | {h} | {gaps} | {name} | {slip:.2f} | {cube:.2f} | {place(where)} | {average:.2f} | {place(there)} | {'across' if across else 'along'} the layers |")
-            if h == ROUND_CUBES_MM:
+            if h == ROUND_CUBES_MM["foot"]:
                 here = about(histories, saddle.CENTRE)
                 few = {}
                 for fall, trace in here.items():
                     loads = saddle.hull(trace[:, 1:7] / (1, 1, 1, *[saddle.SCALE_MM] * 3))
                     few[fall] = loads[np.argsort(-np.linalg.norm(loads, axis=1))[:SAMPLES_A_FALL]]
-                factors.append(foot.each(few, np.vstack(list(saddle.fall_groups(here, saddle.LARGEST).values())), saddle.GAPS_MM["as drawn"]))
+                each = foot.each(few, saddle.GAPS_MM["as drawn"])
+                factors.append({fall: factor for fall, (factor, _) in each.items()})
+                stretches = {fall: stretch for fall, (_, stretch) in each.items()}
             del foot
     if factors:
         say()
-        say(f"Falls all round, one by one: {ROUND['directions']} directions, both answers of the program, pushes of {', '.join(f'{100 * push:.0f}' for push in ROUND['pushes'])} % of falls.py's; layers apart, {ROUND_CUBES_MM} mm cubes")
-        say("Of each fall the lower averaged factor of the two parts." if len(factors) == 2 else "Above the foot alone.")
-        say("| Contacts | The robot sinks into the floor by mm | From | Falls | Lowest factor | One fall in ten is under | Half are under | Falls under 1 |")
-        say("| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |")
+        say(f"Falls all round, one by one: {ROUND['directions']} directions, both answers of the program, pushes of {', '.join(f'{100 * push:.0f}' for push in ROUND['pushes'])} % of falls.py's; layers apart")
+        say(f"Of each fall the lower averaged factor of the two parts: above the foot on {ROUND_CUBES_MM['upper']} mm cubes, the foot on {ROUND_CUBES_MM['foot']} mm cubes with the gaps as drawn." if len(factors) == 2 else "Above the foot alone.")
+        say("| Contacts | The robot sinks into the floor by mm | From | Falls | Lowest factor | One fall in ten is under | Half are under | Falls under 1 | Stretch of the worst screw hole mm |")
+        say("| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
         lowest = {fall: min(part[fall] for part in factors) for fall in factors[0]}
         for contact in sinks:
             for posture, stances in (("parked or reaching", ("walking", "reaching")), ("the walking posture", ("carry",))):
-                those = np.array([factor for (c, stance, *_), factor in lowest.items() if c == contact and stance in stances])
-                say(f"| {contact} | {min(sinks[contact]):.0f} to {max(sinks[contact]):.0f} | {posture} | {len(those)} | {those.min():.2f} | {np.percentile(those, 10):.2f} | {np.median(those):.2f} | {np.sum(those < 1)} |")
+                names = [fall for fall in lowest if fall[0] == contact and fall[1] in stances]
+                those = np.array([lowest[fall] for fall in names])
+                hole = max((stretches[fall] for fall in names if fall in stretches), default=float("nan"))
+                say(f"| {contact} | {min(sinks[contact]):.0f} to {max(sinks[contact]):.0f} | {posture} | {len(those)} | {those.min():.2f} | {np.percentile(those, 10):.2f} | {np.median(those):.2f} | {np.sum(those < 1)} | {'over 10' if hole > 10 else f'{hole:.2f}'} |")
     if not (args.quick or args.repo or args.upper):
         OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
