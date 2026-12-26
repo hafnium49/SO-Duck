@@ -1912,8 +1912,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 25389,
-      "sha256": "4c75e5fe80e4b7556ed98a6c992777df63db66a47f9819bddf0d22346ce141ff"
+      "bytes": 25468,
+      "sha256": "947f86b688fce2f8bd08fc6b8970515abcb97272b6c62b5c1d7cb137f92d09e5"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -3476,5 +3476,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117579595
+  "total_bytes": 117579674
 }
