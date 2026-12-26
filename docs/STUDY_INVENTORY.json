@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 42384,
-      "sha256": "f038abe1021015eefe933eb22d05436ac030507dd1da53f19bafe62802da4e9b"
+      "bytes": 42448,
+      "sha256": "8e6949205bf470c398e6f69eb37554f9eab7fe6075c9ed5256a13ffc329c2110"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -1136,6 +1136,16 @@
       "sha256": "a521ae76be9e814dd962ed5b110d2c1b65cc63b21562895d91d685c0481e94bc"
     },
     {
+      "path": "hollow/mount_look.png",
+      "bytes": 22769,
+      "sha256": "b3e46adae096683ff05a03eb198e9ab086946a21d15d47a194d50d7a0dffef99"
+    },
+    {
+      "path": "hollow/mount_look.py",
+      "bytes": 1864,
+      "sha256": "431d02f7acc13a8703d34715711f13c20984a99b92b74c71db6af642a868dbd1"
+    },
+    {
       "path": "hollow/mount_profiles.py",
       "bytes": 6269,
       "sha256": "b38680ceee8a9aa6dbd544a9ea2ebf6d541bda0cdbbb5423386a3b670811411c"
@@ -1877,8 +1887,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 83943,
-      "sha256": "eb39da3e3459ba830b6b9ba6ed34514e2e2ea1285b8dced863977976b54ec374"
+      "bytes": 83987,
+      "sha256": "507d2fd966cc5a4d6eb47f70709226666fb3cbb6f0409409a6f73495e48b3f76"
     },
     {
       "path": "robot/soduck/support.py",
@@ -3391,5 +3401,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117295938
+  "total_bytes": 117320679
 }

@@ -832,8 +832,8 @@ def mount_again(rig, sheet):
 
 def mount_look(rig, sheet):
     """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount before anything else (BRINGUP.md, stage 5)."""
-    rig.yes("Nothing moves now. Look at the neck mount with a lamp, all round the upper edge of the holder that the shoulder servo sits in, above all at its two inner "
-            "corners at the back. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: that mount is printed again (OWNER_TASKS.md, Only if something is found)")
+    rig.yes("Nothing moves now. Look at the neck mount from behind, with a lamp: the opening that the shoulder servo went in through, above all its two upper corners "
+            "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: that mount is printed again (OWNER_TASKS.md, Only if something is found)")
     (rig.folder / WALKED).unlink(missing_ok=True)
 
 
