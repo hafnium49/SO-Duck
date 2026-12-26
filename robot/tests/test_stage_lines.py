@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 from soduck import config, stage, stage_robot
-from test_stage_robot import duck, servo
+from test_soles import patient, stage_5
+from test_stage_robot import duck, servo, tail, take
 
 GATE = json.loads(stage_robot.GATE.read_text(encoding="utf-8"))
 
@@ -63,3 +64,49 @@ def test_a_silent_servo_is_named_where_a_moved_foot_is_tried(monkeypatch):
     monkeypatch.setattr(stage_robot, "onto_floor", lambda *a: SimpleNamespace(controller=SimpleNamespace(hwi=hwi)))
     with pytest.raises(stage.Stop, match=r"servos not answering: \[43\]"):
         stage_robot.feet_moved(None, None)
+
+
+def test_soles_too_far_off_on_the_second_spot_too_end_the_stage_there(tmp_path):
+    rig, _, off = stage_5(tmp_path)
+    patient(rig)
+    rig.on_say["standing: the soles read apart by"] = lambda r: off.update(left_ankle=5.0)
+    paused = []
+    rig.hands.answers["nothing under either foot"] = lambda p: (paused.append(rig.controller.machine.paused), off.update(left_ankle=0.0))[1]
+    walks, press = [], rig.hands.answers["press A on the gamepad and let it go"]
+
+    def asked(person):
+        walks.append(1)
+        if len(walks) == 2:
+            off.update(left_ankle=5.0)
+        return press(person)
+    rig.hands.answers["press A on the gamepad and let it go"] = asked
+    assert take(rig, 5) == 1 and len(walks) == 2, tail(rig)
+    assert "forward, slowly: before it" in rig.said[-1] and "Error" not in rig.said[-1], rig.said[-1]
+    assert paused == [True]                                                 # nobody lifts a robot whose policy runs
+
+
+def test_stage_5_reaches_to_the_first_three_places_that_the_program_offers(tmp_path):
+    """The tests name one place, to be quick. A real robot is given none."""
+    rig, _, _ = stage_5(tmp_path)
+    rig.targets = None
+    assert take(rig, 5) == 0, tail(rig)
+    offered = [str(t) for t in rig.controller.machine.targets[:3]]
+    assert len(offered) == 3 and all(any(f"walking {n}: " in t for t in rig.said) for n in offered), (offered, tail(rig))
+
+
+def test_after_each_pickup_the_hand_is_told_that_the_jaw_closes_and_the_readings_are_kept(tmp_path):
+    rig, _ = duck(tmp_path, 6)
+    rig.pickups = 2
+    assert take(rig, 6) == 0, tail(rig)
+    asked = [q for q in rig.hands.asked if "Take hold of the cube" in q or "Take the cube away: the jaw closes" in q]
+    assert len(asked) == 2 * rig.pickups and all("the jaw closes" in q for q in asked[1::2]), asked
+    assert all(next(rig.folder.glob(f"pickup_{n}.jsonl*")).stat().st_size for n in (1, 2))
+
+
+def test_the_gamepad_is_kept_awake_no_oftener_than_it_needs(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage_robot, "PAD_AWAKE_S", 20.0)
+    rig, _ = duck(tmp_path, 3, targets=("20", "29", "19", "66", "1"))
+    asked = []
+    rig.hands.answers["Press LB on the gamepad"] = lambda p: asked.append(rig.clock())
+    take(rig, 3, "study")
+    assert len(asked) >= 2 and np.diff(asked).min() > 20.0, asked
