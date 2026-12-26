@@ -1,6 +1,8 @@
 """Every name that the program uses is there. Python says so only when the line runs, and some lines run for the first time on the day of a fault."""
+import ast
 import builtins
 import dis
+import importlib.util
 import types
 from pathlib import Path
 
@@ -41,3 +43,24 @@ def test_every_name_is_defined():
     ("def f():\n    global seen\n    seen = 1\ndef g():\n    return seen\n", [])])
 def test_a_name_that_is_not_there_is_found(text, names):
     assert missing_in(text) == set(names)
+
+
+def not_there(path, package):
+    """What this file imports from the program and is not in it: many imports stand inside a function, and run with it."""
+    out = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and (node.level == 1 and package or (node.module or "").split(".")[0] == "soduck"):
+            name = ".".join(filter(None, [package if node.level else None, node.module]))
+            module = importlib.import_module(name)
+            for alias in node.names:
+                if not hasattr(module, alias.name) and not (hasattr(module, "__path__") and importlib.util.find_spec(f"{name}.{alias.name}")):
+                    out.add(f"{name}.{alias.name} (line {node.lineno})")
+    return out
+
+
+def test_every_name_that_is_imported_from_the_program_is_in_it(tmp_path):
+    found = {p.name: not_there(p, "soduck" if p.parent.name == "soduck" else None) for p in FILES}
+    assert not {p: names for p, names in found.items() if names}
+    wrong = tmp_path / "wrong.py"
+    wrong.write_text("def f():\n    from .bus import Bus, BusEror\n    from . import config, konfig\n")
+    assert not_there(wrong, "soduck") == {"soduck.bus.BusEror (line 2)", "soduck.konfig (line 3)"}

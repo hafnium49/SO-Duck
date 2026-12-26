@@ -341,6 +341,8 @@ def _run(args, say=None, stdin=None, max_cycles=None):
         if args.record and controller.recorder.rows:         # not over an older one, with nothing
             controller.recorder.save(args.record)
             say(f"recorded: {args.record}")
+        elif args.record:
+            say(f"nothing was recorded, and {args.record} is as it was")
         if pad is not None:
             pad.stop()
     return 0
