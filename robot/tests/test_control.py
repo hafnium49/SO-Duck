@@ -458,6 +458,7 @@ def test_shutdown_only_from_park():
 # ------------------------------------------------------------------ watches
 def test_battery_watch_levels_once_a_second():
     w = BatteryWatch()
+    assert w.update(0.0, []) == "ok" and w.volts is None              # the first read got no answer at all
     assert w.update(0.0, [7.4] * 17) == "ok"
     assert w.update(0.5, [6.0] * 17) == "ok"          # not yet a second
     w = BatteryWatch()
