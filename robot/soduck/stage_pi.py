@@ -515,11 +515,11 @@ def load(rig, sheet):
     seen = end()
     sheet.check("the policy ran meanwhile", seen["error"] is None and seen["ran"] > 0, seen["error"] or f"{seen['ran']} times")
     sheet.reading("free memory at least", min(seen["free_mb"], default=math.nan), "MB", low=MEMORY_MB, digits=0, do="Switch the robot off and on, then run it again")
-    sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi")
+    sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi", redo="frame")
     code, text = rig.shell("vcgencmd", "get_throttled")
     flags = re.search(r"0x([0-9a-fA-F]+)", text)
     sheet.check("the Pi did not slow itself down", code == 0 and flags is not None and not int(flags[1], 16) & NO_THROTTLE, text.strip(),
-                "Stick the heatsink of WIRING.md's list on the Pi, switch it off and on, and run it again")
+                "Stick the heatsink of WIRING.md's list on the Pi, switch it off and on, and run it again", redo="frame")
     sheet.reading("of its 20 ms cycles it kept", 100 * seen["ran"] * config.LOOP_S / BUSY_S, "%", low=PACE, digits=0)
 
 
@@ -530,7 +530,7 @@ def supply(rig, sheet):
     begun = rig.record / "stage1" / "supply_begun"
     if begun.exists():
         begun.unlink()
-        raise Stop("the Pi went down when every core was busy: its 5 V supply is too weak", WEAK)
+        raise Stop("the Pi went down when every core was busy: its 5 V supply is too weak", WEAK, redo="frame")
     rig.say("   20 seconds, nothing to do. If the connection to the Duck is lost now, the 5 V regulator is too weak: switch the Duck off and on, and run the same command again")
     begun.parent.mkdir(parents=True, exist_ok=True)
     with open(begun, "w", encoding="utf-8") as f:
@@ -549,8 +549,8 @@ def supply(rig, sheet):
     begun.unlink()
     sheet.check("every core was busy", seen["cores"] >= 4 and seen["ran"] is True, f"{seen['cores']} cores")
     sheet.check("the IMU answered all the while", seen["reads"] > 0 and seen["missed"] == 0, f"{seen['missed']} of {seen['reads']} readings missed",
-                WEAK)
-    sheet.check("and works as before", seen["status"][0], seen["status"][1], WEAK)
+                WEAK, redo="frame")
+    sheet.check("and works as before", seen["status"][0], seen["status"][1], WEAK, redo="frame")
 
 
 def strain(rig, seconds):
