@@ -137,7 +137,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | the arm still moves: stop, or wait, then again | `go`, Walk or a change of the stance while the arm moves. A jog goes on, but `go` ends it | Let go of the stick, and ask again once the arm is at rest |
 | it is started already | Start, pressed or typed again | Nothing: go on |
 | start first: hold A, or type start | Any other press before the start | As it says |
-| it waits for the jaw still: empty the gripper, or B | A press while a motion waits for the jaw to come into its range | B ends the wait; on the pad hold B. Then empty the gripper with the arm at rest, hands away, and ask again: the arm sets off by itself as soon as the jaw reads in range |
+| it waits for the jaw still: empty the gripper, or B | A press while a motion waits for the jaw to come into its range | B ends the wait; on the pad hold B. Then empty the gripper with the arm at rest, hands away, and ask again. Without that the arm sets off by itself three seconds after the jaw is free |
 | that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off | A press that belongs to another mode | As it says |
 | that does nothing in Walk: Y (arm) first | The same, in Walk | As it says |
 | that does nothing in Arm: it is for Park | `unpark`, `shutdown` or `legs` typed with the arm off its pad | Park first |
@@ -192,8 +192,8 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |
 | pickup corrected by … mm | At the cube the arm made up for its own sag by that much, then went on |
-| waiting for the jaw before … (empty the gripper, or B) | The motion waits for the jaw. The arm sets off by itself as soon as the jaw reads in range. So end the wait first, take out what is between the fingers, take your hands away, and ask again. At the hub X opens the jaw |
-| waiting for the jaw before … (empty the gripper, or hold B to stay on the pad) | The same on the pad: this B does not switch off. The arm sets off by itself as soon as the jaw reads in range. So end the wait first, take out what is between the fingers, take your hands away, and ask again |
+| waiting for the jaw before … (empty the gripper, or B) | The motion waits for the jaw. Once the jaw is free the arm gives your hand three seconds, says so, and sets off by itself. Better: end the wait first, empty the gripper with the arm at rest, and ask again. At the hub X opens the jaw |
+| waiting for the jaw before … (empty the gripper, or hold B to stay on the pad) | The same on the pad: this B does not switch off. Once the jaw is free the arm gives your hand three seconds, says so, and sets off by itself. Better: end the wait first, empty the gripper with the arm at rest, and ask again |
 | the arm stays on its pad, and the legs hold. Hold B again to switch off | After that B |
 | it stands on its feet, and the legs will let go: hold the robot by its body, or set it on its stand, then hold B again | B held in Park while a sole presses on something. The second B within 30 s switches off |
 | at the other stance's hub | A stance change finished |
@@ -211,7 +211,8 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | parking, parked, parking cancelled | Park under way, done, or cancelled (B or a watch). After a cancel, Park again goes on to the pad; A in stored motions goes back to the hub |
 | the soles read … deg twisted against each other: the ankles' zeros are moved by … deg each | Standing in Walk, the two soles read more than 1° apart in pitch though both lie flat. The program takes that out of the ankles' zeros at 0.5° a second, until it is switched off. Stages 3 and 5 have already taken out what they found then, and keep it in the configuration (`soles_untwist_deg`). So a new twist means that something has moved: look for a loose horn screw at the ankles and knees, and take stage 3 again |
 | standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
-| parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw. The arm sets off by itself as soon as the jaw reads in range. So end the wait first, take out what is between the fingers, take your hands away, and ask again: B ends it |
+| parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw. Once the jaw is free the arm gives your hand three seconds, says so, and sets off by itself. Better: end the wait first, empty the gripper with the arm at rest, and ask again: B ends it |
+| the jaw is free: hands away, the arm sets off in three seconds | What kept the jaw from its range is out. B ends it, on the pad a held B |
 | a servo does not answer: the park waits for it, the legs held | Park was asked for in Walk and a servo is silent. The robot stands with its legs held. It parks by itself once the servo answers. A short B does not end this wait; `stop` typed does |
 | torque off with the finger on the pad; halting | Shutdown |
 | no stored target … in the … set | `go` named a target the set in use does not have |

@@ -192,6 +192,48 @@ def test_a_wait_for_the_jaw_on_the_pad_goes_on_once_the_jaw_is_free():
     assert run.c.machine.mode == "moving" or run.c.machine.pending is None, "it still waits, and says so to nobody"
 
 
+@pytest.mark.parametrize("where", ["on the pad", "at the hub, a park", "at the hub, a reach"])
+def test_the_hand_that_frees_the_jaw_gets_three_seconds_before_the_arm_sets_off(where):
+    """The fingers hold what a hand has to take out, and the motion waits for nothing but the jaw's reading."""
+    if where == "on the pad":
+        run, take_out = off_the_pad_with_the_jaw_held()
+    else:
+        run = begun("jaw open", seconds=2.0)
+        take_out = between_the_jaws(run, 9.0)
+        run.go("park" if where.endswith("park") else "go 13", seconds=1.0)
+    m = run.c.machine
+    run.go(seconds=0.8 if where.endswith("reach") else 4.0)        # a quick hand, and a slow one
+    take_out()
+    free = run.go(seconds=3.0, until=lambda: any("the jaw is free: hands away" in t for t in run.said))
+    at = run.joints()
+    run.go(seconds=0.5)
+    run.c.pad.buttons["X"] = True                            # an impatient press
+    run.go(seconds=0.3)
+    run.c.pad.buttons["X"] = False
+    run.go(seconds=1.9)
+    assert free and m.mode != "moving" and np.degrees(np.abs(run.joints() - at)).max() < 0.5, run.said[-3:]
+    assert run.go(seconds=1.0, until=lambda: m.mode == "moving"), run.said[-3:]
+    told = [t for t in run.said if "jaw is free" in t or "waiting for the jaw" in t]
+    free = next(n for n, t in enumerate(told) if "jaw is free" in t)
+    assert all("jaw is free" in t for t in told[free:]), told        # nobody is sent back to the gripper meanwhile
+
+
+def test_b_in_those_three_seconds_ends_the_wait():
+    run = begun("jaw open", seconds=2.0)
+    take_out = between_the_jaws(run, 9.0)
+    run.go("go 13", seconds=4.0)
+    take_out()
+    assert run.go(seconds=3.0, until=lambda: any("the jaw is free: hands away" in t for t in run.said))
+    run.go("stop", seconds=6.0)
+    assert run.c.machine.mode == "arm" and run.c.machine.pending is None, run.said[-3:]
+
+
+def test_a_jaw_that_nothing_keeps_open_starts_the_motion_at_once():
+    run = begun("jaw open", seconds=3.0)
+    assert run.go("park", seconds=2.5, until=lambda: run.c.machine.mode == "moving"), run.said[-3:]
+    assert not any("hands away" in t for t in run.said)
+
+
 def test_a_shutdown_on_the_floor_says_first_that_the_legs_let_go():
     run = begun("park", seconds=16.0)
     run.c.feet = lambda: (True, True)                        # it stands on both feet
