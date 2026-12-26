@@ -150,13 +150,15 @@ class Standing:
         return self.cycle(intent("go"), n=n)
 
     def tripped(self, joint, deg):
-        """Something holds one joint this far off its goal, and the lag watch stops the arm where it reads."""
+        """Something holds one joint this far off its goal, and the lag watch stops the arm where it reads. As where the guard refuses the straight
+        way back onto the path, which test_arm_faults.py has: here a jog is the only way out."""
         stands = self.st.present.copy()
         stands[joint] += math.radians(deg)
         self.st.present = stands.copy()
         out = self.m.cycle([intent("stop", why="watch")], self.st)
         self.off = stands - out.pose                                 # it stays where it is held, whatever goal the trip leaves
         self.st.present = stands
+        self.m._held_from = None
         return out.messages
 
 
@@ -209,7 +211,6 @@ def test_a_reach_stopped_off_every_checked_way_can_be_jogged_out_of(arm, stance,
     held = r.st.present.copy()
     least = [min(there - 0.0005, whole) - 1e-6 for there, whole in zip(edges(held), (armlib.FRONT, armlib.MARGIN))]
     assert r.m.free.leans(held) and r.m.mode == "arm" and np.allclose(r.m.hold, held)
-    r.m._held_from = None                                             # as where the guard refuses the straight way back onto the path
     assert NO_WAY in r.cycle(intent("go"))
     assert "arm: free" in r.cycle(intent("arm_mode", "free"))
     moved = 0.0

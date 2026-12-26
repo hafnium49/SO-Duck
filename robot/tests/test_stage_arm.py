@@ -441,3 +441,19 @@ def test_a_servo_that_goes_silent_as_the_arm_starts(tmp_path, monkeypatch):
     assert stage.run(2, only("set_up", "loose"), rig) == 1
     stopped(rig, 2, "44")
     assert any("support it with one hand" in t for t in rig.said)
+
+
+def test_a_servo_that_lets_go_in_its_step_test_is_told_as_that(tmp_path):
+    """Found by random_stages.py: its time to rise was no number, and the joint was said to bind."""
+    rig, port = at(tmp_path, "steps")
+    servo, begun, step = port.servos[45], [], port.step
+
+    def break_it(dt):
+        if "wrist_flex: rests off its goal" in rig.said[-1]:
+            begun.append(1)
+        if len(begun) == 40:
+            servo.let_go()
+        step(dt)
+    port.step = break_it
+    assert stage.run(2, only("set_up", "steps", "lower"), rig) == 1, "\n".join(rig.said[-20:])
+    assert "clear what blocked that servo" in stopped(rig, 2, "wrist_roll", "torque off by itself")["do"]

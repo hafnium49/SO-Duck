@@ -124,6 +124,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | the pickup's correction is in the arm: back to the hub before free control (A) | RB after a pickup was corrected: free control starts only from an uncorrected posture | A goes back to the hub; then RB |
 | the trunk leans too far for free control: back to the hub first (A), or (RB, then A) | RB, or the stick in free control, where the legs lean the trunk by more than 10°, as at most reaches and after a walk. There a jog can tip the robot over, in the simulation (`spikes/walking/free.py`), though the guard finds enough support. The jaw stays where it is too | A in stored motions goes back to the hub; from free control RB first. Then RB. Where no checked way leads back it does start: "no checked path back" above |
 | free control waits until the arm is at rest: stop, or wait, then again | `free` or `move` typed while a motion runs, or waits for the jaw | B, or wait for its end; then type it again |
+| the arm has paused on its way: A goes on, B ends it | Any other command while a motion is paused, as after a lost link or `pause` | A, or B |
 | the arm still moves: stop, or wait, then again | `go`, Walk or a change of the stance while the arm moves. A jog goes on, but `go` ends it | Let go of the stick, and ask again once the arm is at rest |
 | it is started already | Start, pressed or typed again | Nothing: go on |
 | start first: hold A, or type start | Any other press before the start | As it says |

@@ -694,8 +694,11 @@ class Controller:
         again = t >= self.next_told
         if again:
             self.next_told = t + LET_GO_PERIOD_S
+        silent = set(self.hwi.missing) >= set(self.hwi.ids)      # all of them: the stop, the power or the port, and no servo by itself
+        if silent and not self._port_error() and (again or set(was) < set(self.hwi.ids)):
+            self._tell(NO_SERVO)
         for i, why in trips.items():         # at once, and then once a second
-            if again or was.get(i) != why:
+            if not silent and (again or was.get(i) != why):
                 self._tell(f"servo {i}: {why}")
         self.trips = trips
 

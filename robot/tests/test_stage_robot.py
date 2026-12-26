@@ -1461,7 +1461,7 @@ def test_a_usb_port_that_fails_before_a_drive_runs_is_told_as_the_cable(tmp_path
 
 @pytest.mark.parametrize("breaks, words, do", [
     pytest.param(lambda port: setattr(port, "write", lambda *_: (_ for _ in ()).throw(OSError("gone"))), "USB port fails", "USB cable", id="the port"),
-    pytest.param(lambda port: switch(port, False), "no servo answers", "If the stop was not pressed", id="the stop"),
+    pytest.param(lambda port: switch(port, False), "no servo answers", "If the stop is pressed", id="the stop"),
     pytest.param(lambda port: setattr(port.servos[22], "mute", True), "servos not answering: [22]", "that servo's plugs", id="one servo")])
 def test_servos_that_fall_silent_under_a_drive_are_told_by_their_cause(tmp_path, breaks, words, do):
     rig, port = duck(tmp_path, 4)
@@ -1495,3 +1495,29 @@ def test_a_leg_joint_that_something_holds_as_the_legs_change_is_named(tmp_path):
     assert take(rig, 3, "walking") == 1
     record = stopped(rig, 3, "the legs off theirs")
     assert "left_ankle" in record["do"] and "a cable" in record["do"]
+
+
+def test_the_stop_pressed_in_a_walk_is_not_told_as_one_servo(tmp_path):
+    rig, port = duck(tmp_path, 5)
+    cleared(rig)
+    walk = rig.hands.answers["press A on the gamepad and let it go"]
+    cycles = []
+
+    def cut(dt, step=port.step):
+        step(dt)
+        cycles.append(rig.held is not None and rig.held.machine.mode == "walk" and not rig.held.machine.paused)
+        if sum(cycles) == 100:
+            switch(port, False)
+    port.step = cut
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: walk(p)
+    assert take(rig, 5, "walks") == 1
+    assert "If the stop is pressed" in stopped(rig, 5, "no servo answers")["do"] and not any("servo 20: " in t for t in rig.said)
+
+
+@pytest.mark.parametrize("number, prompt", [(4, "Release the stop"), (4, "Release it again")])
+def test_a_stop_that_stays_in_is_told_as_the_stop(tmp_path, number, prompt):
+    rig, port = duck(tmp_path, number, answers={prompt: lambda p: None})
+    if prompt == "Release the stop":
+        switch(port, False)
+    assert take(rig, number) == 1
+    assert "If the stop is pressed" in stopped(rig, number, "no servo answers")["do"]

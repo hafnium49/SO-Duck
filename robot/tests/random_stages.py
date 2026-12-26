@@ -94,7 +94,7 @@ ON_ITS_FEET = ("the robot falls",)               # at stage 3 it is tied to its 
 # What a STOP has to say, in itself or in what it tells to do.
 NAMES = {"a servo is silent": "answer|silent", "a servo is silent for 0.3 s": "answer|silent|asked for twice", "a servo lets go": "torque|let go", "a servo is hot": "hot|cool",
          "the battery is flat": "battery|supply|volt", "the USB port fails": "USB", "the IMU reads zero": "IMU", "the IMU raises": "IMU",
-         "the gamepad is gone": "gamepad|link", "the stop is pressed": "answer|silent|stop", "Ctrl-C": "ended by hand",
+         "the gamepad is gone": "gamepad|link", "the stop is pressed": "no servo answers", "Ctrl-C": "ended by hand",
          "something holds a joint": "touch|held|holds|rub|loose|blocked|horn|jaw|zero|slip|turn", "the robot falls": "fall|lean|level|tilt"}
 
 

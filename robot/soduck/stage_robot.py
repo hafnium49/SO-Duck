@@ -32,7 +32,7 @@ from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, what_to_do
-from .stage import BUILDER, LEG_HELD, Step, Stop
+from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
 from .stage_arm import ON_TARGET_DEG, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
@@ -198,7 +198,8 @@ def the_stop(rig, sheet):
     alone(rig, sheet)
     rig.ask("Release the stop.")
     rig.wait(1.0)
-    sheet.check("all seventeen servos answer", [i for i in every if bus.ping(i)] == every, f"silent: {[i for i in every if not bus.ping(i)] or 'none'}", PLUGS)
+    silent = [i for i in every if not bus.ping(i)]
+    sheet.check("all seventeen servos answer", not silent, "no servo answers" if silent == every else f"silent: {silent or 'none'}", ALL_SILENT if silent == every else PLUGS)
     sheet.check("no torque after power-on", not any(bus.read_register(i, "Torque_Enable") for i in every), do="Press the stop and release it again")
     old = [i for i in config.OLD_HEAD_IDS if bus.ping(i)]
     sheet.check("no servo answers at the old head's IDs", not old, old or "none", "Unplug the head's old chain with the battery disconnected")
@@ -209,7 +210,8 @@ def the_stop(rig, sheet):
     alone(rig, sheet)
     rig.ask("Release it again. It stays within reach from now on.")
     rig.wait(1.0)
-    sheet.check("all seventeen answer again", [i for i in every if bus.ping(i)] == every, do=PLUGS)
+    silent = [i for i in every if not bus.ping(i)]
+    sheet.check("all seventeen answer again", not silent, "no servo answers" if silent == every else f"silent: {silent or 'none'}", ALL_SILENT if silent == every else PLUGS)
     rig.idle = idle_volts(rig, sheet)
     if rig.stage >= 4 or "zeros" in rig.done:
         still_as_read(rig, sheet)

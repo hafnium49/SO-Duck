@@ -251,6 +251,9 @@ def step_tests(rig, sheet):
         drive.settle("the hub")
         result = servotools.step_test(bus, i, None, 1.0, rig.clock, rig.wait, 0.005, calibration=saved)
         servotools.file_record(rig.folder, i, result)
+        if not bus.read_register(i, "Torque_Enable"):
+            what = f"servo {i} ({joint}): torque off by itself"
+            raise Stop(what, what_to_do("no torque in servo"))
         rise, over, rest = shape(result)
         allowed = 1.0 + (sag[config.ARM.index(joint)] if joint in config.ARM else 0.0) * 1.5
         sheet.reading(f"{joint}: time to rise", rise, "s", high=STEP_RISE_S, do="Feel that joint by hand with the power off: it binds, or its load is wrong")
