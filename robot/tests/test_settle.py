@@ -500,6 +500,16 @@ def test_the_bias_grows_smoothly_and_stays_bounded():
         last = goals
     assert (np.abs(keeper.trim) <= keeper.bounds + 1e-12).all() and keeper.held_back(q, q + 0.3)
     assert not keeper.held_back(q, q + 0.01)
+    keeper.still_s = 0.5 * settle.STILL_S
+    assert not keeper.held_back(q, q + 0.3)                  # an arm that has just come has had no time to settle
+
+
+def test_the_pickups_correction_ends_half_a_degree_before_each_joints_own_end():
+    fix = settle.Correction(ARM)
+    ends = {j: list(config.ARM_RANGES_DEG[j]) for j in config.ARM}
+    ends["shoulder_yaw"], ends["shoulder_pitch"][1] = [-105.0, 104.5], 98.75        # hollow/BUILD.md's, tighter than the servo's
+    assert np.degrees(fix.arm.low) == pytest.approx([ends[j][0] + 0.5 for j in config.ARM])
+    assert np.degrees(fix.arm.high) == pytest.approx([ends[j][1] - 0.5 for j in config.ARM])
 
 
 def test_solve_puts_the_gripper_back_seen_from_the_soles():
