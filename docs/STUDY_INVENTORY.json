@@ -1997,8 +1997,8 @@
     },
     {
       "path": "robot/tests/test_handover.py",
-      "bytes": 4735,
-      "sha256": "8b94f499b9a23269ecd6970673063b3d0cbfd9de6cbb6114b2b7a136a134dc66"
+      "bytes": 5509,
+      "sha256": "c2ef848595f788b176e85bc5545060f731193a80789ff7712da2f8fe034f88dc"
     },
     {
       "path": "robot/tests/test_motions_file.py",
@@ -3436,5 +3436,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117470360
+  "total_bytes": 117471134
 }
