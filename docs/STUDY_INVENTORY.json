@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 14102,
-      "sha256": "cd4fb87bf91b4fb366e61b309e60c926726d3720e846c79c4c9a46cb3e4629ca"
+      "bytes": 14473,
+      "sha256": "31f59dd75040bf5dd33d1c273ff538cfb6475227aff4425d65faeeb2b9b2cf05"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -1597,8 +1597,8 @@
     },
     {
       "path": "hollow/walk_strength.py",
-      "bytes": 13832,
-      "sha256": "f11d6b39e7156fd58670f9f6aba0fa1a34149af4468bc1e377c3a05fa5e05c53"
+      "bytes": 14170,
+      "sha256": "bf931cc489f76ef3e7d4dee862b398fecad0e68e14e6198c9507fdbc33090c6b"
     },
     {
       "path": "hollow/walk_strength.txt",
@@ -1692,8 +1692,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 35029,
-      "sha256": "55e600095d11d75feda71bc860a2c59e2743626eb42e8816f6efa2f12f20cdad"
+      "bytes": 35379,
+      "sha256": "f3a1b69a74c90f87711d9dd9163a1a3fdf4a3aed5255c5a87dae67e60441c27b"
     },
     {
       "path": "robot/README.md",
@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 61298,
-      "sha256": "195d144b58559a753d78ad2fcacd4ea4dbcea6412447b0dbcee047109bb5e074"
+      "bytes": 61557,
+      "sha256": "58932276663e41e6fc6923561668795fad66db37f210e8a8d6ac6a52dc53186c"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1867,8 +1867,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 110776,
-      "sha256": "21514d2360868e131ecf5f7877ddcca841639d40077a6c9175c027d4e7e7646a"
+      "bytes": 111122,
+      "sha256": "30021d899ee2a945e578a4cc5e0f0e99312e7c426f6fb7c2eecc41949477a79f"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -1932,8 +1932,8 @@
     },
     {
       "path": "robot/soduck/watches.py",
-      "bytes": 14184,
-      "sha256": "1624fcb3aabd713fc3d248a1a5777aefe04131d5b07b08c0c40d1b6cc11a7828"
+      "bytes": 14756,
+      "sha256": "0a472f9b430f65bdd11e09020f9b9eac8c0dfb635e782f0ee39e98bf2b721603"
     },
     {
       "path": "robot/stage.sh",
@@ -2137,8 +2137,8 @@
     },
     {
       "path": "robot/tests/test_walk_faults.py",
-      "bytes": 25246,
-      "sha256": "370da371624d836bb0796252978eff8a15cb15ed61e565a5133cd7df274db3ab"
+      "bytes": 26102,
+      "sha256": "7c3797a917b5dadddabcc91e56b10f2a6f4f87dda001697e510d9297402e6b41"
     },
     {
       "path": "robot/tests/test_walk_gaps.py",
@@ -2147,8 +2147,8 @@
     },
     {
       "path": "robot/tests/test_walking_report.py",
-      "bytes": 5275,
-      "sha256": "2ecc2ac3acf5d604c187c3ef5005e14a8906169ef83a98cd48b0a4659cc81b6e"
+      "bytes": 6472,
+      "sha256": "89a0f400b2f08120071b94c206d5bcc12ba77fb8a063bd44e85bcd1690871999"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3127,8 +3127,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 45131,
-      "sha256": "217abe8c3fdfa37e77a87c1f23a4befc578bdaf2e99248865099fb98355d54ee"
+      "bytes": 45999,
+      "sha256": "e509efdfaec8c85b6b6280a7efda00aad1e42ebbd7ab86dfae0b485459d689b9"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
@@ -3161,6 +3161,16 @@
       "sha256": "6d851566a100bc92367a3a6053632f7fcc7758eb83efee07acda687f2ae0dd84"
     },
     {
+      "path": "spikes/walking/leg_heat.py",
+      "bytes": 3089,
+      "sha256": "81a9c57b68771609af558e9b4df83a45321bd8b0e931bafcaf0d4b37806f0503"
+    },
+    {
+      "path": "spikes/walking/leg_heat.txt",
+      "bytes": 531,
+      "sha256": "98aad299a37cd96294242771e6f1e92116ed3e2c705d61fd2b89b3a81b9c5c0d"
+    },
+    {
       "path": "spikes/walking/leg_load.py",
       "bytes": 5842,
       "sha256": "f2cb13134da12cdaa214b2e6dc1a6815eaa7a24896e15cb6a2a08ae5d8ecff80"
@@ -3172,8 +3182,8 @@
     },
     {
       "path": "spikes/walking/many.py",
-      "bytes": 3402,
-      "sha256": "a5136adc520d2824a4561e7309cf0562e86aeea98eda8baacba865813f4969f9"
+      "bytes": 3276,
+      "sha256": "89c245648c80ea1a8f6aa30f897847e43407557dd10df61f65adfde8a24a68a2"
     },
     {
       "path": "spikes/walking/many.txt",
@@ -3192,8 +3202,8 @@
     },
     {
       "path": "spikes/walking/mount_loads.py",
-      "bytes": 10551,
-      "sha256": "e5aa56d0b596292dfdde32e53f3953b0f29ff28b623152b01d1d8c545996dafc"
+      "bytes": 11876,
+      "sha256": "07656cbee55b4643fa7759178b487846886ad2e4fc3d7898203c026f2ef1d47e"
     },
     {
       "path": "spikes/walking/program.py",
@@ -3242,8 +3252,8 @@
     },
     {
       "path": "spikes/walking/trials.py",
-      "bytes": 30364,
-      "sha256": "7938baab1da1328980458c8bf29690b0bd6c9ba7e6921a513f7c5ef7bd064dfc"
+      "bytes": 30557,
+      "sha256": "99d4810580be87d31cf999703056b3a0a897f6498ac9d984908592fb291ce841"
     },
     {
       "path": "stock/README.md",
@@ -3521,5 +3531,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117704401
+  "total_bytes": 117714570
 }

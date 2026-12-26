@@ -35,6 +35,7 @@ import trials  # noqa: E402
 
 SEAT_M = np.array([-11.17, 1.52, 154.42]) / 1000         # in the trunk's frame, about which the moments are: hollow/fine_strength.py's SEAT_CENTRE_MM
 LAND_S = 1.5
+LINKS = ("upper_mount", "shoulder_yaw_linkage", "shoulder_pitch_linkage", "forearm_pitch_linkage", "forearm_roll_linkage", "wrist_flex_linkage", "gripper")
 STARTS = 8                                               # each walk is begun at so many moments of the stride: by one alone the hours are good to a factor of two
 STEP_ROWS = 135                                          # steps of the simulation in a foot's step at upstream's gait: half of 27 cycles of ten
 GIVES = trials.Robot(mount_flex=trials.MOUNT)
@@ -74,6 +75,17 @@ def wrench(m, d, mount, trunk):
     return np.r_[turn.T @ force, turn.T @ (torque + np.cross(about - seat, force))]
 
 
+def arm_wrenches(m, d, bodies):
+    """(n, 6) float32: force N and moment N m that each of these bodies gets from the one before it, about its own joint and in its own frame. After wrench(),
+    which has the forces worked out."""
+    out = np.empty((len(bodies), 6), np.float32)
+    for row, b in zip(out, bodies):
+        turn, force = d.xmat[b].reshape(3, 3), d.cfrc_int[b, 3:]
+        row[:3] = turn.T @ force
+        row[3:] = turn.T @ (d.cfrc_int[b, :3] + np.cross(d.subtree_com[m.body_rootid[b]] - d.xpos[b], force))
+    return out
+
+
 class Watched(sim.Sim):
     """The walking robot, with the mount's load kept at every step, and its state when the fall watch acts."""
 
@@ -82,12 +94,14 @@ class Watched(sim.Sim):
         change(self.m, **changed)
         self.keep, self.loads, self.state, self.sunk = keep, [], None, []
         self.mount = self.m.body("upper_mount").id
+        self.arm, self.links = [], [self.m.body(name).id for name in LINKS]
 
     def advance(self):
         for _ in range(sim.DECIMATION):
             mujoco.mj_step(self.m, self.d)
             if self.keep:
                 self.loads.append(wrench(self.m, self.d, self.mount, self.trunk))
+                self.arm.append(arm_wrenches(self.m, self.d, self.links))
                 self.sunk.append(-min((c.dist for c in self.d.contact), default=0.0))
         self.imus.append(self._imu())
         self.joints.append(self._joints())
@@ -132,7 +146,7 @@ def one(job):
     if kind == "walk":
         begin = round(trial["stand_s"] / sim.SIM_DT)
         walked = slice(begin, begin + round(trial["walk_s"] / sim.SIM_DT))
-        return name, result["fell"], dict(walk=np.array(r.loads[walked]), sunk=1000 * np.array([max(r.sunk[walked])]), step=np.array([round(STEP_ROWS / trial.get("gait", trials.cleared_gait(trial["spec"][1])))]))
+        return name, result["fell"], dict(walk=np.array(r.loads[walked]), arm=np.array(r.arm[walked]), sunk=1000 * np.array([max(r.sunk[walked])]), step=np.array([round(STEP_ROWS / trial.get("gait", trials.cleared_gait(trial["spec"][1])))]))
     if r.state is None:
         return name, False, {}
     out = {contact: land(r.state, timeconst) for contact, timeconst in falls.CONTACTS.items()}
@@ -179,7 +193,8 @@ def main():
     with Pool(args.jobs) as pool:
         done = list(pool.imap_unordered(one, list((varied if args.vary else jobs)(spec)), chunksize=4))
     # a walk that ends in a fall is not one that tires the mount, and a trial with a fault counts only if it falls
-    kept = {f"{name}|{what}": rows.astype(np.float32) for name, fell, loads in done for what, rows in loads.items() if ("walk" in loads) != fell}
+    kept = {f"{name}|{what}": rows.astype(np.float32) for name, fell, loads in done for what, rows in loads.items()
+            if ("walk" in loads) != fell and not (args.vary and what == "arm")}
     np.savez_compressed(args.out, **kept)
     walks, fell = [n for n, _, _ in done if n.startswith("walk")], [n for n, f, _ in done if f]
     print(f"{len(walks)} walks, {len(done) - len(walks)} walks with a fault, {len(fell)} falls, MuJoCo {mujoco.__version__}. Simulation only.")

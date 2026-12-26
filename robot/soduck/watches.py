@@ -47,6 +47,9 @@ class BatteryWatch:
         return self.level
 
 
+WARM = 25                            # (call) C below its limit: a leg's servo warmer than this has too little left for minutes of walking (spikes/walking/REPORT.md)
+
+
 class TemperatureWatch:
     """Stops new motion when a servo comes within `margin` of its own protection limit, read from it at start."""
 
@@ -56,6 +59,11 @@ class TemperatureWatch:
 
     def hot(self, temperatures):
         return [i for i, t in temperatures.items() if i in self.limits and t >= self.limits[i] - self.margin]
+
+    def warm(self, temperatures, legs):
+        """The warmest of these leg servos and the temperature to cool below, if it is too warm to set off on another walk. None: none is."""
+        over = [(t - self.limits[i], i) for i, t in temperatures.items() if i in legs and i in self.limits and t >= self.limits[i] - WARM]
+        return (max(over)[1], self.limits[max(over)[1]] - WARM) if over else None
 
 
 class SaturationWatch:

@@ -83,3 +83,21 @@ def test_the_legs_current_is_the_one_that_the_budget_and_stage_3_use():
     bringup = (root / "BRINGUP.md").read_text(encoding="utf-8")
     assert f"at walking's peaks, {stage_robot.PEAK_A} A, and stage 5 walks only on a battery that stays above {stage_robot.REGULATOR_V} V then" in bringup
     assert "0.5 A of it more than at the hub" in bringup and f" With that, 0.1 V of sag means a walk from {stage_robot.REGULATOR_V + 0.1 * stage_robot.PEAK_A / 0.5:.1f} V on" in bringup
+
+
+def test_the_first_walks_are_as_short_as_the_legs_heat_says():
+    from soduck import watches
+    rows = {}
+    for line in (WALKING / "leg_heat.txt").read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) == 3:
+            rows[cells[0]] = cells[1:]
+    three = [c.split()[0] for c in rows["After 3 min of walking"]]
+    ends = next(v[1] for k, v in rows.items() if k.startswith("The program ends the walk, at 60 C"))
+    report, page = (WALKING / "REPORT.md").read_text(encoding="utf-8"), (WALKING.parents[1] / "MAINTENANCE.md").read_text(encoding="utf-8")
+    for text in (report, page):
+        assert f"to {three[0]} to {three[1]} °C in" in text or f"reaches {three[0]} to {three[1]} °C in three minutes" in text
+        assert f"{70 - watches.WARM} °C or more" in text
+    assert f"after {ends.split()[0]} minutes at the worst" in report and int(three[1]) < 60 and watches.TemperatureWatch({}).margin == 70 - 60
+    gate = json.loads((WALKING.parents[1] / "robot/soduck/data/walk_gate.json").read_text(encoding="utf-8"))
+    assert f"last {sum(c['seconds'] for c in gate['commands'])} seconds together" in report
