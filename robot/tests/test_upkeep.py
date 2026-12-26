@@ -178,7 +178,7 @@ def test_the_commands_show_the_count_and_record_an_inspection(tmp_path):
     walk(hours, 3700)
     hours.save()
     assert cli.cmd_hours(cli.parser().parse_args(["hours", "--file", path]), say=said.append) == 1
-    assert said[-2].startswith("INSPECTION DUE")
+    assert said[0].startswith("INSPECTION DUE") and said[1] == "this mount has walked 1.0 h of its 2.0 h"
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--interval", "nan", "--file", path]),
                              say=said.append) == 2
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", path]), say=said.append) == 0
