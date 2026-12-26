@@ -55,6 +55,7 @@ from pathlib import Path
 
 from . import config
 from . import feetech as ft
+from .controller import heard
 
 HOME = Path.home()
 DATA = Path(__file__).resolve().parent / "data"
@@ -131,12 +132,18 @@ def cmd_setup(args, bus=None, say=print, settle_s=2.0, wait=time.sleep):
 def _prepared(work, say):
     """Run one of armprep's commands: 0 when it holds, 1 with its reason when it does not."""
     from .armprep import Refused
-    from .bus import BusError
+    from .bus import BusError, PortError
     try:
         return 0 if work() else 1
-    except (Refused, BusError, OSError, ValueError) as exc:
+    except PortError as exc:
+        say(f"stopped: {exc}\nPush the board's USB plug home at both ends, and run the same command again. What was done stays done.")
+    except BusError as exc:
+        say(f"stopped: {exc}\nPress the stop, push every servo's plug home at both ends and see that the supply is on. Then run the same command again. What was done stays done.")
+    except (Refused, OSError, ValueError) as exc:
         say(f"stopped: {exc}")
-        return 1
+    except KeyboardInterrupt:
+        say("stopped by hand. Press the stop. To go on, run the same command again: what was done stays done.")
+    return 1
 
 
 def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
@@ -232,10 +239,17 @@ def sim_bus(sets, load=False):
     return port, Bus(port)
 
 
-def cmd_run(args, say=print, stdin=None, max_cycles=None):
+def cmd_run(*args, **more):
+    from .controller import steady
+    with steady():
+        return _run(*args, **more)
+
+
+def _run(args, say=None, stdin=None, max_cycles=None):
     from . import library
     from .commands import Terminal
-    from .controller import Controller
+    from .controller import Controller, heard
+    say = say or heard                       # a terminal that is gone does not end the loop in the middle of a motion
     from .settle import Settle
     from types import SimpleNamespace
     from .hwi import HWI, validate_calibration
@@ -342,22 +356,29 @@ def stage_steps(number):
 def cmd_stage(args, say=print):
     from . import stage
     scripts = Path(args.scripts).expanduser()
-    rig = stage.Rig(port=args.port, config=args.config, record=args.record, say=_heard if say is print else say,
+    rig = stage.Rig(port=args.port, config=args.config, record=args.record, say=heard if say is print else say,
                     policy=Path(args.policy).expanduser() if args.policy else scripts / "BEST_WALK_ONNX_2.onnx", scripts=scripts,
                     seller=Path(args.seller).expanduser())
     from . import handover
     progress = stage.Progress(rig.record, stage.program_digest())
-    if args.fetched:
-        handover.to_pc(args.fetched, rig.config, progress)
-        handover.begun(progress, rig.record / f"stage{args.stage}")
-    elif args.stage > 2:
-        handover.to_pi(rig.record, rig.config, progress, rig.say)
+    hand_on = None
+    try:
+        if args.fetched:
+            folder = rig.record / f"stage{args.stage}"
+            handover.to_pc(args.fetched, rig.config, progress)
+            handover.begun(progress, folder)
+
+            def hand_on(progress):
+                handover.pack(rig.config, progress, folder)
+        elif args.stage > 2:
+            handover.to_pi(rig.record, rig.config, progress, rig.say)
+    except OSError as exc:
+        what, do = stage.unwritten(exc)
+        rig.say(f"\nSTOP: stage {args.stage}, {what}\nWhat to do: {do}.")
+        return 1
     _fine_waits()
     _end_as_by_hand()
-    code = stage.run(args.stage, stage_steps(args.stage), rig, again=args.again)
-    if code == 0 and args.fetched:
-        handover.pack(rig.config, stage.Progress(rig.record, progress.digest), rig.record / f"stage{args.stage}")
-    return code
+    return stage.run(args.stage, stage_steps(args.stage), rig, again=args.again, hand_on=hand_on)
 
 
 def _end_as_by_hand():
@@ -370,13 +391,6 @@ def _end_as_by_hand():
     for name in ("SIGHUP", "SIGTERM"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), end)
-
-
-def _heard(text):
-    try:
-        print(text, flush=True)
-    except OSError:                         # the terminal is gone
-        pass
 
 
 def _fine_waits():

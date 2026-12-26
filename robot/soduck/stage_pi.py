@@ -22,17 +22,20 @@ from pathlib import Path
 import numpy as np
 
 from . import config
+from . import feetech as ft
 from . import gamepad as gp
 from .stage import Step, Stop
 
 CLOSED = "Press the stop, so that no servo has power"
 IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header"
 MEMORY_MB = 60.0                        # (call) free with everything loaded, on a 512 MB Pi
+TELEMETRY_MB = 40                       # what the last two minutes of every reading take (controller.Recorder)
 HOTTEST_C = 80.0                        # the Pi slows itself down from here
 PACE = 50.0                             # (call) % of the minute's cycles, its loading included: less is no load test
 BUSY_S = 60.0
-WEAK = "Fit the 5 V regulator of the next rating that WIRING.md names"
+WEAK = "Fit the 5 V regulator of the next rating that the builder names"
 STRAIN_S = 20.0                         # (call) every core busy: more than the program ever asks of the 5 V regulator
+TURN_MS, TURN_S = 18.0, 30.0            # what stage 5's 25 ms leaves beside reading and writing, 7 at most (spikes/bus_timing); s of the made-up robot's time
 GUARD_MS = 10.0                         # what a 20 ms loop leaves the guard beside the longest read and the write (spikes/bus_timing)
 LOST_S = 0.3                            # DESIGN 7.10
 SLOWEST_SHARE = 0.25                    # walking slower than this is no walking
@@ -139,7 +142,7 @@ def imu_state(rig, sheet):
     calibration = Path(rig.scripts) / "imu_calib_data.pkl"
     if not calibration.exists():
         rig.say("   the seller left no calibration of the IMU: it is made now")
-        rig.ask("Lift the robot by its body. After Enter turn it slowly, over every side and then in a figure of eight, until this goes on.")
+        rig.ask("After Enter lift the robot by its body, with both hands, the tail first, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
         code, text = rig.shell(*rig.python, "calibrate_imu.py", timeout=300, cwd=str(rig.scripts))
         sheet.check("the IMU calibrated itself", calibration.exists(), text.strip().splitlines()[-1] if text.strip() else code,
                     "Turn it slower, and once in a figure of eight")
@@ -170,18 +173,19 @@ def tilt(rig, name, axis, sign, how, sheet):
 
 def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
-    rig.ask("Hold the robot by its body with both hands: you tip it three times now. Leave it level on its stand until the first is asked.")
+    rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
     level = np.array([imu() for _ in range(25)])
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
-    tilt(rig, "nose down", 0, -1, "Tip the robot nose down", sheet)
-    rig.ask("Back to level.")
-    tilt(rig, "left side down", 1, -1, "Tip it onto its left side", sheet)
-    rig.ask("Back to level.")
-    rig.say("\n>>> Turn the robot to its left, a quarter turn in about a second. No Enter needed.")
+    tilt(rig, "nose down", 0, -1, "Lift the robot off its stand, the tail first, and tip it nose down", sheet)
+    rig.ask("Back to level, on its stand.")
+    tilt(rig, "left side down", 1, -1, "Lift it off again and tip it onto its left side", sheet)
+    rig.ask("Back to level, on its stand.")
+    rig.say("\n>>> Lift it off again and turn it to its left, a quarter turn in about a second. No Enter needed.")
     turned = until(rig, lambda: next((v for v in [imu()[2]] if abs(v) > 0.5), None), 60.0)
     sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{turned:+.1f} rad/s",
                 "Turn it to its own left. If it repeats, keep the record")
+    rig.ask("Set it back on its stand, the belly on the plate.")
 
 
 def imu_watch(rig, sheet):
@@ -376,13 +380,56 @@ def legs(rig, sheet):
                 (lines or text.strip().splitlines()[-1:] or ["no answer"])[0])
 
 
+def turn_time(rig, sheet):
+    """The program's own work in one turn of its loop, and the policy's. Reading the servos and writing to them is stage 3's to time."""
+    rig.turns = rig.turn_ms()
+    ms, policy = sorted(rig.turns), rig.infer_ms(rig.infer())
+    p99 = ms[int(0.99 * len(ms))] if ms else math.nan
+    sheet.note("the program's median, and the policy's", [statistics.median(ms) if ms else math.nan, policy], f"{statistics.median(ms) if ms else math.nan:.1f} and {policy:.1f} ms")
+    sheet.reading("the program's own turn, 99th percentile, with the policy", p99 + policy, "ms", high=TURN_MS)
+
+
+def turn_ms(seconds=TURN_S):
+    """How long each turn of the whole program takes here (ms), with made-up servos and their time taken out: it reaches out to one target and back."""
+    from . import library
+    from .arm import FreeControl, load_arm
+    from .cli import saturation_data, sim_bus
+    from .controller import Controller
+    from .hwi import HWI
+    from .settle import Settle
+    sets, restance, data = library.load()
+    port, bus = sim_bus({"study": sets["study"]})
+    hub, arm, hwi = sets["study"].hub, load_arm(), HWI(bus=bus)
+    for i, steps in [(config.LEG_IDS[n], ft.rad_to_steps(a)) for n, a in zip(config.STUDY_LEGS, hub)] + [(config.ARM_IDS[n], hwi._arm_steps(n, a)) for n, a in zip(config.ARM, hub[10:])]:
+        port.servos[i].true_position = steps
+        port.servos[i].set("Present_Position", int(steps))
+    level, t = iter(np.random.default_rng(0).normal(0.0, 0.02, (10 ** 6, 6))), 0.0
+    c = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), settle=Settle.predicted(arm, saturation_data()), say=lambda text: None,
+                   imu=lambda: next(level) + (0.0, 0.0, 0.0, 0.0, 0.0, 9.81), feet=lambda: (True, True), feet_tolerance=library.feet_tolerance(data),
+                   stands=library.stands(data))
+    c.start_checks()
+    c.lines.append("start")
+    out, target = [], next(iter(sets["study"].targets))
+    while t < seconds:
+        if t > 2.0 and c.machine.mode == "arm" and c.machine.pending is None:
+            c.lines.append(f"go {target}")
+        bus_s, t0 = bus.stats["bus_s"], time.perf_counter()
+        c.cycle(now=t)
+        out.append(1e3 * (time.perf_counter() - t0 - (bus.stats["bus_s"] - bus_s)))
+        port.step(config.LOOP_S)
+        t += config.LOOP_S
+    if not any(r["mode"] == "moving" for r in c.recorder.rows):
+        raise Stop("the program's turn was not timed: the made-up arm did not move")
+    return out[50:]
+
+
 def guard_time(rig, sheet):
-    ms = rig.guard_ms()
+    ms, turn = rig.guard_ms(), statistics.median(getattr(rig, "turns", None) or rig.turn_ms())
     p99 = sorted(ms)[int(0.99 * len(ms))]
-    fits = p99 <= GUARD_MS
+    fits = p99 <= GUARD_MS and statistics.median(ms) + turn <= TURN_MS       # the step comes on top of the program's own turn
     sheet.note("one step of free control", {"median_ms": statistics.median(ms), "p99_ms": p99}, f"{statistics.median(ms):.1f} ms, {p99:.1f} ms at the 99th percentile")
     stage_1(rig, free_control=bool(fits))
-    sheet.note("free control", bool(fits), "on" if fits else f"off on this Pi (more than {GUARD_MS:g} ms): the stored motions do everything")
+    sheet.note("free control", bool(fits), "on" if fits else f"off on this Pi (more than {GUARD_MS:g} ms, or than {TURN_MS:g} with the program's own turn): the stored motions do everything")
 
 
 def guard_steps():
@@ -414,6 +461,7 @@ def busy(rig):
     def work():
         try:
             import onnxruntime
+            seen["telemetry"] = np.ones(TELEMETRY_MB * 10 ** 6, np.uint8)            # the program keeps as much, two minutes after its start
             session = onnxruntime.InferenceSession(str(rig.policy), providers=["CPUExecutionProvider"])
             name, zeros = session.get_inputs()[0].name, [np.zeros(101, np.float32)]
             guard = guard_steps() if on else itertools.repeat(None)
@@ -533,6 +581,7 @@ STEPS = (
     Step("link", "A lost gamepad", pad_link),
     Step("back", "The gamepad comes back", pad_back),
     Step("legs", "The legs' goals against the seller's program", legs),
+    Step("turn", "The program's speed on this Pi", turn_time),
     Step("guard", "Free control's speed on this Pi", guard_time),
     Step("load", "The Pi under load", load),
     Step("supply", "The Pi's own supply", supply),

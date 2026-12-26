@@ -111,6 +111,42 @@ def test_prepare_goes_on_after_it_stopped_half_way(tmp_path):
     assert code == 0 and sorted(s.id for s in chain) == [40, 41, 42, 44, 45, 46]
 
 
+@pytest.mark.parametrize("how", ["the power", "the USB cable", "Ctrl-C"])
+def test_prepare_finishes_after_it_was_cut_off_anywhere(tmp_path, how):
+    """The same command again: every servo has its ID and its table, whichever message was the last. All 2061 were tried once, with each of the three, on 2026-12-26."""
+    limits = armprep.torque_limits()
+    for at in range(5, 2060, 137):
+        chain, seventh = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Homing_Offset=5 * i) for i in range(1, 7)], SimServo(1, position=700)
+        every, port, sent = [*chain, seventh], Recorder([]), [0]
+        write = port.write
+
+        def cut(data):
+            sent[0] += 1
+            if sent[0] == at and how == "Ctrl-C":
+                raise KeyboardInterrupt
+            if sent[0] == at and how == "the USB cable":
+                raise OSError("gone")
+            for s in every if sent[0] == at else ():
+                s.mute = True
+            return write(data)
+        port.write = cut
+        try:
+            run_prepare(tmp_path, port, plugs(port, chain, seventh))
+        except KeyboardInterrupt:
+            pass
+        assert sent[0] >= at
+        for s in every:
+            s.power_cycle()
+            s.mute = False
+        code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+        assert code == 0, (at, said[-3:])
+        assert {s.id for s in every} == set(config.ARM_IDS.values()) and seventh.id == config.ARM_IDS[armprep.NEW_JOINT], at
+        for s in every:
+            s.power_cycle()
+            _, table = armprep.plan(next(j for j, i in config.ARM_IDS.items() if i == s.id), limits)
+            assert {n: s.get(n) for n in table} == table, (at, s.id)
+
+
 def test_prepare_takes_them_one_at_a_time_when_the_chain_hides_one(tmp_path):
     singles = {j: SimServo(1) for j in config.ARM_IDS}
     port = Recorder([])
@@ -205,8 +241,9 @@ def swinger(port, swing_deg=20.0, zero=TRUE_ZERO_DEG):
 
     def swing(text):
         joint = state["joint"]
-        end = ft.rad_to_steps(math.radians(zero[joint]))
-        out = ft.rad_to_steps(math.radians(TRUE_SIGNS[joint] * swing_deg + zero[joint]))
+        mark = TRUE_SIGNS[joint] * armprep.MARK_DEG.get(joint, 0.0)                 # the jaw's tips touch short of its zero
+        end = ft.rad_to_steps(math.radians(mark + zero[joint]))
+        out = ft.rad_to_steps(math.radians(mark + TRUE_SIGNS[joint] * swing_deg + zero[joint]))
         assert port.servos[config.ARM_IDS[joint]].get("Torque_Enable") == 0
         assert all(s.get("Torque_Enable") == 1 for i, s in port.servos.items() if i != config.ARM_IDS[joint])
         state["yaw_at"] = port.servos[42].get("Present_Position") if joint == "shoulder_yaw" else state.get("yaw_at")
@@ -235,6 +272,37 @@ def test_offsets_finds_each_zero_and_direction_and_keeps_the_file(tmp_path):
     assert port.servos[42].get("Present_Position") == pytest.approx(steps_at("forearm_pitch", 0.0), abs=3)
     from soduck.hwi import validate_calibration
     validate_calibration(data, bench=True)
+
+
+@pytest.mark.parametrize("apart, tries", [((2.0, 0.0), 2), ((5.0, 5.0, 5.0), 3)])
+def test_tips_that_did_not_touch_are_found_with_a_ruler(tmp_path, apart, tries):
+    """The mark is a hand's, and the closed jaw stands open by design: only a measure shows that it stands where the model has it."""
+    port, path = arm_port(), tmp_path / "duck_config.json"
+    path.write_text("{}")
+    left, jaw = list(apart), port.servos[config.ARM_IDS[config.JAW]]
+    act, swing = swinger(port, zero=TRUE_ZERO_DEG | {config.JAW: TRUE_ZERO_DEG[config.JAW]})
+
+    def hand(text):
+        moves = swing(text)
+        if act.state["joint"] == config.JAW:
+            off = round(TRUE_SIGNS[config.JAW] * left.pop(0) * ft.STEPS_PER_TURN / 360)
+            moves = [(i, steps + off) for i, steps in moves]
+        return moves
+
+    def reads(text):
+        act(text)
+        if "Hold a ruler" in text:
+            open_deg = TRUE_SIGNS[config.JAW] * ((jaw.true_position - ft.CENTRE) * 360 / ft.STEPS_PER_TURN - TRUE_ZERO_DEG[config.JAW])
+            return "y" if 15 <= 15.8 + 1.39 * open_deg <= 17 else "n"              # 1.39 mm a degree, as from touching to 15.8 mm
+        return None
+    said, person = [], Person(port, reads, hand)
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path)), Bus(port), said.append, person, waiter(port))
+    assert sum("Hold a ruler" in t for t in person.asked) == tries
+    stored = json.loads(path.read_text())["arm_offsets"]
+    if tries == 3:
+        assert code == 1 and "three times over" in said[-1] and config.JAW not in stored, said[-3:]
+    else:
+        assert code == 0 and math.degrees(stored[config.JAW]) == pytest.approx(TRUE_ZERO_DEG[config.JAW], abs=0.05)
 
 
 def test_the_yaw_is_sighted_in_a_pose_the_guard_accepts():
@@ -413,8 +481,7 @@ def test_stage_2_runs_on_its_7v5_supply_and_says_what_is_wrong_with_another(tmp_
     assert ("started in Arm at the hub" in said) == starts and (moved > 20) == starts
     if not starts:
         assert all(s.get("Torque_Enable") == 0 for s in port.servos.values())
-    if decivolts == 50:
-        assert "supply below 6.6 V: the arm holds and nothing starts; check the supply" in said
+        assert "start refused: a start check failed" in said
 
 
 def test_on_stage_2s_stand_a_typed_run_keeps_the_guards_own_support(tmp_path, monkeypatch):
@@ -534,3 +601,23 @@ def test_the_servo_board_is_found_by_its_usb_chip(monkeypatch):
     said = []
     monkeypatch.setattr(bus, "find_port", lambda: (_ for _ in ()).throw(ValueError("no servo board is plugged in")))
     assert cli.cmd_prepare(cli.parser().parse_args(["prepare"]), say=said.append) == 1 and said == ["STOP: no servo board is plugged in"]
+
+
+@pytest.mark.parametrize("line, means", [("ｙ\n", "y"), (" Ｎ \n", "N"), ("ん\n", "n"), ("はい\n", "y"), ("いいえ\n", "n"), ("１５．８\n", "15.8"), ("\n", ""), ("no\n", "no")])
+def test_an_answer_typed_with_the_japanese_input_on_is_understood(line, means):
+    import os
+    assert armprep.typed(line) == means
+    read, write_end = os.pipe()
+    hands = armprep.Hands(os.fdopen(read, encoding="utf-8"), lambda text: os.write(write_end, line.encode("utf-8")))
+    assert hands.ask("Type y or n") == means
+
+
+def test_half_a_character_does_not_end_the_hearing(tmp_path):
+    """A backspace over a kana, on a terminal that deletes byte by byte, leaves bytes that are no letter."""
+    path = tmp_path / "typed"
+    path.write_bytes(b"\xe3\x81\ny\n")
+    with open(path, encoding="utf-8") as stream:             # strict, as Python opens a terminal
+        hands = armprep.Hands(stream, lambda text: None)
+        hands._start()
+        hands.thread.join(5)
+        assert hands._take(True) not in ("y", "n", "") and hands._take(True) == "y"

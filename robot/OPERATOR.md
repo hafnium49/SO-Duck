@@ -1,6 +1,6 @@
 # Operator's card
 
-`feedback stop: …` means a servo did not answer or the configured IMU is invalid, silent or frozen. Arm motion stops in that cycle. The hold uses the current posture when complete and the last sent goal otherwise. Queued commands are cleared and new motion is blocked while the fault persists. In Walk the robot first comes to a stand (below). Recordings include `feedback_fault` and the missing IDs.
+`feedback stop: …` means a servo did not answer, none did (`no servo answers`: the stop was pressed, or the servos have no power) or the configured IMU is invalid, silent or frozen. Arm motion stops in that cycle. The hold uses the current posture when complete and the last sent goal otherwise. Queued commands are cleared and new motion is blocked while the fault persists. In Walk the robot first comes to a stand (below). Recordings include `feedback_fault` and the missing IDs.
 
 Stage 2, on the owner's PC, uses the [stand and fixture conditions](../OWNER_TASKS.md#5-bring-up). The messages `stage 2 fixture: arm only, no pad or leg moves` and `stage 2 start refused: study hub and closed jaw required` indicate that only guarded arm moves from the supported hub are available.
 
@@ -8,7 +8,7 @@ The SO-Duck's controls by mode, the commands, and what each message means (DESIG
 
 **Every powered stage:**
 - The independent stop is within reach. It cuts every servo, and the arm drops.
-- The robot is on its stand or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage.
+- The robot is on its stand or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage. In stages 2 and 3 the stand's [cord](../spikes/stand/REPORT.md#a-cord-holds-it-down) holds it down. The cord comes off before every lift.
 - In normal use the arm is parked before the main power switch is touched.
 
 ## Modes
@@ -29,20 +29,21 @@ A hold is 1 s.
 | Left stick | Walk forward, back and sideways | Gripper forward, back, left, right | — | — | — |
 | Right stick, up and down | — | Gripper up and down | — | — | — |
 | Right stick, sideways | Turn | Gripper turns | — | — | — |
-| D-pad up, down | Gait trim | Gripper tilts | — | — | — |
+| D-pad up, down | Gait trim; nothing with the first walk's policy | Gripper tilts | — | — | — |
 | D-pad left, right | Previous or next carry posture, if cleared | Gripper rolls | Pick a target | — | — |
 | LB held | Faster gait, if the policy is cleared for it. The first walk's is not | Fine speed (0.3) | — | — | — |
 | RB | Projector | To stored motions | To free control | Nothing | — |
 | X | Nothing: the jaw stays open in Walk | Jaw open or close | Jaw open or close | Nothing | — |
 | Triggers | — | Jaw: right closes, left opens, by the pull | The same | — | — |
 | A | Pause or resume | Pause or resume | Go to the picked target; while moving, pause or resume | Nothing | Held: start |
-| B | A sound | **Stop and hold** | **Stop and hold** | Held: torque off with the finger on the pad, then halt | — |
+| B | A sound | **Stop and hold** | **Stop and hold** | Held: torque off with the finger on the pad, then halt. With a sole on something it asks first: hold it once more within 30 s | — |
 | Y | To Arm | To Walk, by the hub | To Walk, by the hub | Nothing | — |
 | Y held | Park | Park | Park | Out of Park, to the hub | — |
 
 - **Stops.** In Walk: A pauses, and releasing the sticks commands zero. After A the robot first comes to a stand, about a second, and only then are the legs held. In Arm: B. In every mode: the independent stop.
 - **After a mode switch or a resume:** nothing moves until both sticks are centred.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
+- **Turning left while walking forward, both sticks at their ends,** is the one command with which the first walk's policy still fell in simulation: 2 of 2,400 walks, both on a robot whose ankles read a degree off. At three quarters of the turning speed the same robot fell in none of 600. So turn with half the stick while it walks ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
 - **The triggers** count only after each has been seen at rest.
 
 ## Commands (terminal)
@@ -52,7 +53,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | Command | Does |
 | --- | --- |
 | `start` | As holding A in Idle |
-| `stop` | As B in Arm |
+| `stop` | As B in Arm. In Walk it stops the walk, and never starts one |
 | `park`, `unpark` | As holding Y |
 | `legs` | Parked and with both feet in the air: the legs go the last degrees to their stance |
 | `shutdown` | As holding B in Park |
@@ -60,55 +61,91 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | `pause` | As A |
 | `free`, `stored` | Free control or stored motions, as RB |
 | `go <target>` | Stored motions: go to the target, from the hub |
-| `jaw open`, `jaw close`, `jaw <degrees>` | The jaw |
-| `stance walking`, `stance study` | Move the legs between the two hubs, with the robot lifted. Stopped half way: the other stance's name goes on, this one's goes back (so do Park and, in stored motions, A) |
+| `jaw open`, `jaw close`, `jaw <degrees>` | The jaw. Closed leaves its tips 16 mm apart |
+| `stance walking`, `stance study` | Move the legs between the two hubs, with the robot on its stand, the blocks out and both feet hanging free, never in your hands. Stopped half way: the other stance's name goes on, this one's goes back (so do Park and, in stored motions, A) |
 | `move <x> <y> <z> [cycles]` | Free control: jog the gripper, mm per second in the trunk's frame |
 | `status` | The mode, the set in use, the battery and the last messages |
 | `help` | The list |
 
 ## Messages
 
-**Refusals and stops**, and what to do. All but the last two make the gamepad rumble:
+**Refusals and stops**, and what to do. Most make the gamepad rumble, and all are printed on the PC:
 
 | Message | Means | Do |
 | --- | --- | --- |
 | walked … h since the last inspection; the next is due after … h | At start-up of the walking script: the hours walked since the last inspection (MAINTENANCE.md) | Nothing |
-| INSPECTION DUE: … | At start-up of the walking script: the hours since the last inspection reached the interval, the robot fell since then, or the count could not be read | Before walking, inspect the robot as [MAINTENANCE.md](../MAINTENANCE.md) says. Then type `python -m soduck inspected` (with `--interval` if the inspections say to change it) |
+| INSPECTION DUE: … | At start-up of the walking script: the hours since the last inspection reached the interval, the robot fell since then, or the count could not be read | Before walking, inspect the robot as [MAINTENANCE.md](../MAINTENANCE.md) says. Then type `bash robot/stage.sh inspected` on the PC (`inspected 10` or `inspected 2.5` if the inspections say to change the interval) |
 | start refused: a start check failed | A start line above it says which: files, servos, old head IDs, servo limits, saturation figures | Fix that, then restart the program |
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
-| start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again |
-| IMU not working: not walking | The IMU reads all zero or has frozen. In a walk the robot comes to a stand and the legs are held; in the simulation it can still fall, so keep the tether in hand. If the IMU comes back, A walks on | Park (hold Y: the arm still parks with a dead IMU), shut down (hold B), switch off. Then check that the expansion board is held down and the IMU's wires are seated ([inside the body](../MAINTENANCE.md#inside-the-body)). Then repeat stage 1's IMU rows (BRINGUP.md) before walking |
-| a servo does not answer: not walking | In Walk a servo has been silent for 0.2 s. The policy steps to a stand and the legs are held. With a leg servo that can still end in a fall | Hold Y: the park waits for the servo and starts if it answers again. If it does not, take hold of the body and the arm and press the stop. Then check that servo's plug and cable |
+| start refused: put the arm on its pad by hand first | The arm is neither on its pad nor at a hub | Place it by hand, start again. Is it stiff? The servos still hold from the last run: support the arm and the robot, and press the stop first |
+| the servos did not hear that they should let go: they may still hold. Take hold of the robot and press the stop, then hold B again | Hold B in Park, while the servo board's USB port fails | As it says |
+| IMU not working: not walking | The IMU reads all zero or has frozen. In a walk the robot comes to a stand, balancing on what its legs read, and the legs are held; in the simulation it can still fall, so keep the tether in hand. If the IMU comes back, A walks on | Park (hold Y: the arm still parks with a dead IMU), shut down (hold B), switch off. Then check that the expansion board is held down and the IMU's wires are seated ([inside the body](../MAINTENANCE.md#inside-the-body)). Then repeat stage 1's IMU rows (BRINGUP.md) before walking |
+| a leg servo does not answer: the robot steps on slowly, and may fall when it stops. Take hold of its body, then press A | In a walk one leg's servo has been silent for 0.2 s and holds its last goal. In the simulation a stop at once makes the robot fall within three seconds, before a hand is there. So it walks on at 0.08 m/s straight ahead, whatever the sticks say, for ten seconds at the most, and then stops. With nobody's hand on it, it falls in that stop about as often | Pull the cord tight and take hold of the body at once, then A: it stops and the legs are held. Then see "a servo does not answer: not walking" below |
+| it steps on no longer and stops now: hold it by its body | Ten seconds are over, a second servo or the IMU went silent, the gamepad's link was lost, or Y was held | Hold it by its body. Then as in the next line but one |
+| the leg servo answers again: standing, and A walks on | It stops by itself then | Park (hold Y) and check that servo's plug and cable before the next walk |
+| a servo does not answer: not walking | In Walk a servo has been silent for 0.2 s: one of the arm's, more than one, or a leg's while the robot was to stand. The policy steps to a stand and the legs are held. With a leg servo that can still end in a fall | Hold Y: the park waits for the servo and starts if it answers again. If it does not, take hold of the body and the arm and press the stop. Then check that servo's plug and cable |
+| the servo board's USB port fails: … | The cable from the Pi to the servo board, or the board: no servo hears the program any more, and each holds its last goal | Take hold of the robot's body and press the stop. Then see that the cable sits at both ends ([inside the body](../MAINTENANCE.md#inside-the-body)) |
+| a servo is too hot or has let go: not walking. Hold the robot by its body | In Walk a servo came within 10 °C of its limit, or its torque is off by itself. A line "servo N: …" names it. The policy steps to a stand and the legs are held; on a leg that has let go it can fall all the same | Take hold of its body and pull the cord tight, then press the stop. Too hot: ten minutes with the power off. Let go: check what blocks that joint. Only a new start gives the servo its torque back |
+| it has just stopped by itself: with nobody's hands on it, press A again to walk on | A within two seconds of a stop that the program made: it was most likely meant for the stop | Hands off, then A |
+| let go of both sticks first, then walk on | A in Walk with a stick still held over: the robot stands on the policy | Let go of both sticks, then push |
+| the soles read … and … deg off level (left, right): not walking | Standing on both feet, a sole reads more than 4.5° nose up (+) or down, or the two more than 4° apart. In the simulation such a robot stands and falls once it walks | Stand it on a level floor and let it stand for two seconds. If it says so there too, one of that leg's pitch zeros is off (ankle, knee or hip): park, look for a loose horn screw at that leg's ankle, knee and hip, and run [stage 3](../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) again. If it stops at that joint, the builder gives the command that sets its zero |
+| the soles were not read against level yet: not walking until it has stood still for two seconds | A stick was pushed before the robot had stood still on both feet under the policy, for the first time since Walk began | Let it stand. With the stick still held it walks off by itself once they are read. If it does not, a foot switch stays open: check it as in stage 1 |
 | an arm joint reads … deg off the carry posture: not walking | Y to Walk, but the arm is blocked, badly seated or sagging by more than 5° | Free the arm, or go to Arm and back to the hub. If it stays, park and check that joint |
 | battery critical: stop and park (hold Y) | Below 6.6 V at the bus, in Walk | Stop walking and hold Y |
+| battery critical: not walking. Hold Y to park, then charge it | Below 6.6 V for some five seconds of a walk, or every other second for ten: it ends by itself. Or A on such a battery | Hold Y, then charge the battery |
+| the battery reads … V, and by stage 3's reading of its sag a walk needs … V: charge it | A in Walk. Stage 3 measured how far this battery sags, and at a walk's peaks it would take the Pi down | Hold Y, then charge the battery |
 | not standing still with the feet in place: staying in Walk | Y to Arm, but the robot moves or its feet are off the walking set's anchors | Stand still. Place the robot by hand if needed |
-| Walk only from the walking stance: lift the robot off the template | Y to Walk in the study stance | Lift it off the template, then use `stance walking` |
+| Walk only from the walking stance: set the robot on its stand and change the stance there | Y to Walk in the study stance | Set it on its stand, the blocks out, both feet hanging free, hands off. Then `stance walking` |
 | open the jaw before walking | Y to Walk with the jaw closed | X, then Y. In stored motions away from the hub X does nothing: A to the hub first, then X |
 | no checked path for … | That target has no checked path in this set | Pick another |
-| no checked path back to the hub from here: jog back, or stop | The arm is held off every checked way: something stopped it beside its path, or B ended the way back along a jog | RB, then the sticks. This is the one place where free control starts though the trunk leans, so then take hold of the robot by its body first. Once the arm is on its path again, RB and A take it to the hub. If every jog is refused, support the arm by hand and use the stop |
+| no checked path back to the hub from here: jog back, or support the arm by hand and use the stop | The arm is held off every checked way: something stopped it beside its path, or B ended the way back along a jog | RB, then the sticks. This is the one place where free control starts though the trunk leans, so then take hold of the robot by its body first. Once the arm is on its path again, RB and A take it to the hub. If every jog is refused, support the arm by hand and use the stop |
+| something held the arm back, off its path: see that nothing holds it now, then hold Y to park, or press A in stored motions; if it is refused, support the arm by hand and use the stop | A hand or an object held a joint back until the arm stopped, and it stands beside its path | As it says. It goes back the few degrees only when somebody asks. With a flat battery it offers Y alone |
 | held off its path: clear what holds the arm or a leg, then again; if nothing does, support the arm by hand and use the stop | A, Park or Walk. The way back is there, but a joint stands off its goal: something holds it, or its servo does not follow | Clear it, then the same button again. A joint that stays off by itself is a fault: support the arm by hand before the stop, which drops it |
+| no torque in servo …: nothing moves until a restart. Support the arm and the robot by hand and press the stop | A motion, or Park, asked for while a servo has let go by itself | As it says. Let the servo cool, clear what blocked it, then start the program again |
+| servo …: … stands … deg off its goal. Take hold of the robot by its body. If nothing holds that leg, support the arm too and press the stop | A held leg joint is more than 10° off: something holds it, its horn has slipped, or the leg gives way. The arm has stopped, and it parks only once the leg is back | As it says. Then look at that joint's horn screw |
+| servo …: … stands … deg off its goal. Take hold of the robot by its body, and keep it until the arm is on its pad | The same while the arm is on its way home. It goes on, for on its pad the robot stands best | As it says |
+| servo …: … stands … deg off its goal. Take hold of the robot by its body. The arm goes back to its hub: there support it too and press the stop | The same on the way back to the hub | As it says |
+| a leg stands far off its goal: no reach and no jog until it is back | A or the stick after that | See the line that named the leg |
+| battery critical: the arm stays on its pad. Charge it | Y in Park below 6.6 V | Hold B to switch off, and charge |
 | the feet are off their place: hold Y to park; if that is refused too, support the arm by hand and use the stop | A or Walk with the arm at the carry posture. A foot was turned or moved, so the legs may not go to the hub under load | Hold Y: the park goes from the legs as they stand. If it is refused, hold the robot by its body, support the arm, and use the stop |
 | the arm is not at the start of … | A motion was asked from a posture it does not start from | Go back to the hub (A in stored motions, or Park), or jog back |
-| no checked way back from … with the jaw held: jog back, or stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
+| no checked way back from … with the jaw held: jog back, or support the arm by hand and use the stop | After the pickup: the motions file has no way back checked with the jaw closed on the cube | Jog back the way you came, or B. Report it |
 | … is not stored at the … stance: … is selected now; press A again to go there | The stance changed, and the set now in use lacks the target you had picked. Nothing moved | A goes to the target it names; or pick another |
-| no checked path to the pad | The set in use has no stored park motion, or the legs stand so far off their stance that the parked arm would tip the robot over | In the second case hold the robot by its body, and Y again with both feet flat. Otherwise report it. Before any stop, support the arm by hand: the stop drops it |
+| no checked path to the pad with the legs as they stand: take hold of the robot by its body, set both feet flat, and hold Y again; if it is refused again, support the arm by hand and use the stop | The legs stand so far off their stance that the parked arm would tip the robot over, or the set in use has no stored park motion | As it says. Before any stop, support the arm by hand: the stop drops it |
 | no checked path from the pad | The same, leaving Park | It stays parked. Report it |
 | no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
 | go back to the hub first | A stance change away from the hub | Go back to the hub |
-| lift the robot first: the legs move with the feet off the ground | A stance change on the floor, or on or back from one stopped half way | Lift it as BRINGUP.md says, then repeat |
-| set down while the legs move between the stances: holding; lift the robot to go on | The foot switches closed during a stance change: the legs stop where they are | Lift it, then `stance` with either name: on, or back |
-| half way between the stances: finish the move first (stance … or stance …) | Y to Walk after a stance change stopped half way | Lifted: `stance` with the other name goes on, with this one's goes back |
+| set the robot on its stand first: the legs move with both feet hanging free | A stance change on the floor, or on or back from one stopped half way | Set it on its stand, the blocks out, both feet hanging free, hands off. Then repeat |
+| a foot touches while the legs move: holding; free both feet on the stand to go on | The foot switches closed during a stance change, or on the way back from where something had held a leg: the legs stop where they are | Take it by the tail and put it back on its stand, both feet hanging free, hands off. Then `stance` with either name: on, or back; or hold Y to park |
+| a leg was held off its place too: set the robot on its stand, both feet hanging free, then hold Y to park; if it is refused, support the arm by hand and use the stop | Something held the arm back, and a leg with it. On the floor the legs do not move for it | As it says |
+| half way between the stances: finish the move first (stance … or stance …) | Y to Walk after a stance change stopped half way | On its stand, the feet hanging free: `stance` with the other name goes on, with this one's goes back |
 | the legs stand at neither stance: shut down (hold B), set them at a hub by hand, start again | Leaving Park after a start on the pad with the legs at neither hub's place | The legs are more than 10° from either hub. Hold B to shut down; with torque off, set the legs at a hub by hand, or on the stand's blocks; start again |
-| the legs stand N deg off their stance: hold Y again with both feet in the air, and they go there first | Leaving Park with the legs up to 10° off, as the stand's blocks or a hand leave them | Lift the robot, or on the stand pull the blocks out, so that both feet hang free. Hold Y: the legs go to their stance at 5° a second, the arm still on its pad. Then hold Y once more |
+| the legs stand N deg off their stance: hold Y again with both feet in the air, and they go there first | Leaving Park with the legs up to 10° off, as the stand's blocks or a hand leave them | On the stand pull the blocks out, so that both feet hang free. Hold Y: the legs go to their stance at 5° a second, the arm still on its pad. Then hold Y once more |
 | supply below 6.6 V: the arm holds and nothing starts; check the supply | Stage 2 only: the arm's 7.5 V supply reads low at the servos | Cut the power with the arm supported. Check the supply's plugs, then start again |
 | pickup stopped, not corrected: … | At the cube the sag could not be corrected within its bounds; what stopped it follows. The jaw stays open | B, then A in stored motions goes back to the hub. Report it if it happens twice |
 | the pickup's correction is in the arm: back to the hub before free control (A) | RB after a pickup was corrected: free control starts only from an uncorrected posture | A goes back to the hub; then RB |
 | the trunk leans too far for free control: back to the hub first (A), or (RB, then A) | RB, or the stick in free control, where the legs lean the trunk by more than 10°, as at most reaches and after a walk. There a jog can tip the robot over, in the simulation (`spikes/walking/free.py`), though the guard finds enough support. The jaw stays where it is too | A in stored motions goes back to the hub; from free control RB first. Then RB. Where no checked way leads back it does start: "no checked path back" above |
 | free control waits until the arm is at rest: stop, or wait, then again | `free` or `move` typed while a motion runs, or waits for the jaw | B, or wait for its end; then type it again |
-| the arm still moves: stop, or wait, then again | `go`, Walk or a change of the stance in the middle of a jog. The jog goes on, but `go` ends it | Let go of the stick, and ask again once the arm is at rest |
+| the arm has paused on its way: A goes on, B ends it | Any other command while a motion is paused, as after a lost link or `pause` | A, or B |
+| the arm still moves: stop, or wait, then again | `go`, Walk or a change of the stance while the arm moves. A jog goes on, but `go` ends it | Let go of the stick, and ask again once the arm is at rest |
+| it is started already | Start, pressed or typed again | Nothing: go on |
+| start first: hold A, or type start | Any other press before the start | As it says |
+| it waits for the jaw still: empty the gripper, or B | A press while a motion waits for the jaw to come into its range | As it says. B cancels the wait |
+| that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off | A press that belongs to another mode | As it says |
+| that does nothing in Walk: Y (arm) first | The same, in Walk | As it says |
+| that does nothing in Arm: it is for Park | `unpark`, `shutdown` or `legs` typed with the arm off its pad | Park first |
+| it is in Arm already | `arm` typed in Arm | Nothing: go on |
+| it stands still first, and that goes on by itself: wait | Y or Park in Walk. The robot stops, stands and reads its soles before the arm moves | Wait a few seconds, one hand at the tether |
+| battery critical: nothing starts but the way to the pad. If that is refused too, support the arm by hand and use the stop | Any other press with a flat battery and the arm off its pad | As it says: Y held first |
+| that does nothing here and now | A press that has no use at this place | Go on with another one |
 | a stick is off its centre: the jog is dropped | `move` typed after B, with a stick of the gamepad off its centre. It is not kept for later | Let go of both sticks, then type it again |
 | a jog goes only in Arm | `move` typed anywhere else: before the start, on the pad, in Walk or after a fall. It is not kept for later | Start, unpark or leave Walk, then type it again. After a fall: the stop |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts, and one that was typed is not kept for later. Only a jog out of a dead end goes on ("no checked path back" above), until a checked way is back | Park, and charge |
+| battery critical: the arm stops here, and then it parks | Below 6.6 V for three seconds, on the way out to a target | Nothing: it goes back to the hub and to its pad by itself |
+| battery critical: the arm parks after this motion | The same, on the way back to the hub | Nothing |
+| battery critical, and the arm is paused: press A, and it goes to its pad | Below 6.6 V while a motion waits, after A or a lost link. It does not set off by itself, for a hand may be in there | A, or Y held |
+| battery critical: the arm goes on, for it parks after this motion. B stops it | A pressed while the arm is on its way home. A does not pause it then | Nothing |
+| battery critical, and the link is lost: centre both sticks and press A, then hold Y to park. If the link does not come back, hold the robot by its body and press the stop | Nothing moves without the link, and the battery soon ends | As it says |
 | battery critical: jog back to the path, the arm parks from there | Below 6.6 V, in the middle of a jog out of a dead end: no park goes from there | Jog on to the arm's path. The park then starts by itself |
 | battery critical: the park is tried again in … s; until then X opens the jaw | B, or `stop`, below 6.6 V while the park waits at the hub for the jaw to close | X to open the jaw, and take out what is in it. Y held parks at once |
 | battery critical: the park is tried again in … s | B, or `stop`, below 6.6 V anywhere else that a checked way leads from, or a battery that falls below it within 10 s of B. Part way along a stored motion the jaw stays shut, whatever X says | Clear what is in the arm's way, and keep your hands off the arm after that. Y held parks at once |
@@ -126,8 +163,8 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | servo N: at its torque limit for … s | Saturated longer than the stop rule allows |
 | servo N: … deg behind its target | Position error above its figure |
 | servo N: held back from its target | Its goal, with the correction for its sag, reached the bound of what a correction may add |
-| servo N: torque off by itself (…) | It let go: the causes are its error bits |
-| servo N: did not answer | Missing on the bus |
+| servo N: torque off by itself (…) | It let go: the causes are its error bits. Of a leg's it says too: take hold of the robot by its body, support the arm too and press the stop |
+| servo N: did not answer | Missing on the bus. All seven of the arm at once, 40 to 46: the fuse in its lead has blown, inside the body ([MAINTENANCE.md](../MAINTENANCE.md#inside-the-body)). Find the bare cable that blew it first |
 
 For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 
@@ -145,10 +182,15 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |
 | pickup corrected by … mm | At the cube the arm made up for its own sag by that much, then went on |
 | waiting for the jaw before … (empty the gripper, or B) | The motion waits for the jaw |
+| waiting for the jaw before … (empty the gripper, or hold B to stay on the pad) | The same on the pad: this B does not switch off |
+| the arm stays on its pad, and the legs hold. Hold B again to switch off | After that B |
+| it stands on its feet, and the legs will let go: hold the robot by its body, or set it on its stand, then hold B again | B held in Park while a sole presses on something. The second B within 30 s switches off |
 | at the other stance's hub | A stance change finished |
 | already in the … stance | Nothing to do |
 | stopping, stopped: holding | B or a watch: slowing, then holding |
 | link lost: holding; centre both sticks and press A | The gamepad link is lost. Recovery requires a fresh centred A press and release. In Park the terminal still accepts `shutdown` while disconnected. A `stop` typed meanwhile is carried out once the link is back: the arm then does not go on to its target. |
+| link lost: centre both sticks and press A, then start | Before the start. Nothing moves |
+| link lost: nothing typed starts a motion either; centre both sticks and press A first | A command typed while the link is lost. Only `stop`, and `shutdown` in Park, are taken |
 | link lost: what was waiting is cancelled, and nothing goes on by itself | A motion or a park that waited for the jaw, or the legs on their way to a stance, is dropped. Ask for it again once the link is back. |
 | link restored | It is back. Nothing goes on by itself: press A once more to go on |
 | the legs go to the … stance | Parked, both feet in the air: the legs move slowly to that stance's place |
@@ -156,8 +198,9 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | stopped: the legs hold where they are, for they move only with both feet in the air | B, or a foot that touched something, stopped them. Let both feet hang free and hold Y again |
 | battery critical: parking | Below 6.6 V in Arm: it parks by itself |
 | parking, parked, parking cancelled | Park under way, done, or cancelled (B or a watch). After a cancel, Park again goes on to the pad; A in stored motions goes back to the hub |
+| the soles read … deg twisted against each other: the ankles' zeros are moved by … deg each | Standing in Walk, the two soles read more than 1° apart in pitch though both lie flat. The program takes that out of the ankles' zeros at 0.5° a second, until it is switched off. Stages 3 and 5 have already taken out what they found then, and keep it in the configuration (`soles_untwist_deg`). So a new twist means that something has moved: look for a loose horn screw at the ankles and knees, and take stage 3 again |
 | standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
 | parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw |
-| a servo does not answer: the park waits for it, the legs held | Park was asked for in Walk and a servo is silent. The robot stands with its legs held. It parks by itself once the servo answers. A short B does not end this wait |
+| a servo does not answer: the park waits for it, the legs held | Park was asked for in Walk and a servo is silent. The robot stands with its legs held. It parks by itself once the servo answers. A short B does not end this wait; `stop` typed does |
 | torque off with the finger on the pad; halting | Shutdown |
 | no stored target … in the … set | `go` named a target the set in use does not have |

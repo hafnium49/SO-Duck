@@ -50,7 +50,7 @@ def test_modifier_mass_matches_the_stiffened_elements(monkeypatch):
     grams, centre = strength.added_mass(solid, .75, 1.35, .19, "shelf")
     assert grams == pytest.approx(filled.extra.sum())
     np.testing.assert_allclose(grams * centre, filled.extra @ filled.centres, atol=1e-9)
-    assert 3.4 < grams < 3.8
+    assert 2.2 < grams < 2.8                 # the hollow upright of 2026-12-25 leaves this shelf less core to fill than the block before it, 3.6 g
 
 
 def test_paired_modifier_includes_the_upright():

@@ -113,3 +113,19 @@ def test_a_damaged_file_gives_no_pass(two, damage):
     (pi / "stage2" / handover.FILE).write_text(damage)
     taken, there = take(pi)
     assert taken is False and not there.passed(2) and (pi / "duck_config.json").read_bytes() == before
+
+
+def test_a_fall_is_over_only_with_a_new_pass_of_stage_2_and_stage_3_follows_it(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    _, there = take(pi)
+    for n in (3, 4):
+        there.set_passed(n, "before the fall")
+    there.set_fell(4)
+    assert take(pi)[1].fell() == 4                                          # the file of the pass before it is still there, and changes nothing
+    handover.begun(on_pc(pc, fetched), pc / "stage2")
+    (pi / "stage2" / handover.FILE).write_bytes((pc / "stage2" / handover.FILE).read_bytes())
+    assert not take(pi)[1].passed(2)
+    after_stage_2(pi, pc, fetched, "2026-12-26 09:00:00")
+    there = take(pi)[1]
+    assert there.fell() is None and there.passed(2) and not there.passed(3) and not there.passed(4)

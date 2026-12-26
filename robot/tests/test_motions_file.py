@@ -14,7 +14,7 @@ from soduck import config, library
 from soduck.motions import MAX_ACCEL, MAX_SPEED
 
 WALKING_TARGETS = 57     # filled in from the search: the number of targets with a path at the walking stance
-STUDY_TARGETS = 59       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
+STUDY_TARGETS = 58       # the same at the study's stance. The study's own 85 is checked apart (as_stored): a
 #                            stored target must also keep 5 mm between the arm's bodies, lie on the hub's side of
 #                            the wrist-roll stop and have a path, so fewer than 85 are stored
 
@@ -133,11 +133,17 @@ NINE = ("nominal", "floor 0.5", "arm 10 % heavier", "battery low", "mount gives 
 
 
 def kept(name):
-    """The lines of a kept output, once it is known to be of today's motions."""
+    """The lines of a kept output, once it is known to be of today's motions and, within a gram, of today's weight on the neck.
+    9 g more there tipped two robots over at a reach that had stayed up."""
     import hashlib
+    import re
+    import xml.etree.ElementTree as ET
     from conftest import ROBOT
     first, *lines = (ROBOT.parent / "spikes/walking" / name).read_text(encoding="utf-8").splitlines()
     assert first.startswith(f"motions.json {hashlib.sha256(library.MOTIONS.read_bytes()).hexdigest()}, "), first
+    mount, = (b for b in ET.parse(ROBOT.parent / "hollow/robot.xml").getroot().iter("body") if b.get("name") == "upper_mount")
+    grams = 1000 * sum(float(i.get("mass")) for i in mount.iter("inertial"))
+    assert float(re.search(r", mount and arm ([\d.]+) g, ", first)[1]) == pytest.approx(grams, abs=1.0)
     return lines
 
 

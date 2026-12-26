@@ -49,6 +49,7 @@ LEAN_DEG = 10.0                     # how far the legs may lean the trunk where 
 JOINT_SPEED = math.radians(12.0)    # rad/s
 JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
 TRAIL_STEP = math.radians(0.25)     # a trail point whenever a joint or the jaw has moved this far
+KEPT = 12                           # postures of the legs whose soles are kept
 TRAIL_MAX = 3000                    # beyond this many points the trail keeps every other one
 
 
@@ -65,6 +66,7 @@ class FreeControl:
         self.keeps = self.margins                # to the front edge and to the others, since the last take_over
         self.clearance, self.dt = clearance, dt
         self.kept = None                         # the support kept at a dead end, until a checked motion leads away from it
+        self.looked_at = None                    # where the arm was as the whole margin was last looked for
         self.jogger = None
         self.legs = None
         self.trail = []        # (sixteen-joint posture, jaw)
@@ -94,13 +96,17 @@ class FreeControl:
             there = float(inside[front].min()), float(inside[~front].min())
             self.keeps = tuple(max(min(max(own, t - 0.0005), whole), min(before, max(own, t)))
                                for t, whole, before in zip(there, self.margins, self.kept or (own, own)))
+        self._set_margins(self.keeps, front)
         self.kept = self.keeps if stuck else None
-        # the guard holds one margin to every edge: what a jog keeps beyond it moves the edge in
-        self.arm.support_d = self.arm.support_d + np.where(front, self.keeps[0], self.keeps[1]) - own
         self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=JOINT_SPEED * self.dt,
                                    max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
                                    jaw_step=JAW_SPEED * self.dt)
         self.trail = [(present.copy(), jaw)]
+
+    def _set_margins(self, margins, front):
+        """The guard holds one margin to every edge: what a jog keeps beyond it moves the edge in. From the edges as set_stance has them."""
+        self.keeps, self.kept = margins, None
+        self.arm.support_d = self.arm.support_d + np.where(front, *margins) - self.arm.margin_min
 
     def _edges(self, q, jaw):
         """(which edges of the support look to the front, how far the centre of mass is inside each, m). As guard.balance."""
@@ -148,6 +154,39 @@ class FreeControl:
             if len(self.trail) > TRAIL_MAX:
                 self.trail = self.trail[:1] + self.trail[1:-1][1::2] + self.trail[-1:]
 
+    def line(self, here, there, jaw, most=math.radians(18), step=math.radians(0.5), legs_most=math.radians(3)):
+        """The straight way of the arm from `here` to `there` (sixteen joints) where the guard passes all of it, with the legs as at `here` and as at
+        `there`; else None. The legs change by their sag, or, with the robot lifted, by what something had held them back."""
+        here, there = np.asarray(here, float), np.asarray(there, float)
+        if jaw is None or not np.all(np.abs(there - here) <= most) or np.abs(there[:10] - here[:10]).max() > legs_most:
+            return None
+        ends = [copy.copy(self.arm) for _ in range(1 if np.array_equal(here[:10], there[:10]) else 2)]
+        for arm, posture in zip(ends, (there, here)):
+            arm.set_stance(posture[:10])
+        n = max(1, math.ceil(np.abs(there - here).max() / step))
+        dq = np.r_[(there[10:] - here[10:]) / n, 0.0]
+        for k in range(n + 1):
+            q = here[10:] + (there[10:] - here[10:]) * k / n
+            if not all(arm.check(q, jaw, *arm.fk(q, jaw), self.clearance, dq=dq if k else None)[0] for arm in ends):
+                return None
+        return Motion(np.linspace(here, there, n + 1), speed=JOINT_SPEED, name="back onto the path", through=True, jaw_path=np.full(n + 1, float(jaw)))
+
+    def leave_trail(self, home):
+        """At the hub, where the jog did not begin (home: whether a posture is there): the way back leads to here from now on."""
+        if self.jogger is not None and not home(self.trail[0][0]):
+            self.trail = [(self.posture(), self.jogger.jaw)]
+        if self.kept is not None and self.jogger is not None and not self.jogger.moving and self.jogger.q.tobytes() != self.looked_at and home(self.posture()):
+            self.looked_at = self.jogger.q.tobytes()
+            # Begun at a dead end with less support: the whole margin again, as far as the arm has it here. The hub itself has it, and a
+            # place beside it that counts as the hub may not: there no step would pass. Nor while the arm moves: it would stop dead.
+            self.arm.set_stance(self.legs)
+            front, inside = self._edges(self.jogger.q, self.jogger.jaw)
+            there = float(inside[front].min()), float(inside[~front].min())
+            wider = tuple(max(kept, min(whole, t - 0.0005)) for kept, whole, t in zip(self.kept, self.margins, there))
+            whole = wider == self.margins
+            self._set_margins(wider, front)
+            self.kept = None if whole else wider
+
     def way_back(self):
         """The motion from here back to where the jog began, along the trail, or None if there is nothing to retrace."""
         if self.jogger is None:
@@ -161,30 +200,91 @@ class FreeControl:
 
 
 # ------------------------------------------------------------------ where the feet are
+def _soles(arm, legs):
+    """((left, right), the right one as the left one has it). They are kept for the next that asks for the same angles, and so are not
+    to be written to: every cycle asks several times, and mostly for the same few."""
+    if "kept_soles" not in vars(arm):                    # shared by the copies made of it: the legs' lengths are no copy's own
+        arm.kept_soles, arm.leg_T = {}, np.tile(np.eye(4), (10, 1, 1))
+        arm.leg_T[:, :3, :3], arm.leg_T[:, :3, 3] = arm.leg_R, arm.leg_p
+    legs = np.asarray(legs, float)
+    key, kept = legs[:10].tobytes(), arm.kept_soles
+    if key not in kept:
+        if len(kept) >= KEPT:
+            del kept[next(iter(kept))]                   # the oldest
+        c, s = np.cos(legs[:10])[:, None], np.sin(legs[:10])[:, None]
+        joints = arm.leg_T.copy()
+        joints[:, :, 0], joints[:, :, 1] = arm.leg_T[:, :, 0] * c + arm.leg_T[:, :, 1] * s, arm.leg_T[:, :, 1] * c - arm.leg_T[:, :, 0] * s
+        both = joints.reshape(2, 5, 4, 4)                # both legs at a time
+        soles = both[:, 0] @ both[:, 1] @ both[:, 2] @ both[:, 3] @ both[:, 4] @ np.array(arm.site)
+        soles.setflags(write=False)
+        left = soles[0, :3, :3].T
+        apart = np.c_[left @ soles[1, :3, :3], left @ (soles[1, :3, 3] - soles[0, :3, 3])]
+        apart.setflags(write=False)
+        kept[key] = (soles[0], soles[1]), apart
+    return kept[key]
+
+
 def sole_frames(arm, legs):
     """The two sole frames (4x4) in the trunk's frame for ten leg angles (left five, then right five)."""
-    frames = []
-    for side in range(2):
-        R, p = np.eye(3), np.zeros(3)
-        for k in range(5):
-            i = 5 * side + k
-            p = p + R @ arm.leg_p[i]
-            R = R @ arm.leg_R[i] @ guard._rz(legs[i])
-        S = np.eye(4)
-        S[:3, :3], S[:3, 3] = R @ arm.site[side][:3, :3], R @ arm.site[side][:3, 3] + p
-        frames.append(S)
-    return frames
+    return _soles(arm, legs)[0]
+
+
+def right_from_left(arm, legs):
+    """The right sole's frame (3x4) as the left one has it."""
+    return _soles(arm, legs)[1]
+
+
+class LegGyro:
+    """How fast the trunk turns, worked out from the legs: for the policy, once the IMU is dead (controller.py).
+
+    A foot on the floor does not turn, so the trunk's turn from one cycle to the next is what the joints between them did. A foot
+    counts that was on the floor in both cycles, by its switch, and with both the mean of the two is taken. With no switch closed
+    the lower foot counts. In the cycle in which the feet change over nothing is said. It is a rough gyro: a foot that slips or
+    rocks on its edge reads as the trunk's turn, or hides it."""
+
+    LIMIT = 3.0                          # rad/s: more than the trunk turns in a walk; a jump beyond it is the foot's
+    SHARE = 0.3                          # of it is told: the joints' noise is as large as the turn itself. In the simulation 0.2 to 0.4 do about
+                                         # as well, and half of it or all of it makes the policy fall on the noise (spikes/walking)
+
+    def __init__(self, arm):
+        self.arm = arm
+        self.reset()
+
+    def reset(self):
+        self.trunks, self.down = None, (False, False)
+
+    def rate(self, legs, feet, dt):
+        """(3,) rad/s in the trunk's frame. legs: ten angles as read, or None; feet: the two switches, or None."""
+        if legs is None:
+            self.reset()
+            return np.zeros(3)
+        soles = sole_frames(self.arm, legs)
+        trunks = [S[:3, :3].T for S in soles]            # the trunk as each foot has it
+        if feet is None or not any(feet):
+            lower = int(soles[1][:3, 3] @ trunks[1][2] < soles[0][:3, 3] @ trunks[0][2])
+            feet = (lower == 0, lower == 1)
+        rates = []
+        for k in range(2):
+            if self.trunks is not None and feet[k] and self.down[k]:
+                turn = self.trunks[k].T @ trunks[k]
+                rates.append(np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]]) / (2 * dt))
+        self.trunks, self.down = trunks, (bool(feet[0]), bool(feet[1]))
+        return self.SHARE * np.clip(np.mean(rates, axis=0), -self.LIMIT, self.LIMIT) if rates else np.zeros(3)
+
+
+def soles_off(arm, legs, up):
+    """How far each sole reads nose up from level, deg: (left, right), for ten leg angles read while the robot stands on both
+    feet, and what the accelerometer read then. Soles that stand flat on a level floor read 0 both. A sole that does not has a leg
+    whose zeros are off in pitch (the ankle's, the knee's or the hip's: the sum shows, not which), or the floor slopes, or the IMU
+    sits askew: the last two show in both soles alike."""
+    return tuple(math.degrees(math.atan2(*(S[:3, :3].T @ np.asarray(up, float))[[0, 2]])) for S in sole_frames(arm, legs))
 
 
 def feet_offset(arm, legs, reference_legs):
     """How far the right sole sits from where it does at reference_legs, both seen from the left sole:
     (distance in mm, turn in degrees). The left sole is where the robot stands, so this is how far
     the feet are from a set's anchors."""
-    def right_from_left(q):
-        left, right = sole_frames(arm, q)
-        return np.linalg.inv(left) @ right
-
-    now, ref = right_from_left(np.asarray(legs, float)), right_from_left(np.asarray(reference_legs, float))
+    now, ref = right_from_left(arm, legs), right_from_left(arm, reference_legs)
     mm = 1000 * float(np.linalg.norm(now[:3, 3] - ref[:3, 3]))
     turn = now[:3, :3] @ ref[:3, :3].T
     deg = math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(turn) - 1) / 2))))

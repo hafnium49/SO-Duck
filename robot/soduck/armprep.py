@@ -14,6 +14,7 @@ One servo moves at a time, in prepare and in offsets.
 """
 
 import copy
+import gzip
 import json
 import math
 import os
@@ -21,6 +22,7 @@ import queue
 import sys
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -49,12 +51,13 @@ ZERO = (
     ("shoulder_yaw", "the forearm, now lying forward", "to the robot's left",
      "straight ahead: the thread over its middle hangs on the sheet's centre line at the board's front edge"),
     ("forearm_roll", "the gripper", "to the robot's right",
-     "straight back: the thread over the jaws' tips hangs on the centre line of the stand's rear shelf"),
+     "straight back: the thread over the jaws' tips hangs on the centre line of the stand's tail shelf"),
     ("wrist_flex", "the gripper", "so that its tip rises", "the flat top of the wrist level (gauge: 0)"),
     ("wrist_roll", "the gripper", "clockwise, seen from its tip",
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
     (config.JAW, "the moving jaw", "open", "closed, tip on tip"),
 )
+MARK_DEG = {config.JAW: config.JAW_SHUT_DEG}   # where the model has a joint on its mark, if not at zero
 YAW_POSE = {"forearm_pitch": 90.0}          # deg: the forearm laid forward, so that the yaw is sighted over 0.2 m
 
 
@@ -63,12 +66,24 @@ class Refused(RuntimeError):
 
 
 # ------------------------------------------------------------------ what a hand does
+# With a Japanese keyboard's input method on, y and n come as ｙ and ん, and digits in full width.
+KANA = {"ん": "n", "んn": "n", "の": "no", "いえs": "yes", "いぇs": "yes", "はい": "y", "いいえ": "n"}
+
+
+def typed(line):
+    """What was typed, as the prompts mean it."""
+    line = unicodedata.normalize("NFKC", line).strip()
+    return KANA.get(line.lower(), line)
+
+
 class Hands:
     """Says what to do by hand and waits for Enter. Tests replace it with a scripted one."""
 
     def __init__(self, stream=None, say=print):
         self.stream, self.say = stream or sys.stdin, say
         self.lines, self.thread, self.line = queue.Queue(), None, ""
+        if hasattr(self.stream, "reconfigure"):          # half a character, left by a backspace, is no reason to hear nothing more
+            self.stream.reconfigure(errors="replace")
 
     def _start(self):
         if self.thread is None:
@@ -88,7 +103,7 @@ class Hands:
         if line is None:
             self.lines.put(None)
             raise Refused("the terminal closed: start the command again with ssh -t")
-        return line.strip()
+        return typed(line)
 
     def ask(self, text):
         """Say what to do, wait for Enter and return what was typed before it."""
@@ -209,6 +224,9 @@ def _supply(bus, ids):
 
 def _alone(bus, joint, found):
     """The one servo on the bus, if it may become `joint`."""
+    if not found:
+        raise Refused("no servo answers. See that the stop is released, the supply is on and the one servo's plug is home at both ends, "
+                      "then run the same command again. Two servos on one ID look like none too: leave only one plugged in")
     if len(found) != 1:
         raise Refused(f"one servo wanted, {len(found)} IDs answer: {found}. Two servos on one ID also look like none or "
                       "a wrong one: leave only one plugged in")
@@ -237,8 +255,11 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
             say(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}).")
 
     hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed. Plug the follower's "
-              "six servos in one chain into the board, set the stop again, then press Enter.")
+              "six servos in one chain into the board. Then put the supply's mains plug in and release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
+    if not found:                               # mostly the stop, still pressed: seven servos one by one would be a poor way to find that out
+        hands.ask("No servo answers. Release the stop, see that the supply is on and that each plug of the chain is home, then press Enter.")
+        found = scan(bus) if reconnect is None else scan(reconnect())
     chain = chain_of(found)
     if chain:
         _supply(bus, chain.values())
@@ -252,7 +273,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         rest = list(config.ARM_IDS)
     for k, joint in enumerate(rest):
         which = "the new seventh servo" if joint == NEW_JOINT else f"the servo that will be {joint}"
-        hands.ask(f"Press the stop, plug in only {which}, set the stop again, then press Enter.")
+        hands.ask(f"Press the stop, plug in only {which}, release the stop, then press Enter.")
         if reconnect is not None:
             reconnect()
         servo_id = _alone(bus, joint, scan(bus))
@@ -332,7 +353,7 @@ def merge_config(path, **keys):
 # ------------------------------------------------------------------ offsets
 def _all_seven(bus):
     ids = list(config.ARM_IDS.values())
-    state, missing, _ = bus.read_state(ids)
+    state, missing, _ = bus.read_twice(ids)
     if missing:
         raise Refused(f"arm servos not answering: {missing}")
     problem = config.supply_problem([s["voltage"] for s in state.values()])
@@ -374,17 +395,34 @@ def _nods(bus, joint, positive, zero, sign, hands, wait):
             return said[0] == "y"
 
 
+def _gap(bus, i, mark, zero, hands, wait):
+    """The jaw goes from its mark to its zero, and a ruler says whether that is where the model has it."""
+    hands.ask("Hands off: on Enter the jaw opens a little.")
+    _glide(bus, i, mark, zero, wait)
+    while True:
+        said = hands.ask("Hold a ruler to the gripper's two tips. Are they 14.5 to 17 mm apart where they are closest? Type y or n, then press Enter.").lower()
+        if said in ("y", "yes", "n", "no"):
+            return said[0] == "y"
+
+
+def _hold(bus, ids, wait):
+    from .servotools import turn_on
+    try:
+        turn_on(bus, ids, wait=wait)
+    except RuntimeError as exc:
+        raise BusError(str(exc)) from None
+
+
 def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     """Each joint's zero and direction. The arm holds itself; only the joint in hand is free. Returns (signs, offsets)."""
-    from .servotools import turn_on
     if joints and set(joints) - set(config.ARM_IDS):
         raise Refused(f"no arm joint {sorted(set(joints) - set(config.ARM_IDS))}")
     _all_seven(bus)
     saved = load_config(path)
     signs, offs = dict(saved.get("arm_signs") or {}), dict(saved.get("arm_offsets") or {})
     hands.ask("Stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm upright, the gripper level and "
-              "pointing back over the tail, the jaw closed. Hold it, press Enter, and keep holding until this says hands off.")
-    turn_on(bus, list(config.ARM_IDS.values()), wait=wait)
+              "pointing back over the tail, the jaw closed. Before that, set the angle gauge to zero on the flat roof, front to back and side to side alike. Hold the arm, press Enter, and keep holding until this says hands off.")
+    _hold(bus, list(config.ARM_IDS.values()), wait)
     wait(0.5)
     say("the arm holds itself: hands off")
     for joint, part, positive, mark in ZERO:
@@ -400,17 +438,19 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             there = ft.rad_to_steps(signs[other] * math.radians(degrees) + offs[other])
             _glide(bus, config.ARM_IDS[other], home, there, wait)
             posed.append((config.ARM_IDS[other], there, home))
+        gaps = 0
         while True:
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
-            path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. Hold it still and "
-                                     "press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
+            path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
+                                     "still and press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
             held = [bus.read_register(i, "Present_Position") for _ in range(10)]
             zero = int(np.median(held))
             bus.write_register(i, "Goal_Position", zero)
             bus.write_register(i, "Torque_Enable", 1)
             shake = (max(held) - min(held)) * 360 / ft.STEPS_PER_TURN
-            sign, offset = direction(path_steps, zero), ft.steps_to_rad(zero)
+            sign = direction(path_steps, zero)
+            offset = ft.steps_to_rad(zero) - (sign or 0) * math.radians(MARK_DEG.get(joint, 0.0))
             if shake > STILL_DEG:
                 say(f"it moved {shake:.1f} deg while it was read: once more")
             elif sign is None:
@@ -421,6 +461,12 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                               "(hollow/BUILD.md), then run offsets again")
             elif not _nods(bus, joint, positive, zero, sign, hands, wait):
                 say("then the hand swung it the other way: once more")
+            elif joint in MARK_DEG and not _gap(bus, i, zero, ft.rad_to_steps(offset), hands, wait):
+                gaps += 1
+                if gaps == 3:
+                    raise Refused("the gripper's tips do not stand 16 mm apart at its zero, three times over: write down what the ruler says, "
+                                  "and start a session on this repository with it")
+                say("then its tips did not touch when it was read: once more, and press them together")
             else:
                 break
         signs[joint], offs[joint] = sign, round(offset, 6)
@@ -456,9 +502,15 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
         validate_calibration({k: v for k, v in saved.items() if k != "saturation"}, bench=True)
     except ValueError as exc:
         raise Refused(f"no usable zeros and directions in {path} ({exc}): run offsets first") from None
-    state = _all_seven(bus)
+    ids = list(config.ARM_IDS.values())
     table = {j: limit_steps(j, saved["arm_signs"][j], saved["arm_offsets"][j]) for j in config.ARM_IDS}
-    outside = [j for j, (low, high) in table.items() if not low <= state[config.ARM_IDS[j]]["position"] <= high]
+    for tries in range(4):
+        state = _all_seven(bus)
+        outside = [j for j, (low, high) in table.items() if not low <= state[config.ARM_IDS[j]]["position"] <= high]
+        if not outside or hands is None or tries == 3 or any(bus.read_register(i, "Torque_Enable") for i in ids):
+            break                                        # an arm left limp by a stop lies anywhere, and only a hand can stand it up
+        hands.ask(f"The arm lies outside its limits ({', '.join(outside)}). Stand it up in its zero pose: upper arm and forearm upright, the gripper level and "
+                  "pointing back over the tail, the jaw closed. Press Enter with the other hand, and keep holding.")
     for joint, ends in table.items():
         say(f"  {config.ARM_IDS[joint]} {joint}: {ends[0]} to {ends[1]}, now at {state[config.ARM_IDS[joint]]['position']}")
     if outside:
@@ -467,10 +519,9 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
     if hands is None:
         say("nothing written (add --write)")
         return True
-    ids = list(config.ARM_IDS.values())
     if any(bus.read_register(i, "Torque_Enable") for i in ids):
-        hands.ask("The arm goes free while its limits are written. Hold it with both hands, press Enter, and keep holding until this says hands off.")
-        bus.sync_write("Torque_Enable", {i: 0 for i in ids})
+        hands.ask("Each joint goes free for a moment while its limits are written, one after the other; the rest hold. Hold the arm with one hand at the "
+                  "forearm, press Enter with the other, and keep holding until this says hands off.")
         held = True
     else:
         held = False
@@ -481,9 +532,9 @@ def limits(bus, path, directory, hands=None, say=print, wait=time.sleep):
         if wrong:
             ok = False
             say(f"  {joint}: NOT as written: {wrong}")
+        if held:
+            _hold(bus, [i], wait)
     if held:
-        from .servotools import turn_on
-        turn_on(bus, ids, wait=wait)
         say("the arm holds itself again: hands off")
     for i in ids:
         file_registers(directory, i, dump(bus, i), "limits")
@@ -515,7 +566,7 @@ def figures(paths, predicted, torque_limit, payload):
     margin, floor = predicted["margin"], predicted["floor_deg"]
     goals, worst, share = [], np.zeros(6), np.zeros(6)
     for path in paths:
-        with open(path, encoding="utf-8") as stream:
+        with (gzip.open if str(path).endswith(".gz") else open)(path, "rt", encoding="utf-8") as stream:
             for number, line in enumerate(stream, 1):
                 row = json.loads(line)
                 if row.get("mode") != "moving" or row.get("arm") is None or row.get("present") is None:

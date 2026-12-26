@@ -14,7 +14,7 @@ An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm g
 
 ## The current design: a hollow three-part arm at the original neck socket
 
-The neck mount, elbow-to-forearm-roll link and forearm-roll-to-wrist link are drawn from the SO-101 donor solids and have STEP and STL print files. The mount uses the four original neck screws, and its holder wall is trimmed so that the Duck's shell passes over it. With a required gap between the legs and the trunk, 91 of the 96 published grasp targets pass the replay, 85 of them without loading the shoulder servo more than the stock SO-101 arm does. The parts are not yet printed.
+The neck mount, elbow-to-forearm-roll link and forearm-roll-to-wrist link are drawn from the SO-101 donor solids and have STEP and STL print files. Four screws hold the mount in the holes of the original neck screws, and its holder wall is trimmed so that the Duck's shell passes over it. With a required gap between the legs and the trunk, 91 of the 96 published grasp targets pass the replay, 85 of them without loading the shoulder servo more than the stock SO-101 arm does. The parts are not yet printed.
 
 [The three parts, loads and checks](hollow/README.md) · [parts list, printing and assembly](hollow/BUILD.md) · [download the assembly viewer](hollow/viewer.html).
 

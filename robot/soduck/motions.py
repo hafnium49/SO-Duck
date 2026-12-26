@@ -113,6 +113,16 @@ class Motion:
         share = 0.0 if self._lengths[k] == 0 else (s - self._cumulative[k]) / self._lengths[k]
         return self._path[k] + min(max(share, 0.0), 1.0) * (self._path[k + 1] - self._path[k])
 
+    def _run_through(self, a, b, T, t):
+        """_run_at at many times at once. A motion is timed when it is made, and some are made while the loop runs."""
+        s0, s1 = self._cumulative[a], self._cumulative[b]
+        u = np.minimum(np.maximum(t / T, 0.0), 1.0)
+        s = s0 + u * u * (3 - 2 * u) * (s1 - s0)
+        k = np.minimum(np.maximum(np.searchsorted(self._cumulative, s, side="right") - 1, a), b - 1)
+        length = self._lengths[k]
+        share = np.where(length == 0, 0.0, (s - self._cumulative[k]) / np.where(length == 0, 1.0, length))
+        return self._path[k] + np.minimum(np.maximum(share, 0.0), 1.0)[:, None] * (self._path[k + 1] - self._path[k])
+
     def _run_duration(self, a, b):
         length = self._cumulative[b] - self._cumulative[a]
         T = max(1.5 * length / self.speed, math.sqrt(6 * length / self.accel), LOOP_S)
@@ -121,7 +131,7 @@ class Motion:
             ratio = 0.0
             for phase in (0.0, 0.5):
                 n = int(math.ceil(T / LOOP_S)) + 1
-                q = np.array([self._run_at(a, b, T, (i + phase) * LOOP_S) for i in range(-2, n + 2)])
+                q = self._run_through(a, b, T, (np.arange(-2, n + 2) + phase) * LOOP_S)
                 speed = np.abs(np.diff(q, axis=0)).max() / LOOP_S
                 accel = np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2
                 ratio = max(ratio, speed / self.speed, accel / self.accel)
@@ -181,6 +191,18 @@ class Motion:
                                         through=self.through, jaw_path=np.full(len(self.postures), self.back_jaw))
         return self._way_back
 
+    def rest(self, t):
+        """What is left of a through-motion with a jaw_path from time t on, as a motion of its own; None at its end."""
+        if not self.through or self.jaw_path is None or t >= self.duration:
+            return None
+        k = int(np.clip(np.searchsorted(self.starts, t, side="right") - 1, 0, len(self.durations) - 1))
+        a, b = self._stops[k], self._stops[k + 1]
+        gone = self._cumulative[a] + smooth_step((t - self.starts[k]) / self.durations[k]) * (self._cumulative[b] - self._cumulative[a])
+        rows = np.vstack([self._at_full(t), self._path[self._cumulative > gone + 1e-9]])
+        if len(rows) < 2:
+            return None
+        return Motion(rows[:, :self._k], self.speed, self.accel, name=self.name, through=True, jaw_path=rows[:, self._k])
+
     def reversed(self):
         if self.jaw_path is not None:
             return Motion(self.postures[::-1], self.speed, self.accel, name=self.name + " back", through=self.through,
@@ -191,7 +213,12 @@ class Motion:
 
 def can_start(present, motion, tolerance=START_TOLERANCE):
     """Whether the arm is close enough to the motion's start to begin without a jump."""
-    return float(np.abs(np.asarray(present) - motion.postures[0]).max()) <= tolerance
+    return near(present, motion.postures[0], tolerance)
+
+
+def near(present, posture, tolerance=START_TOLERANCE):
+    """Whether no joint is further from the posture than a motion may start from."""
+    return float(np.abs(np.asarray(present) - posture).max()) <= tolerance
 
 
 def jaw_inside(jaw, allowed):

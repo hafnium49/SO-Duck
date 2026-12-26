@@ -222,7 +222,7 @@ class Clock:
         self.now += config.LOOP_S
         self.port.step(config.LOOP_S)
         self.count += 1
-        if self.count >= self.cycles:
+        if self.count == self.cycles:                    # once, as a person does: the script then brings the robot to a stand
             raise KeyboardInterrupt
 
 
@@ -383,9 +383,40 @@ def test_the_head_inputs_reach_the_policy_and_no_goal(tmp_path, monkeypatch):
 
 
 @needs_upstream
+def test_the_policy_looks_ahead_on_held_legs_and_nothing_is_sent(tmp_path, monkeypatch):
+    """What it is given is what it would be given, and the first real cycle is as if it had never looked."""
+    from soduck import config
+    for n in "ab":
+        (tmp_path / n).mkdir()
+    plain, _ = live_walker(tmp_path / "a", monkeypatch, 280, START | {175: "stance?", 250: "pause"})
+    plain.run()
+    walker, _ = live_walker(tmp_path / "b", monkeypatch, 280, START | {175: "stance?", 250: "pause"})
+    cycle, sent = walker.controller.cycle, []
+
+    def looked(*args, **kwargs):
+        step = cycle(*args, **kwargs)
+        if walker.ahead:
+            sent.append({n: walker.hwi.goals[n] for n in config.STUDY_LEGS})
+        if len(walker.controller.recorder.rows) == 200:
+            walker.ahead = []
+        if len(walker.controller.recorder.rows) == 240:
+            looked.goals, walker.ahead = walker.ahead, None
+        return step
+    walker.controller.cycle = looked
+    walker.run()
+    assert len(looked.goals) == 40 and all(len(g) == len(config.STUDY_LEGS) for g in looked.goals)
+    assert len(sent) == 40 and all(s == pytest.approx(sent[0], abs=1e-9) for s in sent)     # not one goal of the look
+    first, again = plain.seen[0][1], walker.seen[len(looked.goals)][1]
+    assert np.allclose(first[1:], again[1:], atol=1e-6)         # the first is the made-up IMU's noise
+    held = [r["pose"] for r in walker.controller.recorder.rows if r.get("pose") is not None][-1]
+    assert np.isfinite(looked.goals).all() and np.abs(np.array(looked.goals) - held[:10]).max() > 0.01
+
+
+@needs_upstream
 def test_the_policy_starts_afresh_after_the_legs_were_held(tmp_path, monkeypatch):
     walker, _ = live_walker(tmp_path, monkeypatch, 330, START | {200: "pause", 280: "pause"})
-    walker.controller.still.update = lambda *args: True              # this random policy never stands
+    watch = walker.controller.still.update
+    walker.controller.still.update = lambda *args: watch(*args) or True          # this random policy never stands
     walker.run()
     cycles = [c for c, _, _ in walker.seen]
     gap = next(k for k, (a, b) in enumerate(zip(cycles, cycles[1:]), 1) if b - a > 1)
@@ -419,16 +450,23 @@ def test_a_dead_imu_never_reaches_the_policy(tmp_path, monkeypatch):
     class Dying(FakeImu):
         def get_data(self):
             data = super().get_data()
-            return data if self.n < 190 else {"gyro": np.zeros(3), "accelero": np.zeros(3)}
+            if self.n < 190:
+                return data
+            alive.append(len(walker.seen)) if not alive else None
+            return {"gyro": np.zeros(3), "accelero": np.zeros(3)}
 
+    alive = []                               # how often the policy had been asked when the IMU died
     walker, said = live_walker(tmp_path, monkeypatch, 330, START, imu=Dying)
     walker.controller.still.update = lambda t, speeds, zero, stood=walker.controller.still.update: stood(t, speeds, zero) and not walker.seen
     walker.run()
     readings = np.array([obs[:6] for _, obs, _ in walker.seen])
     assert np.allclose(readings[:, 5], 9.81) and any("IMU" in line for line in said)
+    from soduck.arm import LegGyro
     from soduck.modes import HOLD_AFTER_S
-    dead = np.array([not r[:3].any() for r in readings])
-    assert dead.any() and dead.sum() == pytest.approx(HOLD_AFTER_S * 50, abs=3)      # it stops, then the legs are held
+    dead = readings[alive[0]:]
+    assert len(dead) == pytest.approx(HOLD_AFTER_S * 50, abs=3)      # it stops, then the legs are held
+    turning = np.abs(dead[:, :3]).max(0)
+    assert np.isfinite(dead).all() and 0 < turning.max() <= LegGyro.LIMIT + 1e-6       # what the legs say of the turning, never the dead IMU's
 
 
 @needs_upstream

@@ -1,15 +1,23 @@
 # Sourced by robot/stage.sh and spikes/ready-to-build/sitting.sh: how the owner's PC reaches the Duck's Pi.
 #
 # The Duck's address and key are read from ~/.so-duck/sitting.env, outside the repository:
-#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"    SODUCK_KEY=<path of the ssh key>
+#   SODUCK_TARGET="<user>@<address> <user>@<name>.local"
+#   SODUCK_KEY="<path of the ssh key>"
 # The first target that answers is used, so the Duck's name on the network still finds it if its address has changed.
 # Every command is one ssh command: an interactive login on the owner's Duck starts the seller's walking program.
 # SODUCK_DRY=1, for sitting.sh alone, prints what would run, and runs nothing.
 
 env_file=${SODUCK_SETTINGS:-$HOME/.so-duck/sitting.env}
-# shellcheck disable=SC1090
-[[ -f $env_file ]] && source "$env_file"
-if [[ -z ${SODUCK_TARGET:-} ]]; then
+settings_stop() { echo "STOP: $env_file $1. It holds two lines, SODUCK_TARGET=\"user@address\" and SODUCK_KEY=\"the key's path\"." >&2; exit 2; }
+if [[ -f $env_file ]]; then
+    [[ -r $env_file ]] || settings_stop "cannot be read by this user"
+    # As Windows' Notepad writes it too: with a mark at its start, a carriage return at each line's end, and a path as Windows gives it.
+    settings=$(sed -E -e $'1s/^\xef\xbb\xbf//' -e $'s/\r$//' -e "/^[[:space:]]*(export )?SODUCK_KEY=[\"']?[A-Za-z]:[\\\\/]/{s#\\\\#/#g;s#[\"']|[[:space:]]+\$##g;s#=(.*)#=\"\1\"#;}" "$env_file")
+    trap 'settings_stop "has a line that is not a setting"' ERR
+    eval "$settings"
+    trap - ERR
+fi
+if [[ -z ${SODUCK_TARGET:-} ]] && ! declare -F first_contact > /dev/null; then   # stage.sh has one, and asks once the Duck is on
     echo "No Duck address: $env_file should set SODUCK_TARGET. Ask the builder." >&2
     exit 2
 fi
@@ -18,6 +26,11 @@ opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAl
 [[ -n ${SODUCK_KEY:-} ]] && opts+=(-i "$SODUCK_KEY" -o IdentitiesOnly=yes)
 
 reach() {  # sets target: the first address that answers, within two minutes
+    if [[ -n ${SODUCK_KEY:-} && -z ${SODUCK_DRY:-} && ! -r ${SODUCK_KEY/#\~/$HOME} ]]; then   # else ssh says "Permission denied", which sounds like the Duck's doing
+        echo "STOP: no key file can be read at $SODUCK_KEY. $env_file should give its path in full after SODUCK_KEY=, in quotes and with nothing behind them." >&2
+        exit 2
+    fi
+    [[ -n ${SODUCK_TARGET:-} ]] || first_contact
     target=
     deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
     while [[ -z $target ]]; do
@@ -26,7 +39,7 @@ reach() {  # sets target: the first address that answers, within two minutes
         done
         [[ -n $target ]] && break
         if ((SECONDS >= deadline)); then
-            echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? Tell the builder." >&2
+            echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2
             exit 1
         fi
         echo "waiting for the Duck to start..."
@@ -75,10 +88,11 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
     if [[ -n ${SODUCK_DRY:-} ]]; then remote <<<"$image"; exit 0; fi
 
     # Only publish a completed stream. Publish each fallback pair in a single rename.
-    local stage
+    local stage told=
     stage=$(mktemp -d "$rec/.backup.part.XXXXXXXX") || exit 1
     trap '
         if (( $? != 0 )); then echo "STOP: incomplete card backup. See the step 3 output." >&2; fi
+        [[ -z $told ]] || kill "$told" 2>/dev/null
         rm -f "$stage/sd_card.img.gz"
         if [[ -s $stage/home.tar.gz ]]; then  # part of a home folder is worth keeping, part of a card image is not
             kept="$rec/incomplete-fallback-${stage##*.}"
@@ -90,7 +104,11 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
         fi
     ' EXIT
     if remote <<<"sudo -n true" 2>/dev/null; then
+        while sleep 60 < /dev/null > /dev/null 2>&1 && kill -0 $$ 2> /dev/null; do echo "   $(($(wc -c < "$stage/sd_card.img.gz") / 1000000)) MB so far"; done &          # a sign of life: it takes up to an hour
+        told=$!
         remote <<<"$image" > "$stage/sd_card.img.gz" || exit 1
+        kill "$told" 2>/dev/null
+        told=
         test -s "$stage/sd_card.img.gz" || exit 1
         mv "$stage/sd_card.img.gz" "$rec/sd_card.img.gz" || exit 1
         echo "copied as an image"

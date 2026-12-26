@@ -188,7 +188,7 @@ def test_arm_to_walk_refused_from_the_study_stance_and_with_the_jaw_closed():
     m = machine()
     m.mode = "arm"
     out = run(m, Status(present=HUB.copy(), stance="study"), [gp.Intent("mode", "walk")])
-    assert m.mode == "arm" and "template" in out.messages[0]
+    assert m.mode == "arm" and "on its stand" in out.messages[0]
     out = run(m, Status(present=HUB.copy(), jaw_open=False), [gp.Intent("mode", "walk")])
     assert m.mode == "arm" and "jaw" in out.messages[0]
 
@@ -273,7 +273,8 @@ def test_link_lost_while_walking_pauses_and_a_resumes():
     out = run(m, Status(present=HUB.copy()), [walk])
     assert out.walk == (0.0, 0.0, 0.0, False)          # still paused after the link returns
     out = run(m, Status(present=HUB.copy()), [gp.Intent("pause"), walk])
-    assert out.walk == walk.value
+    assert out.walk == (0.0, 0.0, 0.0, False) and not out.paused       # on the policy, and once the sticks have been let go it walks
+    assert run(m, Status(present=HUB.copy()), [walk]).walk == walk.value
 
 
 def test_b_slows_a_moving_arm_to_a_stop_on_its_path_then_holds():
@@ -364,8 +365,18 @@ def test_battery_watch_levels_once_a_second():
     w = BatteryWatch()
     assert w.update(0.0, [7.4] * 17) == "ok"
     assert w.update(0.5, [6.0] * 17) == "ok"          # not yet a second
-    assert w.update(1.0, [6.8] * 17) == "low"
-    assert w.update(2.0, [6.4] * 17) == "critical"
+    w = BatteryWatch()
+    assert [w.update(float(t), [6.4] * 17) for t in range(3)] == ["low", "low", "critical"]      # at the start one reading may be a dip
+
+
+def test_the_battery_level_is_that_of_most_of_its_last_readings():
+    def levels(volts):
+        w = BatteryWatch()
+        return [w.update(float(t), [v] * 17) for t, v in enumerate(volts)]
+    good, flat = [7.4] * 5, 6.4
+    assert levels(good + [flat, 7.4, 7.4, flat, 7.4, 7.4]) == ["ok"] * 11            # single dips
+    assert levels(good + [flat] * 4)[-3:] == ["ok", "critical", "critical"]
+    assert levels(good + [flat, flat, flat, 7.4] * 5)[7:] == ["critical"] * 18         # and single good ones
 
 
 def test_saturation_and_lag_trip():

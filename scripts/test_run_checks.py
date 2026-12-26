@@ -1,5 +1,6 @@
 """Tests of run_checks.py: that it reads every command the workflows run, and that a failure cannot look like a pass."""
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ import run_checks
 FLOW = """name: A flow
 jobs:
   one:
+    runs-on: ubuntu-latest
     env:
       THREADS: '1'
     steps:
@@ -92,6 +94,12 @@ class RunChecksTests(unittest.TestCase):
                 self.flow(middle)
                 self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)][2:], ["FAILED", "not run: a step before it failed"])
                 self.assertEqual(run_checks.main(["one"]), 1)
+
+    def test_a_workflow_for_windows_is_not_called_passed_elsewhere(self):
+        self.flow("true")
+        one = run_checks.FLOWS / "one.yml"
+        one.write_text(one.read_text(encoding="utf-8").replace("ubuntu-latest", "windows-latest"), encoding="utf-8")
+        self.assertEqual({r[2] for r in run_checks.run(["one"], lambda _: None)}, {"passed", "not run: an install"} if os.name == "nt" else {"not run: needs Windows"})
 
     def test_an_unknown_name_is_refused(self):
         with self.assertRaises(SystemExit):

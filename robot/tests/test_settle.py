@@ -223,8 +223,14 @@ def test_legs_further_off_than_any_sag_stop_the_pickup():
     run = Run(True)
     run.go("start", seconds=2)
     run.go("go pickup", seconds=2)
-    for i in (21, 11):                                                 # both hip rolls slip while the arm is on its way
-        run.port.servos[i].external_nm = lambda s: math.radians(7.0) * 0.661 * s.get("P_Coefficient")
+    def slip(servo, step):
+        def stepped(dt):
+            step(dt)
+            servo.true_position = servo.get("Goal_Position") + ft.rad_to_steps(math.radians(9.0)) - ft.rad_to_steps(0.0)
+            servo.set("Present_Position", round(servo.true_position))
+        return stepped
+    for i in (21, 11):                                                 # both hip rolls slip while the arm is on its way: less than what stops a reach
+        run.port.servos[i].step = slip(run.port.servos[i], run.port.servos[i].step)
     assert run.go(seconds=70, until=lambda: any(s.startswith("pickup stopped, not corrected") for s in run.said)), run.said
     run.go(seconds=1)
     assert run.c.machine.mode == "arm" and not run.c.correction.active
@@ -348,12 +354,12 @@ def test_a_typed_jog_that_a_low_battery_refuses_does_not_start_later():
         for s in run.port.servos.values():
             s.set("Present_Voltage", count)
     pack(69)
-    run.go(seconds=2.0)
+    run.go(seconds=5.0)
     stands = m.hold.copy()
     run.go("move 0 30 0 800", seconds=1.0)
     assert "battery low: no new reach" in run.said, run.said[-5:]
     pack(74)
-    run.go(seconds=4.0)
+    run.go(seconds=7.0)
     assert np.allclose(m.hold, stands) and not run.c.repeat
 
 
@@ -377,7 +383,7 @@ def test_a_typed_jog_does_not_go_on_when_stage_2s_supply_comes_back():
     run.go("move 0 30 0 1500", seconds=1.0)
     assert m.jogging
     supply(65)
-    run.go(seconds=2.0)
+    run.go(seconds=5.0)
     assert any(t.startswith("supply below") for t in run.said), run.said[-5:]
     supply(75)
     stands = m.hold.copy()

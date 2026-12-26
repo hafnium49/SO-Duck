@@ -1,8 +1,11 @@
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum dc952af10010e0c3.
 The jogs of stages 2 and 3 up to the guard's limits, from the study hub. Nearest approach of the arm to the stand and the foot blocks, mm
-  forward         169.9  front bar              67 postures; refused: shoulder load ahead
-  back            169.9  front bar              54 postures; refused: support margin ahead
-  left            169.9  front bar              87 postures; refused: shoulder load ahead
-  right           169.9  front bar              15 postures; refused: arm against itself ahead
-  up              169.9  front bar              18 postures; refused: arm against itself ahead
-  down            123.3  rear shelf             60 postures; refused: support margin ahead
-  down in front   113.1  rear shelf             80 postures; refused: body or legs ahead
+  forward         169.9  belly plate           818 postures; refused: shoulder load ahead
+  back            169.9  belly plate           635 postures; refused: support margin ahead
+  left            169.9  belly plate          1025 postures; refused: shoulder load ahead
+  right           169.9  belly plate           160 postures; refused: arm against itself ahead
+  up              169.9  belly plate           198 postures; refused: arm against itself ahead
+  down            129.4  tail shelf            701 postures; refused: support margin ahead
+  down in front   122.3  tail shelf            932 postures; refused: body or legs ahead
+
+Stage 2's own sweeps of each joint and its load postures, 18 paths, 2646 postures: 169.9 mm, belly plate, hub_to_sweep_shoulder_yaw_high

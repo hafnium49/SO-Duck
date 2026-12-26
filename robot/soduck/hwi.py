@@ -45,6 +45,9 @@ def _from_config(duck_config, *names):
     return None
 
 
+SOLES, SOLES_MOST_DEG = "soles_untwist_deg", 2.0         # duck_config.json: half the twist between the soles, as stage 3 or 5 last read it
+
+
 def validate_calibration(data, *, bench=False):
     """Validate the saved values themselves, before upstream can fill in missing keys."""
     def number(v):
@@ -70,11 +73,16 @@ def validate_calibration(data, *, bench=False):
             raise ValueError("ambiguous leg offsets")
         key = "joints_offsets" if "joints_offsets" in data else "joints_offset"
         table(key, config.STUDY_LEGS, lambda v: number(v) and abs(v) < math.pi, data)
+        if not number(data.get(SOLES, 0.0)) or abs(data.get(SOLES, 0.0)) > SOLES_MOST_DEG:
+            raise ValueError(f"invalid {SOLES}")
     if not bench or "saturation" in data:
         sat = data.get("saturation")
         if not isinstance(sat, dict) or not number(sat.get("max_time_s")) or sat["max_time_s"] <= 0:
             raise ValueError("missing or invalid saturation max_time_s")
         table("max_error_deg", config.ARM, lambda v: number(v) and v > 0, sat)
+
+
+QUIET_READS = 5
 
 
 class HWI:
@@ -90,6 +98,9 @@ class HWI:
         self.joints_offsets = {name: 0.0 for name in config.POLICY_JOINTS}
         cfg_offsets = {} if self.fixture else (_from_config(duck_config, "joints_offset", "joints_offsets") or offsets or {})
         self.joints_offsets.update({k: v for k, v in cfg_offsets.items() if k in self.joints_offsets})
+        # what the bring-up found the soles twisted by, out of the ankles' zeros: the Duck's own offsets in the file stay as they are
+        self.untwisted = 0.0 if self.fixture else float(_from_config(duck_config, SOLES) or 0.0)
+        self.untwist(self.untwisted)
         self.init_pos = {name: 0.0 for name in config.POLICY_JOINTS}
         self.init_pos.update({"left_hip_yaw": 0.002, "left_hip_roll": 0.053, "left_hip_pitch": -0.63, "left_knee": 1.368,
                               "left_ankle": -0.784, "right_hip_yaw": -0.003, "right_hip_roll": -0.065,
@@ -101,6 +112,8 @@ class HWI:
             from .bus import open_serial
             bus = Bus(open_serial(usb_port))
         self.bus = bus
+        bus.forgiving = True             # a port that fails is one that brings no answer: the loop holds the robot up meanwhile.
+                                         # Stage 2's bus wraps the real one (bench.ArmBus), which goes on raising: a hand is beside that arm
         self.ids = list(config.ALL_IDS.values())
         self.head_targets = {name: 0.0 for name in config.HEAD}
         self.goals = {}                  # the legs' goals as last sent, rad; none before the first
@@ -111,11 +124,18 @@ class HWI:
         self.saturation = _from_config(duck_config, "saturation")    # stage 2's stop figures, once measured
         self.record_electrical = False
         self.state = {}          # id -> decoded state of the last good read
-        self.missing = []        # ids that did not answer the last read
+        self.missing = []        # ids that did not answer the last read, asked twice
+        self.quiet, self.reads = {}, 0       # id -> reads in a row without its answer, and the reads so far
+        self.asked_again = 0     # how many had to be asked twice
         self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
         self._fresh = False      # a read() not yet used by get_present_positions
+
+    def untwist(self, deg):
+        """Moves the ankles' zeros against each other, the left one up by so much and the right one down."""
+        self.joints_offsets["left_ankle"] += math.radians(deg)
+        self.joints_offsets["right_ankle"] -= math.radians(deg)
 
     # ---------------------------------------------------------------- gains and torque
     def _legs(self):
@@ -171,9 +191,16 @@ class HWI:
 
     # ---------------------------------------------------------------- reads
     def read(self):
-        """One sync read of all seventeen. Returns True when every servo answered."""
-        start = time.perf_counter()
-        state, missing, errors = self.bus.read_state(self.ids, electrical=self.record_electrical)
+        """One sync read of all seventeen, and a second one of whoever did not answer it, unless it did not the last time either.
+        Returns True when every servo answered."""
+        start, before = time.perf_counter(), self.bus.stats["asked_again"]
+        # each servo that stays silent costs the read its whole timeout, 13 ms of the loop's 20: it is asked in every fifth cycle only
+        self.reads += 1
+        ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
+        state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
+        self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
+        missing = list(self.quiet)
+        self.asked_again = self.bus.stats["asked_again"] - before
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)
         self.missing, self.errors = missing, errors

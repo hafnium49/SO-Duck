@@ -28,6 +28,10 @@ class BusError(Exception):
         self.missing = list(missing)
 
 
+class PortError(BusError, OSError):
+    """The USB port itself fails, so no servo is to blame."""
+
+
 def open_serial(device, baud=BAUD):
     import serial  # pyserial: on the robot only
     return serial.Serial(device, baud, timeout=0.01)
@@ -48,11 +52,20 @@ def find_port(ports=None):
     return found[0]
 
 
+try:
+    from termios import error as _TERMIOS_ERROR
+except ImportError:                          # Windows
+    _TERMIOS_ERROR = OSError
+PORT_ERRORS = (OSError, _TERMIOS_ERROR)      # pyserial's own is an OSError. termios.error, from a cable pulled out, is not
+
+
 class Bus:
     def __init__(self, port, baud=BAUD):
         self.port = port
         self.byte_s = 10 / baud
-        self.stats = {"reads": 0, "writes": 0, "missed": 0, "bus_s": 0.0}
+        self.port_error = None           # what the port said when it last failed, until it works again
+        self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
+        self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
     def read_timeout(self, n_answers, size):
@@ -62,15 +75,26 @@ class Bus:
 
     def _exchange(self, request, expect_bytes, timeout):
         start = time.perf_counter()
+        try:
+            data = self._sent(request, expect_bytes, timeout)
+            self.port_error = None
+            return data
+        except PORT_ERRORS as exc:
+            if not self.forgiving:
+                raise PortError(f"the servo board's USB port fails: {type(exc).__name__}: {exc}") from exc
+            self.port_error = f"{type(exc).__name__}: {exc}"        # the controller tells it
+            return b""
+        finally:
+            self.stats["bus_s"] += time.perf_counter() - start
+
+    def _sent(self, request, expect_bytes, timeout):
         self.port.reset_input_buffer()
         self.port.write(request)
         if WINDOWS:                         # pyserial there cuts a timeout to whole ms, and each new one sets the whole port up again
             timeout = max(0.015, math.ceil(1000 * timeout) / 1000)
         if self.port.timeout != timeout:
             self.port.timeout = timeout
-        data = self.port.read(expect_bytes) if expect_bytes else b""
-        self.stats["bus_s"] += time.perf_counter() - start
-        return data
+        return self.port.read(expect_bytes) if expect_bytes else b""
 
     # ---------------------------------------------------------------- reads
     def sync_read(self, ids, address, size):
@@ -92,11 +116,30 @@ class Bus:
         found, missing, errors = self.sync_read(ids, ft.STATE_ADDRESS, size)
         return {i: ft.decode_state(raw) for i, raw in found.items()}, missing, errors
 
+    def read_twice(self, ids, electrical=False, gone=()):
+        """read_state, and whoever did not answer asked once more: a bit lost on the wire is no loose plug, and one lost from the
+        question silences them all. Not the servos in `gone`: they are known to be silent, and asking costs the loop its time."""
+        found, missing, errors = self.read_state(ids, electrical)
+        again = [i for i in missing if i not in gone]
+        if again:
+            self.stats["asked_again"] += len(again)
+            late, _, more = self.read_state(again, electrical)
+            found, errors = found | late, errors | more
+            missing = [i for i in missing if i not in late]
+        return found, missing, errors
+
+    def _ask(self, servo_id, request, size):
+        """One servo's answer, asked for once more if it does not come."""
+        for _ in range(2):
+            found = ft.parse_status(self._exchange(request, ft.status_length(size), self.read_timeout(1, size)), [servo_id], size)
+            if servo_id in found:
+                break
+            self.stats["asked_again"] += 1
+        return found
+
     def read_register(self, servo_id, name):
         address, size = ft.REGISTERS[name]
-        request = ft.packet(servo_id, ft.READ, bytes([address, size]))
-        data = self._exchange(request, ft.status_length(size), self.read_timeout(1, size))
-        found = ft.parse_status(data, [servo_id], size)
+        found = self._ask(servo_id, ft.packet(servo_id, ft.READ, bytes([address, size])), size)
         if servo_id not in found:
             raise BusError(f"servo {servo_id} did not answer a read of {name}", [servo_id])
         return ft.decode(name, found[servo_id][1])
@@ -105,8 +148,7 @@ class Bus:
         return {name: self.read_register(servo_id, name) for name in names}
 
     def ping(self, servo_id):
-        data = self._exchange(ft.packet(servo_id, ft.PING), ft.status_length(0), self.read_timeout(1, 0))
-        return servo_id in ft.parse_status(data, [servo_id], 0)
+        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0)
 
     # ---------------------------------------------------------------- writes
     def sync_write(self, name, values):
@@ -120,8 +162,7 @@ class Bus:
         """One write with its status answer. An EEPROM register is saved through a power cycle only after unlock()."""
         address, size = ft.REGISTERS[name]
         request = ft.packet(servo_id, ft.WRITE, bytes([address]) + ft.encode(name, value))
-        data = self._exchange(request, ft.status_length(0), self.read_timeout(1, 0))
-        found = ft.parse_status(data, [servo_id], 0)
+        found = self._ask(servo_id, request, 0)          # written twice is written once
         if servo_id not in found:
             raise BusError(f"servo {servo_id} did not acknowledge {name} = {value}", [servo_id])
         return found[servo_id][0]

@@ -56,13 +56,15 @@ def stiffness(volts, p=None):
 def gravity(arm, q, jaw=0.0, payload=0.0):
     """Gravity's torque about each arm joint (N m, signed as the joint's angle) at the six angles q."""
     Rs, ps = arm.fk(q, jaw)
-    centres = np.einsum("nij,nj->ni", Rs[:7], arm.c) + ps[:7]
-    g = -guard.G * arm.up
-    out = np.empty(6)
-    for k in range(6):
-        moment = (np.cross(centres[k:] - ps[k], g) * arm.m[k:, None]).sum(axis=0) + payload * np.cross(ps[7] - ps[k], g)
-        out[k] = Rs[k][:, 2] @ moment
-    return out
+    moments = arm.m[:, None] * (np.einsum("nij,nj->ni", Rs[:7], arm.c) + ps[:7])
+    moments[6] += payload * ps[7]
+    masses = arm.m.copy()
+    masses[6] += payload
+    # From each joint outward: the first moment about the joint, and its cross product with gravity along the joint's axis. Written out,
+    # because this runs in every cycle on a slow computer: seventeen calls of np.cross took a third of the whole cycle.
+    about = np.cumsum(moments[::-1], axis=0)[::-1][:6] - np.cumsum(masses[::-1])[::-1][:6, None] * ps[:6]
+    x, y, z = (-guard.G * arm.up).tolist()
+    return ((about @ np.array(((0.0, -z, y), (z, 0.0, -x), (-y, x, 0.0)))) * Rs[:6, :, 2]).sum(axis=1)
 
 
 LEG_GAIN = 0.03                                        # share of the legs' error taken into their trim each cycle. With every fault at once (spikes/walking) 0.05

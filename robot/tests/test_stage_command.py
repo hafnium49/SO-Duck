@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,12 +13,17 @@ import pytest
 from soduck import stage
 
 ROBOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(sys.platform == "win32" or not shutil.which("git"), reason="needs bash, git and the Linux tools")
+WINDOWS = sys.platform == "win32"
+BASH = shutil.which("bash")                              # by its whole path: Windows itself looks for another bash first
+pytestmark = pytest.mark.skipif(not BASH or not shutil.which("git") or (WINDOWS and "MSYSTEM" not in os.environ),
+                                reason="needs bash, git and the Linux tools; on Windows, Git Bash has them")
 
 SSH = """#!/bin/bash
-while [[ $1 == -* ]]; do case $1 in -o|-i) shift 2;; *) shift;; esac; done
+options=
+while [[ $1 == -* ]]; do case $1 in -o|-i) options+="$2 "; shift 2;; *) shift;; esac; done
 host=$1; shift
-[[ $host != *@old ]] || exit 255
+printf '%s| %s\\n' "$options" "${1%%$'\\n'*}" >> "$PI/ssh.log"
+[[ $host != *@old* ]] || exit 255
 [[ ! -e $PI/down ]] || exit 255
 export HOME=$PI/home PATH=$PI/bin:$PATH
 cd "$HOME"
@@ -25,7 +31,7 @@ exec bash -c "$*"
 """
 SCP = """#!/bin/bash
 args=()
-while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r) args+=(-r); shift;; test@pi:*) args+=($PI/home/${1#test@pi:}); shift;; *) args+=("$1"); shift;; esac; done
+while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r | -p) args+=("$1"); shift;; test@pi:*) args+=("$PI/home/${1#test@pi:}"); shift;; *) args+=("$1"); shift;; esac; done
 [[ ! -e $PI/down ]] || exit 255
 exec cp "${args[@]}"
 """
@@ -35,18 +41,23 @@ printf '%s\\n' "$*" >> "$PI/sudo.log"
 shift
 case $1 in
     true) [[ $FAULT != no-sudo ]];;
-    dd) [[ $FAULT != card ]] || { printf part; exit 1; }; head -c 100000 /dev/zero;;
-    reboot) [[ $FAULT == no-restart ]] || echo second > "$PI/boot"; [[ $FAULT != starts-again ]] || touch "$PI/walking";;
+    dd) [[ $FAULT != card ]] || { printf part; exit 1; }; [[ $FAULT != slow ]] || { head -c 3000000 /dev/urandom; /bin/sleep 1; }; head -c 100000 /dev/zero;;
+    reboot) [[ $FAULT == no-restart ]] || date +%N > "$PI/boot"; [[ $FAULT != starts-again ]] || touch "$PI/walking";;
     poweroff) touch "$PI/down";;
     nmcli | bash) [[ $FAULT != network ]] || exit 4; "$@";;
 esac
 """,
     "systemctl": "#!/bin/bash\nexit 1\n",
-    "cat": "#!/bin/bash\n[[ $1 != /proc/sys/kernel/random/boot_id ]] || { exec /bin/cat $PI/boot; }\nexec /bin/cat \"$@\"\n",
+    "cat": "#!/bin/bash\n[[ $1 != /proc/sys/kernel/random/boot_id ]] || { exec /bin/cat \"$PI/boot\"; }\nexec /bin/cat \"$@\"\n",
     "pgrep": "#!/bin/bash\n[[ -e $PI/walking ]]\n",
-    "pkill": "#!/bin/bash\n[[ $FAULT == walks-on ]] || rm -f $PI/walking\n",
+    "pkill": "#!/bin/bash\n[[ $FAULT == walks-on ]] || rm -f \"$PI/walking\"\n",
     "sleep": "#!/bin/bash\nexit 0\n",
-    "python": "#!/bin/bash\ntouch $PI/walking\n",                    # what the login file starts
+    "python": "#!/bin/bash\ntouch \"$PI/walking\"\n",                    # what the login file starts
+    "df": """#!/bin/bash
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+if [[ $FAULT == full ]]; then echo "/dev/root 15000000 14900000 23456 100% /"; else echo "/dev/root 15000000 5000000 9900000 34% /"; fi
+""",
+    "touch": "#!/bin/bash\n[[ $FAULT != read-only || $1 != */.so_duck_room ]] || { echo 'Read-only file system' >&2; exit 1; }\nexec /bin/touch \"$@\"\n",
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
 case $* in
@@ -56,12 +67,23 @@ case $* in
 esac
 """,
 }
+# On Windows there is no Linux Python for the stand-in Duck. What the program there answers is made up, and what is tried is this PC's part.
+if WINDOWS:
+    PI["python3"] = """#!/bin/bash
+case $* in
+    duck_capture.py) echo '{}' > ~/so_duck_capture.json;;
+    *"soduck.boot off") cp ~/.bashrc ~/.bashrc.before-soduck; sed -i 's/^python v2/# &/' ~/.bashrc;;
+    *"soduck.boot check") if [[ $FAULT == starts-again ]]; then echo "the seller's program still starts at boot"; exit 1; fi; echo "nothing walks after a restart, nor after a login";;
+    *"soduck.boot look") if pgrep -f v2_rl_walk; then echo "the seller's program runs on the Duck"; exit 1; fi;;
+    *) exec python "$@";;
+esac
+"""
 VENV = """#!/bin/bash
 case $* in
     *"-m soduck stage"*) echo "$*" > "$PI/asked"; n=$(sed 's/.*soduck stage \\([0-9]\\).*/\\1/' <<<"$*")
         cp "$HOME/so_duck_record/stage1/pc.json" "$PI/pc.json" 2>/dev/null
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
-        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || exit 1; [[ $FAULT != killed ]] || exit 137;;
+        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
     *"-m soduck inspected"*) echo "$*";;
     *"import serial"*) exit 0;;
@@ -73,14 +95,18 @@ BASHRC = "case $- in *i*) ;; *) return;; esac\npython v2_rl_walk_mujoco.py --x &
 
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8", newline="\n")
     path.chmod(0o755)
+
+
+def as_bash_has_it(path):
+    return subprocess.run(["cygpath", "-u", str(path)], capture_output=True, text=True, check=True).stdout.strip() if shutil.which("cygpath") else str(path)
 
 
 @pytest.fixture
 def desk(tmp_path):
     """The PC's home folder and the Duck's, and what stands between them. desk(stage, typed) runs the command."""
-    pc, pi = tmp_path / "pc", tmp_path / "pi"
+    pc, pi = tmp_path / "Taro Yamada", tmp_path / "pi"          # a home folder with a space in its name, as Windows makes them
     write(tmp_path / "bin" / "ssh", SSH)
     write(tmp_path / "bin" / "scp", SCP)
     write(tmp_path / "bin" / "sleep", "#!/bin/bash\nexec /bin/sleep 0.1\n")
@@ -105,17 +131,18 @@ def desk(tmp_path):
         subprocess.run(git + command, check=True)
 
     def run(what, typed="", fault="", **more):
-        env = os.environ | {"HOME": str(pc), "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "PI": str(pi), "FAULT": fault, "SODUCK_WAIT": "1",
-                            "SODUCK_UPSTREAM": str(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_BOOT_WATCH": "1", "SODUCK_OFF_WAIT": "40",
-                            "SODUCK_GATE": str(tmp_path / "no policy is cleared")} | more      # the tests that need one bring their own
-        done = subprocess.run(["bash", str(ROBOT / "stage.sh"), *what.split()], input=typed, capture_output=True, text=True, env=env, timeout=110)
-        return done.returncode, done.stdout + done.stderr
+        env = os.environ | {"HOME": as_bash_has_it(pc), "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "PI": as_bash_has_it(pi), "FAULT": fault, "SODUCK_WAIT": "1",
+                            "SODUCK_UPSTREAM": as_bash_has_it(up), "SODUCK_POLL": "0.2", "SODUCK_BOOT_WAIT": "1", "SODUCK_BOOT_WATCH": "1", "SODUCK_OFF_WAIT": "40",
+                            "SODUCK_GATE": as_bash_has_it(tmp_path / "no policy is cleared")} | more      # the tests that need one bring their own
+        done = subprocess.run([BASH, str(ROBOT / "stage.sh"), *what.split()], input=typed.encode(), capture_output=True, env=env, timeout=110)      # as bytes: Windows' Python else types CR LF
+        return done.returncode, (done.stdout + done.stderr).decode().replace("\r\n", "\n")
 
     run.pc, run.pi, run.home = pc, pi, home
     return run
 
 
 def test_stage_1_from_the_card_to_the_verdict(desk):
+    write(desk.pi.parent / "bin" / "tar", '#!/bin/bash\n[[ $1 != -c* || $COPYFILE_DISABLE == 1 ]] || touch "$PI/doubled"\nexec /usr/bin/tar "$@"\n')       # a Mac's
     code, out = desk("1", "\nmy phone's\nhot spot 1\nn\n")
     assert code == 0, out
     assert not (desk.pi / "walking").exists() and "python v2_rl_walk_mujoco.py --x &" in (desk.home / ".bashrc.before-soduck").read_text()
@@ -127,13 +154,13 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     scripts = desk.home / "so_duck/runtime/scripts"
     assert (scripts / "imu_calib_data.pkl").read_text() == "the seller's calibration" and (scripts / "BEST_WALK_ONNX_2.onnx").exists()
     assert (scripts / "soduck_walk.py").exists() and (scripts / "v2_rl_walk_mujoco.py").read_text() == "upstream's\n"
-    assert (desk.home / "so_duck/robot/soduck/stage.py").exists()
+    assert (desk.home / "so_duck/robot/soduck/stage.py").exists() and not (desk.pi / "doubled").exists()
     added = (desk.pi / "added").read_text().splitlines()
     assert "my phone's" in added and "hot spot 1" in added and added[added.index("connection.autoconnect-priority") + 1] == "-10"
     kept = "".join(p.read_text(errors="replace") for p in (desk.pc / "so-duck-record").rglob("*") if p.is_file() and p.suffix != ".gz")
     assert "hot spot" not in kept and "hot spot" not in out and "my phone" not in kept          # nothing private in the record
     record = desk.pc / "so-duck-record/stages"
-    assert (record / "stage1/reading.json").exists() and (record / "stage1/so_duck_capture.json").exists() and record.stat().st_mode & 0o77 == 0
+    assert (record / "stage1/reading.json").exists() and (record / "stage1/so_duck_capture.json").exists() and (WINDOWS or record.stat().st_mode & 0o77 == 0)
     assert "--record" in (desk.pi / "asked").read_text()
 
     # Once more: the card is not copied again, the Pi not restarted, and a calibration made since is kept.
@@ -143,6 +170,24 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     assert code == 0 and "copying the Pi's card" not in out and "restarting" not in out, out
     assert (scripts / "imu_calib_data.pkl").read_text() == "made in stage 1"
     assert (desk.pi / "down").exists() and "Switch the power off now" in out
+
+
+def test_a_calibration_outlives_a_power_cut_between_the_two_moves_of_the_program(desk):
+    assert desk("1", "\n\nn\n")[0] == 0
+    (desk.home / "so_duck/runtime/scripts/imu_calib_data.pkl").write_text("made in stage 1")
+    (desk.home / "so_duck").rename(desk.home / "so_duck.old")
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and (desk.home / "so_duck/runtime/scripts/imu_calib_data.pkl").read_text() == "made in stage 1", out
+
+
+@pytest.mark.parametrize("status, said, words", [(255, "", "the connection to the Duck was lost"), (1, "", "ended with an error (1)"),
+                                                 (1, "~/.bashrc is not ours", "STOP: ~/.bashrc is not ours")])
+def test_a_look_at_the_boot_that_does_not_end_well_says_whether_the_link_or_the_look_failed(desk, status, said, words):
+    write(desk.pi / "bin" / "python3", f"""#!/bin/bash
+case $* in *"soduck.boot off") [[ -z "{said}" ]] || echo "{said}"; exit {status};; duck_capture.py) echo '{{}}' > ~/so_duck_capture.json;; *) exec {sys.executable} "$@";; esac
+""")
+    code, out = desk("1", "\n\nn\n")
+    assert code == 1 and words in out and "STOP: \n" not in out, out
 
 
 def test_the_networks_password_is_no_argument_of_sudo_and_keeps_its_blanks(desk):
@@ -213,8 +258,13 @@ def test_a_later_stage_brings_the_program_up_to_date_and_takes_the_cleared_polic
     assert (desk.pc / "so-duck-record/stages/stage3/reading.json").exists() and not (desk.home / ".bashrc.before-soduck").exists()
 
 
-def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksum(desk, tmp_path):
+@pytest.mark.parametrize("a_mac", [False, True])
+def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksum(desk, tmp_path, a_mac):
     import hashlib
+    if a_mac:                                                            # an older one has shasum only
+        write(tmp_path / "bin/sha256sum", "#!/bin/sh\necho sha256sum: command not found >&2\nexit 127\n")
+        if WINDOWS or not shutil.which("shasum"):                        # Git Bash has the first only
+            write(tmp_path / "bin/shasum", f'#!/bin/bash\n[[ "$1 $2" == "-a 256" ]] && exec "{as_bash_has_it(shutil.which("sha256sum"))}"\n')
     sha = hashlib.sha256(b"the cleared policy").hexdigest()
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": sha}, indent=1))
     write(desk.pc / "a folder/other.onnx", "another policy")
@@ -222,7 +272,7 @@ def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksu
     write(desk.pc / "Downloads/other.contract.json", json.dumps({"policy_sha256": "0" * 64}))
     write(desk.pc / "Downloads/walk.contract (1).json", json.dumps({"policy_sha256": sha}))
     (desk.pi / "walking").unlink()                                       # stage 1 has seen to that
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 0 and "the walking policy: " in out and "its contract: " in out, out
     assert (desk.home / "so_duck/policy.onnx").read_text() == "the cleared policy"
     assert json.loads((desk.home / "so_duck/policy.contract.json").read_text())["policy_sha256"] == sha
@@ -239,16 +289,16 @@ def test_the_contract_is_the_one_the_policy_was_scored_with(desk, tmp_path):
     write(desk.pc / ".so-duck/policy.contract.json", json.dumps({"policy_sha256": "0" * 64}))
     write(desk.pc / "a/walk.contract.json", json.dumps({"policy_sha256": sha, "scored": 0}))
     (desk.pi / "walking").unlink()
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 1 and "contract file is not on this PC" in out and not (desk.pi / "asked").exists(), out
     write(desk.pc / "z/walk.contract.json", right)
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 0 and (desk.home / "so_duck/policy.contract.json").read_text() == right, out
 
 
 def test_from_stage_3_on_the_cleared_policy_has_to_be_on_this_pc(desk, tmp_path):
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": "ab" * 32}))
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
     assert code == 1 and "walking policy's file is not on this PC" in out and "OWNER_TASKS.md" in out and not (desk.pi / "asked").exists() and "Before anything" not in out, out
 
 
@@ -257,7 +307,7 @@ def test_the_file_in_this_repository_asks_for_the_policy_it_names(desk):
     sha = json.loads(gate.read_text())["policy_sha256"]
     assert json.loads((gate.parent / f"cleared/{sha}.json").read_text())["policy_sha256"] == sha
     write(desk.pc / "walk.onnx", "another policy")
-    code, out = desk("3", "\nn\n", SODUCK_GATE=str(gate))
+    code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(gate))
     assert code == 1 and "walking policy's file is not on this PC" in out and sha[:12] in out and not (desk.pi / "asked").exists(), out
 
 
@@ -267,12 +317,13 @@ def test_a_policy_put_there_by_hand_is_left_alone(desk, tmp_path):
     write(desk.pc / "walk.onnx", "the cleared policy")
     write(desk.pc / ".so-duck/policy.onnx", "my own")
     (desk.pi / "walking").unlink()
-    assert desk("3", "\nn\n", SODUCK_GATE=str(tmp_path / "walk_gate.json"))[0] == 0
+    assert desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))[0] == 0
     assert (desk.home / "so_duck/policy.onnx").read_text() == "my own"
 
 
 PC_PYTHON = """#!/bin/bash
 [[ $* == *"soduck stage 2"* ]] || exit 0
+[[ -d soduck ]] || { echo "not started where the program is"; exit 1; }
 while (($#)); do [[ $1 != --record ]] || record=$2; [[ $1 != --fetched ]] || fetched=$2; shift; done
 [[ -s $fetched/stages.json && -s $fetched/duck_config.json ]] || { echo "nothing fetched"; exit 1; }
 [[ $FAULT != stopped ]] || { echo "STOP: stage 2, made up"; exit 1; }
@@ -311,20 +362,101 @@ def test_a_half_made_python_folder_is_made_anew(desk, tmp_path):
     (desk.pc / ".so-duck/venv/bin").mkdir(parents=True)
     write(tmp_path / "bin" / "python3", f"""#!/bin/bash
 if [[ $* == *"-m venv --clear"* ]]; then mkdir -p "${{@: -1}}/bin"; cp "$HERE/stub" "${{@: -1}}/bin/python"; exit 0; fi
-exec {sys.executable} "$@"
+exec '{Path(sys.executable).as_posix()}' "$@"
 """)
     write(tmp_path / "stub", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || echo "$*"\n')
     code, out = desk("prepare", HERE=str(tmp_path))
     assert code == 0 and "PASS" in out, out
 
 
+@pytest.mark.parametrize("fault, words, do", [
+    ("old", "no Python 3.10 or newer on this PC", "in a new terminal window"),
+    ("no venv", "Python cannot make its folder", "names a package to install"),
+    ("no internet", "pyserial and numpy could not be fetched", "Check this PC's internet connection")])
+def test_a_pc_that_cannot_run_the_arms_half_is_told_why(desk, tmp_path, fault, words, do):
+    for name in ("python3", "python", "py"):
+        write(tmp_path / "bin" / name, """#!/bin/bash
+case $* in
+    *version_info*) [[ $FAULT != old ]];;
+    *"-m venv --clear"*) [[ $FAULT != "no venv" ]] || { echo "apt install python3-venv" >&2; exit 1; }; mkdir -p "${@: -1}/bin"; cp "$0" "${@: -1}/bin/python";;
+    *"import pip"*) ;;
+    *) exit 1;;
+esac
+""")
+    code, out = desk("prepare", fault=fault)
+    assert code == 1 and f"STOP: {words}" in out and do in out and "PASS" not in out and "the servos are not all prepared" not in out, out
+
+
+def settings(folder, text):
+    """What duck_ssh.sh makes of a settings file: its exit code, the address, the key and all it printed."""
+    path = Path(folder) / "sitting.env"
+    path.write_bytes(text.encode("utf-8"))
+    out = subprocess.run([BASH, "-c", f'set -euo pipefail; source "{ROBOT}/duck_ssh.sh"; printf "%s|" "$SODUCK_TARGET" "${{SODUCK_KEY:-}}" "${{opts[@]}}"'],
+                         env=os.environ | {"SODUCK_SETTINGS": str(path)}, capture_output=True, text=True)
+    return out.returncode, *(out.stdout.split("|") + ["", ""])[:2], out.stdout + out.stderr
+
+
+@pytest.mark.parametrize("line, key", [
+    ("SODUCK_KEY=C:\\keys\\.ssh\\duck_key", "C:/keys/.ssh/duck_key"), ("SODUCK_KEY=C:\\my keys\\.ssh\\k  ", "C:/my keys/.ssh/k"),
+    ('SODUCK_KEY="C:\\my keys\\k"', "C:/my keys/k"), ("export SODUCK_KEY='C:/my keys/k'", "C:/my keys/k"),
+    ("SODUCK_KEY=/srv/my\\ keys/k", "/srv/my keys/k"), ('SODUCK_KEY="$HOME/k"', as_bash_has_it(os.environ.get("HOME", "/")) + "/k"), ("# no key", "")])
+def test_the_settings_as_windows_writes_them(tmp_path, line, key):
+    """A line's carriage return would become part of the address, a backslash would vanish from the key's path."""
+    code, target, found, out = settings(tmp_path, f'\ufeffSODUCK_TARGET="me@duck.example me@duck.test"\r\n{line}\r\n')
+    assert (code, target, found) == (0, "me@duck.example me@duck.test", key), out
+    assert (f"-i|{key}|-o|IdentitiesOnly=yes" in out) == bool(key)
+
+
+@pytest.mark.parametrize("line", ["SODUCK_TARGET = me@duck.example", "me@duck.example", "SODUCK_KEY=/srv/my keys/k"])
+def test_settings_that_are_none_stop_with_what_they_should_be(tmp_path, line):
+    code, _, _, out = settings(tmp_path, line + "\nSODUCK_TARGET=me@duck.example\n")
+    assert code == 2 and "STOP" in out and "holds two lines" in out
+
+
 def test_a_silent_duck_and_a_missing_address(desk):
     (desk.pi / "down").touch()
     code, out = desk("3", "\n")
     assert code == 1 and "does not answer" in out
+
+
+@pytest.mark.parametrize("name, stored", [("pi", "test@pi test@{}.local"), ("old", "test@pi")])          # the second name does not answer (SSH)
+def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk, name, stored):
+    env = desk.pc / ".so-duck/sitting.env"
+    key = desk.pc / "duck_key"
+    key.write_text("a key")
+    env.write_text(f'SODUCK_KEY="{as_bash_has_it(key)}"')                         # a key alone stays, and has no line end
+    write(desk.pi / "bin/hostname", f"#!/bin/bash\necho {name}\n")
+    for typed in ("my duck", "ssh me", "me@$(id)", "me@h;id", "me@pi:22", ""):
+        code, out = desk("3", f"\n{typed}\n")
+        assert code == 1 and "is not a user name and an address" in out and "SODUCK_TARGET" not in env.read_text(), out
+    code, out = desk("1", "\n ssh test@pi \n\n")
+    assert "if the arm is on the Duck, take it off first" in out, out                      # stage 1 tips the robot
+    assert "Type its user name, an @ and its address" in out and "go on connecting, type yes" in out and "knows the Duck from now on" in out, out
+    assert code == 0 and env.read_text().split("\n") == [f'SODUCK_KEY="{as_bash_has_it(key)}"', f'SODUCK_TARGET="{stored.format(name)}"', ""], out
+    asked = (desk.pi / "ssh.log").read_text().splitlines()
+    # the first time ssh may ask whether it is the Duck, and takes no password; ssh goes by the first of two like options
+    assert asked[0].startswith("BatchMode=no PreferredAuthentications=publickey ") and asked[0].endswith("| hostname") and as_bash_has_it(key) in asked[0], asked
+    assert all(a.startswith("BatchMode=yes ConnectTimeout=") and as_bash_has_it(key) in a for a in asked if not a.endswith(("| hostname", "| true")) and "|" in a), asked
+    assert not (desk.home / ".ssh").exists() and not (desk.pc / ".ssh").exists()           # no login is changed, on either side
+    code, out = desk("1", "\n\n")
+    assert code == 0 and "does not know the Duck" not in out, out
+
+
+@pytest.mark.parametrize("line", ['SODUCK_KEY="/k/none"', "SODUCK_KEY=%USERPROFILE%\\.ssh\\id", 'SODUCK_KEY="{} # mine"'])
+def test_a_key_that_is_not_there_is_named(desk, line):
+    """ssh would say "Permission denied", which sends a person to the Duck's logins (review of PR #115)."""
+    key = desk.pc / "duck_key"
+    key.write_text("a key")
+    (desk.pc / ".so-duck/sitting.env").write_text(line.replace("{}", as_bash_has_it(key)) + "\nSODUCK_TARGET=test@pi\n")
+    code, out = desk("1", "\n\n")
+    assert code == 2 and "no key file can be read at" in out, out
+
+
+def test_a_pc_that_the_duck_does_not_let_in_says_what_to_do(desk):
     (desk.pc / ".so-duck/sitting.env").unlink()
-    code, out = desk("3")
-    assert code == 2 and "No Duck address" in out
+    (desk.pi / "down").touch()
+    code, out = desk("3", "\ntest@pi\n")
+    assert code == 1 and "ssh-copy-id test@pi" in out and not (desk.pc / ".so-duck/sitting.env").exists()
 
 
 def test_the_inspection_and_the_help(desk):
@@ -338,9 +470,16 @@ def test_the_inspection_and_the_help(desk):
     assert code == 2 and "stage.sh 1" in out
 
 
+def test_upstreams_runtime_that_cannot_be_fetched_is_a_stop_and_is_fetched_the_next_time(desk, tmp_path):
+    code, out = desk("1", "\n\n\n", SODUCK_UPSTREAM=as_bash_has_it(tmp_path / "nowhere"))
+    assert code == 1 and "STOP: upstream's runtime could not be fetched" in out and "internet connection" in out and not (desk.pi / "asked").exists(), out
+    assert desk("1", "\n\n\n")[0] == 0 and (desk.pi / "asked").exists()
+
+
 def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
-    write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ $FAULT != servo ]]; }\n')
+    write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ -d soduck && $FAULT != servo ]]; }\n')      # started where the program is
     code, out = desk("prepare")
+    assert WINDOWS or (desk.pc / "so-duck-record").stat().st_mode & 0o077 == 0       # there the user's folder is closed to others by itself
     assert code == 0 and "PASS" in out and "so-duck-record/servos" in out
     code, out = desk("prepare", fault="servo")
     assert code == 1 and "STOP" in out and "PASS" not in out
@@ -366,20 +505,68 @@ def test_a_stage_that_still_runs_on_the_duck_is_ended_before_its_program_is_repl
         old.kill()
 
 
+@pytest.mark.skipif(WINDOWS, reason="the hang-up of a terminal is Linux's")
 def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     import signal
     import time
     (tmp_path / "record").mkdir()
     (tmp_path / "record" / "stages.json").write_text(json.dumps({"steps": {}, "passed": {"3": {"at": "x", "digest": stage.program_digest()}}}))
     code = ("import sys, time; from soduck import cli, stage; "
-            "stage.run.__globals__['BusError']; "
             "cli.stage_steps = lambda n: (stage.Step('wait', 'Waiting', lambda rig, sheet: (rig.say('here'), time.sleep(30))),); "
             f"sys.exit(cli.main(['stage', '4', '--record', {str(tmp_path / 'record')!r}, '--config', {str(tmp_path / 'c.json')!r}]))")
     run = subprocess.Popen([sys.executable, "-u", "-c", code], cwd=ROBOT, stdout=subprocess.PIPE, text=True)
-    while "here" not in run.stdout.readline():
-        pass
+    assert any("here" in line for line in run.stdout)                   # and not for ever, if it ends before that
     run.stdout.close()                                                  # nobody hears it any more
     run.send_signal(signal.SIGHUP)
     assert run.wait(10) == 1
     record = json.loads(next((tmp_path / "record/stage4").glob("stage4_*.json")).read_text())
     assert record["verdict"] == "STOP" and record["what"] == "ended by hand"
+
+
+@pytest.mark.parametrize("typed, off", [("n", False), ("N", False), ("ｎ", False), ("ん", False), ("の", False), ("いいえ", False), ("ン", False), ("?", False), ("", True), ("y", True), ("ｙ", True), ("はい", True)])
+def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk, typed, off):
+    (desk.pi / "walking").unlink()
+    (desk.home / "so_duck").mkdir()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("4", f"\n{typed}\n")
+    assert code == 0 and (desk.pi / "down").exists() == off and ("It stays on." in out) != off, out
+
+
+@pytest.mark.parametrize("number, fault, words", [("4", "full", "is full: 23 MB left"), ("1", "full", "is full: 23 MB left"),
+                                                  ("4", "read-only", "has made it read-only"), ("1", "read-only", "has made it read-only")])
+def test_a_card_that_takes_nothing_is_told_before_anything_is_sent(desk, number, fault, words):
+    (desk.pi / "walking").unlink()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk(number, "\n\n", fault)
+    assert code == 1 and "the Duck's memory card" in out and words in out and "start a session on this repository" in out
+    assert fault != "full" or "ssh -t test@pi 'sudo journalctl --vacuum-size=20M" in out
+    assert not list((desk.pc / "so-duck-record").glob("card-*"))             # an hour's copy of the card first would be an hour lost
+    assert not (desk.home / "so_duck.new").exists() and not (desk.pi / "asked").exists()
+
+
+def test_the_runtime_comes_from_where_the_documents_say():
+    """Every other test here brings its own copy, so nothing else would see a slip in the address."""
+    text = (ROBOT / "stage.sh").read_text(encoding="utf-8")
+    assert "UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in text and "git clone https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in (ROBOT / "INSTALL.md").read_text(encoding="utf-8")
+
+
+def test_a_stop_names_the_one_file_for_a_session(desk):
+    (desk.pi / "walking").unlink()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("4", "\n\n", "stopped")
+    named = next(line for line in out.splitlines() if "this one file" in line).partition(": ")[2]
+    assert code == 1 and named.replace("\\", "/").endswith("so-duck-record/stages/stage4/for_a_session.zip") and Path(named).read_text() == "pack\n"
+    os.utime(desk.home / "so_duck_record/stage4/for_a_session.zip", (1.7e9, 1.7e9))
+    code, out = desk("4", "\n\n", "lost")
+    assert code == 1 and "this one file" in out and Path(named).stat().st_mtime == 1.7e9                     # still the last stop's, of its own time
+    (desk.home / "so_duck_record/stage4/for_a_session.zip").unlink()
+    code, out = desk("4", "\nn\n")
+    assert code == 0 and "this one file" not in out
+
+
+@pytest.mark.parametrize("fault", ["slow", "card"])
+def test_the_copy_of_the_card_shows_that_it_goes_on(desk, fault):
+    """An hour without a word would be taken for a command that hangs."""
+    code, out = desk("1", "\n\n\n", fault)
+    end = out.find("incomplete card backup") if fault == "card" else out.index("copied as an image")
+    assert code == int(fault == "card") and end > 0 and bool(re.search(r"   [23] MB so far", out)) == (fault == "slow") and " MB so far" not in out[end:], out

@@ -10,18 +10,32 @@ import re
 import numpy as np
 
 from . import config
-from .stage import BUILDER, Stop
+from .controller import to_a_stand
+from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, USB_CABLE, Stop
 
-TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|supply below|pickup stopped|IMU not working)")
+TURNS_RAD_S = 0.2                    # 11 degrees a second
+TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB)")
 WHAT_TO_DO = (                              # the first that matches the message
+    (r"servo board's USB", USB_CABLE),
     (r"too hot", "Let it cool for ten minutes with the power off"),
-    (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
+    (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
+     "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
+    (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
+    (r"feet are off their place", LEG_HELD),
+    (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body, support the arm and press the stop. Then clear what blocked that servo and let it cool for ten minutes"),
+    (r"no torque in servo|torque off by itself", "Press the stop, clear what blocked that servo and let it cool for ten minutes"),
+    (r"no servo answers", ALL_SILENT),
+    (r"d(id|oes) not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
-    (r"battery critical", "Charge the battery"),
+    (r"battery critical|the battery reads", "Charge the battery"),
     (r"battery low", "Charge the battery; in stage 2, where the Duck is off, check the 7.5 V supply's plugs"),
+    (r"harms 7.4 V servos", "Pull the supply's mains plug now. The arm takes the 7.5 V supply of WIRING.md"),
+    (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
-    (r"^fallen", "Press the stop, then check the arm as BRINGUP.md's rule after any fall says"),
+    (r"^fallen", FELL),
+    (r"close the jaw by hand", "Press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
+    (r"on its pad by hand", "Press the stop and lay the arm on its pad"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
@@ -47,6 +61,7 @@ class Drive:
         self.lines, self.heard = [], []
         self.answer = []                                 # what the program said to the line typed last
         self.halted, self.finish = False, None
+        self.walker = None                               # the walking script itself, for its look(): what the policy would do
         self.watching, self.told = True, None
 
     # what the Controller calls
@@ -73,6 +88,8 @@ class Drive:
     def rows(self):
         return self.controller.recorder.rows
 
+    turned = 0.0                                     # s, for how long the gyro has read more than TURNS_RAD_S, or nothing, since this was last put to 0
+
     def cycle(self):
         """One cycle of the loop, 20 ms. A trip raises Stop. After the shutdown nothing runs any more: another cycle would
         find the machine out of Idle and give the servos their torque back."""
@@ -88,6 +105,8 @@ class Drive:
             if self.controller.cycle(now=t).halt:
                 self.halted = True
             self.rig.wait(max(0.0, config.LOOP_S - (self.rig.clock() - t)))
+        read = self.rows[-1].get("imu") if self.rows else None
+        self.turned += config.LOOP_S * (read is None or not np.linalg.norm(read[:3]) <= TURNS_RAD_S)
         for text in self.heard:
             if self.watching and (TRIPS.match(text) or moving and text.startswith("link lost")):
                 raise Stop(named(text), what_to_do(text))
@@ -101,17 +120,11 @@ class Drive:
         return m.mode == "moving" or m.leg_goal is not None or m.pending is not None or m.parking or (m.mode == "walk" and not m.paused)
 
     def stand_still(self, seconds=3.0):
-        """However a stage ends while the policy walks: paused, and cycled on until the program holds the legs (modes.py: once they stand)."""
-        if self.controller is None or self.halted or not self.powered or self.machine.mode != "walk" or self.machine.held:
+        """However a stage ends while the policy walks (controller.to_a_stand)."""
+        if self.controller is None or self.halted:
             return
         self.watching = False
-        self.controller.walk_share = 0.0                 # whatever the sticks do meanwhile
-        for _ in range(round(seconds * config.LOOP_HZ)):
-            if not self.machine.paused and "pause" not in self.lines:      # A on the gamepad would start the walk again
-                self.lines.append("pause")
-            self.cycle()
-            if self.machine.mode != "walk" or self.machine.held:
-                return
+        to_a_stand(self.controller, self.cycle, self.rig.say, seconds)
 
     def linked(self):
         """A gamepad that went to sleep between two steps is woken before anything is asked of the arm."""
@@ -141,8 +154,8 @@ class Drive:
         return getattr(hands, "line", "")
 
     # ---------------------------------------------------------------- commands
-    def type(self, line, until, what, timeout_s=MOTION_TIMEOUT_S, refusals=True):
-        """Type a line, then cycle until until() holds. A refusal, or the time running out, raises Stop."""
+    def type(self, line, until, what, timeout_s=MOTION_TIMEOUT_S, refusals=True, do=BUILDER):
+        """Type a line, then cycle until until() holds. A refusal, or the time running out, raises Stop. do: what to do when the time ran out."""
         self.linked()
         done = until()                               # already so: then its being so says nothing of the line
         self.answer = []
@@ -164,10 +177,10 @@ class Drive:
                 if refusals and text.startswith("stopped: holding"):
                     self.run(0.2)                    # the watch that stopped it says why within a cycle or two
                 if refusals and re.search(r"refused|^no (stored|checked)|not a command|^stopped: holding|cancelled", text):
-                    raise Stop(f"{what}: {text}")
+                    raise Stop(f"{what}: {text}", what_to_do(text, BUILDER))
             if (n > 1 or self.halted) and until():
                 return
-        raise Stop(f"{what}: not done after {timeout_s:.0f} s")
+        raise Stop(f"{what}: not done after {timeout_s:.0f} s", do)
 
     def resting(self):
         m = self.machine
@@ -188,8 +201,15 @@ class Drive:
         if self.at_hub():
             return
         self.type(f"go {self.machine.targets[self.machine.selected]}", self.resting, "the way back to the hub")
+        self.settle("the hub")                           # with a weight in the jaws the arm trails its goal by some degrees as it arrives
         if not self.at_hub():
-            raise Stop("the way back did not end at the hub")
+            now, hold = self.controller.hwi.posture16(), self.machine.hold
+            if now is None or hold is None:
+                raise Stop("the way back did not end at the hub")
+            off = np.degrees(np.abs(now - np.r_[hold[:10], self.machine.hub[10:]]))
+            k = int(off.argmax())
+            raise Stop(f"the way back did not end at the hub: {[*config.STUDY_LEGS, *config.ARM][k]} stands {off[k]:.0f} deg off",
+                       LEG_HELD if k < 10 else "See that nothing touches the arm")
 
     def at_hub(self):
         from .modes import _near

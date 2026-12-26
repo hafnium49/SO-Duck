@@ -54,7 +54,7 @@ def test_guard_data_is_the_spikes_when_the_spike_is_here():
     assert hashlib.sha256(ours).digest() == hashlib.sha256(spike.read_bytes()).digest()
 
 
-def test_without_max_change_the_jogger_is_the_spikes(arm, stored):
+def the_spikes():
     path = SPIKE / "armguard.py"
     if not path.exists():
         pytest.skip("spikes/ik_guard is not in this checkout")
@@ -62,7 +62,28 @@ def test_without_max_change_the_jogger_is_the_spikes(arm, stored):
     spike = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(spike)
     with open(SPIKE / "guard_data.json", encoding="utf-8") as stream:
-        theirs = spike.Arm(json.load(stream))
+        return spike, spike.Arm(json.load(stream))
+
+
+def test_the_guard_gives_the_spikes_answers_anywhere(arm):
+    """Every distance, not only the verdict: a jog from a stored posture meets few of its cases. The products here are written out, and the spike's are not."""
+    _, theirs = the_spikes()
+    theirs.set_stance(arm.legs)
+    rng, told = np.random.default_rng(4), set()
+    for n in range(400):
+        q, jaw = rng.uniform(arm.low - 0.05, arm.high + 0.05), rng.uniform(arm.jaw_low - 0.02, arm.jaw_high + 0.02)
+        dq = None if n % 3 == 0 else rng.normal(0, 0.01, 7)
+        ours, spikes = arm.fk(q, jaw), theirs.fk(q, jaw)
+        assert np.allclose(ours[0], spikes[0], atol=1e-12) and np.allclose(ours[1], spikes[1], atol=1e-12)
+        assert np.allclose(arm.jacobian(*ours), theirs.jacobian(*spikes), atol=1e-12)
+        a, b = arm.check(q, jaw, *ours, dq=dq, details=True), theirs.check(q, jaw, *spikes, dq=dq, details=True)
+        assert a[:2] == b[:2] and all(np.allclose(a[2][k], b[2][k], atol=1e-12) for k in b[2]), n
+        told |= set(a[1])
+    assert len(told) >= 6, told
+
+
+def test_without_max_change_the_jogger_is_the_spikes(arm, stored):
+    spike, theirs = the_spikes()
     q = stored[0]
     arm.set_stance(q[:10])
     theirs.set_stance(q[:10])
@@ -150,13 +171,15 @@ class Standing:
         return self.cycle(intent("go"), n=n)
 
     def tripped(self, joint, deg):
-        """Something holds one joint this far off its goal, and the lag watch stops the arm where it reads."""
+        """Something holds one joint this far off its goal, and the lag watch stops the arm where it reads. As where the guard refuses the straight
+        way back onto the path, which test_arm_faults.py has: here a jog is the only way out."""
         stands = self.st.present.copy()
         stands[joint] += math.radians(deg)
         self.st.present = stands.copy()
         out = self.m.cycle([intent("stop", why="watch")], self.st)
         self.off = stands - out.pose                                 # it stays where it is held, whatever goal the trip leaves
         self.st.present = stands
+        self.m._held_from = []
         return out.messages
 
 
@@ -195,11 +218,11 @@ def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
     assert r.m.free_ready and np.abs(r.st.present - r.stored.hub).max() > 0.01
 
 
-NO_WAY = "no checked path back to the hub from here: jog back, or stop"
+NO_WAY = "no checked path back to the hub from here: jog back, or support the arm by hand and use the stop"
 
 
 @pytest.mark.parametrize("stance, target, n, joint, deg", [("walking", "13", 600, 12, 8.0), ("walking", "13", 600, 11, -8.0),
-                                                           ("study", "75", 740, 11, -8.0)])     # 7.4 mm of support, less than other jogs keep
+                                                           ("study", "27", 740, 11, 8.0)])     # 10.4 mm of support to the front, less than other jogs keep
 def test_a_reach_stopped_off_every_checked_way_can_be_jogged_out_of(arm, stance, target, n, joint, deg):
     """Something stopped the arm on its way to a leaning reach, off its path: it holds there, with no checked way back. Without a jog
     only the stop is left, and that drops the arm. The guard still checks each step."""
@@ -240,12 +263,12 @@ def test_a_jog_out_of_a_dead_end_keeps_the_support_it_starts_with(arm):
     """With the whole margin of other jogs none could start from less; with the guard's own 5 mm it could make a poor place worse."""
     from soduck import library
     stored = library.load()[0]["study"]
-    poor = stored.library["hub_to_75"].at(740 * LOOP_S)
-    poor[11] -= math.radians(8.0)
+    poor = stored.library["hub_to_27"].at(740 * LOOP_S)
+    poor[11] += math.radians(8.0)
     fc = armlib.FreeControl(arm)
     whole = (armlib.FRONT, armlib.MARGIN)
     front, others = edges(poor)
-    assert min(front, others) < 0.008
+    assert min(front, others) < 0.011
     for posture, stuck, kept in ((poor, True, (min(front - 0.0005, armlib.FRONT), min(others - 0.0005, armlib.MARGIN))),
                                  (stored.hub, True, whole), (poor, False, whole), (stored.hub, False, whole)):
         fc.take_over(posture, 0.0, stuck=stuck)
@@ -283,7 +306,7 @@ def test_a_jog_keeps_more_room_to_the_front_than_to_the_sides(arm, stance):
 
 
 def test_a_level_robot_keeps_the_whole_margin_wherever_a_jog_was_left(arm):
-    """B on the way back along a jog leaves the arm on no checked way, though nothing has stopped it and the trunk is level."""
+    """Without the way back along its jog the arm stands on no checked way, though nothing has stopped it and the trunk is level."""
     r = Standing(arm, "study")
     assert "arm: free" in r.cycle(intent("arm_mode", "free"))
     for _ in range(150):
@@ -292,6 +315,7 @@ def test_a_level_robot_keeps_the_whole_margin_wherever_a_jog_was_left(arm):
     r.cycle(intent("arm_mode", "stored"))
     r.cycle(intent("go"), n=40)
     r.cycle(intent("stop"), n=50)
+    r.m._free_backs.clear()
     assert r.m.mode == "arm" and NO_WAY in r.cycle(intent("go"))
     r.cycle(intent("arm_mode", "free"))
     least = support(r)
@@ -536,15 +560,15 @@ def test_with_a_critical_battery_b_leaves_time_to_open_the_jaw(arm):
     assert r.m.mode == "park"                                         # and it goes on by itself
 
 
-@pytest.mark.parametrize("stance, way", [("study", (-1, 0, 0)), ("75", (1, 0, 0)), ("75", (0, 1, 0)), ("75", (0, 0, -1))])
+@pytest.mark.parametrize("stance, way", [("study", (-1, 0, 0)), ("27", (1, 0, 0)), ("27", (0, 1, 0)), ("27", (0, 0, -1))])
 def test_the_support_kept_at_a_dead_end_does_not_wear_down(arm, stance, way):
     """RB again after a refusal is what a person tries first: each time free control starts from where the last jog was refused."""
     r = Standing(arm, "study")
-    if stance == "75":                                                # leaning, with 7.4 mm of support
-        r.go("75", 740)
-        r.tripped(11, -8.0)
+    if stance == "27":                                                # leaning, with 10.4 mm of support
+        r.go("27", 740)
+        r.tripped(11, 8.0)
         r.off[:] = 0.0
-    else:                                                             # level, B on the way back along a jog
+    else:                                                             # level, on the way back along a jog, which is lost
         r.cycle(intent("arm_mode", "free"))
         for _ in range(150):
             r.cycle(push(0.8, 0, 0))
@@ -552,6 +576,7 @@ def test_the_support_kept_at_a_dead_end_does_not_wear_down(arm, stance, way):
         r.cycle(intent("arm_mode", "stored"))
         r.cycle(intent("go"), n=40)
         r.cycle(intent("stop"), n=50)
+        r.m._free_backs.clear()
     assert r.m._stuck()
     first = [min(there - 0.0005, whole) for there, whole in zip(edges(r.st.present), (armlib.FRONT, armlib.MARGIN))]
     for again in range(6):
@@ -571,13 +596,13 @@ def test_the_support_kept_at_a_dead_end_does_not_wear_down(arm, stance, way):
 def test_a_dead_end_does_not_inherit_the_support_kept_at_an_earlier_one(arm):
     from soduck import library
     stored = library.load()[0]
-    poor = stored["study"].library["hub_to_75"].at(740 * LOOP_S)
-    poor[11] -= math.radians(8.0)
+    poor = stored["study"].library["hub_to_27"].at(740 * LOOP_S)
+    poor[11] += math.radians(8.0)
     good, fresh = stored["walking"].hub, armlib.FreeControl(arm)
     fresh.take_over(poor, 0.0, stuck=True)
     fc = armlib.FreeControl(arm)
     fc.take_over(good, 0.0, stuck=True)
-    assert min(fc.keeps) > 2 * min(fresh.keeps)
+    assert min(fc.keeps) > 1.5 * min(fresh.keeps)
     fc.take_over(good, 0.0)                                           # a jog from a hub in between; a stored motion does the same (below)
     fc.take_over(poor, 0.0, stuck=True)
     assert fc.keeps == fresh.keeps                                    # with more than the place has, hardly a step would pass
@@ -1142,9 +1167,9 @@ def test_the_jaw_does_not_move_with_the_park_that_a_critical_battery_tries(arm):
 
 def test_a_jog_never_keeps_less_than_the_guards_own_margin(arm):
     from soduck import library
-    poor = library.load()[0]["study"].library["hub_to_75"].at(740 * LOOP_S)
+    poor = library.load()[0]["study"].library["hub_to_27"].at(740 * LOOP_S)
     fc = armlib.FreeControl(arm)
-    for deg in np.arange(-8.0, -20.0, -0.1):
+    for deg in np.arange(8.0, 40.0, 0.1):
         q = poor.copy()
         q[11] += math.radians(deg)
         guard_ = armlib.load_arm()
@@ -1153,7 +1178,7 @@ def test_a_jog_never_keeps_less_than_the_guards_own_margin(arm):
             break
     fc.take_over(q, 0.0, stuck=True)
     assert min(edges(q)) < 0.0055 and min(fc.keeps) == 0.005 == fc.arm.margin_min
-    q[11] -= math.radians(3.0)                                        # and where there is less than that to start with
+    q[11] += math.radians(3.0)                                        # and where there is less than that to start with
     for _ in range(2):
         fc.take_over(q, 0.0, stuck=True)
         assert min(edges(q)) < 0.005 and min(fc.keeps) == 0.005

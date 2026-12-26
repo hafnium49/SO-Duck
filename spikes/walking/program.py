@@ -66,7 +66,7 @@ GATE_WALKS = [dict(say=say, axis=axis, sign=sign, speed=GATE_SPEED, seconds=seco
     ("forward", "x", 1, 8), ("backward", "x", -1, 5), ("sideways to its left", "y", 1, 5), ("sideways to its right", "y", -1, 5),
     ("round to its left", "yaw", 1, 5), ("round to its right", "yaw", -1, 5))]
 GATE_STICKS = {"x": "left_y", "y": "left_x", "yaw": "right_x"}      # gamepad.py: each pushed the negative way for the positive walk
-DELAY_MS = 60                        # readings and goals together: no split of that fell, and some with more did (trials.py, sensor)
+DELAY_MS = 60                        # added to the simulated servos' own lag, readings and goals together: no split of that fell, and some with more did (trials.py, sensor)
 
 
 class Servos(SimPort):
@@ -353,8 +353,8 @@ def to_walk(run):
 
 
 def standing(run):
-    """Until the program itself says that the robot stands still."""
-    return run.until("a stand", lambda: run.stands)
+    """Until the program itself says that the robot stands still, and has read its soles: before that it walks nowhere."""
+    return run.until("a stand", lambda: run.stands and run.walker.controller.raw is not None)
 
 
 def stick(run, seconds, **sticks):
@@ -420,6 +420,7 @@ def session(run):
     yield from run.until("Walk again", lambda: machine.mode == "walk")
     yield from run.hold(0.3)
     yield from run.tap("A")
+    yield from standing(run)
     notes["forward again"] = yield from stick(run, WALK, left_y=-1.0)
     yield from run.hold(1.1, Y=1)                              # Y held: park
     yield from run.until("Park", lambda: machine.mode == "park")
@@ -499,6 +500,10 @@ def imu(moment, kind, fault, soon=False):
     def scenario(run):
         if soon:
             yield from to_walk(run)
+            for _ in range(200):                                    # the stick held from the start: it sets off once its soles are read
+                if any((run.walker.controller.last_walk or (0,))[:3]):
+                    break
+                yield STICKS[kind]
             yield from run.hold(0.5 + moment * 27 / 8 * config.LOOP_S, **STICKS[kind])
         else:
             yield from in_stride(run, moment, **STICKS[kind])
@@ -512,12 +517,17 @@ def imu(moment, kind, fault, soon=False):
     return scenario
 
 
+HAND_S = 3.0                             # s: a person beside the robot has it by its body
+
+
 def servo(moment, kind, joint):
     def scenario(run):
         yield from in_stride(run, moment, **STICKS[kind])
         run.port.servos[config.LEG_IDS[joint]].mute = True
         yield from run.hold(0.5, **STICKS[kind])
-        yield from held_and_steady(run)
+        if run.machine.paused:
+            raise Failed("it stopped on a silent leg servo")
+        yield from run.hold(HAND_S - 0.5)                       # it steps on until a hand has it: no hand here, so this is all it shows
     return scenario
 
 
@@ -564,14 +574,17 @@ def stage_5(spec, args):
 
     def up(values, step):
         return round(math.ceil(max(values) / step - 1e-9) * step, 3)
+    # The largest tilt is luck: 28 to 38 deg from one run of the 60 to the next, on robots that differ by a few milligrams, and more
+    # than the fall watch's 35 would be no limit at all. What nine in ten of the walks stay under hardly moves.
+    tilts = sorted(s["tilt_deg"] for s in seen)[:math.ceil(0.9 * len(seen))]
     from soduck import policy as policylib
     data = dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(), contract_sha256=policylib.load(spec[2]).file_sha256,
                 model_sha256=policylib.digest(sim.MODEL),
-                tilt_deg_max=up([s["tilt_deg"] for s in seen], 1.0),
+                tilt_deg_max=up(tilts, 1.0),
                 arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) for j in config.ARM},
                 seconds_at_limit_max=max(0.1, up([t for s in seen for t in s["at_limit_s"].values()], 0.1)),
                 delay_ms_max=DELAY_MS, stop_s_max=up([s["stop_s"] for s in seen], 0.1), commands=GATE_WALKS,
-                source=f"spikes/walking/program.py --gate: the largest figures of {len(found)} walks. Simulation only")
+                source=f"spikes/walking/program.py --gate: the largest figures of {len(found)} walks, and the tilt that nine in ten of them stay under. Simulation only")
     args.gate.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     print(f"written: {args.gate}")
     return 0

@@ -105,7 +105,15 @@ def passed(rig, number):
         progress.set_passed(n, "before")
 
 
-__all__ = ["Person", "Port", "SimRig", "arm_servos", "passed", "steps_at", "world"]
+def looked_over(rig):
+    """What a fall asks for: the look, and stage 2 passed anew. Stage 3 after it is left out here (handover withdraws its pass)."""
+    progress = stage.Progress(rig.record, stage.program_digest())
+    if progress.fell() is not None:
+        progress.data["passed"]["2"] = {"at": "after the fall"}
+        progress.save()
+
+
+__all__ = ["Person", "Port", "SimRig", "arm_servos", "looked_over", "passed", "steps_at", "world"]
 
 
 # ------------------------------------------------------------------ the whole robot
@@ -113,14 +121,20 @@ class Body:
     """Where the simulated robot is: its soles, its trunk, and what the hands do to it. The simulated bus knows only servos."""
 
     def __init__(self):
+        self.carried = 0                                 # readings left in which hands turn the robot
+        self.board, self.side = 0.0, 0.0                 # deg: the IMU's board turned about the vertical, and the trunk leaning to its left with the legs saying nothing
         self.feet, self.tilt, self.n, self.pad_sample, self.presses = (False, False), 0.0, 0, None, []
 
     def imu(self):
         self.n += 1
+        self.carried = max(0, self.carried - 1)
         a = math.radians(self.tilt)
         x, y, z = self.up() if all(self.feet) else (0.0, 0.0, 1.0)            # standing, the legs say how the trunk is; else the stand or a hand
         x, z = x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)
-        return [0.001 * math.sin(self.n), 0.0, 0.0, 9.81 * x, 9.81 * y, 9.81 * z + 0.001 * math.sin(self.n)]
+        s, b = math.radians(self.side), math.radians(self.board)
+        y, z = y * math.cos(s) + z * math.sin(s), z * math.cos(s) - y * math.sin(s)
+        x, y = x * math.cos(b) + y * math.sin(b), y * math.cos(b) - x * math.sin(b)
+        return [0.001 * math.sin(self.n), 0.5 if self.carried else 0.0, 0.0, 9.81 * x, 9.81 * y, 9.81 * z + 0.001 * math.sin(self.n)]
 
     up = staticmethod(lambda: (0.0, 0.0, 1.0))
 
@@ -148,7 +162,7 @@ class RobotRig(SimRig):
         self.on_say = {}
 
     def heard(self, text):
-        for part, act in self.on_say.items():
+        for part, act in list(self.on_say.items()):         # an act may wait for the next words
             if part in text:
                 act(self)
 
@@ -180,6 +194,7 @@ class RobotRig(SimRig):
         def once():
             self.press()
             step = drive.controller.cycle(now=self.now)
+            self.look(drive, step)
             if step.policy:
                 hwi.set_legs(drive.controller.hubs["walking"])
                 drive.controller.recorder.note(policy=True)
@@ -187,8 +202,14 @@ class RobotRig(SimRig):
             return not step.halt
 
         drive.once = once
+        drive.walker = SimpleNamespace(ahead=None)       # soduck.walk's look() is tested in test_walk.py
 
     pad_there, pad_gone = True, False
+    looks = staticmethod(lambda hub: hub)                # what the policy would ask of the legs on held ones
+
+    def look(self, drive, step):
+        if drive.walker.ahead is not None and step.paused and not step.policy:
+            drive.walker.ahead.append(list(self.looks(drive.controller.hubs["walking"])))
 
     def press(self):
         """The gamepad: self.body.presses holds (button or None, axes, seconds) one after the other."""
@@ -205,6 +226,62 @@ class RobotRig(SimRig):
                 self.body.presses.pop(0)
         if not self.pad_gone:
             self.pad.latest = gp.Sample(self.now, axes, buttons, (0, 0))
+
+
+# ------------------------------------------------------------------ faults of a joint
+STEPS_DEG = ft.STEPS_PER_TURN / 360
+
+
+def _after_each_step(servo, act):
+    step = servo.step
+
+    def stepped(dt):
+        step(dt)
+        act()
+        servo.set("Present_Position", int(round(servo.true_position)))
+    servo.step = stepped
+
+
+def stops_short(servo, end, by_deg):
+    """Something in its way: the joint comes no nearer to `end` (steps) than by_deg, from the side where it is now."""
+    side = math.copysign(1.0, servo.true_position - end)
+    limit = end + side * by_deg * STEPS_DEG
+
+    def act():
+        servo.true_position = max(servo.true_position, limit) if side > 0 else min(servo.true_position, limit)
+    _after_each_step(servo, act)
+
+
+def gives_way(servo, by_deg):
+    """Its gears slip, or its horn: from now on the joint stands by_deg from here, whatever its goal."""
+    there = servo.true_position + by_deg * STEPS_DEG
+    _after_each_step(servo, lambda: setattr(servo, "true_position", there))
+
+
+def ignores_writes(servo):
+    """It answers, and takes nothing it is told."""
+    servo.write_bytes = lambda address, data: 0
+
+
+def loses_one(servo, register, value):
+    """One write to all of this value does not reach it. Such writes are never answered."""
+    write, left, at = servo.write_bytes, [1], ft.REGISTERS[register][0]
+
+    def lossy(address, data):
+        if address == at and data[0] == value and left:
+            left.clear()
+            return 0
+        return write(address, data)
+    servo.write_bytes = lossy
+
+
+def deaf_to(monkeypatch, *words):
+    """The stage no longer hears the program's watch say these words. For a criterion that stands behind that watch."""
+    import re
+    from types import SimpleNamespace
+    from soduck import drive
+    real = drive.TRIPS
+    monkeypatch.setattr(drive, "TRIPS", SimpleNamespace(match=lambda t: None if any(re.search(w, t) for w in words) else real.match(t)))
 
 
 def switch(port, on):

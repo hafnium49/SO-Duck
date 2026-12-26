@@ -30,7 +30,11 @@ ARM_RANGES_DEG = {                                      # hollow/cad/params.py R
 RESERVE_DEG = 2.0                                       # stored motions stay this far inside each range
 BUILD_LIMITS_DEG = {"shoulder_yaw": (-105.0, 104.5), "shoulder_pitch": (None, 98.75)}   # hollow/BUILD.md
 WRIST_ROLL_GAP_DEG = (-117.5, -115.0)                   # refused: the meshes cross there (model.STOCK_WRIST_JOINT)
-JAW_RANGE_DEG = (-8.0, 98.0)
+# The jaw's angles are the model's. At 0, which the program calls closed, the tips are 15.8 mm apart; the 20 mm cube is met
+# at 3.3 degrees; and the tips touch at JAW_SHUT_DEG (hollow/tests/test_zero_marks.py measures all three on the meshes).
+JAW_SHUT_DEG = -11.4
+JAW_RANGE_DEG = (-14.0, 98.0)
+JAW_CLOSED_DEG = 1.7                                    # half way from closed to the cube: a reading below is an empty jaw, one above holds something
 
 STUDY_LEGS = LEGS_LEFT + LEGS_RIGHT                     # the study's order: left five, then right five
 JOINTS_16 = STUDY_LEGS + ARM                            # a stored posture: ten legs, then six arm joints
@@ -69,7 +73,9 @@ COMMON = {
 # Meanings, units and the standard values: Waveshare's ST servo memory table. Two values are this project's own:
 # Max_Voltage_Limit 9.0 V is above a full 2S pack (8.4 V) and below a 12 V supply; Unloading_Condition lets a servo
 # release its torque on overload (32), too much current (8) and heat (4), but not on voltage (1): a sag of the
-# battery must not drop the arm, and the program's battery watch acts on it instead.
+# battery must not drop the arm, and the program's battery watch acts on it instead. In most joints only heat can act: with
+# their Torque_Limit below 80 % they never reach the overload, and a stall takes less than 3.25 A. The program's own watch of
+# the torque limit acts within a fraction of a second; were it gone too, a jammed joint would warm to 70 C and let go.
 ARM_PROTECTION = {
     "Max_Temperature_Limit": 70,            # C
     "Max_Voltage_Limit": 90,                # 0.1 V

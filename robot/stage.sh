@@ -9,7 +9,8 @@
 # It says what to do by hand and waits for Enter, takes the readings, holds them against the checklist and ends in PASS or
 # STOP. A STOP says in one line what to do; the same command then goes on from there. Results: ~/so-duck-record.
 #
-# The Duck's address and key are in ~/.so-duck/sitting.env (duck_ssh.sh). Every command on it is one ssh command. The walking
+# The Duck's address and key are in ~/.so-duck/sitting.env (duck_ssh.sh); a PC without that file asks for the
+# address once. Every command on it is one ssh command. The walking
 # policy is ~/.so-duck/policy.onnx, with its contract beside it. Without them, the one cleared in soduck/data/walk_gate.json is
 # looked for in this PC's home folder by its checksum. Stage 1 does without it, on the seller's official one;
 # stages 3 to 6 stop.
@@ -25,33 +26,73 @@ own=$HOME/.so-duck
 UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime
 BASE=c1876c5                    # make_fork.py's
 
-stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
+refused() {  # exit status, what the Duck said, what to do: the Duck's own look at what starts by itself did not end well
+    (($1 != 255)) || stop "the connection to the Duck was lost"
+    stop "${2:-the look at what starts by itself on the Duck ended with an error ($1), told above}" "$3"
+}
+
+sum256() { sha256sum 2>/dev/null || shasum -a 256; }      # an older Mac has the second only
+export COPYFILE_DISABLE=1       # and its tar else sends a second file beside each
+stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and show it these lines.}" >&2; exit 1; }
 
 # ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
 pc_python() {  # sets py: a Python of this program's own, with pyserial and numpy
     local python="" p venv=$own/venv
+    export PYTHONUTF8=1             # Windows' Python else writes in an older alphabet, and breaks on a folder named in another
     for p in python3 python py; do
         if "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then python=$p; break; fi
     done
-    [[ -n $python ]] || stop "no Python 3.10 or newer on this PC" "Install Python from python.org, then run it again."
+    [[ -n $python ]] || stop "no Python 3.10 or newer on this PC" "Install Python from python.org, then run it again in a new terminal window."
     find_py() { py=$venv/bin/python; [[ -x $py ]] || py=$venv/Scripts/python.exe; "$py" -c 'import pip' 2>/dev/null; }
     # one that a broken-off command left half made is made anew
-    find_py || { "$python" -m venv --clear "$venv" && find_py; } || stop "Python cannot make its folder $venv" "See that this PC has room for it, then run it again."
-    "$py" -c 'import serial, numpy' 2>/dev/null || "$py" -m pip install --quiet pyserial numpy ||
+    find_py || { "$python" -m venv --clear "$venv" && find_py; } || stop "Python cannot make its folder $venv" "If a line above names a package to install, as Ubuntu's Python does, install that. Else see that this PC has room. Then run it again."
+    "$py" -c 'import serial, numpy' 2>/dev/null || "$py" -m pip install --quiet --disable-pip-version-check pyserial numpy ||
         stop "pyserial and numpy could not be fetched" "Check this PC's internet connection, then run it again."
 }
 
 prepare() {
     pc_python
-    mkdir -p "$HOME/so-duck-record/servos"
+    (umask 077 && mkdir -p "$HOME/so-duck-record/servos")
     cd "$here"
     "$py" -u -m soduck prepare --dir "$HOME/so-duck-record/servos" || stop "the servos are not all prepared (see above)" "Do what the line above says, then run it again."
     printf '\nPASS: the seven servos are prepared. Next: CONVERSION.md.\n'
 }
 if [[ $what == prepare ]]; then prepare; exit 0; fi
 
+first_contact() {  # on a PC that does not know the Duck: asks for its address once and keeps it. It changes no login, on the PC or the Duck
+    local at name new
+    printf '\n>>> This PC does not know the Duck yet. Type its user name, an @ and its address, as you use them for ssh: '
+    IFS= read -r at || at=
+    [[ $at =~ ^[[:space:]]*(ssh[[:space:]]+)?([A-Za-z0-9._-]+@[A-Za-z0-9._-]+)[[:space:]]*$ ]] ||
+        stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them, with the Japanese input off. The address is in your router's list of devices."
+    at=${BASH_REMATCH[2]}
+    # one command, not a login: a login starts the seller's walking program. ssh itself asks whether it is the Duck, the first time
+    known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
+    echo "   If ssh asks whether to go on connecting, type yes."
+    name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
+        stop "this PC did not get into the Duck" "If the line above says \"Permission denied\", this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet), and then ssh-copy-id $at. Otherwise see that the Duck is on and that the address is right"
+    new=$at
+    if [[ $name =~ ^[A-Za-z0-9-]+$ ]]; then              # its name finds it when its address has changed, if this network knows names
+        ssh "${known[@]}" "${at%%@*}@${name}.local" true < /dev/null 2> /dev/null && new+=" ${at%%@*}@${name}.local"
+    fi
+    SODUCK_TARGET=$new
+    (umask 077 && mkdir -p "${env_file%/*}" && printf '\nSODUCK_TARGET="%s"\n' "$new" >> "$env_file")     # after a key that may stand there
+    echo "   This PC knows the Duck from now on. Its address is in $env_file."
+}
+
 # shellcheck source=duck_ssh.sh
 source "$here/duck_ssh.sh"
+
+room() {  # on the Duck's memory card, before anything is put there
+    local card again="If it says the same again, start a session on this repository and show it this line."
+    card=$(remote <<<'df -Pk ~ | tail -n 1; if touch ~/.so_duck_room; then rm -f ~/.so_duck_room; echo writable; fi' 2>/dev/null) || return 0       # a link that is lost shows with the next command
+    if [[ $card =~ ([0-9]+)[[:space:]]+[0-9]+% ]] && ((BASH_REMATCH[1] < 100000)); then
+        stop "the Duck's memory card is full: $((BASH_REMATCH[1] / 1000)) MB left, and a stage needs 100" \
+            "Run this one command, which throws away the system's old messages and the installers it has fetched, and then the stage's command again: ssh -t ${SODUCK_KEY:+-i \"$SODUCK_KEY\" }$target 'sudo journalctl --vacuum-size=20M; sudo apt-get clean'. $again"
+    fi
+    [[ $card == *writable* ]] ||
+        stop "the Duck's memory card cannot be written: its system has made it read-only" "Switch the Duck off and on again, wait two minutes and run the stage's command again. $again"
+}
 
 # ------------------------------------------------------------------ the program, onto the Pi
 policy_files() {  # the cleared policy and its contract, found on this PC by their checksums and kept in ~/.so-duck
@@ -60,19 +101,21 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
     if [[ ! -f $own/policy.onnx ]]; then
+        echo "== looking for the walking policy on this PC; with many files that takes some minutes"
         while IFS= read -r -d '' f; do
-            [[ $(sha256sum < "$f") == "$want "* ]] || continue
+            [[ $(sum256 < "$f") == "$want "* ]] || continue
             cp "$f" "$own/policy.onnx"
             echo "== the walking policy: $f"
             break
         done < <(find "$HOME" -name '*.onnx' -type f -size -50M -print0 2>/dev/null)
     fi
-    if [[ -f $own/policy.onnx && $(sha256sum < "$own/policy.onnx") == "$want "* ]]; then
+    if [[ -f $own/policy.onnx && $(sum256 < "$own/policy.onnx") == "$want "* ]]; then
         cleared=$(sed -n 's/.*"contract_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "${gate%/*}/cleared/$want.json" 2>/dev/null | head -n 1) || true
         # the contract it was scored with, by its own checksum: another one of the same policy is not it
-        its_contract() { if [[ -n $cleared ]]; then [[ $(sha256sum < "$1") == "$cleared "* ]]; else grep -q "$want" "$1"; fi; }
+        its_contract() { if [[ -n $cleared ]]; then [[ $(sum256 < "$1") == "$cleared "* ]]; else grep -q "$want" "$1"; fi; }
         if [[ ! -f $own/policy.contract.json ]] || ! its_contract "$own/policy.contract.json"; then
             rm -f "$own/policy.contract.json"
+            echo "== looking for its contract file"
             while IFS= read -r -d '' f; do
                 its_contract "$f" || continue
                 cp "$f" "$own/policy.contract.json"
@@ -125,8 +168,8 @@ EOF
 $COMMON
 set -e
 new=~/so_duck.new/runtime/scripts
-# The IMU's calibration: one made in stage 1, else the seller's. The policy: the seller's official one.
-for f in ~/so_duck/runtime/scripts/imu_calib_data.pkl "\$RUNTIME/scripts/imu_calib_data.pkl" "\$RUNTIME/imu_calib_data.pkl"; do
+# The IMU's calibration: one made in stage 1 (in so_duck.old if the Duck went off while the two were swapped), else the seller's. The policy: the seller's official one.
+for f in ~/so_duck/runtime/scripts/imu_calib_data.pkl ~/so_duck.old/runtime/scripts/imu_calib_data.pkl "\$RUNTIME/scripts/imu_calib_data.pkl" "\$RUNTIME/imu_calib_data.pkl"; do
     if [[ -s \$f ]]; then cp "\$f" "\$new/"; break; fi
 done
 cp "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" "\$new/"
@@ -217,6 +260,7 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
 stage1_pc() {
     local copied="" net="" boot="" found
     reach
+    room
     remote <<EOF
 $COMMON
 stop_walk
@@ -230,12 +274,12 @@ EOF
     copy "$target:so_duck_sitting/so_duck_capture.json" "$target:duck_config.json" "$rec/stage1/"
     echo "== putting the program beside the seller's"
     send_program
-    found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot off') || stop "$found" "Start a session on this repository and give it this line."
+    found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot off') || refused $? "$found" "Start a session on this repository and give it this line."
     echo "   $found"
     if [[ $found == *"switched off in"* ]] || ! remote <<<'[[ -f ~/so_duck_record/stage1/boot_checked ]]'; then
         restart || stop "the Pi did not come back after its restart" "Switch the Duck off and on again, wait two minutes and run it again."
         boot=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot check && touch ~/so_duck_record/stage1/boot_checked') ||
-            stop "$boot" "Start a session on this repository and give it $rec/stage1/so_duck_capture.json: it lists what starts by itself."
+            refused $? "$boot" "Start a session on this repository and give it $rec/stage1/so_duck_capture.json: it lists what starts by itself."
     else
         boot="checked after an earlier restart"
     fi
@@ -249,8 +293,9 @@ EOF
 # ------------------------------------------------------------------ a stage
 fetch() {  # the stage's results, and what stage 2 needs on this PC
     local try
+    rm -f "$rec/stage$1/for_a_session.zip" "$rec/stage$1/until_the_stop.jsonl.gz"      # an earlier stop's, unless the Duck still has them
     for try in 1 2 3; do
-        if copy -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
+        if copy -p -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
             rm -f "$rec/not_fetched"
             return 0
         fi
@@ -258,6 +303,13 @@ fetch() {  # the stage's results, and what stage 2 needs on this PC
     done
     echo "$1" > "$rec/not_fetched"
     return 1
+}
+
+for_a_session() {  # the folder of the stage's results on this PC: names the one file that a session needs, if the stop left one
+    local file=$1/for_a_session.zip
+    [[ -s $file ]] || return 0
+    [[ -z $(command -v cygpath) ]] || file=$(cygpath -w "$file")
+    echo "If a session is to look into it, give it this one file: $file"
 }
 
 switch_off() {
@@ -280,18 +332,20 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     ended=yes
     ((code <= 1)) || printf '\nSTOP: the program ended by itself (%s).\nWhat to do: Support the arm with one hand and press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
     echo "Results: $mine/stage2"
+    for_a_session "$mine/stage2"
     ((code == 0)) || exit 1
     printf '\n>>> Press the stop, and pull the supply'\''s mains plug. The Duck takes over what was found when stage 3 starts.\n'
     exit 0
 }
 
-ON_STAND="set the robot on its stand, the front bar's hook tape pressed on, both soles in their outlines on the blocks"
+ON_STAND="clamp the stand to the table at both back corners and set the robot on it, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
+HELD="see that the stand's cord holds it down round the foot of the arm's mount, pulled tight again (spikes/stand/REPORT.md)"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
-    1) before="Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
-    2) before="$OFF $ON_STAND, the arm built on its mount (hollow/BUILD.md). Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo with one of the 40 cm servo cables, and by USB to this PC. Then the mains plug in again. The Duck stays off for this whole stage." ;;
-    3) before="$OFF $ON_STAND. At the shoulder yaw servo, unplug the cable from the arm's own board and plug in the arm's lead that comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
-    [4-6]) before="The stop pressed, $ON_STAND. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
+    1) before="This stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
+    2) before="$OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. The cable is short: put the board on a box about 15 cm high beside the stand. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
+    3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
+    [4-6]) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on, the stop still pressed." ;;
 esac
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == 2 ]] || pause "$before"
@@ -316,6 +370,7 @@ elif [[ $what == 1 ]]; then
     stage1_pc
 else
     reach
+    room
     echo "== bringing the program on the Duck up to date"
     send_program
     # Two programs on one servo bus. Stage 1 looked after a restart; what starts later, or was switched on since, shows here.
@@ -340,9 +395,9 @@ if ((code == 255)); then
 elif ((code > 1)); then
     printf '\nSTOP: the program on the Duck ended by itself (%s).\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
 fi
-if fetch "$what"; then echo "Results: $rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
+if fetch "$what"; then echo "Results: $rec/stage$what"; for_a_session "$rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
 ended=yes
 ((code == 0)) || exit 1
 printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
 read -r answer || answer=n
-if [[ $answer != n* ]]; then switch_off; fi
+case $answer in "" | [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on." ;; esac       # the Japanese ones: with that input on

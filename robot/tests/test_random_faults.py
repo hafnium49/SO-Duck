@@ -1,0 +1,71 @@
+"""random_faults.py: a few of its stories with every run of the suite, and each of its rules seen to break. Many more: python robot/tests/random_faults.py."""
+
+import numpy as np
+import pytest
+
+from soduck import config
+from soduck.modes import ModeMachine
+
+import random_faults
+from random_faults import Broken, Modes, Story, try_seed
+
+
+@pytest.mark.parametrize("seed", [17, 19, 64, 129])          # each broke a rule once
+def test_a_story_of_the_whole_arm_program(seed):
+    end, lines = try_seed(seed)
+    assert end is not None, "\n".join(lines)
+
+
+@pytest.mark.parametrize("first", [0, 391])
+def test_ten_stories_of_the_modes(first):
+    for seed in range(first, first + 10):
+        end, lines = try_seed(seed, kind=Modes)
+        assert end is not None, f"seed {seed}: " + "\n".join(lines)
+
+
+# ------------------------------------------------------------------ the rules can break
+def test_a_press_without_a_word_is_found(monkeypatch):
+    monkeypatch.setattr(ModeMachine, "_answer", lambda *a: None)
+    broke = [lines[0] for seed in range(8) for end, lines in [try_seed(seed, kind=Modes)] if end is None]
+    assert any("no word, and nothing moved" in line for line in broke), broke
+
+
+def broken(act, seconds=2.0):
+    story = Story(0)
+    story.go(1.0)
+    act(story)
+    with pytest.raises(Broken) as why:
+        story.go(seconds)
+    return str(why.value)
+
+
+def test_a_torque_that_goes_off_by_the_program_is_found():
+    assert "lost their torque" in broken(lambda s: s.run.port.servos[random_faults.ARM_IDS[1]].set("Torque_Enable", 0))
+
+
+def test_a_jump_is_found():
+    def act(s):
+        s.run.c.machine.hold = s.run.c.machine.hold + np.r_[np.zeros(11), np.radians(25), np.zeros(4)]
+    assert "jumped" in broken(act)
+
+
+def test_an_arm_that_goes_on_beside_a_limp_servo_is_found():
+    def act(s):
+        wrist = config.ARM_IDS["wrist_roll"]
+        s.watch.excused.add(wrist)
+        s.run.port.servos[wrist].let_go()
+        s.go(3.5)
+        s.run.c.machine.hold = s.run.c.machine.hold + np.r_[np.zeros(15), np.radians(8)]
+    assert "goes on with no torque" in broken(act)
+
+
+def test_a_flat_battery_that_nobody_hears_of_is_found():
+    def act(s):
+        s.run.c.battery.update = lambda t, volts: "critical"
+        s.run.c.battery.level = "critical"
+        s.run.c.machine.cycle = lambda intents, status, m=s.run.c.machine, cycle=s.run.c.machine.cycle: quiet(cycle(intents, status), m)
+
+    def quiet(out, m):
+        out.messages, m.mode, m.parking = [], "arm", False
+        return out
+    assert "nothing said" in broken(act, 40.0)

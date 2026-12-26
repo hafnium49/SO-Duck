@@ -4,7 +4,7 @@ What each merged pull request did. Where the work stands is in [HANDOFF.md](../H
 
 ## The pull requests merged since 2026-12-11
 
-All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. #103, a progress report, was closed without merging: such reports are not kept here. Engineering figures come from CAD and simulation.
+All changes below landed with explicit authorization. #65 and #66 were closed after their changes landed as single commits. #103, a progress report, was closed on 2026-12-24 without merging, since such reports are not kept here, and is open again since 2026-12-25. Engineering figures come from CAD and simulation.
 
 | PR | What | Merged |
 | --- | --- | --- |
@@ -56,7 +56,12 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #109 | The lessons of #102 to #107 as checks, tools, a hook and skills, with this handoff | 2026-12-24 |
 | #110 | The whole robot drawn as one blueprint: a 3D page, six sheets and a parts list | 2026-12-24 |
 | #111 | The walking record held against saved outputs, a policy held to its whole clearance, limits that keep the robot up under free control, and stage 3's jogs made to test the guard again | 2026-12-24 |
-| #112 | Free control keeps more room to the front, a jog leads out of a dead end, a typed jog ends with every stop, a critical battery's park starts again where a way has come back, stages 2 and 3 test that the guard sees the body, and reaches 50 and 53 are taken out at the walking stance | Open when written |
+| #112 | Free control keeps more room to the front, a jog leads out of a dead end, a typed jog ends with every stop, a critical battery's park starts again where a way has come back, stages 2 and 3 test that the guard sees the body, and reaches 50 and 53 are taken out at the walking stance | 2026-12-25 |
+| #113 | The three printed parts carry over the structure of the SO-101's own: the forearm's thick hollow Y fork with its web, rounded shape and cable clip, a shaped wrist link, and a neck mount with all four yaw servo screws and the whole holder. Walking sideways is held to 0.15 m/s and turning to 0.8 rad/s | Open when written |
+| #114 | The stand without a front post: its belly plate sits on a beam from one post behind the robot, clear of every leg (B16). Strips of paper level it, two clamps hold it, and a cord holds the robot down on it. Builds on #117 | Open when written |
+| #115 | Every pass criterion of the stages has failed in a test. The whole bring-up, `prepare` to stage 6, runs on a simulated robot through the owner's own commands, and what it and three readers found is fixed: the gripper's zero, letting go only off the floor, prompts for one person alone, two wrong order codes and the order in which the Duck comes apart. What breaks in mid-walk ends in a stand or a warning, and the arm's lead has a fuse. The program keeps to the Pi's time and memory, and a STOP leaves one file that says what happened. Carries #113, #114, #116 and #117 | Open when written |
+| #116 | Fewer falls while walking: a dead IMU's turning read from the legs, slow steps on with a silent leg servo, no walk on soles that read off level, and a small twist between the soles taken out of the ankles' zeros. Stacked on #117 | Open when written |
+| #117 | A stronger neck mount for falls: thicker and rounder where the stress was, its yaw servo on plastic at all four screws, and every fall read at its own weakest places. On #113, with its final forearm and wrist link | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 

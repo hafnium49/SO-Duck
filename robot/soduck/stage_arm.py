@@ -6,6 +6,7 @@ goes to the owner's PC, where this stage runs (handover.py takes what it found t
 
 import json
 import math
+import os
 import time
 from types import SimpleNamespace
 
@@ -19,7 +20,7 @@ from .drive import Drive, what_to_do
 from .modes import StoredSet
 from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
-from .stage import Step, Stop
+from .stage import BUILDER, Step, Stop
 
 LOAD_TARGETS = ("20", "57", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
 NUDGE_DEG = 3.0                         # past the posture and back, so that it is reached from below and from above
@@ -116,7 +117,7 @@ def calibration(rig):
     try:
         validate_calibration(data, bench=True)
     except ValueError as exc:
-        raise Stop(f"the arm's zeros in {rig.config.name}: {exc}", "Run stage 2 again from its start", redo="offsets") from None
+        raise Stop(f"the arm's zeros in {rig.config.name}: {exc}", "Index that joint's horn again (hollow/BUILD.md), if one is named. Then take stage 2 again, which sets the zeros anew", redo="offsets") from None
     return data
 
 
@@ -150,7 +151,7 @@ def arm_drive(rig):
     hwi = ArmOnly(rig.bus(), probe, legs)
     ids = list(config.ARM_IDS.values())
     upright = ("\n>>> Stand the arm upright by hand: upper arm and forearm straight up, the gripper level over the tail, the jaw closed. "
-               "Press Enter with the other hand, and keep holding until this says to let go.")
+               "Press Enter with the other hand, and keep holding until this says to let go. The jaw opens by 16 mm at once.")
     for tries in range(4):
         limp = not all(rig.bus().read_register(i, "Torque_Enable") for i in ids)
         if limp:
@@ -161,7 +162,7 @@ def arm_drive(rig):
             raise Stop(f"servos not answering: {hwi.missing}", "Check their plugs with the power off")
         way = line(here[10:], hub)
         low, high = np.array([config.arm_limits_rad()[n] for n in config.ARM]).T
-        if abs(jaw) <= math.radians(3) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
+        if math.radians(config.JAW_SHUT_DEG - 3) <= jaw <= math.radians(config.JAW_CLOSED_DEG) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
             break
         if not limp:                                     # it holds itself where no checked way begins
             rig.live = False
@@ -172,6 +173,7 @@ def arm_drive(rig):
     start = StoredSet({"hub_to_start": closed_motion(way, legs, "the way to the start")}, np.r_[legs, here[10:]], study.park, (0.0, 0.0))
     first.controller = controller(rig, first, start, saved, arm)
     rig.held = first
+    rig.live = True                                      # until the second start below has succeeded: whatever stops in between is told what to hold
     first.type("start", lambda: first.resting() and first.powered, "the start")
     first.run(0.5)
     rig.ask("Let go: the arm holds itself. Hands clear of it: on Enter it goes to its start by itself, and through this stage's motions after that. "
@@ -180,8 +182,8 @@ def arm_drive(rig):
     drive = Drive(rig)
     drive.controller = controller(rig, drive, bench_set(arm, study, getattr(rig, "targets", None), getattr(rig, "sweeps", config.ARM)), saved, arm)
     rig.held = drive
-    rig.live = False
     drive.type("start", lambda: drive.resting() and drive.powered, "the start at the hub")
+    rig.live = False
     drive.settle("the hub")
     return drive
 
@@ -189,10 +191,17 @@ def arm_drive(rig):
 def save_rows(rig, drive, name):
     """This motion's rows to a file of their own, and out of memory."""
     rig.folder.mkdir(parents=True, exist_ok=True)
-    path = rig.folder / name
-    drive.controller.recorder.save(path)
+    path, new = rig.folder / f"{name}.gz", rig.folder / f"new_{name}.gz"
+    drive.controller.recorder.save(new)                  # and under its own name once it is whole: the Duck can be switched off meanwhile
+    os.replace(new, path)
     drive.rows.clear()
     return path
+
+
+def drop_rows(rig, pattern):
+    """An earlier run's recordings: what is judged on all of a kind is judged on this run's alone."""
+    for old in rig.folder.glob(pattern):
+        old.unlink(missing_ok=True)
 
 
 # ------------------------------------------------------------------ the steps
@@ -241,6 +250,11 @@ def loose(rig, sheet):
             "on its horn, with no click and nothing sliding?", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 
+# Its horn may have moved for the repair, and the servo does not know it: so the zeros come again.
+BINDS = ("With the arm held and the stop pressed, move that joint by hand: it binds where a cable is pinched at its horn, or where its screws are too tight. "
+         "The zeros are set anew after that, in case the horn moved. If it moves freely: " + BUILDER[0].lower() + BUILDER[1:])
+
+
 def step_tests(rig, sheet):
     drive = arm_drive(rig)
     saved, bus = calibration(rig), rig.bus()
@@ -248,13 +262,19 @@ def step_tests(rig, sheet):
     sag = np.degrees(np.abs(gravity(arm, hub)) / stiffness(drive.controller.settle.volts))
     for joint, i in config.ARM_IDS.items():
         drive.settle("the hub")
-        result = servotools.step_test(bus, i, None, 1.0, rig.clock, rig.wait, 0.005, calibration=saved)
+        try:
+            result = servotools.step_test(bus, i, None, 1.0, rig.clock, rig.wait, 0.005, calibration=saved)
+        except RuntimeError as exc:              # it does not answer, or the supply is low
+            raise Stop(str(exc), what_to_do(str(exc), BUILDER)) from None
         servotools.file_record(rig.folder, i, result)
+        if not bus.read_register(i, "Torque_Enable"):
+            what = f"servo {i} ({joint}): torque off by itself"
+            raise Stop(what, what_to_do("no torque in servo"))
         rise, over, rest = shape(result)
         allowed = 1.0 + (sag[config.ARM.index(joint)] if joint in config.ARM else 0.0) * 1.5
-        sheet.reading(f"{joint}: time to rise", rise, "s", high=STEP_RISE_S, do="Feel that joint by hand with the power off: it binds, or its load is wrong")
-        sheet.reading(f"{joint}: overshoot", over, "%", high=STEP_OVERSHOOT_PCT, digits=0)
-        sheet.reading(f"{joint}: rests off its goal by", rest, "deg", high=allowed)
+        sheet.reading(f"{joint}: time to rise", rise, "s", high=STEP_RISE_S, do=BINDS, redo="offsets")
+        sheet.reading(f"{joint}: overshoot", over, "%", high=STEP_OVERSHOOT_PCT, digits=0, do=BINDS, redo="offsets")
+        sheet.reading(f"{joint}: rests off its goal by", rest, "deg", high=allowed, do=BINDS, redo="offsets")
         drive.controller.settle.reset()
         drive.controller.hwi.hold_present()
         drive.run(0.3)
@@ -299,6 +319,7 @@ def loads(rig, sheet):
 
 def sweeps(rig, sheet):
     drive = arm_drive(rig)
+    drop_rows(rig, "sweep_*.jsonl.gz")
     for name in [t for t in drive.machine.targets if t.startswith("sweep_")]:
         drive.go(name)
         sheet.reading(f"{name[6:].replace('_', ' ')}: off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do="See that nothing touches the arm")
@@ -309,6 +330,7 @@ def sweeps(rig, sheet):
 def postures(rig, sheet):
     drive = arm_drive(rig)
     names = [t for t in drive.machine.targets if not t.startswith(("sweep_", "load_"))]
+    drop_rows(rig, "posture_*.jsonl.gz")
     for name in names:
         drive.go(name)
         sheet.reading(f"posture {name}: off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do="See that nothing touches the arm")
@@ -332,13 +354,19 @@ def holding(rig, sheet):
 
 def stop_figures(rig, sheet):
     from .cli import saturation_data
-    files = sorted(rig.folder.glob("sweep_*.jsonl")) + sorted(rig.folder.glob("posture_*.jsonl"))
+    files = sorted(rig.folder.glob("sweep_*.jsonl.gz")) + sorted(rig.folder.glob("posture_*.jsonl.gz"))
     limits = {j: v["torque_limit"] for j, v in armprep.torque_limits()["joints"].items()}
-    out, lines = armprep.figures(files, saturation_data(), limits, armprep.payload_sag(load_arm(), stored_motions.load()[0]))
+    try:
+        out, lines = armprep.figures(files, saturation_data(), limits, armprep.payload_sag(load_arm(), stored_motions.load()[0]))
+    except armprep.Refused as exc:                       # the same recordings would say the same again
+        raise Stop(str(exc), "Nothing by hand: the next start makes the sweeps and the postures again. If it repeats: " + BUILDER[0].lower() + BUILDER[1:], redo="sweeps") from None
     for text in lines:
         rig.say(text)
     armprep.merge_config(rig.config, saturation=out)
     sheet.note("the saturation stop's figures", out, f"stored in {rig.config.name}")
+
+
+SLOW_MS = 15.0
 
 
 def timing(rig, sheet):
@@ -346,18 +374,19 @@ def timing(rig, sheet):
     seventeen = a + 17 * b
     sheet.note("one read of the seven", {"fixed_ms": a, "per_servo_ms": b}, f"{a:.2f} ms and {b:.3f} ms a servo")
     rig.file("bus_arm.json", {"fixed_ms": a, "per_servo_ms": b, "seventeen_ms": seventeen})
-    sheet.reading("the same for seventeen, worked out", seventeen, "ms", high=15.0, do="See that every arm servo has return delay 0: run stage 2 again from its start")
+    # No limit here: the servos' return delay was read among their settings, so what is slow is this PC's USB, and stage 3 times the Duck's own.
+    sheet.note("the same for seventeen, worked out", seventeen, f"{seventeen:.1f} ms" + (": slow, and that is this PC's USB. Stage 3 times the Duck's own" if seventeen > SLOW_MS else ""))
 
 
 def bus_cost(rig, ids, repeats=50):
-    """(fixed, per servo) time in ms of the loop's own read, from reads of 1 to all of `ids`. A missed answer is a stop."""
+    """(fixed, per servo) time in ms of the loop's own read, from reads of 1 to all of `ids`. A servo that misses twice running is a stop."""
     bus, points = rig.bus(), []
     for k in range(1, len(ids) + 1):
         took = []
         for _ in range(repeats):
             t0 = time.perf_counter()
-            _, missing, _ = bus.read_state(ids[:k], electrical=True)
-            took.append(1e3 * (time.perf_counter() - t0))
+            _, missing, _ = bus.read_twice(ids[:k], electrical=True)
+            took.append(1e3 * (time.perf_counter() - t0))       # the median does not see the one that was asked for twice
             if missing:
                 raise Stop(f"missed answers from {missing}", "Check those servos' plugs with the power off")
         points.append((k, float(np.median(took))))
@@ -425,10 +454,11 @@ def refusals(rig, sheet):
 def lower(rig, sheet):
     drive = arm_drive(rig)
     drive.back()
-    rig.ask("The arm is done. Support it with one hand under the forearm.")
+    rig.ask("The arm is done. Support it with one hand under the forearm, and press Enter with the other: it goes limp in your hand.")
     drive.controller.hwi.torque(False)
-    drive.controller.powered = False
-    sheet.check("the arm's torque is off", not any(rig.bus().read_register(i, "Torque_Enable") for i in config.ARM_IDS.values()))
+    on = [i for i in config.ARM_IDS.values() if rig.bus().read_register(i, "Torque_Enable")]
+    drive.controller.powered = bool(on)                  # whatever still holds, the stop's words tell the hand what to do with it
+    sheet.check("the arm's torque is off", not on, on or "none left on")
     rig.say("   lower the arm by hand onto the roof, then press the stop")
 
 

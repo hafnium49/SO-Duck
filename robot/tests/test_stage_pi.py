@@ -24,7 +24,7 @@ class Duck:
         self.axes, self.buttons, self.hat, self.there = [0.0] * 4 + [-1.0, -1.0], [False] * 8, (0, 0), True
         self.jitter, self.circles, self.off_at, self.late_s = 0.02, False, None, 2.0
         self.act = dict(self.ACTS)
-        self.n, self.press_at = 0, None
+        self.n, self.press_at, self.trigger_rest = 0, None, -1.0          # trigger_rest: how far the left trigger comes back
 
     def tip(self, x, y):
         self.g = np.array([x, y, math.sqrt(9.8 ** 2 - x * x - y * y)])
@@ -37,8 +37,8 @@ class Duck:
             self.axes[gp.DEFAULT_MAP["axes"][k]] = v
 
     ACTS = {
-        "Tip the robot nose down": lambda d: d.tip(-3.4, 0.2), "Tip it onto its left side": lambda d: d.tip(0.1, -3.4),
-        "Back to level": lambda d: d.tip(0, 0), "Turn the robot to its left": lambda d: setattr(d, "turn", 1.5),
+        "tip it nose down": lambda d: d.tip(-3.4, 0.2), "tip it onto its left side": lambda d: d.tip(0.1, -3.4),
+        "Back to level": lambda d: d.tip(0, 0), "turn it to its left": lambda d: setattr(d, "turn", 1.5),
         "Press the left foot's": lambda d: setattr(d, "feet", (True, False)), "Press the right foot's": lambda d: setattr(d, "feet", (False, True)),
         ">>> Press A.": lambda d: d.press("A"), "Press B": lambda d: d.press("B"), "Press X": lambda d: d.press("X"), "Press Y": lambda d: d.press("Y"),
         "LB": lambda d: d.press("LB"), "RB": lambda d: d.press("RB"),
@@ -78,6 +78,7 @@ class Duck:
         if self.off_at is not None and t > self.off_at + self.late_s:
             return None
         axes = list(self.axes)
+        axes[5] = max(axes[5], self.trigger_rest)
         if self.circles:
             at = min(t, self.off_at)
             axes[0], axes[1] = 0.8 * math.sin(3 * at), 0.8 * math.cos(3 * at)
@@ -101,7 +102,7 @@ def pi(tmp_path, **pc):
     duck, port = Duck(), Port([])
     person = Person(port)
     scripts = tmp_path / "fork" / "scripts"
-    scripts.mkdir(parents=True)
+    scripts.mkdir(parents=True, exist_ok=True)              # a second start finds what the first one left
     for name in ("polynomial_coefficients.pkl", "imu_calib_data.pkl", "policy.onnx"):
         (scripts / name).write_bytes(b"x")
     rig = SimRig(tmp_path, port, person, policy=scripts / "policy.onnx", scripts=scripts, seller=tmp_path / "seller", mapping=tmp_path / "pad.json")
@@ -114,13 +115,17 @@ def pi(tmp_path, **pc):
     rig.devices = {"imu": duck.imu, "status": lambda: duck.status, "feet": duck.soles,
                    "pad": type("P", (), {"read": staticmethod(duck.pad), "rumble": staticmethod(lambda: True)})}
     rig.guard_ms = lambda: [4.0] * 99 + [8.0]
+    rig.turn_ms = lambda: [7.0] * 99 + [9.0]
+    rig.infer = lambda: None
+    rig.infer_ms = lambda infer: 2.0
     rig.busy = lambda: lambda: {"error": None, "ran": 3000, "free_mb": [150.0, 140.0], "temperature": [61.0, 66.0]}
     rig.strain = lambda seconds: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}
     rig.answers = {"compare_legs.py": (0, "seller: 200 writes\nfork: the same within 0.001534 rad\n"), "vcgencmd": (0, "throttled=0x0\n")}
     rig.shell = lambda *command, **kw: next(v for k, v in rig.answers.items() if any(k in str(c) for c in command))
-    rig.config.write_text(json.dumps({"joints_offsets": {}, "imu_upside_down": False}))
+    if not rig.config.exists():
+        rig.config.write_text(json.dumps({"joints_offsets": {}, "imu_upside_down": False}))
     folder = rig.record / "stage1"
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / "pc.json").write_text(json.dumps({"copy": "ok", "copied": "sd_card.img.gz", "boot": "ok", "network": "stored"} | pc))
     return rig
 
@@ -163,6 +168,12 @@ def fails(name, change, *words, **pc):
     return pytest.param(change, words, pc, id=name)
 
 
+def back(duck):
+    """The batteries are in again, and nothing is pressed."""
+    duck.circles, duck.off_at = False, None
+    duck.press()
+
+
 def silence(rig):
     rig.sim.servos[12] = SimServo(12)
 
@@ -175,9 +186,9 @@ def silence(rig):
     fails("no I2C", lambda r: setattr(r, "i2c", "/nonexistent"), "I2C"),
     fails("IMU error", lambda r: setattr(r.duck, "status", (False, "IMU status: system status 1, system error 3")), "IMU works", "expansion board"),
     fails("IMU dead", lambda r: setattr(r.duck, "dead_imu", True), "gravity"),
-    fails("IMU turned round", lambda r: r.duck.act.update({"Tip the robot nose down": lambda d: d.tip(3.4, 0)}), "nose down"),
-    fails("IMU not tipped", lambda r: r.duck.act.update({"Tip the robot nose down": lambda d: None}), "no tilt"),
-    fails("turn the other way", lambda r: r.duck.act.update({"Turn the robot to its left": lambda d: setattr(d, "turn", -1.5)}), "turn to the left"),
+    fails("IMU turned round", lambda r: r.duck.act.update({"tip it nose down": lambda d: d.tip(3.4, 0)}), "nose down"),
+    fails("IMU not tipped", lambda r: r.duck.act.update({"tip it nose down": lambda d: None}), "no tilt"),
+    fails("turn the other way", lambda r: r.duck.act.update({"turn it to its left": lambda d: setattr(d, "turn", -1.5)}), "turn to the left"),
     fails("feet swapped", lambda r: r.duck.act.update({"Press the left foot's": lambda d: setattr(d, "feet", (False, True))}), "left foot switch"),
     fails("a foot switch open", lambda r: r.duck.act.update({"Press the right foot's": lambda d: None}), "right foot switch", "no switch closed"),
     fails("a control that is not there", lambda r: r.duck.act.update({"RB": lambda d: None}), "right bumper", "nothing read"),
@@ -189,11 +200,19 @@ def silence(rig):
     fails("the IMU was reset", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (False, "IMU status: system status 0")}), "works as before", "regulator"),
     fails("not strained", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": False, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}), "every core"),
     fails("nothing read under strain", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 0, "missed": 0, "status": (True, "")}), "IMU answered"),
+    fails("a slow computer", lambda r: setattr(r, "turn_ms", lambda: [7.0] * 98 + [17.0] * 2), "the program's own turn", "19.00 ms"),
+    fails("no turn timed", lambda r: setattr(r, "turn_ms", lambda: []), "the program's own turn", "nan"),
     fails("no memory", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [20.0], "temperature": [60.0]}), "free memory"),
     fails("too hot", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [90.0], "temperature": [84.0]}), "warmest"),
     fails("nothing measured", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [], "temperature": []}), "free memory", "nan"),
     fails("policy does not run", lambda r: setattr(r, "busy", lambda: lambda: {"error": "NoModel", "ran": 0, "free_mb": [], "temperature": []}), "policy ran"),
     fails("slowed down", lambda r: r.answers.update({"vcgencmd": (0, "throttled=0xe0000\n")}), "slow itself down"),
+    fails("a foot switch stuck closed", lambda r: setattr(r.duck, "soles", lambda: (True, False)) or r.devices.update(feet=r.duck.soles), "both foot switches read open", "(True, False)"),
+    fails("no gamepad", lambda r: setattr(r.duck, "off_at", -10.0), "the gamepad is connected"),
+    fails("the stick never held over", lambda r: r.duck.act.update({"about half way forward": lambda d: None}), "the stick is held over"),
+    fails("no A with the stick over", lambda r: r.duck.act.update({"Put the batteries back": lambda d: back(d)}), "A was pressed with a stick over"),
+    fails("no A once the stick is let go", lambda r: r.duck.act.update({"Let go of the stick": lambda d: d.press()}), "with the sticks centred, A brings it back"),
+    fails("a trigger that stays half pulled", lambda r: r.duck.act.update({"Put the batteries back": lambda d: (back(d), setattr(d, "trigger_rest", -0.4), d.press("A", left_y=-1.0))}), "the triggers rest at zero"),
     fails("no vcgencmd", lambda r: r.answers.update({"vcgencmd": (127, "not found")}), "slow itself down"),
 ])
 def test_stage_1_stops(tmp_path, change, words, pc):
@@ -201,11 +220,14 @@ def test_stage_1_stops(tmp_path, change, words, pc):
     change(rig)
     assert stage.run(1, stage_pi.STEPS, rig) == 1
     stopped(rig, 1, *words)
+    rig = pi(tmp_path)                                      # put right, and the same command again
+    assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-30:])
 
 
-def test_a_slow_guard_only_switches_free_control_off(tmp_path):
+@pytest.mark.parametrize("guard, turn", [(12.0, 7.0), (9.0, 9.5)])      # too slow by itself, and on top of the program's own turn
+def test_a_slow_guard_only_switches_free_control_off(tmp_path, guard, turn):
     rig = pi(tmp_path)
-    rig.guard_ms = lambda: [12.0] * 100
+    rig.guard_ms, rig.turn_ms = lambda: [guard] * 100, lambda: [turn] * 100
     assert stage.run(1, stage_pi.STEPS, rig) == 0
     assert json.loads(rig.config.read_text())["stage_1"]["free_control"] is False
 
@@ -267,6 +289,7 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
         time.sleep(0.1)
     seen = end()
     assert seen["error"] is None and len(steps) >= seen["ran"] >= 20, (seen["error"], seen["ran"], len(steps))
+    assert seen["telemetry"].nbytes == stage_pi.TELEMETRY_MB * 10 ** 6 and seen["telemetry"].all()      # written, so that the Pi has to find it
 
 
 def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
@@ -343,3 +366,67 @@ def test_a_minute_that_hardly_ran_does_not_pass(tmp_path, ran, code):
             stage_pi.load(rig, sheet)
     else:
         stage_pi.load(rig, sheet)
+
+
+# ------------------------------------------------------------------ each criterion against the fault it is there for
+@pytest.mark.parametrize("works", [True, False])
+def test_an_imu_without_a_calibration_makes_its_own_or_stops(tmp_path, works):
+    rig = pi(tmp_path)
+    made = Path(rig.scripts) / "imu_calib_data.pkl"
+    made.unlink()
+    shell = rig.shell
+
+    def calibrates(*command, **kw):
+        if "calibrate_imu.py" not in command:
+            return shell(*command, **kw)
+        if works:
+            made.write_bytes(b"x")
+        return 0, "Calibrating\nCalibration status: 3 3 3" if works else "Calibration status: 3 0 1"        # it says 0 either way
+    rig.shell = calibrates
+    assert stage.run(1, stage_pi.STEPS, rig) == (0 if works else 1), "\n".join(rig.said[-20:])
+    if not works:
+        stopped(rig, 1, "the IMU calibrated itself", "3 0 1", "figure of eight")
+
+
+def only(*keys):
+    return [s for s in stage_pi.STEPS if s.key in keys]
+
+
+@pytest.mark.parametrize("dead_s, frozen_s, words", [(math.inf, 0.5, "reads all zero is noticed after: nan"), (0.0, 1.4, "reads frozen is noticed after: 1.4"),
+                                                     (0.0, math.inf, "reads frozen is noticed after: nan")])
+def test_a_program_that_notices_a_dead_imu_late_or_never(tmp_path, monkeypatch, dead_s, frozen_s, words):
+    from soduck import watches
+
+    class Watch(watches.ImuWatch):
+        def __init__(self):
+            super().__init__(frozen_s)
+
+        def update(self, dt, reading, frozen_s=None):
+            seen = super().update(dt, reading, frozen_s)
+            return None if seen == "all zero" and dead_s else seen
+    monkeypatch.setattr(watches, "ImuWatch", Watch)
+    rig = pi(tmp_path)
+    assert stage.run(1, only("watch"), rig) == 1
+    stopped(rig, 1, words)
+
+
+def test_an_imu_that_hangs_for_a_moment(tmp_path):
+    rig = pi(tmp_path)
+    calls, last = [], [None]
+
+    def imu():
+        calls.append(1)
+        if not 100 < len(calls) <= 130:                   # 0.6 s of the 5 s
+            last[0] = rig.duck.imu()
+        return last[0]
+    rig.devices["imu"] = imu
+    assert stage.run(1, only("watch"), rig) == 1
+    stopped(rig, 1, "the real one is not taken for a dead one", "expansion board")
+
+
+def test_a_link_that_comes_back_with_a_stick_over(tmp_path, monkeypatch):
+    """The robot would walk off as the batteries go in."""
+    monkeypatch.setattr(gp.LinkWatch, "try_restore", lambda self, controls: "A" in controls.presses)
+    rig = pi(tmp_path)
+    assert stage.run(1, only("back"), rig) == 1
+    stopped(rig, 1, "the link stays lost with a stick over")
