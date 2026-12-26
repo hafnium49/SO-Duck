@@ -48,7 +48,8 @@ HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves fo
 FELL = ("Press the stop. The robot goes back onto its stand and is looked over before anything else, the neck mount first: MAINTENANCE.md, \"After any fall\". "
         "The arm comes off for that, so stage 2 comes next, then stage 3 and the stages after it")
 # Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
-UPRIGHT = "Stage {} stopped with the robot on the floor, or on its way there. Has it been without a fall or a drop, then and since?"
+UPRIGHT = ("Stage {} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
+           "then and since? The arm that goes limp at the stop does not count.")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
@@ -126,7 +127,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": dict(data.get("stopped", {}))} | ({"floor": data["floor"]} if "floor" in data else {}) | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | ({"floor": data["floor"]} if "floor" in data else {}) | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
