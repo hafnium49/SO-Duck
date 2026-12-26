@@ -538,7 +538,7 @@ def test_a_joint_too_slow_for_any_sound_servos_figure_stops_stage_3(tmp_path, mo
     monkeypatch.syspath_prepend(str(Path(stage_robot.__file__).resolve().parents[1] / "tools"))
     import latency
     slow = "shoulder_pitch"
-    monkeypatch.setattr(latency, "load", lambda path: None)
+    monkeypatch.setattr(latency, "load", lambda path, keys: None)
     monkeypatch.setattr(latency, "analyse", lambda rows: {"joints": {n: {"goal_range_deg": 60.0, "delay_ms": behind_ms if n == slow else 90.0} for n in config.ARM}})
     monkeypatch.setattr(latency, "later", lambda recordings: list(recordings) and {n: {"later_ms": 30.0, "rms_deg": 2.7 if n == slow else 0.3} for n in config.ARM})
     (tmp := rig.record / "stage3").mkdir(parents=True, exist_ok=True)

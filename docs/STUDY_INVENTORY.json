@@ -1887,8 +1887,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 84347,
-      "sha256": "06db0d9f40fa8f892c45049760c63597934df60cc56cec5aa7232c18082dc049"
+      "bytes": 84366,
+      "sha256": "cfcdf7f196000fbc7c0c9495974c5956a88af8539fa0700370a8553914991733"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2082,8 +2082,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 85681,
-      "sha256": "0a754ae9bfd11bdc6d498e96b531f8a5c3e102a356e43951ae403de2bad3b512"
+      "bytes": 85687,
+      "sha256": "9b7912f2a1d1eb7782f84a4646004adda4654cde1674fb5aa9abff980afa42e1"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -2152,8 +2152,8 @@
     },
     {
       "path": "robot/tools/latency.py",
-      "bytes": 10215,
-      "sha256": "f967851222c43c531d49b0c399d2af69dbd014e6bfe477c8ec72fd266f895216"
+      "bytes": 10579,
+      "sha256": "1c56f48d28cd4840d5fb8a41e77c9fe1532577f99f1a867a0351beddff646df5"
     },
     {
       "path": "robot/tools/make_fork.py",
@@ -3436,5 +3436,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117442319
+  "total_bytes": 117442708
 }
