@@ -158,7 +158,7 @@ class Standing:
         out = self.m.cycle([intent("stop", why="watch")], self.st)
         self.off = stands - out.pose                                 # it stays where it is held, whatever goal the trip leaves
         self.st.present = stands
-        self.m._held_from = None
+        self.m._held_from = []
         return out.messages
 
 

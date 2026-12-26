@@ -715,6 +715,13 @@ class Controller:
         if self.leg_off_s >= LEG_OFF_S and not self.leg_told:
             self.leg_told = True
             name = config.STUDY_LEGS[int(off.argmax())]
+            try:
+                gone = not self.hwi.bus.read_register(config.LEG_IDS[name], "Torque_Enable")
+            except Exception:
+                gone = False
+            if gone:                             # its servo has let go: nothing holds that leg, and its horn is tight
+                self.let_go, self.next_let_go = self.let_go | {config.LEG_IDS[name]}, 0.0        # the watch says so, in this cycle
+                return
             heading = self.machine.heading           # on its way home the arm goes on: there the robot stands best
             if heading is None:
                 self.inject.append(gp.Intent("stop", why="a leg"))

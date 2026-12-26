@@ -216,7 +216,9 @@ def test_what_the_program_says_of_a_leg_a_servo_or_the_battery_has_its_own_advic
     from soduck.modes import LEG_OFF
     for text, advice in (("servo 23: left_knee stands 12 deg off its goal. Take hold", "horn slips"), (LEG_OFF, "horn slips"),
                          ("no torque in servo 42: nothing moves until a restart", "let it cool"), ("the battery reads 7.1 V, and by stage 3's reading", "Charge"),
-                         ("battery critical: the arm stops here, and then it parks", "Charge")):
+                         ("battery critical: the arm stops here, and then it parks", "Charge"), ("the feet are off their place: hold Y to park", "holds a leg joint"),
+                         ("servo 41 (shoulder_pitch): torque off by itself (overload)", "let it cool"), ("servo 41 does not answer", "plugs"),
+                         ("no step test: 6.2 V at the servos, below 6.6 V", "supply's plugs")):
         assert advice in what_to_do(text), text
 
 
@@ -1540,3 +1542,11 @@ def test_a_joint_that_is_off_at_the_hub_is_named(tmp_path, monkeypatch, joint, d
     monkeypatch.setattr(drive.Drive, "settle", settled)
     assert take(rig, 4, "study") == 1
     assert do in stopped(rig, 4, f"the hub: {joint} stands")["do"]
+
+
+def test_a_crack_in_the_mount_after_the_first_walks_ends_the_walking(tmp_path):
+    rig, port = duck(tmp_path, 5)
+    rig.hands.answers["Look at the neck mount"] = "n"
+    assert stage.run(5, [s for s in stage_robot.STAGES[5] if s.key == "mount"], rig) == 1
+    assert "printed again" in stopped(rig, 5, "Is it whole, with no crack")["do"]
+    assert stage_robot.STAGES[5][-1].key == "mount" and stage_robot.STAGES[5][-1].every

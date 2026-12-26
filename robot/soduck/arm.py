@@ -65,6 +65,7 @@ class FreeControl:
         self.keeps = self.margins                # to the front edge and to the others, since the last take_over
         self.clearance, self.dt = clearance, dt
         self.kept = None                         # the support kept at a dead end, until a checked motion leads away from it
+        self.looked_at = None                    # where the arm was as the whole margin was last looked for
         self.jogger = None
         self.legs = None
         self.trail = []        # (sixteen-joint posture, jaw)
@@ -152,18 +153,20 @@ class FreeControl:
             if len(self.trail) > TRAIL_MAX:
                 self.trail = self.trail[:1] + self.trail[1:-1][1::2] + self.trail[-1:]
 
-    def line(self, here, there, jaw, most=math.radians(18), step=math.radians(0.5)):
-        """The straight way of the arm from `here` to `there` (sixteen joints), the legs but for their sag as at `there`, where the guard passes all of it; else None."""
+    def line(self, here, there, jaw, most=math.radians(18), step=math.radians(0.5), legs_most=math.radians(3)):
+        """The straight way of the arm from `here` to `there` (sixteen joints) where the guard passes all of it, with the legs as at `here` and as at
+        `there`; else None. The legs change by their sag, or, with the robot lifted, by what something had held them back."""
         here, there = np.asarray(here, float), np.asarray(there, float)
-        if jaw is None or not np.all(np.abs(there - here) <= most) or np.abs(there[:10] - here[:10]).max() > math.radians(3):
+        if jaw is None or not np.all(np.abs(there - here) <= most) or np.abs(there[:10] - here[:10]).max() > legs_most:
             return None
-        arm = copy.copy(self.arm)
-        arm.set_stance(there[:10])
+        ends = [copy.copy(self.arm) for _ in range(1 if np.array_equal(here[:10], there[:10]) else 2)]
+        for arm, posture in zip(ends, (there, here)):
+            arm.set_stance(posture[:10])
         n = max(1, math.ceil(np.abs(there - here).max() / step))
         dq = np.r_[(there[10:] - here[10:]) / n, 0.0]
         for k in range(n + 1):
             q = here[10:] + (there[10:] - here[10:]) * k / n
-            if not arm.check(q, jaw, *arm.fk(q, jaw), self.clearance, dq=dq if k else None)[0]:
+            if not all(arm.check(q, jaw, *arm.fk(q, jaw), self.clearance, dq=dq if k else None)[0] for arm in ends):
                 return None
         return Motion(np.linspace(here, there, n + 1), speed=JOINT_SPEED, name="back onto the path", through=True, jaw_path=np.full(n + 1, float(jaw)))
 
@@ -171,9 +174,17 @@ class FreeControl:
         """At the hub, where the jog did not begin (home: whether a posture is there): the way back leads to here from now on."""
         if self.jogger is not None and not home(self.trail[0][0]):
             self.trail = [(self.posture(), self.jogger.jaw)]
-            if self.kept is not None:            # begun at a dead end with less support: at the hub there is enough for the whole margin again
-                self.arm.set_stance(self.legs)
-                self._set_margins(self.margins, self._edges(self.jogger.q, self.jogger.jaw)[0])
+        if self.kept is not None and self.jogger is not None and not self.jogger.moving and self.jogger.q.tobytes() != self.looked_at and home(self.posture()):
+            self.looked_at = self.jogger.q.tobytes()
+            # Begun at a dead end with less support: the whole margin again, as far as the arm has it here. The hub itself has it, and a
+            # place beside it that counts as the hub may not: there no step would pass. Nor while the arm moves: it would stop dead.
+            self.arm.set_stance(self.legs)
+            front, inside = self._edges(self.jogger.q, self.jogger.jaw)
+            there = float(inside[front].min()), float(inside[~front].min())
+            wider = tuple(max(kept, min(whole, t - 0.0005)) for kept, whole, t in zip(self.kept, self.margins, there))
+            whole = wider == self.margins
+            self._set_margins(wider, front)
+            self.kept = None if whole else wider
 
     def way_back(self):
         """The motion from here back to where the jog began, along the trail, or None if there is nothing to retrace."""
