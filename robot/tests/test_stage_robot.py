@@ -5,7 +5,6 @@ import json
 import math
 import random
 import sys
-import time
 import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
@@ -321,7 +320,7 @@ def sags_with_the_load(rig, volts):
 def slow_at(call):
     """A policy that takes 16 ms at that one call, not at the last."""
     calls = []
-    return lambda: calls.append(1) or time.sleep(0.016 if len(calls) == call else 0.0)
+    return lambda: calls.append(1) or stage.time.sleep(0.016 if len(calls) == call else 0.0)
 
 
 def battery_of(rig, ohm, seed=0):
