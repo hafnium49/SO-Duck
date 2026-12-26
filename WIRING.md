@@ -252,7 +252,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 ## Purchase list
 
-Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list: four orders, a play mat, joint mats, a trip to a home centre and a print at a convenience store,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
+Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list: four orders, one mat, a trip to a home centre and a print at a convenience store,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
 
 **DigiKey Japan** (ships free above ¥6,000)
 
@@ -321,9 +321,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 | --- | --- | --- |
 | [`print_a3.pdf`](spikes/stand/print_a3.pdf), both pages | 1 | A3, one side, 100 %, no fit to page. Page 1 is the floor template of stages 4 to 6, page 2 the stand's sheet. Both 100 mm bars are measured before use |
 
-**A play mat to fall on,** for the stages on the floor: folding, 180 × 200 cm, **4 cm thick**, with a core of polyethylene foam (EPE). Tansu no Gen's [31800139](https://www.tansu-gen.jp/products/31800139), about ¥17,000 with its freight, on 2026-12-24; the page names no stiffness. A joint mat is too thin for these stages, and a mattress too soft ([why](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether)). A gymnastics or play mat of the same size, thickness and kind that is at hand does as well.
-
-**Joint mats to walk on,** for stage 5: nine of 60 × 60 cm, **2 cm thick**, of firm polyethylene foam, which make 180 × 180 cm. Not the play mat: the robot falls as it walks on it ([why](BRINGUP.md#stage-5-walking-on-a-tether)). Iris Ohyama's JMRV-69 is a set of nine; its page could not be read. The set of 16 of the same mats, [JMRV-616](https://www.askul.co.jp/p/UK46609/), was ¥13,090 with tax on 2026-12-26 and weighs 7.7 kg, so the foam has about the density that was simulated. A home centre has the same kind. A set of 1 cm mats is too thin.
+**A play mat to fall on,** for stages 4 and 6; stage 5 walks on the bare floor: folding, 180 × 200 cm, **4 cm thick**, with a core of polyethylene foam (EPE). Tansu no Gen's [31800139](https://www.tansu-gen.jp/products/31800139), about ¥17,000 with its freight, on 2026-12-24; the page names no stiffness. Not a joint mat of 1 or 2 cm, which is too thin, and no mattress ([why](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether)). A gymnastics or play mat of the same size, thickness and kind that is at hand does as well.
 
 **Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 500 g or more, unless one is at hand: the print takes about 246 g.
 

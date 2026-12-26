@@ -704,7 +704,7 @@ def delays(rig, sheet):
 
 # ------------------------------------------------------------------ stage 4
 TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay the thin board on its middle, and tape the A3 floor template onto the board by its corners. "
-JOINT_MATS = ("Take up the play mat: walking on it, the robot falls. Lay the nine joint mats, 2 cm thick, without a gap on a level floor, with a metre free all round them. ")
+BARE_FLOOR = "Take up the play mat: walking on it, the robot falls. This stage is on a hard, level, bare floor with two metres clear. "
 TETHER = ("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. "
           "Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot. No servo holds anything yet.")
 
@@ -713,7 +713,7 @@ def onto_floor(rig, sheet, stance="study"):
     """From the stand to the floor template: the legs hold their stance, two hands carry the robot."""
     where = getattr(rig, "on_floor", None)
     if where is None and rig.held is None and not getattr(rig, "tethered", False):       # in stage 4 the template's step has said it, on the day it was taken
-        rig.ask((TEMPLATE if stance == "study" else JOINT_MATS if rig.stage == 5 else "") + TETHER)
+        rig.ask((TEMPLATE if stance == "study" else BARE_FLOOR if rig.stage == 5 else "") + TETHER)
         rig.tethered = True
     drive = begin(rig, sheet)
     if where == stance:
@@ -730,7 +730,7 @@ def onto_floor(rig, sheet, stance="study"):
                         "belly on the plate and the feet hanging free. Then hands off: on Enter the legs change their stance."), do="Set it on its stand so that nothing touches the soles")
         drive = hub_at(rig, sheet, "walking")
         rig.ask("Lift the robot by the tail end of its sides, off the stand, the tail first. Set it down on the floor, " +
-                ("in the middle of one edge of the joint mats, facing across them" if rig.stage == 5 else "on the board on the mat") +
+                ("facing the clear side" if rig.stage == 5 else "on the board on the mat") +
                 ", both soles flat. Then take your hands off, clear of the arm: it moves next.")
     standing(rig, sheet, drive, stance)
     rig.on_floor = stance
@@ -1084,7 +1084,7 @@ def on_command(row, axis, sign, speed, share, limits=None):
 
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
-    rig.ask(f"The robot is to walk {command['say']}: see that it has a metre of clear mat that way. If it has not, lift it by its body and set it down with room, both soles flat. "
+    rig.ask(f"The robot is to walk {command['say']}: see that it has a metre and a half of clear floor that way. If it has not, lift it by its body and set it down with room, both soles flat. "
             f"Walk along behind the robot, in one hand the tether, held short and no higher than its roof, with the stop beside it; in the other the gamepad. After Enter press A on the gamepad and let it go. Then walk it {command['say']} for {command['seconds']:g} seconds, "
             "then let the stick go. Push the stick well over, but not against its rim, and leave the other directions alone.")
     drive.rows.clear()
