@@ -19,8 +19,10 @@ pytestmark = pytest.mark.skipif(not BASH or not shutil.which("git") or (WINDOWS 
                                 reason="needs bash, git and the Linux tools; on Windows, Git Bash has them")
 
 SSH = """#!/bin/bash
-while [[ $1 == -* ]]; do case $1 in -o|-i) shift 2;; *) shift;; esac; done
+options=
+while [[ $1 == -* ]]; do case $1 in -o|-i) options+="$2 "; shift 2;; *) shift;; esac; done
 host=$1; shift
+printf '%s| %s\\n' "$options" "${1%%$'\\n'*}" >> "$PI/ssh.log"
 [[ $host != *@old* ]] || exit 255
 [[ ! -e $PI/down ]] || exit 255
 export HOME=$PI/home PATH=$PI/bin:$PATH
@@ -430,6 +432,10 @@ def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk, name, stored):
     code, out = desk("1", "\n ssh test@pi \n\n")
     assert "Type its user name, an @ and its address" in out and "go on connecting, type yes" in out and "knows the Duck from now on" in out, out
     assert code == 0 and env.read_text().split("\n") == [f'SODUCK_KEY="{as_bash_has_it(key)}"', f'SODUCK_TARGET="{stored.format(name)}"', ""], out
+    asked = (desk.pi / "ssh.log").read_text().splitlines()
+    # the first time ssh may ask whether it is the Duck, and takes no password; ssh goes by the first of two like options
+    assert asked[0].startswith("BatchMode=no PreferredAuthentications=publickey ") and asked[0].endswith("| hostname") and as_bash_has_it(key) in asked[0], asked
+    assert all(a.startswith("BatchMode=yes ConnectTimeout=") and as_bash_has_it(key) in a for a in asked if not a.endswith(("| hostname", "| true")) and "|" in a), asked
     assert not (desk.home / ".ssh").exists() and not (desk.pc / ".ssh").exists()           # no login is changed, on either side
     code, out = desk("1", "\n\n")
     assert code == 0 and "does not know the Duck" not in out, out
