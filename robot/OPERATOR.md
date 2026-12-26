@@ -40,7 +40,7 @@ A hold is 1 s.
 | Y | To Arm | To Walk, by the hub | To Walk, by the hub | Nothing | — |
 | Y held | Park | Park | Park | Out of Park, to the hub | — |
 
-- **Stops.** In Walk: A pauses, and releasing the sticks commands zero. After A the robot first comes to a stand and balances on until its soles are read, about three seconds, and only then are the legs held. In Arm: B. In every mode: the independent stop.
+- **Stops.** In Walk: A pauses, and releasing the sticks commands zero. After A the robot first comes to a stand, within about three seconds, and only then are the legs held. In Arm: B. In every mode: the independent stop.
 - **After a mode switch or a resume:** nothing moves until both sticks are centred.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
 - **Turning left while walking forward, both sticks at their ends,** is the one command with which the first walk's policy still fell in simulation: 2 of 2,400 walks, both on a robot whose ankles read a degree off. At three quarters of the turning speed the same robot fell in none of 600. So turn with half the stick while it walks ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
@@ -125,6 +125,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | pickup stopped, not corrected: … | At the cube the sag could not be corrected within its bounds; what stopped it follows. The jaw stays open | B, then A in stored motions goes back to the hub. Report it if it happens twice |
 | the pickup's correction is in the arm: back to the hub before free control (A) | RB after a pickup was corrected: free control starts only from an uncorrected posture | A goes back to the hub; then RB |
 | the trunk leans too far for free control: back to the hub first (A), or (RB, then A) | RB, or the stick in free control, where the legs lean the trunk by more than 10°, as at most reaches and after a walk. There a jog can tip the robot over, in the simulation (`spikes/walking/free.py`), though the guard finds enough support. The jaw stays where it is too | A in stored motions goes back to the hub; from free control RB first. Then RB. Where no checked way leads back it does start: "no checked path back" above |
+| steered for so long that the way back takes ten minutes: back to the hub first (RB, then A) | The stick in free control, after some seven minutes of movement away from the hub without passing it: the arm goes back along the whole way it came | RB, then A: it goes back by itself, slowly. B stops it. To save the time next time, pass the hub now and then |
 | free control waits until the arm is at rest: stop, or wait, then again | `free` or `move` typed while a motion runs, or waits for the jaw | B, or wait for its end; then type it again |
 | the arm has paused on its way: A goes on, B ends it | Any other command while a motion is paused, as after a lost link or `pause` | A, or B |
 | the arm still moves: stop, or wait, then again | `go`, Walk or a change of the stance while the arm moves. A jog goes on, but `go` ends it | Let go of the stick, and ask again once the arm is at rest |

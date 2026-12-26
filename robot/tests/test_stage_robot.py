@@ -5,6 +5,7 @@ import json
 import math
 import random
 import sys
+import types
 import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
@@ -61,7 +62,6 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     person.answers = dict(answers or {}) | person.answers | dict(answers or {})
     rig.on_say = {k: (lambda r, v=v: body.presses.append(v)) for k, v in PAD.items()}
     rig.on_say["Press down lightly on both feet"] = lambda r: setattr(body, "feet", (True, True))
-    rig.on_say["The robot does not walk yet"] = lambda r: person.answers["press A on the gamepad and let it go"](None)
     rig.targets, rig.pickups, rig.stand_s = targets, 1, 2.5
     rig.config.write_text(json.dumps({"arm_signs": ones, "arm_offsets": zeros, "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
                                       "saturation": SATURATION, "start_paused": True} | ({"soles_untwist_deg": 0.0} if number > 3 else {})))
@@ -1035,7 +1035,8 @@ def walking(rig, axes, seconds=2.2):
 
 
 def test_a_press_of_a_that_was_lost_is_asked_for_again_and_the_stage_goes_on(tmp_path):
-    """It came while the loop rested, say. Without a word the robot would only stand there, and after a minute and a half stage 5 would end."""
+    """It came while the loop rested, say. Without a word the robot would only stand there, and after a minute and a half stage 5 would end.
+    A is a switch: a second press that crosses with the line would end the walk, so the first is answered as it comes."""
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
     go, told = rig.hands.answers["press A on the gamepad and let it go"], []
@@ -1043,6 +1044,27 @@ def test_a_press_of_a_that_was_lost_is_asked_for_again_and_the_stage_goes_on(tmp
     rig.on_say["The robot does not walk yet"] = lambda r: (told.append(r.clock()), go(None) if len(told) == 2 else None)
     assert take(rig, 5) == 0, tail(rig)
     assert len(told) == 2 and told[1] - told[0] == pytest.approx(15, abs=0.1)
+    assert sum("The A was heard. Do not press it again" in t for t in rig.said) == 1
+
+
+def test_no_a_is_asked_for_once_a_person_has_stopped_the_walk(tmp_path):
+    """The robot may be in a hand by then. And after a lost link one press brings back the link only."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
+        [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 0.5), ("A", {}, 0.1), (None, {}, 100.0)])
+    assert take(rig, 5) == 1
+    said = "\n".join(rig.said)
+    assert "does not walk yet" not in said and said.count("The walk was stopped before its time") == 1
+    stopped(rig, 5, "walked")
+
+
+def test_an_a_that_only_brings_the_link_back_is_said_to(tmp_path):
+    said, link = [], types.SimpleNamespace(lost=True)
+    unheard = stage_robot.Unheard(types.SimpleNamespace(say=said.append), types.SimpleNamespace(controller=types.SimpleNamespace(link=link)))
+    for _ in range(90 * config.LOOP_HZ):
+        unheard.look(False)
+    assert len(said) == 4 and all("a second time for the walk" in t for t in said)
 
 
 @pytest.mark.parametrize("push, passes", [(-0.9, True), (-0.6, False)])
