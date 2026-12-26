@@ -87,16 +87,18 @@ PRINT_PROFILE = {
     "elbow_to_forearm_roll": {"walls": 2, "caps": 3, "infill": 0.08, "up": "+y"},
     "forearm_roll_to_wrist": {"walls": 2, "caps": 3, "infill": 0.13, "up": "+x"},
 }
+# The trunk's two brackets (parts.trunk_bracket) are solid. They stand on their rear ends, so that the arm's pull runs along the layers.
+BRACKET_PROFILE = {f"trunk_bracket_{side}": {"walls": 3, "caps": 4, "infill": 1.0, "up": "+x"} for side in ("left", "right")}
 # The rule above does not weigh end layers, solid zones or the plastic the slicer adds under
 # sloping faces. These multiples of its walls and of its infill make it give what the slicer
-# lays down for each part: 91.2, 47.6 and 27.2 g (print_project.py --slice holds them to it
+# lays down for each part: 93.7, 47.6 and 27.2 g (print_project.py --slice holds them to it
 # within 0.3 g).
 # They weigh the parts only; stiffness.py and strength.py use the infill above. The multiples
 # also apply to FITTING_RULES.
-PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.281), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
+PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.38), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
 # Where the slicer's plastic has its centre of mass, from the centre of the part's solid volume,
 # mm in the part's frame: walls and solid zones weigh more than infill. Held by --slice as well.
-PRINT_SHIFT_MM = {"neck_socket_mount": (1.51, -0.04, 4.03), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
+PRINT_SHIFT_MM = {"neck_socket_mount": (1.10, -0.03, 3.43), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
 # Solid zones inside the mount, (x0, x1, y0, y1, z0, z1) in mm in the trunk frame, each on both
 # sides of y = 0. A fall pulls its layers apart at ten pairs of places, and
 # the shaking of a walk tires it first at the last three (STRENGTH.md).
@@ -114,6 +116,7 @@ MOUNT_ZONES_MM = (
     (-66.0, -58.0, 10.0, 16.0, 172.0, 178.0),  # the rear corners between the holder's walls and its roof
     (-58.0, -20.0, 11.0, 14.5, 173.0, 176.0),  # the edges between them, forward of there
     (-66.0, -60.0, 2.0, 8.0, 177.0, 182.0),  # the upper corners of the window in the rear wall
+    (-50.0, -34.0, 8.0, 17.5, 90.0, 99.0),  # round the screws of the trunk's two brackets (TRUNK_BRACKETS.md)
 )
 
 
@@ -142,6 +145,11 @@ def printed_grams(volume_mm3, area_mm2, wall_mm=None, infill=None):
 def part_grams(name, solid):
     """A printed part's mass, g, by its file name, with that part's multiples of the rule."""
     return printed_grams(solid.Volume(), solid.Area(), part_wall_mm(name), PRINT_INFILL * PRINT_FACTOR.get(name, (1.0, 1.0))[1])
+
+
+def bracket_grams(solid):
+    """A trunk bracket's mass, g: solid plastic."""
+    return DENSITY * 1e-6 * solid.Volume()
 
 
 def part_centre_mm(name, solid):

@@ -1,4 +1,4 @@
-"""One print project: the three parts and the parking pad on one bed, each with its own settings.
+"""One print project: the three parts, the trunk's two brackets and the parking pad on one bed, each with its own settings.
 
     python hollow/print_project.py                 # write hollow/parts/print_project.3mf
     python hollow/print_project.py --check         # exit 1 unless the committed project is what this writes
@@ -7,7 +7,7 @@
 The file opens in PrusaSlicer 2.7 or later. It holds no printer and no filament: the slicer's
 own printer and PLA profile are used, and what shapes the parts (walls, end layers, infill and
 how it is anchored, layer height, line width, supports, brim, and the mount's solid zones) is
-stored with each object, from params.PRINT_PROFILE, params.MOUNT_ZONES_MM and FIXED. The first
+stored with each object, from params.PRINT_PROFILE and BRACKET_PROFILE, params.MOUNT_ZONES_MM and FIXED. The first
 layer's height and width cannot be stored so: they come from the printer's profile, and --slice
 shows what they change. The layout fits a 180 mm bed.
 
@@ -44,8 +44,11 @@ LAYOUT = {
     "elbow_to_forearm_roll": (352.6, (69.4, 66.9)),
     "forearm_roll_to_wrist": (268.6, (28.4, 63.7)),
     PAD: (168.6, (172.6, 76.5)),
+    "trunk_bracket_left": (240.0, (-54.7, -47.8)),
+    "trunk_bracket_right": (240.0, (6.9, -49.9)),
 }
 BED_MM = params.BED_MM
+PROFILES = {**params.PRINT_PROFILE, **params.BRACKET_PROFILE}
 UP = {
     "+x": np.array([[0, 0, -1.0], [0, 1, 0], [1, 0, 0]]),
     "+y": np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]),
@@ -86,7 +89,7 @@ OTHER_PROFILE = {
 
 def settings(name):
     """PrusaSlicer's own names for what is set on one object."""
-    profile = params.PRINT_PROFILE.get(name, {"walls": 2, "caps": 4, "infill": 0.15})
+    profile = PROFILES.get(name, {"walls": 2, "caps": 4, "infill": 0.15})
     line = f"{params.LINE_MM:g}"
     out = {
         "layer_height": f"{params.LAYER_MM:g}",
@@ -96,7 +99,7 @@ def settings(name):
         "top_solid_min_thickness": 0,
         "bottom_solid_min_thickness": 0,
         "fill_density": f"{100 * profile['infill']:g}%",
-        "fill_pattern": "gyroid",
+        "fill_pattern": "gyroid" if profile["infill"] < 1 else "rectilinear",
         **{f"{kind}extrusion_width": line for kind in ("", "perimeter_", "external_perimeter_", "infill_", "solid_infill_", "top_infill_")},
         **FIXED,
         "support_material": int(name != PAD),
@@ -126,7 +129,7 @@ ZONE = {"volume_type": "ParameterModifier", "modifier": 1, "fill_density": "100%
 
 def bodies():
     """Name, print orientation and the meshes of each object, each with what the slicer is told of it: the part first."""
-    for name, profile in params.PRINT_PROFILE.items():
+    for name, profile in PROFILES.items():
         part = trimesh.load(HERE / "parts" / f"{name}.stl")
         extra = [({"name": f"solid zone {k}", **ZONE}, box) for k, box in enumerate(zones() if name == "neck_socket_mount" else (), 1)]
         extra += [({"name": f"no support {k}", "volume_type": "SupportBlocker"}, bore) for k, bore in enumerate(bores(name), 1)]
@@ -260,8 +263,9 @@ def compare(path=OUT, slicer="prusa-slicer", profile=None):
         text = f"{name}: {grams:.2f} g at {np.round(own, 2).tolist()} mm"
         if name != PAD:
             solid = cq.importers.importStep(str(HERE / "parts" / f"{name}.step")).val()
-            model = params.part_grams(name, solid)
-            at = params.part_centre_mm(name, solid)
+            bracket = name in params.BRACKET_PROFILE
+            model = params.bracket_grams(solid) if bracket else params.part_grams(name, solid)
+            at = np.array(solid.Center().toTuple()) if bracket else params.part_centre_mm(name, solid)
             good &= abs(grams - model) <= TOLERANCE_G and np.abs(own - at).max() <= TOLERANCE_MM
             text += f", the model gives {model:.2f} g at {np.round(at, 2).tolist()} mm"
         print(text)
