@@ -140,7 +140,7 @@ def test_a_slope_met_between_the_stand_and_the_walk_stops_the_walk(tmp_path):
     act = rig.hands.act
 
     def carried(prompt):                                 # to another place, so what the soles read is forgotten
-        if "Walk along behind the robot" in prompt:
+        if "The robot is to walk" in prompt:
             slope[1], c = 4.5, rig.held.controller
             c.raw = c.floor = None
         return act(prompt) if act else None
@@ -639,7 +639,7 @@ def test_no_prompt_says_nan(tmp_path):
     assert np.isfinite(stage_robot.stage_3s_twist(rig))                                     # read again
     asked = rig.hands.asked
     rig, _, _ = stage_5(tmp_path / "b")
-    rig.hands.answers["Take the tether short"] = lambda p: setattr(rig.body, "feet", (True, False))
+    rig.hands.answers["Three seconds after Enter the policy runs, and the robot stands by itself for ten"] = lambda p: setattr(rig.body, "feet", (True, False))
     take(rig, 5, "stand")
     assert not any("nan" in t for t in asked + rig.hands.asked)
 

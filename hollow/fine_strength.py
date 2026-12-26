@@ -691,7 +691,7 @@ GROUPS = {  # strength.impact_cases' names and saddle_loads.fall_groups'
 
 def all_round():
     """({fall: its history as strength.fall_loads() gives it}, {contacts: how deep the robot sinks into the floor in each fall, mm}) for ROUND.
-    Pushes that the robot stays up under are left out."""
+    Runs that falls.py does not call a fall are left out: 6 of 648, propped on the arm at 56 to 60 degrees. The robot stays up under none."""
     import falls
 
     usual, runs, sinks = (falls.PUSH_N, falls.DIRECTIONS, falls.run, falls.CONTACTS), [], {}
