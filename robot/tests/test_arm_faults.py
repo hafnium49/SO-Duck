@@ -967,3 +967,14 @@ def test_a_flat_battery_whose_park_waits_for_the_jaw_goes_on_saying_so():
             out = m.cycle([], st)
             said += out.messages
         assert m.mode == "arm" and any("waiting for the jaw" in t for t in said[-3:]), said[-3:]
+
+
+def test_a_trip_does_not_take_a_leg_that_gives_way_for_where_the_robot_is_to_stand():
+    """The ankle stands 20 degrees off under its load, then the wrist lets go: held at the reading, the ankle would go as far again."""
+    run = begun("free", seconds=1.0)
+    slips(run, "left_ankle", 20.0)
+    run.go(seconds=1.5)
+    before = run.joints()[4]
+    run.port.servos[config.ARM_IDS["wrist_flex"]].let_go()
+    run.go(seconds=3.0)
+    assert run.c.let_go and abs(math.degrees(run.joints()[4] - before)) < 3.0, (math.degrees(run.joints()[4] - before), run.said[-3:])

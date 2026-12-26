@@ -55,7 +55,7 @@ def test_an_arm_that_goes_on_beside_a_limp_servo_is_found():
         s.watch.excused.add(wrist)
         s.run.port.servos[wrist].let_go()
         s.go(3.5)
-        s.run.c.machine.hold = s.run.c.machine.hold + np.r_[np.zeros(15), np.radians(2)]
+        s.run.c.machine.hold = s.run.c.machine.hold + np.r_[np.zeros(15), np.radians(8)]
     assert "goes on with no torque" in broken(act)
 
 

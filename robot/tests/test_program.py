@@ -407,8 +407,10 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, held)
     m.free.refuse = False
     m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)    # jogged again:
-    st.present = m.hold - 0.05                          # the next trip holds where the arm then reads
-    assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, st.present)
+    st.present = m.hold - 0.05                          # the next trip holds where the arm then reads, and the legs, which carry it, where they were sent
+    held = m.cycle([gp.Intent("stop", why="watch")], st).pose
+    assert np.allclose(held[10:], st.present[10:]) and np.allclose(held[:10], st.present[:10] + 0.05)
+    st.present = held.copy()
     m.free.jaw = 0.02
     m.cycle([], st)                                     # free control sends the guard's jaw
     m.jaw = 0.9                                         # a jaw move the guard holds back: a trip sends the guard's
@@ -421,7 +423,7 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     assert out.jaw == pytest.approx(0.6) and not m.free_ready and m._free_goal     # handed over, its goal held
     m.hold = st.present + 0.1                           # its goal ran ahead of a blocked arm: a trip relieves it
     out = m.cycle([gp.Intent("stop", why="watch")], st)
-    assert out.jaw == pytest.approx(0.6) and np.allclose(out.pose, st.present)
+    assert out.jaw == pytest.approx(0.6) and np.allclose(out.pose[10:], st.present[10:])
     m.cycle([gp.Intent("arm_mode", "free")], st)
     m.cycle([], st)                                     # free control again
     m.arm_mode = "stored"                               # typed: the controller sets the mode directly

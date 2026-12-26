@@ -61,13 +61,13 @@ class Watch:
                     raise Broken(f"servo {i} jumped {at[i] - self.was[i]:.1f} deg in one cycle")
         self.on, self.was = on, at          # (the jaw opens at the servo's own speed, and a fallen robot's arm gives way)
         # a servo known to be without torque: the arm is told to go nowhere
-        hold = None if m.hold is None else np.array(m.hold)
+        hold = np.array(m.hold if m._goal is None else m._goal)      # as last sent
         if run.c.let_go and m.mode in ("arm", "moving"):
             if self.known is None:
                 self.known = (run.t, None)
             elif self.known[1] is None and run.t - self.known[0] > 1.5:
                 self.known = (self.known[0], hold)
-            elif self.known[1] is not None and np.degrees(np.abs(hold - self.known[1])).max() > 1.0:
+            elif self.known[1] is not None and np.degrees(np.abs(hold - self.known[1])).max() > 6.0:     # a trip holds the arm where it reads, a few degrees of sag away
                 raise Broken(f"the arm goes on with no torque in {sorted(run.c.let_go)}")
         else:
             self.known = None

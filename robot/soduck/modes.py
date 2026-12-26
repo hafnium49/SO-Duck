@@ -1005,6 +1005,8 @@ class ModeMachine:
                 self._leave_free()
                 if first:
                     self.hold = self._here(status)
+                    if not status.feet_off_ground and np.isfinite(self._sent[LEGS]).all():
+                        self.hold[LEGS] = self._sent[LEGS]       # they carry the robot: held where one of them has given way to, it would give way again
                     sagging = status.present is not None and np.array_equal(status.at, self._sent)
                     self._trip = (self.hold.copy(), self._sent.copy()) if sagging else None
                     self._free_goal = False
