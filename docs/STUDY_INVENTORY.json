@@ -1743,7 +1743,7 @@
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
       "bytes": 1014,
-      "sha256": "edd068774c369971351bcd629200a132b11362c36a68b89958aa9d2505cdd250"
+      "sha256": "1e5aa16cf10ccd9a656e1b6455fc573cd1954047815ecdf06d5abe4db82163d6"
     },
     {
       "path": "robot/soduck/data/contracts/official.json",
@@ -1783,7 +1783,7 @@
     {
       "path": "robot/soduck/data/walk_gate.json",
       "bytes": 1305,
-      "sha256": "6c128677832e75088bcd75d48e6c053f19f6e4c92138708d898074b4c9a7a99a"
+      "sha256": "0764d67a5e35fb6f7041f222aa6b0eed5c916415265291fb1b0a43f9f1450ceb"
     },
     {
       "path": "robot/soduck/drive.py",
@@ -2513,7 +2513,7 @@
     {
       "path": "spikes/handoff/handoff.txt",
       "bytes": 1102,
-      "sha256": "104d018be2a5107bf20dba5ee7d697507a752bf407ac26171db2fe6a039728e2"
+      "sha256": "eb99cc1f6232f048a92654fa4df7683332026ba3b07420819816c1123dd06a75"
     },
     {
       "path": "spikes/handoff/jaw_open.py",
@@ -2942,18 +2942,18 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 28307,
-      "sha256": "a60799a9235b91823f02a60ba67e00d6ae11e51f6e76bac3dbe91486a52c9c96"
+      "bytes": 28886,
+      "sha256": "3eeea8d6f846712e3437a9c5eab5dbb7f559b8c57475049b6a6ad96e89a1ddd4"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
-      "bytes": 1097,
-      "sha256": "d0f2167102c9b7c0dd15c4b3795bebfc8e0de0907a2403785ccc8b9a524613d6"
+      "bytes": 1156,
+      "sha256": "58f34008e835030fd734b21b89080c7a7dc7d15737cd068dc73faa3870225389"
     },
     {
       "path": "spikes/walking/forward.txt",
       "bytes": 751,
-      "sha256": "991184f2ba8c53d91c19655ec521ad5c50fa7067a8960efa4c7cf9d22468a65d"
+      "sha256": "86553d8f41c6752bdc0fccba4bead3537f7ff1fb0c23520096bf3ee66b1591da"
     },
     {
       "path": "spikes/walking/free.py",
@@ -2963,7 +2963,7 @@
     {
       "path": "spikes/walking/free.txt",
       "bytes": 740,
-      "sha256": "c60edd518bf4bca589c43dcf4a1039f264a0584a1457ce189fafb66056da8da0"
+      "sha256": "6d851566a100bc92367a3a6053632f7fcc7758eb83efee07acda687f2ae0dd84"
     },
     {
       "path": "spikes/walking/program.py",
@@ -2978,7 +2978,7 @@
     {
       "path": "spikes/walking/reach.txt",
       "bytes": 2009,
-      "sha256": "598fadebfa171c55fed45a5abcb6bf5b1525a9093ca75885e5977489331fed51"
+      "sha256": "b7cd82d9477b2c2ccaa80b322a9804706b263c404efa2d4423a989173139fbba"
     },
     {
       "path": "spikes/walking/report.py",
@@ -2987,13 +2987,13 @@
     },
     {
       "path": "spikes/walking/results.json",
-      "bytes": 21844,
-      "sha256": "9a1ceb61fc04d77fb468df0b0ed5c4b42bc1c7e651f8481c2da53d51b6248b77"
+      "bytes": 21841,
+      "sha256": "712f64d371f018c370c7d38eae80b5f511c18fc15867f22cc8de74d7ab077cf5"
     },
     {
       "path": "spikes/walking/set_down.txt",
       "bytes": 2098,
-      "sha256": "58cc802acd5d47fbf60aad8bf44638a1374822c34f2c28cb1387befb357f651b"
+      "sha256": "8e9ec0943153b9ab19c164ad9b6f8cee81d70ede627bd3fdec9f777634087636"
     },
     {
       "path": "spikes/walking/sim.py",
@@ -3281,5 +3281,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 116704931
+  "total_bytes": 116705566
 }
