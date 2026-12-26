@@ -11,3 +11,6 @@ play mat, 4 cm, twice as stiff, friction 0.8: standing 0 of 1; 0 of 4. Walking 1
 play mat, 4 cm, twice as stiff, friction 0.5: standing 0 of 1; 0 of 4. Walking 1 of 12; 6 of 48. The floor reads 0.4 to 1.5 deg off level
 play mat, 4 cm, four times as stiff, friction 0.8: standing 0 of 1; 0 of 4. Walking 1 of 12; 4 of 48. The floor reads 0.4 to 1.3 deg off level
 play mat, 4 cm, four times as stiff, friction 0.5: standing 0 of 1; 0 of 4. Walking 1 of 12; 4 of 48. The floor reads 0.4 to 1.3 deg off level
+
+The whole program's walks for stage 5 on the joint mat, friction 0.8 (python spikes/walking/program.py PLAYGROUND RUNTIME POLICY.onnx --mat "joint mat, 2 cm"):
+nominal: 12 of 12 pass. All together 1 and 3: 12 of 12 pass. All together 2 and 4: 12 of 12 fell backward at 5.34 s, on held legs, before the policy ran.

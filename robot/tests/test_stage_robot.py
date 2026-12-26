@@ -4,6 +4,7 @@ import gzip
 import json
 import math
 import sys
+import types
 import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
@@ -53,7 +54,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     person.answers = {
         "Release the stop": lambda p: switch(p, True), "Press the stop.": lambda p: switch(p, False), "Release it again": lambda p: switch(p, True),
         "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": feet(False), "Push the blocks under its feet": feet(True),
-        "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True),
+        "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True), "set it down on the bare floor beside the mat": feet(True),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw(),
         "press A on the gamepad and let it go": lambda p: body.presses.extend(
             [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)]),
@@ -1624,3 +1625,68 @@ def test_a_stage_5_that_stopped_after_its_walks_begins_with_the_look_at_the_moun
     for asked in (1, 1):                                         # and once it was looked at, not again
         assert stage.run(5, again, rig) in (0, 1)
         assert sum(look in t for t in rig.hands.asked) == asked
+
+
+LEVEL = [0.0, 0.0, 0.0, 0.0, 0.0, 9.81]
+
+
+def test_a_missing_foot_reading_is_no_step():
+    rows = [{"feet": f, "imu": LEVEL} for f in ([True, True], [True, True], None, None, None, None, None, [True, True]) * 4]
+    assert stage_robot.steps_of(rows)["lifts"] == 0
+
+
+def test_one_jolt_does_not_make_a_dead_axis_live():
+    rows = [{"feet": [True, True], "imu": [0.3 * math.sin(n / 4), 0.3 * math.cos(n / 4), 0.0 if n != 77 else 2.0, 0.0, 0.0, 9.81]} for n in range(250)]
+    assert stage_robot.steps_of(rows)["gyro_rad_s"] < stage_robot.GYRO_RAD_S
+
+
+def test_only_the_cycles_in_which_the_policy_ran_count():
+    held = types.SimpleNamespace(walk_share=1.0, limits=None)
+    forward = {"say": "forward", "axis": "x", "sign": 1, "speed": 0.5}
+    rows = [{"policy": p, "command": [0.15, 0.0, 0.0]} for p in (True, False, True)]
+    assert len(stage_robot.on_command_rows(rows, held, forward)) == 2
+
+
+def test_a_turn_the_wrong_way_does_not_pass(tmp_path):
+    """The sign was in the check, and no test needed it."""
+    rig, _ = duck(tmp_path, 5)
+    round_to_its_left(rig)
+    rig.gyro_axes = (1.0, 1.0, -1.0)
+    rig.gate_file.write_text(rig.gate_file.read_text().replace('"seconds": 2}', '"seconds": 3}'))
+    walking(rig, {"right_x": -0.9}, 3.4)
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "turned that way by")
+
+
+def test_the_first_stand_is_on_the_mat_and_the_walks_on_the_bare_floor(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    assert take(rig, 5) == 0, tail(rig)
+    asked = [next(n for n, t in enumerate(rig.hands.asked) if words in t) for words in (
+        "lay the thin board on its middle", "on the board on the mat", "ten seconds: by then", "beside the mat, both soles flat", "walk it forward")]
+    assert asked == sorted(asked)
+    assert sum("Then take up the mat" in t for t in rig.hands.asked) == 1
+
+
+def test_a_run_that_begins_with_the_walks_goes_to_the_bare_floor_at_once(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    assert take(rig, 5, "stop", "walks", "off") == 0, tail(rig)
+    assert not any("beside the mat" in t or "on the board on the mat" in t for t in rig.hands.asked)
+    assert any("angle gauge" in t and "facing" not in t for t in rig.hands.asked) and any("facing the clear side" in t for t in rig.hands.asked)
+
+
+def test_a_foot_that_is_not_down_beside_the_mat_stops_the_stage(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["set it down on the bare floor beside the mat"] = lambda p: setattr(rig.body, "feet", (True, False))
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "on the bare floor both foot switches are closed")
+
+
+def test_a_robot_that_steps_on_its_spot_is_seen_by_the_person_alone(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["by the length of its foot"] = lambda p: "n"
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "Did it go forward", "on its spot")

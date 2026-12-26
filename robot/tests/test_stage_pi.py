@@ -145,6 +145,7 @@ def test_stage_1_passes(tmp_path):
     assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"
     found = json.loads(rig.config.read_text())
     assert found["stage_1"] == {"frozen_s": 0.3, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
+    assert any("not against its rim" in t for t in rig.said)                       # 15 % of the speed is a command that the policy stands still on
     assert found["joints_offsets"] == {} and not rig.mapping.exists()              # the usual numbering: no file of its own
     assert not any("servo" in str(k) for k in rig.sim.log)
     assert sum(t.count("press Enter") for t in rig.hands.asked) <= 6               # the rest goes on by itself
@@ -452,3 +453,15 @@ def test_a_link_that_comes_back_with_a_stick_over(tmp_path, monkeypatch):
     rig = pi(tmp_path)
     assert stage.run(1, only("back"), rig) == 1
     stopped(rig, 1, "the link stays lost with a stick over")
+
+
+def test_the_real_program_takes_the_level_that_stage_3_kept():
+    """Only the stages' stand-in was given it."""
+    import types
+    from soduck import walk
+    from soduck.bus import Bus
+    from soduck.hwi import HWI
+    from soduck.simbus import duck
+    walker = types.SimpleNamespace(hwi=HWI(bus=Bus(duck(list(config.ALL_IDS.values())))), imu=None, feet_contacts=None,
+                                   duck_config=types.SimpleNamespace(json_config={"stage_3_up": [0.05, 0.0, 0.999]}))
+    assert walk.build_controller(walker, no_pad=True, terminal=types.SimpleNamespace()).level == [0.05, 0.0, 0.999]

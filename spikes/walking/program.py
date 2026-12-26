@@ -42,6 +42,7 @@ import shutil
 import sys
 import tempfile
 import types
+from dataclasses import asdict
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -595,6 +596,8 @@ def stage_5(spec, args):
     """GATE_WALKS on the nominal robot and the worst ones, and the file that stage 5 waits for."""
     from trials import SOFT_ARM, WORST
     robots = {"nominal": sim.Robot(accel_bias=0.0, arm_kp=SOFT_ARM)} | WORST
+    if args.mat:
+        robots = {n: sim.OnMat(**{**asdict(r), "friction": 0.8}, mat=args.mat) for n, r in robots.items()}
     todo = [(f"{walk['say']}, the stick {push:g} over; {r}", (spec, robot, ("gate_walk", (k, push))))
             for r, robot in robots.items() for k, walk in enumerate(GATE_WALKS) for push in GATE_PUSHES]
     with get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:
@@ -605,6 +608,8 @@ def stage_5(spec, args):
     print(f"{len(found)} of stage 5's walks, {len(failed)} failures")
     if args.out:
         args.out.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
+    if args.mat:
+        return int(bool(failed))                               # the file is of the hard floor
     if failed:
         args.gate.unlink(missing_ok=True)                      # one of an earlier run would clear what has just failed
         return 1
@@ -666,9 +671,10 @@ def main():
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     p.add_argument("--gate", type=Path)
+    p.add_argument("--mat", help="stage 5's walks on one of mat.py's mats, and no file")
     args = p.parse_args()
     spec = tuple(str(v.resolve()) for v in (args.playground, args.runtime, args.policy, args.motions))
-    if args.gate:
+    if args.gate or args.mat:
         return stage_5(spec, args)
     from trials import SOFT_ARM
     robots = {"nominal": sim.Robot(accel_bias=0.0, arm_kp=SOFT_ARM)}

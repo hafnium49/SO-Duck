@@ -341,7 +341,7 @@ def pad_link(rig, sheet):
     sheet.reading("the program notices the lost gamepad after", told, "s", high=LATEST_S, do="Another gamepad, or this one with another receiver")
     # A stick against its rim reads one value with the link and without: there only the system's own report counts.
     rim = min(1.0, LOST_S / late)
-    sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed")
+    sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed" + ("" if rim >= 0.8 else ": the policy may stand still on that. Walk with the stick nearly there, not against its rim"))
     stage_1(rig, frozen_s=frozen_s, walk_share=1.0, rim_share=round(rim, 2))
 
 
