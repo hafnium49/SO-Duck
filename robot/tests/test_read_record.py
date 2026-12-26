@@ -5,6 +5,9 @@ import re
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 ROBOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROBOT / "tools"))
@@ -173,3 +176,13 @@ def test_each_side_of_a_band_round_zero_has_its_own_limit():
 
 def interrupted(prompt):
     raise KeyboardInterrupt
+
+
+@pytest.mark.parametrize("drive", [None, SimpleNamespace(controller=None, rows=[1]), SimpleNamespace(controller=object(), rows=[])], ids=["none", "before its start checks", "nothing moved"])
+def test_a_stop_before_anything_moved_does_not_pass_on_an_earlier_ones_minutes(tmp_path, drive):
+    rig = Rig(tmp_path)
+    rig.folder = rig.record / "stage3"
+    rig.folder.mkdir(parents=True)
+    (rig.folder / stage.LAST).write_bytes(b"an earlier stop's")
+    stage.hand_in(rig, drive)
+    assert zipfile.ZipFile(rig.folder / stage.HANDED).namelist() == [] and not (rig.folder / stage.LAST).exists()
