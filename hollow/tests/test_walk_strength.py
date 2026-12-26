@@ -111,7 +111,7 @@ def rows(name):
 def test_the_strength_page_has_the_figures_of_the_output():
     page = (ROOT / "hollow/STRENGTH.md").read_text(encoding="utf-8")
     lives = rows("walk_strength.txt")
-    for robot, words in {"nominal": "taken as rigid", "the mount gives way": "with the mount's own give", "all together 3": "fault at once, rigid"}.items():
+    for robot, words in {"nominal": "taken as rigid", "the mount gives way": "with the mount's own give", "all together 3": "with every fault at once, with"}.items():
         line = next(x for x in page.splitlines() if x.startswith("| ") and words in x)
         assert line.split("|")[-2].strip() == lives[robot][0].split(" / ")[1], robot       # the finest cubes
     worst = lives["all together 3"]
