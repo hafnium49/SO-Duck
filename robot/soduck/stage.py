@@ -17,6 +17,7 @@ The rules, and where they are kept:
 The steps themselves: stage_pi.py (stage 1), stage_arm.py (stage 2), stage_robot.py (stages 3 to 6).
 """
 
+import copy
 import errno
 import hashlib
 import json
@@ -153,10 +154,19 @@ class Progress:
         theirs = str(kept.get("digest") if isinstance(kept, dict) else None)
         return theirs == self.digest if stage >= 5 else theirs.split("-")[0] == self.digest.split("-")[0]
 
-    def set_passed(self, stage, when):
+    def set_passed(self, stage, when, hand_on=None):
+        """Its steps are taken from the start if it is ever run again. Written at once, or not at all."""
+        before = copy.deepcopy(self.data)
         self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
+        self.data["steps"][str(stage)] = {"digest": self.digest, "done": [], "parts": []}
         self._forget(stage)                 # what came after rested on the earlier pass
-        self.save()
+        try:
+            if hand_on is not None:
+                hand_on(self)
+            self.save()
+        except OSError:
+            self.data = before
+            raise
 
     def withdraw(self, stage, steps_too=False):
         """A stage begun again has not passed, nor has any after it, until it passes anew. Its own steps stay, unless asked."""
@@ -337,8 +347,8 @@ def kept(say, write):
 
 
 @steady()
-def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None):
-    """Take the steps of one stage. Returns 0 for PASS and 1 for STOP."""
+def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
+    """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts."""
     say = rig.say
     progress = Progress(rig.record, digest or program_digest())
     rig.folder = rig.record / f"stage{stage}"
@@ -403,16 +413,20 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the recording was not saved ({exc})")
     rig.held = None
-    record = {"stage": stage, "verdict": verdict, "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
+    if stop is None and verdict != "PASS":
+        stop = Stop("a step was taken back and not taken again")
+    record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
+    name = f"stage{stage}_{began.replace(':', '').replace(' ', '_')}.json"
+    if stop is None:                        # a pass that is not written down is none: all of it is there before the last name is given
+        try:
+            draft = rig.file(name + ".new", record)
+            progress.set_passed(stage, record["ended"], hand_on)
+            draft.replace(rig.folder / name)
+        except OSError as exc:
+            stop = Stop(*unwritten(exc))
     if stop is not None:
-        record |= {"stopped_at": sheet.step, "what": stop.what, "do": stop.do}
-    lost = kept(say if stop is not None else lambda text: None, lambda: rig.file(f"stage{stage}_{began.replace(':', '').replace(' ', '_')}.json", record))
-    if stop is None:                        # a pass that is not written down is none
-        def passed():
-            progress.set_passed(stage, record["ended"])
-            progress.set_steps(stage, [])   # taken from the start if it is ever run again
-        lost = lost or kept(lambda text: None, passed)
-        stop = lost and Stop(*unwritten(lost))
+        record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do}
+        kept(say, lambda: rig.file(name, record))
     if stop is None:
         say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
         return 0

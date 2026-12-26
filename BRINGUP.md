@@ -136,7 +136,7 @@ The second half runs on the Pi.
 | After a lost link | What A does | With a stick over, nothing; with the sticks centred, the link is back. The triggers rest at zero |
 | The new program against the seller's: both on the Pi, the same made-up observations | The ten leg goals | Within one servo step |
 | **One turn of the whole program on this Pi**, on made-up servos whose time is taken out, and the policy's | ms, 99th percentile | At most 18 ms: with the 7 ms at most of reading and writing it is stage 5's 25 ms. Nothing before stage 5 would show a program that is too slow |
-| Free control's step on this Pi | ms, 99th percentile | At most 10 ms (call). Otherwise free control stays off and the stored motions do everything |
+| Free control's step on this Pi | ms, 99th percentile | At most 10 ms (call), and at the median at most 18 together with the program's own turn. Otherwise free control stays off and the stored motions do everything |
 | The Pi for a minute with the policy, and free control's guard where that is on, running every 20 ms | How many of those cycles it kept; free memory; temperature; the throttling flag | At least half, the loading included (call); at least 60 MB (call); at most 80 °C; not slowed down |
 | **The Pi's own supply:** every core busy for 20 s, more than the program ever asks | Whether the IMU keeps answering and the Pi stays on the network | No reading missed. No voltage is measured: a Pi of the Zero range [has no circuit that reports a low one](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/raspberry-pi/power-supplies.adoc), and a meter would need two wires brought out of the body |
 

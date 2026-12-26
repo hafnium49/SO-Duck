@@ -54,6 +54,7 @@ esac
 echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
 if [[ $FAULT == full ]]; then echo "/dev/root 15000000 14900000 23456 100% /"; else echo "/dev/root 15000000 5000000 9900000 34% /"; fi
 """,
+    "touch": "#!/bin/bash\n[[ $FAULT != read-only || $1 != */.so_duck_room ]] || { echo 'Read-only file system' >&2; exit 1; }\nexec /bin/touch \"$@\"\n",
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
 case $* in
@@ -489,20 +490,22 @@ def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     assert record["verdict"] == "STOP" and record["what"] == "ended by hand"
 
 
-@pytest.mark.parametrize("typed, off", [("n", False), ("N", False), ("ｎ", False), ("ん", False), ("", True), ("y", True)])
+@pytest.mark.parametrize("typed, off", [("n", False), ("N", False), ("ｎ", False), ("ん", False), ("の", False), ("いいえ", False), ("ン", False), ("?", False), ("", True), ("y", True), ("ｙ", True), ("はい", True)])
 def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk, typed, off):
     (desk.pi / "walking").unlink()
     (desk.home / "so_duck").mkdir()
     write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
     code, out = desk("4", f"\n{typed}\n")
-    assert code == 0 and (desk.pi / "down").exists() == off, out
+    assert code == 0 and (desk.pi / "down").exists() == off and ("It stays on." in out) != off, out
 
 
-def test_a_full_card_is_told_before_anything_is_sent(desk):
+@pytest.mark.parametrize("number, fault, words", [("4", "full", "is full: 23 MB left"), ("1", "full", "is full: 23 MB left"),
+                                                  ("4", "read-only", "has made it read-only"), ("1", "read-only", "has made it read-only")])
+def test_a_card_that_takes_nothing_is_told_before_anything_is_sent(desk, number, fault, words):
     (desk.pi / "walking").unlink()
     write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
-    code, out = desk("4", "\n\n", "full")
-    assert code == 1 and "the Duck's memory card is full: 23 MB left" in out and "ssh test@pi 'sudo journalctl --vacuum-size=20M" in out
+    code, out = desk(number, "\n\n", fault)
+    assert code == 1 and "the Duck's memory card" in out and words in out and "start a session on this repository" in out
+    assert fault != "full" or "ssh -t test@pi 'sudo journalctl --vacuum-size=20M" in out
+    assert not list((desk.pc / "so-duck-record").glob("card-*"))             # an hour's copy of the card first would be an hour lost
     assert not (desk.home / "so_duck.new").exists() and not (desk.pi / "asked").exists()
-    code, out = desk("4", "\n\n")
-    assert code == 0, out

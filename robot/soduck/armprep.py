@@ -81,6 +81,8 @@ class Hands:
     def __init__(self, stream=None, say=print):
         self.stream, self.say = stream or sys.stdin, say
         self.lines, self.thread, self.line = queue.Queue(), None, ""
+        if hasattr(self.stream, "reconfigure"):          # half a character, left by a backspace, is no reason to hear nothing more
+            self.stream.reconfigure(errors="replace")
 
     def _start(self):
         if self.thread is None:
