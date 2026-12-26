@@ -56,6 +56,17 @@ Until this day the falls were judged by the single most stressed cube, and every
 - **Half of all mounts would last some 15 times longer** by the same tests: 540 hours, 34 and 9.1 in the last column's three rows. The other three robots with every fault stand at 0.63, 1.3 and 2.5 design hours. The one command that tires the mount most, walked alone, uses the worst robot's up in 0.18 hours, or 11 minutes.
 - **So the mount is looked at early,** at these corners, after the first minutes of walking and after every later walk. A white line or a crack there shows on the outside. The walking program counts the time and asks for the look: after a new robot's first three minutes, then after every five walked, and at the end of each run ([maintenance](../MAINTENANCE.md#inspection)).
 
+**The foot lasts four times as long as the holder, but the neck screws' holes may wear first** ([output](walk_foot.txt), `walk_strength.py --foot`). The contacts of the foot with the socket and the block were solved for the largest loads of every step:
+
+| Simulated robot | The foot's plastic, design hours | The worst neck screw's hole, by hand | Half of those holes | Largest shear on a screw |
+| --- | ---: | ---: | ---: | ---: |
+| As designed, the mount taken as rigid | 96 | 1.5 | 24 | 111 N |
+| As designed, with the mount's own give | 9.6 | 0.2 | 3.8 | 142 N |
+| The worst of four with every fault at once, with the mount's own give | 2.3 | 0.076 | 1.4 | 151 N |
+
+- **The holes' hours are a rough figure, on the low side.** They take the hand calculation behind the screws' [allowance](#the-other-loads), 1.05 mm of plastic that tears out behind a hole, and the same fatigue curve. Friction and the screws' preload are left out, and they would carry most of the steps. At 151 N, the allowance, the model lets a hole stretch: by 1.1 mm at the most.
+- **A worn hole gives play and not a break.** The saddle, the hook and the socket still hold the mount ([how](SOCKET_LOADS.md)), but it knocks in the socket at every step. So the look at the mount ends with a hand: the holder is rocked gently, and it may give like a spring but not knock. If it does, the four neck screws are looked at.
+
 **A fall from a walk is no harder than one from standing.** The falls that this program does not prevent, after a leg servo that goes silent or an IMU that dies in a walk, were followed to the ground at twelve moments of the stride. On the default contacts 289 of them stay at 1.87 or more, against 1.57 for 24 falls from standing on the same cubes. On the stiffer contacts 4 of 289 go under 1, the lowest 0.90, against 1.06 from standing.
 
 **The hours hang most on how softly a foot lands and on how much the mount gives.** The robot whose mount gives way walked again with one thing changed at a time ([output](walk_variants.txt)):
@@ -68,7 +79,7 @@ Until this day the falls were judged by the single most stressed cube, and every
 | Landing with 0.03 s | 4.3 mm | 11 | 160 |
 | Landing with 0.04 s, twice as soft | 5.7 mm | 58 | 740 |
 | The mount gives half as much | 3.1 mm | 0.32 | 5.8 |
-| The mount gives twice as much | 2.8 mm | 23 | 300 |
+| The mount gives twice as much | 2.9 mm | 23 | 300 |
 | The mount damps 2 % in place of 5 % | 3.1 mm | 2.1 | 33 |
 | The mount damps 10 % | 2.8 mm | 2.8 | 44 |
 | The arm's servos a third softer | 3.0 mm | 2.9 | 45 |
