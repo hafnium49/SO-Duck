@@ -115,7 +115,7 @@ TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5":
 
 
 # with --slips: where the person ends each stage by hand, before starting the same command again
-SLIPS = {"1": "Back to level", "2": "wrist_flex: take hold", "3": "Let the weight hang", "4": "Set it down on the floor", "5": "Walk along behind", "6": "Pickup 3 of 5"}
+SLIPS = {"1": "Back to level", "2": "wrist_flex: take hold", "3": "Let the weight hang", "4": "Set it down on the floor", "5": "The robot is to walk", "6": "Pickup 3 of 5"}
 
 
 NOT_ALWAYS = {"The gamepad's link is lost"}               # only if it falls asleep

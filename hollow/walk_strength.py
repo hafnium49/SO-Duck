@@ -106,14 +106,21 @@ def worst_of_each_step(rows, reach=(0, 1, 2, 3, 4, 5)):
     return np.stack([steps[np.arange(len(steps)), np.abs(steps[:, :, i]).argmax(axis=1)] for i in reach], axis=1)
 
 
+def holes_wear(shears, curve):
+    """The share of the fatigue life that these steps use up at each neck screw's hole: shears (steps, screws), N, the largest of each step. By hand, as
+    strength.py has the hole's strength: two planes of plastic behind the screw tear out, and the screw's friction and preload are left out."""
+    limit, slope = CURVES[curve]
+    return ((shears / (2 * strength.NECK_SHEAR_N) / (limit / strength.YIELD_XY_MPA)) ** slope).sum(axis=0) / CYCLES
+
+
 def foot_lines(walks):
     """The same hours for the foot, where the mount touches the trunk and its screws hold it: the contacts are solved for the largest loads of every step."""
     foot, gaps = fine.Foot(FOOT_CUBE_MM, True), saddle.GAPS_MM["as drawn"]
     judge = fine.Judge(foot.stress, foot.centres, foot.skin, foot.h, False, fine.under_a_push(foot.centres))
     pairs = np.flatnonzero(foot.places == "screw").reshape(-1, 2)
     lines = [f"The same for the foot, below z = {fine.FOOT_BELOW_MM:.0f} mm, with the socket and the saddle in contact, on cubes of {FOOT_CUBE_MM:g} mm.", "",
-             "| Robot | Nine in ten last longer, all six commands | Half last longer | Weakest at (x, y, z mm) | Largest shear on a neck screw N | Its hole stretches by mm |",
-             "| --- | ---: | ---: | --- | ---: | ---: |"]
+             "| Robot | Nine in ten last longer, all six commands | Half last longer | Weakest at (x, y, z mm) | Largest shear on a neck screw N | Its hole stretches by mm | The worst hole, by hand: nine in ten last longer | Half last longer |",
+             "| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |"]
     for robot, its in walks.items():
         steps = np.vstack([worst_of_each_step(rows) for rows in its.values()])
         forces, stretch = foot.solve(steps.reshape(-1, 6), gaps)
@@ -123,8 +130,10 @@ def foot_lines(walks):
         stress, points = stress[filled >= fine.LEAST_WALL], points[filled >= fine.LEAST_WALL]
         shares = {curve: wear(forces.astype(np.float32), stress, curve, steps.shape[1], False) for curve in CURVES}
         lasts = {curve: len(steps) * STEP * ROW_S / 3600 / share.max() for curve, share in shares.items()}
+        shears = np.linalg.norm(forces[:, pairs], axis=2)
+        holes = {curve: len(steps) * STEP * ROW_S / 3600 / holes_wear(shears.reshape(len(steps), -1, len(pairs)).max(axis=1), curve).max() for curve in CURVES}
         lines.append(f"| {robot} | {two_digits(lasts['design'])} | {two_digits(lasts['half'])} | {np.round(points[int(np.argmax(shares['design']))], 1).tolist()} "
-                     f"| {np.linalg.norm(forces[:, pairs], axis=2).max():.0f} | {stretch.max():.2f} |")
+                     f"| {shears.max():.0f} | {stretch.max():.2f} | {two_digits(holes['design'])} | {two_digits(holes['half'])} |")
     return lines
 
 

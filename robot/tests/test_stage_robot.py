@@ -54,7 +54,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     person.answers = {
         "Release the stop": lambda p: switch(p, True), "Press the stop.": lambda p: switch(p, False), "Release it again": lambda p: switch(p, True),
         "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": feet(False), "Push the blocks under its feet": feet(True),
-        "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True), "set it down on the bare floor beside the mat": feet(True),
+        "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True), "set it down on the place that you measured, clear of the mat": feet(True),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw(),
         "press A on the gamepad and let it go": lambda p: body.presses.extend(
             [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)]),
@@ -456,6 +456,19 @@ def test_stage_3_stops(tmp_path, keys, change, words):
     change(rig)
     assert take(rig, 3, *keys) == 1
     stopped(rig, 3, *words)
+
+
+def test_after_a_stop_for_late_servos_the_postures_are_recorded_anew(tmp_path):
+    """The delays are judged on recordings. Those from before the repair said the same at every try: the stage could never pass."""
+    keys = ("study", "walking", "delays")
+    rig, _ = duck(tmp_path, 3)
+    dict((c[0], c[2]) for c in STAGE_3)["two arm servos that hear late"](rig)
+    assert take(rig, 3, *keys) == 1
+    stopped(rig, 3, "the latest arm joint")
+    assert not {"study", "walking"} & set(rig.progress.steps(3)) and not rig.progress.parts(3)
+    rig, _ = duck(tmp_path, 3)                                                # put right, and with one posture fewer than before
+    assert take(rig, 3, *keys) == 0, tail(rig)
+    assert [p.name for p in sorted(rig.folder.glob("study_*.gz"))] == ["study_20.jsonl.gz"]
 
 
 @pytest.mark.parametrize("before", ["Release the stop", "Release it again"])
@@ -1450,7 +1463,7 @@ def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):
             seen[0] += 1
             if seen[0] == 8:
                 rig.body.feet = (True, False)
-    rig.hands.answers["Take the tether short"] = lambda p: [rig.held.cycle() for _ in range(45)] and None
+    rig.hands.answers["Three seconds after Enter the policy runs, and the robot stands by itself for ten"] = lambda p: [rig.held.cycle() for _ in range(45)] and None
     port.step = step
     assert take(rig, 5) == 1 and seen[0] > 100
     stopped(rig, 5, "a sole reads nose up or down off level by at most: nan")
@@ -1663,25 +1676,36 @@ def test_the_first_stand_is_on_the_mat_and_the_walks_on_the_bare_floor(tmp_path)
     cleared(rig)
     assert take(rig, 5) == 0, tail(rig)
     asked = [next(n for n, t in enumerate(rig.hands.asked) if words in t) for words in (
-        "lay the thin board on its middle", "on the board on the mat", "ten seconds: by then", "beside the mat, both soles flat", "walk it forward")]
-    assert asked == sorted(asked)
-    assert sum("Then take up the mat" in t for t in rig.hands.asked) == 1
+        "Choose the place and measure it", "lay the thin board on its middle", "on the board on the mat", "ten seconds: by then",
+        "clear of the mat, facing the clear side", "Now take up the mat", "walk it forward")]
+    assert asked == sorted(asked)                        # nothing stands on a floor that nobody has measured
+    assert sum("take up the mat" in t for t in rig.hands.asked) == 1
 
 
 def test_a_run_that_begins_with_the_walks_goes_to_the_bare_floor_at_once(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
     assert take(rig, 5, "stop", "walks", "off") == 0, tail(rig)
-    assert not any("beside the mat" in t or "on the board on the mat" in t for t in rig.hands.asked)
-    assert any("angle gauge" in t and "facing" not in t for t in rig.hands.asked) and any("facing the clear side" in t for t in rig.hands.asked)
+    assert not any("clear of the mat" in t or "on the board on the mat" in t for t in rig.hands.asked)
+    asked = [next(n for n, t in enumerate(rig.hands.asked) if words in t) for words in ("Choose the place and measure it", "on the place that you measured, facing")]
+    assert asked == sorted(asked)
 
 
 def test_a_foot_that_is_not_down_beside_the_mat_stops_the_stage(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
-    rig.hands.answers["set it down on the bare floor beside the mat"] = lambda p: setattr(rig.body, "feet", (True, False))
+    rig.hands.answers["set it down on the place that you measured, clear of the mat"] = lambda p: setattr(rig.body, "feet", (True, False))
     assert take(rig, 5) == 1
     stopped(rig, 5, "on the bare floor both foot switches are closed")
+    assert sum("A foot switch is open. Lift the robot once more" in t for t in rig.hands.asked) == 2
+
+
+def test_a_foot_that_comes_down_at_the_second_try_goes_on(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["set it down on the place that you measured, clear of the mat"] = lambda p: setattr(rig.body, "feet", (True, False))
+    rig.hands.answers["set it down on that place anew"] = lambda p: setattr(rig.body, "feet", (True, True))
+    assert take(rig, 5) == 0, tail(rig)
 
 
 def test_a_robot_that_steps_on_its_spot_is_seen_by_the_person_alone(tmp_path):
@@ -1690,3 +1714,34 @@ def test_a_robot_that_steps_on_its_spot_is_seen_by_the_person_alone(tmp_path):
     rig.hands.answers["by the length of its foot"] = lambda p: "n"
     assert take(rig, 5) == 1
     stopped(rig, 5, "Did it go forward", "on its spot")
+
+
+def test_a_walk_to_its_side_is_asked_about_too(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=[{"say": "sideways to its left", "axis": "y", "sign": 1, "seconds": 2}])
+    walking(rig, {"left_x": -0.9}, 2.4)
+    rig.hands.answers["by the length of its foot"] = lambda p: "n"
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "Did it go sideways to its left", "on its spot")
+
+
+def test_the_second_look_at_the_soles_on_the_mat_stays_on_the_board(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["Three seconds after Enter the policy runs, and the robot stands by itself for ten"] = lambda p: setattr(rig.body, "feet", (True, False))
+    take(rig, 5, "stand")
+    again = [t for t in rig.hands.asked if "The soles could not be read" in t]
+    assert again and "board" in again[0] and "level floor" not in again[0], again
+
+
+def test_the_person_is_told_where_to_be_for_each_way_the_robot_goes(tmp_path):
+    """Backward it comes at whoever stands behind it, and in a turn the cord of one who stands still winds round the arm."""
+    words = {("x", 1): "Walk along behind it", ("x", -1): "comes towards you", ("y", 1): "to that side with it", ("y", -1): "to that side with it",
+             ("yaw", 1): "Go round with it", ("yaw", -1): "Go round with it"}
+    said = []
+    rig = types.SimpleNamespace(ask=said.append)
+    drive = types.SimpleNamespace(rows=[], cycle=lambda: {}, controller=types.SimpleNamespace(raw=(9.0, 9.0), floor=(0.0, 0.0), walk_share=1.0, limits=None))
+    for (axis, sign), where in words.items():
+        assert stage_robot.walk_it(rig, drive, {"say": "that way", "axis": axis, "seconds": 5}, stage_robot.AXES[axis], sign) is None
+        assert where in said[-1] and "press A on the gamepad and let it go" in said[-1] and "press the stop" in said[-1]
+    assert "never by its arm" in said[0] and all(len(t) < 0.6 * len(said[0]) for t in said[1:])       # the whole of it once

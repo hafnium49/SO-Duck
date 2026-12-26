@@ -1,5 +1,6 @@
 """Stage 2's command on the simulated bus: a whole pass, and a STOP for each kind of failure."""
 
+import gzip
 import json
 import math
 
@@ -24,7 +25,12 @@ def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoul
 
 def test_stage_2_passes(tmp_path):
     rig, port = bench(tmp_path, sweeps=config.ARM)
+    (rig.record / "stage2").mkdir(parents=True)
+    old = [rig.record / "stage2" / n for n in ("sweep_gone.jsonl.gz", "posture_75.jsonl.gz")]          # an earlier run's, of motions that are no more
+    for path in old:
+        path.write_bytes(b"not a recording")
     assert stage.run(2, stage_arm.STEPS, rig) == 0, "\n".join(rig.said[-30:])
+    assert not any(path.exists() for path in old)
     last, record = rig.verdict(2)
     assert last.startswith("PASS: stage 2") and record["verdict"] == "PASS"
     data = json.loads(rig.config.read_text())
@@ -305,7 +311,8 @@ def test_one_small_step_shows_a_joint_that(tmp_path, monkeypatch, fault, words):
         return goal
     monkeypatch.setattr(stage_arm.servotools, "step_target", step_target)
     assert stage.run(2, only("set_up", "steps"), rig) == 1
-    stopped(rig, 2, words)
+    stopped(rig, 2, words, "zeros are set anew")
+    assert "offsets" not in rig.progress.steps(2)           # and so they are
     assert len(seen) == 1
 
 
@@ -376,6 +383,7 @@ def test_a_bus_too_slow_for_seventeen(tmp_path, monkeypatch):
     monkeypatch.setattr(stage_arm, "time", SimpleNamespace(perf_counter=lambda: port.wire_s + kept[0]))
     assert stage.run(2, only("set_up", "timing"), rig) == 1
     stopped(rig, 2, "the same for seventeen, worked out")
+    assert "settings" not in rig.progress.steps(2)          # the advice, to write them anew, is what the same command does next
 
 
 def test_an_arm_that_keeps_its_torque_at_the_end(tmp_path):
@@ -476,3 +484,26 @@ def test_a_supply_that_sags_or_a_servo_that_goes_silent_between_two_step_tests_i
     port.step = break_it
     assert stage.run(2, only("set_up", "steps", "lower"), rig) == 1, "\n".join(rig.said[-20:])
     assert not (rig.folder / "error.txt").exists() and do in stopped(rig, 2, words)["do"]
+
+
+def test_a_horn_whose_range_does_not_fit_gets_a_new_zero_after_the_repair(tmp_path):
+    """The limits are worked out from the zeros of the step before. With only its own step taken again, it would say the same for ever."""
+    rig, _ = at(tmp_path, "limits")
+    data = json.loads(rig.config.read_text())
+    data["arm_offsets"]["forearm_roll"] = math.radians(60)
+    rig.config.write_text(json.dumps(data))
+    assert stage.run(2, stage_arm.STEPS, rig) == 1
+    stopped(rig, 2, "forearm_roll calibration exceeds servo travel", "horn again", "sets the zeros anew")
+    assert rig.progress.steps(2) == ["set_up", "settings"]
+
+
+def test_a_recording_with_a_hole_is_made_again(tmp_path):
+    rig, _ = at(tmp_path, "figures")
+    (rig.record / "stage2").mkdir(parents=True, exist_ok=True)
+    row = {"mode": "moving", "arm": [0.0] * 6, "present": [0.0] * 16, "missing": [41]}
+    with gzip.open(rig.record / "stage2" / "posture_02.jsonl.gz", "wt") as file:
+        file.write(json.dumps(row) + "\n")
+    assert stage.run(2, stage_arm.STEPS, rig) == 1
+    stopped(rig, 2, "did not answer in this recording", "makes the sweeps and the postures again")
+    done = rig.progress.steps(2)
+    assert "loads" in done and not {"sweeps", "postures", "holding", "figures"} & set(done)

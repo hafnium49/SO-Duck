@@ -9,6 +9,8 @@
 # observations are written, stops the log and reads the servos again; step 1 goes on without an IMU
 # calibration file; the record, which holds a copy of the Duck's card, is open to its owner alone.
 set -euo pipefail
+# Started in the background (&, nohup), it is handed an ignored SIGINT, and bash cannot take that back: no walk would stop. An ssh login has none.
+[[ -n ${SIGINT_WORKS:-} ]] || SIGINT_WORKS=1 exec python3 -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execvp("bash", ["bash", *sys.argv[1:]])' "$0" "$@"
 here=$(cd "$(dirname "$0")" && pwd)
 t=$(mktemp -d)
 stand_ins() { for p in $(pgrep -f v2_rl_walk_mujoco.py); do case $(readlink "/proc/$p/cwd" 2>/dev/null) in "$t"/*) kill "$p" 2>/dev/null;; esac; done; }   # a failed run's walk would fail the next one
