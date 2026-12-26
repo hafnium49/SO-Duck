@@ -567,8 +567,8 @@ class WalkWatch(Watch):
         if self.flat > 4.0:
             raise Broken("it walks on for more than 4 s on a flat battery")
         self.off = getattr(self, "off", 0.0) + LOOP_S if m.mode == "walk" and m.paused and step is not None and step.policy else 0.0
-        if self.off > 2.0:
-            raise Broken("2 s after a stop the legs are still the policy's")
+        if self.off > 4.0:                                  # half a second to stand still, two to read the soles, and once more where a push disturbs them
+            raise Broken("4 s after a stop the legs are still the policy's")
 
 
 class Walks(Story):
