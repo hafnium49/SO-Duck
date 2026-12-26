@@ -1,6 +1,6 @@
 # The stand, the feet's blocks and the tether
 
-What holds the robot at bring-up stages 1 to 3, how the legs get the ten angles that stage 2 assumes, and where the tether of stages 4 and 5 goes. Checked on the model on 2026-12-25, with the stored motions and the printed parts of that day. **Simulation only: nothing has been built.** The figures are in [`stand.txt`](stand.txt), from [`stand.py`](stand.py).
+What holds the robot at bring-up stages 1 to 3, how the legs get the ten angles that stage 2 assumes, and where the tether of stages 4 and 5 goes. Checked on the model on 2026-12-26, with the stored motions and the printed parts of that day. **Simulation only: nothing has been built.** The figures are in [`stand.txt`](stand.txt), from [`stand.py`](stand.py).
 
 ## What it is
 
@@ -96,11 +96,11 @@ The stand held the robot by its weight and by two strips of tape whose pull is a
 | A sideways push at the gripper that lifts the belly | 1.4 N | 6.5 N | 4.0 N |
 | The same at the shoulder yaw horn | 3.5 N | 16.5 N | 10.0 N |
 | A push forward at the gripper | 3.0 N | 33.0 N | 18.0 N |
-| A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.5° | tips by 1.5° | tips by 2.2° |
+| A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.2° | tips by 1.5° | tips by 2.2° |
 | The same at 1 m/s | goes over | tips by 5.2° | tips by 7.2° |
 | The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.0° |
 
-- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 556 N mm are missing, and 875 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
+- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 556 N mm are missing, and 874 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
 - **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 54 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
 - **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 15 N, for the listed cord is a soft one of polypropylene whose page gives neither strength nor stretch. Such a cord creeps, so the last column has half the pull left. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
 - **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper, the weight of 1 kg, tilts the robot by about 11°, and by 20° once the cord has crept.
