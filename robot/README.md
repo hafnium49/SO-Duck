@@ -44,6 +44,9 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
 | [`OPERATOR.md`](OPERATOR.md) | The operator's card: the controls by mode, the commands, and every message with what to do. `tests/test_operator.py` fails if the program says a message the card lacks. |
 | `tools/speed_check.py` | The reason for the speed limits, below. |
+| `tools/export_mount.py` | `data/mount.json`, the mount's mass and centre, from the final model. |
+| `tools/check_stance.py` | Where a simulated stop leaves the feet, beside the walking hub that is shipped. |
+| `soduck/bench.py` | Stage 2 by hand (`run --bench-study-fixture`): the arm alone, the legs held at the study's hub. |
 | `tools/torque_limits.py` | Each arm servo's torque limit from the static torques of the stored postures (`data/torque_limits.json`). |
 | `tools/export_motions.py` | Turns the search's `stored.json` into `data/motions.json`, and refuses a quick run's file. |
 | `tools/saturation.py` | The saturation stop's figures, predicted from a model of the servo over the stored postures (`data/saturation.json`). |
@@ -58,9 +61,9 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 
 **Speed limits: 30°/s and 60°/s² per joint.** The checks of every stored posture are static: support margin, shoulder load, collisions. They are a fair model only while the arm's inertial forces are small against gravity. At these limits, over 40 random motions between postures within the guard's joint limits, timed as `motions.py` times them and sampled every 2 ms:
 
-- The zero-moment point moves at most 0.82 mm from the centre of mass's ground projection (cart-table model, legs held, centre of mass up to 270 mm above the floor). That is 16 % of the 5 mm support margin every stored posture keeps.
+- The zero-moment point moves at most 0.81 mm from the centre of mass's ground projection (cart-table model, legs held, centre of mass up to 270 mm above the floor). That is 16 % of the 5 mm support margin every stored posture keeps.
 - The dynamic torque on the shoulder pitch servo is at most 0.021 N·m, 2.4 % of the 0.864 N·m load limit the study uses.
-- Stopped halfway with B, as the player stops (below): 1.42 mm, 28 % of the margin, and 0.024 N·m.
+- Stopped halfway with B, as the player stops (below): 1.40 mm, 28 % of the margin, and 0.024 N·m.
 
 The arm weighs 0.566 kg of the robot's 2.183 kg in the model. The links are point masses, so their own rotational inertia is left out; it would have to be several times larger than the point-mass figure to matter. The shift grows with acceleration, so doubling the limits would take about a third of the margin. `python robot/tools/speed_check.py` gives these figures.
 
@@ -136,11 +139,11 @@ With simulated sag of arm and legs the gripper then meets the cube within 3.5 mm
 - `on` moves nothing. Upstream's `turn_on` drives the legs to their initial posture at low stiffness. Here each goal is set to where the servo is, torque goes on at low stiffness, and each servo's own P comes back after a second. Going to a posture is the program's work.
 - `off` refuses without `--supported`: the arm falls and a standing robot folds.
 - `step` steps one arm servo by up to 15° and back, on the follower arm's board. It refuses a step that would leave the joint's range in either direction, since the servo's direction is found only in stage 2. It records position, speed, load and current as fast as the bus allows, and files the record with its rise time, overshoot and final error. Upstream's script steps servo 1 at fixed gains through another library.
-- Gains written by `on` and `step` go in with the lock on, so they are not saved through a power cycle.
+- Gains written by `on` go in with the lock on, so they are not saved through a power cycle.
 
-**Torque limits** (`tools/torque_limits.py`). The largest static torque the stored postures ask of each arm joint, with 100 g at the tool, times 2, with a floor of 30 % of stall; the margin and the floor are assumptions that stage 2 checks. For the shoulder pitch, twice its 1.173 N·m exceeds the stall torque, so its limit is the full 1.912 N·m, a margin of 1.6.
+**Torque limits** (`tools/torque_limits.py`). The largest static torque the stored postures ask of each arm joint, with 100 g at the tool, times 2, with a floor of 30 % of stall; the margin and the floor are assumptions that stage 2 checks. For the shoulder pitch, twice its 1.166 N·m exceeds the stall torque, so its limit is the full 1.912 N·m, a margin of 1.6.
 
-**Watches.** The battery thresholds (3.5 V and 3.3 V a cell) are marked as assumptions until DESIGN 7.3's power budget sets them. The level is that of the middle one of the last five readings, one a second: a dip of a second or two neither parks the arm nor ends a walk. Walk starts only above the voltage that stage 3 filed for this battery (`record/stage3/battery.json`), since at a walk's peaks the Pi goes down with it.
+**Watches.** The battery thresholds (3.5 V and 3.3 V a cell) are marked as assumptions until DESIGN 7.3's power budget sets them. The level is that of the middle one of the last five readings, one a second: a dip of a second or two neither parks the arm nor ends a walk. Walk starts only above the voltage that stage 3 filed for this battery (`~/so_duck_record/stage3/battery.json`), since at a walk's peaks the Pi goes down with it.
 
 - **A held leg.** One that stands more than 10° off its goal for half a second stops the arm on its way out, and lets it go on to its pad on the way home. No reach and no jog starts until the leg is back.
 - **A servo without its torque.** No motion starts while one is known.
@@ -150,11 +153,11 @@ With simulated sag of arm and legs the gripper then meets the cube within 3.5 mm
 - **Limits read at start.** At start the controller reads each servo's temperature limit and each arm servo's `Torque_Limit` from the servos themselves. A servo whose limits can't be read fails the start checks. Until 2026-12-09 nothing passed these limits to the controller, so the temperature and saturation watches watched nothing.
 - **The load reading.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %, and `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So the watch compares the two directly.
 - **Predicted figures** (`tools/saturation.py`). The program uses these until stage 2 measures its own, which go into `~/duck_config.json` as `"saturation"` and take precedence. The tool turns each stored posture's gravity and acceleration torques into readings through Rhoban's BAM m6 model of the servo (the accuracy spike's figures): `duty = (torque + friction) R / (kt V) + kt speed / V`. It does this at 7.4 V and at the 6.6 V stop, moving at the program's 30°/s. What it found:
-  - No stored motion reaches 95 % of its servo's `Torque_Limit`. The smallest headroom is the wrist flex's: 3.6 % of duty at 6.6 V, at 30°/s.
+  - No stored motion reaches 95 % of its servo's `Torque_Limit`. The smallest headroom is the wrist flex's: 4.2 % of duty at 6.6 V, at 30°/s.
   - At P 16, the shoulder pitch sags a predicted 10.6° holding the overhead posture with the payload, and errs by 14.4° while moving. So the program takes the sag out ([the pickup's correction](#the-pickups-correction)), and the figures allow for what is left.
   - The per-joint error stops are therefore the predicted moving error times 1.5, at least 3°: 6° (wrist roll) to 22° (shoulder pitch). The time at the limit stays 0.2 s, because no planned motion reaches it.
 - **Readings against the simulation.** At rest a real servo reads about 0.56 of what the simulated bus and `torque_limits.json` call the same torque, before friction. Those count in shares of the datasheet's 1.91 N·m stall, which is lower than the motor model's full duty. Moving at 30°/s adds about 9 % of duty for the back-EMF, so a low `Torque_Limit` saturates sooner moving than holding.
-- **The fall watch** (BRINGUP.md's falls rule, working assumption option 1; [spikes/falls](../spikes/falls/REPORT.md) on the spike branch). It takes gravity's direction from the IMU's gyro and accelerometer together. The accelerometer alone, low-passed over 50 ms, read up to 28° in a walk whose trunk moved by a few degrees ([spikes/walking](../spikes/walking/REPORT.md)).
+- **The fall watch** (BRINGUP.md's falls rule, working assumption option 1; [spikes/falls](../spikes/falls/REPORT.md)). It takes gravity's direction from the IMU's gyro and accelerometer together. The accelerometer alone, low-passed over 50 ms, read up to 28° in a walk whose trunk moved by a few degrees ([spikes/walking](../spikes/walking/REPORT.md)).
   - **Reference.** The reference is the direction while the robot stands still on both feet. It follows slow changes at 2°/s at most, so a robot tipping over with its feet still down can't carry it along. When the held legs' goals lean the trunk, the reference leans with them: far reaches do, by up to 55°. As the policy is switched on, the reference moves to the lean it was cleared with. After a second off its feet the watch disarms until the robot stands again.
   - **Trip.** When the trunk has turned 35° from the reference:
     - the mode becomes *fallen* and the policy stops;
