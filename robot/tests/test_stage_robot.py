@@ -150,6 +150,29 @@ def test_a_foot_that_touches_while_the_legs_move_is_asked_free(tmp_path):
     assert asked.index("cord off first") < asked.index("the tail lifted") < asked.index("the cord on again")
 
 
+def test_legs_that_stand_far_from_any_stance_are_not_moved(tmp_path):
+    """Pushed off the blocks after their zeros were read, say. No way from there was checked."""
+    rig, port = duck(tmp_path, 3, legs_off={"left_knee": 12.0})
+    knee = servo(rig, config.LEG_IDS["left_knee"])
+    before = knee.true_position
+    assert take(rig, 3, "hold") == 1 and abs(knee.true_position - before) < 12, tail(rig)
+    assert "Set both feet into their outlines" in stopped(rig, 3, "the legs stand too far from their stance")["do"]
+
+
+@pytest.mark.parametrize("number", [3, 4])
+def test_a_servo_that_does_not_answer_as_the_voltages_are_read(tmp_path, monkeypatch, number):
+    """Its plug came off since the start's own checks: named, before a missing voltage becomes a wrong one."""
+    rig, port = duck(tmp_path, number)
+    real = stage_robot.idle_volts
+
+    def off(rig, sheet):
+        servo(rig, 13).mute = True
+        return real(rig, sheet)
+    monkeypatch.setattr(stage_robot, "idle_volts", off)
+    assert take(rig, number, "stop") == 1
+    assert "plug" in stopped(rig, number, "servos not answering: [13]")["do"]
+
+
 def test_a_robot_is_set_down_anew_without_its_hold_down_cord(tmp_path):
     """At stage 3 the cord holds it on the stand: nobody can lift it off so."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0})
