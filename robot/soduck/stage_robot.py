@@ -680,7 +680,7 @@ def delays(rig, sheet):
 
     def recordings():                                    # one at a time: the hundred of them together are more than the Pi's whole memory
         for path in sorted(rig.folder.glob("study_*.jsonl.gz")) + sorted(rig.folder.glob("walking_*.jsonl.gz")):
-            rows = latency.load(path)
+            rows = latency.load(path, latency.HERE_USED)
             for name, j in latency.analyse(rows)["joints"].items():
                 if j["goal_range_deg"] > found.get(name, {"goal_range_deg": 0})["goal_range_deg"]:
                     found[name] = j
