@@ -1,6 +1,6 @@
 # The SO-Duck blueprint
 
-The whole robot in one drawing: the Duck's body and legs, the three new printed parts and the parking pad, the SO-101 arm and gripper, all 17 servos, the screws of the new parts, the electronics in the body, the cables, the independent stop and the stand. **Nothing has been built.** Every size and place comes from CAD, simulation or this repository's documents.
+The whole robot in one drawing: the Duck's body and legs, the three new printed parts, the trunk's two brackets and the parking pad, the SO-101 arm and gripper, all 17 servos, the screws of the new parts, the electronics in the body, the cables, the independent stop and the stand. **Nothing has been built.** Every size and place comes from CAD, simulation or this repository's documents.
 
 - **[blueprint.html](blueprint.html)** is the 3D page. Download it and open it in a browser. It needs no network. Turn it, take it apart with the slider, choose one of six stored postures, hide groups, look inside the body, and pick a part to see its size, mass, material and source.
 - **[sheets/](sheets)** has six A3 sheets to print or read. A3 at 100 % gives the scale named on each.
@@ -10,10 +10,10 @@ The whole robot in one drawing: the Duck's body and legs, the three new printed 
 | --- | --- |
 | [1, general arrangement](sheets/1-general.svg) | Front, right side, top and three-quarter view at 1:4, and the robot's size in each posture |
 | [2, exploded view](sheets/2-exploded.svg) | Every kind of part, numbered |
-| [3, parts list](sheets/3-parts-list.svg) | 64 items with their files or part numbers |
+| [3, parts list](sheets/3-parts-list.svg) | 67 items with their files or part numbers |
 | [4, on the stand](sheets/4-on-the-stand.svg) | The stand of bring-up stages 1 to 3 at 1:5, with its cut list |
 | [5, inside the body](sheets/5-inside.svg) | Electronics, the arm's lead and the stop at 1:2, and what is wired to what |
-| [6, the new printed parts](sheets/6-printed-parts.svg) | The three parts at 1:2 |
+| [6, the new printed parts](sheets/6-printed-parts.svg) | The three parts at 1:2 and a bracket at 1:1 |
 
 ![General arrangement: front, right side, top and three-quarter view with dimensions](sheets/1-general.svg)
 
@@ -24,7 +24,7 @@ The whole robot in one drawing: the Duck's body and legs, the three new printed 
 | Drawn | From | Trust |
 | --- | --- | --- |
 | Body, legs, arm, gripper, servos, new parts, parking pad | [`hollow/robot.xml`](../hollow/robot.xml) and its meshes | The model itself. The page's lighter meshes lie within 0.2 mm |
-| 28 screws of the new parts | [`hollow/cad/parts.py`](../hollow/cad/parts.py), with each head's seat found on the printed mesh | Place, thread and length. The heads are not drawn |
+| 40 screws of the new parts | [`hollow/cad/parts.py`](../hollow/cad/parts.py), with each head's seat found on the printed mesh | Place, thread and length. The heads are not drawn |
 | Cells, holder, protection board, charger, switch, servo board, IMU | Upstream's CAD, in [`stock/robot.xml`](../stock/robot.xml) | **Not confirmed.** The robot was bought and differs from upstream's in places |
 | Pi with its expansion board | [WIRING.md](../WIRING.md#the-pis-place) | **Provisional.** The box is the pocket kept free for them, not the boards |
 | Speaker, regulator, foot switches, lever connectors, XT60 plug | [WIRING.md](../WIRING.md) and the [mass model](../spikes/handoff/handoff.json) | **Approximate.** Markers: the repository has no sizes, and some places are only points of the mass model |

@@ -1,7 +1,7 @@
 """The whole SO-Duck as one list of parts, read from this repository's own models and documents.
 
 Nothing here is measured on hardware: nothing has been built. Every place and size comes from one of
-- hollow/robot.xml: the robot as it will be built (trunk, legs, three printed parts, arm, gripper, parking pad);
+- hollow/robot.xml: the robot as it will be built (trunk, legs, three printed parts, the trunk's two brackets, arm, gripper, parking pad);
 - stock/robot.xml: upstream's own places for the seven electronics parts in the trunk, which hollow/robot.xml leaves out,
   and crosswise/robot.xml: the Duck's neck, which comes off;
 - hollow/cad: where the servos sit, and so where their plugs are and where the screws go;
@@ -40,10 +40,10 @@ INPUTS = (MODEL, UPSTREAM, NECK, "hollow/cad/params.py", "hollow/cad/parts.py", 
 GROUPS = (
     ("shell", "Duck body", "The Duck's shell and trunk frame. They stay."),
     ("legs", "Duck legs", "Both legs without their servos. They stay."),
-    ("printed", "New printed parts", "The three parts and the parking pad that are printed for the SO-Duck."),
+    ("printed", "New printed parts", "The three parts, the trunk's two brackets and the parking pad that are printed for the SO-Duck."),
     ("arm", "SO-101 arm and gripper", "Stock SO-101 follower parts."),
     ("servos", "Servos", "Seventeen STS3215: ten in the legs, seven in the arm."),
-    ("screws", "Screws of the new parts", "The 28 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
+    ("screws", "Screws of the new parts", "The 40 screws of hollow/BUILD.md. Shanks only: the heads are not drawn."),
     ("electronics", "Electronics in the body", "Places from upstream's CAD or provisional. The owner's Duck was bought and may differ."),
     ("wiring", "Cables and the stop", "Plugs and the arm lead's first 111 mm are computed. The rest is schematic."),
     ("links", "Connections", "Which part is wired to which (WIRING.md). Straight lines, not cable runs."),
@@ -85,6 +85,7 @@ PRINTED = {
     "forearm_roll_link": ("Elbow-to-forearm-roll link", "elbow_to_forearm_roll", "forearm_pitch_linkage"),
     "wrist_flex_link": ("Forearm-roll-to-wrist link", "forearm_roll_to_wrist", "forearm_roll_linkage"),
 }
+BRACKETS = {"trunk_bracket_left": ("Trunk bracket, left", 1), "trunk_bracket_right": ("Trunk bracket, right", -1)}  # hollow/robot.xml counts them into the trunk
 # The seven electronics parts of upstream's trunk that hollow/robot.xml leaves out: name, and what WIRING.md calls it.
 UPSTREAM_PARTS = {
     "cell": ("18650 cell", "Two in series, 7.4 V nominal."),
@@ -302,7 +303,7 @@ def grams(value):
 
 
 def screws():
-    """(what, head end, tip) of every screw of the three printed parts, in its body's frame, and the thread.
+    """(what, head end, tip) of every screw of the new printed parts, in its body's frame, and the thread.
 
     The seats of the heads are found on the printed parts' own meshes: a ray beside each screw's axis, inside the head's recess.
     """
@@ -312,7 +313,7 @@ def screws():
     import trimesh
 
     servo = build_parts.servo_frames()
-    meshes = {name: trimesh.load(ROOT / f"hollow/parts/{name}.stl") for name in ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist")}
+    meshes = {name: trimesh.load(ROOT / f"hollow/parts/{name}.stl") for name in ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist", *BRACKETS)}
 
     def seated(part, at, inward, radius):
         """Where a head coming along `inward` onto the axis through `at` meets plastic."""
@@ -328,6 +329,15 @@ def screws():
         side = np.sign(y)
         out.append(("M2", 10, "trunk_assembly", "Neck screw, through the socket's wall into the mount", [x, side * 19.6, z], [x, side * 9.6, z],
                     "thread-forming; the tip reaches 9.6 mm from the middle (hollow/BUILD.md)"))
+    for name, (_, side) in BRACKETS.items():
+        for x, z in parts.BRACKET_SCREWS_MM:
+            head = seated(name, [x, side * 60, z], [0, -side, 0], 1.7)
+            out.append(("M2", 10, "trunk_assembly", "Bracket screw, into the mount's side", head, head - [0, side * 10, 0], "thread-forming; draws the bracket against the mount"))
+        for x in parts.HIP_SERVO_HOLES_MM[0]:
+            for y, length, where in zip(parts.HIP_SERVO_HOLES_MM[1], (12, 10), ("inner", "outer")):
+                head = seated(name, [x, side * y, 120], [0, 0, -1], 1.7)
+                out.append(("M2", length, "trunk_assembly", f"Bracket screw, {where}, through the trunk's plate into the hip yaw servo", head, head - [0, 0, length],
+                            "in place of the servo's own screw, which is too short for the bracket"))
     for at in parts.YAW_SERVO_SCREWS_MM:
         head = seated("neck_socket_mount", np.array(at) - [0, 0, 8], [0, 0, 1], 1.7)
         out.append(("M2", 8, "upper_mount", "Lower screw of the shoulder yaw servo, up through the shelf", head, head + [0, 0, 8], ""))
@@ -383,6 +393,9 @@ def route():
 
 def build():
     """Every part of the blueprint, with the robot, the postures and the cables."""
+    import params
+    import trimesh
+
     robot, files = Robot(), assets(MODEL)
     upstream, neck = assets(UPSTREAM), assets(NECK)
     trunk_of_stock = ET.fromstring(text(UPSTREAM)).find(".//body[@name='trunk_assembly']")
@@ -426,6 +439,10 @@ def build():
                 assert carrier == b["name"]
                 add(id, title, "printed", b["name"], [piece(g, files)], number=file, material="PLA, printed",
                     mass=f"{link[carrier] - 55:.1f} g as printed", source=f"hollow/parts/{file}.step and .stl", note="Settings: hollow/parts/print_project.3mf.")
+            elif name in BRACKETS:
+                title, side = BRACKETS[name]
+                add(id, title, "printed", b["name"], [piece(g, files)], number=name, material="PLA, printed solid", mass=f"{params.DENSITY * 1e-6 * trimesh.load(ROOT / f"hollow/parts/{name}.stl").volume:.1f} g as printed",
+                    source=f"hollow/parts/{name}.step and .stl", note="Takes the arm's load round the neck socket (hollow/TRUNK_BRACKETS.md). Settings: hollow/parts/print_project.3mf.")
             elif mesh == "park_pad":
                 add(id, "Parking pad", "printed", b["name"], [piece(g, files)], number="park_pad", material="PLA, printed", mass=f"{link['park_pad']:.1f} g in the model",
                     source="crosswise/park_pad.stl", note="Glued to the roof, 105 mm behind the shoulder yaw axis and 23 mm to its left.")
@@ -480,7 +497,7 @@ def build():
     for thread, length, body, what, head, tip, words in screws():
         n = sum(i["group"] == "screws" for i in items) + 1
         add(f"screw-{n}", what, "screws", body, [dict(shape=rod(head, tip, float(thread[1]) / 2, 10))], number=f"{thread} × {length}", material="Steel, bought", mass="Not counted in the model",
-            source="hollow/BUILD.md, Screws for the three printed parts", size=f"{thread} × {length} mm", note=words, bom=f"Screw {thread} × {length}" + (", thread-forming" if thread == "M2" else ""))
+            source="hollow/BUILD.md, Screws for the printed parts", size=f"{thread} × {length} mm", note=words, bom=f"Screw {thread} × {length}" + (", thread-forming" if thread == "M2" else ""))
 
     for name, (low, high) in stand_pieces().items():
         title = {"board": "Stand's board", "post": "Stand's post", "beam": "Beam, from the post to the belly", "belly plate": "Belly plate", "tail shelf": "Tail shelf",
@@ -585,7 +602,7 @@ APART_BODY |= {right: (x, -y, z) for left, right in (("hip_roll_assembly", "hip_
                ("foot_assembly", "foot_assembly_2"), ("left_foot", "right_foot")) for x, y, z in (APART_BODY[left],)}
 APART = {
     "body-front": (150, 0, 0), "body-back": (-170, 0, 0), "body-middle-bottom": (0, 0, -120), "body-middle-top": (0, 0, 95), "battery-pack-lid": (-210, 0, 0),
-    "trunk-top": (0, 0, 35), "roll-bearing": (0, 45, -45), "roll-bearing-2": (0, -45, -45), "servo-10": (0, -80, 25), "servo-20": (0, 80, 25),
+    "trunk-top": (0, 0, 35), "trunk-bracket-left": (0, 80, 62), "trunk-bracket-right": (0, -80, 62), "roll-bearing": (0, 45, -45), "roll-bearing-2": (0, -45, -45), "servo-10": (0, -80, 25), "servo-20": (0, 80, 25),
     "cell": (-75, -12, 0), "cell-2": (-75, 12, 0), "holder": (-110, 0, 0), "usb-c-charger": (-75, -50, 0), "power-switch": (-85, 0, 60), "bms": (-10, -85, 0), "bno055": (-10, 85, -30),
     "board": (-10, 115, 25), "pi": (-50, 0, -55), "speaker": (-50, 60, -55), "regulator": (80, 40, -35), "connectors": (75, -40, -15), "xt60": (-40, -50, 40), "stop": (0, 0, 40),
     "servo-30": (130, 0, 210), "neck-left-sheet": (185, 30, 210), "neck-right-sheet": (185, -30, 210), "head-pitch-to-yaw": (185, 0, 245),

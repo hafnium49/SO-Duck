@@ -626,6 +626,7 @@ BRACKET_LOW_MM = (8.5, 2.5)  # height over the plate and width on top of the par
 BRACKET_OUTER_MM = 1.9  # from the outer screws' axis to its outer edge: the body's roof slopes in there
 BRACKET_HOLE_RADIUS_MM = 1.15  # an M2 screw with room to slide
 BRACKET_HEAD_RADIUS_MM = 2.4  # a head and the driver
+BRACKET_LEAN_MM = (2.0, 1.0)  # from this far over an inner screw's seat its bore is wider outward by this: the driver leans by 10 degrees there, past the mount's holder overhead
 
 
 def _base_holder():
@@ -926,6 +927,10 @@ def trunk_bracket(side):
             seat = BRACKET_SEAT_MM if y == servo_y[0] else BRACKET_BASE_MM
             bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 20, cq.Vector(x, y, floor - 1)))
             bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 40, cq.Vector(x, y, floor + seat)))
+            if y == servo_y[0]:
+                over, out = BRACKET_LEAN_MM
+                bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 40, cq.Vector(x, y + out, floor + seat + over)))
+                bracket = bracket.cut(_box(x - BRACKET_HEAD_RADIUS_MM, x + BRACKET_HEAD_RADIUS_MM, y, y + out, floor + seat + over, floor + 40))
     for x, z in BRACKET_SCREWS_MM:
         bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 40, cq.Vector(x, inner - 1, z), cq.Vector(0, 1, 0)))
         bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 60, cq.Vector(x, inner + BRACKET_UPRIGHT_MM, z), cq.Vector(0, 1, 0)))
