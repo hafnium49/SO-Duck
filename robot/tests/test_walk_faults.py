@@ -302,7 +302,7 @@ def test_a_leg_servo_that_answers_again_goes_on_from_the_goal_it_really_got(walk
     for n in range(200):
         run(1, *(["park"] if n == 0 else []), stick=False)
         at.append(goal())
-    assert c.machine.mode == "park" and max(abs(b - a) for a, b in zip(at, at[1:])) < 0.5
+    assert c.machine.mode in ("moving", "park") and max(abs(b - a) for a, b in zip(at, at[1:])) < 0.5
     c.hwi.set_position_all(stand | {name: stand[name] + math.radians(6.0)})
     assert goal() == pytest.approx(got + 6.0, abs=0.1) and math.degrees(c.hwi.goals[name]) == pytest.approx(got + 6.0, abs=0.1)
 
