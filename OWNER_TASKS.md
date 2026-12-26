@@ -45,9 +45,9 @@ Stage 2 runs on your PC with the Duck switched off, the arm's own board at the P
 
 ## 6. Maintenance
 
-[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. `bash robot/stage.sh inspection` sums up the runs since the last one.
+[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. `bash robot/stage.sh inspection` sums up the runs since the last one. The neck mount gets a look of a minute before each walk, after every five minutes of one and at its end, and is changed after two hours of walking ([in eight steps](hollow/BUILD.md#changing-the-mount)): walking tires it.
 
-**Why it cannot be removed.** It is a look and a screwdriver.
+**Why it cannot be removed.** It is a look, a thumb and a screwdriver.
 
 ## Only if something is found
 
@@ -58,7 +58,7 @@ Each happens only if the builder finds the condition, and the builder says so at
 - **A part of the supply is short:** the protection board trips or the battery sags past [WIRING.md](WIRING.md)'s thresholds at bring-up stage 3 or 4, or the Pi drops out with every core busy at stage 1. Fit the board, cells or regulator of the next rating that the builder names.
 - **A servo does not go into a printed link or into the mount after filing, or the seat cracks:** tell the builder, who opens the seat in CAD. Then print both links again, 75 g together, or the mount, 91 g.
 - **The mount's saddle does not lie on the trunk's block** once the hook's two ribs are filed ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 3): stop there and send a photograph. The builder changes the saddle in CAD, and the mount is printed again, 91 g. Without the saddle a fall would overload the neck screws.
-- **The mount or a link is cracked,** after a fall ([where to look](MAINTENANCE.md#inspection)) or in the look that ends stage 5's walks: print that part again and fit it with new screws, the mount [in seven steps](hollow/BUILD.md#changing-the-mount). In simulation the mount holds every ordinary fall, but a hard floor can crack it, and walking tires it within hours. With a second mount printed from the start (91 g), that costs no day of printing.
+- **The mount or a link is cracked,** after a fall ([where to look](MAINTENANCE.md#inspection)) or in the look that ends stage 5's walks: print that part again and fit it with new screws, the mount [in eight steps](hollow/BUILD.md#changing-the-mount). In simulation the mount holds every ordinary fall, but a hard floor can crack it, and walking tires it within hours. With a second mount printed from the start (91 g), that costs no day of printing.
 - **The Duck's own neck socket is cracked,** seen when the [mount is changed](hollow/BUILD.md#changing-the-mount): send a photograph. It is a part of upstream's `trunk_top`, and the builder says from it whether it can stay.
 - **The Pi with its board does not fit the pocket** at the conversion's step 5: send a photograph. The builder gives another place from it and the conversion's photographs.
 - **The yaw servo's plugs touch `Rotation_Pitch_SO101`** at shoulder yaw's ends, in the build's first hand sweep (`hollow/BUILD.md`, the checklist's item 9): tell the builder, who limits shoulder yaw to ±100°.

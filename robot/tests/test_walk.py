@@ -297,6 +297,7 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
                             "hours": str(tmp_path / ("hours.json" if writable else "gone/hours.json"))})
     from soduck import upkeep
     monkeypatch.setattr(upkeep, "LOOK_EVERY_S", 0.5)
+    monkeypatch.setattr(upkeep, "LOOK_FIRST_S", 0.5)
     if not writable:                                                   # a count that cannot be written stops nothing
         monkeypatch.setattr(upkeep, "SAVE_EVERY_S", 0.1)               # so the walk loop itself writes, and fails
     assert not port.servos[20].get("Torque_Enable")                    # nothing powered by starting the script
