@@ -184,6 +184,30 @@ def test_leg_servos_that_answer_once_and_are_gone_again_end_no_walk_and_cost_one
     assert not c.hwi.missing and c.hwi.goals == kept and asked[0] == 2 and ms[0] < 15, (asked, ms)
 
 
+def test_a_goal_whose_answer_is_lost_is_asked_for_in_the_next_cycle(walks):  # noqa: F811
+    """A plug that has just come back is where an answer gets lost, and with the walk paused nothing else would set that goal right."""
+    name, (c, port, run) = "left_knee", walks()
+    servo, zero = port.servos[config.LEG_IDS[name]], c.hwi.joints_offsets[name]
+    stand = {n: ft.steps_to_rad(port.servos[i].true_position) - c.hwi.joints_offsets[n] for n, i in config.LEG_IDS.items()}
+    c.hwi.set_position_all(stand)
+    run(3, mute=(name,))
+    servo.mute = False
+    servo.set("Goal_Position", ft.rad_to_steps(stand[name] + zero + math.radians(10.0)))         # it heard, and nobody heard it
+    asked, write = [0], port.write
+
+    def lost(data):
+        asked[0] += 1
+        servo.mute = asked[0] == 2                       # the first answer of its goal
+        return write(data)
+    port.write, c.hwi.reads = lost, 4
+    c.hwi.read()
+    assert asked[0] == 2 and not c.hwi.missing and c.hwi.goals[name] == pytest.approx(stand[name])
+    c.hwi.read()
+    assert asked[0] == 4 and c.hwi.goals[name] == pytest.approx(stand[name] + math.radians(10.0), abs=0.002)
+    c.hwi.read()
+    assert asked[0] == 5                                 # and then no more
+
+
 def test_a_leg_servo_that_lost_its_power_is_not_asked_for_a_goal_it_no_longer_has(walks):  # noqa: F811
     c, port, run = walks()
     name, stand = "left_knee", {n: ft.steps_to_rad(port.servos[i].true_position) - c.hwi.joints_offsets[n] for n, i in config.LEG_IDS.items()}
