@@ -823,6 +823,12 @@ def park_low(rig, sheet):
     end(rig, sheet, drive)
 
 
+def mount_look(rig, sheet):
+    """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount before anything else (BRINGUP.md, stage 5)."""
+    rig.yes("Everything is off now. Look at the neck mount with a lamp, all round the upper edge of the holder that the shoulder servo sits in, above all at its two inner "
+            "corners at the back. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: that mount is printed again (OWNER_TASKS.md, Only if something is found)")
+
+
 def on_its_stand(rig, drive, how):
     """Asked until both feet hang free now, with the hands off, and the gyro has seen the robot carried: then it is on its stand. That
     the feet were in the air once says little: it can have been set down on the floor again. Nor do two open switches say it by
@@ -1271,7 +1277,8 @@ STAGES = {
         Step("stand", "A stand by the policy, held", supported_stand),
         Step("walks", "Slow walks on the tether, each with its stop", walks),
         Step("after", "From Walk to Arm and back, on the floor", after_walk),
-        Step("off", "Parked, back on the stand and off", park_low, every=True)),
+        Step("off", "Parked, back on the stand and off", park_low, every=True),
+        Step("mount", "The neck mount after its first walks", mount_look, every=True)),
     6: START + (
         Step("down", "Standing on the template", set_down, every=True),
         Step("pickups", "The pickup, five times", pickups),

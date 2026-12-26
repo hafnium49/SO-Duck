@@ -26,9 +26,14 @@ own=$HOME/.so-duck
 UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime
 BASE=c1876c5                    # make_fork.py's
 
+refused() {  # exit status, what the Duck said, what to do: the Duck's own look at what starts by itself did not end well
+    (($1 != 255)) || stop "the connection to the Duck was lost"
+    stop "${2:-the look at what starts by itself on the Duck ended with an error ($1), told above}" "$3"
+}
+
 sum256() { sha256sum 2>/dev/null || shasum -a 256; }      # an older Mac has the second only
 export COPYFILE_DISABLE=1       # and its tar else sends a second file beside each
-stop() { ended=yes; [[ -n $1 ]] || set -- "the connection to the Duck was lost"; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
+stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
 
 # ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
 pc_python() {  # sets py: a Python of this program's own, with pyserial and numpy
@@ -257,12 +262,12 @@ EOF
     copy "$target:so_duck_sitting/so_duck_capture.json" "$target:duck_config.json" "$rec/stage1/"
     echo "== putting the program beside the seller's"
     send_program
-    found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot off') || stop "$found" "Start a session on this repository and give it this line."
+    found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot off') || refused $? "$found" "Start a session on this repository and give it this line."
     echo "   $found"
     if [[ $found == *"switched off in"* ]] || ! remote <<<'[[ -f ~/so_duck_record/stage1/boot_checked ]]'; then
         restart || stop "the Pi did not come back after its restart" "Switch the Duck off and on again, wait two minutes and run it again."
         boot=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot check && touch ~/so_duck_record/stage1/boot_checked') ||
-            stop "$boot" "Start a session on this repository and give it $rec/stage1/so_duck_capture.json: it lists what starts by itself."
+            refused $? "$boot" "Start a session on this repository and give it $rec/stage1/so_duck_capture.json: it lists what starts by itself."
     else
         boot="checked after an earlier restart"
     fi

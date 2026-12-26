@@ -19,7 +19,7 @@ from .drive import Drive, what_to_do
 from .modes import StoredSet
 from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
-from .stage import Step, Stop
+from .stage import BUILDER, Step, Stop
 
 LOAD_TARGETS = ("20", "57", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
 NUDGE_DEG = 3.0                         # past the posture and back, so that it is reached from below and from above
@@ -249,7 +249,10 @@ def step_tests(rig, sheet):
     sag = np.degrees(np.abs(gravity(arm, hub)) / stiffness(drive.controller.settle.volts))
     for joint, i in config.ARM_IDS.items():
         drive.settle("the hub")
-        result = servotools.step_test(bus, i, None, 1.0, rig.clock, rig.wait, 0.005, calibration=saved)
+        try:
+            result = servotools.step_test(bus, i, None, 1.0, rig.clock, rig.wait, 0.005, calibration=saved)
+        except RuntimeError as exc:              # it does not answer, or the supply is low
+            raise Stop(str(exc), what_to_do(str(exc), BUILDER)) from None
         servotools.file_record(rig.folder, i, result)
         if not bus.read_register(i, "Torque_Enable"):
             what = f"servo {i} ({joint}): torque off by itself"

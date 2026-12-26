@@ -1082,7 +1082,7 @@ def test_a_jog_from_where_the_arm_was_held_back_keeps_the_way():
     run = held_back()
     m = run.c.machine
     run.go("move 5 5 15 60", seconds=3.0)
-    assert np.degrees(np.abs(m.hold - m._held_from[0])).max() > 3.0
+    assert np.degrees(np.abs(m.hold - m._held_from[-1][0])).max() > 3.0
     run.go("park", seconds=0.2)
     assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-4:]
 
@@ -1157,12 +1157,12 @@ def test_after_a_jog_out_of_a_dead_end_the_hub_gives_the_whole_margin_back():
     run = held_back()
     m, free = run.c.machine, run.c.machine.free
     run.go("free", seconds=0.2)
-    m._held_from = None
+    m._held_from = []
     arm_edges = free.arm.support_d.copy()
     free.kept, free.keeps = (0.006, 0.006), (0.006, 0.006)       # as at a dead end with little support
     free.arm.support_d = arm_edges + 0.02
     free.jogger.q = m.hub[10:].copy()
-    free.leave_trail(lambda posture: False)
+    free.leave_trail(lambda posture: np.allclose(posture[10:], m.hub[10:]))
     fresh = armlib.FreeControl(armlib.load_arm())
     fresh.take_over(np.r_[free.legs, m.hub[10:]], free.jaw)
     assert free.kept is None and free.keeps == free.margins and np.allclose(free.arm.support_d, fresh.arm.support_d)
@@ -1174,7 +1174,7 @@ def test_free_control_stays_shut_on_a_leaning_trunk_where_a_park_still_goes():
     assert m._stuck() and not m._lost()
     m.free.leans, m.free_ready = (lambda pose: True), False
     assert m._leans()
-    m._held_from = None                                          # and where none does, the jog is the way out
+    m._held_from = []                                          # and where none does, the jog is the way out
     assert m._lost() and not m._leans()
 
 
@@ -1216,3 +1216,185 @@ def test_half_way_between_the_stances_the_way_back_onto_the_move_is_found_too(li
     if lifted:
         said = step(m, st, [gp.Intent("stance", "walking")], 3000)
         assert m.mode == "arm" and m.stance == "walking", said
+
+
+# ------------------------------------------------------------------ found by the second reader of 2026-12-26, in the repairs above
+@pytest.mark.parametrize("between", ["b", "stored", "silent"])
+def test_a_jog_after_a_jog_or_after_b_in_the_line_keeps_the_way_home(between):
+    run = held_back("forearm_pitch", "go 20", 1.5)
+    m, there = run.c.machine, run.c.machine.hold.copy()
+    if between == "b":                                           # B while it goes back onto the path
+        run.go("park", seconds=0.4)
+        run.go("stop", seconds=1.5)
+    run.go("free", seconds=0.2)
+    run.go("move 5 5 15 30", seconds=1.5)
+    if between == "stored":                                      # RB twice
+        run.go("stored", seconds=0.5)
+        run.go("free", seconds=0.5)
+    elif between == "silent":
+        run.port.servos[44].mute = True
+        run.go(seconds=0.4)
+        run.port.servos[44].mute = False
+        run.go(seconds=0.5)
+    if between != "b":
+        run.go("move 5 5 15 30", seconds=1.5)
+    assert np.degrees(np.abs(m.hold - there)).max() > 3.0
+    run.go("park", seconds=0.3)
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-5:]
+
+
+def test_on_the_stand_a_leg_that_was_held_back_too_does_not_shut_the_arm_out():
+    """The knee stood 4.5 degrees off its goal as the arm's watch tripped. Neither Y, nor A, nor the stick led out."""
+    run = begun("go 13", seconds=7.0)
+    run.c.feet = lambda: (False, False)
+    m, k = run.c.machine, config.STUDY_LEGS.index("left_knee")
+
+    def hold(i):
+        servo = run.port.servos[i]
+        step, at = servo.step, servo.true_position
+
+        def held(dt):
+            step(dt)
+            servo.true_position = at
+            servo.set("Present_Position", round(at) % 4096)
+        servo.step = held
+        return lambda: setattr(servo, "step", step)
+    knee = hold(config.LEG_IDS["left_knee"])
+    assert run.go(seconds=20, until=lambda: abs(run.joints()[k] - m._sent[k]) > math.radians(4.5))
+    wrist = hold(config.ARM_IDS["wrist_flex"])
+    assert run.go(seconds=8, until=lambda: m.mode == "arm")
+    run.go(seconds=1)
+    knee()
+    wrist()
+    run.go(seconds=1)
+    run.go("park", seconds=0.3)
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-5:]
+
+
+def test_a_line_begun_on_the_stand_does_not_move_the_legs_once_they_carry_the_robot():
+    sets, restance, _ = library.load()
+    m = ModeMachine(sets=sets, restance=restance, free=armlib.FreeControl(armlib.load_arm()))
+    m.mode, m.arm_mode, m.stance = "arm", "stored", "study"
+    st = Status(present=m.hub.copy(), jaw=0.0, jaw_open=False, stance="study", feet_off_ground=True)
+    m.hold = m.hub.copy()
+    step(m, st, [gp.Intent("stance", "walking")], round(m.restance["study", "walking"].duration / 2 / config.LOOP_S))
+    st.present = st.present + np.r_[0, 0, math.radians(2.6), np.zeros(9), math.radians(8.0), np.zeros(3)]
+    step(m, st, [gp.Intent("stop", why="watch")], 1)
+    step(m, st, [], 20)
+    step(m, st, [gp.Intent("park")], 8)
+    assert m.mode == "moving"
+    step(m, st, [gp.Intent("stop")], 60)
+    assert m.mode == "arm" and np.ptp(m._free_backs[-1].postures[:, :10], axis=0).max() > 0
+    st.feet_off_ground, st.on_feet, legs, arm = False, True, m.hold[:10].copy(), m.hold[10:].copy()
+    step(m, st, [gp.Intent("park")], 200)
+    assert np.allclose(m.hold[:10], legs) and np.abs(m.hold[10:] - arm).max() > math.radians(1)
+
+
+def test_an_arm_that_never_came_where_the_motion_ended_is_not_pushed_on():
+    """The way back onto the path is over in a second, before the watch sees that the arm did not follow. The hold then stood 20 degrees ahead."""
+    run = begun("go 13", seconds=1.5)
+    m, servo = run.c.machine, run.port.servos[config.ARM_IDS["forearm_pitch"]]
+    step, before = servo.step, servo.true_position
+    run.go(seconds=0.6)
+    at, sign = servo.true_position, np.sign(servo.true_position - before)
+
+    def edge(dt):
+        step(dt)
+        if (servo.true_position - at) * sign > 0:
+            servo.true_position = at
+            servo.set("Present_Position", round(at) % 4096)
+    servo.step = edge
+    assert run.go(seconds=8.0, until=lambda: m.mode == "arm")
+    run.go(seconds=1.0)
+    for _ in range(2):
+        run.go("park", seconds=0.2)
+        run.go(seconds=12.0)
+        assert m.mode == "arm" and abs(ft.steps_to_rad(servo.get("Goal_Position")) - ft.steps_to_rad(servo.true_position)) < math.radians(4), run.said[-4:]
+
+
+def test_a_flat_battery_offers_no_a():
+    run = held_back()
+    volts(run, 64)
+    run.go(seconds=6.0)
+    told = [t for t in run.said if "held the arm back, off its path" in t]
+    assert told and "hold Y to park" in told[-1] and "press A" not in told[-1]
+
+
+@pytest.mark.parametrize("press", ["jaw", "arm_mode"])
+def test_x_and_rb_get_a_word_while_the_arm_moves_and_while_it_has_paused(press):
+    m, st = machine_at()
+    step(m, st, [gp.Intent("go")], 5)
+    assert m.mode == "moving" and not m.player.paused
+    value = {"jaw": "toggle", "arm_mode": "free"}[press]
+    assert "the arm still moves: stop, or wait, then again" in step(m, st, [gp.Intent(press, value)], 1)
+    step(m, st, [gp.Intent("go")], 100)
+    assert m.player.paused and "the arm has paused on its way: A goes on, B ends it" in step(m, st, [gp.Intent(press, value)], 1)
+
+
+def test_one_a_brings_an_arm_home_over_the_jog_the_line_and_the_path():
+    run = held_back("forearm_pitch", "go 20", 1.5)
+    m = run.c.machine
+    run.go("free", seconds=0.2)
+    run.go("move 5 5 15 30", seconds=1.5)
+    run.go("stored", seconds=0.3)
+    run.c.pad.hold("A", 0.2)
+    run.go(seconds=30, until=lambda: m.mode == "arm" and np.abs(m.hold - m.hub).max() < 1e-6)
+    assert np.abs(m.hold - m.hub).max() < 1e-6, run.said[-4:]
+
+
+@pytest.mark.parametrize("bit", [5, None])
+def test_a_leg_whose_servo_has_let_go_is_told_as_that_and_not_as_a_loose_horn(bit):
+    run = begun("go 13", seconds=4.0)
+    servo = run.port.servos[config.LEG_IDS["left_knee"]]
+    step, at = servo.step, servo.true_position
+    run.c.next_let_go, n = run.t + 60, len(run.said)
+    if bit is None:
+        servo.set("Torque_Enable", 0)
+    else:
+        servo.let_go(bit)
+
+    def gives_way(dt):
+        step(dt)
+        if abs(servo.true_position - at) < 30 * 4096 / 360:
+            servo.true_position += 60 * 4096 / 360 * dt
+        servo.set("Present_Position", round(servo.true_position) % 4096)
+    servo.step = gives_way
+    run.go(seconds=3.0)
+    told = [t for t in run.said[n:] if "servo 23" in t or "off its goal" in t]
+    assert told and "servo 23: torque off by itself" in told[0] and not any("horn" in t for t in told), told
+
+
+def test_beside_the_hub_the_margin_widens_as_far_as_the_arm_has_it_and_only_at_rest():
+    """Within the two degrees that count as the study hub some places have less support than the whole margin. With all of it no step passed there."""
+    hub, rng = STUDY.hub, np.random.default_rng(0)
+    probe, tried = armlib.FreeControl(armlib.load_arm()), 0
+    probe.take_over(hub, 0.0)
+    own = probe.arm.margin_min
+    for _ in range(3000):
+        q = hub[10:] + rng.uniform(-1, 1, 6) * math.radians(1.9)
+        probe.arm.set_stance(hub[:10])
+        front, inside = probe._edges(q, 0.0)
+        if inside[~front].min() > probe.margins[1] - 0.0005:
+            continue
+        tried += 1
+        free = armlib.FreeControl(armlib.load_arm())
+        free.take_over(np.r_[hub[:10], q], 0.0, stuck=True)
+        free.kept = free.keeps = (own, own)
+        free.leave_trail(lambda posture: True)
+        assert own <= free.keeps[1] < free.margins[1] and free.kept == free.keeps
+        moved = 0
+        for way in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+            for _ in range(25):
+                there = free.step({"move": way, "turn": (0, 0, 0)}, 0.0)[0]
+            moved += np.abs(there - np.r_[hub[:10], q]).max() > math.radians(0.5)
+        assert moved
+        if tried == 4:
+            break
+    assert tried == 4
+    free = armlib.FreeControl(armlib.load_arm())
+    free.take_over(hub, 0.0)
+    free.kept = free.keeps = (own, own)
+    free.step({"move": (0, 0, 1), "turn": (0, 0, 0)}, 0.0)
+    assert free.moving
+    free.leave_trail(lambda posture: True)
+    assert free.keeps == (own, own)                              # in the middle of a move the edges stay where they are

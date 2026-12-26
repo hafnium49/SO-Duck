@@ -92,12 +92,15 @@ ON_ITS_FEET = ("the robot falls",)               # at stage 3 it is tied to its 
 
 
 # What a STOP has to say, in itself or in what it tells to do.
-NAMES = {"a servo is silent": "answer|silent", "a servo is silent for 0.3 s": "answer|silent|asked for twice", "a servo lets go": "torque|let go", "a servo is hot": "hot|cool",
+NAMES = {"a servo is silent": "answer|silent", "a servo is silent for 0.3 s": "answer|silent|asked for twice|acknowledge", "a servo lets go": "torque|let go", "a servo is hot": "hot|cool",
          "the battery is flat": "battery|supply|volt", "the USB port fails": "USB", "the IMU reads zero": "IMU", "the IMU raises": "IMU",
          "the gamepad is gone": "gamepad|link", "the stop is pressed": "no servo answers", "Ctrl-C": "ended by hand",
          "something holds a joint": "touch|held|holds|rub|loose|blocked|horn|jaw|zero|slip|turn", "the robot falls": "fall|lean|level|tilt"}
 
 
+# What it has to tell to do.
+ADVICE = {"a servo is silent": "plug|lead", "a servo lets go": "cool", "a servo is hot": "cool", "the battery is flat": "charge|supply", "the USB port fails": "USB",
+          "the gamepad is gone": "gamepad", "the robot falls": "fall|level|feet|stand"}
 OF_ONE_SERVO = ("a servo is silent", "a servo lets go", "a servo is hot")
 
 
@@ -111,7 +114,7 @@ class Story:
         self.rig.volts, self.start = 75 if self.number == 2 else 78, {i: s.true_position for i, s in self.port.servos.items()}
         if self.number == 5:
             robot.cleared(self.rig)
-        self.todo, self.broke_at = [(self.at, self.breaks)], None
+        self.todo, self.broke_at, self.mended = [(self.at, self.breaks)], None, False
         self.rig.later = lambda s, act: self.todo.append((self.rig.now + s, act))
         moves = self.rig.pass_time
 
@@ -120,6 +123,8 @@ class Story:
             for due in [d for d in self.todo if d[0] <= self.rig.now]:
                 self.todo.remove(due)
                 due[1]()
+            if self.what == "a servo is silent" and self.broke_at is not None and not self.mended:
+                self.port.servos[self.servo].mute = True         # the stop and its release do not mend it
         self.rig.wait = pass_time
         self.rig.pass_time = pass_time
         self.new = dict(self.rig.__dict__)
@@ -150,7 +155,8 @@ class Story:
             if code:
                 raise Broken("nothing broke, and yet: " + last)
             return "sound"
-        if not code and self.must and self.rig.now - self.broke_at > ENOUGH_S:
+        home = self.what == "the battery is flat" and self.before[1] and self.rig.now - self.broke_at < 10      # as the arm parks anyway, and then all is off
+        if not code and self.must and self.rig.now - self.broke_at > ENOUGH_S and not home:
             raise Broken(f"it passed over a fault that had lasted {self.rig.now - self.broke_at:.0f} s")
         holding = [i for i, s in self.port.servos.items() if s.get("Torque_Enable")]
         told = "\n".join(self.rig.said[-6:])
@@ -160,6 +166,9 @@ class Story:
         joint = next(n for n, i in config.ALL_IDS.items() if i == self.servo)
         if code and not (re.search(NAMES[self.what], words, re.I) and (self.what not in OF_ONE_SERVO or re.search(rf"\b{self.servo}\b|{joint}", words))):
             raise Broken("the STOP does not name what broke: " + last + "\n" + self.rig.verdict(self.number)[1]["do"])
+        do = self.rig.verdict(self.number)[1].get("do", "")
+        if code and self.what in ADVICE and not re.search(ADVICE[self.what], do, re.I):
+            raise Broken("the STOP names it, and tells to do something else: " + last + "\n" + do)
         if code:
             self.repair()
             self.todo.clear()
@@ -175,6 +184,7 @@ class Story:
             delattr(self.rig, name)
         self.rig.__dict__.update({n: v for n, v in self.new.items() if v is None or isinstance(v, (bool, str, tuple))})
         FAULTS[self.what][1](self.rig, self.servo)
+        self.mended = True
         for s in self.port.servos.values():
             s.mute = True
             s.__dict__.pop("step", None)                         # nothing is between the jaws any more

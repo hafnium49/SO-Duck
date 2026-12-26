@@ -457,3 +457,22 @@ def test_a_servo_that_lets_go_in_its_step_test_is_told_as_that(tmp_path):
     port.step = break_it
     assert stage.run(2, only("set_up", "steps", "lower"), rig) == 1, "\n".join(rig.said[-20:])
     assert "clear what blocked that servo" in stopped(rig, 2, "wrist_roll", "torque off by itself")["do"]
+
+
+@pytest.mark.parametrize("what, words, do", [("low", "6.2 V at the servos", "supply's plugs"), ("silent", "45", "plugs")])
+def test_a_supply_that_sags_or_a_servo_that_goes_silent_between_two_step_tests_is_a_stop(tmp_path, what, words, do):
+    """Found by random_stages.py: the step test's own error had ended the command."""
+    rig, port = at(tmp_path, "steps")
+    step = port.step
+
+    def break_it(dt):
+        if "shoulder_pitch: rests off its goal" in rig.said[-1]:
+            for i, servo in port.servos.items():
+                if what == "low":
+                    servo.set("Present_Voltage", 62)
+                elif i == 45:
+                    servo.mute = True
+        step(dt)
+    port.step = break_it
+    assert stage.run(2, only("set_up", "steps", "lower"), rig) == 1, "\n".join(rig.said[-20:])
+    assert not (rig.folder / "error.txt").exists() and do in stopped(rig, 2, words)["do"]

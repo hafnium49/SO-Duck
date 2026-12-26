@@ -171,6 +171,16 @@ def test_a_calibration_outlives_a_power_cut_between_the_two_moves_of_the_program
     assert code == 0 and (desk.home / "so_duck/runtime/scripts/imu_calib_data.pkl").read_text() == "made in stage 1", out
 
 
+@pytest.mark.parametrize("status, said, words", [(255, "", "the connection to the Duck was lost"), (1, "", "ended with an error (1)"),
+                                                 (1, "~/.bashrc is not ours", "STOP: ~/.bashrc is not ours")])
+def test_a_look_at_the_boot_that_does_not_end_well_says_whether_the_link_or_the_look_failed(desk, status, said, words):
+    write(desk.pi / "bin" / "python3", f"""#!/bin/bash
+case $* in *"soduck.boot off") [[ -z "{said}" ]] || echo "{said}"; exit {status};; duck_capture.py) echo '{{}}' > ~/so_duck_capture.json;; *) exec {sys.executable} "$@";; esac
+""")
+    code, out = desk("1", "\n\nn\n")
+    assert code == 1 and words in out and "STOP: \n" not in out, out
+
+
 def test_the_networks_password_is_no_argument_of_sudo_and_keeps_its_blanks(desk):
     """sudo writes its arguments into the Pi's log."""
     code, out = desk("1", "\n my phone \n  hot spot 1 \nn\n")
