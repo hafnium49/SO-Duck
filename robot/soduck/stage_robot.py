@@ -1177,10 +1177,10 @@ def walk_it(rig, drive, command, k, sign):
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, lift it by its body and set it down with room, both soles flat. {BEHIND[command['axis'], sign]} "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
-        rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, press the stop.")
+        rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
     else:
         rig.ask(where + f"Bend down to it: {LOOSE}. That hand has the stop too, the other the gamepad. After Enter press A on the gamepad and let it go. It has to stand for four seconds then, so count to four. Then {walk} "
-                "Push the stick well over, but not against its rim, and leave the other directions alone. If it goes another way than that, or steps on its spot, press the stop. "
+                "Push the stick well over, but not against its rim, and leave the other directions alone. If it goes another way than that, or steps on its spot, let the stick go and take it by its body, then press the stop. "
                 "It leans 15 degrees to its left all the time. If it leans further, let the stick go and take it by its body, never by its arm. If it falls all the same, press the stop and let it lie.")
         rig.walk_told = True
     drive.rows.clear()
