@@ -147,6 +147,9 @@ class Story:
         self.new = dict(self.rig.__dict__)
 
     def breaks(self):
+        if self.what in ON_ITS_FEET and not getattr(self.rig, "on_floor", None):          # not off its stand
+            self.todo.append((self.rig.now + 0.5, self.breaks))
+            return
         self.broke_at = self.rig.now
         self.must = FAULTS[self.what][2] or self.what == "a servo lets go" and bool(self.port.servos[self.servo].get("Torque_Enable"))
         self.before = (list(self.rig.said[-2:]), list(self.rig.hands.asked[-1:]))

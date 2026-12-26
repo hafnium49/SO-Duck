@@ -430,6 +430,7 @@ def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk, name, stored):
         code, out = desk("3", f"\n{typed}\n")
         assert code == 1 and "is not a user name and an address" in out and "SODUCK_TARGET" not in env.read_text(), out
     code, out = desk("1", "\n ssh test@pi \n\n")
+    assert "if the arm is on the Duck, take it off first" in out, out                      # stage 1 tips the robot
     assert "Type its user name, an @ and its address" in out and "go on connecting, type yes" in out and "knows the Duck from now on" in out, out
     assert code == 0 and env.read_text().split("\n") == [f'SODUCK_KEY="{as_bash_has_it(key)}"', f'SODUCK_TARGET="{stored.format(name)}"', ""], out
     asked = (desk.pi / "ssh.log").read_text().splitlines()
