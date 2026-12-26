@@ -1,0 +1,17 @@
+Neck socket mount, 91.2 g, the cautious model of the print. Simulation only.
+
+Walking at full stick, the arm at fold_waypoint: hours until the fatigue life is used up, on cubes of 0.5 and 0.375 mm.
+
+| Robot | Nine in ten last longer, all six commands | Half last longer | Nine in ten, its worst command alone | Weakest at (x, y, z mm) | Largest force sideways N, moment N m |
+| --- | ---: | ---: | --- | --- | --- |
+| as above | 2.8 / 2.2 | 43 / 34 | 0.53 / 0.41, forward | [-64.6, -12.2, 175.4] | 16, 5.8 |
+| landing at 0.005 s | 8.7 / 6.8 | 120 / 96 | 2.1 / 1.7, forward | [-64.6, -12.2, 175.4] | 20, 4.7 |
+| landing at 0.01 s | 3 / 2.3 | 45 / 35 | 0.63 / 0.48, forward | [-64.6, -12.2, 175.4] | 15, 5.8 |
+| landing at 0.03 s | 14 / 11 | 200 / 160 | 2.9 / 2.3, forward | [-64.6, -12.2, 175.4] | 12, 4.2 |
+| landing at 0.04 s | 72 / 58 | 900 / 740 | 15 / 12, forward | [-64.6, -12.2, 175.4] | 13, 4.1 |
+| the mount damps 2 % | 2.7 / 2.1 | 41 / 33 | 0.69 / 0.53, forward | [-64.6, -12.2, 175.4] | 16, 6.0 |
+| the mount damps 10 % | 3.6 / 2.8 | 56 / 44 | 0.68 / 0.53, forward | [-64.6, -12.2, 175.4] | 18, 5.5 |
+| the mount gives half as much | 0.41 / 0.32 | 7.3 / 5.8 | 0.083 / 0.064, forward | [-64.6, -12.2, 175.4] | 25, 8.9 |
+| the mount gives twice as much | 30 / 23 | 380 / 300 | 5.9 / 4.5, forward | [-64.6, -12.2, 175.4] | 9, 3.8 |
+| the arm's servos softer | 3.8 / 2.9 | 57 / 45 | 0.75 / 0.57, forward | [-64.6, -12.2, 175.4] | 17, 5.6 |
+| the stick 0.8 over | 4.1 / 3.2 | 62 / 50 | 0.9 / 0.7, forward | [-64.6, -12.2, 175.4] | 16, 6.1 |

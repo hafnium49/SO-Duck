@@ -8,7 +8,10 @@ watch found is marked there too. A recording (--record) keeps only the last two 
 count is kept apart from it, and kept whether or not the run is recorded.
 
 At start-up the walking script says how long the robot has walked since the last inspection, and
-says plainly when one is due. It does not refuse to start: the inspection is the operator's.
+says plainly when one is due. The shaking of the walk tires the neck mount (hollow/STRENGTH.md), so the
+script asks for a look at it: at start-up when no inspection is due, after a new robot's first three
+minutes, after every ten minutes walked, and at the end of every run that walked. It does not refuse to
+start: the inspection is the operator's.
 
     python -m soduck hours                   the count and whether an inspection is due
     python -m soduck inspected [--interval H]
@@ -41,6 +44,9 @@ FIRST_INTERVAL_H = 1.0          # MAINTENANCE.md: after the first hour of walkin
 INTERVAL_H = 5.0                # then every 5 hours of walking
 SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
 HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
+LOOK = "look at the mount from behind: a white line or a crack in the two upper corners of the opening that holds the servo means no walking (MAINTENANCE.md)"
+LOOK_FIRST_S = 180.0            # (call) walked seconds until a new robot's first look: a mount half as compliant tires in 4 minutes (hollow/walk_variants.txt)
+LOOK_EVERY_S = 600.0            # (call) and between those after it: less than the shortest life in hollow/walk_strength.txt, 0.18 h
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
 
@@ -78,6 +84,8 @@ class Hours:
         self.path = Path(path) if path is not None else PATH      # PATH read here, so a test can move it
         self.problem = None
         self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, -math.inf
+        self.unlooked_s = 0.0                                     # each start asks for a look, so this begins anew
+        self.walked = False                                       # in this run
         self.data = self._load()
         self.data["since"] = _summary(self.data.get("since"))
         self.trips, self.critical = {}, False
@@ -136,8 +144,19 @@ class Hours:
         s = min(s, LONGEST_CYCLE_S)
         self.data["walked_s"] += s
         self.unsaved_s += s
+        self.unlooked_s += s
+        self.walked = True
         if not (self.unsaved_s < SAVE_EVERY_S):
             self.save()
+
+    def look(self):
+        """The words that ask for a look at the mount, once after every LOOK_EVERY_S walked in this run. None until then.
+        A robot that has walked less than that in its life is looked at after LOOK_FIRST_S."""
+        wait = LOOK_FIRST_S if self.data["walked_s"] < LOOK_EVERY_S else LOOK_EVERY_S
+        if self.unlooked_s < wait:
+            return None
+        walked, self.unlooked_s = self.unlooked_s / 60, 0.0
+        return f"walked {walked:.0f} minutes since the last look: let it stand, press the stop, and {LOOK}"
 
     def fell(self):
         if not self.data["fall"]:
@@ -222,4 +241,4 @@ class Hours:
             return True, (f"INSPECTION DUE: walked {since:.1f} h since the last inspection{first}, "
                           f"the interval is {interval:.1f} h; {after}")
         return False, (f"walked {since:.1f} h since the last inspection{first}; "
-                       f"the next is due after {interval:.1f} h")
+                       f"the next is due after {interval:.1f} h. Before you walk, {LOOK}")

@@ -333,6 +333,9 @@ def subclass(upstream):
                     return True
                 if self.walked_t is not None:
                     self.hours.add(t - self.walked_t)
+                    look = self.hours.look()
+                    if look is not None:
+                        self.controller.say(look)
                     self.tell_hours()
                 else:
                     self.restart_policy()
@@ -422,6 +425,8 @@ def subclass(upstream):
                 if self.hours is not None:
                     self.hours.save()
                     self.tell_hours()
+                    if self.hours.walked:
+                        self.controller.say(f"It has walked. With it off and on its stand, {upkeep.LOOK}")
                 if self.controller is not None and self.record:
                     self.controller.recorder.save(self.record)
                     heard(f"recorded: {self.record}")

@@ -1,0 +1,23 @@
+Neck socket mount, 91.2 g, the cautious model of the print. Simulation only.
+
+Falls, each at its own weakest place, cubes of 0.375 mm, stress averaged as in fine_strength.py:
+
+| Contacts | Falls | How many | Lowest factor | One in ten under | Half under | Under 1 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| default | from standing, pushed over | 24 | 1.57 | 1.83 | 2.61 | 0 |
+| default | a leg's servo goes silent in a walk | 137 | 1.87 | 2.18 | 2.64 | 0 |
+| default | the IMU dies in a walk and the legs are held at once | 152 | 1.94 | 2.53 | 2.97 | 0 |
+| stiffer | from standing, pushed over | 24 | 1.06 | 1.13 | 1.33 | 0 |
+| stiffer | a leg's servo goes silent in a walk | 137 | 0.90 | 1.18 | 1.50 | 4 |
+| stiffer | the IMU dies in a walk and the legs are held at once | 152 | 1.05 | 1.35 | 1.64 | 0 |
+
+Walking at full stick, the arm at fold_waypoint: hours until the fatigue life is used up, on cubes of 0.5 and 0.375 mm.
+
+| Robot | Nine in ten last longer, all six commands | Half last longer | Nine in ten, its worst command alone | Weakest at (x, y, z mm) | Largest force sideways N, moment N m |
+| --- | ---: | ---: | --- | --- | --- |
+| nominal | 56 / 43 | 690 / 540 | 13 / 10, forward | [-64.6, -12.2, 175.4] | 19, 3.8 |
+| the mount gives way | 2.8 / 2.2 | 43 / 34 | 0.53 / 0.41, forward | [-64.6, -12.2, 175.4] | 16, 5.8 |
+| all together 1 | 0.78 / 0.63 | 13 / 11 | 0.25 / 0.2, turn left | [-64.6, -12.2, 175.4] | 23, 7.6 |
+| all together 2 | 3.2 / 2.5 | 48 / 39 | 1.3 / 1.1, turn left | [-64.6, -12.2, 175.4] | 23, 6.2 |
+| all together 3 | 0.7 / 0.53 | 12 / 9.1 | 0.23 / 0.18, forward | [-64.6, -12.2, 175.4] | 26, 7.6 |
+| all together 4 | 1.6 / 1.3 | 26 / 21 | 0.32 / 0.26, turn left | [-64.6, -12.2, 175.4] | 26, 7.0 |
