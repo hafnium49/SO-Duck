@@ -200,9 +200,9 @@ class FreeControl:
 
 
 # ------------------------------------------------------------------ where the feet are
-def sole_frames(arm, legs):
-    """The two sole frames (4x4) in the trunk's frame for ten leg angles (left five, then right five). They are kept for the next that
-    asks for the same angles, and so are not to be written to: every cycle asks several times, and mostly for the same few."""
+def _soles(arm, legs):
+    """((left, right), the right one as the left one has it). They are kept for the next that asks for the same angles, and so are not
+    to be written to: every cycle asks several times, and mostly for the same few."""
     if "kept_soles" not in vars(arm):                    # shared by the copies made of it: the legs' lengths are no copy's own
         arm.kept_soles, arm.leg_T = {}, np.tile(np.eye(4), (10, 1, 1))
         arm.leg_T[:, :3, :3], arm.leg_T[:, :3, 3] = arm.leg_R, arm.leg_p
@@ -217,16 +217,21 @@ def sole_frames(arm, legs):
         both = joints.reshape(2, 5, 4, 4)                # both legs at a time
         soles = both[:, 0] @ both[:, 1] @ both[:, 2] @ both[:, 3] @ both[:, 4] @ np.array(arm.site)
         soles.setflags(write=False)
-        kept[key] = soles[0], soles[1]
+        left = soles[0, :3, :3].T
+        apart = np.c_[left @ soles[1, :3, :3], left @ (soles[1, :3, 3] - soles[0, :3, 3])]
+        apart.setflags(write=False)
+        kept[key] = (soles[0], soles[1]), apart
     return kept[key]
 
 
+def sole_frames(arm, legs):
+    """The two sole frames (4x4) in the trunk's frame for ten leg angles (left five, then right five)."""
+    return _soles(arm, legs)[0]
+
+
 def right_from_left(arm, legs):
-    """The right sole's frame as the left one has it."""
-    left, right = sole_frames(arm, legs)
-    out = np.empty((3, 4))
-    out[:, :3], out[:, 3] = left[:3, :3].T @ right[:3, :3], left[:3, :3].T @ (right[:3, 3] - left[:3, 3])
-    return out
+    """The right sole's frame (3x4) as the left one has it."""
+    return _soles(arm, legs)[1]
 
 
 class LegGyro:
