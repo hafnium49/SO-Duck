@@ -71,7 +71,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from .config import JAW_CLOSED_DEG, JAW_SHUT_DEG, LOOP_S
-from .motions import START_TOLERANCE, Motion, Player, can_start, clamp_jaw, jaw_inside
+from .motions import START_TOLERANCE, Motion, Player, clamp_jaw, jaw_inside, near
 
 LEGS = slice(0, 10)
 ARM = slice(10, 16)
@@ -183,7 +183,7 @@ def soles_level(soles):
 
 
 def _near(present, posture):
-    return present is not None and can_start(present, Motion([posture, posture]))
+    return present is not None and near(present, posture)
 
 
 def _moves_legs(motion):
@@ -192,7 +192,7 @@ def _moves_legs(motion):
 
 
 def _arm_near(present, posture):
-    return present is not None and can_start(present[ARM], Motion([posture[ARM], posture[ARM]]))
+    return present is not None and near(present[ARM], posture[ARM])
 
 
 TIE_RAD = 1e-6                    # _on_path: segments this close count as tied (the jaw sent carries roundoff)

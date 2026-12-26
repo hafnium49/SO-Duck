@@ -115,6 +115,9 @@ def pi(tmp_path, **pc):
     rig.devices = {"imu": duck.imu, "status": lambda: duck.status, "feet": duck.soles,
                    "pad": type("P", (), {"read": staticmethod(duck.pad), "rumble": staticmethod(lambda: True)})}
     rig.guard_ms = lambda: [4.0] * 99 + [8.0]
+    rig.turn_ms = lambda: [7.0] * 99 + [9.0]
+    rig.infer = lambda: None
+    rig.infer_ms = lambda infer: 2.0
     rig.busy = lambda: lambda: {"error": None, "ran": 3000, "free_mb": [150.0, 140.0], "temperature": [61.0, 66.0]}
     rig.strain = lambda seconds: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}
     rig.answers = {"compare_legs.py": (0, "seller: 200 writes\nfork: the same within 0.001534 rad\n"), "vcgencmd": (0, "throttled=0x0\n")}
@@ -196,6 +199,8 @@ def silence(rig):
     fails("the IMU was reset", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 900, "missed": 0, "status": (False, "IMU status: system status 0")}), "works as before", "regulator"),
     fails("not strained", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": False, "reads": 900, "missed": 0, "status": (True, "IMU status: fine")}), "every core"),
     fails("nothing read under strain", lambda r: setattr(r, "strain", lambda s: {"cores": 4, "ran": True, "reads": 0, "missed": 0, "status": (True, "")}), "IMU answered"),
+    fails("a slow computer", lambda r: setattr(r, "turn_ms", lambda: [7.0] * 98 + [17.0] * 2), "the program's own turn", "19.00 ms"),
+    fails("no turn timed", lambda r: setattr(r, "turn_ms", lambda: []), "the program's own turn", "nan"),
     fails("no memory", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [20.0], "temperature": [60.0]}), "free memory"),
     fails("too hot", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [90.0], "temperature": [84.0]}), "warmest"),
     fails("nothing measured", lambda r: setattr(r, "busy", lambda: lambda: {"error": None, "ran": 9, "free_mb": [], "temperature": []}), "free memory", "nan"),

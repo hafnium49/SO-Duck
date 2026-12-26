@@ -102,7 +102,7 @@ None of these is in a source read for this spike, so each is a range.
 | Python, pyo3 and rustypot per read call | 0.1, 0.2, 0.5 ms | Assumed. It covers the list building, the conversion and the rounding in upstream's wrapper, on a 1 GHz Cortex-A53. |
 | The write call | 0.1, 0.2, 0.5 ms | Assumed. It returns once the bytes are queued. Its wire time is still counted, because those bytes occupy the bus before the next read. |
 | Policy inference | 1, 2, 4 ms | Computed from the file: `BEST_WALK_ONNX_2.onnx` at `b23317a` (its SHA-256 matches DESIGN appendix A) is a 101→512→256→128→28 network. That is **219,136 multiply-adds and 220,262 parameters (0.88 MB as float32)** a call. The time on the Pi is assumed. **Upstream does not time inference in the loop.** It times only the whole loop (`v2_rl_walk_mujoco.py:321-328`; the per-loop print at line 322 is commented out). `onnx_infer.py:33-43` has a stand-alone benchmark whose results are not recorded anywhere. The worst case allows for the owner's Pi slowing its clock at 82 °C (DESIGN §5). |
-| The rest of the loop's Python | 0.5, 1, 2 ms | Assumed: building the observation, the phase, filters and dicts. |
+| The rest of the loop's Python | 0.5, 1, 2 ms | Assumed: building the observation, the phase, filters and dicts. The SO-Duck's own program came later and does more: 1 ms a turn on a cloud computer (2026-12-26), so 5 to 10 ms may be nearer on the Pi. [Stage 1](../../BRINGUP.md#stage-1-the-pi-in-the-body) times it there. |
 
 ## 4. The verdict for 17 servos
 

@@ -1,6 +1,7 @@
 """What goes wrong while the policy walks, and how the program ends: a fall with a silent servo, a servo that lets go, a plug that
 comes and goes, Ctrl-C, a terminal or a port that is gone. Each of these once put the simulated robot down or left it walking."""
 
+import gc
 import math
 import os
 import signal
@@ -469,6 +470,7 @@ def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch
                 signal.pause()
             except KeyboardInterrupt:
                 seen.append("as by hand")
+                seen.append(gc.isenabled())              # nor does Python's search for memory interrupt the walk (test_speed.py)
     monkeypatch.setitem(sys.modules, "soduck_upstream_walk", types.SimpleNamespace(__file__=str(tmp_path / "x.py")))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(walk.policy, "load", lambda *a: None)
@@ -478,7 +480,7 @@ def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch
     finally:
         for number, handler in before.items():
             signal.signal(number, handler)
-    assert seen == ["as by hand"]
+    assert seen == ["as by hand", False] and gc.isenabled()
 
 
 @needs_upstream

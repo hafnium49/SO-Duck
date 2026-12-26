@@ -55,7 +55,7 @@ import numpy as np
 from . import config
 from . import policy
 from . import upkeep
-from .controller import Controller, deaf, heard, to_a_stand
+from .controller import Controller, deaf, heard, steady, to_a_stand
 from .stage import RECORD
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
@@ -500,6 +500,11 @@ def main(rlwalk=None, argv=None, halt=None):
     except policy.Refused as exc:
         print(exc)
         return 2
+    with steady():
+        return _walk(rlwalk, args, halt)
+
+
+def _walk(rlwalk, args, halt):
     walker = rlwalk(args.onnx_model_path, duck_config_path=args.duck_config_path, action_scale=args.action_scale,
                     pid=[args.p, args.i, args.d], control_freq=args.control_freq, pitch_bias=args.pitch_bias,
                     save_obs=args.save_obs, replay_obs=args.replay_obs, cutoff_frequency=args.cutoff_frequency,

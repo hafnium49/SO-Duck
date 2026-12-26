@@ -146,12 +146,20 @@ class ImuWatch:
         return "frozen" if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9 else None
 
 
+def cross(a, b):
+    """np.cross for two single vectors, ten times faster: this runs in every cycle on a slow computer."""
+    (ax, ay, az), (bx, by, bz) = a.tolist(), b.tolist()
+    return np.array((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx))
+
+
 def turned(v, before, now):
     """v by the smallest rotation that takes the direction `before` to `now`."""
+    if np.array_equal(before, now):
+        return np.asarray(v, float)
     a, b = (np.asarray(d, float) / np.linalg.norm(d) for d in (before, now))
-    axis, c = np.cross(a, b), float(a @ b)
+    axis, c = cross(a, b), float(a @ b)
     v = np.asarray(v, float)
-    return v if c < -0.9 else v * c + np.cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
+    return v if c < -0.9 else v * c + cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
 
 
 class FallWatch:
@@ -202,7 +210,7 @@ class FallWatch:
             self.up = self.filtered / norm if norm else None
         else:
             rate = np.asarray(gyro, float)
-            up = self.up - dt * np.cross(rate, self.up) if np.abs(rate).max() <= self.GYRO_MOST else self.up.copy()
+            up = self.up - dt * cross(rate, self.up) if np.abs(rate).max() <= self.GYRO_MOST else self.up.copy()
             up += dt / (self.settle_s + dt) * (a / self.G - up)
             self.up = up / np.linalg.norm(up)
         if self.fallen or norm < 0.3 * self.G:
