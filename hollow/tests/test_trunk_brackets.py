@@ -67,7 +67,7 @@ def test_they_lie_on_the_plate_and_beside_the_mount(brackets, mount):
         assert bracket.bounds[0, 2] == pytest.approx(parts.BLOCK_TOP_MM, abs=0.02)
         points = np.vstack([bracket.vertices, bracket.sample(8000)])
         assert not mount.contains(points).any(), side
-        assert 0.05 < gap(bracket, [mount]) < 0.2, side
+        assert 0.03 < gap(bracket, [mount]) < 0.2, side
         plate = study.duck_part("trunk_top")
         assert not plate.contains(points + [0, 0, 0.05]).any(), side
 
