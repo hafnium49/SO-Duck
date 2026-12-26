@@ -47,6 +47,8 @@ HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves fo
 # No "it goes on from here" after this one (run): the look takes the arm off its horn, and what the fall did to a joint shows in stages 2 and 3
 FELL = ("Press the stop. The robot goes back onto its stand and is looked over before anything else, the neck mount first: MAINTENANCE.md, \"After any fall\". "
         "The arm comes off for that, so stage 2 comes next, then stage 3 and the stages after it")
+# Asked at the next command, of a stop while the robot stood on the floor: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
+UPRIGHT = "The robot was on the floor when stage {} stopped. Did it come back onto its stand without a fall or a drop, and has it had none since?"
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
@@ -124,7 +126,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"])} | ({"fell": dict(data["fell"])} if "fell" in data else {})
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"])} | {k: {"stage": data[k]["stage"], "two": data[k]["two"]} for k in ("fell", "floor") if k in data}
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
 
@@ -184,11 +186,28 @@ class Progress:
 
     def set_fell(self, stage):
         self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.data.pop("floor", None)
+        self.save()
+
+    def set_floor(self, stage):
+        """Written before the robot is set down, so that a fall which nothing records is asked about."""
+        self.data["floor"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.save()
+
+    def off_floor(self):
+        self.data.pop("floor", None)
         self.save()
 
     def fell(self):
         """The stage in which the robot fell, until stage 2 has been passed anew since; and with that pass every later one is forgotten (handover)."""
-        kept = self.data.get("fell")
+        return self._since_two("fell")
+
+    def floor(self):
+        """The stage that set the robot on the floor and did not see it back on its stand."""
+        return self._since_two("floor")
+
+    def _since_two(self, what):
+        kept = self.data.get(what)
         return kept["stage"] if kept is not None and kept.get("two") == self.data["passed"].get("2") else None
 
     def _forget(self, stage):
@@ -357,6 +376,8 @@ def kept(say, write):
         write()
     except OSError as exc:
         say(f"not written down: {exc}")
+    except KeyboardInterrupt:
+        say("not written down: ended by hand")
 
 
 def hand_in(rig, drive=None):
@@ -391,9 +412,17 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     sheet = Sheet(say)
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
     began = now()
-    verdict, stop = "STOP", None
+    verdict, stop, begun = "STOP", None, False
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
+        if stage > 2 and progress.fell() is None and progress.floor() is not None:
+            on_floor = progress.floor()
+            try:
+                rig.yes(UPRIGHT.format(on_floor), sheet)
+            except Stop:
+                progress.set_fell(on_floor)
+            else:
+                progress.off_floor()
         if stage > 2 and progress.fell() is not None:
             raise Stop(f"the robot fell in stage {progress.fell()}, and stage 2 has not been passed since", FELL)
         if stage > 1 and not progress.passed(stage - 1):
@@ -401,6 +430,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                 if str(n) in progress.data["passed"] and not progress.passed(n):
                     raise Stop(f"stage {n} passed with another version of the program or its motions", f"Run stage {n} again first")
             raise Stop(f"stage {stage - 1} has not passed", f"Run stage {stage - 1} first")
+        begun = True
         progress.withdraw(stage)
         if again:                           # broken off, it goes on in this run and not in the one before
             progress.set_steps(stage, [])
@@ -478,7 +508,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     then = "" if stop.do == FELL else (" If the arm came off for it, take stages 2 and 3 first." if stage > 2 and "nside the body" in stop.do else "") + \
         " Then run the same command again: it goes on from here."
     say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}.{then}")
-    if stop.what != BY_HAND:         # last: the person has been told by now, and it takes the Pi some seconds
+    if begun and stop.what != BY_HAND:         # a command that did not begin has nothing to add to what the stop before it left. Last: the person has been told by now, and it takes the Pi some seconds
         try:
             hand_in(rig, drive)
         except (Exception, KeyboardInterrupt):           # the stop has been written down; this is a help and no more

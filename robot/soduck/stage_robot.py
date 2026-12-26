@@ -59,7 +59,7 @@ LEGS_DEG = 5.0                          # (call) legs that hold, against their p
 DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
 SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
 PEAK_A = 5.4                            # spikes/electrical/walk_current.txt, the supply current's 99th percentile
-LOADED_A = 0.3                          # (call) less than this from the battery says nothing of its sag
+LOADED_A = 0.15                         # (call) with less than this more from the battery than at the hub, the servos' 0.1 V steps say nothing of its sag
 FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
 REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
 AMP = 0.0065                            # A per count of Present_Current
@@ -573,10 +573,12 @@ def voltage(rig, sheet):
     legs = statistics.median(lost[i] for i in config.LEG_IDS.values())
     sag = statistics.median(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values())
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
-    given = AMP * statistics.median(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in rows)
     # what the battery gives is each motor's current times its duty, which the load reading is
-    sheet.reading("the arm draws from the battery", given, "A", low=LOADED_A, do=BUILDER)
-    dip = max(sag, 0.0) * PEAK_A / given if given >= LOADED_A else math.nan
+    from_battery = lambda some: AMP * statistics.median(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in some)      # noqa: E731
+    more = from_battery(rows) - from_battery(before)     # the sag is of this: at the hub the arm draws a share already
+    sheet.reading("the arm draws from the battery, more than at the hub", more, "A", low=LOADED_A, do=BUILDER)
+    # the mean of the ten legs here: each reads in steps of 0.1 V, and the middle one stays on a step
+    dip = max(statistics.mean(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values()), 0.0) * PEAK_A / more if more >= LOADED_A else math.nan
     need = max(7.0, REGULATOR_V + dip)
     rig.file("battery.json", {"dip_v": dip, "walks_from_v": need})
     sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {need:.1f} V on")
@@ -735,6 +737,7 @@ def onto_floor(rig, sheet, stance="study"):
     if where == stance:
         return drive
     if stance == "study":
+        rig.progress.set_floor(rig.stage)
         rig.ask("Lift the robot by the upper half of its sides, off the stand, the tail first, and set it down on the floor template, each sole "
                 "inside its outline. The tether hangs slack over its right rear, the stop is within reach.")
     else:
@@ -744,6 +747,7 @@ def onto_floor(rig, sheet, stance="study"):
         if where:
             sheet.check("the robot is on its stand for the change of stance", on_its_stand(rig, drive, "Lift the robot by the tail end of its sides and set it on its stand, the "
                         "belly on the plate and the feet hanging free. Then hands off: on Enter the legs change their stance."), do="Set it on its stand so that nothing touches the soles")
+        rig.progress.set_floor(rig.stage)
         drive = hub_at(rig, sheet, "walking")
         rig.ask("Lift the robot by the tail end of its sides, off the stand, the tail first. Set it down on the floor, " +
                 ("facing the clear side" if rig.stage == 5 else "on the board on the mat") +
@@ -860,6 +864,7 @@ def on_its_stand(rig, drive, how):
         carried = drive.turned >= CARRIED_S
         if carried and lies in ("y", "yes") and all(row.get("feet") == [False, False] for row in last):
             rig.on_floor = None
+            rig.progress.off_floor()
             return True
         again = "Both feet did not hang free. " if carried else "The robot was not seen to move. "
     return False

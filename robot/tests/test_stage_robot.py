@@ -3,6 +3,7 @@
 import gzip
 import json
 import math
+import random
 import sys
 import xml.etree.ElementTree as ET
 from collections import deque
@@ -303,6 +304,20 @@ def sags_with_the_load(rig, volts):
     rig.sim.step = under_load
 
 
+def battery_of(rig, ohm, seed=0):
+    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say."""
+    step, rnd = rig.sim.step, random.Random(seed)
+    off = {i: rnd.uniform(-0.05, 0.05) for i in config.ALL_IDS.values()}
+
+    def under_load(dt):
+        step(dt)
+        row = rig.held.rows[-1] if rig.held is not None and rig.held.rows else {}
+        amps = stage_robot.AMP * sum((row["current_raw"].get(i, 0) & 0x7FFF) * abs(row["load"].get(i, 0)) / 1000 for i in config.ARM_IDS.values()) if row.get("load") else 0.0
+        for i in off:
+            servo(rig, i).set("Present_Voltage", round(10 * (7.9 - ohm * amps + off[i] + rnd.gauss(0, 0.03))))
+    rig.sim.step = under_load
+
+
 def port_at_start(rig):
     """A person puts the arm back on its pad and the feet on the blocks."""
     for fresh in robot_servos(LOADED[0]):
@@ -431,7 +446,7 @@ STAGE_3 = [
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
     ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
     ("a sagging lead", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sag(r)}), ("drop along the arm",)),
-    ("an arm that draws next to nothing", ("voltage",), lambda r: setattr(r.sim.world, "load_scale", 0.001), ("the arm draws from the battery", "at least 0.3 wanted")),
+    ("an arm that draws next to nothing", ("voltage",), lambda r: setattr(r.sim.world, "load_scale", 0.001), ("the arm draws from the battery", "at least 0.15 wanted")),
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
     ("a battery that holds the arm and no walk", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 76)}),
      ("so a walk needs a battery of", "at most 8.1 wanted", "too weak for a walk")),
@@ -805,6 +820,71 @@ def test_a_reading_that_stops_a_fallen_robot_is_told_as_a_fall_too(tmp_path):
     assert take(rig, 4) == 1
     stopped(rig, 4, "a joint is behind its target; and the robot fell", "the neck mount first")
     assert rig.progress.fell() == 4
+
+
+@pytest.mark.parametrize("ohm, sound", [(0.12, True), (0.2, True), (0.45, False), (0.6, False)])
+def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound):
+    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, ohm)
+    assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
+    need = json.loads((rig.folder / "battery.json").read_text())["walks_from_v"]
+    assert need == pytest.approx(max(7.0, 6.2 + 5.4 * ohm), abs=0.4)
+    if not sound:
+        stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
+
+
+def interrupted_by_hand(rig):
+    raise KeyboardInterrupt
+
+
+def stop_pressed_in_the_fall(rig):
+    rig.body.tilt = 30.0                                    # not yet a fall to the program, and it sees nothing after this
+    raise stage.Stop("no servo answers", "Release the stop")
+
+
+@pytest.mark.parametrize("ends", [stop_pressed_in_the_fall, interrupted_by_hand], ids=["the stop pressed", "the line lost"])
+def test_a_fall_that_nothing_records_is_asked_about(tmp_path, ends):
+    """The hand is at the stop when a robot falls, so the readings mostly end before 35 degrees. The next command asks, whichever it is."""
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", ends)
+    assert take(rig, 4) == 1 and rig.progress.fell() is None and rig.progress.floor() == 4
+    for number, asked in ((3, 1), (4, 0), (3, 0)):
+        rig, _ = duck(tmp_path, number, answers={"without a fall or a drop": "n"})
+        assert take(rig, number) == 1 and len(rig.hands.asked) == asked, tail(rig)
+        stopped(rig, number, "the robot fell in stage 4, and stage 2 has not been passed since", "the neck mount first")
+    rig, _ = duck(tmp_path, 4)
+    looked_over(rig)
+    assert take(rig, 4) == 0 and not any("without a fall or a drop" in q for q in rig.hands.asked), tail(rig)
+    assert rig.progress.floor() is None
+
+
+def test_a_stop_on_the_floor_with_no_fall_goes_on(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", interrupted_by_hand)
+    assert take(rig, 4) == 1
+    for again in (True, False):                             # asked once: then it is known
+        rig, _ = duck(tmp_path, 4)
+        assert take(rig, 4) == 0 and any("without a fall or a drop" in q for q in rig.hands.asked) == again, tail(rig)
+
+
+def test_a_fall_that_could_not_be_written_down_is_asked_about(tmp_path, monkeypatch):
+    for fault, said in ((OSError(28, "No space left on device"), "No space left"), (KeyboardInterrupt(), "ended by hand")):
+        with monkeypatch.context() as m:
+            m.setattr(stage.Progress, "set_fell", lambda *a: (_ for _ in ()).throw(fault))
+            rig, _ = duck(tmp_path, 4)
+            when(rig, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0))
+            assert take(rig, 4) == 1 and any("not written down" in t and said in t for t in rig.said), tail(rig)
+        assert stage.Progress(rig.record, rig.progress.digest).floor() == 4
+
+
+def test_a_command_that_is_refused_leaves_the_recording_of_the_fall(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0))
+    assert take(rig, 4) == 1
+    kept = {name: (rig.folder / name).read_bytes() for name in (stage.LAST, stage.HANDED)}
+    rig, _ = duck(tmp_path, 4)
+    assert take(rig, 4) == 1 and {name: (rig.folder / name).read_bytes() for name in kept} == kept
 
 
 def test_a_part_inside_the_body_means_stages_2_and_3_if_the_arm_came_off(tmp_path):
