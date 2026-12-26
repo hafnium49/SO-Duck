@@ -156,9 +156,18 @@ def imu_state(rig, sheet):
     sheet.check("the IMU works and reports no error", ok, text.replace("IMU status: ", ""), IMU_DO)
 
 
+def sampled(rig, imu, n):
+    """n readings a cycle apart: upstream's reader hands out its latest one, so asked at once all n are the same, a garbage one too."""
+    out = []
+    for _ in range(n):
+        out.append(imu())
+        rig.wait(config.LOOP_S)
+    return np.array(out)
+
+
 def tilt(rig, name, axis, sign, how, sheet):
     imu = devices(rig)["imu"]
-    level = np.median([imu() for _ in range(10)], axis=0)
+    level = np.median(sampled(rig, imu, 10), axis=0)
     rig.say(f"\n>>> {how}, by about 20 degrees, and hold it there. No Enter needed.")
 
     def over():
@@ -169,7 +178,7 @@ def tilt(rig, name, axis, sign, how, sheet):
     if v is None:
         raise Stop(f"{name}: the IMU showed no tilt", "Tip it further. If it repeats: " + IMU_DO.lower())
     rig.wait(0.5)
-    v = np.median([imu() for _ in range(10)], axis=0)
+    v = np.median(sampled(rig, imu, 10), axis=0)
     other = 1 - axis
     change = v[3:5] - level[3:5]
     sheet.check(f"{name} reads as {name}", bool(sign * change[axis] > TIP_MS2 and abs(change[axis]) > abs(change[other])),
@@ -180,7 +189,7 @@ def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
     rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
-    level = np.array([imu() for _ in range(25)])
+    level = sampled(rig, imu, 25)
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
     tilt(rig, "nose down", 0, -1, "Lift the robot off its stand, the tail first, and tip it nose down", sheet)
     rig.ask("Back to level, on its stand.")

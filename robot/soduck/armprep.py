@@ -444,7 +444,10 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             bus.write_register(i, "Torque_Enable", 0)
             path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
                                      "still and press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
-            held = [bus.read_register(i, "Present_Position") for _ in range(10)]
+            held = []
+            for _ in range(10):                      # over a fifth of a second: at once they would take some 15 ms, in which no hand moves
+                held.append(bus.read_register(i, "Present_Position"))
+                wait(0.02)
             zero = int(np.median(held))
             bus.write_register(i, "Goal_Position", zero)
             bus.write_register(i, "Torque_Enable", 1)
