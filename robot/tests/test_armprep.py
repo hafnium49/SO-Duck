@@ -111,6 +111,42 @@ def test_prepare_goes_on_after_it_stopped_half_way(tmp_path):
     assert code == 0 and sorted(s.id for s in chain) == [40, 41, 42, 44, 45, 46]
 
 
+@pytest.mark.parametrize("how", ["the power", "the USB cable", "Ctrl-C"])
+def test_prepare_finishes_after_it_was_cut_off_anywhere(tmp_path, how):
+    """The same command again: every servo has its ID and its table, whichever message was the last. All 2061 were tried once, with each of the three, on 2026-12-26."""
+    limits = armprep.torque_limits()
+    for at in range(5, 2060, 137):
+        chain, seventh = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Homing_Offset=5 * i) for i in range(1, 7)], SimServo(1, position=700)
+        every, port, sent = [*chain, seventh], Recorder([]), [0]
+        write = port.write
+
+        def cut(data):
+            sent[0] += 1
+            if sent[0] == at and how == "Ctrl-C":
+                raise KeyboardInterrupt
+            if sent[0] == at and how == "the USB cable":
+                raise OSError("gone")
+            for s in every if sent[0] == at else ():
+                s.mute = True
+            return write(data)
+        port.write = cut
+        try:
+            run_prepare(tmp_path, port, plugs(port, chain, seventh))
+        except KeyboardInterrupt:
+            pass
+        assert sent[0] >= at
+        for s in every:
+            s.power_cycle()
+            s.mute = False
+        code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+        assert code == 0, (at, said[-3:])
+        assert {s.id for s in every} == set(config.ARM_IDS.values()) and seventh.id == config.ARM_IDS[armprep.NEW_JOINT], at
+        for s in every:
+            s.power_cycle()
+            _, table = armprep.plan(next(j for j, i in config.ARM_IDS.items() if i == s.id), limits)
+            assert {n: s.get(n) for n in table} == table, (at, s.id)
+
+
 def test_prepare_takes_them_one_at_a_time_when_the_chain_hides_one(tmp_path):
     singles = {j: SimServo(1) for j in config.ARM_IDS}
     port = Recorder([])

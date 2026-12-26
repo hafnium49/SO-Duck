@@ -1947,8 +1947,8 @@
     },
     {
       "path": "robot/tests/test_armprep.py",
-      "bytes": 28009,
-      "sha256": "4cdc4cd492db36507be5881ebead7e7e223b13c727a6a64c1e683edf5a946b8e"
+      "bytes": 29733,
+      "sha256": "094822c300cd97073bf703bb6df4c40f916a2738bc4214436db75fcd87814543"
     },
     {
       "path": "robot/tests/test_boot.py",
@@ -3386,5 +3386,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117260668
+  "total_bytes": 117262392
 }
