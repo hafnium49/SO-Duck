@@ -1987,8 +1987,8 @@
     },
     {
       "path": "robot/tests/test_policy_in_walk.py",
-      "bytes": 43407,
-      "sha256": "0d12c6eb4b4e55501dd64bffe735747e8c77ee44261e2f788e2aa3cfd951055a"
+      "bytes": 43611,
+      "sha256": "82ae886d60e061db7cfad4dd3c7ca3f683a54949bc1def1d3fe2e95f4d963b98"
     },
     {
       "path": "robot/tests/test_program.py",
@@ -3366,5 +3366,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117221293
+  "total_bytes": 117221497
 }

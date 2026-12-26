@@ -415,9 +415,10 @@ def test_a_sagging_arm_that_a_watch_stopped_goes_on_or_parks():
 def test_a_watch_holds_the_arm_where_it_reads_not_where_its_goal_is():
     m, st, go = sagging()
     go("go", n=20)
-    before = st.present.copy()
+    before, sent = st.present.copy(), m._sent.copy()
     out = m.cycle([gp.Intent("stop", why="watch")], st)
-    assert np.allclose(out.pose, before)
+    assert np.allclose(out.pose[10:], before[10:]) and not np.allclose(before[10:], sent[10:])
+    assert np.allclose(out.pose[:10], sent[:10])                     # the legs carry the robot: they stay where they were sent
 
 
 def test_the_walks_arm_goal_counts_and_the_policys_legs_do_not():
