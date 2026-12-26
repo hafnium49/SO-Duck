@@ -177,16 +177,16 @@ Each of these came out of the trials or of the review of this work. The program 
 | | The nominal robot | Four robots with every fault at once |
 | --- | --- | --- |
 | The whole round: out of Park, forward, a turn, back, sideways, a stop, Arm, three stored targets and back (the last leans the trunk by 36°), a second walk, a park from Walk, torque off | passes | all four pass |
-| A stop after a walk, then Arm, the settle, a stand and one target | 8 of 8 | 32 of 32 |
+| A stop after a walk, then Arm, the settle, a stand and one target | 8 of 8 | **31 of 32:** one fell forward on the way to target 0 |
 | A pause in mid-stride, then on again | 8 of 8 | 32 of 32 |
 | The gamepad gone in mid-stride | 8 of 8 | 32 of 32 |
-| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | 32 of 32 | **5 falls in 128** (13 before 2026-12-25) |
-| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on, before any stop | **1 fall in 24** | **18 falls in 96** |
+| The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | 32 of 32 | **7 falls in 128** (13 before 2026-12-25, on lighter parts) |
+| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on, before any stop | **1 fall in 24** | **13 falls in 96** |
 | The walks of [stage 5](../../BRINGUP.md#stage-5-walking-on-a-tether), the stick at its rim and at its least | 12 of 12 | 48 of 48 |
 
 - **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, so no walk of the simulation could have failed them: they say what is unusual on the robot, not what is safe. The least stick was 0.7 of its way, which commands 0.67 of the range, and the stage counts no slower walk (until #111 the file asked for 0.6, which no walk had tried). The file names the parts and the contract it was made with, and the stage refuses it with others. The tilt is the exception: its largest value is luck. It came to 28°, 31°, 35°, 37° and 39° in five runs of the 60 walks on robots that differ by 11 g or less, each time on one of the four worst robots, and the last two are beyond the fall watch's 35°. So the file has the tilt that nine in ten of the walks stay under, 26°, which hardly moves from run to run. The nominal robot came to 18°. A robot as bad as the four worst would fail this limit in about one walk in ten, and would be held by its tether and looked at.
-- **The fall watch** came to at most 25° of its 35° in the runs with a working IMU in which no servo went silent.
-- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: all 18 runs pass: they walked, stopped, settled and reached, and the fall watch read at most 25°. Before the program took the twist out by itself, 10 of 18 runs ended in a fall once the arm reached. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist too, on the stand.
+- **The fall watch** came to at most 26° of its 35° in the runs with a working IMU in which no servo went silent.
+- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: all 18 runs pass: they walked, stopped, settled and reached, and the fall watch read at most 24°. Before the program took the twist out by itself, 10 of 18 runs ended in a fall once the arm reached. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist too, on the stand.
 
 ## Another policy file
 
