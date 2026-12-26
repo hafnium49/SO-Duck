@@ -1,11 +1,11 @@
-The bring-up rehearsed on the simulated bus, program 5eb31c7. Nothing here is hardware.
+The bring-up rehearsed on the simulated bus, program 4f73ee2. Nothing here is hardware.
 
 prepare: PASS: the seven servos are prepared. Next: CONVERSION.md.
 stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand at "Back to level".
-    42 readings held against a limit; 4 prompts end with Enter, 7 without; 1 minutes on the robot's clock; torque left on: none
+    45 readings held against a limit; 4 prompts end with Enter, 7 without; 1 minutes on the robot's clock; torque left on: none
     nearest to its limit: the Pi at its warmest 61.00 of 80 C
     nearest to its limit: an IMU that reads frozen is noticed after 0.52 of 1 s
-    nearest to its limit: the program's own turn, 99th percentile, with the policy 5.15 of 18 ms
+    nearest to its limit: the program notices the lost gamepad after 0.30 of 1.2 s
 stage 2: PASS: stage 2. Every reading was inside its limit, after an end by hand at "wrist_flex: take hold".
     82 readings held against a limit; 38 prompts end with Enter, 0 without; 24 minutes on the robot's clock; torque left on: none
     nearest to its limit: shoulder_pitch: rests off its goal by 1.85 of 2.6 deg
@@ -22,10 +22,10 @@ stage 4: PASS: stage 4. Every reading was inside its limit, after an end by hand
     nearest to its limit: the feet from their stored places 0.19 of 2 mm
     nearest to its limit: at the walking stance, the legs off theirs 0.38 of 5 deg
 stage 5: PASS: stage 5. Every reading was inside its limit, after an end by hand at "Walk along behind".
-    186 readings held against a limit; 20 prompts end with Enter, 1 without; 3 minutes on the robot's clock; torque left on: none
+    217 readings held against a limit; 24 prompts end with Enter, 1 without; 3 minutes on the robot's clock; torque left on: none
     nearest to its limit: sideways to its right: the loop's period, 99th percentile 20.00 of 25 ms
     nearest to its limit: sideways to its left: the loop's period, 99th percentile 20.00 of 25 ms
-    nearest to its limit: round to its left: the loop's period, 99th percentile 20.00 of 25 ms
+    nearest to its limit: forward: the loop's period, 99th percentile 20.00 of 25 ms
 stage 6: PASS: stage 6. Every reading was inside its limit, after an end by hand at "Pickup 3 of 5".
     60 readings held against a limit; 31 prompts end with Enter, 0 without; 4 minutes on the robot's clock; torque left on: none
     nearest to its limit: the feet from their stored places 0.19 of 2 mm
