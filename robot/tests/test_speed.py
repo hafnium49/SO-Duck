@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import cli, controller, settle, stage, stage_pi, stage_robot, watches
+from soduck import cli, controller, library, settle, stage, stage_pi, stage_robot, watches
 
 import random_faults
 
@@ -43,6 +43,18 @@ def test_one_step_of_free_control_stays_cheap():
 
     stage_pi.guard_ms(1)
     assert (calls(400) - calls(100)) / 300 < 600, "free control's step has become dearer, and stage 1 may leave it off on the Pi"
+
+
+def test_a_motion_made_in_mid_loop_is_timed_at_once():
+    """The way back, and what is left after a rest: 14 ms on a cloud computer once, a tenth of a second and more on the Pi, and 1 ms now."""
+    longest = max(library.load()[0]["study"].library.values(), key=lambda m: m.duration)
+    profile = cProfile.Profile()
+    back = profile.runcall(longest.reversed)
+    calls = pstats.Stats(profile).total_calls
+    assert back.duration == longest.duration and calls < 40 * len(back.durations) * 2 + 400, calls
+    for k, (a, b, T) in enumerate(zip(back._stops[:-1], back._stops[1:], back.durations)):
+        t = np.linspace(-0.05, T + 0.05, 40)
+        assert np.array_equal(back._run_through(a, b, T, t), [back._run_at(a, b, T, x) for x in t]), k
 
 
 def test_no_search_for_memory_interrupts_the_loop():
