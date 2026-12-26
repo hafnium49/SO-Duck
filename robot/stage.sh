@@ -28,7 +28,7 @@ BASE=c1876c5                    # make_fork.py's
 
 sum256() { sha256sum 2>/dev/null || shasum -a 256; }      # an older Mac has the second only
 export COPYFILE_DISABLE=1       # and its tar else sends a second file beside each
-stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
+stop() { ended=yes; [[ -n $1 ]] || set -- "the connection to the Duck was lost"; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
 
 # ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
 pc_python() {  # sets py: a Python of this program's own, with pyserial and numpy
@@ -152,8 +152,8 @@ EOF
 $COMMON
 set -e
 new=~/so_duck.new/runtime/scripts
-# The IMU's calibration: one made in stage 1, else the seller's. The policy: the seller's official one.
-for f in ~/so_duck/runtime/scripts/imu_calib_data.pkl "\$RUNTIME/scripts/imu_calib_data.pkl" "\$RUNTIME/imu_calib_data.pkl"; do
+# The IMU's calibration: one made in stage 1 (in so_duck.old if the Duck went off while the two were swapped), else the seller's. The policy: the seller's official one.
+for f in ~/so_duck/runtime/scripts/imu_calib_data.pkl ~/so_duck.old/runtime/scripts/imu_calib_data.pkl "\$RUNTIME/scripts/imu_calib_data.pkl" "\$RUNTIME/imu_calib_data.pkl"; do
     if [[ -s \$f ]]; then cp "\$f" "\$new/"; break; fi
 done
 cp "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" "\$new/"
