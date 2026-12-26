@@ -295,8 +295,10 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
                     soduck={"motions": motions, "no_pad": True, "terminal": typed, "say": said.append,
                             "clock": clock.monotonic, "record": str(tmp_path / "rec.jsonl"),
                             "hours": str(tmp_path / ("hours.json" if writable else "gone/hours.json"))})
+    from soduck import upkeep
+    monkeypatch.setattr(upkeep, "LOOK_EVERY_S", 0.5)
+    monkeypatch.setattr(upkeep, "LOOK_FIRST_S", 0.5)
     if not writable:                                                   # a count that cannot be written stops nothing
-        from soduck import upkeep
         monkeypatch.setattr(upkeep, "SAVE_EVERY_S", 0.1)               # so the walk loop itself writes, and fails
     assert not port.servos[20].get("Torque_Enable")                    # nothing powered by starting the script
     walker.run()
@@ -317,6 +319,9 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
         assert port.servos[config.LEG_IDS[name]].get("Goal_Position") == ft.rad_to_steps(last[k])
     assert rows[-1]["feet"] == [True, True] and len(rows[-1]["imu"]) == 6
     assert any(line.startswith("walked 0.0 h since the last inspection (no inspection recorded yet)") for line in said)
+    looks = [line for line in said if "press the stop, and look at the mount" in line]
+    assert len(looks) == int(sum(r["policy"] for r in rows) * 0.02 / 0.5) >= 1          # each time that long was walked
+    assert sum(line.startswith("It has walked.") for line in said) == 1               # and at the run's end
     if not writable:                                                   # said once, and the run went on to the end
         told = [line for line in said if "cannot be written" in line]
         assert len(told) == 1 and told[0].startswith("INSPECTION DUE: the count of hours walked")

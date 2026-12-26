@@ -27,6 +27,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 **When:**
 - **After the first hour of walking.**
 - **Then every 5 hours of walking,** and before any session that follows a fall or a transport.
+- **A look at the mount, much oftener:** before each walk, after a new robot's first three minutes of walking, then after every ten minutes, and when the walk is over. From behind, with a lamp, nothing taken apart: a white line or a crack in the two upper corners of the opening that holds the shoulder yaw servo ([picture](hollow/mount_look.png)). There the shaking of the walk tires the plastic first. In simulation the cautious estimate for that is 2 hours of walking, and half an hour on a robot with every fault at once; half of all mounts would last some 15 times longer ([hollow/STRENGTH.md](hollow/STRENGTH.md#walking-tires-it)). With either sign the robot does not walk, and the mount is [printed again](OWNER_TASKS.md#only-if-something-is-found). The walking script asks for each of these looks.
 - **Adjusting the interval.** If the first two inspections find nothing loose, the interval may double. If either finds something, halve it.
 - **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, `bash robot/stage.sh inspected` on the owner's PC records it; `inspected 10` or `inspected 2.5` when the rule above doubles or halves the interval. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
 
@@ -41,7 +42,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.
 4. **Printed parts.** No crack and no white stress mark at these places:
-   - the mount's upright, and the saddle with its hook behind the neck (its plug's tabs are inside, and looked at with its screws);
+   - the mount's holder at the two upper corners of its rear opening, its upright, and the saddle with its hook behind the neck (its plug's tabs are inside, and looked at with its screws);
    - the round ends, the fork's two arms and the web of `elbow_to_forearm_roll`;
    - the arm and round end of `forearm_roll_to_wrist`.
 5. **The parking pad.** It is still glued, and still where the fixed finger meets it.

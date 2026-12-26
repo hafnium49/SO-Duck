@@ -1,11 +1,12 @@
 """The count of hours walked between inspections and its start-up message (MAINTENANCE.md, soduck/upkeep.py)."""
 
 import json
+from pathlib import Path
 
 import pytest
 
 from soduck import cli, upkeep
-from soduck.upkeep import Hours
+from soduck.upkeep import LOOK, LOOK_EVERY_S, LOOK_FIRST_S, Hours
 
 
 def walk(hours, seconds, cycle=0.1):
@@ -17,6 +18,7 @@ def test_the_first_inspection_falls_due_after_one_hour_and_the_next_after_five(t
     hours = Hours(tmp_path / "h.json")
     due, message = hours.status()
     assert not due and "no inspection recorded yet" in message and "after 1.0 h" in message
+    assert "look at the mount" in message and "crack" in message                 # the walk tires it: hollow/STRENGTH.md
     walk(hours, 3590)
     assert not hours.status()[0]
     walk(hours, 20)
@@ -39,6 +41,34 @@ def test_the_interval_is_changed_as_the_inspections_say_and_kept(tmp_path):
     for bad in (0, -1, float("nan"), float("inf"), "5", True):
         with pytest.raises(ValueError):
             hours.inspected(bad)
+
+
+def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_ten(tmp_path):
+    hours = Hours(tmp_path / "h.json")
+    for _ in range(3):                                                         # a new robot: up to its tenth minute
+        walk(hours, 175)
+        assert hours.look() is None
+        walk(hours, 10)
+        assert "walked 3 minutes" in hours.look() and hours.look() is None     # once, and then after as long again
+    walk(hours, 175)                                                           # past the tenth
+    assert hours.look() is None
+    walk(hours, 420)
+    assert hours.look() is None
+    walk(hours, 10)
+    assert "walked 10 minutes" in hours.look() and "look at the mount" in LOOK
+    hours.save()
+    later = Hours(tmp_path / "h.json")                                         # the next run knows that it is not new
+    walk(later, 590)
+    assert later.look() is None and later.walked and not Hours(tmp_path / "h.json").walked
+    walk(later, 20)
+    assert later.look()
+
+
+def test_the_looks_come_sooner_than_the_shortest_life_in_the_record():
+    text = (Path(__file__).resolve().parents[2] / "hollow/walk_strength.txt").read_text(encoding="utf-8")
+    rows = [line.split("|") for line in text.splitlines() if ", forward |" in line or ", turn left |" in line]
+    alone = [float(row[4].split("/")[1].split(",")[0]) for row in rows]
+    assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) * 3600
 
 
 def test_a_fall_makes_the_inspection_due_until_it_is_done(tmp_path):

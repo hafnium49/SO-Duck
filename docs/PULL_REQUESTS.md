@@ -63,6 +63,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #116 | Fewer falls while walking: a dead IMU's turning read from the legs, slow steps on with a silent leg servo, no walk on soles that read off level, and a small twist between the soles taken out of the ankles' zeros. Stacked on #117 | Open when written |
 | #117 | A stronger neck mount for falls: thicker and rounder where the stress was, its yaw servo on plastic at all four screws, and every fall read at its own weakest places. On #113, with its final forearm and wrist link | Open when written |
 | #118 | The stock Duck beside the SO-Duck in the same walking simulation, with slopes, uneven floors, pulls, pushes and foam mats, and what came of it: no walk on a floor that slopes by more than 3.5°, a longer look at the soles before the arm reaches, and a stage 5 that reads the tilt with the gyro and asks that the legs step. Stacked on #115 | Open when written |
+| #119 | What walking and a fall from a walk do to the neck mount: the loads, the hours until they tire it, what those hours hang on, and a look at the mount that the walking script asks for after every ten minutes. Stacked on #118 | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
