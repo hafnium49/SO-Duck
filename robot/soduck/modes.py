@@ -52,7 +52,7 @@ Rules, each from the design:
 - The legs are never frozen in stride. A pause (A), a lost link and a dead IMU command zero and leave
   the policy on until the robot stands still, or for HOLD_AFTER_S if it never reads so; then the legs
   are held (_policy_off). A park from Walk and a servo that no longer answers stop it the same way. In
-  the walking simulation holding the legs at once made the robot fall in 222 of 480 pauses, stopping
+  the walking simulation holding the legs at once made the robot fall in 214 of 480 pauses, stopping
   first in none.
 - A dead IMU: no walking. The policy stops on the reading of the last time it stood (controller.py).
   A reading that comes back starts nothing by itself. Parking still works.

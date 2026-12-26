@@ -3,6 +3,7 @@ import shutil
 
 import numpy as np
 import pytest
+import trimesh
 
 import fine_strength as fine
 import strength
@@ -159,8 +160,6 @@ def test_the_mounts_loads_add_up_to_what_was_asked():
 
 def test_the_slabs_give_the_same_cubes_as_the_studys_grid(monkeypatch):
     """A tube on its side, cut into slabs of eight layers, in both models of the print."""
-    import trimesh
-
     monkeypatch.setattr(fine, "CELLS_AT_ONCE", 1)
     tube = trimesh.creation.annulus(6.0, 11.0, 18.0, sections=64, transform=trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
     for layers in (None, fine.params.part_layers(fine.NAME)):
@@ -254,7 +253,46 @@ def test_each_fall_is_read_at_its_own_weakest_place(monkeypatch):
     falls = {("stiffer", "carry", "0 deg", "limp"): [[1, 0]], ("stiffer", "carry", "30 deg", "limp"): [[0, 1]], ("default", "walking", "0 deg", "limp"): [[-1, 0]]}
     each = foot.each({name: np.array(load, float) for name, load in falls.items()}, saddle.GAPS_MM["as drawn"])
     assert [each[name][0] for name in falls] == pytest.approx([strength.YIELD_Z_MPA / 10, strength.YIELD_Z_MPA, 0.0], rel=0.01)
-    assert [each[name][1] for name in falls] == [0.5, 0.5, np.inf]
+    assert each["stiffer", "carry", "0 deg", "limp"][1][0] < 115 < each["stiffer", "carry", "30 deg", "limp"][1][0]
+    assert [each[name][2] for name in falls] == [0.5, 0.5, np.inf]
+
+
+def test_a_cut_out_reads_as_the_whole_mount(monkeypatch):
+    """On the same cubes the piece round one place, beside the yaw servo, takes the whole mount's stresses, seat loads included."""
+    h = 1.5
+    whole = fine.mount(h, True)
+    spot = whole.nodes.min(axis=0) + h * np.round((np.array([-30.1, 12.8, 142.6]) - whole.nodes.min(axis=0)) / h)
+    pick = np.flatnonzero(np.all(np.abs(whole.centres - spot) < fine.CUT_REACH_MM - fine.CUT_EDGE_MM, axis=1))
+    theirs = whole.stress(whole.solve(fine.seat_units(whole)), pick)
+    centres = whole.centres[pick]
+    whole.free()
+    assert np.any(whole.weight[whole.corners[pick]] > 0) and len(pick) > 50  # some of the servo's forces act inside
+    seen = {}
+
+    class Keep(fine.Judge):
+        def __init__(self, stress, centres, skin, h, leave=None):
+            seen.update(zip(map(tuple, np.round(centres, 3)), stress))
+            self.leave = leave
+
+        def weakest(self, loads):
+            return len(loads)
+
+    monkeypatch.setattr(fine, "CUT_FROM_MM", h)
+    monkeypatch.setattr(fine, "CUT_CUBES_MM", (h,))
+    monkeypatch.setattr(fine, "Judge", Keep)
+    assert fine.cut_out(spot, {"one": [[0] * 6]}) == {h: {"one": 1}}
+    both = [(mine, seen[tuple(np.round(centre, 3))]) for centre, mine in zip(centres, theirs) if tuple(np.round(centre, 3)) in seen]
+    assert len(both) > 0.6 * len(pick)  # cubes with almost no wall are not judged
+    mine, cut = map(np.array, zip(*both))
+    assert np.abs(mine - cut).max() < 0.01 * np.abs(mine).max(axis=(0, 1)).max()
+
+
+def test_what_no_face_of_a_window_holds_is_left_out():
+    """A cube in a hollow box touches nothing: in a window round it alone it would float."""
+    box, hollow, loose = (trimesh.creation.box([edge] * 3) for edge in (30.0, 24.0, 4.0))
+    hollow.invert()
+    low, cells, *_ = fine.grid(trimesh.util.concatenate([box, hollow, loose]), 1.0, 1.35, window=(np.full(3, -8.0), np.array([8.0, 8.0, 14.0])))
+    assert np.all(low == -8) and len(cells) and np.all(low[2] + cells[:, 2] >= 12)
 
 
 def test_the_places_read_leave_none_out_that_is_worse():
