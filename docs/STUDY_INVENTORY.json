@@ -108,7 +108,7 @@
     {
       "path": "BUILD_PLAN.md",
       "bytes": 56562,
-      "sha256": "46dcecc0239cacd1bd20954d6ce7ea0fec6070e334c6874afef20ba101644c28"
+      "sha256": "400f67f10fe08d1f33d3b417499792656a48c308bae03c9656721838d4c07080"
     },
     {
       "path": "CLAUDE.md",
@@ -123,12 +123,12 @@
     {
       "path": "DESIGN.md",
       "bytes": 84341,
-      "sha256": "85927650bb68b254c1deff4412c395b7c618347349accd5df29a03449c8a8a6b"
+      "sha256": "556f77bf92cfa5c0e2653f001fc1ae4e3845316903ad5c7c0a07716636d51bbc"
     },
     {
       "path": "HANDOFF.md",
       "bytes": 45703,
-      "sha256": "f1d19b733a91a06cacfd25da51a3dd205b5813afdab2f99d0660c7c5c59ad040"
+      "sha256": "262b2afbcaec00d86a51ea50a9857d149ebf9b41ddf5a154103bd6ad20123bd9"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 21540,
-      "sha256": "c2778680329cd4bd84f0d5f028c6faf0abe9b82900a83f9cc90ebd319a4b2333"
+      "bytes": 22190,
+      "sha256": "5ec945d0a9da4017adfbae02b63055cfd49050f17e8c425fcecacd7774487188"
     },
     {
       "path": "README.md",
@@ -158,7 +158,7 @@
     {
       "path": "ROADMAP.md",
       "bytes": 13064,
-      "sha256": "46650df909db5eade0e6154ebc2a5f611bb815069931179281196ecc1600dac5"
+      "sha256": "0053de2fb1ad042ba87035bac165f000537b1f2575808052a497fbdfa90ae30b"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 47019,
-      "sha256": "e80749e9f052c021daeddffef946f118b1d4a5ff9994be20998bdb08d6888fe7"
+      "bytes": 47124,
+      "sha256": "3c3993ed7854a062502ecba428bbeeabe11780742416efd922db60cd3fcfac2e"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -256,6 +256,21 @@
       "sha256": "c47b5966cad2bc92bfb42ecaf9558edfb40efbe0d0e7b02e120a9e7f00b72090"
     },
     {
+      "path": "cad/Case_mounted_forearm.stl",
+      "bytes": 1773484,
+      "sha256": "80d7e16707ae3ff8cacb3941a8ed0778c8005d5d39fb6fced6dd6cad2007a5b8"
+    },
+    {
+      "path": "cad/Forward_mount.png",
+      "bytes": 190318,
+      "sha256": "19ec30a5b7d813a5cf42ef0ea776589c7f618dbd538c8e1e235ea504c2c4e1a8"
+    },
+    {
+      "path": "cad/Forward_neck_and_wrist.glb",
+      "bytes": 5014160,
+      "sha256": "05035eaad30a02ed51733d208bae654d52fbb88e9fd999226e4cb3be349a7685"
+    },
+    {
       "path": "cad/Mount_fit.md",
       "bytes": 5953,
       "sha256": "09bf6621138b8d500d344225b18fb2aea26907c292856bf51673409c0e2848db"
@@ -271,6 +286,11 @@
       "sha256": "e5d3a39305d52cbb80986ef8637964e6cf150ff1836319ca14625e01db15e56a"
     },
     {
+      "path": "cad/under_arm_so101_v1.step",
+      "bytes": 626245,
+      "sha256": "677a1a57efeddc439d97ebdc309b1c2853cfcb83f14c7d695c312fcf13a89713"
+    },
+    {
       "path": "collision/README.md",
       "bytes": 3956,
       "sha256": "5943ae17dae721f6306eaa69b97a9964d2b06ec030985104af40fe38e6bc68b3"
@@ -284,6 +304,11 @@
       "path": "collision/bvh.cpp",
       "bytes": 2356,
       "sha256": "bac12ed3a4d75074507a359b8c2adc0290c99a39e58bd39f1cf6845e99eddd31"
+    },
+    {
+      "path": "collision/candidate_forearm.stl",
+      "bytes": 1773484,
+      "sha256": "80d7e16707ae3ff8cacb3941a8ed0778c8005d5d39fb6fced6dd6cad2007a5b8"
     },
     {
       "path": "collision/collision_poses_O90.csv",
@@ -306,6 +331,191 @@
       "sha256": "0f5e822ac5ab5f4c6d8120fdd336b8e2587266232af9ff101ba3b6eacc734bc6"
     },
     {
+      "path": "collision/inputs/arm_meshes/head_pitch_to_yaw.stl",
+      "bytes": 535584,
+      "sha256": "36d8cee628301071f6a529624fdd780fd5d35187aec14759956b9313b4879bdf"
+    },
+    {
+      "path": "collision/inputs/arm_meshes/motor_holder_so101_wrist_v1.stl",
+      "bytes": 1052184,
+      "sha256": "887f92e6013cb64ea3a1ab8675e92da1e0beacfd5e001f972523540545e08011"
+    },
+    {
+      "path": "collision/inputs/arm_meshes/moving_jaw_so101_v1.stl",
+      "bytes": 1413584,
+      "sha256": "785a9dded2f474bc1d869e0d3dae398a3dcd9c0c345640040472210d2861fa9d"
+    },
+    {
+      "path": "collision/inputs/arm_meshes/sts3215_03a_no_horn_v1.stl",
+      "bytes": 865884,
+      "sha256": "75ef3781b752e4065891aea855e34dc161a38a549549cd0970cedd07eae6f887"
+    },
+    {
+      "path": "collision/inputs/arm_meshes/sts3215_03a_v1.stl",
+      "bytes": 954084,
+      "sha256": "a37c871fb502483ab96c256baf457d36f2e97afc9205313d9c5ab275ef941cd0"
+    },
+    {
+      "path": "collision/inputs/arm_meshes/under_arm_so101_v1.stl",
+      "bytes": 1975884,
+      "sha256": "d01d1f2de365651dcad9d6669e94ff87ff7652b5bb2d10752a66a456a86dbc71"
+    },
+    {
+      "path": "collision/inputs/arm_meshes/wrist_roll_follower_so101_v1.stl",
+      "bytes": 1439884,
+      "sha256": "4b17b410a12d64ec39554abc3e8054d8a97384b2dc4a8d95a5ecb2a93670f5f4"
+    },
+    {
+      "path": "collision/inputs/arm_meshes/wrist_roll_pitch_so101_v2.stl",
+      "bytes": 2699784,
+      "sha256": "6c7ec5525b4d8b9e397a30ab4bb0037156a5d5f38a4adf2c7d943d6c56eda5ae"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/battery_pack_lid.stl",
+      "bytes": 119584,
+      "sha256": "d9a37ff5558c7fea666a43312483a0bf57eb1fa14003a0dd79459712f0dbe817"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/body_back.stl",
+      "bytes": 494784,
+      "sha256": "037383e5e5ba81a84cb6776edf253cfc6a5256b33133429e8efbd84387b486db"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/body_front.stl",
+      "bytes": 240184,
+      "sha256": "b209dec3a53c0004a2ec173b227d4513f43eabd75887cfd5e916470a8d5bf6d4"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/body_middle_bottom.stl",
+      "bytes": 418284,
+      "sha256": "217315c97f20b5810cf662e7a38f91af10b5ab548a6fc38f6681c144c074db3b"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/body_middle_top.stl",
+      "bytes": 300684,
+      "sha256": "8145b0046d9e8cb624b3e1c7b1f2f9cf714ff9aa3b5b896f230b1460ca0e76db"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/drive_palonier.stl",
+      "bytes": 102584,
+      "sha256": "70ba3a79ca51aa6c39739cba934d0cf91ad3a6115da3d995cadff1811080c217"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/foot_bottom_pla.stl",
+      "bytes": 59284,
+      "sha256": "da7190dbcdcc013cece385afad9558436983d4ecd73bc62b1ec7484092795da3"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/foot_bottom_tpu.stl",
+      "bytes": 102784,
+      "sha256": "3d0329511c6a4d8796f9ad425dfa3019c6e2d7a7c50ae057e44eaaee636fc31a"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/foot_side.stl",
+      "bytes": 244784,
+      "sha256": "8724b025390917bb3a251b8541f934b5a3160c11257895a0b76bbdf486681ad9"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/foot_top.stl",
+      "bytes": 246684,
+      "sha256": "f55a1a1b2376e248cf3db91e5bc9e7b525d63827d3b9b3da46205f3c33976752"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/head_pitch_to_yaw.stl",
+      "bytes": 673084,
+      "sha256": "8d6cb940bdcf84d40160939a4bdd29a27a8da1650eec6aa3e2d1dd5eefa07f39"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/left_cache.stl",
+      "bytes": 107284,
+      "sha256": "8ba1ec39e643b0ba932eb7de9e6327c8bf7d2991cd8642068a99f8038963faf4"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/left_knee_to_ankle_left_sheet.stl",
+      "bytes": 284384,
+      "sha256": "c49d18abcd227c01132ffbf1825c4c2e8f46b27f90cb08936d4a955b09532dec"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/left_knee_to_ankle_right_sheet.stl",
+      "bytes": 289984,
+      "sha256": "831703441094337352fec9adef68c79b660c25e643e68b19aefb2f088b6fb673"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/left_roll_to_pitch.stl",
+      "bytes": 504784,
+      "sha256": "6f876a11c3c2076ddc9d437948aba94217dad5de75dba9e1f5fab663e8598379"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/leg_spacer.stl",
+      "bytes": 159084,
+      "sha256": "f7e2d0c4ca470032ce6c5cce07447a4c321b6f217a14d1e467cbee972344c14d"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/neck_left_sheet.stl",
+      "bytes": 211484,
+      "sha256": "aa3202e5304cd7c11ee3b9c9a39c3d4c2646aeb3e79e8901e731134afb8514f9"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/neck_right_sheet.stl",
+      "bytes": 215684,
+      "sha256": "e41167546cc7fe9f5a5104c020a885453a960019692b02499f7148c0a0504ec5"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/passive_palonier.stl",
+      "bytes": 102484,
+      "sha256": "88f1ac81c6214080d7ef083a5faafcde9e986b551136e531a1ac7bb1b6b11a4a"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/right_cache.stl",
+      "bytes": 107284,
+      "sha256": "7cf3edfd76be032fcb657ded24e7b098a7c4107919f6420073ae86276df9d002"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/right_roll_to_pitch.stl",
+      "bytes": 504684,
+      "sha256": "60c5ac394fceafa042103745cca33d09dc879ba78867c76cee5950c3f2d59b43"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/roll_bearing.stl",
+      "bytes": 28884,
+      "sha256": "777abd3d00a58c06bf31f8cc233fc8620099ec7e8d79eb7325dc8c1cdd7aa297"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/roll_motor_bottom.stl",
+      "bytes": 89584,
+      "sha256": "20c85b387cd88a8939e70d86cdfc1556f562c8c3e39fc105cfe84e50c977e60a"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/roll_motor_top.stl",
+      "bytes": 226584,
+      "sha256": "e9b6e70d23ad1aee3704de2b2240d3450daaa69d55429a57e50702d98c8c8fb4"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/trunk_bottom.stl",
+      "bytes": 282484,
+      "sha256": "b6f5baba76f9f29d2f76714630927f20a5358c3096b682b1129866cc164c7772"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/trunk_top.stl",
+      "bytes": 951484,
+      "sha256": "693314821a26e943df0c4500b8e35fbe84e1fa8d8348fdc5fa5adfc0c2f98c7c"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/wj-wk00-0122topcabinetcase_95.stl",
+      "bytes": 2068984,
+      "sha256": "aa68a42a6e95bf1c90f2875232804982630ec1d6011efba559a7b7681c595cb4"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/wj-wk00-0123middlecase_56.stl",
+      "bytes": 49684,
+      "sha256": "2d0c841a7d7f2bb7cdb17ee7cb7cab7871cc6bb33ca3cee375beab2fdac2f6b4"
+    },
+    {
+      "path": "collision/inputs/duck_meshes/wj-wk00-0124bottomcase_45.stl",
+      "bytes": 5117184,
+      "sha256": "bf0d8a2b7c00710e6c5e6a0f100f3dc27132e6d0bac215480d37dc3236395349"
+    },
+    {
       "path": "collision/inputs/license-duck.txt",
       "bytes": 11357,
       "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
@@ -324,6 +534,11 @@
       "path": "collision/inputs/so101.xml",
       "bytes": 13922,
       "sha256": "30e75dfff686f8610d4bc9c95569a10d81f1d60c8cfc781ca56f3820b91cbb73"
+    },
+    {
+      "path": "collision/inputs/yaw_to_roll.stl",
+      "bytes": 281884,
+      "sha256": "870ccc86e1d0dafe37c7735080e7cd30aeeda29c7c313e9ec0ceefeb7a208d43"
     },
     {
       "path": "collision/leg_clearance.py",
@@ -632,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 33325,
-      "sha256": "82c5e0fc384e13853506847f4a57dd002b24fb7c9f68a89eb705eae49e8fe52b"
+      "bytes": 35476,
+      "sha256": "b4c251cf89c9ec8ba9dd28b90c005591be4a1ce67906847911c9781c616c23a9"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1421,6 +1636,11 @@
       "sha256": "aba314e1fa038c15566f94b3ecbb49ad5a06051d8e2dbee257394692cef56d08"
     },
     {
+      "path": "legs/sole.stl",
+      "bytes": 102784,
+      "sha256": "3d0329511c6a4d8796f9ad425dfa3019c6e2d7a7c50ae057e44eaaee636fc31a"
+    },
+    {
       "path": "legs/torque.py",
       "bytes": 3156,
       "sha256": "21864e3099262663732daeef758ebdb89fb55beb118656095098c09f5aa626b5"
@@ -1732,8 +1952,8 @@
     },
     {
       "path": "robot/tests/test_arm.py",
-      "bytes": 63865,
-      "sha256": "de02905bfe2dbd3eace0bb52e2f627688f8829cd9c244446bb3a0094fb826046"
+      "bytes": 64973,
+      "sha256": "17b732e5fbe32da73fb5b1f27dd55d9d1f57270ca0d7d65a78ee3a62e33a184a"
     },
     {
       "path": "robot/tests/test_arm_faults.py",
@@ -1852,8 +2072,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 33272,
-      "sha256": "e7fc5722ea5fe96d75811dd339c046c68edf0743e630be0e4c0270279d546ff6"
+      "bytes": 34140,
+      "sha256": "a590a5f96ecb59d38ce63084e5f8ded9098e5acc7b4e40a4a7c000f60d856c1e"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -2737,8 +2957,8 @@
     },
     {
       "path": "spikes/rehearsal/REPORT.md",
-      "bytes": 12083,
-      "sha256": "9692102dac1f95501100e16ca26b5bf08c738317621504baf07aba492292eb86"
+      "bytes": 12823,
+      "sha256": "7e2c45bb6efc4d4a118263e5f0622851e7c1f0848c443b1d1c8eaee1d3b2ce01"
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
@@ -2753,7 +2973,7 @@
     {
       "path": "spikes/rehearsal/rehearsal.txt",
       "bytes": 3074,
-      "sha256": "d37c79bccefd09693b478efa540326956be5fd9396443e8830cdb900b7c0ed8e"
+      "sha256": "72265f09301353f4a6f4e258d0ee14ed49a961db32c1907d1175df87c52da62e"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
@@ -2772,8 +2992,8 @@
     },
     {
       "path": "spikes/rehearsal/sound.json",
-      "bytes": 37100,
-      "sha256": "62a87bbb49169f7bf9fb3c86e2f5314bf2039cb018d2dd01446e2618fb3747a2"
+      "bytes": 38781,
+      "sha256": "47d99afee8f9a20f895ee5a38b53d088b50307313cd5985d4a03d51a96e245db"
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
@@ -2783,12 +3003,12 @@
     {
       "path": "spikes/stand/REPORT.md",
       "bytes": 19399,
-      "sha256": "d370ed4a5b15b3dd1b3b652f22eecf32079879e726d6c9741d4476733b68661b"
+      "sha256": "b842c2b9eb48101d5f491eec2b0d63d4cfa885a6db3cd8b0d1a834d48ce0110e"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
       "bytes": 1027,
-      "sha256": "a3a2a03c735ce310218c6cfe7835374a91edc43d95c71d6825b3c82f8589023c"
+      "sha256": "6fd4b19cdaaf0844419defd902d35552d8c27939dad032dfdade6e9a870c1276"
     },
     {
       "path": "spikes/stand/print_a3.pdf",
@@ -2818,7 +3038,7 @@
     {
       "path": "spikes/stand/stand.txt",
       "bytes": 13239,
-      "sha256": "39224c17516d5efd049601e13692f71d57c7fd80684d28fca474a18b2dbc4c78"
+      "sha256": "60f968fddbdd5eacccc7612342a262a78027ae0b5024f2ab4fbf08fc67ea772d"
     },
     {
       "path": "spikes/stand/stand_sheet.svg",
@@ -3246,5 +3466,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 82544101
+  "total_bytes": 117555371
 }
