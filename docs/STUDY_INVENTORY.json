@@ -1912,8 +1912,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 94957,
-      "sha256": "c9cf47edd3e4182d24933628e5ed7b7e15075cd507a48e72bddfd087143b3fb3"
+      "bytes": 94942,
+      "sha256": "6773565003dd64069d7ecc5161664915a5594e85bd133b97d979aa1427d906c4"
     },
     {
       "path": "robot/soduck/support.py",
@@ -3003,7 +3003,7 @@
     {
       "path": "spikes/rehearsal/rehearsal.txt",
       "bytes": 3065,
-      "sha256": "4340bf66686aebde4c390f03e3f8f88511d3b241161ec2ff077e8992023e2556"
+      "sha256": "0e9daf1b7f15a03f674cdfbf4ac4ff4b2b7cfe7b1f48f85a3854a9526b0fbaa3"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
@@ -3022,8 +3022,8 @@
     },
     {
       "path": "spikes/rehearsal/sound.json",
-      "bytes": 38794,
-      "sha256": "bf2253e7228d5757282423945974d7ed65e7fe475d8d3c11e9097246bae4fdb7"
+      "bytes": 38839,
+      "sha256": "1d76fde541ea3f82d8ad84c3668de26afedc95d3126b533ce7fec9c5198a76c2"
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
@@ -3511,5 +3511,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117694752
+  "total_bytes": 117694782
 }
