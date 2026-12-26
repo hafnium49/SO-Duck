@@ -16,7 +16,7 @@ less. It does not refuse to start: the inspection is the operator's. In a stage 
 (quiet), since the stage has prompts and a look of its own.
 
     python -m soduck hours                   the count and whether an inspection or a new part is due
-    python -m soduck changed mount|forearm|shoulder [--limit H]
+    python -m soduck changed all|mount|forearm|shoulder [--limit H]
         a new one of these parts is on: its hours start from here. --limit sets how many it may walk, as
         MAINTENANCE.md's look at the old one says
     python -m soduck inspected [--interval H]
@@ -50,16 +50,16 @@ INTERVAL_H = 5.0                # then every 5 hours of walking
 SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
 HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
 LOOK = ("look at the mount from behind, at the two upper corners of the opening that holds the servo: a crack, a white line or a broken paint line means no walking. "
-        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but not knock (MAINTENANCE.md)")
+        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but not knock. "
+        "Last press the ends of the forearm's two fork arms towards the roll servo: both give alike (MAINTENANCE.md)")
 LOOK_FIRST_S = 180.0            # (call) walked seconds until a new mount's first look
 LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half the holder's shortest life in hollow/walk_strength.txt, since those hours are good to a factor of two. Two lives in
                                 # the other outputs are shorter: 3.8 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 4.6 for the worst screw's hole
                                 # (walk_foot.txt). A bar that has cracked through still holds the arm for longer than this, and a worn hole only knocks (hollow/STRENGTH.md)
-# The printed parts that walking tires, by the name that is typed: what it is, (call) the hours of walking until it is changed even if it passes, and where the
-# change is written. The hours are those of its design life (hollow/STRENGTH.md).
-PARTS = {
-    "mount": ("neck mount", 2.0, "hollow/BUILD.md, Changing the mount"),
-}
+# The printed parts that walking tires, by the name that is typed: what it is, and (call) the hours of walking until it is changed even if nothing shows. They are
+# those of its design life as designed (hollow/STRENGTH.md). They go on together, so they fall due together, unless one was changed for a crack.
+PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 2.0), "shoulder": ("shoulder part", 2.0)}
+CHANGING = "hollow/BUILD.md, Changing the mount"
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
 
@@ -172,8 +172,8 @@ class Hours:
 
     def look(self):
         """The words that ask for a look at the mount, once after every LOOK_EVERY_S walked in this run. None until then.
-        A mount that has walked less than that in all is looked at after LOOK_FIRST_S."""
-        if self.quiet or self.unlooked_s < (LOOK_FIRST_S if 3600 * self.part_h("mount") < LOOK_EVERY_S else LOOK_EVERY_S):
+        A part that has walked less than that in all is looked at after LOOK_FIRST_S."""
+        if self.quiet or self.unlooked_s < (LOOK_FIRST_S if 3600 * min(map(self.part_h, PARTS)) < LOOK_EVERY_S else LOOK_EVERY_S):
             return None
         walked, self.unlooked_s = self.unlooked_s / 60, 0.0
         return f"walked {walked:.0f} minutes since the last look: let it stand, set it on its stand, press the stop, and {LOOK}"
@@ -183,27 +183,27 @@ class Hours:
         """The hours that this part has walked: since it was put on, or since the robot's first."""
         return (self.data["walked_s"] - self.data.get("parts", {}).get(part, {"walked_s": 0.0})["walked_s"]) / 3600.0
 
-    def part_status(self, part):
-        """(due, message) of a part's own hours. With a file that cannot be read nothing is known of them, and status() says so."""
-        what, hours, where = PARTS[part]
-        walked, limit = self.part_h(part), self.data.get("parts", {}).get(part, {"limit_h": hours})["limit_h"]
-        if self.problem or walked < limit:
-            return False, f"this {what} has walked {walked:.1f} h of its {limit:.1f} h"
-        return True, (f"{part.upper()} DUE: this {what} has walked {walked:.1f} h. Change it even if it looks whole ({where}), "
-                      f"then type on the PC: bash robot/stage.sh changed {part}")
+    def part_limit_h(self, part):
+        return self.data.get("parts", {}).get(part, {"limit_h": PARTS[part][1]})["limit_h"]
 
-    def parts_due(self):
-        """What is said of each part whose hours are walked."""
-        return [message for due, message in map(self.part_status, PARTS) if due]
+    def parts_status(self):
+        """(names due, message) of the parts' own hours. With a file that cannot be read nothing is known of them, and status() says so."""
+        due = [] if self.problem else [part for part in PARTS if not self.part_h(part) < self.part_limit_h(part)]
+        if not due:
+            return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS)
+        what = " and ".join(filter(None, (", ".join(PARTS[part][0] for part in due[:-1]), PARTS[due[-1]][0])))
+        return due, (f"NEW PARTS DUE: the {what} {'has' if len(due) == 1 else 'have'} walked {min(map(self.part_h, due)):.1f} h. Change {'it' if len(due) == 1 else 'them'} "
+                     f"even if nothing shows ({CHANGING}), then type on the PC: bash robot/stage.sh changed {'all' if len(due) == len(PARTS) else due[0]}")
 
     def changed(self, part, limit_h=None):
-        """A new part is on. Returns the hours that it may walk."""
+        """A new part is on, or all of them. Returns the hours that it may walk."""
         if self.problem:
             raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
-        h = _finite(PARTS[part][1] if limit_h is None else limit_h)
+        which = list(PARTS) if part == "all" else [part]
+        h = _finite(min(PARTS[p][1] for p in which) if limit_h is None else limit_h)
         if h is None or not (h > 0):
             raise ValueError(f"limit: a positive number of hours, not {limit_h!r}")
-        self.data.setdefault("parts", {})[part] = {"walked_s": self.data["walked_s"], "limit_h": h}
+        self.data.setdefault("parts", {}).update({p: {"walked_s": self.data["walked_s"], "limit_h": h} for p in which})
         if not self.save():
             raise ValueError(self.problem)
         return h

@@ -5,7 +5,7 @@
 #   bash robot/stage.sh 1            stage 1; then 2, 3, 4, 5 and 6. Stage 2 runs on this PC, the others on the Duck
 #   bash robot/stage.sh inspection   what the robot's runs since the last inspection showed (MAINTENANCE.md)
 #   bash robot/stage.sh inspected    the inspection is done; with a number, the hours of walking to the next one
-#   bash robot/stage.sh changed mount    a new neck mount is on; with a number after it, the hours that it may walk
+#   bash robot/stage.sh changed all      the printed parts that walking tires are new (or one: mount, forearm, shoulder); with a number after it, the hours that they may walk
 #
 # It says what to do by hand and waits for Enter, takes the readings, holds them against the checklist and ends in PASS or
 # STOP. A STOP says in one line what to do; the same command then goes on from there. Results: ~/so-duck-record.

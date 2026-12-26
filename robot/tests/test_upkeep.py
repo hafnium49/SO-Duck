@@ -83,26 +83,50 @@ def test_the_looks_come_sooner_than_the_holders_shortest_life_in_the_record():
     assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) / 2 * 3600         # good to a factor of two
 
 
-def test_a_mount_is_changed_after_its_hours(tmp_path, capsys):
+def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     path = tmp_path / "h.json"
     hours = Hours(path)
     walk(hours, 2 * 3600 - 20)
-    assert not hours.part_status("mount")[0] and "2.0 h of its 2.0 h" in hours.part_status("mount")[1]
+    assert not hours.parts_status()[0] and "neck mount: 2.0 h of its 2.0 h; forearm link: 2.0 h" in hours.parts_status()[1]
     walk(hours, 40)
-    due, message = hours.part_status("mount")
-    assert due and message.startswith("MOUNT DUE: this neck mount has walked 2.0 h") and "bash robot/stage.sh changed mount" in message
+    due, message = hours.parts_status()
+    assert due == ["mount", "forearm", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount, forearm link and shoulder part have walked 2.0 h. Change them")
+    assert message.endswith("bash robot/stage.sh changed all")
     hours.save()
-    assert cli.main(["hours", "--file", str(path)]) == 1 and "MOUNT DUE" in capsys.readouterr().out
-    assert cli.main(["changed", "mount", "--limit", "4", "--file", str(path)]) == 0 and "after 4.0 h more" in capsys.readouterr().out
+    assert cli.main(["hours", "--file", str(path)]) == 1 and "NEW PARTS DUE" in capsys.readouterr().out
+    assert cli.main(["changed", "all", "--limit", "4", "--file", str(path)]) == 0 and "after 4.0 h more" in capsys.readouterr().out
     hours = Hours(path)
-    assert not hours.part_status("mount")[0] and hours.part_h("mount") == pytest.approx(0, abs=1e-6)
+    assert not hours.parts_status()[0] and all(hours.part_h(part) == pytest.approx(0, abs=1e-6) for part in upkeep.PARTS)
     walk(hours, 4 * 3600 + 5)
-    assert hours.part_status("mount")[0]
-    assert hours.changed("mount") == 2.0                                        # each one anew: a limit is that of one mount
+    assert hours.parts_status()[0]
+    assert hours.changed("all") == 2.0                                          # each set anew: a limit is that of one
     for bad in (0, -1, float("nan"), "5", True):
         with pytest.raises(ValueError):
-            hours.changed("mount", bad)
+            hours.changed("all", bad)
     assert cli.main(["changed", "mount", "--limit", "0", "--file", str(path)]) == 2
+
+
+def test_a_part_changed_for_a_crack_has_its_own_hours(tmp_path, capsys):
+    hours = Hours(tmp_path / "h.json")
+    walk(hours, 3600)
+    hours.changed("forearm")
+    walk(hours, 3600 + 5)
+    due, message = hours.parts_status()
+    assert due == ["mount", "shoulder"] and "neck mount and shoulder part have" in message
+    hours.changed("mount")
+    due, message = hours.parts_status()
+    assert due == ["shoulder"] and "the shoulder part has walked 2.0 h. Change it" in message and message.endswith("changed shoulder")
+    hours.changed("shoulder")
+    walk(hours, 3600)
+    assert hours.parts_status()[0] == ["forearm"]
+    hours.look()
+    hours.changed("forearm")
+    walk(hours, 185)
+    assert "walked 3 minutes" in hours.look()                                   # any new part's first look
+    hours.save()
+    assert cli.main(["changed", "forearm", "--file", str(tmp_path / "h.json")]) == 0 and "new forearm link recorded" in capsys.readouterr().out
+    with pytest.raises(KeyError):
+        hours.changed("neck")
 
 
 @pytest.mark.parametrize("mount", [{"walked_s": 10.0}, {"walked_s": 99.0, "limit_h": 2.0}, {"walked_s": 0.0, "limit_h": 0}, {"walked_s": float("nan"), "limit_h": 2.0}, 5])
@@ -112,23 +136,6 @@ def test_a_mounts_count_that_makes_no_sense_is_not_trusted(tmp_path, mount):
     assert hours.problem and hours.status()[0]
     with pytest.raises(ValueError):
         hours.changed("mount")
-
-
-def test_each_part_has_its_own_hours(tmp_path, monkeypatch, capsys):
-    """A second part that walking tires sooner is said by itself, and changing one leaves the other's count."""
-    monkeypatch.setitem(upkeep.PARTS, "forearm", ("forearm link", 1.0, "hollow/BUILD.md"))
-    hours = Hours(tmp_path / "h.json")
-    walk(hours, 3600 + 5)
-    assert [m.split(":")[0] for m in hours.parts_due()] == ["FOREARM DUE"]
-    hours.changed("forearm")
-    assert not hours.parts_due() and hours.part_h("mount") > 1.0 and hours.part_h("forearm") == 0
-    walk(hours, 3600)
-    assert [m.split(":")[0] for m in hours.parts_due()] == ["MOUNT DUE", "FOREARM DUE"]
-    hours.save()
-    assert cli.main(["hours", "--file", str(tmp_path / "h.json")]) == 1
-    assert {"MOUNT DUE", "FOREARM DUE"} <= {line.split(":")[0] for line in capsys.readouterr().out.splitlines()}
-    with pytest.raises(KeyError):
-        hours.changed("neck")
 
 
 @pytest.mark.parametrize("parts", [{"neck": {"walked_s": 0.0, "limit_h": 2.0}}, [], None, 5])
@@ -203,7 +210,7 @@ def test_the_commands_show_the_count_and_record_an_inspection(tmp_path):
     walk(hours, 3700)
     hours.save()
     assert cli.cmd_hours(cli.parser().parse_args(["hours", "--file", path]), say=said.append) == 1
-    assert said[0].startswith("INSPECTION DUE") and said[1] == "this neck mount has walked 1.0 h of its 2.0 h"
+    assert said[0].startswith("INSPECTION DUE") and said[1].startswith("neck mount: 1.0 h of its 2.0 h; ")
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--interval", "nan", "--file", path]),
                              say=said.append) == 2
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", path]), say=said.append) == 0
