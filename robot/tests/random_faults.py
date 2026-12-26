@@ -376,7 +376,7 @@ class Modes:
             st.jaw = float(np.clip(st.jaw + np.clip(out.jaw - st.jaw, -0.1, 0.1), self.blocked, 2.0))
         if self.rest_by is not None and self.t > self.rest_by:
             raise Broken("asked to stop, and it still moves")
-        if m.mode == "arm" and st.battery == "critical" and self.t - self.told > 45.0:
+        if m.mode == "arm" and st.battery == "critical" and not st.let_go and self.t - self.told > 45.0:       # of a servo without torque the controller tells once a second
             raise Broken("a flat battery, the arm off its pad and at rest, and nothing said for 45 s")
 
     silent_until = -1.0
