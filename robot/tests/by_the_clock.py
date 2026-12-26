@@ -110,6 +110,8 @@ def main():
     code = stage.run(args.stage, stage_arm.STEPS if args.stage == 2 else test_stage_robot.stage_robot.STAGES[args.stage], rig)
     sys.settrace(None)
     period = sorted(b - a for a, b in zip(began, began[1:]))
+    if not period:
+        return code
     print(f"one turn {1000 * statistics.median(turns):.1f} ms, from one to the next {1000 * statistics.median(period):.1f} ms, one in a hundred over "
           f"{1000 * period[int(0.99 * len(period))]:.1f} ms; the record is in {folder}")
     return code
