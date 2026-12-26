@@ -54,7 +54,7 @@ def test_guard_data_is_the_spikes_when_the_spike_is_here():
     assert hashlib.sha256(ours).digest() == hashlib.sha256(spike.read_bytes()).digest()
 
 
-def test_without_max_change_the_jogger_is_the_spikes(arm, stored):
+def the_spikes():
     path = SPIKE / "armguard.py"
     if not path.exists():
         pytest.skip("spikes/ik_guard is not in this checkout")
@@ -62,7 +62,28 @@ def test_without_max_change_the_jogger_is_the_spikes(arm, stored):
     spike = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(spike)
     with open(SPIKE / "guard_data.json", encoding="utf-8") as stream:
-        theirs = spike.Arm(json.load(stream))
+        return spike, spike.Arm(json.load(stream))
+
+
+def test_the_guard_gives_the_spikes_answers_anywhere(arm):
+    """Every distance, not only the verdict: a jog from a stored posture meets few of its cases. The products here are written out, and the spike's are not."""
+    _, theirs = the_spikes()
+    theirs.set_stance(arm.legs)
+    rng, told = np.random.default_rng(4), set()
+    for n in range(400):
+        q, jaw = rng.uniform(arm.low - 0.05, arm.high + 0.05), rng.uniform(arm.jaw_low - 0.02, arm.jaw_high + 0.02)
+        dq = None if n % 3 == 0 else rng.normal(0, 0.01, 7)
+        ours, spikes = arm.fk(q, jaw), theirs.fk(q, jaw)
+        assert np.allclose(ours[0], spikes[0], atol=1e-12) and np.allclose(ours[1], spikes[1], atol=1e-12)
+        assert np.allclose(arm.jacobian(*ours), theirs.jacobian(*spikes), atol=1e-12)
+        a, b = arm.check(q, jaw, *ours, dq=dq, details=True), theirs.check(q, jaw, *spikes, dq=dq, details=True)
+        assert a[:2] == b[:2] and all(np.allclose(a[2][k], b[2][k], atol=1e-12) for k in b[2]), n
+        told |= set(a[1])
+    assert len(told) >= 6, told
+
+
+def test_without_max_change_the_jogger_is_the_spikes(arm, stored):
+    spike, theirs = the_spikes()
     q = stored[0]
     arm.set_stance(q[:10])
     theirs.set_stance(q[:10])

@@ -1952,8 +1952,8 @@
     },
     {
       "path": "robot/tests/test_arm.py",
-      "bytes": 63865,
-      "sha256": "de02905bfe2dbd3eace0bb52e2f627688f8829cd9c244446bb3a0094fb826046"
+      "bytes": 64973,
+      "sha256": "17b732e5fbe32da73fb5b1f27dd55d9d1f57270ca0d7d65a78ee3a62e33a184a"
     },
     {
       "path": "robot/tests/test_arm_faults.py",
@@ -3003,12 +3003,12 @@
     {
       "path": "spikes/stand/REPORT.md",
       "bytes": 19399,
-      "sha256": "d370ed4a5b15b3dd1b3b652f22eecf32079879e726d6c9741d4476733b68661b"
+      "sha256": "b842c2b9eb48101d5f491eec2b0d63d4cfa885a6db3cd8b0d1a834d48ce0110e"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
       "bytes": 1027,
-      "sha256": "a3a2a03c735ce310218c6cfe7835374a91edc43d95c71d6825b3c82f8589023c"
+      "sha256": "6fd4b19cdaaf0844419defd902d35552d8c27939dad032dfdade6e9a870c1276"
     },
     {
       "path": "spikes/stand/print_a3.pdf",
@@ -3038,7 +3038,7 @@
     {
       "path": "spikes/stand/stand.txt",
       "bytes": 13239,
-      "sha256": "39224c17516d5efd049601e13692f71d57c7fd80684d28fca474a18b2dbc4c78"
+      "sha256": "60f968fddbdd5eacccc7612342a262a78027ae0b5024f2ab4fbf08fc67ea772d"
     },
     {
       "path": "spikes/stand/stand_sheet.svg",
@@ -3436,5 +3436,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117451186
+  "total_bytes": 117452294
 }
