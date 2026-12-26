@@ -902,6 +902,7 @@ def test_a_stalled_loop_is_not_taken_for_a_pause(tmp_path):
     port.step = step
     assert take(rig, 5) == 1
     stopped(rig, 5, "forward, slowly: the longest wait for a cycle: 1.2")
+    assert "Run the same command again. If it repeats, keep the record." in rig.verdict(5)[1]["do"]           # once is no fault to look for
 
 
 def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
