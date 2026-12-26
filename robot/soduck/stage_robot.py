@@ -1179,7 +1179,7 @@ def steps_of(rows):
 
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
-    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, lift it by the tail end of its sides and set it down with room, both soles flat. {BEHIND[command['axis'], sign]} "
+    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, lift it by the tail end of its sides to where it has, soles flat. {BEHIND[command['axis'], sign]} "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
