@@ -28,7 +28,9 @@ Rules, each from the design:
   range (robot/tools/export_motions.py); the jaw command is held inside it while the motion runs
   and while the arm rests at the motion's end, and a motion starts only when the jaw's servo
   reads inside the range at its start (within JAW_READ_TOLERANCE). With something in the gripper
-  that keeps the jaw out of range, the start waits, and B cancels it. The park path was checked
+  that keeps the jaw out of range, the start waits, and B cancels it. A hand takes it out then, so
+  after a wait longer than a closing takes the arm gives it three seconds to be gone, and says so.
+  The park path was checked
   with the jaw closed, and at the pad a jaw opened by 10 to 75 degrees runs into the shoulder mount
   (spikes/handoff/REPORT.md), so a park motion without a range of its own gets the closed jaw.
 - Free control (decision 2): the sticks jog the gripper, and the jaw moves too, each step through
@@ -88,6 +90,8 @@ RISE_CYCLES = 150                        # 3 s: the arm hangs a few degrees belo
 OWN_STOP_S = 2.0                         # s: an A this soon after the program stopped a walk by itself was meant for the stop
 CRITICAL_S = 2.0                         # s: a battery whose level is critical for so long ends a walk (the level itself takes three readings: watches.BatteryWatch)
 OFF_ASKED_S = 30.0                       # s: a shutdown asked for with the soles on something is carried out if it is asked for again within this time
+CLOSING_S = 2.0                          # s (call): a jaw that takes longer to come to its range is kept from it by something
+HAND_S = 3.0                             # s (call): for the hand that has taken it out
 PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
 PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
 PARK_LOOKS = 50                          # cycles: how often a refused park looks whether a checked way has come back
@@ -95,6 +99,7 @@ PARK_LOOKS = 50                          # cycles: how often a refused park look
 ASKED = ("go", "park", "unpark", "mode", "stance", "start", "shutdown", "legs", "none")
 ASKED_AT_REST = ("jaw", "jaw_to", "arm_mode", "select")    # X, RB and the d-pad: they act where the arm rests, and are answered where it does not
 STARTED, START_FIRST = "it is started already", "start first: hold A, or type start"
+HANDS_AWAY = "the jaw is free: hands away, the arm sets off in three seconds"
 STILL_WAITS = "it waits for the jaw still: empty the gripper, or B"
 NOT_IN_PARK = "that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off"
 NOT_IN_WALK = "that does nothing in Walk: Y (arm) first"
@@ -292,6 +297,10 @@ class ModeMachine:
         self.jaw = jaw_closed            # not sent until Start: nothing moves at boot
         self.rest_jaw = None             # the jaw's range where the arm rests now (None: any)
         self.pending = None              # (motion, after): a start waiting for the jaw to come into range
+        self._jaw_kept_s = 0.0           # s: for how long something has kept the jaw from where a start waits for it
+        self._hand_s = 0.0               # s: since it came free, for the hand that did it
+        self._waited = -2                # the cycle in which that was last looked at
+        self._cycles = 0
         self.stopping = False            # B while moving: slowing along the path to a stop
         self.hold = self.hub.copy()
         self.free = free
@@ -417,16 +426,33 @@ class ModeMachine:
             return self.pending[0].start_jaw
         return self.rest_jaw
 
+    def _jaw_there(self, motion, status, out):
+        """Whether the jaw reads where this start wants it. If something kept it from there, a hand has just taken that out:
+        it is told that the arm sets off, and gets HAND_S to be gone."""
+        if self._cycles - self._waited > 1:          # that wait was ended
+            self._jaw_kept_s = self._hand_s = 0.0
+        self._waited = self._cycles
+        if not (_read_inside(status.jaw, motion.start_jaw) and _read_inside(status.jaw, motion.jaw)):
+            self._jaw_kept_s, self._hand_s = self._jaw_kept_s + LOOP_S, 0.0
+            return False
+        if self._jaw_kept_s > CLOSING_S and self._hand_s < HAND_S:
+            if self._hand_s == 0.0:
+                self._say(out, HANDS_AWAY)
+            self._hand_s += LOOP_S
+            return False
+        self._jaw_kept_s = self._hand_s = 0.0
+        return True
+
     def _start(self, motion, status, out, after=None):
         """Start a motion; if the jaw reads outside the motion's range, bring it in and wait (pending)."""
         if status.let_go:                        # it would move for up to a second, until the look at the torques stops it again
             self.pending = None
             self._no_torque(status, out)
             return False
-        if not _read_inside(status.jaw, motion.start_jaw) or not _read_inside(status.jaw, motion.jaw):
+        if not self._jaw_there(motion, status, out):
             self.jaw = clamp_jaw(clamp_jaw(self.jaw, motion.start_jaw), motion.jaw)
             out.jaw = self.jaw
-            if self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name) or status.battery == "critical":    # then again and again
+            if self._hand_s == 0.0 and (self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name) or status.battery == "critical"):    # then again and again
                 self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} (empty the gripper, or {'hold B to stay on the pad' if self.mode == 'park' else 'B'})")
             self.pending = (motion, after)
             out.pose = self.hold
@@ -645,6 +671,7 @@ class ModeMachine:
     # ---------------------------------------------------------------- one cycle
     def cycle(self, intents, status):
         before = self.mode
+        self._cycles += 1
         status.at = self._where(status.present)
         self._under_way = self.mode == "moving" or self._under_way and self.mode == "arm" and not (
             status.present is not None and np.abs(np.asarray(status.present)[ARM] - self.hold[ARM]).max() < ARRIVED)
@@ -1651,7 +1678,7 @@ class ModeMachine:
             motion = self._park_motion(status.at)
             if motion is not None:
                 out.jaw = self.jaw = clamp_jaw(clamp_jaw(self.jaw_closed, motion.start_jaw), motion.jaw)
-                if not (_read_inside(status.jaw, motion.start_jaw) and _read_inside(status.jaw, motion.jaw)):
+                if not self._jaw_there(motion, status, out):
                     out.pose = self.hold
                     self._say(out, "parking: waiting for the jaw to close (empty the gripper)")
                     return out

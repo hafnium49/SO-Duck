@@ -177,6 +177,35 @@ def test_a_start_waits_for_the_jaw_to_come_into_range_and_b_cancels_it():
     assert np.allclose(st.present, T1) and 0.0 <= out.jaw <= 0.5
 
 
+def kept_open(cycles=250):
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_1": Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1))}, HUB, PARK)
+    m.mode, m.arm_mode, m.jaw = "arm", "stored", 0.8
+    st = Status(present=HUB.copy(), jaw=0.8)
+    run(m, st, [gp.Intent("go")], cycles=cycles, jaw_follows=False)          # five seconds
+    return m, st
+
+
+def test_a_jaw_that_is_blocked_again_gives_the_hand_the_whole_time_again():
+    m, st = kept_open()
+    for blocked in (0.8, 0.0):
+        st.jaw = 0.0
+        run(m, st, cycles=100, jaw_follows=False)
+        assert m.mode == "arm"                                               # two of the three seconds
+        st.jaw = blocked
+        run(m, st, cycles=1, jaw_follows=False)
+    run(m, st, cycles=60, jaw_follows=False)
+    assert m.mode == "moving"
+
+
+def test_a_wait_that_was_ended_does_not_slow_the_next_start():
+    m, st = kept_open()
+    run(m, st, [gp.Intent("stop")], jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=5, jaw_follows=False)
+    run(m, st, [gp.Intent("go")], cycles=2, jaw_follows=False)
+    assert m.mode == "moving"
+
+
 def two_stances():
     study_hub = np.r_[np.full(10, 0.2), np.zeros(6)]
     sets = {"study": StoredSet({"hub_to_park": Motion([study_hub, np.r_[study_hub[:10], PARK[10:]]])}, study_hub,

@@ -1667,8 +1667,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 32730,
-      "sha256": "907a85057d07831e6391ce4c97fe72ab35ed105b0134f79965c622e47c432414"
+      "bytes": 32960,
+      "sha256": "dbab7ab7fc10d69378f742781cda962b33dbb3a6ecbd32a6b4fd2a4a041cfd12"
     },
     {
       "path": "robot/README.md",
@@ -1842,8 +1842,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 106329,
-      "sha256": "40adfe4bd44321de9783e60fd8b9a5926ee35a4c95fd03542de26e4ba02d7ac1"
+      "bytes": 107907,
+      "sha256": "9061c0384cb0d503856dac78ddf63e02d247d543535645f03912d2b4583cd55c"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -1957,8 +1957,8 @@
     },
     {
       "path": "robot/tests/test_arm_faults.py",
-      "bytes": 66459,
-      "sha256": "bf5e7fdad5ed0d435af8f1594018b93863f458a64862f7b8a7e85f2c3d71e8c8"
+      "bytes": 68267,
+      "sha256": "721dba8d14152316e8ba3acdf9a33239f716e5914d26700746d58ff12c7e7226"
     },
     {
       "path": "robot/tests/test_armprep.py",
@@ -2022,8 +2022,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 67442,
-      "sha256": "51e9b2697bdb78469735c3dddbe131de21957dd8d9d3ad2d3505555e3eeb25ec"
+      "bytes": 68570,
+      "sha256": "dfbd1d1426bd9ad41030b7f06b20a4b4fb048501bb642df989701f9437f0a216"
     },
     {
       "path": "robot/tests/test_random_faults.py",
@@ -2962,8 +2962,8 @@
     },
     {
       "path": "spikes/rehearsal/REPORT.md",
-      "bytes": 14372,
-      "sha256": "2d94567bfc9808b1fea6d3c36de7d18228170af86968854abcd639c7b361e63f"
+      "bytes": 14485,
+      "sha256": "13eab2ba129bcf6f3900e2d55b5a308ef871bec6795f399c74bdce31956a383e"
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
@@ -2992,8 +2992,8 @@
     },
     {
       "path": "spikes/rehearsal/slips.txt",
-      "bytes": 9484,
-      "sha256": "1050f10c0ba2b14cc75e8234b74cd0546d915c27f198cfc9e11f06e4fc702181"
+      "bytes": 10624,
+      "sha256": "4a6804ec609a9190ffa697e65a7a12352c0343db8e951acc1d839e29a7c77dea"
     },
     {
       "path": "spikes/rehearsal/sound.json",
@@ -3441,5 +3441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117495669
+  "total_bytes": 117501666
 }
