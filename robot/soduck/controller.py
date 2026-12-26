@@ -37,7 +37,7 @@ from . import feetech as ft
 from . import gamepad as gp
 from . import settle as settling
 from .arm import JAW_SPEED
-from .modes import STILL_MOVES, ModeMachine, Status, soles_level
+from .modes import ASKED, STILL_MOVES, ModeMachine, Status, soles_level
 from .watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch
 
 SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # predicted figures (tools/saturation.py)
@@ -823,7 +823,7 @@ class Controller:
             intents = [i for i in intents if i.kind in (("park", "go", "pause") if self.machine.parking else ("park",))]
         elif fault and self.machine.mode in ("idle", "park", "arm", "moving"):
             # Suppress queued motion and stop right now, even during a link-loss brake or park.
-            if fault != self.feedback_fault:
+            if fault != self.feedback_fault or any(i.kind in ASKED for i in intents):    # to a press it is said again: it does nothing
                 self._tell(f"feedback stop: {fault}")
             self.repeat.clear()
             self.lines.clear()
