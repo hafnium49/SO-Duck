@@ -33,8 +33,8 @@ item,count,name,group,part number or file,material,mass,place in the drawing,sou
 32,10,"Servo with its horns, STS3215, in the legs",Servos,,"Feetech STS3215, 7.4 V, 1/345",55 g (hollow/cad/params.py),from the model,hollow/robot.xml; IDs: WIRING.md
 33,7,"Servo with its horn, STS3215, in the arm",Servos,,"Feetech STS3215, 7.4 V, 1/345",55 g (hollow/cad/params.py),from the model,hollow/BUILD.md; IDs: WIRING.md
 34,4,"Screw M2 × 10, thread-forming",Screws of the new parts,M2 × 10,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
-35,2,Screw M2 × 8,Screws of the new parts,M2 × 8,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
-36,10,Screw M2 × 6,Screws of the new parts,M2 × 6,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
+35,2,"Screw M2 × 8, thread-forming",Screws of the new parts,M2 × 8,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
+36,10,"Screw M2 × 6, thread-forming",Screws of the new parts,M2 × 6,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
 37,12,Screw M3 × 6,Screws of the new parts,M3 × 6,"Steel, bought",Not counted in the model,from the model,"hollow/BUILD.md, Screws for the three printed parts"
 38,1,USB-C charger,Electronics in the body,usb_c_charger,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/usb_c_charger.stl"
 39,1,Power switch,Electronics in the body,power_switch,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/power_switch.stl"
@@ -47,7 +47,7 @@ item,count,name,group,part number or file,material,mass,place in the drawing,sou
 46,1,Speaker with its amplifier,Electronics in the body,"Marker, no size",,"15 g, assumed",approximate,WIRING.md; spikes/handoff/handoff.json
 47,1,5 V regulator,Electronics in the body,"Marker, no size",,"10 g, assumed",approximate,WIRING.md; spikes/handoff/handoff.json
 48,2,Foot switch,Electronics in the body,"Marker, no size",,Not given,approximate,WIRING.md; DESIGN.md section 4
-49,1,Lever connectors of the stop and the arm's lead,Cables and the stop,"WAGO 221-612, 221-613, 221-413",,"45 g with their wires, estimated",approximate,"WIRING.md, The independent stop, step 5"
+49,1,"Lever connectors of the stop and the arm's lead, and its fuse",Cables and the stop,"WAGO 221-612, 221-613, 221-413; 5 A blade fuse",,"45 g with their wires, estimated",approximate,"WIRING.md, The independent stop, step 5"
 50,1,XT60 plug of the stop,Cables and the stop,"XT60, 12 AWG",,In the connectors' 45 g,approximate,"WIRING.md, The independent stop, step 6"
 51,1,Independent stop,Cables and the stop,Blue Sea Systems 7182,"Circuit breaker, 40 A, push to open",Not given; not carried by the robot,approximate,"WIRING.md, The independent stop and Purchase list"
 52,5,"Servo cable, 3-pin, 150 mm",Cables and the stop,26 AWG,,"9.6 g for all six at their least lengths, assumed","plugs computed, path schematic","WIRING.md, Purchase list; spikes/cables"
