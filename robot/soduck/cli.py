@@ -332,13 +332,13 @@ def _run(args, say=None, stdin=None, max_cycles=None):
             if max_cycles is None:
                 time.sleep(max(0.0, config.LOOP_S - (time.monotonic() - t0)))
     except KeyboardInterrupt:
-        say("stopped by Ctrl-C: torque left as it was; the servos hold their last goals")
+        say("stopped by Ctrl-C: torque left as it was; " + ("the servos hold their last goals" if controller.powered else "servos that hold from a run before go on holding"))
     except PortError as exc:                 # stage 2's bus says so, for a hand is beside that arm
-        say(f"{exc}. " + ("The servos hold their last goals: support the arm and press the stop, then push" if controller.powered else "Push") +
-            " the board's USB plug home at both ends")
+        say(f"{exc}. The servos " + ("hold their last goals" if controller.powered else "may still hold from a run before") +
+            ": support the arm and press the stop, then push the board's USB plug home at both ends")
         return 1
     finally:
-        if args.record:
+        if args.record and controller.recorder.rows:         # not over an older one, with nothing
             controller.recorder.save(args.record)
             say(f"recorded: {args.record}")
         if pad is not None:

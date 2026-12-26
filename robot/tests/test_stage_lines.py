@@ -195,14 +195,22 @@ def test_the_reach_after_the_walks_does_not_ask_before_the_robot_was_seen_to_sta
     assert take(rig, 5) == 0, tail(rig)
 
 
-def test_a_robot_that_does_not_come_to_a_stand_before_the_reach_is_said_so_and_no_hip_is_blamed(tmp_path, monkeypatch):
+@pytest.mark.parametrize("times", [1, 2])
+def test_a_robot_that_does_not_come_to_a_stand_before_the_reach_is_set_down_once_and_no_hip_is_blamed(tmp_path, monkeypatch, times):
     rig, _, _ = stage_5(tmp_path)
-    looks = stage_robot.seen_to_stand
+    looks, anew = stage_robot.seen_to_stand, stage_robot.stand_anew
 
-    def restless(drive, *a):
-        still = drive.controller.still
-        monkeypatch.setattr(still, "_stands", lambda *a: False)
-        return looks(drive, *a)
+    def restless(rig, sheet, drive):
+        with monkeypatch.context() as patch:
+            patch.setattr(drive.controller.still, "_stands", lambda *a: False)
+
+            def set_down(*a):
+                if times == 1:
+                    patch.undo()
+                return anew(*a)
+            patch.setattr(stage_robot, "stand_anew", set_down)
+            return looks(rig, sheet, drive)
     monkeypatch.setattr(stage_robot, "seen_to_stand", restless)
-    assert take(rig, 5) == 1
-    assert "does not stand still, so the arm may not set off" in tail(rig) and rig.progress.passed(3), tail(rig)
+    assert take(rig, 5) == (times > 1), tail(rig)
+    assert rig.progress.passed(3) and sum("does not stand still. Set it down" in p for p in rig.hands.asked) == 1
+    assert ("does not stand still, so the arm may not set off" in tail(rig)) == (times > 1), tail(rig)

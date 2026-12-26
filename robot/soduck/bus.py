@@ -89,13 +89,13 @@ class Bus:
         finally:
             self.stats["bus_s"] += time.perf_counter() - start
 
-    def _late(self, expect_bytes):
+    def _late(self, expect_bytes, longer=0.0):
         """What still comes of an answer after its time."""
         if self.port_error is not None:
             return b""
         start = time.perf_counter()
         try:
-            self.port.timeout = max(LATE_S, 0.015 if WINDOWS else 0.0)
+            self.port.timeout = max(LATE_S, 0.015 if WINDOWS else 0.0) + longer
             return self.port.read(expect_bytes)
         except PORT_ERRORS:                              # the next question says so
             return b""
@@ -146,17 +146,18 @@ class Bus:
     def _ask(self, servo_id, request, size, wait=True):
         """One servo's answer, asked for once more if it does not come. wait: also for a late one. An answer does not say of which register it
         is, or which write it confirms, so a late one would be taken for that of the next question."""
-        whole, wait = ft.status_length(size), wait and self.patient
+        whole, wait, usual, awaited = ft.status_length(size), wait and self.patient, self.read_timeout(1, size), False
         for tries in range(2):
-            data = self._exchange(request, whole, self.read_timeout(1, size))
+            data = self._exchange(request, whole, usual)
             found = ft.parse_status(data, [servo_id], size)
             if servo_id not in found and wait and len(data) < whole:         # not where it came damaged
                 found = ft.parse_status(data + self._late(whole), [servo_id], size)
             if servo_id in found:
-                if tries and wait:                       # this was the first question's perhaps, and the second one's is still on its way
-                    self._late(whole)
                 break
+            awaited |= wait and len(data) < whole
             self.stats["asked_again"] += 1
+        if awaited:                                      # what came was the first question's perhaps, and the second one's is on its way for as long as
+            self._late(whole if servo_id in found else 2 * whole, usual + 0.001)         # the first was waited for
         return found
 
     def read_register(self, servo_id, name):

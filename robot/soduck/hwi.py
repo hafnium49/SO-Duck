@@ -211,16 +211,13 @@ class HWI:
         self.reads += 1
         ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
         state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
-        back = [(n, i) for n, i in self._legs() if i in self.quiet and i in state and n in self.goals]
+        back = {i: n for n, i in self._legs() if self.quiet.get(i, 0) >= 2 and i in state and n in self.goals}
         self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
-        with self.hurried():
-            for name, i in back:
-                try:
-                    goal = ft.steps_to_rad(self.bus.read_register(i, "Goal_Position"))
-                except BusError:
-                    continue
+        if back:                                         # one question for all of them, and no second one: this is in the middle of a step
+            for i, raw in self.bus.sync_read(back, *ft.REGISTERS["Goal_Position"])[0].items():
+                goal = ft.steps_to_rad(ft.decode("Goal_Position", raw))
                 if abs(goal - ft.steps_to_rad(state[i]["position"])) < GOAL_NEAR:       # not one that lost its power, and its goal with it
-                    self.goals[name] = goal - self.joints_offsets[name]
+                    self.goals[back[i]] = goal - self.joints_offsets[back[i]]
         missing = list(self.quiet)
         self.asked_again = self.bus.stats["asked_again"] - before
         self.last_read_s = time.perf_counter() - start
