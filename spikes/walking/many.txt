@@ -1,0 +1,7 @@
+Walks at full stick, 0.15 m/s ahead and back, 0.15 m/s sideways, 0.8 rad/s, of the four robots with every fault at once: eight seconds and the stop. Policy 1d051b88. Simulation only.
+
+| Steps, times upstream's rate | Falls | At most, 95 % sure, of 1,000 | Which commands | Which robots |
+| ---: | ---: | ---: | --- | --- |
+| 1.0 | 1 in 2,400 | 2.3 | backward, turn right 1 | all together 2 1 |
+| 1.1 | 0 in 2,400 | 1.5 | none | none |
+| 1.2 | 7 in 2,400 | 6.0 | all, left 2, all, right 1, backward 2, backward, left 1, backward, right 1 | all together 1 2, all together 2 4, all together 4 1 |

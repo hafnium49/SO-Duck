@@ -2,7 +2,7 @@
 
 No SO-Duck has been built, and none of this has been done on a Pi. It is what stage 1's command does ([BRINGUP.md](../BRINGUP.md#stage-1-the-pi-in-the-body)), written from [DESIGN.md](../DESIGN.md) 7.5 and 7.12 and upstream's runtime (`Open_Duck_Mini_Runtime` at `c1876c5`). Each step says how to check it.
 
-**Nobody follows this by hand.** `bash robot/stage.sh 1` on the owner's PC does all of it, with its checks ([OWNER_TASKS.md](../OWNER_TASKS.md#5-bring-up)), and every later stage's command brings the program on the Pi up to date first. The steps are here for whoever changes the command, and for the way back.
+**Nobody follows this by hand.** `bash robot/stage.sh 1` on the owner's PC does all of it, with its checks ([OWNER_TASKS.md](../OWNER_TASKS.md#5-bring-up)), and the command of every stage from 3 on brings the program on the Pi up to date first. The steps are here for whoever changes the command, and for the way back.
 
 ## What is installed, and what is left alone
 
@@ -43,11 +43,12 @@ Only `robot/` is needed. It runs from its folder, in the Python environment of t
 cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck --help
 ```
 
-Elsewhere, for work on the program: `python3 -m pip install -e robot[gamepad]` and `python3 -m pytest robot/tests`, against the simulated bus. **Check:** the tests pass.
+Elsewhere, for work on the program: `python3 -m pip install -e robot[gamepad,test]` and `python3 -m pytest robot/tests`, against the simulated bus. **Check:** the tests pass.
 
 The program's own files are in `robot/soduck/data`:
 
-- `guard_data.json`: the guard's model, from `spikes/ik_guard`.
+- `guard_data.json`: the guard's model, from `spikes/ik_guard`; `mount.json` and `park_masses.json`: the mount's mass, and the other bodies' for the check that the parked robot stands on its feet.
+- `walk_gate.json`, `cleared/` and `contracts/`: what the walking simulation clears, and what a policy file is told.
 - `torque_limits.json`: the torque limit for each arm servo, from `robot/tools/torque_limits.py`.
 - `saturation.json`: the saturation stop's predicted figures, from `robot/tools/saturation.py`, used until stage 2's own go into `~/duck_config.json` as `"saturation"`.
 - `motions.json`: the stored motions of both stances, from `robot/tools/export_motions.py` (DESIGN 7.6). It is written from the stored-motion search's result ([when it ran](../spikes/stored_motions/REPORT.md)).
@@ -123,15 +124,15 @@ Both live programs validate the saved JSON before opening the serial port. The d
 
 Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walking checks use the fork. The simulation option ignores the live configuration.
 
-The stages need nothing typed here. For anything else on the Pi, `python3` in the lines below stands for `PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python`, since nothing is installed into the Duck's own Python.
+The stages need nothing typed here. For anything else on the Pi, `python3` in the lines below stands for `SDL_VIDEODRIVER=dummy PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python`, since nothing is installed into the Duck's own Python. On the PC, for the arm's own board at stage 2, it stands for `~/.so-duck/venv/bin/python`, typed in the folder `robot`.
 
 - **On the robot:** from the fork's `scripts/` folder, `~/so_duck/runtime/scripts`, `python3 soduck_walk.py --onnx_model_path ~/so_duck/policy.onnx [--record run.jsonl]`, with upstream's other options. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub. `--record` keeps the last two minutes of telemetry: every joint's goal against its reading, each servo's load and temperature, [voltage and raw current by ID](../WIRING.md#recording-under-load), the foot switches, the IMU, and the bus and cycle times. `python robot/tools/latency.py run.jsonl` gives each joint's delay and the loop's timing from it (BUILD_PLAN section 10, the action delay).
 - **A bring-up stage:** `python3 -m soduck stage N`, which `robot/stage.sh` runs, on the Pi for all but stage 2, which it runs on the PC. Everything below is what the stages are made of.
-- **Stage 2 on the follower board** uses `python3 -m soduck run --port PORT --bench-study-fixture` under the [fixture conditions](../OWNER_TASKS.md#5-bring-up). This mode requires the seven arm calibrations. It uses predicted saturation limits until measurements exist. The startup list contains just the closed-jaw study paths that pass the guard again with the legs fixed. The fixture supplies the first ten posture entries. The recording labels them `fixture=study` and leaves leg goals null. The program cannot sense fixture alignment. A rehearsal uses `python3 -m soduck run --sim --bench-study-fixture --no-pad`.
+- **Stage 2 on the follower board** uses `python3 -m soduck run --port PORT --bench-study-fixture --config ~/so-duck-record/arm/duck_config.json` on the PC under the [fixture conditions](../OWNER_TASKS.md#5-bring-up). This mode requires the seven arm calibrations. It uses predicted saturation limits until measurements exist. The startup list contains just the closed-jaw study paths that pass the guard again with the legs fixed. The fixture supplies the first ten posture entries. The recording labels them `fixture=study` and leaves leg goals null. The program cannot sense fixture alignment. A rehearsal uses `python3 -m soduck run --sim --bench-study-fixture --no-pad`.
 - **The arm without the policy on the full bus** (supported tests only): `python3 -m soduck run --port /dev/ttyACM0 [--record run.jsonl]`. The legs are held; Walk mode does nothing.
 - **Trying the commands without hardware:** `python3 -m soduck run --sim --no-pad`, then type `help`.
 - **All seventeen at once:** `python3 -m soduck status --port /dev/ttyACM0` reads every servo's position, voltage, temperature, load, torque state, offset, limits, gains, torque and temperature limits and return delay, and whether an old head ID answers. It writes nothing. `on` puts torque on without moving anything; `off --supported` takes it off. Each takes `--servos legs|arm|all`.
-- **The step test** (stage 2, on the follower arm's board): `python3 -m soduck step --port <port> --id 42 --config ~/duck_config.json --deg 10` steps one arm servo and back and files the record in `~/soduck_servos`. The default step is 5° for the gripper and 10° for other joints, in servo coordinates. Without `--config` the test is only for a centred servo with zero offset and checks both possible signs. The step test checks joint travel only.
+- **The step test** (stage 2, on the follower arm's board): `python3 -m soduck step --port <port> --id 42 --config ~/so-duck-record/arm/duck_config.json --deg 10` steps one arm servo and back and files the record in `~/soduck_servos`. The default step is 5° for the gripper and 10° for other joints, in servo coordinates. Without `--config` the test is only for a centred servo with zero offset and checks both possible signs. The step test checks joint travel only.
 - **The arm's servos, one at a time, off the robot:** `python3 -m soduck dump` and `python3 -m soduck setup` (BRINGUP.md, the arm's preparation). `setup` refuses unless the servo is alone on the bus, files every register before writing, and shows what it would write unless given `--write`.
 
 ## Going back to the seller's program

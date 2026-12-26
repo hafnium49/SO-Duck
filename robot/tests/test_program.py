@@ -177,6 +177,106 @@ def test_a_start_waits_for_the_jaw_to_come_into_range_and_b_cancels_it():
     assert np.allclose(st.present, T1) and 0.0 <= out.jaw <= 0.5
 
 
+def kept_open(cycles=50):
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_1": Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1))}, HUB, PARK)
+    m.mode, m.arm_mode, m.jaw = "arm", "stored", 0.8
+    st = Status(present=HUB.copy(), jaw=0.8)
+    run(m, st, [gp.Intent("go")], cycles=cycles, jaw_follows=False)          # one second: the jaw stands still at 46 degrees
+    return m, st
+
+
+def test_a_jaw_that_is_blocked_again_gives_the_hand_the_whole_time_again():
+    m, st = kept_open()
+    for blocked in (0.8, 0.0):
+        st.jaw = 0.0
+        run(m, st, cycles=100, jaw_follows=False)
+        assert m.mode == "arm"                                               # two of the three seconds
+        st.jaw = blocked
+        run(m, st, cycles=20 if blocked else 1, jaw_follows=False)
+    run(m, st, cycles=60, jaw_follows=False)
+    assert m.mode == "moving"
+
+
+def test_what_a_reading_leaves_out_or_a_press_adds_does_not_change_the_three_seconds():
+    m, st = kept_open()
+    said, inside = [], 0
+    for n in range(250):
+        st.jaw = None if n % 30 == 7 else 0.2 if n % 8 == 1 else 0.0         # an answer lost, and noise past the range's edge
+        said += run(m, st, [gp.Intent("jaw")] if n in (10, 40) else [gp.Intent("go")] if n == 60 else [], jaw_follows=False).messages
+        if m.mode == "moving":
+            break
+        inside += st.jaw == 0.0
+    assert 149 <= inside <= 151 and sum("hands away" in t for t in said) == 4 and not any("empty the gripper" in t for t in said), (inside, said)
+
+
+def test_a_jaw_that_closes_slowly_is_kept_by_nothing():
+    m, st = kept_open(cycles=1)
+    for n in range(80):                                                      # 1.6 seconds, at half a degree a cycle
+        st.jaw = 0.8 - 0.01 * n
+        run(m, st, cycles=1, jaw_follows=False)
+        if m.mode == "moving":
+            break
+    assert m.mode == "moving" and st.jaw > 0.1
+
+
+def test_nobody_is_sent_back_to_the_gripper_in_the_three_seconds_before_a_park():
+    m, st = kept_open(cycles=1)
+    run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    said = [t for _ in range(120) for t in run(m, st, jaw_follows=False).messages]
+    assert said == ["the jaw is free: hands away, the arm sets off in three seconds"] and m.mode == "arm" and m.parking, said
+
+
+@pytest.mark.parametrize("asked", ["go", "park"])
+def test_a_hand_that_works_a_thing_out_of_the_jaw_gets_its_three_seconds(asked):
+    """It moves the jaw to and fro, so the jaw never stands still."""
+    m, st = kept_open(cycles=1)
+    if asked == "park":
+        run(m, st, [gp.Intent("park")], cycles=1, jaw_follows=False)
+    for n in range(150):
+        st.jaw = 0.3 + 0.035 * math.sin(2 * math.pi * 2.0 * n * 0.02)
+        run(m, st, cycles=1, jaw_follows=False)
+    st.jaw = 0.0
+    assert any("hands away" in t for t in run(m, st, jaw_follows=False).messages)
+    run(m, st, cycles=140, jaw_follows=False)
+    assert m.mode == "arm" and (m.parking or m.pending)
+
+
+@pytest.mark.parametrize("asked", ["go", "park"])
+def test_a_jaw_that_is_blocked_again_in_the_three_seconds_is_told(asked):
+    m, st = kept_open()
+    if asked == "park":
+        run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=50, jaw_follows=False)
+    st.jaw = 0.2
+    said = [t for _ in range(100) for t in run(m, st, jaw_follows=False).messages]
+    assert sum("the arm waits" in t for t in said) == 1 and said[0].endswith("or B"), said
+
+
+def test_on_the_pad_the_way_out_is_a_held_b():
+    m, _ = kept_open(cycles=1)
+    m.mode = "park"
+    assert "hold B" in m._hands_away() and "hold B" in m._way_out()
+
+
+def test_a_press_in_the_three_seconds_before_a_park_is_not_told_that_the_arm_moves():
+    m, st = kept_open(cycles=1)
+    run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=50, jaw_follows=False)
+    assert run(m, st, [gp.Intent("go")], jaw_follows=False).messages == ["the jaw is free: hands away, the arm sets off in three seconds"]
+
+
+def test_a_wait_that_was_ended_does_not_slow_the_next_start():
+    m, st = kept_open()
+    run(m, st, [gp.Intent("stop")], jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=5, jaw_follows=False)
+    run(m, st, [gp.Intent("go")], cycles=2, jaw_follows=False)
+    assert m.mode == "moving"
+
+
 def two_stances():
     study_hub = np.r_[np.full(10, 0.2), np.zeros(6)]
     sets = {"study": StoredSet({"hub_to_park": Motion([study_hub, np.r_[study_hub[:10], PARK[10:]]])}, study_hub,
