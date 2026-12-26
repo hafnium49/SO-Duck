@@ -6,7 +6,7 @@
 The falls of spikes/falls are pushed over from standing. Here the policy walks, and:
 
 - walk: the nominal robot, the same with a mount that gives way as the printed one does, and the four with every fault at once walk the six commands for eight
-  seconds. The force and the moment that the
+  seconds, each begun at eight moments of the stride. The force and the moment that the
   trunk puts into the mount are kept at every step of the simulation, 500 times a second.
 - fall: the walks in which this program's answers do not save the robot, each at twelve moments of the stride: a leg's servo that goes silent with
   a stop at once, and legs held at once when the IMU dies. When the trunk has tilted FALL_DEG, where the fall watch acts, its place, its speed and its
@@ -21,6 +21,7 @@ The file has loads and no path of a joint, but it comes from a private policy, s
 
 import argparse
 import sys
+from dataclasses import replace
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -34,6 +35,7 @@ import trials  # noqa: E402
 
 SEAT_M = np.array([-11.17, 1.52, 154.42]) / 1000         # in the trunk's frame, about which the moments are: hollow/fine_strength.py's SEAT_CENTRE_MM
 LAND_S = 1.5
+STARTS = 8                                               # each walk is begun at so many moments of the stride: by one alone the hours are good to a factor of two
 STEP_ROWS = 135                                          # steps of the simulation in a foot's step at upstream's gait: half of 27 cycles of ten
 GIVES = trials.Robot(mount_flex=trials.MOUNT)
 # What a landing hangs on, one at a time: (robot, share of the full stick, what is changed in its model). MuJoCo's time constant of a contact says how softly
@@ -128,7 +130,7 @@ def one(job):
     result = trials.trial(trial | dict(duck=duck))
     r = made[0]
     if kind == "walk":
-        begin = round(trials.STAND_S / sim.SIM_DT)
+        begin = round(trial["stand_s"] / sim.SIM_DT)
         walked = slice(begin, begin + round(trial["walk_s"] / sim.SIM_DT))
         return name, result["fell"], dict(walk=np.array(r.loads[walked]), sunk=1000 * np.array([max(r.sunk[walked])]), step=np.array([round(STEP_ROWS / trial.get("gait", trials.cleared_gait(trial["spec"][1])))]))
     if r.state is None:
@@ -137,17 +139,22 @@ def one(job):
     return name, any(tilt > sim.FALL_TILT_DEG for _, tilt in out.values()), {contact: rows for contact, (rows, _) in out.items()}
 
 
+def walk(spec, name, robot, kind, command, start, arm=trials.CARRY, **more):
+    return f"walk; {name}, {kind}, start {start}", "walk", dict(spec=spec, robot=replace(robot, seed=start), arm=arm, command=command, stand_s=trials.begun_at(start), walk_s=8, watch_s=0.02) | more
+
+
 def varied(spec):
     for name, (robot, share, changed) in VARIED.items():
         for kind, c in trials.COMMANDS.items():
-            yield f"walk; {name}, {kind}", "walk", dict(spec=spec, robot=robot, arm=changed.get("arm", trials.CARRY), command=[share * x for x in c], **{k: v for k, v in changed.items() if k == "gait"},
-                                                           walk_s=8, watch_s=0.02, changed=changed)
+            for start in range(1, STARTS + 1):
+                yield walk(spec, name, robot, kind, [share * x for x in c], start, changed=changed, **{k: v for k, v in changed.items() if k in ("arm", "gait")})
 
 
 def jobs(spec):
     for name, robot in ({"nominal": trials.Robot(), "the mount gives way": trials.Robot(mount_flex=trials.MOUNT)} | trials.WORST).items():
         for kind, c in trials.COMMANDS.items():
-            yield f"walk; {name}, {kind}", "walk", dict(spec=spec, robot=robot, arm=trials.CARRY, command=c, walk_s=8, watch_s=0.02)
+            for start in range(1, STARTS + 1):
+                yield walk(spec, name, robot, kind, c, start)
     for name, job in trials.servo():
         if ", stop;" in name:
             yield f"silent servo; {name}", "fall", job | dict(spec=spec, watch_s=4)

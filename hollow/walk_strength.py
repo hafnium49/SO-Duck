@@ -57,7 +57,7 @@ def wear(rows, stress, curve, step=STEP, squeeze_parts=True):
     limit /= strength.YIELD_XY_MPA  # the same share of the strength across the layers
     out = np.zeros(len(stress))
     for start in range(0, len(rows), 8 * step):
-        used = np.maximum(*fine.indices(np.einsum("lk,nik->lni", rows[start : start + 8 * step], stress), squeeze_parts))
+        used = np.maximum(*fine.indices(np.tensordot(rows[start : start + 8 * step], stress, axes=(1, 2)), squeeze_parts))
         out += ((used.reshape(-1, step, len(stress)).max(axis=1) / limit) ** slope).sum(axis=0)
     return out / CYCLES
 
@@ -98,12 +98,12 @@ def falls_from_standing():
             for (contact, *name), trace in strength.fall_loads(fine.SEAT_CENTRE_MM, carry=True).items()}
 
 
-def worst_of_each_step(rows, reach=(0, 1, 2, 3, 4, 5)):
+def worst_of_each_step(rows, reach=(0, 1, 2, 3, 4, 5), step=STEP):
     """The loads of one walk that the foot is solved for, about the neck screws' centre in saddle_loads' units: of every step the row that is largest in
     each of the six directions."""
-    rows = whole_steps(rows).astype(float)
+    rows = whole_steps(rows, step).astype(float)
     turned = np.c_[rows[:, :3], 1000 * rows[:, 3:] + np.cross(np.array(fine.SEAT_CENTRE_MM) - saddle.CENTRE, rows[:, :3])] / (1, 1, 1, *[saddle.SCALE_MM] * 3)
-    steps = turned.reshape(-1, STEP, 6)
+    steps = turned.reshape(-1, step, 6)
     return np.stack([steps[np.arange(len(steps)), np.abs(steps[:, :, i]).argmax(axis=1)] for i in reach], axis=1)
 
 
@@ -114,8 +114,9 @@ def holes_wear(shears, curve):
     return ((shears / (2 * strength.NECK_SHEAR_N) / (limit / strength.YIELD_XY_MPA)) ** slope).sum(axis=0) / CYCLES
 
 
-def foot_lines(walks):
-    """The same hours for the foot, where the mount touches the trunk and its screws hold it: the contacts are solved for the largest loads of every step."""
+def foot_lines(walks, step):
+    """The same hours for the foot, where the mount touches the trunk and its screws hold it: the contacts are solved for the largest loads of every step,
+    in the walks of the first start alone. walks and step as main() has them."""
     foot, gaps = fine.Foot(FOOT_CUBE_MM, True), saddle.GAPS_MM["as drawn"]
     judge = fine.Judge(foot.stress, foot.centres, foot.skin, foot.h, False, fine.under_a_push(foot.centres))
     pairs = np.flatnonzero(foot.places == "screw").reshape(-1, 2)
@@ -123,16 +124,16 @@ def foot_lines(walks):
              "| Robot | Nine in ten last longer, all six commands | Half last longer | Weakest at (x, y, z mm) | Largest shear on a neck screw N | Its hole stretches by mm | The worst hole, by hand: nine in ten last longer | Half last longer |",
              "| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |"]
     for robot, its in walks.items():
-        steps = np.vstack([worst_of_each_step(rows) for rows in its.values()])
+        steps = np.vstack([worst_of_each_step(rows, step=step[robot]) for (_, start), rows in its.items() if start in ("", "start 1")])
         forces, stretch = foot.solve(steps.reshape(-1, 6), gaps)
         used = np.concatenate([np.maximum(*judge.use(judge.stress[some], forces.astype(np.float32))).max(axis=0) for some in np.array_split(judge.judged, len(judge.judged) // 5000 + 1)])
         points = judge.centres[judge.judged[np.argsort(-used)[:PLACES]]]
         stress, filled = judge.average(points)
         stress, points = stress[filled >= fine.LEAST_WALL], points[filled >= fine.LEAST_WALL]
         shares = {curve: wear(forces.astype(np.float32), stress, curve, steps.shape[1], False) for curve in CURVES}
-        lasts = {curve: len(steps) * STEP * ROW_S / 3600 / share.max() for curve, share in shares.items()}
+        lasts = {curve: len(steps) * step[robot] * ROW_S / 3600 / share.max() for curve, share in shares.items()}
         shears = np.linalg.norm(forces[:, pairs], axis=2)
-        holes = {curve: len(steps) * STEP * ROW_S / 3600 / holes_wear(shears.reshape(len(steps), -1, len(pairs)).max(axis=1), curve).max() for curve in CURVES}
+        holes = {curve: len(steps) * step[robot] * ROW_S / 3600 / holes_wear(shears.reshape(len(steps), -1, len(pairs)).max(axis=1), curve).max() for curve in CURVES}
         lines.append(f"| {robot} | {two_digits(lasts['design'])} | {two_digits(lasts['half'])} | {np.round(points[int(np.argmax(shares['design']))], 1).tolist()} "
                      f"| {shears.max():.0f} | {stretch.max():.2f} | {two_digits(holes['design'])} | {two_digits(holes['half'])} |")
     return lines
@@ -154,11 +155,11 @@ def main():
     title = f"Neck socket mount, {params.part_grams(fine.NAME, fine.parts.neck_mount()):.1f} g, the cautious model of the print. Simulation only."
     for key in data.files:
         if key.startswith("walk; ") and key.endswith("|walk"):
-            robot, command = key.split("|")[0][6:].split(", ")
-            walks.setdefault(robot, {})[command] = data[key]
+            robot, command, start = (key.split("|")[0][6:].split(", ") + [""])[:3]
+            walks.setdefault(robot, {})[command, start] = data[key]
             step[robot] = int(data[key[:-4] + "step"][0]) if key[:-4] + "step" in data.files else STEP
     if args.foot:
-        write(args.out, [title, "", *foot_lines(walks)])
+        write(args.out, [title, "", *foot_lines(walks, step)])
         return
     lives = {}
     for h in CUBES_MM:
@@ -167,9 +168,10 @@ def main():
             read = places(judge, its.values(), step[robot])
             for curve in CURVES:
                 lives[robot, curve, h] = hours(its.values(), *read, curve, step[robot])
-            lives[robot, "worst", h] = min((hours([rows], *read, "design", step[robot])[0], command) for command, rows in its.items())
-    sunk = {robot: max(float(data[f"walk; {robot}, {command}|sunk"][0]) for command in its) for robot, its in walks.items()} if args.walks else {}
-    write(args.out, [title, "", *([] if args.walks else [*fall_lines(judge, data), ""]), *life_lines(walks, lives, sunk)])
+            lives[robot, "worst", h] = min(
+                (hours([rows for (c, _), rows in its.items() if c == command], *read, "design", step[robot])[0], command) for command in dict.fromkeys(c for c, _ in its))
+    sunk = {robot: max(float(data["walk; " + ", ".join(filter(None, (robot, *which))) + "|sunk"][0]) for which in its) for robot, its in walks.items()} if args.walks else {}
+    write(args.out, [title, "", *([] if args.walks else [*fall_lines(judge, data), ""]), *life_lines(walks, lives, sunk, step)])
 
 
 def write(path, lines):
@@ -194,7 +196,7 @@ def fall_lines(judge, data):
     return lines
 
 
-def life_lines(walks, lives, sunk):
+def life_lines(walks, lives, sunk, step):
     lines = [f"Walking at full stick, the arm at fold_waypoint: hours until the fatigue life is used up, on cubes of {CUBES_MM[0]:g} and {CUBES_MM[1]:g} mm.", "",
               "| Robot | Nine in ten last longer, all six commands | Half last longer | Nine in ten, its worst command alone | Weakest at (x, y, z mm) | Largest force sideways N, moment N m |",
               "| --- | ---: | ---: | --- | --- | --- |"]
@@ -202,7 +204,7 @@ def life_lines(walks, lives, sunk):
         lines[2:] = [lines[2] + " A foot sinks by up to mm |", lines[3] + " ---: |"]
     for robot, its in walks.items():
         both = lambda curve: " / ".join(two_digits(lives[robot, curve, h][0]) for h in CUBES_MM)  # noqa: E731
-        every = np.vstack([whole_steps(rows) for rows in its.values()])
+        every = np.vstack([whole_steps(rows, step[robot]) for rows in its.values()])
         lines.append(f"| {robot} | {both('design')} | {both('half')} | {both('worst')}, {lives[robot, 'worst', CUBES_MM[-1]][1]} "
                      f"| {np.round(lives[robot, 'design', CUBES_MM[-1]][1], 1).tolist()} | {np.abs(every[:, 1]).max():.0f}, {np.linalg.norm(every[:, 3:], axis=1).max():.1f} |" + (f" {sunk[robot]:.1f} |" if sunk else ""))
     return lines

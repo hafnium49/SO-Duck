@@ -108,6 +108,11 @@ WORST = {f"all together {n}": Robot(action_delay=1, imu_delay=1, joint_delay=1, 
 ROBOTS |= WORST
 
 
+def begun_at(start):
+    """stand_s of a walk's start-th try: each begins two cycles in fifteen of a stride on (upstream's stride is 27 cycles)."""
+    return STAND_S + DT * (7 * start % 27)
+
+
 class ArmMove:
     """A move of the arm at the program's own speed and acceleration limits, straight in joint angles."""
 
