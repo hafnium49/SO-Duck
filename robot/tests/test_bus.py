@@ -150,3 +150,17 @@ def test_one_read_a_cycle_serves_the_controller_and_the_observation():
     assert hwi.bus.stats["reads"] == reads                       # the read was used, not repeated
     hwi.get_present_positions()
     assert hwi.bus.stats["reads"] == reads + 1                   # without a fresh read(), it reads as upstream
+
+
+def test_a_port_that_works_again_is_no_longer_told_as_failed():
+    from soduck.bus import PORT_ERRORS
+    port = SimPort([SimServo(40)])
+    bus, writes = Bus(port), port.write
+    bus.forgiving = True                                 # as in the loop
+
+    def pulled(_):
+        raise PORT_ERRORS[0]("the cable is out")
+    port.write = pulled
+    assert bus.read_state([40])[1] == [40] and "the cable is out" in bus.port_error
+    port.write = writes
+    assert not bus.read_state([40])[1] and bus.port_error is None
