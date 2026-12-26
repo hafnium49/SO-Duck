@@ -44,6 +44,9 @@ ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. 
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
 HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
+# No "it goes on from here" after this one (run): the look takes the arm off its horn, and what the fall did to a joint shows in stages 2 and 3
+FELL = ("Press the stop. The robot goes back onto its stand and is looked over before anything else, the neck mount first: MAINTENANCE.md, \"After any fall\". "
+        "The arm comes off for that, so stage 2 comes next, then stage 3 and the stages after it")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
@@ -121,7 +124,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"])}
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"])} | ({"fell": dict(data["fell"])} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
 
@@ -178,6 +181,15 @@ class Progress:
             self.data["steps"].pop(str(stage), None)
         self._forget(stage)
         self.save()
+
+    def set_fell(self, stage):
+        self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.save()
+
+    def fell(self):
+        """The stage in which the robot fell, until stage 2 has been passed anew since; and with that pass every later one is forgotten (handover)."""
+        kept = self.data.get("fell")
+        return kept["stage"] if kept is not None and kept.get("two") == self.data["passed"].get("2") else None
 
     def _forget(self, stage):
         """Every later stage: its pass, and the steps of one that stopped half way."""
@@ -382,6 +394,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     verdict, stop = "STOP", None
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
+        if stage > 2 and progress.fell() is not None:
+            raise Stop(f"the robot fell in stage {progress.fell()}, and stage 2 has not been passed since", FELL)
         if stage > 1 and not progress.passed(stage - 1):
             for n in range(3, stage):
                 if str(n) in progress.data["passed"] and not progress.passed(n):
@@ -437,6 +451,9 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the recording was not saved ({exc})")
     drive, rig.held = rig.held, None
+    if stop is not None and stage > 2 and (stop.what.startswith("fallen") or getattr(getattr(getattr(drive, "controller", None), "fall", None), "fallen", False)):
+        stop = Stop(stop.what if "fallen" in stop.what else f"{stop.what}; and the robot fell", FELL)
+        kept(say, lambda: progress.set_fell(stage))
     if stop is None and verdict != "PASS":
         stop = Stop("a step was taken back and not taken again")
     record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
@@ -458,7 +475,9 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         return 0
     if held or stage == 1:
         say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
-    say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}. Then run the same command again: it goes on from here.")
+    then = "" if stop.do == FELL else (" If the arm came off for it, take stages 2 and 3 first." if stage > 2 and "nside the body" in stop.do else "") + \
+        " Then run the same command again: it goes on from here."
+    say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}.{then}")
     if stop.what != BY_HAND:         # last: the person has been told by now, and it takes the Pi some seconds
         try:
             hand_in(rig, drive)

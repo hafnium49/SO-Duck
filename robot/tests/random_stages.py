@@ -27,7 +27,7 @@ if __name__ == "__main__":
     sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 from soduck import config, stage, stage_arm  # noqa: E402
-from stage_rig import switch  # noqa: E402
+from stage_rig import looked_over, switch  # noqa: E402
 import test_stage_arm as arm  # noqa: E402
 import test_stage_robot as robot  # noqa: E402
 
@@ -214,6 +214,7 @@ class Story:
         self.rig.__dict__.update({n: v for n, v in self.new.items() if v is None or isinstance(v, (bool, str, tuple))})
         FAULTS[self.what][1](self.rig, self.servo)
         self.mended = True
+        looked_over(self.rig)
         for s in self.port.servos.values():
             s.mute = True
             s.__dict__.pop("step", None)                         # nothing is between the jaws any more

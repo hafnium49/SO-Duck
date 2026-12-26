@@ -64,6 +64,7 @@ def again(stage, name):
         if tests.take(rig, stage, *keys) != 1:
             return "did not stop: " + verdict(rig)
         rig = start(Path(folder), stage)
+        tests.looked_over(rig)
         tests.take(rig, stage)
         return verdict(rig)
 

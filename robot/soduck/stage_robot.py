@@ -60,6 +60,7 @@ DROP_V = 0.4                            # WIRING.md: the arm's own lead; good pl
 SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
 PEAK_A = 5.4                            # spikes/electrical/walk_current.txt, the supply current's 99th percentile
 LOADED_A = 0.3                          # (call) less than this from the battery says nothing of its sag
+FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
 REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
 AMP = 0.0065                            # A per count of Present_Current
 MISSED_SHARE = 1e-3                     # (call) of the loops. The program asks once more in the same cycle, so what is lost in one alone does no harm
@@ -576,9 +577,12 @@ def voltage(rig, sheet):
     # what the battery gives is each motor's current times its duty, which the load reading is
     sheet.reading("the arm draws from the battery", given, "A", low=LOADED_A, do=BUILDER)
     dip = max(sag, 0.0) * PEAK_A / given if given >= LOADED_A else math.nan
-    rig.file("battery.json", {"dip_v": dip, "walks_from_v": max(7.0, REGULATOR_V + dip)})
-    sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {max(7.0, REGULATOR_V + dip):.1f} V on")
+    need = max(7.0, REGULATOR_V + dip)
+    rig.file("battery.json", {"dip_v": dip, "walks_from_v": need})
+    sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {need:.1f} V on")
     sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
+    sheet.reading("so a walk needs a battery of", need, "V", high=FULL_V, digits=1,
+                  do="Charge the battery. If it repeats, the battery, its protection board or a wire to it is too weak for a walk (OWNER_TASKS.md, \"A part of the supply is short\")")
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
                   do="With the battery disconnected, press every plug of the arm's lead home. If it repeats, make the arm's lead anew from a spare cable")
     rig.ask("Take the weight and its thread off the jaw, then your hands away.")

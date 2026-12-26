@@ -105,7 +105,15 @@ def passed(rig, number):
         progress.set_passed(n, "before")
 
 
-__all__ = ["Person", "Port", "SimRig", "arm_servos", "passed", "steps_at", "world"]
+def looked_over(rig):
+    """What a fall asks for: the look, and stage 2 passed anew. Stage 3 after it is left out here (handover withdraws its pass)."""
+    progress = stage.Progress(rig.record, stage.program_digest())
+    if progress.fell() is not None:
+        progress.data["passed"]["2"] = {"at": "after the fall"}
+        progress.save()
+
+
+__all__ = ["Person", "Port", "SimRig", "arm_servos", "looked_over", "passed", "steps_at", "world"]
 
 
 # ------------------------------------------------------------------ the whole robot
