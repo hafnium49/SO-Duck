@@ -358,9 +358,9 @@ class Modes:
                 step = np.degrees(np.abs(pose - was))
                 if step.max() > FASTEST_DEG:
                     raise Broken(f"the target jumped {step.max():.1f} deg in one cycle")
-                between = getattr(m.player.motion, "between", False) if m.player.motion is not None else False
+                between = getattr(m.player.motion, "between", False) or getattr(m.player.motion, "to_a_dead_end", False)
                 if between and not st.feet_off_ground and step[:10].max() > 1e-6:
-                    raise Broken("the legs move between the stances with a foot on the ground")
+                    raise Broken("the legs move between the stances, or on a way back that something held, with a foot on the ground")
                 self.rest_by = None if step.max() < 1e-9 else self.rest_by
             motion = m.player.motion
             if m.mode == "moving" and motion is not None and motion.jaw is not None and not jaw_inside(out.jaw, (motion.jaw[0] - 1e-9, motion.jaw[1] + 1e-9)):
