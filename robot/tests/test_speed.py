@@ -1,6 +1,8 @@
 """What one turn of the loop costs, and what must not interrupt it: the robot's computer is about ten times slower than a PC."""
 
+import cProfile
 import gc
+import pstats
 import statistics
 import time
 
@@ -27,6 +29,17 @@ def test_one_turn_of_the_program_stays_cheap():
     """1.0 to 1.3 of these pieces when it was written, and 2.3 to 3 before that day: seventeen calls of np.cross took a third."""
     own = statistics.median(stage_pi.turn_ms(8.0))
     assert own < 2.0 * loops_ms(), "every turn of the loop has become dearer: python robot/tests/test_speed.py says where"
+
+
+def test_one_step_of_free_control_stays_cheap():
+    """Counted, not timed, so that a busy computer counts for nothing: 462 calls when it was written, and 1,107 before, when it took half as long again."""
+    def calls(steps):
+        profile = cProfile.Profile()
+        profile.runcall(stage_pi.guard_ms, steps)
+        return pstats.Stats(profile).total_calls
+
+    stage_pi.guard_ms(1)
+    assert (calls(400) - calls(100)) / 300 < 600, "free control's step has become dearer, and stage 1 may leave it off on the Pi"
 
 
 def test_no_search_for_memory_interrupts_the_loop():
@@ -121,8 +134,6 @@ def test_cross_and_turned():
 
 
 if __name__ == "__main__":
-    import cProfile
-    import pstats
     profile = cProfile.Profile()
     profile.runcall(stage_pi.turn_ms, 20.0)
     pstats.Stats(profile).sort_stats("cumulative").print_stats(45)

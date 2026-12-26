@@ -139,6 +139,7 @@ def desk(tmp_path):
 
 
 def test_stage_1_from_the_card_to_the_verdict(desk):
+    write(desk.pi.parent / "bin" / "tar", '#!/bin/bash\n[[ $1 != -c* || $COPYFILE_DISABLE == 1 ]] || touch "$PI/doubled"\nexec /usr/bin/tar "$@"\n')       # a Mac's
     code, out = desk("1", "\nmy phone's\nhot spot 1\nn\n")
     assert code == 0, out
     assert not (desk.pi / "walking").exists() and "python v2_rl_walk_mujoco.py --x &" in (desk.home / ".bashrc.before-soduck").read_text()
@@ -150,7 +151,7 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     scripts = desk.home / "so_duck/runtime/scripts"
     assert (scripts / "imu_calib_data.pkl").read_text() == "the seller's calibration" and (scripts / "BEST_WALK_ONNX_2.onnx").exists()
     assert (scripts / "soduck_walk.py").exists() and (scripts / "v2_rl_walk_mujoco.py").read_text() == "upstream's\n"
-    assert (desk.home / "so_duck/robot/soduck/stage.py").exists()
+    assert (desk.home / "so_duck/robot/soduck/stage.py").exists() and not (desk.pi / "doubled").exists()
     added = (desk.pi / "added").read_text().splitlines()
     assert "my phone's" in added and "hot spot 1" in added and added[added.index("connection.autoconnect-priority") + 1] == "-10"
     kept = "".join(p.read_text(errors="replace") for p in (desk.pc / "so-duck-record").rglob("*") if p.is_file() and p.suffix != ".gz")
