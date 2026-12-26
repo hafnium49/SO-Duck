@@ -14,7 +14,7 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 - **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. The places come from the model ([spike](spikes/handling/REPORT.md)) and are tried whenever the robot is put on its stand:
   - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 53 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
   - **To set it down again,** where a prompt says so, and in the walking stance: hold it at the tail, on the upper half of the sides over the rearmost 40 mm. The legs change their stance on the stand, never in your hands. The tail is at least 39 mm from the legs in every stored stance and 38 mm from the arm.
-- **Power-off.** In normal use, the arm is parked before the main power switch is touched. Shutdown from the gamepad or the command line parks first.
+- **Power-off.** In normal use, the arm is parked before the main power switch is touched. Shutdown, from the gamepad or typed, is taken only then: anywhere else it is refused.
 - **What the arm does when the robot falls.** Option 1 is the rule; the owner may change it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)). The two options:
   1. The arm holds its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears.
   2. The arm goes limp.

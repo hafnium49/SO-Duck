@@ -102,13 +102,13 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 43916,
-      "sha256": "bb9ecfa1e38b132ddefbe903e20a502e69d234df7948643f05075f2e836a0296"
+      "bytes": 43943,
+      "sha256": "3c33110d19ad30dddd41bb60db4fd297ca6059e215d41e0d9b572afb1bd75010"
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 56562,
-      "sha256": "400f67f10fe08d1f33d3b417499792656a48c308bae03c9656721838d4c07080"
+      "bytes": 56576,
+      "sha256": "4c3a5b43ed2df70c87eac1ebca0dc1cba26598db2bc257bb27950df8fe8c3a1a"
     },
     {
       "path": "CLAUDE.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 83888,
-      "sha256": "a54527ac7584ca0d1ba4ea13493021a47436eff406e7094e0cff5f0486f80d89"
+      "bytes": 84493,
+      "sha256": "56b9b58c9abb40d8fd1078b955c2e155cf678498cb4045f2e4922f5efef06922"
     },
     {
       "path": "HANDOFF.md",
@@ -1667,8 +1667,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 30416,
-      "sha256": "409d7326ac1140c0aa464ef01ead53e93b52403d33065a0e571a053ceb6a4b4a"
+      "bytes": 32730,
+      "sha256": "907a85057d07831e6391ce4c97fe72ab35ed105b0134f79965c622e47c432414"
     },
     {
       "path": "robot/README.md",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/tests/test_operator.py",
-      "bytes": 4262,
-      "sha256": "492efd617944cf9e4b9a8aa4eec212cfc51b7e2bdaa9677ad8f3dfb4c02e81eb"
+      "bytes": 5101,
+      "sha256": "6f80290fb59064c7e0261fa9ba43cecaaad55bff79f40416e32a09784c0c7e4a"
     },
     {
       "path": "robot/tests/test_policy.py",
@@ -3441,5 +3441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117491876
+  "total_bytes": 117495675
 }
