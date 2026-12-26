@@ -43,22 +43,19 @@ def test_the_interval_is_changed_as_the_inspections_say_and_kept(tmp_path):
             hours.inspected(bad)
 
 
-def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_ten(tmp_path):
+def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_five(tmp_path):
     hours = Hours(tmp_path / "h.json")
-    for _ in range(3):                                                         # a new robot: up to its tenth minute
-        walk(hours, 175)
-        assert hours.look() is None
-        walk(hours, 10)
-        assert "walked 3 minutes" in hours.look() and hours.look() is None     # once, and then after as long again
-    walk(hours, 175)                                                           # past the tenth
-    assert hours.look() is None
-    walk(hours, 420)
+    walk(hours, 175)                                                           # a new robot
     assert hours.look() is None
     walk(hours, 10)
-    assert "walked 10 minutes" in hours.look() and "look at the mount" in LOOK
+    assert "walked 3 minutes" in hours.look() and hours.look() is None         # once, and then after five
+    walk(hours, 290)
+    assert hours.look() is None
+    walk(hours, 20)
+    assert "walked 5 minutes" in hours.look() and "look at the mount" in LOOK
     hours.save()
     later = Hours(tmp_path / "h.json")                                         # the next run knows that it is not new
-    walk(later, 590)
+    walk(later, 290)
     assert later.look() is None and later.walked and not Hours(tmp_path / "h.json").walked
     walk(later, 20)
     assert later.look()
@@ -68,7 +65,7 @@ def test_the_looks_come_sooner_than_the_shortest_life_in_the_record():
     text = (Path(__file__).resolve().parents[2] / "hollow/walk_strength.txt").read_text(encoding="utf-8")
     rows = [line.split("|") for line in text.splitlines() if ", forward |" in line or ", turn left |" in line]
     alone = [float(row[4].split("/")[1].split(",")[0]) for row in rows]
-    assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) * 3600
+    assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) / 2 * 3600         # good to a factor of two
 
 
 def test_a_fall_makes_the_inspection_due_until_it_is_done(tmp_path):

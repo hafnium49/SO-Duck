@@ -7,7 +7,7 @@ from soduck import config
 from soduck.modes import ModeMachine
 
 import random_faults
-from random_faults import Broken, Modes, Story, try_seed
+from random_faults import Broken, Modes, Story, Walks, try_seed
 
 
 @pytest.mark.parametrize("seed", [17, 19, 64, 129])          # each broke a rule once
@@ -69,3 +69,19 @@ def test_a_flat_battery_that_nobody_hears_of_is_found():
         out.messages, m.mode, m.parking = [], "arm", False
         return out
     assert "nothing said" in broken(act, 40.0)
+
+
+def test_a_story_of_the_walk_ends_with_a_park():
+    end, lines = try_seed(2, kind=Walks)
+    assert end == "park", "\n".join(lines)
+
+
+def test_a_policy_that_has_the_legs_with_the_arm_off_its_carry_posture_is_found():
+    story = Walks(0)
+    story.press("A", 0.2)
+    story.go(0.5)
+    assert story.run.step.policy and story.run.c.machine.mode == "walk"
+    m = story.run.c.machine
+    m.hub = m.hub + np.r_[np.zeros(11), np.radians(6.5), np.zeros(4)]
+    with pytest.raises(Broken, match="the policy has the legs with the arm 7 deg off its carry posture"):
+        story.go(1.0)

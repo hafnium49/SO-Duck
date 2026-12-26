@@ -15,7 +15,8 @@ if __name__ == "__main__":
 import numpy as np
 
 from soduck import arm as armlib
-from soduck import config, controller, library, settle
+from soduck import config, controller, library, modes, settle
+from soduck import feetech as ft
 from soduck import gamepad as gp
 from soduck.config import LOOP_S
 from soduck.modes import ASKED, ModeMachine, Status
@@ -552,6 +553,10 @@ class WalkWatch(Watch):
             raise Broken(f"a leg's goal jumped {np.nanmax(np.abs(goals - self.goals)):.1f} deg in one cycle")
         self.goals = goals
         walks = step is not None and step.policy and any(step.commands[:3])
+        if step is not None and step.policy:                # parked, the arm would strike the legs, and its shaking tires the neck mount in minutes (hollow/STRENGTH.md)
+            off = max(abs(ft.steps_to_rad(run.port.servos[i].get("Goal_Position")) - angle) for i, angle in zip(ARM_IDS, SETS["walking"].hub[10:]))
+            if not off <= modes.CARRY_RAD:
+                raise Broken(f"the policy has the legs with the arm {math.degrees(off):.0f} deg off its carry posture")
         self.bad = getattr(self, "bad", {})
         for why, holds in {"a servo without torque": bool(c.let_go), "no gamepad": c.link.lost, "a dead IMU": c.last_imu is None,
                            "a silent servo": c.silent_s >= controller.SILENT_S and not m.stepping_on, "the pause": m.paused}.items():
