@@ -28,6 +28,7 @@ it (spikes/walking), and so what the program may ask of it:
     {"policy_sha256": "<of the .onnx file>", "source": "<which trials>",
      "x": [-0.15, 0.15], "y": [-0.2, 0.2], "yaw": [-1.0, 1.0],   the largest commands, m/s and rad/s
      "fast_gait": true,                                          LB's faster gait
+     "gait": 1.2,                                                how fast the steps come, times upstream's, without LB: 1.0 if it is not named
      "carry": "fold_waypoint",                                   the arm posture it was cleared with
      "contract_sha256": "<of the contract file it was scored with>",
      "trials": 1640, "falls": 0,
@@ -74,6 +75,7 @@ class Contract:
     file_sha256: str = ""    # of the contract file
 
 
+FAST_GAIT = 1.3              # upstream's factor for LB, and the fastest gait in the walking trials
 UPSTREAM = Contract("", None, False, None, "upstream's program, for a replay of its own observations")
 
 
@@ -85,6 +87,7 @@ class Cleared:
     yaw: tuple               # rad/s, (right, left)
     fast_gait: bool
     source: str = ""
+    gait: float = 1.0        # how fast the steps come without LB, times upstream's
     contract_sha256: str = ""
     stand: tuple = None      # the ten leg angles after a stop, or None
     model_sha256: str = ""   # of the body it was tried on
@@ -171,6 +174,9 @@ def parse_cleared(data, where="the clearance"):
         ranges[name] = (float(value[0]), float(value[1]))
     if type(data.get("fast_gait")) is not bool:
         raise Refused(f"{where} does not say whether the faster gait is cleared")
+    gait = data.get("gait", 1.0)
+    if type(gait) not in (int, float) or not (1.0 <= gait <= FAST_GAIT):
+        raise Refused(f"{where}: gait {gait!r} is not between upstream's 1.0 and LB's {FAST_GAIT}")
     if data.get("carry") != CARRY:
         raise Refused(f"{where}: cleared with the arm at {data.get('carry')!r}; the program walks at {CARRY}")
     trials, falls = data.get("trials"), data.get("falls")
@@ -185,7 +191,7 @@ def parse_cleared(data, where="the clearance"):
                 type(v) in (int, float) and low - AT_THE_END <= v <= high + AT_THE_END for v, (low, high) in zip(legs, LEG_RANGES))):
             raise Refused(f"{where}: stand does not give ten leg angles inside the legs' ranges")
         stand = tuple(float(v) for v in legs)
-    return Cleared(str(data.get("policy_sha256")), **ranges, fast_gait=data["fast_gait"], source=str(data.get("source", "")),
+    return Cleared(str(data.get("policy_sha256")), **ranges, fast_gait=data["fast_gait"], gait=float(gait), source=str(data.get("source", "")),
                    contract_sha256=data["contract_sha256"], stand=stand, model_sha256=str(data.get("model_sha256", "")))
 
 
