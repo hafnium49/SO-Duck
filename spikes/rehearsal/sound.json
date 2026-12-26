@@ -10,7 +10,7 @@
 "of its 20 ms cycles it kept": 100.0,
 "the Pi at its warmest": 61.0,
 "the program notices the lost gamepad after": 0.3,
-"the program's own turn, 99th percentile, with the policy": 2.2
+"the program's own turn, 99th percentile, with the policy": 2.24
 },
 "2": {
 "forearm pitch high: off its target": 0.276,
@@ -67,7 +67,6 @@
 "shoulder_yaw: rests off its goal by": 0.176,
 "shoulder_yaw: time to rise": 0.12,
 "the arm's supply at its servos": 7.5,
-"the same for seventeen, worked out": 0.0746,
 "the warmest servo after a minute's hold": 30.0,
 "wrist flex high: off its target": 0.251,
 "wrist flex low: off its target": 0.297,
@@ -85,7 +84,8 @@
 "at the study stance, the legs off theirs": 0.418,
 "at the walking stance, the legs off theirs": 0.384,
 "hanging, the legs hold their stance within": 0.106,
-"the arm draws from the battery": 0.626,
+"so a walk needs a battery of": 7.0,
+"the arm draws from the battery, more than at the hub": 0.364,
 "the battery": 7.8,
 "the battery sags by": 0.0,
 "the drop along the arm": 0.0,
