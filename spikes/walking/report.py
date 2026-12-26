@@ -62,7 +62,7 @@ def grouped(family, name):
         return "one arm joint 5 deg off"
     if family == "load":
         return name.split(",")[0]
-    if family == "servo":                            # "left_knee, stop; nominal, forward, 4.045 s": the reaction, and one robot or the worst
+    if family in ("servo", "servo_end"):                            # "left_knee, stop; nominal, forward, 4.045 s": the reaction, and one robot or the worst
         what, on = name.split("; ")
         return what.split(", ")[1] + (", nominal" if on.startswith("nominal") else ", all faults together")
     if family in ("imu", "pause", "react", "zeros"):
@@ -94,7 +94,7 @@ def stand(data):
 def summary(data):
     out = {k: data[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "mass_kg", "posture", "limits")}
     out["falls"] = {}
-    for family in REQUIRED[:4] + ("sensor", "body", "arm_off", "load", "imu", "pause", "react", "servo", "zeros"):
+    for family in REQUIRED[:4] + ("sensor", "body", "arm_off", "load", "imu", "pause", "react", "servo", "servo_end", "zeros"):
         rows = {}
         for name, v in data.get(family, {}).items():
             row = rows.setdefault(grouped(family, name), [0, 0])

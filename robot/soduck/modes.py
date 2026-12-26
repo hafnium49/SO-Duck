@@ -52,7 +52,7 @@ Rules, each from the design:
 - The legs are never frozen in stride. A pause (A), a lost link and a dead IMU command zero and leave
   the policy on until the robot stands still, or for HOLD_AFTER_S if it never reads so; then the legs
   are held (_policy_off). A park from Walk and a servo that no longer answers stop it the same way. In
-  the walking simulation holding the legs at once made the robot fall in 233 of 480 pauses, stopping
+  the walking simulation holding the legs at once made the robot fall in 222 of 480 pauses, stopping
   first in none.
 - A dead IMU: no walking. The policy stops on the reading of the last time it stood (controller.py).
   A reading that comes back starts nothing by itself. Parking still works.
@@ -78,7 +78,7 @@ ARM = slice(10, 16)
 STILL = (0.0, 0.0, 0.0, False)
 HOLD_AFTER_S = 1.5                       # s: a policy told to stop is switched off after this at the latest (spikes/walking)
 CARRY_RAD = math.radians(5)              # how far from the carry posture an arm joint may read when Walk starts (spikes/walking: arm_off)
-STEP_ON = (0.08, 0.0, 0.0, False)        # a slow walk forward while a leg's servo is silent: a stop fell more often (spikes/walking)
+STEP_ON = (0.08, 0.0, 0.0, False)        # a slow walk forward while a leg's servo is silent, until a hand holds the robot: a stop at once fells it sooner (spikes/walking)
 STEP_ON_S = 10.0                         # s: ... for this long at the most, then a stop after all
 SOLES_DEG, SOLES_TWIST_DEG = 4.5, 4.0    # deg: a sole further off level, nose up or down, or the two further apart, walk nowhere (spikes/walking: ankle zeros)
 # From where the policy stopped to the hub the trunk rights itself by 15 degrees on legs that give way. At the 30 deg/s of the other
@@ -886,7 +886,7 @@ class ModeMachine:
         if status.leg_silent and status.imu_ok and not self.paused and "pause" not in kinds and self._steps_on < round(STEP_ON_S / LOOP_S):
             self._steps_on += 1
             if not self.stepping_on:
-                self._say(out, "a leg servo does not answer: the robot steps on slowly, for it would fall sooner in a stop. "
+                self._say(out, "a leg servo does not answer: the robot steps on slowly, and may fall when it stops. "
                           "Take hold of its body, then press A", True)
             self.stepping_on = self._silent_said = True
             out.walk, out.paused = STEP_ON, self._policy_off(status)
