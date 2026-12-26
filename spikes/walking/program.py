@@ -18,6 +18,7 @@ Scenarios:
               reach three stored targets and back, the last the one that leans the trunk most, walk again, park from Walk, B held: torque off.
   settle      a stop after walking, then the change to Arm, a stand and one target; eight times.
   pause       A in mid-stride, eight moments of the stride, then on again.
+  park        a stop after walking, then Y held: four commands, eight moments each.
   link        the gamepad gone in mid-stride, eight moments.
   imu         the IMU dead in mid-stride: zeros, frozen and raising, eight moments each; and dead soon
               after the first steps.
@@ -460,6 +461,20 @@ def session(run):
     raise Failed("B held in Park did not end the program")
 
 
+def parks(moment, kind):
+    """A stop after walking, then Y held: from where the policy stopped to the pad."""
+    def scenario(run):
+        yield from in_stride(run, moment, **STICKS[kind])
+        yield from run.hold(0.2)
+        yield from standing(run)
+        yield from run.hold(1.0)
+        yield from run.hold(1.1, Y=1)
+        yield from run.until("Park", lambda: run.machine.mode == "park", 30.0)
+        yield from run.hold(1.0)
+        run.notes = {"tilt parked, deg": round(run.robot.tilt_deg(), 1)}
+    return scenario
+
+
 def in_stride(run, moment, **sticks):
     yield from to_walk(run)
     yield from standing(run)
@@ -640,6 +655,7 @@ def scenarios(only):
     kinds = list(STICKS)
     jobs["pause"] = {f"pause, {kinds[k % 4]}, moment {k}": ("pause", (k, kinds[k % 4])) for k in range(8)}
     jobs["settle"] = {f"settle, {kinds[k % 4]}, moment {k}": ("settles", (k, kinds[k % 4])) for k in range(8)}
+    jobs["park"] = {f"park, {kind}, moment {k}": ("parks", (k, kind)) for kind in kinds for k in range(8)}
     jobs["link"] = {f"link lost, {kinds[(k + 1) % 4]}, moment {k}": ("link", (k, kinds[(k + 1) % 4])) for k in range(8)}
     jobs["imu"] = {f"IMU {f}, {kinds[(k + j) % 4]}, moment {k}": ("imu", (k, kinds[(k + j) % 4], f))
                    for j, f in enumerate(("zero", "frozen", "raising")) for k in range(8)}
@@ -665,7 +681,7 @@ def main():
     p.add_argument("runtime", type=Path)
     p.add_argument("policy", type=Path)
     p.add_argument("--motions", type=Path, default=sim.REPO / "robot/soduck/data/motions.json")
-    p.add_argument("--only", default="session,settle,pause,link,imu")
+    p.add_argument("--only", default="session,settle,pause,park,link,imu")
     p.add_argument("--worst", action="store_true", help="on four robots with every fault at once (reach.py's), not the nominal one")
     p.add_argument("--twisted", action="store_true", help="on the two of them with twice the twist between the ankles")
     p.add_argument("--jobs", type=int, default=4)

@@ -180,6 +180,7 @@ Each of these came out of the trials or of the review of this work. The program 
 
     The two limits were chosen on these same walks. The public policy, on which they were not, falls in 6 of the 96 that they let through and in 241 of the 324 that they refuse. So the limits stop most of those falls and not all: with both ankles 3° or 4° off a robot can pass and fall. The floor's slope and a tilted IMU read the same in both soles, and which joint is off does not show. An error in roll does not show either.
 11. **It takes the soles' twist out by itself** (since 2026-12-25). Two ankles that read 1° off in opposite directions press a twist into the floor once the legs are held, and a far reach then tipped the robot over. The policy stands with both soles flat, so the twist the legs read there is their zeros'. When it is more than the 1° that the reaches were tried with, the program moves both ankles' zeros by half of it, at 0.5° a second, and says so. The change to Arm and the park wait for the reading, two seconds of standing. One second was too short: on a robot that sways a little it could show 1.1° where no twist was, and the ankles were then moved the wrong way. In 1 of 32 runs of the worst robots the far reach to target 00 tipped the robot over for it, with the trunk leaning 32° where 28° is meant. Over two seconds, 128 such reaches after a walk, 32 on each of those four robots, all stayed up. Walking writes nothing to the configuration. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) and stage 5 keep there what they read (`soles_untwist_deg`, at most 2° each), so the next start already has it. A sole that is too far off to walk on is not corrected: that is a zero gone wrong, for a person to see.
+12. **It stands upright before it parks** (since 2026-12-27). After a walk the arm used to go to its pad with the legs held where the policy stopped, leaning by 15°. Its way back moves the weight backward, and on the four worst robots 6 of 256 such parks ended in a fall backward, 1 of 64 at the parts' weights and 5 of 192 with 45 to 89 g more. Now the legs go to the hub first, as they do for Arm: 0 falls in 128 with 45 g more. With a foot off its place the legs may not go there under load, and the park goes as before.
 
 ## The whole program
 
@@ -189,6 +190,7 @@ Each of these came out of the trials or of the review of this work. The program 
 | --- | --- | --- |
 | The whole round: out of Park, forward, a turn, back, sideways, a stop, Arm, three stored targets and back (the last leans the trunk by 36°), a second walk, a park from Walk, torque off | passes | all four pass |
 | A stop after a walk, then Arm, the settle, a stand and one target | 8 of 8 | 32 of 32 |
+| A stop after a walk, then the park | 32 of 32 | 128 of 128 |
 | A pause in mid-stride, then on again | 8 of 8 | 32 of 32 |
 | The gamepad gone in mid-stride | 8 of 8 | 32 of 32 |
 | The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | **1 fall in 32,** and 2 in 96 more at other moments | **3 falls in 128** (13 before 2026-12-25, on lighter parts) |
