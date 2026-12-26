@@ -221,9 +221,10 @@ def test_stage_1_stops(tmp_path, change, words, pc):
     stopped(rig, 1, *words)
 
 
-def test_a_slow_guard_only_switches_free_control_off(tmp_path):
+@pytest.mark.parametrize("guard, turn", [(12.0, 7.0), (9.0, 9.5)])      # too slow by itself, and on top of the program's own turn
+def test_a_slow_guard_only_switches_free_control_off(tmp_path, guard, turn):
     rig = pi(tmp_path)
-    rig.guard_ms = lambda: [12.0] * 100
+    rig.guard_ms, rig.turn_ms = lambda: [guard] * 100, lambda: [turn] * 100
     assert stage.run(1, stage_pi.STEPS, rig) == 0
     assert json.loads(rig.config.read_text())["stage_1"]["free_control"] is False
 

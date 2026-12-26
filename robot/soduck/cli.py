@@ -355,17 +355,24 @@ def cmd_stage(args, say=print):
                     seller=Path(args.seller).expanduser())
     from . import handover
     progress = stage.Progress(rig.record, stage.program_digest())
-    if args.fetched:
-        handover.to_pc(args.fetched, rig.config, progress)
-        handover.begun(progress, rig.record / f"stage{args.stage}")
-    elif args.stage > 2:
-        handover.to_pi(rig.record, rig.config, progress, rig.say)
+    hand_on = None
+    try:
+        if args.fetched:
+            folder = rig.record / f"stage{args.stage}"
+            handover.to_pc(args.fetched, rig.config, progress)
+            handover.begun(progress, folder)
+
+            def hand_on(progress):
+                handover.pack(rig.config, progress, folder)
+        elif args.stage > 2:
+            handover.to_pi(rig.record, rig.config, progress, rig.say)
+    except OSError as exc:
+        what, do = stage.unwritten(exc)
+        rig.say(f"\nSTOP: stage {args.stage}, {what}\nWhat to do: {do}.")
+        return 1
     _fine_waits()
     _end_as_by_hand()
-    code = stage.run(args.stage, stage_steps(args.stage), rig, again=args.again)
-    if code == 0 and args.fetched:
-        handover.pack(rig.config, stage.Progress(rig.record, progress.digest), rig.record / f"stage{args.stage}")
-    return code
+    return stage.run(args.stage, stage_steps(args.stage), rig, again=args.again, hand_on=hand_on)
 
 
 def _end_as_by_hand():

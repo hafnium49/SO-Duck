@@ -610,3 +610,14 @@ def test_an_answer_typed_with_the_japanese_input_on_is_understood(line, means):
     read, write_end = os.pipe()
     hands = armprep.Hands(os.fdopen(read, encoding="utf-8"), lambda text: os.write(write_end, line.encode("utf-8")))
     assert hands.ask("Type y or n") == means
+
+
+def test_half_a_character_does_not_end_the_hearing(tmp_path):
+    """A backspace over a kana, on a terminal that deletes byte by byte, leaves bytes that are no letter."""
+    path = tmp_path / "typed"
+    path.write_bytes(b"\xe3\x81\ny\n")
+    with open(path, encoding="utf-8") as stream:             # strict, as Python opens a terminal
+        hands = armprep.Hands(stream, lambda text: None)
+        hands._start()
+        hands.thread.join(5)
+        assert hands._take(True) not in ("y", "n", "") and hands._take(True) == "y"

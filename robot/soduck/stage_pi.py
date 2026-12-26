@@ -381,7 +381,8 @@ def legs(rig, sheet):
 
 def turn_time(rig, sheet):
     """The program's own work in one turn of its loop, and the policy's. Reading the servos and writing to them is stage 3's to time."""
-    ms, policy = sorted(rig.turn_ms()), rig.infer_ms(rig.infer())
+    rig.turns = rig.turn_ms()
+    ms, policy = sorted(rig.turns), rig.infer_ms(rig.infer())
     p99 = ms[int(0.99 * len(ms))] if ms else math.nan
     sheet.note("the program's median, and the policy's", [statistics.median(ms) if ms else math.nan, policy], f"{statistics.median(ms) if ms else math.nan:.1f} and {policy:.1f} ms")
     sheet.reading("the program's own turn, 99th percentile, with the policy", p99 + policy, "ms", high=TURN_MS)
@@ -422,12 +423,12 @@ def turn_ms(seconds=TURN_S):
 
 
 def guard_time(rig, sheet):
-    ms = rig.guard_ms()
+    ms, turn = rig.guard_ms(), statistics.median(getattr(rig, "turns", None) or rig.turn_ms())
     p99 = sorted(ms)[int(0.99 * len(ms))]
-    fits = p99 <= GUARD_MS
+    fits = p99 <= GUARD_MS and statistics.median(ms) + turn <= TURN_MS       # the step comes on top of the program's own turn
     sheet.note("one step of free control", {"median_ms": statistics.median(ms), "p99_ms": p99}, f"{statistics.median(ms):.1f} ms, {p99:.1f} ms at the 99th percentile")
     stage_1(rig, free_control=bool(fits))
-    sheet.note("free control", bool(fits), "on" if fits else f"off on this Pi (more than {GUARD_MS:g} ms): the stored motions do everything")
+    sheet.note("free control", bool(fits), "on" if fits else f"off on this Pi (more than {GUARD_MS:g} ms, or than {TURN_MS:g} with the program's own turn): the stored motions do everything")
 
 
 def guard_steps():

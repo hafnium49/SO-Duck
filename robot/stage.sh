@@ -83,6 +83,17 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
 # shellcheck source=duck_ssh.sh
 source "$here/duck_ssh.sh"
 
+room() {  # on the Duck's memory card, before anything is put there
+    local card again="If it says the same again, start a session on this repository and show it this line."
+    card=$(remote <<<'df -Pk ~ | tail -n 1; if touch ~/.so_duck_room; then rm -f ~/.so_duck_room; echo writable; fi' 2>/dev/null) || return 0       # a link that is lost shows with the next command
+    if [[ $card =~ ([0-9]+)[[:space:]]+[0-9]+% ]] && ((BASH_REMATCH[1] < 100000)); then
+        stop "the Duck's memory card is full: $((BASH_REMATCH[1] / 1000)) MB left, and a stage needs 100" \
+            "Run this one command, which throws away the system's old messages and the installers it has fetched, and then the stage's command again: ssh -t ${SODUCK_KEY:+-i \"$SODUCK_KEY\" }$target 'sudo journalctl --vacuum-size=20M; sudo apt-get clean'. $again"
+    fi
+    [[ $card == *writable* ]] ||
+        stop "the Duck's memory card cannot be written: its system has made it read-only" "Switch the Duck off and on again, wait two minutes and run the stage's command again. $again"
+}
+
 # ------------------------------------------------------------------ the program, onto the Pi
 policy_files() {  # the cleared policy and its contract, found on this PC by their checksums and kept in ~/.so-duck
     local want f kind=none gate=${SODUCK_GATE:-$here/soduck/data/walk_gate.json} cleared
@@ -122,7 +133,7 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
 }
 
 send_program() {
-    local make=$own/upstream part f free
+    local make=$own/upstream part f
     policy_files
     remote <<'EOF'
 # A stage whose connection was lost can still be running there, on the same servos. It ends as by Ctrl-C.
@@ -139,11 +150,6 @@ while [[ -n $(stages) ]]; do
     sleep 1
 done
 EOF
-    free=$(remote <<<'df -Pk ~ | tail -n 1') || free=                  # a link that is lost shows with the next command
-    if [[ $free =~ ([0-9]+)[[:space:]]+[0-9]+% ]] && ((BASH_REMATCH[1] < 100000)); then
-        stop "the Duck's memory card is full: $((BASH_REMATCH[1] / 1000)) MB left, and a stage needs 100" \
-            "Run this one command, which throws away the system's old messages and the installers it has fetched, and then the stage's command again: ssh $target 'sudo journalctl --vacuum-size=20M; sudo apt-get clean'"
-    fi
     if [[ ! -d $make ]]; then
         rm -rf "$make.part"
         git clone --quiet "${SODUCK_UPSTREAM:-$UPSTREAM}" "$make.part" || stop "upstream's runtime could not be fetched" "Check this PC's internet connection, then run it again."
@@ -254,6 +260,7 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
 stage1_pc() {
     local copied="" net="" boot="" found
     reach
+    room
     remote <<EOF
 $COMMON
 stop_walk
@@ -354,6 +361,7 @@ elif [[ $what == 1 ]]; then
     stage1_pc
 else
     reach
+    room
     echo "== bringing the program on the Duck up to date"
     send_program
     # Two programs on one servo bus. Stage 1 looked after a restart; what starts later, or was switched on since, shows here.
@@ -383,4 +391,4 @@ ended=yes
 ((code == 0)) || exit 1
 printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
 read -r answer || answer=n
-case $answer in n* | N* | ｎ* | Ｎ* | ん*) ;; *) switch_off ;; esac         # the last three: a Japanese input method that is on
+case $answer in "" | [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on." ;; esac       # the Japanese ones: with that input on
