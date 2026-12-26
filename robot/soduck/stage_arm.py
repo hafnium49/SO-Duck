@@ -117,7 +117,7 @@ def calibration(rig):
     try:
         validate_calibration(data, bench=True)
     except ValueError as exc:
-        raise Stop(f"the arm's zeros in {rig.config.name}: {exc}", "Run stage 2 again from its start", redo="offsets") from None
+        raise Stop(f"the arm's zeros in {rig.config.name}: {exc}", "Take stage 2 again, which sets them", redo="offsets") from None
     return data
 
 
@@ -198,6 +198,12 @@ def save_rows(rig, drive, name):
     return path
 
 
+def drop_rows(rig, pattern):
+    """An earlier run's recordings: what is judged on all of a kind is judged on this run's alone."""
+    for old in rig.folder.glob(pattern):
+        old.unlink(missing_ok=True)
+
+
 # ------------------------------------------------------------------ the steps
 def set_up(rig, sheet):
     rig.ask("Release the stop (its lever back in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
@@ -244,6 +250,11 @@ def loose(rig, sheet):
             "on its horn, with no click and nothing sliding?", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 
+# Its horn may have moved for the repair, and the servo does not know it: so the zeros come again.
+BINDS = ("With the arm held and the stop pressed, move that joint by hand: it binds where a cable is pinched at its horn, or where its screws are too tight. "
+         "The zeros are set anew after that, in case the horn moved. If it moves freely: " + BUILDER[0].lower() + BUILDER[1:])
+
+
 def step_tests(rig, sheet):
     drive = arm_drive(rig)
     saved, bus = calibration(rig), rig.bus()
@@ -261,9 +272,9 @@ def step_tests(rig, sheet):
             raise Stop(what, what_to_do("no torque in servo"))
         rise, over, rest = shape(result)
         allowed = 1.0 + (sag[config.ARM.index(joint)] if joint in config.ARM else 0.0) * 1.5
-        sheet.reading(f"{joint}: time to rise", rise, "s", high=STEP_RISE_S, do="Feel that joint by hand with the power off: it binds, or its load is wrong")
-        sheet.reading(f"{joint}: overshoot", over, "%", high=STEP_OVERSHOOT_PCT, digits=0)
-        sheet.reading(f"{joint}: rests off its goal by", rest, "deg", high=allowed)
+        sheet.reading(f"{joint}: time to rise", rise, "s", high=STEP_RISE_S, do=BINDS, redo="offsets")
+        sheet.reading(f"{joint}: overshoot", over, "%", high=STEP_OVERSHOOT_PCT, digits=0, do=BINDS, redo="offsets")
+        sheet.reading(f"{joint}: rests off its goal by", rest, "deg", high=allowed, do=BINDS, redo="offsets")
         drive.controller.settle.reset()
         drive.controller.hwi.hold_present()
         drive.run(0.3)
@@ -308,6 +319,7 @@ def loads(rig, sheet):
 
 def sweeps(rig, sheet):
     drive = arm_drive(rig)
+    drop_rows(rig, "sweep_*.jsonl.gz")
     for name in [t for t in drive.machine.targets if t.startswith("sweep_")]:
         drive.go(name)
         sheet.reading(f"{name[6:].replace('_', ' ')}: off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do="See that nothing touches the arm")
@@ -318,6 +330,7 @@ def sweeps(rig, sheet):
 def postures(rig, sheet):
     drive = arm_drive(rig)
     names = [t for t in drive.machine.targets if not t.startswith(("sweep_", "load_"))]
+    drop_rows(rig, "posture_*.jsonl.gz")
     for name in names:
         drive.go(name)
         sheet.reading(f"posture {name}: off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do="See that nothing touches the arm")
@@ -355,7 +368,8 @@ def timing(rig, sheet):
     seventeen = a + 17 * b
     sheet.note("one read of the seven", {"fixed_ms": a, "per_servo_ms": b}, f"{a:.2f} ms and {b:.3f} ms a servo")
     rig.file("bus_arm.json", {"fixed_ms": a, "per_servo_ms": b, "seventeen_ms": seventeen})
-    sheet.reading("the same for seventeen, worked out", seventeen, "ms", high=15.0, do="See that every arm servo has return delay 0: run stage 2 again from its start")
+    sheet.reading("the same for seventeen, worked out", seventeen, "ms", high=15.0, redo="settings",
+                  do="The next start writes every servo's settings anew, its return delay of 0 among them, and takes the steps after that again. If it repeats: " + BUILDER)
 
 
 def bus_cost(rig, ids, repeats=50):

@@ -33,7 +33,7 @@ from . import policy, watches
 from . import settle as settling
 from .drive import Drive, what_to_do
 from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
-from .stage_arm import ON_TARGET_DEG, jog_all_ways, save_rows
+from .stage_arm import ON_TARGET_DEG, drop_rows, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
 PLUGS = "Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. For one inside the body: MAINTENANCE.md, Inside the body"
@@ -441,9 +441,8 @@ def play(rig, sheet, drive, stance, floor=False):
     key = f"{stance}{' standing' if floor else ''} "
     upright, leaned, first = None, [], not any(key + n in rig.progress.parts(rig.stage) for n in names)
     board = None if rig.stage == 4 and stance == "study" and first else kept_board(rig)       # told once, by the first reaches that lean enough, and the same ever after
-    if first:                                            # an earlier run's: the delays are judged on this one's alone
-        for old in rig.folder.glob(f"{stance}_*.jsonl.gz"):
-            old.unlink(missing_ok=True)
+    if first:
+        drop_rows(rig, f"{stance}_*.jsonl.gz")
     drive.rows.clear()                                   # only what these motions did counts below
     done, awake = rig.progress.parts(rig.stage), rig.clock()
     for name in names:

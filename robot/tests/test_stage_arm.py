@@ -24,7 +24,12 @@ def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoul
 
 def test_stage_2_passes(tmp_path):
     rig, port = bench(tmp_path, sweeps=config.ARM)
+    (rig.record / "stage2").mkdir(parents=True)
+    old = [rig.record / "stage2" / n for n in ("sweep_gone.jsonl.gz", "posture_75.jsonl.gz")]          # an earlier run's, of motions that are no more
+    for path in old:
+        path.write_bytes(b"not a recording")
     assert stage.run(2, stage_arm.STEPS, rig) == 0, "\n".join(rig.said[-30:])
+    assert not any(path.exists() for path in old)
     last, record = rig.verdict(2)
     assert last.startswith("PASS: stage 2") and record["verdict"] == "PASS"
     data = json.loads(rig.config.read_text())
@@ -305,7 +310,8 @@ def test_one_small_step_shows_a_joint_that(tmp_path, monkeypatch, fault, words):
         return goal
     monkeypatch.setattr(stage_arm.servotools, "step_target", step_target)
     assert stage.run(2, only("set_up", "steps"), rig) == 1
-    stopped(rig, 2, words)
+    stopped(rig, 2, words, "zeros are set anew")
+    assert "offsets" not in rig.progress.steps(2)           # and so they are
     assert len(seen) == 1
 
 
@@ -376,6 +382,7 @@ def test_a_bus_too_slow_for_seventeen(tmp_path, monkeypatch):
     monkeypatch.setattr(stage_arm, "time", SimpleNamespace(perf_counter=lambda: port.wire_s + kept[0]))
     assert stage.run(2, only("set_up", "timing"), rig) == 1
     stopped(rig, 2, "the same for seventeen, worked out")
+    assert "settings" not in rig.progress.steps(2)          # the advice, to write them anew, is what the same command does next
 
 
 def test_an_arm_that_keeps_its_torque_at_the_end(tmp_path):
