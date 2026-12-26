@@ -89,15 +89,15 @@ PRINT_PROFILE = {
 }
 # The rule above does not weigh end layers, solid zones or the plastic the slicer adds under
 # sloping faces. These multiples of its walls and of its infill make it give what the slicer
-# lays down for each part: 89.4, 47.6 and 27.2 g (print_project.py --slice holds them to it).
+# lays down for each part: 91.2, 47.6 and 27.2 g (print_project.py --slice holds them to it).
 # They weigh the parts only; stiffness.py and strength.py use the infill above. The multiples
 # also apply to FITTING_RULES.
-PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.206), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
+PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.281), "elbow_to_forearm_roll": (1.0, 0.600), "forearm_roll_to_wrist": (1.0, 1.08)}
 # Where the slicer's plastic has its centre of mass, from the centre of the part's solid volume,
 # mm in the part's frame: walls and solid zones weigh more than infill. Held by --slice as well.
-PRINT_SHIFT_MM = {"neck_socket_mount": (0.79, -0.01, 5.00), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
+PRINT_SHIFT_MM = {"neck_socket_mount": (1.51, -0.04, 4.03), "elbow_to_forearm_roll": (2.41, -3.44, -0.22), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22)}
 # Solid zones inside the mount, (x0, x1, y0, y1, z0, z1) in mm in the trunk frame, each on both
-# sides of y = 0. A fall pulls its layers apart at nine pairs of places (STRENGTH.md).
+# sides of y = 0. A fall pulls its layers apart at ten pairs of places (STRENGTH.md).
 MOUNT_ZONES_MM = (
     (-44.0, -24.0, 7.0, 25.0, 139.0, 153.0),  # beside the servo's tail and the shelf
     (-46.0, -24.0, 11.0, 21.0, 136.0, 146.0),  # under the lower corners of the servo's way in
@@ -108,6 +108,7 @@ MOUNT_ZONES_MM = (
     (-39.0, -12.0, 6.0, 20.0, 77.0, 91.0),  # the saddle's underside, from the plug past the holes for the screwdriver
     (3.0, 15.0, 5.0, 25.0, 148.0, 173.0),  # the front ends of the holder's walls
     (-38.0, -20.0, 11.0, 25.0, 168.0, 173.0),  # the holder's upper edge where it meets the collar
+    (4.0, 15.5, 13.0, 21.0, 55.0, 86.0),  # the plug's front corners: the pads' steps, the front neck screws and past the socket's edge
 )
 
 

@@ -6,7 +6,7 @@
 
 | Part | Walls | End layers | Infill | Sliced mass |
 | --- | ---: | ---: | ---: | ---: |
-| Neck socket mount, with its solid zones | 3 | 4 | 12 % | 89.4 g |
+| Neck socket mount, with its solid zones | 3 | 4 | 12 % | 91.2 g |
 | Elbow-to-forearm-roll link | 2 | 3 | 8 % | 47.6 g |
 | Forearm-roll-to-wrist link | 2 | 3 | 13 % | 27.2 g |
 
