@@ -25,10 +25,12 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 ## Inspection
 
 **When:**
+- **A look at the neck mount before every walk, after every three minutes of walking, and when the walk is over.** The walking script asks for each. In the middle of a walk the robot goes onto its stand first: the stop lets go of the legs.
+   - **By eye,** from behind, with a lamp, nothing taken apart: the two upper corners of the opening that the shoulder servo went in through, the two smaller corners at its very top, and the edge above the servo ([picture](hollow/mount_look.png)). Each step rocks the arm, and in the simulation that uses up the mount's design life in about two hours of walking, or half an hour on the worst robot tried, good to a factor of two; half of all mounts would last some 15 times longer ([why](hollow/STRENGTH.md#walking-tires-it)). A white line or a crack: the robot does not walk on, and the second mount goes in ([how](hollow/BUILD.md#changing-the-mount)).
+   - **By hand:** hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring, but not knock or click. A knock is a worn hole or a loose neck screw, which the shaking may bring on even sooner: no walking until the four neck screws have been [looked at](#inside-the-body), the two rear ones too.
 - **After the first hour of walking.**
 - **Then every 5 hours of walking,** and before any session that follows a fall or a transport.
-- **A look at the mount, much oftener:** before each walk, after a new robot's first three minutes of walking, then after every five minutes, and when the walk is over. From behind, with a lamp, nothing taken apart: a white line or a crack in the two upper corners of the opening that holds the shoulder yaw servo ([picture](hollow/mount_look.png)). There the shaking of the walk tires the plastic first. In simulation the cautious estimate for that is one to two hours of walking, and a quarter to half an hour on a robot with every fault at once; half of all mounts would last some 15 times longer ([hollow/STRENGTH.md](hollow/STRENGTH.md#walking-tires-it)). With either sign the robot does not walk, and the mount is [printed again](OWNER_TASKS.md#only-if-something-is-found). Then hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds: it may give a little, like a spring, but not knock or click. A knock is a worn hole or a loose neck screw, which the shaking may bring on even sooner: no walking until the four neck screws have been [looked at](#inside-the-body). The walking script asks for each of these looks.
-- **Adjusting the interval.** If the first two inspections find nothing loose, the interval may double. If either finds something, halve it.
+- **Adjusting the interval.** If the first two inspections find nothing loose, the interval may double. If either finds something, halve it. The looks at the mount stay as they are, whatever the interval.
 - **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, `bash robot/stage.sh inspected` on the owner's PC records it; `inspected 10` or `inspected 2.5` when the rule above doubles or halves the interval. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
 
 **What,** with the robot off, the battery disconnected, and the arm supported by hand where a servo is off:
@@ -42,7 +44,8 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.
 4. **Printed parts.** No crack and no white stress mark at these places:
-   - the mount's holder at the two upper corners of its rear opening, its upright, and the saddle with its hook behind the neck (its plug's tabs are inside, and looked at with its screws);
+   - the upper corners of the mount's opening behind the servo;
+   - the mount's upright, and the saddle with its hook behind the neck (its plug's tabs are inside, and looked at with its screws);
    - the round ends, the fork's two arms and the web of `elbow_to_forearm_roll`;
    - the arm and round end of `forearm_roll_to_wrist`.
 5. **The parking pad.** It is still glued, and still where the fixed finger meets it.
@@ -62,7 +65,7 @@ The shell cannot pass the built arm, so whatever is inside is reached in this or
 
 1. Switch off and disconnect the 7.5 V supply or the stop's lead. With the robot on its stand, clamped and held down by its cord, take the arm off at the shoulder yaw servo, one hand on the arm until the last screw is out, and its two plugs out of that servo: the four M3 screws into the servo's horn from above, and the four into its idler from below with the flat ratchet of the [purchase list](WIRING.md#purchase-list). The mount with that servo stays on the trunk. Last the cord comes off: it lies over the roof and the tail, and nothing may be opened or lifted under it.
 2. The power switch off, open the tail and take both cells out of their holder. Then the front off, and the roof, straight up. Off the stand now, on its side on a folded towel. For the Pi, take `body_middle_bottom` off as well, downward: the Pi lies on its floor.
-3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 4): only after a fall.
+3. Do what the STOP says. While it is open, look at the mount's four screws and its plug's tabs, and at the rerouted cables. The mount's rear screws need the hip yaw servos out ([CONVERSION.md](CONVERSION.md) step 4): only after a fall, or when the mount knocks.
 4. The same pieces back in reverse, the two leads fed through the roof. The power switch off and the stop pressed, put the cells back as they were, then close the tail and the front. If nothing comes on afterwards, plug the charger in for a few seconds: many protection boards stay off until then once the cells were out or after a trip. If the Pi, the IMU or the foot switches were touched, run stage 1 now, with the arm still off: it tips the robot.
 5. The arm back on its horn, as in [hollow/BUILD.md](hollow/BUILD.md) step 10. Then stages 2 and 3, because the shoulder yaw's zero is a new one.
 
@@ -78,7 +81,7 @@ When a stage or the program says "Charge the battery": the arm on its pad, the r
 
 | Spare | Why |
 | --- | --- |
-| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 166 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
+| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 166 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount is used up by walking, so a second one is there before the first walk, and the next is printed when it goes in. The links are what a fall loads (below). |
 | The parking pad | Glued, so it is replaced rather than moved |
 | One STS3215 of the 7.4 V kind (1/345), with its horn | Any of the arm's seven joints, or a leg's, takes it: the Duck's fourteen are all of that kind (DESIGN, "The original Duck"). The servos freed from the head are spares already, unless one became the arm's seventh (decision 6). Set its ID and centre it before fitting ([hollow/BUILD.md](hollow/BUILD.md)). |
 | One cable of each length in `hollow/BUILD.md` | The two hops over the forearm roll stage need cables of their own |

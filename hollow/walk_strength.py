@@ -11,14 +11,15 @@ Falls are judged one by one as fine_strength.py judges its own, beside the falls
 Walking is judged by the hours of it that use up the plastic's fatigue life, after Ezeh and Susmel's tests of printed PLA:
 
 - Plain samples (Int. J. Fatigue 126 (2019) 319). The life goes by the largest stress of a cycle, which takes the mean load in. Nine samples in ten
-  or more outlast the design curve: 0.1 of the tensile strength at two million cycles, with an inverse slope of 5.5. Half outlast 6.7 MPa with 5.1.
+  or more outlast the design curve: 0.1 of the tensile strength at two million cycles, with an inverse slope of 5.5. Half outlast 6.7 MPa with 5.1 (in their next paper).
 - Notched samples (Int. J. Fatigue 136 (2020) 105583, accepted manuscript eprints.whiterose.ac.uk/158161). A notch lasts as long as a plain sample under the stress
   averaged round it, over a length that falls with the life: L = 16.4 N^-0.242 mm for N cycles, or 1.8 mm at ten thousand and 0.5 mm at two million. They pulled
   along the layers. Across them, where the mount tires, no such test was found, and in a single pull the length is shorter there (fine_strength.py). So the
   ball of fine_strength.py is used, 0.45 mm in radius, which is what their law gives at a million cycles. Their longer lengths would give two to four times these hours.
   A single cube's stress has no limit beside a corner: with it, the hours fell fivefold from cubes of 1 mm to those of 0.75 mm.
 
-Each step of a foot counts as one cycle, by the largest stress in it, and the steps' shares of the life are added up (Miner) at each place. Across
+Each step of a foot counts as one cycle, by the largest stress in it, and the steps' shares of the life are added up (Miner) at each place. Counting every swing (rainflow)
+by its largest stress gives 0.8 to 1.0 of the wear. Across
 the layers the strength is scaled by the data sheet's ratio, as strength.py does: an assumption, and most lives here are decided
 across them. With these slopes a stress a tenth too high makes a life 1.7 times too short.
 """

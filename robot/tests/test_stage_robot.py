@@ -3,7 +3,9 @@
 import gzip
 import json
 import math
+import random
 import sys
+import time
 import types
 import xml.etree.ElementTree as ET
 from collections import deque
@@ -15,7 +17,7 @@ import pytest
 
 from soduck import config, library, policy, settle, simbus, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
-from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, passed, robot_servos, stops_short, switch, world
+from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, looked_over, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
 from test_walk import needs_upstream, policy_files
 
@@ -305,6 +307,26 @@ def sags_with_the_load(rig, volts):
     rig.sim.step = under_load
 
 
+def slow_at(call):
+    """A policy that takes 16 ms at that one call, not at the last."""
+    calls = []
+    return lambda: calls.append(1) or time.sleep(0.016 if len(calls) == call else 0.0)
+
+
+def battery_of(rig, ohm, seed=0):
+    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say."""
+    step, rnd = rig.sim.step, random.Random(seed)
+    off = {i: rnd.uniform(-0.05, 0.05) for i in config.ALL_IDS.values()}
+
+    def under_load(dt):
+        step(dt)
+        row = rig.held.rows[-1] if rig.held is not None and rig.held.rows else {}
+        amps = stage_robot.AMP * sum((row["current_raw"].get(i, 0) & 0x7FFF) * abs(row["load"].get(i, 0)) / 1000 for i in config.ARM_IDS.values()) if row.get("load") else 0.0
+        for i in off:
+            servo(rig, i).set("Present_Voltage", round(10 * (7.9 - ohm * amps + off[i] + rnd.gauss(0, 0.03))))
+    rig.sim.step = under_load
+
+
 def port_at_start(rig):
     """A person puts the arm back on its pad and the feet on the blocks."""
     for fresh in robot_servos(LOADED[0]):
@@ -429,12 +451,15 @@ STAGE_3 = [
     ("missed answers", ("bus",), lambda r: r.on_say.update({"two minutes": lambda q: setattr(servo(q, 45), "mute", True)}), ("missed two answers running", "45")),
     ("answers missed now and then", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), misses(r, 45, 3)), ("loops with a missed answer, from [45]", "at most 1 wanted")),
     ("two arm servos that hear late", ("study", "walking", "delays"), lambda r: (setattr(r, "targets", ("20", "66")), [slow_to_hear(servo(r, i), 8) for i in (42, 44)]), ("the latest arm joint", "at most 80 wanted")),
+    ("a loop that is slow once in a while", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), setattr(r, "infer", lambda: slow_at(3))), ("the loop, 99th percentile",)),
     ("a slow loop", ("bus",), lambda r: setattr(r, "infer", lambda: lambda: __import__("time").sleep(0.016)), ("the loop",)),
     ("a block left under a foot", ("study",), lambda r: setattr(r.body, "feet", (True, True)) or r.hands.answers.update({"Pull both blocks": lambda p: None}), ("both feet hang free",)),
     ("the weight not hung on", ("voltage",), lambda r: r.hands.answers.update({"Does the weight hang free": "n"}), ("weight hang free", "says nothing of the lead")),
     ("a sagging lead", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sag(r)}), ("drop along the arm",)),
-    ("an arm that draws next to nothing", ("voltage",), lambda r: setattr(r.sim.world, "load_scale", 0.001), ("the arm draws from the battery", "at least 0.3 wanted")),
+    ("an arm that draws next to nothing", ("voltage",), lambda r: setattr(r.sim.world, "load_scale", 0.001), ("the arm draws from the battery", "at least 0.15 wanted")),
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
+    ("a battery that holds the arm and no walk", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 76)}),
+     ("so a walk needs a battery of", "at most 8.1 wanted", "too weak for a walk")),
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),
     ("the IMU freezes", ("study",), lambda r: when(r, "study 20", lambda q: setattr(q.body, "imu", lambda: [0.0, 0.0, 0.0, 0.0, 0.0, 9.8])), ("IMU",)),
     ("the shutdown leaves a servo on", ("off",), lambda r: when(r, "until everything lets go", lambda q: setattr(servo(q, 43), "write_bytes", lambda a, d: 0)), ("torque is off all",)),
@@ -770,13 +795,113 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("back on its stand",), id="one foot still on the floor"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 6.0)), ("trunk leaned",), id="it leans"),
-    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "after any fall"), id="it falls")])
+    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "After any fall"), id="it falls")])
 def test_stage_4_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 4)
     change(rig)
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
     assert any("Hold the robot by its body, then press the stop" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+
+
+def test_after_a_fall_nothing_goes_on_before_stage_2_has_passed_anew(tmp_path):
+    """The look at the mount takes the arm off its horn, so its zero is a new one, and only stages 2 and 3 see what the fall did to a joint."""
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0))
+    assert take(rig, 4) == 1
+    last, _ = rig.verdict(4)
+    assert "the neck mount first" in last and "it goes on from here" not in last, last
+    for number in (4, 3, 5, 4):                             # nor a stage before or after it, nor at the second try
+        rig, _ = duck(tmp_path, number)
+        assert take(rig, number) == 1 and not rig.hands.asked, tail(rig)
+        stopped(rig, number, "the robot fell in stage 4, and stage 2 has not been passed since")
+    rig, _ = duck(tmp_path, 4)
+    looked_over(rig)
+    assert take(rig, 4) == 0, tail(rig)
+
+
+def test_a_reading_that_stops_a_fallen_robot_is_told_as_a_fall_too(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+
+    def falls(r):
+        r.held.controller.fall.fallen = True
+        raise stage.Stop("a joint is behind its target", "See that nothing touches the arm")
+    when(rig, "study 20: the legs", falls)
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "a joint is behind its target; and the robot fell", "the neck mount first")
+    assert rig.progress.fell() == 4
+
+
+@pytest.mark.parametrize("ohm, sound", [(0.12, True), (0.2, True), (0.45, False), (0.6, False)])
+def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound):
+    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, ohm)
+    assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
+    need = json.loads((rig.folder / "battery.json").read_text())["walks_from_v"]
+    assert need == pytest.approx(max(7.0, 6.2 + 5.4 * ohm), abs=0.4)
+    if not sound:
+        stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
+
+
+def interrupted_by_hand(rig):
+    raise KeyboardInterrupt
+
+
+def stop_pressed_in_the_fall(rig):
+    rig.body.tilt = 30.0                                    # not yet a fall to the program, and it sees nothing after this
+    raise stage.Stop("no servo answers", "Release the stop")
+
+
+@pytest.mark.parametrize("ends", [stop_pressed_in_the_fall, interrupted_by_hand], ids=["the stop pressed", "the line lost"])
+def test_a_fall_that_nothing_records_is_asked_about(tmp_path, ends):
+    """The hand is at the stop when a robot falls, so the readings mostly end before 35 degrees. The next command asks, whichever it is."""
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", ends)
+    assert take(rig, 4) == 1 and rig.progress.fell() is None and rig.progress.floor() == 4
+    for number, asked in ((3, 1), (4, 0), (3, 0)):
+        rig, _ = duck(tmp_path, number, answers={"without a fall or a drop": "n"})
+        assert take(rig, number) == 1 and len(rig.hands.asked) == asked, tail(rig)
+        stopped(rig, number, "the robot fell in stage 4, and stage 2 has not been passed since", "the neck mount first")
+    rig, _ = duck(tmp_path, 4)
+    looked_over(rig)
+    assert take(rig, 4) == 0 and not any("without a fall or a drop" in q for q in rig.hands.asked), tail(rig)
+    assert rig.progress.floor() is None
+
+
+def test_a_stop_on_the_floor_with_no_fall_goes_on(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", interrupted_by_hand)
+    assert take(rig, 4) == 1
+    for again in (True, False):                             # asked once: then it is known, although this try ended before the robot was set down again
+        rig, _ = duck(tmp_path, 4, answers={"Release the stop": lambda p: interrupted_by_hand(p)} if again else {})
+        assert take(rig, 4) == again and any("without a fall or a drop" in q for q in rig.hands.asked) == again, tail(rig)
+
+
+def test_a_fall_that_could_not_be_written_down_is_asked_about(tmp_path, monkeypatch):
+    for fault, said in ((OSError(28, "No space left on device"), "No space left"), (KeyboardInterrupt(), "ended by hand")):
+        with monkeypatch.context() as m:
+            m.setattr(stage.Progress, "set_fell", lambda *a: (_ for _ in ()).throw(fault))
+            rig, _ = duck(tmp_path, 4)
+            when(rig, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0))
+            assert take(rig, 4) == 1 and any("not written down" in t and said in t for t in rig.said), tail(rig)
+        assert stage.Progress(rig.record, rig.progress.digest).floor() == 4
+
+
+def test_a_command_that_is_refused_leaves_the_recording_of_the_fall(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0))
+    assert take(rig, 4) == 1
+    kept = {name: (rig.folder / name).read_bytes() for name in (stage.LAST, stage.HANDED)}
+    rig, _ = duck(tmp_path, 4)
+    assert take(rig, 4) == 1 and {name: (rig.folder / name).read_bytes() for name in kept} == kept
+
+
+def test_a_part_inside_the_body_means_stages_2_and_3_if_the_arm_came_off(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", lambda q: setattr(q.body, "imu", lambda: (_ for _ in ()).throw(OSError("no answer"))))
+    assert take(rig, 4) == 1
+    assert "Inside the body" in rig.verdict(4)[0] and "take stages 2 and 3 first" in rig.verdict(4)[0], rig.verdict(4)[0]
 
 
 def test_reaching_starts_with_the_best_supported_posture(tmp_path):
@@ -1334,12 +1459,15 @@ def test_a_stage_drives_the_walking_script_itself(tmp_path, monkeypatch):
                                                       sleep=lambda s: rig.pass_time(config.LOOP_S)))
     rig.scripts, rig.port = upstream / "scripts", str(rig.config)
     rig.robot = lambda drive: stage.Rig.robot(rig, drive)
+    monkeypatch.chdir(tmp_path)
     body.feet = (True, True)
     steps = [s for s in stage_robot.STAGES[5] if s.key in ("stop", "stand", "off")]
     assert stage.run(5, steps, rig) == 0, tail(rig)
     walked = filed(rig.folder / "stand.jsonl.gz")
     assert sum(r["policy"] for r in walked) >= 45 and set(seen) == {OBS_SIZE}
     assert any("walked 0.0 h since the last inspection" in t for t in rig.said)
+    assert json.loads((tmp_path / "soduck_hours.json").read_text())["walked_s"] == pytest.approx(sum(r["policy"] for r in walked) * config.LOOP_S, abs=0.1)     # saved as the drive closes
+    assert Path.cwd() == rig.scripts                                        # upstream's script reads files of its own by their bare names
 
 
 def test_a_pause_that_took_effect_before_the_link_went_is_not_typed_again(tmp_path):
@@ -1620,7 +1748,7 @@ def test_a_crack_in_the_mount_after_the_first_walks_ends_the_walking(tmp_path):
     rig, port = duck(tmp_path, 5)
     rig.hands.answers["Look at the neck mount"] = "n"
     assert stage.run(5, [s for s in stage_robot.STAGES[5] if s.key == "mount"], rig) == 1
-    assert "printed again" in stopped(rig, 5, "Is it whole, with no crack")["do"]
+    assert "the second mount goes in" in stopped(rig, 5, "Is it whole, with no crack")["do"]
     assert stage_robot.STAGES[5][-1].key == "mount" and stage_robot.STAGES[5][-1].every
 
 
