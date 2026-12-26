@@ -498,6 +498,7 @@ def test_feet_that_stand_elsewhere_still_take_a_step_or_two(tmp_path, steps_help
         return walk(p)
     rig.hands.answers["press A on the gamepad and let it go"] = steps
     assert take(rig, 5) == int(not steps_help) and passes_anew(rig) == steps_help, tail(rig)
+    assert any("a step or two: stands still after" in t for t in rig.said)              # its stop is timed like a walk's
 
 
 def test_the_step_or_two_is_judged_like_a_walk(tmp_path):
@@ -505,6 +506,13 @@ def test_the_step_or_two_is_judged_like_a_walk(tmp_path):
     rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
     rig.on_say["forward: walked"] = lambda r: setattr(r.body, "tilt", 20.0)
     assert take(rig, 5) == 1 and "a step or two: the trunk tilted" in rig.said[-1], rig.said[-1]
+
+
+def test_a_horn_that_slips_in_the_step_or_two_is_seen_before_the_reach(tmp_path):
+    rig, _, off = stage_5(tmp_path)
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
+    rig.on_say["forward: walked"] = lambda r: off.update(left_hip_roll=0.0, left_ankle=4.0)
+    assert take(rig, 5) == 1 and "before the reach: the soles' twist has changed since stage 3" in rig.said[-1] and not passes_anew(rig), rig.said[-1]
 
 
 def test_stage_5_keeps_the_correction_it_has_come_to(tmp_path):

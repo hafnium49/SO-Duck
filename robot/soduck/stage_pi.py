@@ -57,16 +57,21 @@ class Pad:
 
     def read(self):
         pygame = self.pygame
-        pygame.event.pump()
+        if gp.gone(pygame, self.pad):
+            self.pad = None
         if not pygame.joystick.get_count():
             self.pad = None
             return None
-        if self.pad is None:
-            self.pad = pygame.joystick.Joystick(0)
-            self.pad.init()
-        p = self.pad
-        return ([p.get_axis(i) for i in range(p.get_numaxes())], [bool(p.get_button(i)) for i in range(p.get_numbuttons())],
-                [tuple(p.get_hat(i)) for i in range(p.get_numhats())])
+        try:
+            if self.pad is None:
+                self.pad = pygame.joystick.Joystick(0)
+                self.pad.init()
+            p = self.pad
+            return ([p.get_axis(i) for i in range(p.get_numaxes())], [bool(p.get_button(i)) for i in range(p.get_numbuttons())],
+                    [tuple(p.get_hat(i)) for i in range(p.get_numhats())])
+        except pygame.error:                             # it went in this moment
+            self.pad = None
+            return None
 
     def rumble(self):
         try:

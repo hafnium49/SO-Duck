@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from soduck import config
+from soduck import config, controller
 from soduck.modes import ModeMachine
 
 import random_faults
@@ -14,6 +14,12 @@ from random_faults import Broken, Modes, Story, Walks, try_seed
 def test_a_story_of_the_whole_arm_program(seed):
     end, lines = try_seed(seed)
     assert end is not None, "\n".join(lines)
+
+
+@pytest.mark.parametrize("kind, seed", [(random_faults.StoryPlugs, 4), (random_faults.WalksPlugs, 3)])
+def test_a_story_with_a_loose_plug_in_a_servo_chain(kind, seed):
+    end, lines = try_seed(seed, kind=kind)
+    assert end is not None and any("the plug before servo" in line for line in lines), "\n".join(lines)
 
 
 @pytest.mark.parametrize("first", [0, 391])
@@ -28,6 +34,13 @@ def test_a_press_without_a_word_is_found(monkeypatch):
     monkeypatch.setattr(ModeMachine, "_answer", lambda *a: None)
     broke = [lines[0] for seed in range(8) for end, lines in [try_seed(seed, kind=Modes)] if end is None]
     assert any("no word, and nothing moved" in line for line in broke), broke
+
+
+def test_a_loose_plug_without_a_word_is_found(monkeypatch):
+    tell = controller.Controller._tell
+    monkeypatch.setattr(controller.Controller, "_tell", lambda c, text: None if text.startswith("servo ") else tell(c, text))
+    end, lines = try_seed(4, kind=random_faults.StoryPlugs)
+    assert end is None and "no word of servo 21" in lines[0], lines[0]
 
 
 def broken(act, seconds=2.0):

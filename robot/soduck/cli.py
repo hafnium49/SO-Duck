@@ -250,6 +250,7 @@ def cmd_run(*args, **more):
 
 def _run(args, say=None, stdin=None, max_cycles=None):
     from . import library
+    from .bus import PortError
     from .commands import Terminal
     from .controller import Controller, heard
     say = say or heard                       # a terminal that is gone does not end the loop in the middle of a motion
@@ -335,6 +336,9 @@ def _run(args, say=None, stdin=None, max_cycles=None):
                 time.sleep(max(0.0, config.LOOP_S - (time.monotonic() - t0)))
     except KeyboardInterrupt:
         say("stopped by Ctrl-C: torque left as it was; the servos hold their last goals")
+    except PortError as exc:                 # stage 2's bus says so, for a hand is beside that arm
+        say(f"{exc}. The servos hold their last goals: support the arm and press the stop, then push the board's USB plug home at both ends")
+        return 1
     finally:
         if args.record:
             controller.recorder.save(args.record)

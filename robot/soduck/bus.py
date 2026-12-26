@@ -20,6 +20,7 @@ BYTE_S = 10 / BAUD                  # 8N1: ten bits a byte
 ANSWER_ALLOWANCE_S = 0.0006         # per answer: the return delay at its minimum plus the servo's reaction (spikes/bus_timing)
 WINDOWS = sys.platform == "win32"
 FIXED_ALLOWANCE_S = 0.003           # USB turnaround and scheduling, once per read
+LATE_S = 0.01                       # for how long an answer that did not come in its time is still waited for, where one register is read
 
 
 class BusError(Exception):
@@ -87,6 +88,19 @@ class Bus:
         finally:
             self.stats["bus_s"] += time.perf_counter() - start
 
+    def _late(self, expect_bytes):
+        """What still comes of an answer after its time."""
+        if self.port_error is not None:
+            return b""
+        start = time.perf_counter()
+        try:
+            self.port.timeout = max(LATE_S, 0.015 if WINDOWS else 0.0)
+            return self.port.read(expect_bytes)
+        except PORT_ERRORS:                              # the next question says so
+            return b""
+        finally:
+            self.stats["bus_s"] += time.perf_counter() - start
+
     def _sent(self, request, expect_bytes, timeout):
         self.port.reset_input_buffer()
         self.port.write(request)
@@ -131,7 +145,10 @@ class Bus:
     def _ask(self, servo_id, request, size):
         """One servo's answer, asked for once more if it does not come."""
         for _ in range(2):
-            found = ft.parse_status(self._exchange(request, ft.status_length(size), self.read_timeout(1, size)), [servo_id], size)
+            data = self._exchange(request, ft.status_length(size), self.read_timeout(1, size))
+            found = ft.parse_status(data, [servo_id], size)
+            if servo_id not in found and size:           # an answer does not say which register it is of: a late one would be read as the next one's
+                found = ft.parse_status(data + self._late(ft.status_length(size)), [servo_id], size)
             if servo_id in found:
                 break
             self.stats["asked_again"] += 1

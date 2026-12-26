@@ -573,7 +573,7 @@ class Controller:
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
         status.standing_still = self.still.update(t, angles, command_zero)
         # Counted up while a servo is missing and down, ten times slower, while all answer: one that misses more than every eleventh read is silent too.
-        since, self.silent_t = 0.0 if self.silent_t is None else t - self.silent_t, t
+        since, self.silent_t = 0.0 if self.silent_t is None else min(t - self.silent_t, 5 * config.LOOP_S), t      # a loop that rested says nothing of the servos
         self.silent_s = min(self.silent_s + since, 2 * SILENT_S) if self.hwi.missing else max(self.silent_s - since / 10, 0.0)
         status.silent = self.silent_s >= SILENT_S
         self.hwi.use_last = status.silent           # the policy brings the robot to a stand on the last readings of that servo
@@ -794,9 +794,9 @@ class Controller:
             self.let_go = set()
             self.powered, self.low_p_until = True, None if self.hwi.fixture else t + LOW_P_S if limp else t
         if self.low_p_until is not None and t >= self.low_p_until:
-            self.hwi.set_kps(self.hwi.kps)       # sent twice, a cycle apart: nothing answers this write
-            self.low_p_until = None if self.low_p_sent else t
-            self.low_p_sent = not self.low_p_sent
+            self.hwi.set_kps(self.hwi.kps)       # sent twice, a cycle apart: nothing answers this write. And on, until no leg is silent: one would stay soft
+            if not set(config.LEG_IDS.values()) & set(self.hwi.missing):
+                self.low_p_until, self.low_p_sent = (None, False) if self.low_p_sent else (t, True)
 
     def _ask_legs(self):
         """Whether each leg servo still has its torque: one that let go without a word is otherwise found within ten seconds only."""
