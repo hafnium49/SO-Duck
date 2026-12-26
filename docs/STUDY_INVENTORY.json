@@ -1832,8 +1832,8 @@
     },
     {
       "path": "robot/soduck/hwi.py",
-      "bytes": 15440,
-      "sha256": "f64ee351ab3ad939d9450dfdf1526d52556a1782173a01c43803a872e7d1e410"
+      "bytes": 15697,
+      "sha256": "760a1b92a2d5fd21393f6c25e618c3116e4dc818f912b4df3c0b90238cd4d5c3"
     },
     {
       "path": "robot/soduck/library.py",
@@ -2117,8 +2117,8 @@
     },
     {
       "path": "robot/tests/test_walk_faults.py",
-      "bytes": 25246,
-      "sha256": "370da371624d836bb0796252978eff8a15cb15ed61e565a5133cd7df274db3ab"
+      "bytes": 26952,
+      "sha256": "d755e8c9772cbfee88fa8c5b1198c466eeff63aed258a65d6d7468c9edc13182"
     },
     {
       "path": "robot/tests/test_walk_gaps.py",
@@ -3446,5 +3446,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117519069
+  "total_bytes": 117521032
 }

@@ -15,6 +15,9 @@ from soduck import config
 from soduck import controller as controlled
 from soduck import feetech as ft
 from soduck import gamepad as gp
+from soduck import settle
+from soduck.arm import load_arm
+from soduck.cli import saturation_data
 from soduck.modes import OWN_STOP_S
 
 from test_policy_in_walk import STICK, controller, rocking
@@ -261,6 +264,32 @@ def test_no_steps_as_the_program_ends_where_a_stop_is_no_fall(walks, why):
     said = []
     controlled.to_a_stand(c, lambda: run(1, mute=gone, stick=False)[0] and None, said.append)
     assert c.machine.held and not said
+
+
+def test_a_leg_servo_that_answers_again_goes_on_from_the_goal_it_really_got(walks):
+    """The steps on its silence send goals that it never hears. A park that took them as in force moved the leg by the difference
+    within one cycle, 6 degrees (random_faults.py walks 1000009)."""
+    arm = load_arm()
+    c, port, run = walks(settle=settle.Settle.predicted(arm, saturation_data()))
+    name = "left_hip_pitch"
+    servo, zero = port.servos[config.LEG_IDS[name]], c.hwi.joints_offsets[name]
+    goal = lambda: math.degrees(ft.steps_to_rad(servo.get("Goal_Position")) - zero)
+    stand = {n: ft.steps_to_rad(port.servos[i].true_position) - c.hwi.joints_offsets[n] for n, i in config.LEG_IDS.items()}
+    c.hwi.set_position_all(stand)
+    got = goal()
+    run(40, mute=(name,))
+    c.hwi.set_position_all(stand | {name: stand[name] + math.radians(6.0)})
+    assert goal() == got and math.degrees(c.hwi.goals[name]) == pytest.approx(got, abs=0.1)
+    run(1, "pause", mute=(name,))
+    run(200, stick=False)                                # the plug is back, and the legs are held as they are
+    del c.still.update                                   # and stand still, by their readings
+    at = [goal()]
+    for n in range(200):
+        run(1, *(["park"] if n == 0 else []), stick=False)
+        at.append(goal())
+    assert c.machine.mode == "park" and max(abs(b - a) for a, b in zip(at, at[1:])) < 0.5
+    c.hwi.set_position_all(stand | {name: stand[name] + math.radians(6.0)})
+    assert goal() == pytest.approx(got + 6.0, abs=0.1) and math.degrees(c.hwi.goals[name]) == pytest.approx(got + 6.0, abs=0.1)
 
 
 def test_each_time_a_leg_goes_silent_the_steps_go_on_for_their_whole_time(walks):

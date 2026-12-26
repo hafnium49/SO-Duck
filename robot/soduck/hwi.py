@@ -116,7 +116,8 @@ class HWI:
                                          # Stage 2's bus wraps the real one (bench.ArmBus), which goes on raising: a hand is beside that arm
         self.ids = list(config.ALL_IDS.values())
         self.head_targets = {name: 0.0 for name in config.HEAD}
-        self.goals = {}                  # the legs' goals as last sent, rad; none before the first
+        self.goals = {}                  # the legs' goals as last sent, rad; none before the first. A servo that no longer answers keeps
+                                         # the one it got: its later ones reach nobody, and what goes on from them would jump
         self.arm_offsets = {name: 0.0 for name in config.ARM_IDS}
         self.arm_offsets.update(_from_config(duck_config, "arm_offsets") or arm_offsets or {})
         self.arm_signs = dict(config.ARM_SIGNS)
@@ -180,7 +181,8 @@ class HWI:
 
     def set_position_all(self, joints_positions):
         goals = {}
-        self.goals.update((n, float(p)) for n, p in joints_positions.items() if n in self.joints and n not in self.head_targets)
+        self.goals.update((n, float(p)) for n, p in joints_positions.items()
+                          if n in self.joints and n not in self.head_targets and (self.quiet.get(self.joints[n], 0) < 2 or n not in self.goals))
         for name, pos in joints_positions.items():
             if name in self.head_targets:
                 self.head_targets[name] = float(pos)
