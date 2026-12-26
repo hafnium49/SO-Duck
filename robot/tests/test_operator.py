@@ -78,6 +78,18 @@ def test_every_controller_message_is_on_the_card(card):
     assert missing(card, texts) == []
 
 
+def test_what_the_script_itself_asks_of_a_person_is_on_the_card(card):
+    """walk.py's own lines, and the controller's as it ends. Those that ask for nothing are named here."""
+    lines = []
+    for name in ("walk.py", "controller.py"):
+        for node in ast.walk(ast.parse((SODUCK / name).read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("heard", "say") and node.args:
+                lines += [t.replace(">>>", "").strip().rstrip(".") for t in pieces(node.args[0])]
+    asks_nothing = ("Phase frequency factor offset", "BREAKING", "recorded:", "Starting", "TURNING OFF", "times since the last such line", "")
+    assert any("Hold the robot by its body" in t for t in lines)
+    assert missing(card, [t for t in lines if t not in asks_nothing]) == []
+
+
 def test_every_servo_watch_reason_is_on_the_card(card):
     texts = [t for t in reasons(SODUCK / "watches.py") + reasons(SODUCK / "controller.py") if t.strip()[:1].islower()]
     assert {"too hot", "did not answer", "torque off by itself", "deg behind its target"} <= {t.strip() for t in texts}
