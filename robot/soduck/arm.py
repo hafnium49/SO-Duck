@@ -50,7 +50,7 @@ JOINT_SPEED = math.radians(12.0)    # rad/s
 JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
 TRAIL_STEP = math.radians(0.25)     # a trail point whenever a joint or the jaw has moved this far
 KEPT = 12                           # postures of the legs whose soles are kept
-TRAIL_MAX = 3000                    # beyond this many points the trail keeps every other one
+TRAIL_MAX = 3000                    # when so many new points have come, every other one of them goes, once: closer than a degree they stay
 
 
 def load_arm(path=GUARD_DATA):
@@ -69,7 +69,7 @@ class FreeControl:
         self.looked_at = None                    # where the arm was as the whole margin was last looked for
         self.jogger = None
         self.legs = None
-        self.trail = []        # (sixteen-joint posture, jaw)
+        self._begin()
 
     @property
     def jaw(self):
@@ -101,7 +101,7 @@ class FreeControl:
         self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=JOINT_SPEED * self.dt,
                                    max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
                                    jaw_step=JAW_SPEED * self.dt)
-        self.trail = [(present.copy(), jaw)]
+        self._begin((present.copy(), jaw))
 
     def _set_margins(self, margins, front):
         """The guard holds one margin to every edge: what a jog keeps beyond it moves the edge in. From the edges as set_stance has them."""
@@ -143,16 +143,25 @@ class FreeControl:
             self._keep(here, self.jogger.jaw)
         return here, self.jogger.jaw, None if ok else "refused: " + ", ".join(reasons)
 
+    def _begin(self, *first):
+        self.trail = list(first)                 # (sixteen-joint posture, jaw), from where the jog began
+        self.thinned = 0                         # up to which point every other one has gone
+        self._back = None                        # see way_back
+
     def _keep(self, here, jaw):
         start, start_jaw = self.trail[0]
         last, last_jaw = self.trail[-1]
         if max(np.abs(here - start).max(), abs(jaw - start_jaw)) < TRAIL_STEP / 2 and len(self.trail) > 1:
-            self.trail = [self.trail[0]]       # back where the jog began: nothing to retrace
+            self._begin(self.trail[0])         # back where the jog began: nothing to retrace
             return
         if max(np.abs(here - last).max(), abs(jaw - last_jaw)) >= TRAIL_STEP:
             self.trail.append((here.copy(), jaw))
-            if len(self.trail) > TRAIL_MAX:
-                self.trail = self.trail[:1] + self.trail[1:-1][1::2] + self.trail[-1:]
+            if len(self.trail) - self.thinned > TRAIL_MAX:
+                # Never the same stretch twice: after some minutes the way back would go straight from one far posture to the next, and
+                # nothing has checked what is between them.
+                new = self.trail[self.thinned:]
+                self.trail = self.trail[:self.thinned] + new[:-1][::2] + new[-1:]
+                self.thinned = len(self.trail) - 1
 
     def line(self, here, there, jaw, most=math.radians(18), step=math.radians(0.5), legs_most=math.radians(3)):
         """The straight way of the arm from `here` to `there` (sixteen joints) where the guard passes all of it, with the legs as at `here` and as at
@@ -174,7 +183,7 @@ class FreeControl:
     def leave_trail(self, home):
         """At the hub, where the jog did not begin (home: whether a posture is there): the way back leads to here from now on."""
         if self.jogger is not None and not home(self.trail[0][0]):
-            self.trail = [(self.posture(), self.jogger.jaw)]
+            self._begin((self.posture(), self.jogger.jaw))
         if self.kept is not None and self.jogger is not None and not self.jogger.moving and self.jogger.q.tobytes() != self.looked_at and home(self.posture()):
             self.looked_at = self.jogger.q.tobytes()
             # Begun at a dead end with less support: the whole margin again, as far as the arm has it here. The hub itself has it, and a
@@ -191,12 +200,15 @@ class FreeControl:
         """The motion from here back to where the jog began, along the trail, or None if there is nothing to retrace."""
         if self.jogger is None:
             return None
-        points = [(self.posture(), self.jogger.jaw)] + self.trail[::-1]
-        poses = np.array([p for p, _ in points])
-        jaws = np.array([j for _, j in points])
-        if max(np.abs(poses - poses[0]).max(), np.abs(jaws - jaws[0]).max()) < 1e-9:
-            return None
-        return Motion(poses, speed=JOINT_SPEED, name="back along the jog", through=True, jaw_path=jaws)
+        here = self.posture()
+        made_for = len(self.trail), here.tobytes(), self.jogger.jaw
+        if self._back is None or self._back[0] is not self.trail or self._back[1] != made_for:      # built once: while the start waits, every cycle asks
+            points = [(here, self.jogger.jaw)] + self.trail[::-1]
+            poses = np.array([p for p, _ in points])
+            jaws = np.array([j for _, j in points])
+            still = max(np.abs(poses - poses[0]).max(), np.abs(jaws - jaws[0]).max()) < 1e-9
+            self._back = self.trail, made_for, None if still else Motion(poses, speed=JOINT_SPEED, name="back along the jog", through=True, jaw_path=jaws)
+        return self._back[2]
 
 
 # ------------------------------------------------------------------ where the feet are

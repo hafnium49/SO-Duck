@@ -1284,6 +1284,32 @@ def test_the_way_back_retraces_the_jog_and_keeps_the_limits(arm, stored):
         assert arm.check(pose[10:], jaw, Rs, ps, armlib.CLEARANCE)[0]
 
 
+def test_a_long_jogs_way_back_keeps_to_where_the_arm_was(arm, stored):
+    """Twenty minutes of the stick held over, in ever new places: no two points of the way back stand further apart than a degree."""
+    fc, start = free_from(arm, stored)
+    wide = np.array([1.0, 0.8, 0.6, 0.9, 0.7, 0.5])
+    was = [start]
+    for n in range(1, 60000):
+        t = n * 0.004                                                  # as if jogged: up to 0.3 degrees a cycle
+        here = start.copy()
+        here[10:] += np.sin(t * (1 + 0.1 * np.arange(6))) * wide * min(1.0, n / 2000) + 0.002
+        fc._keep(here, 0.3 * math.sin(0.7 * t))
+        was.append(here)
+    points = np.array([p for p, _ in fc.trail])
+    apart = np.degrees(np.abs(np.diff(points, axis=0)).max(axis=1))
+    assert apart.max() < 1.0 and np.degrees(np.abs(np.diff([j for _, j in fc.trail]))).max() < 1.0
+    assert np.allclose(points[0], start) and np.degrees(np.abs(points[-1] - was[-1])).max() < 0.3
+    assert len(points) < len(was) * 0.7                                # and every other one is gone
+    fc.legs, fc.jogger.q = was[-1][:10], was[-1][10:]
+    back = fc.way_back()
+    assert np.allclose(back.postures[0], was[-1]) and np.allclose(back.postures[-1], start)
+    assert fc.way_back() is back                                       # on the Pi it takes a while: made once, and not in every cycle of a wait
+    fc._keep(was[-2000], 0.0)
+    assert fc.way_back() is not back
+    fc.jogger.q = was[-2000][10:]
+    assert np.allclose(fc.way_back().postures[0], was[-2000])
+
+
 def test_the_trail_restarts_back_where_the_jog_began(arm, stored):
     fc, start = free_from(arm, stored)
     for _ in range(30):
