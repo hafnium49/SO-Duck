@@ -223,6 +223,9 @@ def _supply(bus, ids):
 
 def _alone(bus, joint, found):
     """The one servo on the bus, if it may become `joint`."""
+    if not found:
+        raise Refused("no servo answers. See that the stop is released, the supply is on and the one servo's plug is home at both ends, "
+                      "then run the same command again. Two servos on one ID look like none too: leave only one plugged in")
     if len(found) != 1:
         raise Refused(f"one servo wanted, {len(found)} IDs answer: {found}. Two servos on one ID also look like none or "
                       "a wrong one: leave only one plugged in")
@@ -253,6 +256,9 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed. Plug the follower's "
               "six servos in one chain into the board. Then put the supply's mains plug in and release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
+    if not found:                               # mostly the stop, still pressed: seven servos one by one would be a poor way to find that out
+        hands.ask("No servo answers. Release the stop, see that the supply is on and that each plug of the chain is home, then press Enter.")
+        found = scan(bus) if reconnect is None else scan(reconnect())
     chain = chain_of(found)
     if chain:
         _supply(bus, chain.values())

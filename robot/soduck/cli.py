@@ -132,12 +132,18 @@ def cmd_setup(args, bus=None, say=print, settle_s=2.0, wait=time.sleep):
 def _prepared(work, say):
     """Run one of armprep's commands: 0 when it holds, 1 with its reason when it does not."""
     from .armprep import Refused
-    from .bus import BusError
+    from .bus import BusError, PortError
     try:
         return 0 if work() else 1
-    except (Refused, BusError, OSError, ValueError) as exc:
+    except PortError as exc:
+        say(f"stopped: {exc}\nPush the board's USB plug home at both ends, and run the same command again. What was done stays done.")
+    except BusError as exc:
+        say(f"stopped: {exc}\nPress the stop, push every servo's plug home at both ends and see that the supply is on. Then run the same command again. What was done stays done.")
+    except (Refused, OSError, ValueError) as exc:
         say(f"stopped: {exc}")
-        return 1
+    except KeyboardInterrupt:
+        say("stopped by hand. Press the stop. To go on, run the same command again: what was done stays done.")
+    return 1
 
 
 def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
