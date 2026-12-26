@@ -132,7 +132,7 @@ def test_the_delays_are_worked_out_in_the_memory_of_one_recording(tmp_path):
             shutil.copy(tmp_path / "one.gz", rig.folder / f"study_{k:02d}.jsonl.gz")
         tracemalloc.start()
         try:
-            stage_robot.delays(rig, SimpleNamespace(check=lambda *a: None, note=lambda *a: None, reading=lambda *a, **k: None))
+            stage_robot.delays(rig, SimpleNamespace(check=lambda *a, **k: None, note=lambda *a: None, reading=lambda *a, **k: None))
             peaks[n] = tracemalloc.get_traced_memory()[1] / 1e6
         finally:
             tracemalloc.stop()
