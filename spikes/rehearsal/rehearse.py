@@ -151,7 +151,10 @@ def main():
     p.add_argument("--room")
     p.add_argument("--slips", action="store_true", help="each stage is ended by hand half way, with Ctrl-C, and started again")
     p.add_argument("--write", action="store_true")
+    p.add_argument("--by-the-clock", nargs="?", const="as it is", choices=("as it is", "slow"),
+                   help="in real time, on the real serial library: two hours. slow: at about the Pi's pace (robot/tests/by_the_clock.py)")
     args = p.parse_args()
+    os.environ["REHEARSAL_BY_THE_CLOCK"] = args.by_the_clock or ""
     folder = Path(args.room or tempfile.mkdtemp(prefix="so-duck-rehearsal-")).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     room = Room(folder, args.upstream)

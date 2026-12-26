@@ -69,6 +69,12 @@ What came out, here and as three independent readers went through the stages aft
 
 **When the person slips** ([`slips.txt`](slips.txt)): Enter at a prompt without doing what it asks ends in a stop that names the step, or changes nothing that matters. What passes undone: releasing a stop that already is released, setting the blocks back under a robot that lies on its stand, and pressing the feet by hand where the blocks press them already. After each of the 86 stops that the stages' tests can bring about, the same command goes on from there and passes once the fault is put right, but for one: with the jaw's zero off, stage 6 sends the person back to stage 2.
 
+**By the real clock** (2026-12-26). Here and in the tests time stands still while the program works something out or saves a file. [`by_the_clock.py`](../../robot/tests/by_the_clock.py) runs stages 2 to 6 in real time, on the real serial library over a made-up cable, and with `--slow` each line of the program takes about as long as on the Pi: one turn 14 ms, of the 20 it has. Two faults showed that no other run had:
+- after a walk's recording was saved, the reach of stage 5 was asked for before half a second of readings had shown a stand. It was refused three times, a sound hip was blamed, and stage 3's pass was taken back;
+- a servo's answer that came 6 ms late was read as that of the next register, and stage 3 stopped for two settings that nobody had changed.
+
+With both mended, `prepare` and all five stages pass, and at the Pi's pace too.
+
 **The person of the rehearsal hears the prompts' own words,** and does what each asks. When a prompt was reworded, the 100 g once stayed on the arm unnoticed until a servo lagged under them. The rehearsal now fails if there is something the person can do and was never asked for.
 
 ## What it does not show
@@ -84,6 +90,7 @@ What came out, here and as three independent readers went through the stages aft
 git clone https://github.com/apirrone/Open_Duck_Mini_Runtime /tmp/upstream     # it needs commit c1876c5
 python spikes/rehearsal/rehearse.py --upstream /tmp/upstream --slips --write
 python spikes/rehearsal/slips.py --write
+python robot/tests/by_the_clock.py 5 --slow      # and 2, 3, 4, 6: one to thirteen minutes each; needs pyserial
 ```
 
 With `--slips` it takes about half an hour, and `slips.py` about an hour on four cores. After a run that was broken off, `--room FOLDER --stages 4,5,6` goes on from stage 4, as the real one does. After a change to the robot's program, its stored motions, `stage.sh` or a printed part's mass, it is run anew.

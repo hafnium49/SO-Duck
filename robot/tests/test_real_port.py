@@ -29,10 +29,10 @@ IDS = list(config.ALL_IDS.values())
 
 
 class Cable:
-    """name: the device to open. The servos move on by the real time between two requests."""
+    """name: the device to open. The servos move on by the real time. meanwhile(): called before each of their moves."""
 
-    def __init__(self, port):
-        self.sim, (self.far, self.near) = port, pty.openpty()
+    def __init__(self, port, meanwhile=lambda: None):
+        self.sim, self.meanwhile, (self.far, self.near) = port, meanwhile, pty.openpty()
         tty.setraw(self.near)
         self.name, self.whole, self.at = os.ttyname(self.near), True, time.monotonic()
         self.late_s = 0.0                                # every answer takes so much longer
@@ -42,10 +42,15 @@ class Cable:
     def _serve(self):
         came = b""
         while self.whole:
-            if select.select([self.far], [], [], 0.05)[0]:
-                came, now = came + os.read(self.far, 4096), time.monotonic()
-                self.sim.step(min(now - self.at, 0.1))
-                self.at = now
+            ready, now = select.select([self.far], [], [], 0.01)[0], time.monotonic()
+            if now - self.at > 0.009:
+                self.meanwhile()
+                left, self.at = now - self.at, now
+                while left > 1e-6:                       # after a rest too: the servos did not wait
+                    self.sim.step(min(left, config.LOOP_S))
+                    left -= config.LOOP_S
+            if ready:
+                came += os.read(self.far, 4096)
                 while len(came) > 3 and len(came) >= came[3] + 4:       # one packet after another, as the servos see them
                     packet, came = came[:came[3] + 4], came[came[3] + 4:]
                     self.sim.write(packet)

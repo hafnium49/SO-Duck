@@ -1280,13 +1280,20 @@ STOOD_S, LIFTS_S, GYRO_RAD_S, TURNED_DEG_S = 2.0, 0.75, 0.05, 12.0
 A_STEP_OR_TWO = {"say": "forward", "axis": "x", "sign": 1, "seconds": 2}
 
 
-def seen_to_stand(drive, seconds=5.0):
+def seen_to_stand(rig, sheet, drive, seconds=5.0):
     """The program knows that the robot stands still by half a second of readings. While a recording is saved the loop rests, for a second and
     more on the Pi, and Enter can come at once: the line typed then was refused, and the stage blamed the hips."""
-    for _ in range(round(seconds * config.LOOP_HZ)):
-        drive.cycle()
-        if drive.controller.still.standing:
-            return
+    for look in range(2):
+        for _ in range(round(seconds * config.LOOP_HZ)):
+            drive.cycle()
+            if drive.controller.still.standing or drive.halted:
+                return
+        if look == 0:
+            soles = stand_anew(rig, drive, "The robot does not stand still. Set it down half a step on, on clear floor, nothing under either foot, and let go of it.")
+            if not math.isfinite(soles[0]):              # nor then: no leg's zero is to blame for that
+                break
+            soles_since(rig, sheet, drive, "before the reach", soles)
+    raise Stop("the robot does not stand still, so the arm may not set off", "Let it stand by itself on clear floor, the tether slack, and touch nothing until the arm is back")
 
 
 def after_walk(rig, sheet):
@@ -1297,7 +1304,7 @@ def after_walk(rig, sheet):
     drive.ask("\n>>> Now the arm reaches to three places and comes back, with the robot standing here. Stay clear of it, the tether slack in your hand.\n    Then press Enter.")
     for tries in range(3):
         try:
-            seen_to_stand(drive)
+            seen_to_stand(rig, sheet, drive)
             drive.type("arm", drive.resting, "Arm from Walk", 15.0, do=FEET_AWAY)
             break
         except Stop as why:

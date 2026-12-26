@@ -234,6 +234,23 @@ def test_stage_1_stops(desk, fault, words):
         assert (desk.home / ".bashrc").read_text() == BASHRC and not (desk.home / "so_duck").exists()
     if fault == "card":
         assert not list((desk.pc / "so-duck-record").rglob("sd_card.img.gz"))
+    if fault == "no-restart":                                           # by hand, then
+        assert "Switch the Duck off and on again at its power switch, the stop still pressed." in out
+
+
+def test_the_duck_may_come_back_from_its_restart_under_the_other_address(desk):
+    here = desk.pi.parent / "bin"
+    write(desk.pi / "bin" / "sudo", PI["sudo"].replace('|| date +%N > "$PI/boot";', '|| { date +%N > "$PI/boot"; touch "$PI/moved"; };'))
+    write(here / "ssh", SSH.replace("[[ $host != *@old* ]] || exit 255", "if [[ -e $PI/moved ]]; then [[ $host == *@old* ]] || exit 255; else [[ $host != *@old* ]] || exit 255; fi"))
+    write(here / "scp", SCP.replace("test@pi:*)", "test@*:*)").replace("${1#test@pi:}", "${1#*:}"))
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and (desk.pi / "moved").exists() and "Switch the Duck off and on again" not in out, out
+
+
+def test_a_copy_of_the_card_that_is_damaged_as_soon_as_it_is_made_is_not_made_for_ever(desk):
+    write(desk.pi.parent / "bin" / "gzip", '#!/bin/bash\n[[ $1 != -t ]] || exit 1\nexec /bin/gzip "$@"\n')
+    code, out = desk("1", "\n\nn\n")
+    assert code == 1 and out.count("== copying the Pi's card") == 1 and "the card is not copied, so nothing on it was changed" in out, out
 
 
 def test_a_damaged_copy_of_the_card_is_not_counted_and_no_network_stops_nothing(desk):
