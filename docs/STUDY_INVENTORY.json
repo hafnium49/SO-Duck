@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 45957,
-      "sha256": "62bb5acbe0d98845a38ab19a8b49dd6954ed3647962f57cfaed94a6ff4dbd97a"
+      "bytes": 46506,
+      "sha256": "ba65c12f65ec2af8a4522b87864c48b624dbc0dd56b12210124bd04e5729f2e9"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -2097,8 +2097,8 @@
     },
     {
       "path": "robot/tests/test_stage_lines.py",
-      "bytes": 6772,
-      "sha256": "bc6df12f7635cc594f433c31f970f5d24def10c90a74fc9743e57ac0b511a9f5"
+      "bytes": 9003,
+      "sha256": "33a476161c6cefa4c4ea7e2f71308367f8300accb0e2e41bc5c60457d47c9adb"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -3461,5 +3461,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117541603
+  "total_bytes": 117544383
 }
