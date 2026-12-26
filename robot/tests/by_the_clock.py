@@ -28,6 +28,8 @@ from test_real_port import Cable
 BEGAN = time.monotonic()
 SPIN = 80                                                # turns of an empty loop with each line: one turn of the program then takes 13 ms on a cloud computer that needs 1.5
 
+WIRE_S = 0.002                                           # with --slow: two hundred bytes at 1 Mbit/s
+
 
 class ByTheClock:
     """In front of a simulated rig: its bus is a device, its time is the time."""
@@ -41,18 +43,23 @@ class ByTheClock:
         self.last = time.monotonic()
 
     def held_by_hand(self):
+        if self.sim.world is None:
+            return
         asked = self.hands.asked
         holds = bool(asked) and "keep holding" in asked[-1]
         if holds and self.held_for != len(asked):
             self.held_for, self.hold_until = len(asked), self.now + 3.0
         self.sim.world.friction_nm = 99.0 if holds and self.now < self.hold_until else self.friction
 
-    def bus(self):
+    def wired(self):
         if self.cable is None:
             self.cable = Cable(self.sim, self.held_by_hand)
             self.cable.late_s = self.wire
+        return self.cable
+
+    def bus(self):
         if self._bus is None:
-            self._bus = buslib.Bus(buslib.open_serial(self.cable.name))
+            self._bus = buslib.Bus(buslib.open_serial(self.wired().name))
         return self._bus
 
     def close_bus(self):
@@ -86,7 +93,7 @@ def main():
     rig = (test_stage_arm.bench(folder, sweeps=config.ARM) if args.stage == 2 else test_stage_robot.duck(folder, args.stage))[0]
     if args.stage > 3:
         test_stage_robot.cleared(rig)
-    rig.wire = 0.002 if args.slow else 0.0               # s: two hundred bytes at 1 Mbit/s
+    rig.wire = WIRE_S if args.slow else 0.0
     say = rig.say
     rig.say = lambda text: (print(f"{rig.now:7.1f} {text}", flush=True), say(text)) and None
     turn, turns, began = controller.Controller.cycle, [], []
