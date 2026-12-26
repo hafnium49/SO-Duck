@@ -228,6 +228,38 @@ def test_a_park_waiting_for_the_jaw_is_cancelled_by_b():
     assert not m.parking and m.mode == "arm"
 
 
+def test_what_the_other_buttons_ask_for_in_walk():
+    """The walking script does the first three (walk.py); the arm and the jaw stay as they are for all four."""
+    m = machine()
+    m.mode, m.paused, m.need_centre = "walk", False, False
+    st = Status(present=HUB.copy(), jaw=m.jaw_open, standing_still=False)
+    ask = [gp.Intent("walk", (0.1, 0.0, 0.0, False)), gp.Intent("gait_trim", -1), gp.Intent("projector"), gp.Intent("sound"), gp.Intent("carry", 1)]
+    out = run(m, st, ask)
+    assert out.events == [("gait_trim", -1), ("projector", None), ("sound", None)]
+    assert out.walk == (0.1, 0.0, 0.0, False) and np.allclose(out.arm, HUB[10:]) and out.jaw == m.jaw_open
+    assert out.messages == ["no move between carry postures is cleared for walking (decision 3)"]
+    assert run(m, st, ask[:1]).events == []
+
+
+def test_a_motion_that_is_not_in_the_set_is_named_and_nothing_starts():
+    m = machine()
+    m.mode = "arm"
+    st = Status(present=HUB.copy(), jaw=0.0)
+    m._run("hub_to_nowhere", st, out := m.cycle([], st))
+    assert out.messages == ["no checked path for hub_to_nowhere"] and out.rumble and m.mode == "arm" and m.player.motion is None
+
+
+def test_without_free_control_a_stick_is_answered_and_moves_nothing():
+    """So the robot runs on a Pi for which stage 1 found the free control too slow."""
+    m = machine()
+    m.mode = "arm"
+    st = Status(present=HUB.copy(), jaw=0.0)
+    for turn, move in ((0.0, 0.5), (0.5, 0.0)):
+        out = run(m, st, [gp.Intent("jog", {"move": (move, 0.0, 0.0), "turn": (0.0, turn, 0.0)})])
+        assert "free control is not available" in out.messages and np.allclose(out.pose, HUB)
+    assert not run(m, st, [gp.Intent("jog", {"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})]).messages
+
+
 def test_walk_to_arm_needs_standing_still():
     m = machine()
     m.mode = "walk"
