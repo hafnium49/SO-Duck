@@ -17,6 +17,7 @@ The rules, and where they are kept:
 The steps themselves: stage_pi.py (stage 1), stage_arm.py (stage 2), stage_robot.py (stages 3 to 6).
 """
 
+import errno
 import hashlib
 import json
 import math
@@ -318,19 +319,36 @@ AT_STOP = {                                 # what to do with the robot itself w
 }
 
 
+def unwritten(exc):
+    """(what, what to do) of a file that could not be written."""
+    return (f"nothing can be written where the record is kept ({exc.strerror or exc}{f': {exc.filename}' if exc.filename else ''})",
+            "Switch the computer that ran this off and on once: a card that made itself read-only can be written again then. If it says the same again, the card is full or worn out. "
+            "Then start a session on this repository and show it this line")
+
+
+def kept(say, write):
+    """write(), at the end of a stage, where nothing may keep the robot's own end from being seen to. The error, or None."""
+    try:
+        write()
+    except OSError as exc:
+        say(f"not written down: {exc}")
+        return exc
+    return None
+
+
 @steady()
 def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None):
     """Take the steps of one stage. Returns 0 for PASS and 1 for STOP."""
     say = rig.say
     progress = Progress(rig.record, digest or program_digest())
     rig.folder = rig.record / f"stage{stage}"
-    rig.folder.mkdir(parents=True, exist_ok=True)
     rig.progress, rig.stage = progress, stage
     sheet = Sheet(say)
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
     began = now()
     verdict, stop = "STOP", None
     try:
+        rig.folder.mkdir(parents=True, exist_ok=True)
         if stage > 1 and not progress.passed(stage - 1):
             for n in range(3, stage):
                 if str(n) in progress.data["passed"] and not progress.passed(n):
@@ -364,13 +382,15 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except (KeyboardInterrupt, EOFError):
         stop = Stop("ended by hand", "Nothing: it goes on from here")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
-        rig.file("error.txt", traceback.format_exc())
-        stop = Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
+        text = traceback.format_exc()
+        full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
+        stop = Stop(*unwritten(exc)) if full else Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
+        kept(say, lambda: rig.file("error.txt", text))
     if stop is not None and stop.redo is not None:
         keys = [s.key for s in steps]
         again = keys.index(stop.redo) if stop.redo in keys else 0
         done = [k for k in done if keys.index(k) < again]
-        progress.set_steps(stage, done)
+        kept(say, lambda: progress.set_steps(stage, done))
     held = rig.live or (rig.held is not None and rig.held.powered)
     try:
         if rig.held is not None:
@@ -386,10 +406,14 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     record = {"stage": stage, "verdict": verdict, "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
     if stop is not None:
         record |= {"stopped_at": sheet.step, "what": stop.what, "do": stop.do}
-    rig.file(f"stage{stage}_{began.replace(':', '').replace(' ', '_')}.json", record)
-    if verdict == "PASS":
-        progress.set_passed(stage, record["ended"])
-        progress.set_steps(stage, [])       # taken from the start if it is ever run again
+    lost = kept(say if stop is not None else lambda text: None, lambda: rig.file(f"stage{stage}_{began.replace(':', '').replace(' ', '_')}.json", record))
+    if stop is None:                        # a pass that is not written down is none
+        def passed():
+            progress.set_passed(stage, record["ended"])
+            progress.set_steps(stage, [])   # taken from the start if it is ever run again
+        lost = lost or kept(lambda text: None, passed)
+        stop = lost and Stop(*unwritten(lost))
+    if stop is None:
         say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
         return 0
     if held or stage == 1:
