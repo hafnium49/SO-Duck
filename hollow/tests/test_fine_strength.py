@@ -65,7 +65,7 @@ def test_the_average_takes_the_plastic_within_its_radius_and_no_more():
     assert average == pytest.approx(strength.YIELD_Z_MPA / means, rel=0.02)
 
 
-def test_the_average_beside_a_sharp_corner_is_the_same_on_every_mesh():
+def test_the_average_beside_a_sharp_corner_hangs_little_on_the_mesh():
     """A stress that rises as 1 / sqrt(distance) towards an edge, as at a sharp inside corner: the single cube does not settle, the average does."""
     single, averaged = [], []
     for h in (0.5, 0.42, 0.375, 0.3):
@@ -77,13 +77,23 @@ def test_the_average_beside_a_sharp_corner_is_the_same_on_every_mesh():
         single.append(cube)
         averaged.append(average)
     assert single[0] / single[-1] > 1.25
-    away = np.random.default_rng(0).uniform(0, fine.AVERAGE_MM, (400000, 3))
-    away = away[np.linalg.norm(away, axis=1) < fine.AVERAGE_MM]
-    exact = strength.YIELD_Z_MPA / np.mean(10 / np.sqrt(np.hypot(away[:, 0], away[:, 1])))  # the ball round the edge itself
-    assert exact < averaged[-1] < 1.09 * exact
-    point_method = strength.YIELD_Z_MPA / (10 / np.sqrt(fine.AVERAGE_MM / 2))  # Taylor's: the stress at L / 2 from the edge
-    assert exact == pytest.approx(point_method, rel=0.03)
-    assert max(averaged) / min(averaged) < 1.09  # and what is left is the cubes', not the ball's
+    assert averaged[1] / averaged[-1] < 1.08 and averaged[0] / averaged[-1] < 1.18  # what is left is the cubes', and 0.5 mm ones are large for this ball
+
+
+def test_beside_a_crack_the_average_reads_the_published_points_stress_or_more():
+    """The field round the tip of a crack that opens across the layers. The theory's point method reads the stress LENGTH_MM / 2 ahead of the tip."""
+    point = strength.YIELD_Z_MPA / (10 / np.sqrt(fine.LENGTH_MM / 2))
+    for h, limit in ((fine.ROUND_CUBES_MM["upper"], 1.0), (fine.ROUND_CUBES_MM["foot"], 1.0), (0.5, 1.08)):  # the coarse cubes are only compared with the finer
+        n = int(np.ceil(2.5 / h))
+        centres = (np.array(list(np.ndindex(2 * n, 2 * n, n))) - (n, n, 0) + 0.5) * h
+        far, turn = np.hypot(centres[:, 0], centres[:, 1]), np.arctan2(centres[:, 1], centres[:, 0])
+        stress = np.zeros((len(centres), 6, 1))
+        near = 10 / np.sqrt(far) * np.cos(turn / 2)
+        stress[:, 0, 0] = near * (1 - np.sin(turn / 2) * np.sin(1.5 * turn))
+        stress[:, 1, 0] = near * (1 + np.sin(turn / 2) * np.sin(1.5 * turn))
+        stress[:, 3, 0] = near * np.sin(turn / 2) * np.cos(1.5 * turn)
+        _, (average, _, _) = fine.weakest(stress, [[1.0]], centres, np.ones(len(centres)), h)
+        assert 0.95 * point < average < limit * point, h
 
 
 def test_a_sliver_of_wall_in_the_air_cannot_decide():
@@ -109,8 +119,8 @@ def test_a_squeeze_across_the_layers_parts_them_only_in_the_upper_part():
 def test_the_length_is_the_one_the_sources_give():
     """(K / strength)^2 / pi between the layers, with the weakest bond that was found measured, and the other study's lowest energy above it."""
     length = lambda toughness: 1000 * (toughness / strength.YIELD_Z_MPA) ** 2 / np.pi  # MPa m^0.5 to mm
-    assert fine.AVERAGE_MM == pytest.approx(length(1.18), abs=0.01)
-    assert length(np.sqrt(740 * s.E_PLASTIC_MPA * 1e6 / (1 - s.POISSON**2)) / 1e6) > 1.8 * fine.AVERAGE_MM  # 0.74 kJ/m2, plane strain
+    assert fine.LENGTH_MM == pytest.approx(length(1.18), abs=0.01)
+    assert length(np.sqrt(740 * s.E_PLASTIC_MPA * 1e6 / (1 - s.POISSON**2)) / 1e6) > 1.8 * fine.LENGTH_MM  # 0.74 kJ/m2, plane strain
 
 
 def test_a_rigid_box_clamped_to_the_part_passes_on_what_acts_on_it(bracket):
@@ -229,6 +239,36 @@ def test_a_fall_that_nothing_holds_is_not_read_as_a_stress(monkeypatch):
         foot.judge([np.zeros(6)], saddle.GAPS_MM["as drawn"])
 
 
+def test_each_fall_is_read_at_its_own_weakest_place(monkeypatch):
+    """Two loads that each pull at another place, one ten times the other: each gets its own place's factor. A fall that nothing holds gets 0."""
+    import saddle_loads as saddle
+
+    h = 0.5
+    foot = object.__new__(fine.Foot)
+    foot.h, foot.centres = h, np.array(list(np.ndindex(60, 20, 20)), float) * h + (100, 100, 100)
+    foot.skin, foot.stress = np.ones(len(foot.centres)), np.zeros((len(foot.centres), 6, 2), np.float32)
+    left = foot.centres[:, 0] < 115
+    foot.stress[left, 1, 0] = 10.0
+    foot.stress[~left, 1, 1] = 1.0
+    monkeypatch.setattr(fine.Foot, "solve", lambda self, loads, gaps: (np.array(loads)[:, :2], np.where(np.array(loads)[:, 0] < 0, np.inf, 0.5)))
+    falls = {("stiffer", "carry", "0 deg", "limp"): [[1, 0]], ("stiffer", "carry", "30 deg", "limp"): [[0, 1]], ("default", "walking", "0 deg", "limp"): [[-1, 0]]}
+    each = foot.each({name: np.array(load, float) for name, load in falls.items()}, saddle.GAPS_MM["as drawn"])
+    assert [each[name][0] for name in falls] == pytest.approx([strength.YIELD_Z_MPA / 10, strength.YIELD_Z_MPA, 0.0], rel=0.01)
+    assert [each[name][1] for name in falls] == [0.5, 0.5, np.inf]
+
+
+def test_the_places_read_leave_none_out_that_is_worse():
+    """Against every cube and corner of a block with a random field: the lowest average is found."""
+    h, rng = 0.375, np.random.default_rng(1)
+    centres = np.array(list(np.ndindex(24, 24, 24)), float) * h
+    stress = np.abs(rng.normal(size=(len(centres), 6, 1))) * np.array([0, 1, 0, 0, 0, 0])[None, :, None]
+    judge = fine.Judge(stress, centres, np.ones(len(centres)), h)
+    corners = np.unique(np.round((centres[:, None] + h * (np.array(list(np.ndindex(2, 2, 2))) - 0.5)).reshape(-1, 3), 4), axis=0)
+    means, filled = judge.average(np.vstack([centres, corners]))
+    lowest = strength.YIELD_Z_MPA / means[filled >= fine.LEAST_WALL, 1, 0].max()
+    assert judge.weakest([[1.0]])[1][0] <= 1.05 * lowest
+
+
 def test_the_falls_all_round_are_falls_py_with_other_directions(monkeypatch):
     import sys
 
@@ -253,9 +293,16 @@ def test_the_falls_all_round_are_falls_py_with_other_directions(monkeypatch):
 
 
 def test_another_method_is_another_stamp(monkeypatch):
-    now = fine.method_judged()
-    source = (strength.HERE / "fine_strength.py").read_text(encoding="utf-8")
-    monkeypatch.setattr(fine.Path, "read_text", lambda self, encoding=None: "# a remark\n" + source)
-    assert fine.method_judged() == now
-    monkeypatch.setattr(fine.Path, "read_text", lambda self, encoding=None: source.replace("LEAST_WALL = 0.3", "LEAST_WALL = 0.0"))
-    assert fine.method_judged() != now
+    now, read = fine.method_judged(), fine.Path.read_text
+
+    def changed(name, old, new):
+        def text(self, encoding=None):
+            source = read(self, encoding=encoding)
+            assert self.name != name or old in source
+            return source.replace(old, new) if self.name == name else source
+        monkeypatch.setattr(fine.Path, "read_text", text)
+        return fine.method_judged()
+
+    assert changed("fine_strength.py", "import argparse\n", "# a remark\nimport argparse  # another\n\n") == now
+    assert changed("fine_strength.py", "LEAST_WALL = 0.3", "LEAST_WALL = 0.0") != now
+    assert changed("saddle_loads.py", "GAPS_MM =", "GAPS_MM = dict() or") != now
