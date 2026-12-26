@@ -366,13 +366,16 @@ def stop_figures(rig, sheet):
     sheet.note("the saturation stop's figures", out, f"stored in {rig.config.name}")
 
 
+SLOW_MS = 15.0
+
+
 def timing(rig, sheet):
     a, b = bus_cost(rig, list(config.ARM_IDS.values()))
     seventeen = a + 17 * b
     sheet.note("one read of the seven", {"fixed_ms": a, "per_servo_ms": b}, f"{a:.2f} ms and {b:.3f} ms a servo")
     rig.file("bus_arm.json", {"fixed_ms": a, "per_servo_ms": b, "seventeen_ms": seventeen})
-    sheet.reading("the same for seventeen, worked out", seventeen, "ms", high=15.0, redo="settings",
-                  do="The next start writes every servo's settings anew, its return delay of 0 among them, and takes the steps after that again. If it repeats: " + BUILDER)
+    # No limit here: the servos' return delay was read among their settings, so what is slow is this PC's USB, and stage 3 times the Duck's own.
+    sheet.note("the same for seventeen, worked out", seventeen, f"{seventeen:.1f} ms" + (": slow, and that is this PC's USB. Stage 3 times the Duck's own" if seventeen > SLOW_MS else ""))
 
 
 def bus_cost(rig, ids, repeats=50):
