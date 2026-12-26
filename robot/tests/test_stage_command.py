@@ -483,3 +483,12 @@ def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     assert run.wait(10) == 1
     record = json.loads(next((tmp_path / "record/stage4").glob("stage4_*.json")).read_text())
     assert record["verdict"] == "STOP" and record["what"] == "ended by hand"
+
+
+@pytest.mark.parametrize("typed, off", [("n", False), ("N", False), ("ｎ", False), ("ん", False), ("", True), ("y", True)])
+def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk, typed, off):
+    (desk.pi / "walking").unlink()
+    (desk.home / "so_duck").mkdir()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("4", f"\n{typed}\n")
+    assert code == 0 and (desk.pi / "down").exists() == off, out

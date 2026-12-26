@@ -21,6 +21,7 @@ import queue
 import sys
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -64,6 +65,16 @@ class Refused(RuntimeError):
 
 
 # ------------------------------------------------------------------ what a hand does
+# With a Japanese keyboard's input method on, y and n come as ｙ and ん, and digits in full width.
+KANA = {"ん": "n", "んn": "n", "の": "no", "いえs": "yes", "いぇs": "yes", "はい": "y", "いいえ": "n"}
+
+
+def typed(line):
+    """What was typed, as the prompts mean it."""
+    line = unicodedata.normalize("NFKC", line).strip()
+    return KANA.get(line.lower(), line)
+
+
 class Hands:
     """Says what to do by hand and waits for Enter. Tests replace it with a scripted one."""
 
@@ -89,7 +100,7 @@ class Hands:
         if line is None:
             self.lines.put(None)
             raise Refused("the terminal closed: start the command again with ssh -t")
-        return line.strip()
+        return typed(line)
 
     def ask(self, text):
         """Say what to do, wait for Enter and return what was typed before it."""

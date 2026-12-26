@@ -64,7 +64,7 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     printf '\n>>> This PC does not know the Duck yet. Type its user name, an @ and its address, as you use them for ssh: '
     IFS= read -r at || at=
     [[ $at =~ ^[[:space:]]*(ssh[[:space:]]+)?([A-Za-z0-9._-]+@[A-Za-z0-9._-]+)[[:space:]]*$ ]] ||
-        stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them. The address is in your router's list of devices."
+        stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them, with the Japanese input off. The address is in your router's list of devices."
     at=${BASH_REMATCH[2]}
     # one command, not a login: a login starts the seller's walking program. ssh itself asks whether it is the Duck, the first time
     known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
@@ -378,4 +378,4 @@ ended=yes
 ((code == 0)) || exit 1
 printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
 read -r answer || answer=n
-if [[ $answer != n* ]]; then switch_off; fi
+case $answer in n* | N* | ｎ* | Ｎ* | ん*) ;; *) switch_off ;; esac         # the last three: a Japanese input method that is on

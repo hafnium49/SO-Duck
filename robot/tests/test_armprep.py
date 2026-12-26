@@ -601,3 +601,12 @@ def test_the_servo_board_is_found_by_its_usb_chip(monkeypatch):
     said = []
     monkeypatch.setattr(bus, "find_port", lambda: (_ for _ in ()).throw(ValueError("no servo board is plugged in")))
     assert cli.cmd_prepare(cli.parser().parse_args(["prepare"]), say=said.append) == 1 and said == ["STOP: no servo board is plugged in"]
+
+
+@pytest.mark.parametrize("line, means", [("ｙ\n", "y"), (" Ｎ \n", "N"), ("ん\n", "n"), ("はい\n", "y"), ("いいえ\n", "n"), ("１５．８\n", "15.8"), ("\n", ""), ("no\n", "no")])
+def test_an_answer_typed_with_the_japanese_input_on_is_understood(line, means):
+    import os
+    assert armprep.typed(line) == means
+    read, write_end = os.pipe()
+    hands = armprep.Hands(os.fdopen(read, encoding="utf-8"), lambda text: os.write(write_end, line.encode("utf-8")))
+    assert hands.ask("Type y or n") == means

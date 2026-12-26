@@ -1707,8 +1707,8 @@
     },
     {
       "path": "robot/soduck/armprep.py",
-      "bytes": 30351,
-      "sha256": "0c9a460784d3b45137efd38b93bb31e09b77a81030f8c9b49b139f267be66909"
+      "bytes": 30751,
+      "sha256": "3540bf44dff8882106793c59449968f8b7ced595add4da3c5b1a1b768b987576"
     },
     {
       "path": "robot/soduck/bench.py",
@@ -1902,8 +1902,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 23347,
-      "sha256": "310d40341d9bd7f1206e603f6bbe3f56766efb2458b4d4eb90a6873b7a347227"
+      "bytes": 23464,
+      "sha256": "376e64c1b32488cd98ce54f89ea1eef89bae16e5f60e82f4d3353fd1d5e6a2f8"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -1947,8 +1947,8 @@
     },
     {
       "path": "robot/tests/test_armprep.py",
-      "bytes": 29733,
-      "sha256": "094822c300cd97073bf703bb6df4c40f916a2738bc4214436db75fcd87814543"
+      "bytes": 30252,
+      "sha256": "b711a5c3ba5cbd5e6eb8933dc6422427bac25761090e7026d9e65c56f2d906dc"
     },
     {
       "path": "robot/tests/test_boot.py",
@@ -2037,8 +2037,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 28126,
-      "sha256": "db9d8320990577814011e562ac2a1ff229e525e0bdd9dd8709073ae4ac11b01d"
+      "bytes": 28592,
+      "sha256": "9e700d81fd3e4cfa755cf024d98e591783e622bca97d8a79ebd3ed4db82847e4"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -3391,5 +3391,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117294436
+  "total_bytes": 117295938
 }
