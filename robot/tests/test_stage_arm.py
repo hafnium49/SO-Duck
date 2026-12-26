@@ -121,6 +121,53 @@ def test_an_arm_stood_a_little_back_starts_all_the_same(tmp_path):
     assert stage.run(2, only("set_up", "loose", "lower"), rig) == 0, "\n".join(rig.said[-20:])
 
 
+def stand_up(port):
+    port.servos[config.ARM_IDS["shoulder_pitch"]].true_position = steps_at("shoulder_pitch", 0.0)
+    port.servos[config.ARM_IDS["shoulder_pitch"]].set("Present_Position", round(steps_at("shoulder_pitch", 0.0)))
+
+
+def test_an_arm_stood_where_no_checked_way_begins_is_stood_up_again_and_never_moves_from_there(tmp_path):
+    """40 degrees back: on the straight way from there to its start the guard finds the arm over the edge."""
+    for right_at in (2, 9):                              # the person has it right the second time, or never
+        folder = tmp_path / str(right_at)
+        folder.mkdir()
+        rig, port = at(folder, "loose", stood={"shoulder_pitch": -40.0})
+        asked, act, arm = [], rig.hands.act, [port.servos[i] for i in config.ARM_IDS.values()]
+
+        def stands_it(text):
+            act(text)
+            if "Stand the arm upright by hand" in text:
+                assert not any(s.get("Torque_Enable") for s in arm)
+                asked.append(text)
+                if len(asked) == right_at:
+                    stand_up(port)
+        rig.hands.act = stands_it
+        code = stage.run(2, only("set_up", "loose", "lower"), rig)
+        if right_at == 2:
+            assert code == 0 and len(asked) == 2, "\n".join(rig.said[-20:])
+        else:
+            assert code == 1 and len(asked) == 4 and not any(s.get("Torque_Enable") for s in arm)
+            stopped(rig, 2, "no checked way from where the arm stands to its start")
+
+
+def test_an_arm_that_holds_itself_where_no_checked_way_begins_is_let_go_by_the_stop_in_a_hand(tmp_path):
+    """After a stage that ended in mid-motion, say."""
+    rig, port = at(tmp_path, "loose", stood={"shoulder_pitch": -40.0})
+    arm = [port.servos[i] for i in config.ARM_IDS.values()]
+    for s in arm:
+        s.set("Goal_Position", s.get("Present_Position"))
+        s.set("Torque_Enable", 1)
+
+    def the_stop(p):
+        for s in arm:
+            s.power_cycle()
+        stand_up(p)
+    rig.hands.answers["Support the arm with one hand, press the stop and set it again"] = the_stop
+    assert stage.run(2, only("set_up", "loose", "lower"), rig) == 0, "\n".join(rig.said[-20:])
+    asked = [t for t in rig.hands.asked if "press the stop and set it again" in t or "Stand the arm upright by hand" in t]
+    assert len(asked) == 2 and "press the stop" in asked[0], asked
+
+
 def test_a_joint_that_binds_fails_its_step(tmp_path):
     rig, port = at(tmp_path, "steps")
 
