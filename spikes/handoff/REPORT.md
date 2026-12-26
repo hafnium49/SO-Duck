@@ -4,7 +4,7 @@ BUILD_PLAN section 4 asks two things here:
 - hand the weights, the cables, the Pi and the kept parts to the owner's walking repository, so that its policy is checked against the robot as it will be built;
 - choose carry postures *(decision 3)* and check them against the legs over a walking motion.
 
-This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23 on 2026-12-25 and on 2026-12-26, each time with the new printed parts, the last time with the 91.2 g mount.
+This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23, on 2026-12-25 and on 2026-12-26, each time with the new printed parts, the last time with the 91.2 g mount.
 
 ## What is handed over
 
