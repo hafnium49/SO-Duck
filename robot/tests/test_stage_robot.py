@@ -13,7 +13,7 @@ import pytest
 
 from soduck import config, library, policy, settle, simbus, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
-from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, passed, robot_servos, stops_short, switch, world
+from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, looked_over, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
 from test_walk import needs_upstream, policy_files
 
@@ -433,6 +433,8 @@ STAGE_3 = [
     ("a sagging lead", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sag(r)}), ("drop along the arm",)),
     ("an arm that draws next to nothing", ("voltage",), lambda r: setattr(r.sim.world, "load_scale", 0.001), ("the arm draws from the battery", "at least 0.3 wanted")),
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
+    ("a battery that holds the arm and no walk", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 76)}),
+     ("so a walk needs a battery of", "at most 8.1 wanted", "too weak for a walk")),
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),
     ("the IMU freezes", ("study",), lambda r: when(r, "study 20", lambda q: setattr(q.body, "imu", lambda: [0.0, 0.0, 0.0, 0.0, 0.0, 9.8])), ("IMU",)),
     ("the shutdown leaves a servo on", ("off",), lambda r: when(r, "until everything lets go", lambda q: setattr(servo(q, 43), "write_bytes", lambda a, d: 0)), ("torque is off all",)),
@@ -768,13 +770,48 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("back on its stand",), id="one foot still on the floor"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 6.0)), ("trunk leaned",), id="it leans"),
-    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "after any fall"), id="it falls")])
+    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "After any fall"), id="it falls")])
 def test_stage_4_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 4)
     change(rig)
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
     assert any("Hold the robot by its body, then press the stop" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+
+
+def test_after_a_fall_nothing_goes_on_before_stage_2_has_passed_anew(tmp_path):
+    """The look at the mount takes the arm off its horn, so its zero is a new one, and only stages 2 and 3 see what the fall did to a joint."""
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0))
+    assert take(rig, 4) == 1
+    last, _ = rig.verdict(4)
+    assert "the neck mount first" in last and "it goes on from here" not in last, last
+    for number in (4, 3, 5, 4):                             # nor a stage before or after it, nor at the second try
+        rig, _ = duck(tmp_path, number)
+        assert take(rig, number) == 1 and not rig.hands.asked, tail(rig)
+        stopped(rig, number, "the robot fell in stage 4, and stage 2 has not been passed since")
+    rig, _ = duck(tmp_path, 4)
+    looked_over(rig)
+    assert take(rig, 4) == 0, tail(rig)
+
+
+def test_a_reading_that_stops_a_fallen_robot_is_told_as_a_fall_too(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+
+    def falls(r):
+        r.held.controller.fall.fallen = True
+        raise stage.Stop("a joint is behind its target", "See that nothing touches the arm")
+    when(rig, "study 20: the legs", falls)
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "a joint is behind its target; and the robot fell", "the neck mount first")
+    assert rig.progress.fell() == 4
+
+
+def test_a_part_inside_the_body_means_stages_2_and_3_if_the_arm_came_off(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", lambda q: setattr(q.body, "imu", lambda: (_ for _ in ()).throw(OSError("no answer"))))
+    assert take(rig, 4) == 1
+    assert "Inside the body" in rig.verdict(4)[0] and "take stages 2 and 3 first" in rig.verdict(4)[0], rig.verdict(4)[0]
 
 
 def test_reaching_starts_with_the_best_supported_posture(tmp_path):

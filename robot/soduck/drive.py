@@ -11,7 +11,7 @@ import numpy as np
 
 from . import config
 from .controller import to_a_stand
-from .stage import ALL_SILENT, BUILDER, LEG_HELD, USB_CABLE, Stop
+from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
 TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB)")
@@ -33,7 +33,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"harms 7.4 V servos", "Pull the supply's mains plug now. The arm takes the 7.5 V supply of WIRING.md"),
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
-    (r"^fallen", "Press the stop, then check the arm as BRINGUP.md's rule after any fall says"),
+    (r"^fallen", FELL),
     (r"close the jaw by hand", "Press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
     (r"on its pad by hand", "Press the stop and lay the arm on its pad"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
