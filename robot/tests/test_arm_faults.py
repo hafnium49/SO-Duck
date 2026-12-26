@@ -202,15 +202,20 @@ def test_the_hand_that_frees_the_jaw_gets_three_seconds_before_the_arm_sets_off(
         take_out = between_the_jaws(run, 9.0)
         run.go("park" if where.endswith("park") else "go 13", seconds=1.0)
     m = run.c.machine
-    run.go(seconds=4.0)
+    run.go(seconds=0.8 if where.endswith("reach") else 4.0)        # a quick hand, and a slow one
     take_out()
     free = run.go(seconds=3.0, until=lambda: any("the jaw is free: hands away" in t for t in run.said))
     at = run.joints()
-    run.go(seconds=2.8)
+    run.go(seconds=0.5)
+    run.c.pad.buttons["X"] = True                            # an impatient press
+    run.go(seconds=0.3)
+    run.c.pad.buttons["X"] = False
+    run.go(seconds=1.9)
     assert free and m.mode != "moving" and np.degrees(np.abs(run.joints() - at)).max() < 0.5, run.said[-3:]
     assert run.go(seconds=1.0, until=lambda: m.mode == "moving"), run.said[-3:]
     told = [t for t in run.said if "jaw is free" in t or "waiting for the jaw" in t]
-    assert sum("jaw is free" in t for t in told) == 1 and "jaw is free" in told[-1], told
+    free = next(n for n, t in enumerate(told) if "jaw is free" in t)
+    assert all("jaw is free" in t for t in told[free:]), told        # nobody is sent back to the gripper meanwhile
 
 
 def test_b_in_those_three_seconds_ends_the_wait():
