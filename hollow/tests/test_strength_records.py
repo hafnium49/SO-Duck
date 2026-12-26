@@ -35,7 +35,7 @@ def fine(root):
         cells = [c.strip() for c in line.strip("|").split("|")]
         if len(cells) == 8 and cells[1][0].isdigit():
             upper.setdefault(cells[2], {})[cells[0], cells[1]] = float(cells[5])
-        if len(cells) == 10 and cells[1][0].isdigit():
+        if len(cells) == 10 and re.fullmatch(r"[\d.]+", cells[1]):  # the falls all round have as many columns, and "5 to 25" there
             foot.setdefault(cells[3], {})[cells[2], cells[1]] = float(cells[7])
     assert len(upper) == len(foot) == 4 and all(len(rows) == 5 for rows in upper.values()) and all(len(rows) == 4 for rows in foot.values())
     return upper, foot
