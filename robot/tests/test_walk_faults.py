@@ -475,6 +475,21 @@ def test_ctrl_c_brings_the_robot_to_a_stand(tmp_path, monkeypatch, again):
 
 
 @needs_upstream
+def test_the_program_does_not_end_before_a_slow_stand_is_held(tmp_path, monkeypatch):
+    """In the simulation the policy balances for up to 3.4 s after a stop, until the soles are read."""
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    since = [0]
+
+    def slowly(status):
+        since[0] += c.machine.paused
+        c.machine.held = since[0] > 3.5 * config.LOOP_HZ
+        return c.machine.held
+    c.machine._policy_off = slowly
+    controlled.to_a_stand(c, walker.once, controlled.heard)
+    assert held_up(walker, c)
+
+
+@needs_upstream
 def test_a_terminal_that_is_gone_cuts_no_stop_short(tmp_path, monkeypatch):
     walker, c = walked_to(tmp_path, monkeypatch, 240)
     from soduck import walk
