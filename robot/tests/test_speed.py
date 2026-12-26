@@ -5,6 +5,7 @@ import gc
 import pstats
 import statistics
 import time
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -89,6 +90,19 @@ def test_the_loop_makes_no_memory_that_only_the_search_would_free():
         patch.setattr(controller.Controller, "cycle", counted)
         random_faults.try_seed(700, kind=Counted)
     assert len(left) == 2 and left[1] < 50
+
+
+def test_the_telemetry_takes_no_more_than_stage_1_sets_aside_for_it():
+    run = random_faults.Walks.begin()
+    rows, n = run.c.recorder.rows, 300
+    tracemalloc.start()
+    try:
+        before, first = tracemalloc.get_traced_memory()[0], len(rows)
+        run.go(seconds=n * 0.02)
+        taken = (tracemalloc.get_traced_memory()[0] - before) / (len(rows) - first) * rows.maxlen / 1e6
+    finally:
+        tracemalloc.stop()
+    assert 5 < taken < stage_pi.TELEMETRY_MB, taken
 
 
 def test_the_soles_are_kept_for_the_same_legs_only():
