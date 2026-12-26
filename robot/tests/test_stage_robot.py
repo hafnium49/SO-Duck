@@ -1457,3 +1457,14 @@ def test_a_usb_port_that_fails_before_a_drive_runs_is_told_as_the_cable(tmp_path
     rig.hands.answers["Press the stop."] = lambda p: setattr(port, "write", gone)
     assert take(rig, 4) == 1
     assert "USB cable" in stopped(rig, 4, "USB port fails")["do"] and not (rig.folder / "error.txt").exists()
+
+
+@pytest.mark.parametrize("breaks, words, do", [
+    pytest.param(lambda port: setattr(port, "write", lambda *_: (_ for _ in ()).throw(OSError("gone"))), "USB port fails", "USB cable", id="the port"),
+    pytest.param(lambda port: switch(port, False), "no servo answers", "If the stop was not pressed", id="the stop"),
+    pytest.param(lambda port: setattr(port.servos[22], "mute", True), "servos not answering: [22]", "that servo's plugs", id="one servo")])
+def test_servos_that_fall_silent_under_a_drive_are_told_by_their_cause(tmp_path, breaks, words, do):
+    rig, port = duck(tmp_path, 4)
+    when(rig, "study 20:", lambda r: breaks(port))
+    assert take(rig, 4, "study") == 1
+    assert do in stopped(rig, 4, words)["do"]
