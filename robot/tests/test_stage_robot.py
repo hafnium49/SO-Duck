@@ -1034,6 +1034,17 @@ def walking(rig, axes, seconds=2.2):
         [("A", {}, 0.1), (None, {}, 3.0), (None, axes, seconds), (None, {}, 60.0)])
 
 
+def test_a_press_of_a_that_was_lost_is_asked_for_again_and_the_stage_goes_on(tmp_path):
+    """It came while the loop rested, say. Without a word the robot would only stand there, and after a minute and a half stage 5 would end."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    go, told = rig.hands.answers["press A on the gamepad and let it go"], []
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: None
+    rig.on_say["The robot does not walk yet"] = lambda r: (told.append(r.clock()), go(None) if len(told) == 2 else None)
+    assert take(rig, 5) == 0, tail(rig)
+    assert len(told) == 2 and told[1] - told[0] == pytest.approx(15, abs=0.1)
+
+
 @pytest.mark.parametrize("push, passes", [(-0.9, True), (-0.6, False)])
 def test_a_walk_is_judged_by_the_ranges_its_policy_was_cleared_for(tmp_path, push, passes):
     """A stick well over asks for 0.13 m/s where the clearance ends at 0.15. Held against the gamepad's own 0.2 that was too little to count, and stage 5 stopped a sound robot."""
@@ -1049,17 +1060,6 @@ def test_a_walk_is_judged_by_the_ranges_its_policy_was_cleared_for(tmp_path, pus
     assert take(rig, 5) == (0 if passes else 1), tail(rig)
     if not passes:
         stopped(rig, 5, "sideways to its left: walked")
-
-
-def test_a_press_of_a_that_was_lost_is_asked_for_again_and_the_stage_goes_on(tmp_path):
-    """It came while the loop rested, say. Without a word the robot would only stand there, and after a minute and a half stage 5 would end."""
-    rig, _ = duck(tmp_path, 5)
-    cleared(rig)
-    go, told = rig.hands.answers["press A on the gamepad and let it go"], []
-    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: None
-    rig.on_say["The robot does not walk yet"] = lambda r: (told.append(r.clock()), go(None) if len(told) == 2 else None)
-    assert take(rig, 5) == 0, tail(rig)
-    assert len(told) == 2 and told[1] - told[0] == pytest.approx(15, abs=0.1)
 
 
 def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):
