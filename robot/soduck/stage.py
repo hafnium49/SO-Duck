@@ -186,7 +186,6 @@ class Progress:
 
     def set_fell(self, stage):
         self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
-        self.data.pop("floor", None)
         self.save()
 
     def set_floor(self, stage):
