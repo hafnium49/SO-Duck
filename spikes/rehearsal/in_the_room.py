@@ -259,7 +259,7 @@ def the_robot(patch, given, number):
         text = person.asked[-1]
         said = max((c for c in json.loads(rig.gate_file.read_text())["commands"] if f"walk it {c['say']} for" in text), key=lambda c: len(c["say"]))
         stick = {"x": "left_y", "y": "left_x", "yaw": "right_x"}[said["axis"]]
-        body.presses[:] = [("A", {}, 0.1), (None, {}, 0.1), (None, {stick: -0.9 * said["sign"]}, said["seconds"] + 5.0)]
+        body.presses[:] = [("A", {}, 0.1), (None, {}, 3.0), (None, {stick: -0.9 * said["sign"]}, said["seconds"] + 5.0)]
 
     person.answers |= {
         "Release the stop": lambda p: powered(p, True), "Press the stop.": lambda p: powered(p, False), "Release it again": lambda p: powered(p, True),

@@ -54,7 +54,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
         "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw(),
         "press A on the gamepad and let it go": lambda p: body.presses.extend(
-            [("A", {}, 0.1), (None, {}, 0.1), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)]),
+            [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)]),
     }
     person.answers = dict(answers or {}) | person.answers | dict(answers or {})
     rig.on_say = {k: (lambda r, v=v: body.presses.append(v)) for k, v in PAD.items()}
@@ -807,7 +807,7 @@ def test_stage_5_walks_every_cleared_command_the_policy_paused_in_between(tmp_pa
 
 def walking(rig, axes, seconds=2.2):
     rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
-        [("A", {}, 0.1), (None, {}, 0.1), (None, axes, seconds), (None, {}, 60.0)])
+        [("A", {}, 0.1), (None, {}, 3.0), (None, axes, seconds), (None, {}, 60.0)])
 
 
 @pytest.mark.parametrize("push, passes", [(-0.9, True), (-0.6, False)])
@@ -1468,3 +1468,16 @@ def test_servos_that_fall_silent_under_a_drive_are_told_by_their_cause(tmp_path,
     when(rig, "study 20:", lambda r: breaks(port))
     assert take(rig, 4, "study") == 1
     assert do in stopped(rig, 4, words)["do"]
+
+
+@pytest.mark.parametrize("counts, code", [(3.0, 0), (0.1, 1)])
+def test_a_stage_5_that_goes_on_at_its_walks_has_the_robot_stand_first(tmp_path, counts, code):
+    """Found by random_stages.py: the first stand, in which the program reads the soles, was passed before. The stick pushed at once was a walk too short."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
+        [("A", {}, 0.1), (None, {}, counts), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)])
+    assert take(rig, 5, "walks") == code, tail(rig)
+    assert any("count to three" in t for t in rig.hands.asked)
+    if code:
+        assert "count to three" in stopped(rig, 5, "walked")["do"]
