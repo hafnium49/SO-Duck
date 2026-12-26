@@ -1872,8 +1872,8 @@
     },
     {
       "path": "robot/soduck/stage.py",
-      "bytes": 27774,
-      "sha256": "e0ddd483519f357337340b7be71c318d65d83504fdffb9a963bda788d02d8172"
+      "bytes": 27737,
+      "sha256": "680720f02c42da4eb7b023c6b4df8a5f6adfbdc20ab7f6e87461cbc3d258d09a"
     },
     {
       "path": "robot/soduck/stage_arm.py",
@@ -2087,8 +2087,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 92903,
-      "sha256": "105de36d10173590f4c9bd0c5cf1ece8060fdcc70a39018a65a739fc9c3be94f"
+      "bytes": 93049,
+      "sha256": "364549bf2dc1c6846ebbe39472373d816b6589397b8ef8ab0f22b637727bf502"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -3441,5 +3441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117489597
+  "total_bytes": 117489706
 }

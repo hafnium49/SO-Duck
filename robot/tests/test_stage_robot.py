@@ -863,9 +863,9 @@ def test_a_stop_on_the_floor_with_no_fall_goes_on(tmp_path):
     rig, _ = duck(tmp_path, 4)
     when(rig, "study 20: the legs", interrupted_by_hand)
     assert take(rig, 4) == 1
-    for again in (True, False):                             # asked once: then it is known
-        rig, _ = duck(tmp_path, 4)
-        assert take(rig, 4) == 0 and any("without a fall or a drop" in q for q in rig.hands.asked) == again, tail(rig)
+    for again in (True, False):                             # asked once: then it is known, although this try ended before the robot was set down again
+        rig, _ = duck(tmp_path, 4, answers={"Release the stop": lambda p: interrupted_by_hand(p)} if again else {})
+        assert take(rig, 4) == again and any("without a fall or a drop" in q for q in rig.hands.asked) == again, tail(rig)
 
 
 def test_a_fall_that_could_not_be_written_down_is_asked_about(tmp_path, monkeypatch):
