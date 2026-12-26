@@ -1,5 +1,5 @@
 Exact check: python-fcl on the model's triangles; 96 arm-to-body/leg pairs, 15 arm-to-arm pairs, floor; 25 neighbour pairs reported apart
-Random postures inside the guard's joint limits (wrist roll band included), legs at the reference stance; 37 s
+Random postures inside the guard's joint limits (wrist roll band included), legs at the reference stance; 29 s
 Random: 5000 postures; meshes touch or intersect in 760 (15.2 %): body and legs 59, arm against itself 714, floor 0
   clearance  0.0 mm: guard accepts 3959; false accepts 0 (accepted but closer than the clearance: 0); false refusals 281 of 4240 clear postures (6.6 %), 1041 of 5000 with the clearance (20.8 %)
       smallest exact distance among accepted postures 3.48 mm
@@ -11,10 +11,10 @@ Random: 5000 postures; meshes touch or intersect in 760 (15.2 %): body and legs 
       smallest exact distance among accepted postures 10.11 mm
   111 of them lie in the wrist-roll band the guard refuses (-119.5 to -113.0 deg)
   neighbour pair wrist_roll_link/gripper intersects in 56 postures (56 of them in the wrist-roll band)
-  support margin below 5 mm in 842; over the shoulder load limit in 728
-  at 5 mm clearance, the whole guard (geometry, band, margin, load) accepts 2523 of 5000 (50.5 %)
+  support margin below 5 mm in 838; over the shoulder load limit in 728
+  at 5 mm clearance, the whole guard (geometry, band, margin, load) accepts 2525 of 5000 (50.5 %)
   of the 277 refused with exact distance at least 5 mm, the guard's smallest bound was against body or legs in 34, between arm links in 248, to the floor in 0
-Boundary postures: 1000 found by bisection just inside the guard's 5 mm boundary; 6 s
+Boundary postures: 1000 found by bisection just inside the guard's 5 mm boundary; 5 s
 Boundary: 1000 postures; meshes touch or intersect in 0 (0.0 %): body and legs 0, arm against itself 0, floor 0
   clearance  0.0 mm: guard accepts 1000; false accepts 0 (accepted but closer than the clearance: 0); false refusals 0 of 1000 clear postures (0.0 %), 0 of 1000 with the clearance (0.0 %)
       smallest exact distance among accepted postures 5.30 mm
