@@ -303,6 +303,15 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
     assert seen["telemetry"].nbytes == stage_pi.TELEMETRY_MB * 10 ** 6 and seen["telemetry"].all()      # written, so that the Pi has to find it
 
 
+def test_one_garbage_reading_is_not_taken_for_the_level_that_a_tip_is_measured_from(tmp_path):
+    """Upstream's reader hands out its latest reading, fifty new ones a second. Nobody tips the robot here."""
+    rig = pi(tmp_path)
+    garbage_at = int(rig.clock() / config.LOOP_S + 1e-6)
+    rig.devices["imu"] = lambda: np.array([0.0, 0.0, 0.0, 8.0 if int(rig.clock() / config.LOOP_S + 1e-6) <= garbage_at else 0.0, 0.0, 9.8])
+    with pytest.raises(stage.Stop, match="showed no tilt"):
+        stage_pi.tilt(rig, "nose down", 0, -1, "Tip it nose down", stage.Sheet(rig.say))
+
+
 def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
     """Upstream's reader hides an error on the bus and gives the last reading again, for ever."""
     import time

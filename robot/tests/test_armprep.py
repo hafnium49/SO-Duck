@@ -330,6 +330,25 @@ def test_offsets_refuses_a_horn_on_the_wrong_tooth(tmp_path, swing_deg, zero, wh
     assert port.servos[41].get("Torque_Enable") == 1                                              # held, not dropped
 
 
+def test_a_joint_that_the_hand_still_moves_as_it_is_read_is_read_again(tmp_path):
+    """The other hand presses Enter, and the one on the arm gives a little: 1.5 degrees in a third of a second."""
+    port, said, reads = arm_port(), [], []
+    act, swing = swinger(port, 20.0)
+    servo, moved = port.servos[41], waiter(port)
+
+    def wait(seconds):
+        moved(seconds)
+        if seconds == 0.02 and not servo.get("Torque_Enable"):
+            reads.append(1)
+            if len(reads) <= 10:                                               # the first ten readings: it creeps on
+                servo.true_position += 1
+                servo.set("Present_Position", round(servo.true_position))
+    path = tmp_path / "c.json"
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path), "--joint", "shoulder_pitch"), Bus(port), said.append, Person(port, act, swing), wait)
+    assert code == 0 and [t for t in said if "deg while it was read: once more" in t] == ["it moved 0.8 deg while it was read: once more"], said
+    assert math.degrees(json.loads(path.read_text())["arm_offsets"]["shoulder_pitch"]) == pytest.approx(TRUE_ZERO_DEG["shoulder_pitch"], abs=0.05)
+
+
 def test_offsets_asks_again_when_the_swing_says_nothing(tmp_path):
     port = arm_port()
     act, swing = swinger(port, 20.0)
