@@ -38,6 +38,7 @@ WIGGLE_DEG = 15.0                           # what a prepared servo does to show
 TOOTH_DEG = 360 / 25                        # the output shaft's 25 teeth
 OFFSET_MAX_DEG = TOOTH_DEG / 2 + 1.0        # more than half a tooth from zero: the horn is a tooth off
 STILL_DEG = 0.3                             # a joint held on its mark moves less than this over the samples
+OFF_MARK_DEG = 1.0                          # (call) since the Enter: further, and the hand has taken it off its mark
 SWING_MIN_DEG = 10.0                        # the swing by hand that shows a joint's direction
 NOD_DEG = 8.0                               # what a joint turns itself to show the direction that was stored
 
@@ -444,18 +445,20 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             bus.write_register(i, "Torque_Enable", 0)
             path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
                                      "still and press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
-            held = []
-            for _ in range(10):                      # over a fifth of a second: at once they would take some 15 ms, in which no hand moves
+            held = []                                # until ten readings in a fifth of a second agree: the Enter shakes the other hand too
+            for _ in range(150):
                 held.append(bus.read_register(i, "Present_Position"))
+                if len(held) >= 10 and (max(held[-10:]) - min(held[-10:])) * 360 / ft.STEPS_PER_TURN <= STILL_DEG:
+                    break
                 wait(0.02)
-            zero = int(np.median(held))
+            zero = int(np.median(held[-10:]))
             bus.write_register(i, "Goal_Position", zero)
             bus.write_register(i, "Torque_Enable", 1)
-            shake = (max(held) - min(held)) * 360 / ft.STEPS_PER_TURN
+            shake, moved = ((max(held[-10:]) - min(held[-10:])) * 360 / ft.STEPS_PER_TURN, abs(zero - held[0]) * 360 / ft.STEPS_PER_TURN)
             sign = direction(path_steps, zero)
             offset = ft.steps_to_rad(zero) - (sign or 0) * math.radians(MARK_DEG.get(joint, 0.0))
-            if shake > STILL_DEG:
-                say(f"it moved {shake:.1f} deg while it was read: once more")
+            if shake > STILL_DEG or moved > OFF_MARK_DEG:
+                say(f"it moved {max(shake, moved):.1f} deg while it was read: once more")
             elif sign is None:
                 say("the swing was too small or went both ways: once more")
             elif abs(math.degrees(offset)) > OFFSET_MAX_DEG:

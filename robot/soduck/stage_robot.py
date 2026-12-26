@@ -1121,18 +1121,37 @@ def on_command(row, axis, sign, speed, share, limits=None):
     return sign * part[axis] >= speed and all(abs(p) <= 0.3 for n, p in enumerate(part) if n != axis)
 
 
+class Unheard:
+    """An A that fell into a moment in which the loop rested is lost, and the robot just stands. A is a switch: whoever is asked for it again has
+    to hear at once that it came, or the next press ends the walk. Once the policy has run, a person has stopped it, and for a reason."""
+
+    def __init__(self, rig, drive):
+        self.rig, self.drive, self.idle, self.asked, self.ran = rig, drive, 0, 0, False
+
+    def look(self, policy):
+        self.idle = 0 if policy else self.idle + 1
+        if policy and self.asked and not self.ran:
+            self.rig.say("\n>>> The A was heard. Do not press it again: let the robot stand, then push the stick, as before.")
+        self.ran = self.ran or bool(policy)
+        if self.idle == 15 * config.LOOP_HZ and self.ran:
+            self.rig.say("\n>>> The walk was stopped before its time. To go on, set the robot down with room, both soles flat, take the tether, and press A. To end here, press Ctrl-C.")
+        elif self.idle == 15 * config.LOOP_HZ * (self.asked + 1) and self.asked < 4:         # a later A would come too late for the walk
+            self.asked += 1
+            self.rig.say("\n>>> The robot does not walk yet. If nothing above says why, " + (
+                "the gamepad's link was lost: press A to bring it back and let it go, and a second time for the walk, then as before." if self.drive.controller.link.lost else
+                "the A was not heard: press it once more and let it go, then as before."))
+
+
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
     rig.ask(f"The robot is to walk {command['say']}: see that it has a metre and a half of clear floor that way. If it has not, lift it by its body and set it down with room, both soles flat. "
             f"Walk along behind the robot, in one hand the tether, held short and no higher than its roof, with the stop beside it; in the other the gamepad. After Enter press A on the gamepad and let it go. It has to stand for three seconds then, so count to three. Then walk it {command['say']} for {command['seconds']:g} seconds, "
             "then let the stick go. Push the stick well over, but not against its rim, and leave the other directions alone.")
     drive.rows.clear()
-    need, walked, idle = round(command["seconds"] * config.LOOP_HZ), 0, 0
+    need, walked, unheard = round(command["seconds"] * config.LOOP_HZ), 0, Unheard(rig, drive)
     for _ in range(round((command["seconds"] + 90) * config.LOOP_HZ)):
         row = drive.cycle()
-        idle = 0 if row.get("policy") else idle + 1
-        if idle and idle % (15 * config.LOOP_HZ) == 0:   # a press that fell into a moment in which the loop rested is lost, and the robot just stands
-            rig.say("\n>>> The robot does not walk yet. If nothing above says why, the A was not heard: press it once more and let it go, then as before.")
+        unheard.look(row.get("policy"))
         walked += bool(row.get("policy") and on_command(row, k, sign, command.get("speed") or 0.5, drive.controller.walk_share, drive.controller.limits))
         if walked >= need:
             break

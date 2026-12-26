@@ -1310,6 +1310,29 @@ def test_a_long_jogs_way_back_keeps_to_where_the_arm_was(arm, stored):
     assert np.allclose(fc.way_back().postures[0], was[-2000])
 
 
+@pytest.mark.parametrize("stuck", [False, True])
+def test_a_jog_ends_where_its_way_back_gets_too_long_but_not_out_of_a_dead_end(arm, stored, stuck, monkeypatch):
+    """Without an end the way back took half an hour after twenty minutes, and the Pi seconds to work out, with the loop at rest."""
+    monkeypatch.setattr(armlib, "TRAIL_FULL", 60)
+    fc, start = free_from(arm, stored)
+    fc.take_over(start, 0.0, stuck=stuck)
+    told, longest = [], 0
+    for n in range(600):
+        way = 1.0 if n % 200 < 100 else -1.0                           # to and fro, never quite through where it began
+        here, jaw, refused = fc.step({"move": (0.0, 0.5 * way, 0.5 * way + 0.05), "turn": (0.0, 0.0, 0.0)}, 0.0)
+        told.append(refused)
+        longest = max(longest, len(fc.trail))
+    assert longest <= 60 + 10
+    if stuck:
+        assert armlib.TOO_LONG not in told
+        return
+    assert told[-1] == armlib.TOO_LONG and not fc.moving and np.allclose(fc.posture(), here)
+    assert np.allclose(fc.way_back().postures[-1], start)
+    assert fc.step({"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}, 0.2)[2] is None         # said for a push of the stick, not for the jaw
+    from conftest import ROBOT
+    assert armlib.TOO_LONG in (ROBOT / "OPERATOR.md").read_text(encoding="utf-8")
+
+
 def test_the_trail_restarts_back_where_the_jog_began(arm, stored):
     fc, start = free_from(arm, stored)
     for _ in range(30):

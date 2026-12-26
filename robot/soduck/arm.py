@@ -50,7 +50,9 @@ JOINT_SPEED = math.radians(12.0)    # rad/s
 JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
 TRAIL_STEP = math.radians(0.25)     # a trail point whenever a joint or the jaw has moved this far
 KEPT = 12                           # postures of the legs whose soles are kept
-TRAIL_MAX = 3000                    # when so many new points have come, every other one of them goes, once: closer than a degree they stay
+TRAIL_MAX = 3000                    # when so many new points have come, every other one of them goes, once: the arm's joints stay closer than a degree
+TRAIL_FULL = 6000                   # points: the way back along them takes some ten minutes, and the Pi most of a second to work out
+TOO_LONG = "steered for so long that the way back takes ten minutes: back to the hub first (RB, then A)"
 
 
 def load_arm(path=GUARD_DATA):
@@ -66,6 +68,7 @@ class FreeControl:
         self.keeps = self.margins                # to the front edge and to the others, since the last take_over
         self.clearance, self.dt = clearance, dt
         self.kept = None                         # the support kept at a dead end, until a checked motion leads away from it
+        self.stuck = False                       # the jog began at a dead end
         self.looked_at = None                    # where the arm was as the whole margin was last looked for
         self.jogger = None
         self.legs = None
@@ -97,7 +100,7 @@ class FreeControl:
             self.keeps = tuple(max(min(max(own, t - 0.0005), whole), min(before, max(own, t)))
                                for t, whole, before in zip(there, self.margins, self.kept or (own, own)))
         self._set_margins(self.keeps, front)
-        self.kept = self.keeps if stuck else None
+        self.kept, self.stuck = self.keeps if stuck else None, stuck
         self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=JOINT_SPEED * self.dt,
                                    max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
                                    jaw_step=JAW_SPEED * self.dt)
@@ -137,11 +140,17 @@ class FreeControl:
         turn = np.asarray(value["turn"], float) * TURN_SPEED * self.dt
         if not move.any() and not turn.any():
             self.jogger.settle()                # stick let go: brake to a stop where the arm is
+        full = (move.any() or turn.any()) and len(self.trail) >= TRAIL_FULL
+        if full and self.stuck:                 # out of a dead end nobody goes back the same way
+            self._begin((self.posture(), self.jogger.jaw))
+        elif full:
+            move, turn = np.zeros(3), np.zeros(3)
+            self.jogger.settle()
         ok, reasons, dq = self.jogger.step(move, turn, jaw=jaw)
         here = self.posture()
         if np.abs(dq).max() > 0 or abs(self.jogger.jaw - self.trail[-1][1]) > 0:
             self._keep(here, self.jogger.jaw)
-        return here, self.jogger.jaw, None if ok else "refused: " + ", ".join(reasons)
+        return here, self.jogger.jaw, TOO_LONG if full and not self.stuck else None if ok else "refused: " + ", ".join(reasons)
 
     def _begin(self, *first):
         self.trail = list(first)                 # (sixteen-joint posture, jaw), from where the jog began
