@@ -1589,7 +1589,7 @@ class ModeMachine:
                     out.pose = self.player.step()
                     return out
             else:
-                self._say(out, NO_WAY_BACK, True)
+                self._say(out, NO_WAY_BACK if status.feet_off_ground else LIFT_FIRST, True)
             out.pose = self.hold
             return out
         if to == self.stance:
