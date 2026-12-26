@@ -22,7 +22,8 @@ import json, os, re, subprocess, sys, tempfile
 INVENTORY = {"docs/SHA256SUMS.txt", "docs/STUDY_INVENTORY.json"}
 CHECKS = ("verify_study.py", "verify_repository.py", "check_owner_tasks.py")
 NOREPLY = re.compile(r"^(?:[\w.+\[\]-]+@users\.noreply\.github\.com|noreply@github\.com)$", re.I)
-ME = ["-c", "user.name=check_merge", "-c", "user.email=check_merge@users.noreply.github.com", "-c", "core.autocrlf=false"]
+ME = ["-c", "user.name=check_merge", "-c", "user.email=check_merge@users.noreply.github.com", "-c", "core.autocrlf=false",
+      "-c", "rerere.enabled=false"]          # a git that remembers an earlier answer to a conflict leaves none to see, and still stops the merge
 
 
 def git(*args, cwd=None, ok=True):
