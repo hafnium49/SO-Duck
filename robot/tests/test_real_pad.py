@@ -15,7 +15,7 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 pygame = pytest.importorskip("pygame", reason="pygame is not installed here; on the Duck it is")
 
 from soduck import stage_pi  # noqa: E402
-from soduck.gamepad import Device  # noqa: E402
+from soduck.gamepad import Device, identify  # noqa: E402
 
 XBOX = (6, 12, 1)                                        # axes, buttons, hats
 
@@ -44,6 +44,13 @@ def plug(sdl, controls=XBOX):
 
 def push(sdl, value, axis=1):
     assert sdl.SDL_JoystickSetVirtualAxis(ctypes.c_void_p(sdl.SDL_JoystickOpen(0)), axis, ctypes.c_int16(round(value * 32767))) == 0
+
+
+def waited(until):
+    end = time.monotonic() + 10.0
+    while not until():
+        assert time.monotonic() < end
+        time.sleep(0.02)
 
 
 @pytest.fixture
@@ -115,6 +122,39 @@ def test_a_pad_that_does_not_open_yet_is_no_link_and_does_not_end_the_reading(sd
     assert any(looked().connected for _ in range(10)) and len(tries) == 3
 
 
+@pytest.mark.parametrize("answer", [True, False, pygame.error("no haptics")], ids=["it buzzes", "it cannot", "its driver fails"])
+def test_a_refusals_buzz_reaches_the_pad_once_and_never_ends_the_reading(sdl, monkeypatch, answer):
+    opens, buzzed = pygame.joystick.Joystick, []
+
+    class Real:                                              # the pad that is there, with a motor in it
+        def __init__(self, index):
+            self.pad = opens(index)
+
+        def __getattr__(self, name):
+            return getattr(self.pad, name)
+
+        def rumble(self, low, high, ms):
+            buzzed.append((low, high, ms))
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+    monkeypatch.setattr(pygame.joystick, "Joystick", Real)
+    device = Device()
+    device.start()
+    try:
+        plug(sdl)
+        push(sdl, 0.5)
+        waited(lambda: device.latest is not None and device.latest.connected)
+        device.rumble()
+        waited(lambda: buzzed)
+        push(sdl, -0.5)
+        waited(lambda: device.latest.axes.get("left_y", 0.0) < 0.0)
+        assert buzzed == [(0.6, 0.6, 250)] and device.can_rumble is (answer is True) and device._thread.is_alive()
+    finally:
+        device.stop()
+        device._thread.join(5)
+
+
 def test_stage_1s_raw_pad_reads_the_one_that_is_there(sdl):
     pad = stage_pi.Pad()
     assert pad.read() is None
@@ -128,3 +168,25 @@ def test_stage_1s_raw_pad_reads_the_one_that_is_there(sdl):
     assert pad.read()[0][1] == pytest.approx(-0.7, abs=0.001)
     sdl.SDL_JoystickDetachVirtual(0)
     assert pad.read() is None
+
+
+def test_identify_names_each_control_as_it_is_used(sdl, monkeypatch, capsys):
+    """With it a mapping file is corrected. What the hand does comes in between two looks at the events."""
+    identify(0.1)
+    assert "no controller found" in capsys.readouterr().out
+    plug(sdl)
+    looks, events = [], pygame.event.get
+    press = lambda control, *value: getattr(sdl, f"SDL_JoystickSetVirtual{control}")(ctypes.c_void_p(sdl.SDL_JoystickOpen(0)), *value)        # noqa: E731
+
+    def with_a_hand():
+        looks.append(1)
+        if len(looks) == 3:
+            push(sdl, 0.3, axis=0)                           # a stick that only rests a little off is not named
+            push(sdl, -0.9, axis=3)
+            press("Button", 7, 1)
+            press("Hat", 0, 1)
+        return events()
+    monkeypatch.setattr(pygame.event, "get", with_a_hand)
+    identify(0.5)
+    out = capsys.readouterr().out
+    assert "6 axes, 12 buttons, 1 hats" in out and "axis 3: -0.90" in out and "button 7" in out and "hat 0: (0, 1)" in out and "axis 0" not in out, out
