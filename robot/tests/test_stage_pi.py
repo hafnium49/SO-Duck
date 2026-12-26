@@ -19,7 +19,8 @@ class Duck:
 
     def __init__(self):
         self.now = lambda: 0.0
-        self.g = np.array([0.0, 0.0, 9.8])
+        self.g = self.now_g = np.array([0.0, 0.0, 9.8])
+        self.seen_at, self.gyro = 0.0, np.array([1.0, 1.0])               # what of a true turn, forward and to the side, the gyro tells
         self.turn, self.feet, self.dead_imu, self.status = 0.0, (False, False), False, (True, "IMU status: system status 5, system error 0")
         self.axes, self.buttons, self.hat, self.there = [0.0] * 4 + [-1.0, -1.0], [False] * 8, (0, 0), True
         self.jitter, self.circles, self.off_at, self.late_s = 0.02, False, None, 2.0
@@ -63,7 +64,15 @@ class Duck:
         if self.dead_imu:
             return np.zeros(6)
         noise = 0.02 * math.sin(self.n * 1.7)
-        return np.r_[noise, 0.0, self.turn + noise, self.g + noise]
+        dt, self.seen_at = self.now() - self.seen_at, self.now()
+        axis = np.cross(self.g, self.now_g)                               # it is tipped at 20 deg/s, and the gyro reads that
+        left = math.atan2(np.linalg.norm(axis), self.g @ self.now_g)
+        rate = np.zeros(3)
+        if left > 1e-6 and dt > 0:
+            rate = axis / np.linalg.norm(axis) * min(math.radians(20), left / dt)
+            step = self.now_g - dt * np.cross(rate, self.now_g)
+            self.now_g = 9.8 * step / np.linalg.norm(step)
+        return np.r_[rate[:2] * self.gyro + (noise, 0.0), self.turn + noise, self.now_g + noise]
 
     def soles(self):
         now, self.feet = self.feet, (False, False)
@@ -141,16 +150,16 @@ def test_stage_1_passes(tmp_path):
     assert sum(t.count("press Enter") for t in rig.hands.asked) <= 6               # the rest goes on by itself
 
 
-def test_a_steady_thumb_and_a_late_radio_make_it_walk_slower_and_a_later_one_stops(tmp_path):
+def test_a_steady_thumb_and_a_late_radio_do_not_slow_the_walk_and_a_later_one_stops(tmp_path):
     rig = pi(tmp_path)
     rig.duck.jitter, rig.duck.late_s = 0.0, 0.5
     assert stage.run(1, stage_pi.STEPS, rig) == 0
     found = json.loads(rig.config.read_text())["stage_1"]
-    assert found["frozen_s"] is None and 0.4 < found["walk_share"] < 0.7
+    assert found["frozen_s"] is None and found["walk_share"] == 1.0     # at a lower speed the policy may stand still
     slow = pi(tmp_path / "slow")
     slow.duck.jitter, slow.duck.late_s = 0.0, 3.0
     assert stage.run(1, stage_pi.STEPS, slow) == 1
-    stopped(slow, 1, "walking speed allowed")
+    stopped(slow, 1, "notices the lost gamepad")
 
 
 def test_a_gamepad_with_other_numbers_gets_its_own_mapping(tmp_path):
@@ -186,6 +195,9 @@ def silence(rig):
     fails("IMU error", lambda r: setattr(r.duck, "status", (False, "IMU status: system status 1, system error 3")), "IMU works", "expansion board"),
     fails("IMU dead", lambda r: setattr(r.duck, "dead_imu", True), "gravity"),
     fails("IMU turned round", lambda r: r.duck.act.update({"tip it nose down": lambda d: d.tip(3.4, 0)}), "nose down"),
+    fails("a gyro that stands still sideways", lambda r: setattr(r.duck, "gyro", np.array([0.0, 1.0])), "left side down: the gyro"),
+    fails("a gyro turned round in pitch", lambda r: setattr(r.duck, "gyro", np.array([1.0, -1.0])), "nose down: the gyro"),
+    fails("a gyro that turns at rest", lambda r: r.devices.update(imu=lambda: r.duck.imu() + np.r_[0.3, 0.3, 0.4, 0, 0, 0]), "at rest, the gyro's largest axis"),
     fails("IMU not tipped", lambda r: r.duck.act.update({"tip it nose down": lambda d: None}), "no tilt"),
     fails("turn the other way", lambda r: r.duck.act.update({"turn it to its left": lambda d: setattr(d, "turn", -1.5)}), "turn to the left"),
     fails("feet swapped", lambda r: r.duck.act.update({"Press the left foot's": lambda d: setattr(d, "feet", (False, True))}), "left foot switch"),
@@ -219,6 +231,20 @@ def test_stage_1_stops(tmp_path, change, words, pc):
     change(rig)
     assert stage.run(1, stage_pi.STEPS, rig) == 1
     stopped(rig, 1, *words)
+
+
+def test_what_the_reader_took_before_the_enter_is_not_taken_for_level(tmp_path):
+    """Upstream's reader keeps one reading waiting until it is asked: the first after a pause is that old. Here the robot was still tipped then, and turned."""
+    rig = pi(tmp_path)
+    kept = {"t": -1.0, "v": None}
+
+    def imu():
+        fresh, old = rig.duck.imu(), kept["v"]
+        stale = old is not None and rig.now - kept["t"] > 0.1
+        kept.update(t=rig.now, v=fresh)
+        return old + np.r_[0.4, 0.4, 0, -2.5, 0, 0] if stale else fresh
+    rig.devices["imu"] = imu
+    assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-12:])
 
 
 @pytest.mark.parametrize("guard, turn", [(12.0, 7.0), (9.0, 9.5)])      # too slow by itself, and on top of the program's own turn

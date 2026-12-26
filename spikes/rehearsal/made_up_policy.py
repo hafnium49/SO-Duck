@@ -1,4 +1,4 @@
-"""A policy file from its numbers: output = obs times W, plus b. Written as ONNX's protobuf by hand, so that no package is needed for it."""
+"""A policy file from its numbers: output = (obs times P) times (obs times Q), plus b. Written as ONNX's protobuf by hand, so that no package is needed for it."""
 
 
 import numpy as np
@@ -33,8 +33,9 @@ def _node(kind, inputs, output):
     return b"".join(_field(1, i) for i in inputs) + _field(2, output) + _field(4, kind)
 
 
-def policy_of(W, b):
-    n, m = np.shape(W)
-    graph = (_field(1, _node("MatMul", ("obs", "W"), "Wx")) + _field(1, _node("Add", ("Wx", "b"), "action")) + _field(2, "made up") +
-             _field(5, _tensor("W", W)) + _field(5, _tensor("b", b)) + _field(11, _value("obs", 1, n)) + _field(12, _value("action", 1, m)))
+def policy_of(P, Q, b):
+    n, m = np.shape(P)
+    nodes = (("MatMul", ("obs", "P"), "Px"), ("MatMul", ("obs", "Q"), "Qx"), ("Mul", ("Px", "Qx"), "PxQx"), ("Add", ("PxQx", "b"), "action"))
+    graph = (b"".join(_field(1, _node(*node)) for node in nodes) + _field(2, "made up") + b"".join(_field(5, _tensor(k, v)) for k, v in (("P", P), ("Q", Q), ("b", b))) +
+             _field(11, _value("obs", 1, n)) + _field(12, _value("action", 1, m)))
     return _field(1, 8) + _field(7, graph) + _field(8, _field(1, "") + _field(2, 13))

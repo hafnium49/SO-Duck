@@ -44,7 +44,7 @@ import sim  # noqa: E402
 from sim import DT, REPO, Robot, replace  # noqa: E402
 from soduck import config  # noqa: E402
 from soduck import policy as policylib  # noqa: E402
-from soduck.arm import LegGyro, soles_off  # noqa: E402
+from soduck.arm import LegGyro, floor_off, soles_off  # noqa: E402
 from soduck.controller import SILENT_S, StillWatch  # noqa: E402
 from soduck.modes import HOLD_AFTER_S, STEP_ON  # noqa: E402
 from soduck.motions import MAX_ACCEL, MAX_SPEED  # noqa: E402
@@ -125,14 +125,17 @@ def once(spec):
     return _ONCE[spec]
 
 
+def so_duck(spec, robot, posture, jaw, session, contract, guard):
+    return sim.Sim(spec[0], robot, posture, jaw), sim.Walker(session, contract, guard)
+
+
 def trial(job):
     """One trial. job: spec, robot, arm (posture name or six angles), command, walk_s and the options below."""
     spec, robot = job["spec"], job["robot"]
     session, contract, guard = once(spec)
     posture = sim.carry(job["arm"]) if isinstance(job["arm"], str) else np.asarray(job["arm"])
     jaw = 0.0 if job["arm"] == "park" else sim.JAW_OPEN
-    r = sim.Sim(spec[0], robot, posture, jaw)
-    w = sim.Walker(session, contract, guard)
+    r, w = job.get("duck", so_duck)(spec, robot, posture, jaw, session, contract, guard)
     command, gait = np.array(job.get("command", (0, 0, 0)), float), job.get("gait", 1.0)
     walk_s, watch = job.get("walk_s", 0.0), job.get("watch_s", WATCH_S)
     begin, end = round(STAND_S / DT), round((STAND_S + walk_s) / DT)
@@ -159,7 +162,8 @@ def trial(job):
             start = (r.d.qpos[:2].copy(), r.heading())
             if job.get("soles"):                 # without the 1.3 that is added for the policy alone
                 up = np.mean(standing, axis=0)[3:] - (robot.accel_bias, 0, 0)
-                soles = dict(soles_deg=[round(v, 1) for v in soles_off(guard, np.mean(stood, axis=0), up)])
+                legs = np.mean(stood, axis=0)
+                soles = dict(soles_deg=[round(v, 1) for v in soles_off(guard, legs, up)], floor_deg=[round(v, 1) for v in floor_off(guard, legs, up)])
         reading = r.read()
         if begin - 25 <= i < begin:
             standing.append(reading[0])

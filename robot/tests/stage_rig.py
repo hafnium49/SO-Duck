@@ -126,7 +126,7 @@ class Body:
         s, b = math.radians(self.side), math.radians(self.board)
         y, z = y * math.cos(s) + z * math.sin(s), z * math.cos(s) - y * math.sin(s)
         x, y = x * math.cos(b) + y * math.sin(b), y * math.cos(b) - x * math.sin(b)
-        return [0.001 * math.sin(self.n), 0.5 if self.carried else 0.0, 0.0, 9.81 * x, 9.81 * y, 9.81 * z + 0.001 * math.sin(self.n)]
+        return [0.001 * math.sin(self.n), 0.5 if self.carried else 0.001 * math.sin(self.n + 1), 0.001 * math.sin(self.n + 2), 9.81 * x, 9.81 * y, 9.81 * z + 0.001 * math.sin(self.n)]
 
     up = staticmethod(lambda: (0.0, 0.0, 1.0))
 
@@ -175,8 +175,8 @@ class RobotRig(SimRig):
         hwi.record_electrical = True
         pad = SimpleNamespace(latest=None)
         drive.controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), terminal=drive, say=drive.say, clock=lambda: self.now,
-                                      settle=settle.Settle.predicted(arm, saturation_data()), feet_tolerance=tolerance, imu=lambda: self.body.imu(),
-                                      feet=lambda: self.body.feet, pad=pad if self.pad_there else None, stands=library.stands(library.load()[2]))
+                                      settle=settle.Settle.predicted(arm, saturation_data()), feet_tolerance=tolerance, imu=self.imu_seen, level=saved.json_config.get("stage_3_up"),
+                                      feet=self.soles_seen, pad=pad if self.pad_there else None, stands=library.stands(library.load()[2]))
         self.pad = pad
         self.controller = drive.controller
         self.body.up = lambda: settle.up_in_trunk(arm, np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) for n in config.STUDY_LEGS]))
@@ -187,8 +187,9 @@ class RobotRig(SimRig):
             self.press()
             step = drive.controller.cycle(now=self.now)
             self.look(drive, step)
+            self.tell(step)
             if step.policy:
-                hwi.set_legs(drive.controller.hubs["walking"])
+                hwi.set_legs(drive.controller.hubs["walking"] + self.stride(step.commands))
                 drive.controller.recorder.note(policy=True)
             self.pass_time(config.LOOP_S)
             return not step.halt
@@ -198,6 +199,35 @@ class RobotRig(SimRig):
 
     pad_there, pad_gone = True, False
     looks = staticmethod(lambda hub: hub)                # what the policy would ask of the legs on held ones
+
+    steps = staticmethod(lambda commands: any(commands[:3]))     # on which commands the policy walks
+
+    def stride(self, commands):
+        """Steps, as far as a stage can see: both hips turn to and fro, and the soles stay flat."""
+        return np.radians(4.0 * math.sin(2 * math.pi * self.now / 0.54) * self.steps(commands)) * np.isin(np.arange(10), (0, 5))
+
+    def tell(self, step):
+        self.told = list(step.commands[:3]) if step.policy else [0.0, 0.0, 0.0]
+
+    told = [0.0, 0.0, 0.0]                               # what the policy was told in the last cycle, where it ran
+    read_before = None
+    gyro_axes = (1.0, 1.0, 1.0)                          # what of the trunk's turning each axis of the gyro tells
+    lifts_feet = (True, True)
+
+    def imu_seen(self):
+        """The trunk of a walking robot turns to and fro about every axis, and in a turn it turns that way."""
+        raw = list(self.body.imu())
+        v, live, self.read_before = np.array(raw, float), raw != self.read_before, raw          # a live one is never without noise
+        if live and self.steps(self.told):
+            v[:3] += np.array([0.3 * math.sin(2 * math.pi * self.now / 0.54 + k) for k in range(3)]) + (0.0, 0.0, 0.8 * self.told[2])
+        v[:3] *= self.gyro_axes
+        return v.tolist()
+
+    def soles_seen(self):
+        """One foot after the other is off the floor for a third of the stride."""
+        t = self.now / 0.54 % 1.0
+        up = (t < 1 / 3, 0.5 <= t < 5 / 6) if self.steps(self.told) else (False, False)
+        return tuple(bool(on and not (u and may)) for on, u, may in zip(self.body.feet, up, self.lifts_feet))
 
     def look(self, drive, step):
         if drive.walker.ahead is not None and step.paused and not step.policy:

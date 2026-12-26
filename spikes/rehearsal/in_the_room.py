@@ -133,7 +133,9 @@ class Room(stage_rig.RobotRig):
 
         def pressed():
             self.press()
-            return once()
+            goes_on, row = once(), (drive.controller.recorder.rows or [{}])[-1]
+            self.told = list(row["command"]) if row.get("policy") and row.get("command") else [0.0, 0.0, 0.0]
+            return goes_on
         drive.once = pressed
         self.body.up = lambda: settle.up_in_trunk(drive.controller.arm, self.legs())
 
@@ -272,7 +274,7 @@ def the_robot(patch, given, number):
         "Press down lightly on both feet": lambda r: setattr(body, "feet", (True, True)), "Let the stick go": lambda r: body.presses.clear(),
         "hold Y until": lambda r: body.presses.append(("Y", {}, 1.3)), "Hold B until": lambda r: body.presses.append(("B", {}, 1.3)),
         "The gamepad's link is lost": lambda r: body.presses.append(("A", {}, 0.1))}
-    devices(patch, rig, body.imu, lambda: body.feet)
+    devices(patch, rig, rig.imu_seen, rig.soles_seen)
     return rig
 
 

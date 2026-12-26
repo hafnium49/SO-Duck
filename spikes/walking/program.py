@@ -60,12 +60,14 @@ LEG_P = 30                           # the P gain upstream's model stands for (i
 ARM_P = 16                           # the arm servos' P (robot/soduck/servotools.py)
 NOTICED = 6                          # cycles in which a frozen IMU may reach the policy before it is noticed (0.1 s)
 WALK, SIDE, TURN = 3.0, 2.0, 2.0     # s of stick
-GATE_PUSHES = (0.7, 1.0)             # how far the stick is over in the walks of --gate
+GATE_PUSHES = (0.8, 1.0)             # how far the stick is over in the walks of --gate. At 0.7 the owner's policy stands still for one of them (REPORT.md)
+WENT_M_S = 0.02                       # a walk of --gate goes at least so fast where it is told. The slowest of 60 went back at 0.042
 GATE_SPEED = math.floor(100 * gp.dead_zone(GATE_PUSHES[0])) / 100     # what the least of them asks for: a slower walk was not tried, and does not count
 GATE_WALKS = [dict(say=say, axis=axis, sign=sign, speed=GATE_SPEED, seconds=seconds) for say, axis, sign, seconds in (
     ("forward", "x", 1, 8), ("backward", "x", -1, 5), ("sideways to its left", "y", 1, 5), ("sideways to its right", "y", -1, 5),
     ("round to its left", "yaw", 1, 5), ("round to its right", "yaw", -1, 5))]
 GATE_STICKS = {"x": "left_y", "y": "left_x", "yaw": "right_x"}      # gamepad.py: each pushed the negative way for the positive walk
+TILT_MORE_DEG, ARM_MORE_DEG, STOP_MORE_S = 3.0, 0.5, 0.5      # the largest of a run's 60 walks is luck: 432 more walks of the worst robots reached up to 2 deg, 0.1 deg and 0.5 s more (REPORT.md)
 DELAY_MS = 60                        # added to the simulated servos' own lag, readings and goals together: no split of that fell, and some with more did (trials.py, sensor)
 
 
@@ -89,6 +91,7 @@ class Servos(SimPort):
                 self.servos[i].set("Torque_Limit", round(1000 * sim.LIMITS_NM[n] / sim.STALL_NM))
         self.legs = [config.LEG_IDS[sim.JOINTS[k]] for k in sim.LEG]
         self.held = robot.d.qpos.copy()
+        robot.settle_readings()
         self.reading = robot.read()
 
     def steps(self, name, angle):
@@ -148,16 +151,16 @@ class Clock:
         self.now += config.LOOP_S
         self.watch()
         if self.now >= self.limit_s:
-            raise RuntimeError(f"the scenario did not end in {self.limit_s} s")
+            raise Failed(f"the scenario did not end in {self.limit_s} s")
         self.operator.press(self.now)
 
 
-class Failed(Exception):
-    pass
+class Failed(BaseException):
+    """Past the program's own handling of an error or of Ctrl-C, which would have the robot step to a stand first."""
 
 
-class Done(KeyboardInterrupt):
-    """The scenario's end: upstream's loop ends on a KeyboardInterrupt."""
+class Done(BaseException):
+    """The scenario's end, and past the program in the same way."""
 
 
 class Operator:
@@ -224,6 +227,8 @@ class Run:
         self.robot = sim.Sim(playground, robot, walking.park[10:], 0.0)
         self.robot.reset(walking.park[10:], 0.0, legs=walking.hub[:10])
         self.robot.d.qpos[2] -= self.lowest()
+        if self.robot.mat is not None:
+            self.robot.d.qpos[2] -= self.robot.mat.sinks()
         mujoco.mj_forward(self.robot.m, self.robot.d)
         from soduck.hwi import HWI
         angles = dict(zip(config.STUDY_LEGS, walking.hub[:10])) | dict(zip(config.ARM, walking.park[10:])) | {config.JAW: 0.0}
@@ -236,7 +241,7 @@ class Run:
                                      ("antennas", "Antennas"), ("projector", "Projector")))):
             sys.modules[name] = types.SimpleNamespace(**attributes)
         buslib.open_serial = lambda *a, **k: self.port
-        self.said, self.policy_cycles, self.worst_tilt, self.watched_tilt, self.dead_fed = [], 0, 0.0, 0.0, 0
+        self.said, self.policy_cycles, self.worst_tilt, self.watched_tilt, self.dead_fed, self.turned, self.leg_off = [], 0, 0.0, 0.0, 0, 0.0, 0.0
         self.operator = Operator(scenario(self))
         self.clock = Clock(self.port, self.operator, self.watch, limit_s)
         walk.time = self.clock
@@ -257,6 +262,13 @@ class Run:
             self.stands = still(*args)
             return self.stands
         self.walker.controller.still.update = watched
+        leg_off = self.walker.controller._leg_off
+
+        def off(out):                                          # how far a held leg is off its goal while the arm moves: the program stops at LEG_OFF_DEG
+            leg_off(out)
+            if self.machine.mode in ("arm", "moving") and out.pose is not None and (now := self.walker.hwi.posture16()) is not None:
+                self.leg_off = max(self.leg_off, float(np.degrees(np.abs(now[:10] - out.pose[:10])).max()))
+        self.walker.controller._leg_off = off
         infer = self.walker.policy.infer
 
         def counted(obs):
@@ -281,13 +293,18 @@ class Run:
     def watch(self):
         self.worst_tilt = max(self.worst_tilt, self.robot.tilt_deg())
         if hasattr(self, "walker"):
-            self.watched_tilt = max(self.watched_tilt, self.walker.controller.fall.tilt_deg() or 0.0)
+            fall = self.walker.controller.fall
+            self.watched_tilt = max(self.watched_tilt, fall.tilt_deg() or 0.0)
+            if not fall.fallen:                                # what the watch leaves out as garbage (GYRO_MOST) must be more than this
+                self.turned = max(self.turned, float(np.abs(self.robot.d.sensor("gyro").data).max()))
         if self.robot.fell():
             raise Failed(f"fell {self.robot.fall_direction()} at {self.clock.now:.2f} s")
 
     def run(self):
         try:
             self.walker.run()
+            failure = None
+        except Done:
             failure = None
         except (Failed, RuntimeError) as exc:
             failure = str(exc)
@@ -297,6 +314,7 @@ class Run:
         if failure is None and self.dead_fed > NOTICED:
             failure = f"the policy got a dead reading in {self.dead_fed} cycles"
         return dict(failure=failure, seconds=round(self.clock.now, 1), mode=self.machine.mode, tilt_deg=round(self.worst_tilt, 1), fall_watch_deg=round(self.watched_tilt, 1),
+                    turned_rad_s=round(self.turned, 1), leg_off_deg=round(self.leg_off, 1),
                     policy_s=round(self.policy_cycles * config.LOOP_S, 1), notes=getattr(self, "notes", {}),
                     said=self.said if failure else None)
 
@@ -334,8 +352,9 @@ class Run:
 
 
 # ------------------------------------------------------------------ the scenarios
-def to_walk(run):
-    """From the pad to the policy standing."""
+def to_walk(run, look=False):
+    """From the pad to the policy standing. look: before the policy has the legs it runs on the readings for three seconds, as stage 5
+    has it do, and run.ahead is how far its goals were from the legs' posture at most, deg."""
     machine = run.machine
     yield from run.hold(0.5)
     yield from run.hold(1.1, A=1)                              # A held: start
@@ -348,6 +367,11 @@ def to_walk(run):
     yield from run.tap("Y")
     yield from run.until("Walk", lambda: machine.mode == "walk")
     yield from run.hold(0.3)
+    if look:
+        run.walker.ahead = []
+        yield from run.hold(3.0)
+        goals, run.walker.ahead = np.array(run.walker.ahead), None
+        run.ahead = float(np.degrees(np.abs(goals - run.walker.controller.hubs["walking"]).max()))
     yield from run.tap("A")
     yield from run.until("the policy", lambda: not machine.held)
 
@@ -429,6 +453,9 @@ def session(run):
     if notes["forward"][0] < 0.2 or notes["forward again"][0] < 0.2:
         raise Failed(f"walked too little: {notes}")
     yield from run.hold(1.3, B=1)
+    if run.robot.contacts().all():                             # it stands on its feet: the program asks for a hand on it, and for B again
+        yield from run.hold(0.5)
+        yield from run.hold(1.3, B=1)
     raise Failed("B held in Park did not end the program")
 
 
@@ -533,28 +560,39 @@ def servo(moment, kind, joint):
 
 def gate_walk(k, push):
     """One of stage 5's walks and its stop, read as stage 5 reads them. push: how far the stick is over."""
+    from soduck import stage_robot
     from soduck.stage_robot import walk_figures
     walk = GATE_WALKS[k]
 
     def scenario(run):
         controller = run.walker.controller
-        yield from to_walk(run)
-        yield from run.hold(2.0)                               # the stand
+        yield from to_walk(run, look=True)
+        yield from run.hold(3.0)                               # the stand: the soles are read before it walks
         a = run.place()
         yield from run.hold(walk["seconds"], **{GATE_STICKS[walk["axis"]]: -walk["sign"] * push})
         yield from run.until("the command at zero", lambda: not any(controller.recorder.rows[-1]["walk"][:3]), 1.0)
         start = run.clock.now
         yield from run.until("a stand", lambda: controller.still.standing)
         rows = [r for r in controller.recorder.rows if r.get("policy")]
+        told = stage_robot.on_command_rows(rows, controller, walk)
         run.notes = walk_figures(rows, controller.saturation.torque_limits) | {
-            "stop_s": round(run.clock.now - start, 2), "moved_m": [round(float(v), 2) for v in run.place() - a]}
+            "stop_s": round(run.clock.now - start, 2), "moved_m": [round(float(v), 2) for v in run.place() - a],
+            "look_ahead_deg": round(run.ahead, 1), "stood_s": round(stage_robot.stood_s(told), 2)} | {k: round(v, 2) for k, v in stage_robot.steps_of(told).items()}
+        if len(told) * sim.DT < 0.95 * walk["seconds"]:
+            raise Failed(f"only {len(told) * sim.DT:g} s of the walk were on the command")
+        if run.notes["stood_s"] > stage_robot.STOOD_S:
+            raise Failed(f"the policy stood still for {run.notes['stood_s']:g} s of the walk: a command too small for it")
+        if run.notes["lifts"] < stage_robot.LIFTS_S * walk["seconds"] or run.notes["gyro_rad_s"] < stage_robot.GYRO_RAD_S:
+            raise Failed(f"a foot left the floor {run.notes['lifts']} times, and about one axis the trunk turned by {run.notes['gyro_rad_s']:g} rad/s")
+        went = run.notes["turned_deg"] / 1000 if walk["axis"] == "yaw" else run.notes["moved_m"]["xy".index(walk["axis"])]
+        if not walk["sign"] * went > (stage_robot.TURNED_DEG_S / 1000 if walk["axis"] == "yaw" else WENT_M_S) * walk["seconds"]:
+            raise Failed(f"it did not go where it was told: {run.notes['moved_m']} m and rad, turned by {run.notes['turned_deg']:g} deg")
         yield from run.hold(1.0)
     return scenario
 
 
 def stage_5(spec, args):
     """GATE_WALKS on the nominal robot and the worst ones, and the file that stage 5 waits for."""
-    import hashlib
     from trials import SOFT_ARM, WORST
     robots = {"nominal": sim.Robot(accel_bias=0.0, arm_kp=SOFT_ARM)} | WORST
     todo = [(f"{walk['say']}, the stick {push:g} over; {r}", (spec, robot, ("gate_walk", (k, push))))
@@ -570,24 +608,26 @@ def stage_5(spec, args):
     if failed:
         args.gate.unlink(missing_ok=True)                      # one of an earlier run would clear what has just failed
         return 1
-    seen = [r["notes"] for r in found.values()]
+    args.gate.write_text(json.dumps(limits([r["notes"] for r in found.values()], spec), indent=1) + "\n", encoding="utf-8")
+    print(f"written: {args.gate}")
+    return 0
+
+
+def limits(seen, spec):
+    """walk_gate.json, from the figures of the walks."""
+    import hashlib
 
     def up(values, step):
         return round(math.ceil(max(values) / step - 1e-9) * step, 3)
-    # The largest tilt is luck: 28 to 38 deg from one run of the 60 to the next, on robots that differ by a few milligrams, and more
-    # than the fall watch's 35 would be no limit at all. What nine in ten of the walks stay under hardly moves.
-    tilts = sorted(s["tilt_deg"] for s in seen)[:math.ceil(0.9 * len(seen))]
     from soduck import policy as policylib
-    data = dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(), contract_sha256=policylib.load(spec[2]).file_sha256,
+    return dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(), contract_sha256=policylib.load(spec[2]).file_sha256,
                 model_sha256=policylib.digest(sim.MODEL),
-                tilt_deg_max=up(tilts, 1.0),
-                arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) for j in config.ARM},
+                tilt_deg_max=up([s["tilt_deg"] for s in seen], 1.0) + TILT_MORE_DEG,
+                look_ahead_deg_max=up([1.5 * s["look_ahead_deg"] for s in seen], 1.0),
+                arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) + ARM_MORE_DEG for j in config.ARM},
                 seconds_at_limit_max=max(0.1, up([t for s in seen for t in s["at_limit_s"].values()], 0.1)),
-                delay_ms_max=DELAY_MS, stop_s_max=up([s["stop_s"] for s in seen], 0.1), commands=GATE_WALKS,
-                source=f"spikes/walking/program.py --gate: the largest figures of {len(found)} walks, and the tilt that nine in ten of them stay under. Simulation only")
-    args.gate.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
-    print(f"written: {args.gate}")
-    return 0
+                delay_ms_max=DELAY_MS, stop_s_max=round(up([s["stop_s"] for s in seen], 0.1) + STOP_MORE_S, 3), commands=GATE_WALKS,
+                source=f"spikes/walking/program.py --gate: the largest figures of {len(seen)} walks, {TILT_MORE_DEG:g} deg more for the tilt, {ARM_MORE_DEG:g} deg for the arm, {STOP_MORE_S:g} s for the stop and half as much again for the look ahead. Simulation only")
 
 
 def scenarios(only):
@@ -608,7 +648,10 @@ def scenarios(only):
 def one(job):
     spec, robot, (what, args) = job
     sys.stdout = open(os.devnull, "w")                         # upstream's script prints as it runs
-    return Run(spec, robot, globals()[what](*args) if args else globals()[what]).run()
+    try:
+        return Run(spec, robot, globals()[what](*args) if args else globals()[what]).run()
+    except Failed as exc:                                      # not an Exception: the pool would wait for its answer for ever
+        raise RuntimeError(f"{what}: {exc}") from None
 
 
 def main():
