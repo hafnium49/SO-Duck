@@ -34,6 +34,7 @@ import json
 import math
 import sys
 from dataclasses import asdict
+from functools import cache
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -53,6 +54,7 @@ STAND_S, WATCH_S = 2.0, 6.0
 X, Y, YAW = 0.15, 0.2, 1.0                     # the gamepad's full sticks (upstream's ranges)
 NOTICE_S = 0.1                                 # a frozen IMU counts as dead after this long while walking (robot/soduck/watches.py)
 FAST = 1.3                                     # LB's gait
+NORMAL = 1.0                                   # the gait without LB: what the policy's clearance names (cleared_gait), or --gait while one is being looked for
 FLOORS = (0.5, 0.6, 0.7)
 CARRY = "fold_waypoint"                        # the proposed carry posture (spikes/handoff)
 
@@ -74,6 +76,19 @@ def set_limits(x=X, y=Y, yaw=YAW):
 
 
 set_limits()
+
+
+@cache
+def cleared_gait(policy):
+    """The gait at which the program walks this policy: what its clearance in the repository says, and upstream's without one."""
+    known = policylib.CLEARED / f"{policylib.digest(policy)}.json"
+    return float(json.loads(known.read_text(encoding="utf-8")).get("gait", 1.0)) if known.exists() else 1.0
+
+
+def set_gait(gait):
+    global NORMAL
+    NORMAL = gait
+
 
 SOFT_ARM = 16 * 0.661                          # N m/rad: the program's P 16 at Rhoban's BAM stiffness (robot/soduck/simbus.py)
 MOUNT = 1 / math.radians(0.259)                # N m/rad: the mount's seat (hollow/README.md)
@@ -136,7 +151,7 @@ def trial(job):
     posture = sim.carry(job["arm"]) if isinstance(job["arm"], str) else np.asarray(job["arm"])
     jaw = 0.0 if job["arm"] == "park" else sim.JAW_OPEN
     r, w = job.get("duck", so_duck)(spec, robot, posture, jaw, session, contract, guard)
-    command, gait = np.array(job.get("command", (0, 0, 0)), float), job.get("gait", 1.0)
+    command, gait = np.array(job.get("command", (0, 0, 0)), float), job["gait"] if "gait" in job else cleared_gait(job["spec"][1])
     walk_s, watch = job.get("walk_s", 0.0), job.get("watch_s", WATCH_S)
     begin, end = round(STAND_S / DT), round((STAND_S + walk_s) / DT)
     total = end + round(watch / DT)
@@ -208,7 +223,7 @@ def trial(job):
             if held is None:
                 held, held_s = last, since
         if held is None:
-            last = w.step(reading, told, gait if i >= begin else 1.0)
+            last = w.step(reading, told, gait if i >= begin or gait != FAST else NORMAL)
         if stuck is not None:
             last = np.where(np.arange(10) == joint, stuck[1], last)
         r.write_legs(last)
@@ -295,14 +310,14 @@ def stop():
     kinds = {"none": (0, 0, 0)} | COMMANDS | {k: MIXED[k] for k in ("forward, left", "backward, right", "forward, turn left", "forward, turn right")}
     for kind, command in kinds.items():
         for f in FLOORS:
-            for gait in (1.0, FAST):
+            for gait in (NORMAL, FAST):
                 for s in ((5.0,) if kind == "none" else (1.0, 3.0, 3.14, 3.28, 3.42)):     # letting go at four moments of the gait
                     yield f"{kind}, floor {f}, gait {gait}, {s} s", dict(robot=Robot(friction=f), arm=CARRY, command=command, gait=gait, walk_s=s)
 
 
 def command():
     for name, robot in ROBOTS.items():
-        for gait in (1.0, FAST):
+        for gait in (NORMAL, FAST):
             for kind, c in (COMMANDS | MIXED).items():
                 yield f"{kind}, gait {gait}, {name}", dict(robot=robot, arm=CARRY, command=c, gait=gait, walk_s=8, watch_s=4)
 
@@ -374,7 +389,7 @@ def imu():
                 continue                                    # the same as "stop"
             for notice in (NOTICE_S,) if what == "zero" else (NOTICE_S, 0.5):
                 for f in FLOORS:
-                    for gait in (1.0, FAST):
+                    for gait in (NORMAL, FAST):
                         for kind, c in COMMANDS.items():
                             for at in (3.0, 3.14, 3.28, 3.42):
                                 yield (f"{what}, noticed {notice} s, {reaction}; floor {f}, gait {gait}, {kind}, {at} s",
@@ -385,7 +400,7 @@ def imu():
 def pause():
     for how in ("hold", "stop"):
         for f in FLOORS:
-            for gait in (1.0, FAST):
+            for gait in (NORMAL, FAST):
                 for kind, c in (COMMANDS | MIXED).items():
                     for at in (3.0, 3.14, 3.28, 3.42):
                         yield f"{how}; floor {f}, gait {gait}, {kind}, {at} s", dict(robot=Robot(friction=f), arm=CARRY, command=c, gait=gait, walk_s=8, watch_s=1, pause=(how, at))
@@ -393,7 +408,7 @@ def pause():
 
 def react():
     for name, robot in WORST.items():
-        for gait in (1.0, FAST):
+        for gait in (NORMAL, FAST):
             for kind, c in COMMANDS.items():
                 for at in (3.0, 3.14, 3.28, 3.42):
                     trial_of = dict(robot=robot, arm=CARRY, command=c, gait=gait, walk_s=8, watch_s=1)
@@ -438,7 +453,7 @@ FAMILIES = dict(score=score, carry=carry, stop=stop, command=command, sensor=sen
 
 
 def run(spec, families, jobs):
-    todo = [(f, name, dict(job, spec=spec)) for f in families for name, job in FAMILIES[f]()]
+    todo = [(f, name, dict(gait=NORMAL) | job | dict(spec=spec)) for f in families for name, job in FAMILIES[f]()]
     out = {f: {} for f in families}
     with Pool(jobs) as pool:
         for (f, name, _), result in zip(todo, pool.imap(trial, [t[2] for t in todo], chunksize=4)):
@@ -468,7 +483,7 @@ def walked_legs(job):
 
 
 def write_legs(spec, path, jobs):
-    todo = [(spec, robot, c, gait) for robot in (Robot(), WORST["all together 3"]) for gait in (1.0, FAST) for c in (COMMANDS | MIXED).values()]
+    todo = [(spec, robot, c, gait) for robot in (Robot(), WORST["all together 3"]) for gait in (NORMAL, FAST) for c in (COMMANDS | MIXED).values()]
     with Pool(jobs) as pool:
         rows = np.concatenate(pool.map(walked_legs, todo))
     names = ",".join(config.STUDY_LEGS)
@@ -484,11 +499,13 @@ def main():
     p.add_argument("--only", default=",".join(FAMILIES))
     p.add_argument("--limits", type=lambda v: [float(x) for x in v.split(",")], default=[X, Y, YAW],
                    help="x,y,yaw: the largest commands tried, m/s and rad/s (default: the gamepad's)")
+    p.add_argument("--gait", type=float, help="how fast the steps come without LB, times upstream's (default: what the policy's clearance says)")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     p.add_argument("--legs", type=Path, help="write the leg angles of walks with the arm parked to this CSV, and nothing else")
     args = p.parse_args()
     set_limits(*args.limits)
+    set_gait(cleared_gait(args.policy) if args.gait is None else args.gait)
     families = args.only.split(",")
     unknown = set(families) - set(FAMILIES)
     if unknown:
@@ -503,11 +520,11 @@ def main():
         return
     whole = sim.Sim(spec[0])
     result = dict(policy_sha256=contract.policy_sha256, contract_sha256=contract.file_sha256,
-                  model_sha256=policylib.digest(sim.MODEL), additions_sha256=additions_digest(), mass_kg=round(whole.mass, 4), posture=CARRY, limits=args.limits,
+                  model_sha256=policylib.digest(sim.MODEL), additions_sha256=additions_digest(), mass_kg=round(whole.mass, 4), posture=CARRY, limits=args.limits, gait=NORMAL,
                   robots=json.loads(json.dumps({k: asdict(v) for k, v in ROBOTS.items()})))
     if args.out and args.out.exists():              # a family run alone joins the others, if they are of the same inputs
         before = json.loads(args.out.read_text(encoding="utf-8"))
-        if all(before.get(k) == result[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "limits", "robots")):
+        if all(before.get(k) == result[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "limits", "gait", "robots")):
             result = before | result
     result |= run(spec, families, args.jobs)
     for f in families:

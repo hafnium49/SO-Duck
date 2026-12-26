@@ -298,16 +298,16 @@ def test_a_policy_not_cleared_in_the_simulation_is_refused(tmp_path):
         policy.load_cleared(file, contract)
     cleared(tmp_path, policy.digest(file))
     found = policy.load_cleared(file, contract)
-    assert found.x == (-0.1, 0.15) and found.fast_gait
+    assert found.x == (-0.1, 0.15) and found.fast_gait and found.gait == 1.0
     for bad in (dict(x=[-0.1, 0.3]), dict(x=None), dict(yaw=[0.2, 1.0]), dict(y=[-0.1, float("nan")]), dict(y=[-0.1]),
-                dict(fast_gait="no"), dict(carry="overhead"), dict(carry=None), dict(falls=1), dict(falls=None), dict(trials=0),
+                dict(fast_gait="no"), dict(gait=0.9), dict(gait=1.4), dict(gait=True), dict(gait="fast"), dict(gait=float("nan")), dict(carry="overhead"), dict(carry=None), dict(falls=1), dict(falls=None), dict(trials=0),
                 dict(trials=True), dict(contract_sha256=None), dict(stand={"legs": [0.6] + [0.0] * 9}), dict(stand={"legs": [0.0] * 9}),
                 dict(stand={"legs": [0.0, 0.0, 0.6] + [0.0] * 7})):          # hip yaw and hip pitch past their ranges
         cleared(tmp_path, policy.digest(file), **bad)
         with pytest.raises(policy.Refused):
             policy.load_cleared(file, contract)
-    cleared(tmp_path, policy.digest(file))
-    assert policy.load_cleared(file, contract)
+    cleared(tmp_path, policy.digest(file), gait=1.2)
+    assert policy.load_cleared(file, contract).gait == 1.2
     with pytest.raises(policy.Refused, match="another contract"):    # the same policy, run in another way
         policy.load_cleared(file, dataclasses.replace(contract, file_sha256="d" * 64))
     with pytest.raises(TypeError):                                    # which contract is never left open

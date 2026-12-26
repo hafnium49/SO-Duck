@@ -446,9 +446,9 @@ def test_the_policy_starts_afresh_after_the_legs_were_held(tmp_path, monkeypatch
 def test_the_gait_stays_between_the_two_that_were_tried(tmp_path, monkeypatch):
     from soduck import policy
     walker, _ = live_walker(tmp_path, monkeypatch, 10, START)
-    for fast, most in ((True, 1.3), (False, 1.0)):
-        walker.cleared = policy.Cleared("0" * 64, (-0.1, 0.1), (-0.1, 0.1), (-1, 1), fast)
-        for sign, want in ((1, most), (-1, 1.0)):
+    for fast, normal, most in ((True, 1.0, 1.3), (False, 1.0, 1.0), (False, 1.2, 1.2), (True, 1.2, 1.3)):
+        walker.cleared = policy.Cleared("0" * 64, (-0.1, 0.1), (-0.1, 0.1), (-1, 1), fast, gait=normal)
+        for sign, want in ((1, most), (-1, normal)):
             for _ in range(20):
                 walker.events(types.SimpleNamespace(events=[("gait_trim", sign)]))
             for lb in (1.0, 1.3):

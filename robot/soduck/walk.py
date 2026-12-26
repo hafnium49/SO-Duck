@@ -57,13 +57,13 @@ from . import config
 from . import policy
 from . import upkeep
 from .controller import Controller, deaf, heard, steady, to_a_stand
+from .policy import FAST_GAIT
 from .stage import RECORD
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
 # removed: the seller's copy differs from upstream's only in its last line ending (DESIGN section 5).
 UPSTREAM_SHA256 = "43bc123368aa3d8e2295ad9de6807d7f6b465486b5679dee40984f889b301392"
-FAST_GAIT = 1.3                   # upstream's factor for LB, and the fastest gait in the walking trials
 HEAD_KP = 8                       # upstream's start() lowers the head's four P gains; they go to no servo here
 DATA = Path(__file__).resolve().parent / "data"
 BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
@@ -262,7 +262,7 @@ def subclass(upstream):
         def advance_phase(self):
             factor = self.phase_frequency_factor + self.phase_frequency_factor_offset
             if self.cleared is not None:             # LB and the d-pad's trim together: no faster, or slower, than the trials
-                factor = min(max(factor, 1.0), FAST_GAIT if self.cleared.fast_gait else 1.0)
+                factor = min(max(factor, self.cleared.gait), FAST_GAIT if self.cleared.fast_gait else self.cleared.gait)
             self.imitation_i += factor
             self.imitation_i = self.imitation_i % self.PRM.nb_steps_in_period
             angle = self.imitation_i / self.PRM.nb_steps_in_period * 2 * np.pi
