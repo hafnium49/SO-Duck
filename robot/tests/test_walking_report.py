@@ -81,4 +81,5 @@ def test_the_legs_current_is_the_one_that_the_budget_and_stage_3_use():
     assert f"**{mean * 1.05 + 5.9:.1f} A** with the simulated {mean:.1f} A" in wiring and f"which is {1.25 * (mean * 1.05 + 5.9):.1f} A with the simulated I_walk" in wiring
     assert f"walking takes {max(s[0] for s in supply):.1f} A on average and {stage_robot.PEAK_A} A at its peaks" in wiring
     bringup = (root / "BRINGUP.md").read_text(encoding="utf-8")
-    assert f"at walking's peaks, {stage_robot.PEAK_A} A, that would be {stage_robot.SAG_V * stage_robot.PEAK_A / 1.1:.1f} V" in bringup
+    assert f"at walking's peaks, {stage_robot.PEAK_A} A, and stage 5 walks only on a battery that stays above {stage_robot.REGULATOR_V} V then" in bringup
+    assert f"0.5 A of it more than at the hub. With that, 0.1 V of sag means a walk from {stage_robot.REGULATOR_V + 0.1 * stage_robot.PEAK_A / 0.5:.1f} V on" in bringup
