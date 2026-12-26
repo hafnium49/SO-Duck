@@ -458,7 +458,7 @@ def test_a_foot_not_flat_on_its_block_is_pressed_down_and_no_slip(tmp_path, pres
     assert take(rig, 4, "stop") == 0, tail(rig)
 
 
-@pytest.mark.parametrize("first, then", [({}, 3.3), ({"left_ankle": 3.0}, 0.0)], ids=["slipped", "tightened"])
+@pytest.mark.parametrize("first, then", [({}, 3.3), ({"left_ankle": 3.0}, 0.0), ({}, 0.0)], ids=["slipped", "tightened", "as before"])
 def test_stage_3_taken_up_again_reads_the_soles_again(tmp_path, first, then):
     rig, port = duck(tmp_path, 3, targets=("20",), legs_off=first)
     old = rig.hands.answers["Pull both blocks"]
@@ -468,6 +468,7 @@ def test_stage_3_taken_up_again_reads_the_soles_again(tmp_path, first, then):
     next_run(rig, port, {"left_ankle": then})
     rig.hands.answers["Pull both blocks"] = by_hand
     assert take(rig, 3) == 1 and kept(rig) == pytest.approx(then / 2, abs=0.05), tail(rig)
+    assert any("their zeros, and all that came after them, are taken again" in t for t in rig.said) == (first != {} or then != 0.0)
 
 
 def test_two_tolerances_do_not_add_up(tmp_path, soon):
