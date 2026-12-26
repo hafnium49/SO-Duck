@@ -583,3 +583,24 @@ def test_a_clock_that_is_set_back_stops_no_cycle(tmp_path, monkeypatch):
     for _ in range(5):
         walker.once()
     assert max(waits) <= config.LOOP_S + 1e-9
+
+
+@needs_upstream
+def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys):
+    """Upstream says it at every turn that takes too long: on a Pi that is a little too slow, fifty lines a second, and no other is seen."""
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    from soduck import walk
+    infer, turns = walker.policy.infer, 400
+
+    def slow(obs):
+        walk.time.now += 0.024                           # s, of the 0.020 that a turn has
+        return infer(obs)
+    walker.policy.infer = slow
+    capsys.readouterr()
+    began = walk.time.now
+    for _ in range(turns):
+        c.inject.append(STICK)
+        walker.once()
+    told = [line for line in capsys.readouterr().out.splitlines() if "budget exceeded" in line]
+    assert 2 <= len(told) <= (walk.time.now - began) / 5 + 1, told
+    assert "exceeded by 0.004" in told[0] and "times since the last such line" in told[-1]

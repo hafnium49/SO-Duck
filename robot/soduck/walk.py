@@ -44,6 +44,7 @@ import copy
 import hashlib
 import json
 import importlib.util
+import math
 import os
 import pickle
 import sys
@@ -188,6 +189,8 @@ def subclass(upstream):
     make_action_dict = upstream.make_action_dict
 
     class SoDuckWalk(upstream.RLWalk):
+        over, over_most, over_told = 0, 0.0, -math.inf   # turns that took too long, since they were last told
+
         def __init__(self, onnx_model_path, contract=None, soduck=None, serial_port="/dev/ttyACM0", **kwargs):
             """contract: the policy's contract file; without one, the one beside the policy file or the program's own."""
             self.live = kwargs.get("replay_obs") is None
@@ -367,8 +370,11 @@ def subclass(upstream):
             self.i += 1
 
             took = time.monotonic() - t
-            if (1 / self.control_freq - took) < 0:
-                heard(f"Policy control budget exceeded by {took - 1 / self.control_freq:.3f}")
+            if (1 / self.control_freq - took) < 0:       # upstream's words, at most every five seconds: fifty lines a second would hide every other
+                self.over, self.over_most = self.over + 1, max(self.over_most, took - 1 / self.control_freq)
+                if t - self.over_told >= 5.0:
+                    heard(f"Policy control budget exceeded by {self.over_most:.3f}" + (f", {self.over} times since the last such line" if self.over > 1 else ""))
+                    self.over, self.over_most, self.over_told = 0, 0.0, t
             time.sleep(max(0, 1 / self.control_freq - took))
             return True
 
