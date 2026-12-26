@@ -254,7 +254,8 @@ def test_the_cleared_policy_and_its_contract_are_found_on_this_pc_by_the_checksu
     import hashlib
     if a_mac:                                                            # an older one has shasum only
         write(tmp_path / "bin/sha256sum", "#!/bin/sh\necho sha256sum: command not found >&2\nexit 127\n")
-        (tmp_path / "bin/sha256sum").chmod(0o755)
+        if not shutil.which("shasum"):                                   # Git Bash has the first only
+            write(tmp_path / "bin/shasum", f'#!/bin/bash\n[[ "$1 $2" == "-a 256" ]] && exec "{as_bash_has_it(shutil.which("sha256sum"))}"\n')
     sha = hashlib.sha256(b"the cleared policy").hexdigest()
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": sha}, indent=1))
     write(desk.pc / "a folder/other.onnx", "another policy")
@@ -438,7 +439,7 @@ def test_the_inspection_and_the_help(desk):
 def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
     write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ $FAULT != servo ]]; }\n')
     code, out = desk("prepare")
-    assert (desk.pc / "so-duck-record").stat().st_mode & 0o077 == 0
+    assert WINDOWS or (desk.pc / "so-duck-record").stat().st_mode & 0o077 == 0       # there the user's folder is closed to others by itself
     assert code == 0 and "PASS" in out and "so-duck-record/servos" in out
     code, out = desk("prepare", fault="servo")
     assert code == 1 and "STOP" in out and "PASS" not in out
