@@ -40,11 +40,13 @@ OUT = HERE / "trunk_brackets.txt"
 CUBE_MM = {"mount": 0.5, "trunk": 0.75, "bracket": 0.5}
 TRUNK_PRINT = {"wall": 0.9, "infill": 0.15, "caps": 0.6}
 BRACKET_WALL_MM = 9.0  # solid
-CLAMP_REACH_MM = 3.5  # a screw's head presses bracket, plate and servo together within this of its axis: there they are one
+CLAMP_FADE_MM = (1.9, 4.3)  # a screw's head presses bracket, plate and servo into one under itself, and less and less out to here: 30 degrees through the seat
 CLAMPED_MM = 2.5
 HEAD_MM = 1.9
 STEEL = 60.0  # stiffness of a screw, in solid PLA's: 200 GPa, on the four cubes that stand for its core
 CASE = 0.83  # of a servo's case
+SERVO_TOP_MM = 81.0  # its top, under the plate
+CASE_DEEP_MM = 4.0
 CASE_MM = ((-54.1, -8.9), (22.8, 47.4), (49.8, 80.2))  # a hip yaw servo in the trunk, left side
 CASE_HOLES_MM = (((-48.0, -27.5), 45.5, 50.5), ((-51.8, -27.5), 79.0, 84.0))  # x of its screws below and above, and the heights they join it to the trunk over
 HELD_MM = ((-45.0, -18.0), (29.0, 41.0), (52.0, 66.0))  # where a servo is held: its middle, which carries the leg
@@ -122,6 +124,11 @@ def servo_screws():
     return [(x, y, parts.BLOCK_TOP_MM + (parts.BRACKET_SEAT_MM if y == ys[0] else parts.BRACKET_BASE_MM)) for x in xs for y in ys]
 
 
+def faded(r):
+    """How much of the full stiffness a screw's head gives the joint under it at this distance from its axis."""
+    return np.clip((CLAMP_FADE_MM[1] - r) / np.ptp(CLAMP_FADE_MM), 0.01, 1)
+
+
 def duck_part(name):
     """One of the trunk's meshes in the trunk's frame, mm."""
     import trimesh
@@ -181,11 +188,11 @@ def trunk_units(h):
     def in_bracket(o):  # joined to the plate where the heads clamp it, and nowhere else
         here, r = bracket.contains(np.c_[o[:, 0], np.abs(o[:, 1]), o[:, 2]]), off(o)
         top = parts.BLOCK_TOP_MM
-        return (here & ((o[:, 2] > top + 0.9) | (r < CLAMP_REACH_MM))) | ((r < CLAMP_REACH_MM) & (r > 0.9) & (o[:, 2] > top - 1.0) & (o[:, 2] < top + 1.1))
+        return (here & ((o[:, 2] > top + 0.9) | (r < CLAMP_FADE_MM[1]))) | ((r < CLAMP_FADE_MM[1]) & (r > 0.9) & (o[:, 2] > top - 1.0) & (o[:, 2] < top + 1.1))
 
     def in_servo(o):
         out = inside_box(o, CASE_MM) | steel(o)
-        for reach, (xs, bottom, top) in zip((2.0, CLAMP_REACH_MM), CASE_HOLES_MM):
+        for reach, (xs, bottom, top) in zip((2.0, 3.5), CASE_HOLES_MM):
             out |= np.any([np.hypot(o[:, 0] - x, np.abs(o[:, 1]) - y) < reach for x in xs for y in parts.HIP_SERVO_HOLES_MM[1]], axis=0) & (o[:, 2] > bottom) & (o[:, 2] < top)
         return out
 
@@ -197,6 +204,8 @@ def trunk_units(h):
     order = np.lexsort(cells.T[::-1])
     cells, skin, core, trunk = cells[order], skin[order], core[order], trunk[order]
     at = (low + h * (cells + 0.5)) @ turn
+    joint = ~trunk & (at[:, 2] > parts.BLOCK_TOP_MM - 1.0) & (at[:, 2] < parts.BLOCK_TOP_MM + 0.9)
+    skin[joint] *= faded(off(at[joint]))
     metal = steel(at)
     skin[metal], core[metal] = STEEL, 0
     trunk &= ~metal
@@ -245,32 +254,60 @@ def trunk_units(h):
 
 
 def bracket_units(h):
-    """The left bracket held under its four servo screws' heads: 1 N along x and z at each screw into the mount, 1 N outward on each quarter of its flank."""
+    """The left bracket as its four screws clamp it: 1 N along x and z at each screw into the mount, 1 N outward on each quarter of its flank.
+
+    Under each head the bracket, a column of the plate and the top of the servo's case are one, round a steel screw; the case is held
+    CASE_DEEP_MM further down. The head's pressure fades outward, so the column gets softer from CLAMP_FADE_MM[0] to [1]: with
+    a sharp edge there the bracket would be judged at a corner that it does not have, and each size of cube would say something else. Between the screws the bracket is free of the plate, which can only push it up."""
     turn = UP["x"]
     mesh, matrix = printed(parts.trunk_bracket(1)), np.eye(4)
     matrix[:3, :3] = turn
     mesh.apply_transform(matrix)
     low, cells, skin, core = fine.grid(mesh, h, BRACKET_WALL_MM, (1, 0.8))
-    screws, inner = servo_screws(), parts.SADDLE_HALF_MM + parts.BRACKET_GAP_MM
+    screws, inner, (case_top, top) = servo_screws(), parts.SADDLE_HALF_MM + parts.BRACKET_GAP_MM, (SERVO_TOP_MM, parts.BLOCK_TOP_MM)
+    bottom = case_top - CASE_DEEP_MM
 
-    def held(points):
-        o = points @ turn
-        return np.any([(np.hypot(o[:, 0] - x, o[:, 1] - y) < HEAD_MM) & (np.abs(o[:, 2] - seat) < 0.6 * h + 0.01) for x, y, seat in screws], axis=0)
+    def steel(o):
+        out = np.zeros(len(o), bool)
+        for x, y, seat in screws:
+            r = np.hypot(o[:, 0] - x, o[:, 1] - y)
+            out |= ((r < 0.93) & (o[:, 2] > seat - 9.9) & (o[:, 2] < seat + 1.2)) | ((r < HEAD_MM) & (o[:, 2] > seat) & (o[:, 2] < seat + 1.2))
+        return out
 
-    body = fine.Cubes(h, low, cells, fine.s.E_PLASTIC_MPA * (skin + core), held)
+    def below(o):
+        r = np.min([np.hypot(o[:, 0] - x, o[:, 1] - y) for x, y, _ in screws], axis=0)
+        case = np.all([(o[:, k] > a) & (o[:, k] < b) for k, (a, b) in enumerate((*CASE_MM[:2], (bottom, case_top)))], axis=0)
+        return case | (r < CLAMP_FADE_MM[1]) & (o[:, 2] > case_top - 0.5) & (o[:, 2] < top) | steel(o)
+
+    def given(o):
+        r = np.min([np.hypot(o[:, 0] - x, o[:, 1] - y) for x, y, _ in screws], axis=0)
+        return CASE * np.where(o[:, 2] > case_top, faded(r), 1)
+
+    key, own = (lambda c: c @ np.array([10**8, 10**4, 1])), np.ones(len(cells), bool)
+    new = more_cubes(low, h, turn, (-56, 20, bottom - 1), (-7, 50, top + 7), below)
+    new = new[~np.isin(key(new), key(cells))]
+    cells, skin, own = np.vstack([cells, new]), np.r_[skin + core, given((low + h * (new + 0.5)) @ turn)], np.r_[own, np.zeros(len(new), bool)]
+    low, cells = low + h * cells.min(axis=0), cells - cells.min(axis=0)
+    order = np.lexsort(cells.T[::-1])
+    cells, skin, own = cells[order], skin[order], own[order]
+    o = (low + h * (cells + 0.5)) @ turn
+    metal = steel(o)
+    skin[metal] = STEEL
+    own &= ~metal
+    body = fine.Cubes(h, low, cells, fine.s.E_PLASTIC_MPA * skin, lambda points: (points @ turn)[:, 2] < bottom + 0.6 * h)
     nodes, loads = body.nodes @ turn, []
+    plastic = np.bincount(body.corners.ravel(), np.repeat(own, 8), len(nodes)) > 0
     for x, z in parts.BRACKET_SCREWS_MM:
-        rows = np.flatnonzero((np.hypot(nodes[:, 0] - x, nodes[:, 2] - z) < parts.BRACKET_HOLE_RADIUS_MM + h) & (nodes[:, 1] < inner + parts.BRACKET_UPRIGHT_MM))
+        rows = np.flatnonzero(plastic & (np.hypot(nodes[:, 0] - x, nodes[:, 2] - z) < parts.BRACKET_HOLE_RADIUS_MM + h) & (nodes[:, 1] < inner + parts.BRACKET_UPRIGHT_MM))
         loads += [evenly(rows, np.ones(len(rows)), np.eye(3)[axis] @ turn.T) for axis in (0, 2)]
     for place, _, push, centre, size in contacts():
         if place == "flank" and push < 0:
-            rows = np.flatnonzero((nodes[:, 1] < inner + 0.6 * h) & (np.abs(nodes[:, 0] - centre[0]) <= size[0]) & (np.abs(nodes[:, 2] - centre[2]) <= size[2]))
+            rows = np.flatnonzero(plastic & (nodes[:, 1] < inner + 0.6 * h) & (np.abs(nodes[:, 0] - centre[0]) <= size[0]) & (np.abs(nodes[:, 2] - centre[2]) <= size[2]))
             loads.append(evenly(rows, np.ones(len(rows)), np.eye(3)[1] @ turn.T))
-    pick = np.flatnonzero(skin > 0)
-    stress, _ = solve_units(body, loads, pick, 2e-5)
-    centres = (low + h * (cells + 0.5))[pick]
-    o = centres @ turn
-    leave = np.any([(np.hypot(o[:, 0] - x, o[:, 1] - y) < CLAMPED_MM) & (o[:, 2] > seat - 2.0) for x, y, seat in screws], axis=0)
+    pick = np.flatnonzero(own & (skin > 0))
+    stress, _ = solve_units(body, loads, pick, 1e-4)
+    centres, o = (low + h * (cells + 0.5))[pick], o[pick]
+    leave = np.any([(np.hypot(o[:, 0] - x, o[:, 1] - y) < CLAMPED_MM) & (o[:, 2] < seat + 0.1) for x, y, seat in screws], axis=0)
     leave |= np.any([np.hypot(o[:, 0] - x, o[:, 2] - z) < HEAD_MM for x, z in parts.BRACKET_SCREWS_MM], axis=0) & (o[:, 1] < inner + parts.BRACKET_UPRIGHT_MM + 0.1)
     body.free()
     return dict(stress=stress, centres=centres, skin=skin[pick], leave=leave, h=h)

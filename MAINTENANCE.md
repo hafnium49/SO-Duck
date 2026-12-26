@@ -13,7 +13,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 | Screws | Threads in | Thread-locker |
 | --- | --- | --- |
 | 4 × M2 × 10, thread-forming: the mount in the neck socket | The printed tabs of the mount's plug | **None** |
-| 4 × M2 × 10: the trunk's two brackets into the mount | The mount's printed saddle | **None** |
+| 4 × M2 × 12: the trunk's two brackets into the mount | The mount's printed saddle | **None** |
 | 4 × M2 × 12 and 4 × M2 × 10: the brackets through the trunk's plate into the hip yaw servos | The servo cases' holes, the same as below | The plastic-safe one |
 | 2 × M2 × 8 from below and 2 × M2 × 6 from above: the mount into the shoulder yaw servo | The servo case's holes, which the thread-forming screws cut themselves | The plastic-safe one |
 | 8 × M2 × 6: the two seats into the forearm roll and wrist flex servos | The servo cases' holes, the same | The plastic-safe one |
@@ -61,7 +61,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 
 **After any fall:** BRINGUP.md's rule applies. The stage stops, the robot is inspected, and stages 2 and 3 are run again, since the inspection takes the arm off its horn. In the inspection, the mount comes first ([inside the body](#inside-the-body)): its four neck screws and the two in the holder's rear, whether the servo moves in the holder (the two under it are reached only with the mount off, so the mount comes off if it does), the rear upper edge of the holder, the corners of the servo's opening beside its screws, the sides of the upright just above the saddle, the plug round the front neck screws, and the saddle behind the socket with its hook. In the strength check a hard fall can crack the mount there and stretch its screw holes ([hollow/STRENGTH.md](hollow/STRENGTH.md), simulation only).
 
-- **A crack, a white mark, or a neck screw that turns without gripping:** the robot does not go on. The mount is printed again ([only if something is found](OWNER_TASKS.md#only-if-something-is-found)), alone, with its settings from the project file (94 g), and goes on with eight new M2 × 10 and new brackets. A stretched hole is not filled and not given a thicker screw.
+- **A crack, a white mark, or a neck screw that turns without gripping:** the robot does not go on. The mount is printed again ([only if something is found](OWNER_TASKS.md#only-if-something-is-found)), alone, with its settings from the project file (94 g), and goes on with four new M2 × 10, four new M2 × 12 and new brackets. A stretched hole is not filled and not given a thicker screw.
 - **A crack in one of the two links:** the same, that link printed again.
 - **Nothing of the kind:** the screws are tightened as above, and stages 2 and 3 follow.
 
@@ -87,7 +87,7 @@ When a stage or the program says "Charge the battery": the arm on its pad, the r
 
 | Spare | Why |
 | --- | --- |
-| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist`, `trunk_bracket_left`, `trunk_bracket_right` | 183 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount is used up by walking, so a second one is there before the first walk, and the next is printed when it goes in. The links are what a fall loads (below). |
+| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist`, `trunk_bracket_left`, `trunk_bracket_right` | 184 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount is used up by walking, so a second one is there before the first walk, and the next is printed when it goes in. The links are what a fall loads (below). |
 | The parking pad | Glued, so it is replaced rather than moved |
 | One STS3215 of the 7.4 V kind (1/345), with its horn | Any of the arm's seven joints, or a leg's, takes it: the Duck's fourteen are all of that kind (DESIGN, "The original Duck"). The servos freed from the head are spares already, unless one became the arm's seventh (decision 6). Set its ID and centre it before fitting ([hollow/BUILD.md](hollow/BUILD.md)). |
 | One cable of each length in `hollow/BUILD.md` | The two hops over the forearm roll stage need cables of their own |

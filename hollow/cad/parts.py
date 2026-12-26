@@ -620,13 +620,13 @@ BRACKET_X_MM = (-57.5, -35.6, -23.6)  # its rear end, the front of the upright, 
 BRACKET_TOP_MM = 100.0
 BRACKET_BASE_MM = 2.4  # under the outer screws' heads
 BRACKET_SEAT_MM = 4.2  # under the inner screws' heads, beside the upright, where the arm pulls
-BRACKET_UPRIGHT_MM = 3.5
+BRACKET_UPRIGHT_MM = 7.0
 BRACKET_SLOPE_TO_MM = 39.0  # y where the solid slope from the upright's top meets the base
 BRACKET_LOW_MM = (8.5, 2.5)  # height over the plate and width on top of the part in front of the upright
 BRACKET_OUTER_MM = 1.9  # from the outer screws' axis to its outer edge: the body's roof slopes in there
 BRACKET_HOLE_RADIUS_MM = 1.15  # an M2 screw with room to slide
 BRACKET_HEAD_RADIUS_MM = 2.4  # a head and the driver
-BRACKET_LEAN_MM = (2.0, 1.0)  # from this far over an inner screw's seat its bore is wider outward by this: the driver leans by 10 degrees there, past the mount's holder overhead
+BRACKET_INNER_SEAT_MM = (2.1, 1.0)  # radius of an inner screw's seat, and the radius its bore widens over from there: a sharp corner cracks (TRUNK_BRACKETS.md). It lets the driver lean outward by 10 degrees too, past the mount's holder overhead
 
 
 def _base_holder():
@@ -926,11 +926,12 @@ def trunk_bracket(side):
         for y in servo_y:
             seat = BRACKET_SEAT_MM if y == servo_y[0] else BRACKET_BASE_MM
             bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 20, cq.Vector(x, y, floor - 1)))
-            bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 40, cq.Vector(x, y, floor + seat)))
             if y == servo_y[0]:
-                over, out = BRACKET_LEAN_MM
-                bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 40, cq.Vector(x, y + out, floor + seat + over)))
-                bracket = bracket.cut(_box(x - BRACKET_HEAD_RADIUS_MM, x + BRACKET_HEAD_RADIUS_MM, y, y + out, floor + seat + over, floor + 40))
+                flat, round_ = BRACKET_INNER_SEAT_MM
+                turned = cq.Workplane("XZ").lineTo(flat, 0).radiusArc((flat + round_, round_), -round_).lineTo(flat + round_, 40).lineTo(0, 40).close().revolve(360, (0, 0, 0), (0, 1, 0))
+                bracket = bracket.cut(turned.val().translate(cq.Vector(x, y, floor + seat)))
+            else:
+                bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 40, cq.Vector(x, y, floor + seat)))
     for x, z in BRACKET_SCREWS_MM:
         bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 40, cq.Vector(x, inner - 1, z), cq.Vector(0, 1, 0)))
         bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 60, cq.Vector(x, inner + BRACKET_UPRIGHT_MM, z), cq.Vector(0, 1, 0)))
