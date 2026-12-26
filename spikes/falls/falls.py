@@ -97,7 +97,7 @@ def stances():
 
 # The arm's Torque_Limit as the program writes it, in 0.1 % (robot/soduck/data/torque_limits.json, on the
 # robot program's branch, PR #19; the gripper's is LeRobot's).
-TORQUE_LIMITS = {"shoulder_yaw": 474, "shoulder_pitch": 1000, "forearm_pitch": 748, "forearm_roll": 399,
+TORQUE_LIMITS = {"shoulder_yaw": 473, "shoulder_pitch": 1000, "forearm_pitch": 744, "forearm_roll": 399,
                  "wrist_flex": 300, "wrist_roll": 300, "gripper": 500}
 
 

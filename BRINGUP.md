@@ -12,8 +12,8 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
   - Cutting the power drops the arm from wherever it is. Whenever the stop may be used, hands stay clear of the arm and the robot is held by its stand or tether.
 - **Hands.** No wiring is changed and no connector is pulled while anything is powered, on the robot or on the bench. Inside the body, that means the battery disconnected. The few plugs outside it that a stage's command asks to move are moved with the stop pressed, the Duck's switch off and the 7.5 V supply's mains plug pulled. What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
 - **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. The places come from the model ([spike](spikes/handling/REPORT.md)) and are tried whenever the robot is put on its stand:
-  - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 54 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
-  - **To change stance**, when the legs move with the robot lifted: hold it at the tail, on the upper half of the sides over the rearmost 40 mm. That is at least 33 mm from the legs in every stored stance and 38 mm from the arm.
+  - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 53 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
+  - **To change stance**, when the legs move with the robot lifted: hold it at the tail, on the upper half of the sides over the rearmost 40 mm. That is at least 39 mm from the legs in every stored stance and 38 mm from the arm.
 - **Power-off.** In normal use, the arm is parked before the main power switch is touched. Shutdown from the gamepad or the command line parks first.
 - **What the arm does when the robot falls.** Option 1 is the rule; the owner may change it ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)). The two options:
   1. The arm holds its posture at a lowered torque limit, so that an impact back-drives the joints rather than stripping gears.
@@ -22,22 +22,22 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
   Either way no new motion starts, and the operator uses the stop. The simulated falls favour option 1 ([spikes/falls](spikes/falls/REPORT.md)); the arm's servo settings found in stage 2 are checked against it.
 
   **Working assumption until then: option 1**, from simulation ([spike](spikes/falls/REPORT.md)):
-  - **Limp is the worst option with the default contacts, and no better than the others with stiffer ones.** In falls in four directions from the walking and the reaching stance, a limp arm swings up to 1.7 times as fast before it lands. It puts the largest torque through the gears in 7 of 8 falls with the default contacts and 3 of 8 with stiffer contacts.
+  - **Limp is the worst option by gear torque and speed.** In falls in four directions from the walking and the reaching stance, a limp arm swings at up to 6.0 rad/s before it lands, a held one at up to 3.4. It puts the largest torque through the gears in 7 of 8 falls with the default contacts and in 4 of 8 with the stiffer ones, and the largest of all with both.
   - **The lowered limit barely changes the impact.** Most of the impact is the rotor being stopped, which no motor setting changes. The lowered limit stops the arm pushing at full torque while the robot lies on it.
   - **The program's side.** When the trunk has tilted 35°, the walking policy stops, the legs and the arm hold where they are, and all seven arm servos including the gripper have `Torque_Limit` capped at 15 % of full duty or their lower startup limit. The 35° and 15 % are assumed figures.
 - **After any fall.** Every option puts several times the stall torque through the arm's gears, and no figure for their strength is known. So a fall stops the stage. The robot goes back onto its stand and is inspected as [MAINTENANCE.md](MAINTENANCE.md#inspection) says, each link rocked against its horn. Then stage 3 is run again: it takes every arm joint through the stored postures against its error and torque limits, and is listened to for a gear sound. Its pass takes back those of the later stages, which follow again.
 - **The saturation stop's figures, and how a load reading compares with a torque limit.**
   - **Comparing a reading with a limit.** A servo's load reading (`Present_Load`) is the duty cycle driving its motor, in 0.1 %. Its `Torque_Limit` caps that duty in the same unit (Waveshare's ST servo memory table). So a reading is compared with the servo's own limit directly, as the program's saturation watch does.
   - **Comparing a reading with a simulation's torque.** A torque *T* (N·m) at speed *ω* (rad/s) on a bus at *V* volts reads `1000 × ((|T| + friction) R / (kt V) + kt |ω| / V)`, with Rhoban's BAM m6 figures for the STS3215 (kt 1.275, R 2.753 Ω; friction as `robot/tools/saturation.py` on the robot program's branch, PR #29). At rest, before friction, that is about 0.56 of the share of the datasheet's stall torque, which the simulated bus and `torque_limits.json` use. Moving at the program's 30°/s adds about 90 to the reading at 7.4 V, and 100 at 6.6 V.
-  - **The predicted figures.** `saturation.py` predicts both figures from every stored posture at the 6.6 V stop, moving at 30°/s with the payload. No stored motion reaches 95 % of its servo's limit. The wrist flex comes closest: 26.4 % duty moving to the overhead reach at 6.6 V, against its limit of 30 %. The largest position errors are those of P 16 under gravity: the shoulder pitch sags 10.6° holding a stored posture and errs 14.5° moving into the overhead reach. The error figures are the predicted moving error times 1.5, at least 3°. Stage 2's own figures replace them, kept in `~/duck_config.json` as `"saturation"`, and the start check says which set is in use.
+  - **The predicted figures.** `saturation.py` predicts both figures from every stored posture at the 6.6 V stop, moving at 30°/s with the payload. No stored motion reaches 95 % of its servo's limit. The wrist flex comes closest: 26.4 % duty moving to the overhead reach at 6.6 V, against its limit of 30 %. The largest position errors are those of P 16 under gravity: the shoulder pitch sags 10.6° holding a stored posture and errs 14.4° moving into the overhead reach. The error figures are the predicted moving error times 1.5, at least 3°. Stage 2's own figures replace them, kept in `~/duck_config.json` as `"saturation"`, and the start check says which set is in use.
   - **Walk mode (stage 5).** The arm holds a carry posture while the policy walks, and the walking repository's simulation scores those moves. There the arm sits at its simulated torque limit for much of each move (BUILD_PLAN section 4), so a fixed time at the limit cannot be the rule. For each move the policy file has passed, the [simulation](spikes/walking/REPORT.md#arm-moves-while-walking) gives the time at its limit and the largest position error. Its torque limit converts to a reading by the formula above. A move on the robot that stays above that reading longer than the simulation's time, or lags further, by more than half as much again, stops progression. The figures for the first walk's policy, moving at the program's own speed limits:
 
     | Move while walking | Takes | Longest at the limit | Largest error |
     | --- | --- | --- | --- |
-    | `fold_waypoint` to `overhead` | 2.83 s | 1.10 s | 5.4° |
+    | `fold_waypoint` to `overhead` | 2.83 s | 1.12 s | 5.3° |
     | `overhead` to `fold_waypoint` | 2.83 s | 1.84 s | 3.5° |
     | `fold_waypoint` to `park` | 1.95 s | 1.26 s | 2.6° |
-    | `park` to `fold_waypoint` | 1.95 s | 0.54 s | 6.3° |
+    | `park` to `fold_waypoint` | 1.95 s | 0.64 s | 6.3° |
 
     The program offers none of these in Walk yet (decision 3): it holds `fold_waypoint`.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
@@ -141,11 +141,11 @@ The second half runs on the Pi.
 
 ## Stage 2: the arm on the robot, on its stand
 
-The Duck is switched off and on its stand, the soles in their outlines on the blocks. The arm runs from its own [7.5 V supply](WIRING.md#power-for-stage-2) through the follower's board, and the stop is in that supply. The board's USB goes to the owner's PC, where this stage's program runs. So nothing inside the closed body has to be reached, and no leg can have power.
+The Duck is switched off and on its stand, the soles in their outlines on the blocks, and the stand's [cord](spikes/stand/REPORT.md#a-cord-holds-it-down) round the foot of the arm's mount holds it down. The arm runs from its own [7.5 V supply](WIRING.md#power-for-stage-2) through the follower's board, and the stop is in that supply. The board's USB goes to the owner's PC, where this stage's program runs. So nothing inside the closed body has to be reached, and no leg can have power.
 
 Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). The study trajectories are rechecked with the legs fixed. In simulation 23 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and is left to stage 3. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
 
-For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.002 N m), 57 (0.225 N m) and 77 (0.746 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
+For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.001 N m), 57 (0.222 N m) and 77 (0.742 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -165,7 +165,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 
 ## Stage 3: the whole robot on its stand
 
-From here on the robot runs on its own battery and servo board, and the stop is in the servos' supply. The robot stays on the stand: the belly on the front bar, the tail on the shelf, the feet first on the blocks and then, with the blocks pulled out, off the ground.
+From here on the robot runs on its own battery and servo board, and the stop is in the servos' supply. The robot stays on the stand, held down by its cord: the belly on the plate, the tail on the shelf, the feet first on the blocks and then, with the blocks pulled out, off the ground.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -186,7 +186,9 @@ From here on the robot runs on its own battery and servo board, and the stop is 
 
 ## Stage 4: standing on the floor, on a tether
 
-The tether is a 5 mm cord folded round the foot of the arm's mount, led over the roof's right rear edge and held behind the robot to its right, no more than 30° above level, slack while the robot stands. In every stored posture the arm then stays 17 mm or more from the taut cord, and 11 mm from the cord round the mount's foot ([stand](spikes/stand/REPORT.md)). The stop's lead is tied along it, and held up with it: the robot is not to carry its weight ([why](WIRING.md#the-independent-stop)).
+The hold-down's cord comes off before the robot is lifted.
+
+The tether is a 5 mm cord folded round the foot of the arm's mount, led over the roof's right rear edge and held behind the robot to its right, no more than 30° above level, slack while the robot stands. In every stored posture the arm then stays 21 mm or more from the taut cord, and 11 mm from the cord round the mount's foot ([stand](spikes/stand/REPORT.md)). The stop's lead is tied along it, and held up with it: the robot is not to carry its weight ([why](WIRING.md#the-independent-stop)).
 
 | Step | Reading | Pass |
 | --- | --- | --- |
@@ -202,7 +204,7 @@ What the arm does when the robot falls is option 1 of the rules above, unless th
 
 The tether is stage 4's, held short behind the robot as it walks.
 
-**It does not start until a policy has been cleared for this robot in simulation.** The answer is one file, `robot/soduck/data/walk_gate.json`: the policy, its contract and the parts it was tried on by their checksums, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file there is of 2026-12-23: the owner's policy file, walked by the whole program in the [simulation](spikes/walking/REPORT.md#the-whole-program) on the final printed parts. A change of the policy file or of the parts means a new one ([how](spikes/walking/REPORT.md#another-policy-file)). It gives the simulation's word and no more. The other entry conditions of BUILD_PLAN stage 5 come from the robot: stage 3's delay, which the command holds against the file's limit; and, by the builder before the stage, stages 3 and 4's telemetry replayed offline with stale data and the stop path, and the arm's centre of mass against the simulation's.
+**It does not start until a policy has been cleared for this robot in simulation.** The answer is one file, `robot/soduck/data/walk_gate.json`: the policy, its contract and the parts it was tried on by their checksums, each command with its time, and the limits that its simulation gives for the tilt, the arm's lag, the time at the torque limit, the servos' delay and the stop. Without the file, with a part of it missing, or with another policy on the Pi, the command stops before anything moves. The file there is of 2026-12-25: the owner's policy file, walked by the whole program in the [simulation](spikes/walking/REPORT.md#the-whole-program) on the parts of that day. A change of the policy file or of the parts means a new one ([how](spikes/walking/REPORT.md#another-policy-file)). It gives the simulation's word and no more. The other entry conditions of BUILD_PLAN stage 5 come from the robot: stage 3's delay, which the command holds against the file's limit; and, by the builder before the stage, stages 3 and 4's telemetry replayed offline with stale data and the stop path, and the arm's centre of mass against the simulation's.
 
 The policy file and its contract are the owner's and not in this repository. The command finds them by the policy's checksum anywhere in the PC's home folder, and sends them along.
 

@@ -2,7 +2,7 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `6a68095` on 2026-12-24, with everything up to #111 in it, and #112 on top. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `6a68095` on 2026-12-24, with everything up to #111 in it, and #112 on top. The printed parts are those of 2026-12-25, after that snapshot. The [stand](spikes/stand/REPORT.md) is that of 2026-12-25 too, without a front post. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
@@ -19,13 +19,13 @@
 
 - **Goal, set by the owner on 2026-12-04:** prepare the SO-Duck so that it is ready to build in the real world, as an update of the owner's existing Open Duck Mini v2, covering all bases.
 - **Nothing has been built, printed, wired or run on a robot. The SO-Duck does not exist.** Every figure about it comes from simulation, CAD or reading code, and every result says so.
-- **On `main`, finished in simulation and CAD on 2026-12-23 and 24:**
-  - the parts to print: a 76.3 g mount with a saddle on the trunk, a 47.9 g forearm and a 28.2 g wrist link, in [one project file](hollow/BUILD.md#printing) with their settings;
+- **Finished in simulation and CAD on 2026-12-23 to 25:**
+  - the parts to print: a 91.2 g mount with a saddle on the trunk, a 47.6 g forearm and a 27.2 g wrist link, with the structure of the SO-101's own parts, in [one project file](hollow/BUILD.md#printing) with their settings;
   - the arm's supply, the stand, the independent stop and [one purchase list](WIRING.md#purchase-list);
   - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
-  - one walking policy cleared by its checksum, the hub where it stops, and 59 stored targets at the study's stance and 57 at the walking stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
+  - one walking policy cleared by its checksum on the parts of 2026-12-25, with sideways walking held to 0.15 m/s and turning to 0.8 rad/s, the hub where it stops, and 58 stored targets at the study's stance and 57 at the walking stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
 - **What the simulation says can still go wrong,** so that nobody has to find it again:
-  - the mount has no margin in the default falls: its cautious strength factor is about 1 and still falls as the mesh gets finer. A harder fall can crack it. Even a default fall, if the arm is parked or reaching, can stretch the neck screws' holes and overload the two screws under the yaw servo ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md));
+  - a hard fall can crack the mount. In simulation the mount keeps a factor of at least 1.17 in all 215 ordinary falls from standing, onto a floor that gives 5 to 25 mm. In 30 of 213 harder falls, onto one that gives 2 to 14 mm, it goes under 1, and nothing is claimed for wood or tile. Even a default fall can overload the yaw servo's four screws and stretch the neck screws' holes ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md));
   - the robot can still fall with an IMU that dies in mid-walk, a leg servo that goes silent in mid-step, ankle zeros 6° off, or soles twisted 2° against each other ([report](spikes/walking/REPORT.md));
   - 46 of the stage commands' 108 pass criteria have never been seen to fail in a test ([list](robot/tests/criteria_never_seen_failing.txt), [lesson](#a-pass-that-cannot-fail)). Some of them stand behind another watch that stops first.
 - **Not tried anywhere:** the stage commands on Windows' Git Bash, and anything on hardware.
@@ -34,10 +34,10 @@
 
 | Changed | Runs that come again |
 | --- | --- |
-| A printed part's shape, mass or print settings | Stiffness, strength, screws, support, the guard, torque limits, falls, the stored motions' replay and the accuracy budget ([BUILD.md](hollow/BUILD.md#printing)). Then the walking trials, the whole program and `walk_gate.json` ([which runs](spikes/walking/REPORT.md#another-policy-file)) |
+| A printed part's shape, mass or print settings | Stiffness, strength, screws, support, the guard (`fit_guard.py`, then `near_pairs.py`), torque limits, the mount's mass for the policy (`robot/tools/export_mount.py`), falls, the stand's clearances, the stored motions' replay, the accuracy budget and the blueprint ([BUILD.md](hollow/BUILD.md#printing)). Then the walking trials, the whole program and `walk_gate.json` ([which runs](spikes/walking/REPORT.md#another-policy-file)). A gram or more on the neck also brings the arm's own runs, `reach.py` and `free.py` ([step 4 and 5](spikes/stored_motions/README.md#steps)): a test asks for them |
 | Equipment or wiring aboard | The support replay in every layout (`python spikes/handoff/check_paths.py`), and the walking trials if it moves the balance |
 | The policy file | The [three runs](spikes/walking/REPORT.md#another-policy-file) of the walking report. Where it stops is the walking hub |
-| The robot's program or its stored motions | `python scripts/run_checks.py robot`. On hardware, stage 3 and those after it are passed again |
+| The robot's program or its stored motions | `python scripts/run_checks.py robot`. After new stored motions, or a change of the model or the guard, the [stand's clearances](spikes/stand/REPORT.md#reproducing) too: those of #112 put a leg into its front post, and nothing said so. `hollow/tests/test_stand.py` stops on that now. On hardware, stage 3 and those after it are passed again |
 
 ## The seven offline reviews
 
@@ -45,17 +45,17 @@ The record of the reviews behind the [roadmap](ROADMAP.md). The codes name the i
 
 Use the [Physical Engineering work order](docs/PHYSICAL_ENGINEERING_BUILD_WORK_ORDER.md) for the checks and evidence. Each finished item gets its own PR. When a decision in [BUILD_PLAN §10](BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) is pending, continue independent work. The [owner decisions and defaults](OWNER_TASKS.md#decisions-that-wait-on-no-one) still apply.
 
-These rows follow the work order. A completed review can expose a failed limit. Until a review is done, start its result with **Open**, and `scripts/check_handoff.py` leaves it out of the count. The program and fabrication checks use the parts of the [print project](hollow/BUILD.md#printing) since 2026-12-23. Reviews dated earlier used the 75.1 g comparison mount.
+These rows follow the work order. A completed review can expose a failed limit. Until a review is done, start its result with **Open**, and `scripts/check_handoff.py` leaves it out of the count. The program and fabrication checks use the parts of the [print project](hollow/BUILD.md#printing), those of 2026-12-25. Reviews dated earlier used other parts, before 2026-12-23 the 75.1 g comparison mount.
 
 | Review | CAD, simulation or program result | Limits found, and the items that carry them |
 | --- | --- | --- |
-| 1. Neck and balance, #76, #82, #85–90, #93, #95, #105 | The [print project](hollow/BUILD.md#printing) keeps all 85 targets with at least [5.16 mm](hollow/print_variation_project.txt) of support while each part is within 0.5 g. The [cautious model](hollow/LINK_STIFFNESS.md) gives 0.61 mm of tool movement against 0.71 mm. The mount's [factor in the default falls](hollow/STRENGTH.md) is 1.05, or 1.03 in the cautious model, against 1.0. | At ±1 g the support holds at 5.10 mm, but target 65 asks 1.3 mN·m more of the shoulder than the stock arm does. The factor still falls as the mesh gets finer. In stiffer falls it is 0.44 to 0.54. The [saddle](hollow/SOCKET_LOADS.md) holds the neck screws at 0.29 of their allowance only if their holes give by up to 0.84 mm, and the edges of its hook can yield. The two screws under the yaw servo are not relieved. The profiles before #105 are in [PRINT_VARIATION](hollow/PRINT_VARIATION.md) and [LINK_PROFILES](hollow/LINK_PROFILES.md). |
+| 1. Neck and balance, #76, #82, #85–90, #93, #95, #105, #113, #117 | The [print project](hollow/BUILD.md#printing) keeps all 85 targets with at least [5.47 mm](hollow/print_variation_project.txt) of support while each part is within 1 g. The [cautious model](hollow/LINK_STIFFNESS.md) gives 0.63 mm of tool movement against 0.71 mm. In simulation the mount keeps a factor of at least 1.17 in all 215 ordinary falls from standing, onto a floor that gives 5 to 25 mm. In 30 of 213 harder falls, onto one that gives 2 to 14 mm, it goes under 1, and nothing is claimed for wood or tile ([strength](hollow/STRENGTH.md)). | The support above is with each part 1 g off; at ±1 g the shoulder keeps 2.2 mN·m at target 65. The method behind the factor has not been tried across the layers of a print, so a harder fall can crack the mount. The [saddle](hollow/SOCKET_LOADS.md) holds the neck screws at 0.31 of their allowance only if their holes give by up to 1.26 mm, and the two ribs of its hook are meant to press flat. The yaw servo's four screws are not relieved. The profiles before #105 are in [PRINT_VARIATION](hollow/PRINT_VARIATION.md) and [LINK_PROFILES](hollow/LINK_PROFILES.md). |
 | 2. Walking stance, #77 | The reference stance missed the hub by 21.0 mm and 6.8°. Settled on 2026-12-23: the hub is now where the first walk's policy stops ([walking report](spikes/walking/REPORT.md#where-it-stops)). | A changed policy or part needs its trials, reaches and replay again. |
 | 3. Wiring, #78 | [Independent register tests](robot/tests/test_wiring.py) cover all 17 destinations, both arm signs, swapped 42 and 43, and missing 22, 42 or 46. | Actual directions, offsets, wiring and electrical measurements. |
-| 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures with the arm's cables aboard. Without them, or at 90 g, target 75 fails. | Board stack, wire reach and actual fit at conversion. |
+| 4. Assembly, #79 | The [installation model](spikes/mount_access/INSTALLATION.md) gives 1.00 mm roof clearance and 1.875 mm shaft clearance after hip removal. The 61 g pocket case retains all 172 CSV postures on its own, by 0.09 mm. | Board stack, wire reach and actual fit at conversion. |
 | 5. Faults, #80 | Simulated tests reject a stale acknowledgement and preserve terminal shutdown in Park with the controller disconnected. All 64 fall cases rerun with [revised meshes](spikes/falls/REPORT.md). | Radio timing, independent cut of all servos and actual gear loads. An IMU that dies while walking can still end in a fall ([report](spikes/walking/REPORT.md#what-the-program-does-differently-now)). |
-| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three pass the sampled 0.05 mm limit on ARM. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
-| 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the walk on the tether and the stage 6 physical grasp. Stage 5 has its policy and its limits since 2026-12-23, from simulation. |
+| 6. Manufacturing, #81 | Parts, screws, leads and settings reconciled. The [revised STL exports](hollow/PRINT_MESHES.md) fix the discrepancy found after #81. All three passed the sampled 0.05 mm limit on ARM then; `build_parts.py --check` holds today's exports to the CAD. | Physical strength and the seats' fit in [§6](OWNER_TASKS.md#3-print-and-buy). |
+| 7. Physical verification, #83 | The [six-stage checklist](docs/STAGE_REVIEW.md) was reviewed against the program. The simulated pickup follows the 21 mm far-face approach. | Conversion and all six [physical stages](OWNER_TASKS.md#5-bring-up) remain open, including the walk on the tether and the stage 6 physical grasp. Stage 5 has its policy and its limits since 2026-12-23, from simulation, and since 2026-12-25 for the parts of that day. |
 
 The stage commands ([`robot/stage.sh`](robot/stage.sh)) and the optional `spikes/ready-to-build/sitting.sh` read the Duck's address from [local settings](spikes/ready-to-build/README.md) outside the repository, prepared on each new PC.
 
@@ -122,7 +122,7 @@ These came up over many sessions and are easy to break without knowing them.
 **The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.
 - **Three custom printed parts, no fourth** without asking. Their servo seats are the stock SO-101 seats with all four screws.
-- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 8 g more together, or the mount about 24 g more (`hollow/BUILD.md`, last worked out on 2026-12-23). With all equipment aboard the room is about 1 g in the links. Check targets and paths together in every equipment layout and [vary the three masses independently](hollow/PRINT_VARIATION.md).
+- **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 10 g more together, or the mount about 109 g more (`hollow/BUILD.md`, last worked out on 2026-12-25). With all equipment aboard every target passes with each part 1 g off. Check targets and paths together in every equipment layout and [vary the three masses independently](hollow/PRINT_VARIATION.md).
 - **Learn from the stock parts first:** measure how the stock SO-101 parts carry a load before proposing a shape of one's own.
 
 **How to work and report**
@@ -180,7 +180,7 @@ These came up over many sessions and are easy to break without knowing them.
 ### Evidence
 
 - **Hold a figure in a document against a saved output.** The same review found strength figures in #105's documents that no committed output backed (#108).
-- **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets, reaches 91 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 59 study and 59 walking targets. None of these counts physical grasps.
+- **State the denominator.** The [design replay](README.md#the-current-design-a-hollow-three-part-arm-at-the-original-neck-socket) checks 96 targets, reaches 91 and retains 85 within the shoulder limit. The [stored motions](#stored-motions-where-the-search-stands) cover 58 study and 57 walking targets. None of these counts physical grasps.
 - **Make every new check fail once on purpose before trusting it.** The guard's check first missed meshes that touch (a distance of exactly 0). The operator's card test first missed a message fragment that starts with a space.
 - **Check what a document tells someone to do against the code that does it.** The operator's card first gave a cure that the gamepad cannot carry out, and the conversion guide an order in which two screws cannot be reached.
 - **Read what a check covered before relying on its conclusion.** The mount spike computed a raised shell for the front screws only, yet three documents relied on it for the rear pair.
@@ -253,7 +253,7 @@ Nothing below is needed to continue, but it is gone unless copied.
 One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, export revised in #74. All from simulation.
 
 - **The search** of the stored postures and their checked paths for both stances is `spikes/stored_motions/search.py`. Its [README](spikes/stored_motions/README.md) is the work order: what the search does, what has been tried, the steps, and the stop rules.
-- **Its results** are [REPORT.md](spikes/stored_motions/REPORT.md), `stored.json` and `search.txt` in that folder, and `robot/soduck/data/motions.json`, which the program loads: 59 targets at the study's stance with overhead, park and the pickup, 57 at the walking stance with overhead and park, and a feet tolerance for each stance.
+- **Its results** are [REPORT.md](spikes/stored_motions/REPORT.md), `stored.json` and `search.txt` in that folder, and `robot/soduck/data/motions.json`, which the program loads: 58 targets at the study's stance with overhead, park and the pickup, 57 at the walking stance with overhead and park, and a feet tolerance for each stance.
 - **Original search before #74:** the full search ran on the 2026-12-10 version of `search.py` (1 hour 21 minutes, 2.8 GB). `spikes/stored_motions/replay.py` then gave the exported file the search's full check again: 41,319 postures, none failing (24 minutes).
 - **Nine readings** went before the merge, all in that README (items 1 to 17 of its second review): the first two of the search, its export and the program; the third to the ninth of the program's stopped motions, the servo watches' hold and free control's hand-over. The last found nothing serious.
 - **Current limits and checks:**
@@ -262,7 +262,7 @@ One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, exp
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-  6. The [support replay](spikes/handoff/REPORT.md) covers every equipment layout, eleven since #104, all at 8.2 mm or more with the motions and the final parts of 2026-12-23. What a heavier print does is in the [print replay](hollow/PRINT_REPLAY.md#the-chosen-profile).
+  6. The [support replay](spikes/handoff/REPORT.md) covers every equipment layout, eleven since #104, all at 7.8 mm or more with the motions of 2026-12-23 and the parts of 2026-12-25. What a heavier print does is in the [print replay](hollow/PRINT_REPLAY.md#the-chosen-profile).
 - **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
 - **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and which stored targets are offered, item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.

@@ -25,6 +25,7 @@ and MOUNT_ZONES_MM). What the socket and the saddle do is in saddle_loads.py.
 """
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -43,8 +44,8 @@ import stock  # noqa: E402
 # Prusament PLA, printed (Prusa's technical data sheet): tensile yield along the layers and across them.
 YIELD_XY_MPA = 50.8
 YIELD_Z_MPA = 27.0
-# Fatigue: the design curve of Ezeh and Susmel (2019) for printed PLA, an amplitude of 0.1 of the
-# tensile strength (42.6 MPa) at two million cycles. Across the layers, scaled by the yield ratio.
+# Fatigue: the design curve of Ezeh and Susmel (2019) for printed PLA, a largest stress in each cycle of 0.1 of
+# the tensile strength (42.6 MPa) at two million cycles, whatever the mean. Across the layers, scaled by the yield ratio.
 FATIGUE_XY_MPA = 0.1 * 42.6
 FATIGUE_Z_MPA = FATIGUE_XY_MPA * YIELD_Z_MPA / YIELD_XY_MPA
 DYNAMIC = 2.0  # motion on top of gravity
@@ -405,12 +406,11 @@ def fall_loads(centre, carry=False):
 
 
 def screws(rows, centre):
-    """Bounds on the screws, the arm's whole load on them alone: (neck screw pull, neck screw shear, shelf screw pull) N."""
+    """Bounds on the screws, the arm's whole load on them alone: (neck screw pull, neck screw shear, pull of the yaw
+    servo's lower screws, pull of its upper screws) N, each pair of the yaw servo's screws taken as if it held the servo alone."""
     plug = np.array([sum(parts.PLUG_X_MM) / 2, 0.0, sum(parts.NECK_SCREW_ROWS_MM) / 2])
-    shelf = np.mean(parts.YAW_SERVO_SCREWS_MM, axis=0)
     xs = sorted({x for x, _, _ in params.NECK_SCREWS_MM})
     x_span, y_span = xs[1] - xs[0], 2 * abs(params.NECK_SCREWS_MM[0][1])
-    shelf_y = abs(parts.YAW_SERVO_SCREWS_MM[0][1] - parts.YAW_SERVO_SCREWS_MM[1][1])
 
     def at(point):
         force = rows[:, :3]
@@ -419,20 +419,57 @@ def screws(rows, centre):
     f, mo = at(plug)
     pull = np.abs(mo[:, 2]) / (2 * x_span) + np.abs(f[:, 1]) / 2
     shear = np.hypot(np.abs(f[:, 0]) / 4, np.abs(f[:, 2]) / 4 + np.abs(mo[:, 0]) / (2 * y_span) + np.abs(mo[:, 1]) / (2 * x_span))
-    f, mo = at(shelf)
-    # Lift and the pitch moment are shared by the two screws; a roll moment is a couple across them,
-    # so the screw in tension carries all of it.
-    lift = (np.maximum(f[:, 2], 0) + np.abs(mo[:, 1]) / SHELF_LEVER_MM) / 2 + np.abs(mo[:, 0]) / shelf_y
-    return pull.max(), shear.max(), lift.max()
+    held = []
+    # Lift pulls the lower pair and a push down the upper one. The pitch moment is shared by the two screws of a pair;
+    # a roll moment is a couple across them, so the screw in tension carries all of it.
+    for pair, way in ((parts.YAW_SERVO_SCREWS_MM, 1), (parts.YAW_SERVO_TOP_SCREWS_MM, -1)):
+        f, mo = at(np.mean(pair, axis=0))
+        across = abs(pair[0][1] - pair[1][1])
+        held.append((np.maximum(way * f[:, 2], 0) + np.abs(mo[:, 1]) / SERVO_LEVER_MM) / 2 + np.abs(mo[:, 0]) / across)
+    return pull.max(), shear.max(), held[0].max(), held[1].max()
 
 
 # Screw capacities, from hand calculation (STRENGTH.md): an M2 thread formed 4.9 mm deep pulls out
-# across the layers; the 1.05 mm ligament behind the rear neck holes tears out; an M2 head on the
-# 2.9 mm shelf punches through. Each is taken at half the strength it is computed from.
+# across the layers; the 1.05 mm ligament behind the rear neck holes tears out; an M2 head
+# punches through the plastic under it, as thick as the servo's way in leaves it (under_head_mm).
+# Each is taken at half the strength it is computed from.
 NECK_PULL_N = 0.5 * np.pi * 2.0 * parts.PLUG_TAB_MM * YIELD_Z_MPA / np.sqrt(3)
 NECK_SHEAR_N = 0.5 * 2 * 1.05 * parts.PLUG_TAB_MM * YIELD_XY_MPA / np.sqrt(3)  # two tear-out planes
-SHELF_PUNCH_N = 0.5 * np.pi * 3.8 * parts.SHELF_MM * YIELD_Z_MPA / np.sqrt(3)
-SHELF_LEVER_MM = 20.0  # from the shelf screws to where the servo would tip, taken short
+def under_head_mm(screw, head_z):
+    """Plastic between a yaw servo screw's head and the servo's way in, the mean round the edge of a 3.8 mm head."""
+    side = np.sign(screw[2] - head_z)  # from the head towards the servo
+    turn = np.linspace(0, 2 * np.pi, 360, endpoint=False)
+    x, y = screw[0] + 1.9 * np.cos(turn), np.abs(screw[1] + 1.9 * np.sin(turn))
+    ends = np.full(len(turn), np.inf)
+    for half, z0, z1, end in parts.SERVO_WAY_MM:
+        ends = np.where((y < half) & (x < end), np.minimum(ends, (z0 - head_z) if side > 0 else (head_z - z1)), ends)
+    if side > 0:  # the round grooves along the lower corners of that way
+        for (across, z, radius), end in zip(parts.SERVO_WAY_ROUND_MM, [parts.SERVO_WAY_MM[0][3]] * 2):
+            reach = np.sqrt(np.maximum(radius**2 - (y - across) ** 2, 0))
+            ends = np.where((reach > 0) & (x < end), np.minimum(ends, z - reach - head_z), ends)
+    return float(ends.mean())
+
+
+def shape_judged():
+    """What an output is of: the mount's shape, how it is printed, and the robot and the pushes whose falls load it.
+    tests/test_strength_records.py stops outputs that are not of today's."""
+    import falls
+
+    name = "neck_socket_mount"
+    settings = (params.part_wall_mm(name), params.part_layers(name), params.part_infill(name), params.MOUNT_ZONES_MM, YIELD_XY_MPA, YIELD_Z_MPA)
+    pushes = (falls.PUSH_N, falls.PUSH_S, falls.SETTLE_S, falls.FALL_S, falls.LOW_LIMIT, falls.FALL_DEG, falls.CONTACTS, falls.DIRECTIONS)
+    short = lambda data: hashlib.sha256(data).hexdigest()[:16]
+    text = lambda path: path.read_bytes().replace(b"\r\n", b"\n")
+    return (f"Of parts/{name}.stl, SHA-256 {short((HERE / 'parts' / f'{name}.stl').read_bytes())}; its print settings, {short(repr(settings).encode())}; "
+            f"robot.xml, {short(text(HERE / 'robot.xml'))}; the pushes, {short(repr(pushes).encode())}")
+
+
+LOWER_HEAD_Z_MM = parts.YAW_SERVO_SCREWS_MM[0][2] - parts.YAW_SERVO_GAP_MM - parts.SHELF_SCREW_MM
+UPPER_HEAD_Z_MM = parts.BRIDGE_FROM_MM + parts.BRIDGE_SCREW_MM
+LOWER_PUNCH_N, UPPER_PUNCH_N = (
+    0.5 * np.pi * 3.8 * min(under_head_mm(screw, z) for screw in pair) * YIELD_Z_MPA / np.sqrt(3)
+    for pair, z in ((parts.YAW_SERVO_SCREWS_MM, LOWER_HEAD_Z_MM), (parts.YAW_SERVO_TOP_SCREWS_MM, UPPER_HEAD_Z_MM)))
+SERVO_LEVER_MM = 20.0  # from the yaw servo's screws to where it would tip, taken short
 
 
 def main():
@@ -513,24 +550,23 @@ def main():
         indices = fall_vertices(loads[:, :6])
         row(f"falls, {contact} contacts", loads[indices], [labels[i] for i in indices])
         counts.append(f"{contact}: {len(indices)} of {len(loads)} loads evaluated for peak stress")
-    lines += ["", *counts]
+    lines += ["", *counts, "", shape_judged()]
 
     lines += [
         "",
         f"Parked, the sustained load: von Mises at most {worst_park[0]:.2f} MPa (99.9th pct {worst_park[1]:.2f}).",
-        f"Walking at park: a vertical bounce of +-{FATIGUE_XY_MPA / worst_park[0]:.1f} g along the layers, "
-        f"+-{FATIGUE_Z_MPA / (YIELD_Z_MPA * worst_park[3]):.1f} g across them, reaches the fatigue design amplitude "
+        f"Walking at park: a vertical bounce of +-{FATIGUE_XY_MPA / worst_park[0] - 1:.1f} g along the layers, "
+        f"+-{FATIGUE_Z_MPA / (YIELD_Z_MPA * worst_park[3]) - 1:.1f} g across them, on top of the arm's weight, reaches the fatigue design stress "
         f"({FATIGUE_XY_MPA:.1f} and {FATIGUE_Z_MPA:.1f} MPa at two million cycles).",
         "",
-        f"Screws, the whole load on them alone (capacity: neck pull {NECK_PULL_N:.0f} N, neck shear {NECK_SHEAR_N:.0f} N, shelf {SHELF_PUNCH_N:.0f} N):",
-        "| Load | Neck screw pull N | Neck screw shear N | Shelf screw pull N |",
-        "| --- | --- | --- | --- |",
+        f"Screws, the whole load on them alone, and on each pair of the yaw servo's alone (capacity: neck pull {NECK_PULL_N:.0f} N, neck shear {NECK_SHEAR_N:.0f} N, lower {LOWER_PUNCH_N:.0f} N, upper {UPPER_PUNCH_N:.0f} N):",
+        "| Load | Neck screw pull N | Neck screw shear N | Yaw servo, lower screw pull N | Yaw servo, upper screw pull N |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for title, r in [(f"gravity x {DYNAMIC:g}", DYNAMIC * rows), ("gravity + stalled push", pushes)] + [
         (f"falls, {c} contacts", loads) for c, (loads, _) in impacts.items()
     ]:
-        pull, shear, lift = screws(r, centre)
-        lines.append(f"| {title} | {pull:.0f} | {shear:.0f} | {lift:.0f} |")
+        lines.append(f"| {title} | " + " | ".join(f"{n:.0f}" for n in screws(r, centre)) + " |")
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

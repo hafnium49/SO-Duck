@@ -120,7 +120,7 @@ The whole loop drops an estimated 0.33 to 0.43 V at the 14.9 A budget: 0.31 V in
 3. The pigtail's other wire goes into a WAGO 221-613. From there a 50 mm tail of 16 AWG goes into the board's + terminal, where the original was, and the third place is for the arm's lead (below).
 4. The original − wire comes out of its terminal into a second 221-613, with the same kind of tail to the board's − terminal and the third place for the arm.
 5. **The connectors are tied within 40 mm fore and aft of the neck socket,** not in the Pi's pocket. There their weight, an estimated 45 g with the wires, helps the balance, and there the walking trials had it. In the pocket the arm's stored motions would still keep the 5 mm rule, but no walk was tried with it there ([`extra_mass.py`](spikes/electrical/extra_mass.py), [output](spikes/electrical/extra_mass.txt)).
-6. The pigtail leaves the body through the rear of the roof opening, behind the mount, where the gap is 36 mm; the arm's lead takes the front ([mount spike](spikes/mount_access/REPORT.md)). It is fed through when the shell is lowered. A cable tie 30 mm inside is its strain relief, and outside it lies flat over the roof's right rear, where the tether's cord goes. *Not checked on the model:* the plug itself beside the turning arm. It is seen in the build's first hand sweep. The board sits up to 190 mm below that opening: a pigtail that is too short is lengthened with the 12 AWG wire and two more 221-612.
+6. The pigtail leaves the body through the rear of the roof opening, behind the mount, where the gap is 14 mm: the plug goes through with its flat side to the mount; the arm's lead takes the front ([mount spike](spikes/mount_access/REPORT.md)). It is fed through when the shell is lowered. A cable tie 30 mm inside is its strain relief, and outside it lies flat over the roof's right rear, where the tether's cord goes. *Not checked on the model:* the plug itself beside the turning arm. It is seen in the build's first hand sweep. The board sits up to 190 mm below that opening: a pigtail that is too short is lengthened with the 12 AWG wire and two more 221-612.
 7. The stop's own lead has the matching XT60, joined to its 2 m wires with two 221-612; ring terminals go on the breaker's studs, and red tape over both studs. The person behind the robot holds the lead up with the tether: of its weight, 24 g hanging from the roof's rear edge would cost 1.3 mm of balance. Unplugged, or pushed, it cuts all seventeen servos and nothing else.
 
 If the feed ends in a barrel plug instead of bare wires, that plug goes into a jack with screw terminals (SparkFun PRT-10288), and the wires of steps 2 and 4 start there. Such plugs are rated about 5 A. The arm's current now goes through it too, so by the budget's bound it is far over its rating, and by the measured motor model (2.0 A walking, 1.6 A for the arm at its heaviest) within it. A plug that gets warm to the touch at stage 3 is replaced by the bare wires of that cable's other end.
@@ -155,10 +155,10 @@ The servos run straight from the battery through the servo board, so their curre
 
 | Load | Current | Source |
 | --- | --- | --- |
-| Arm holding its heaviest covered posture (target 66), motor current | 2.21 A empty, 3.19 A with 100 g | **Computed:** [`arm_current.py`](spikes/electrical/arm_current.py) ([output](spikes/electrical/arm_current.txt)), static gravity torque / Kt; Kt 8 kg·cm/A at 7.4 V (STS3215 specification) |
-| The same, median over the 85 covered postures | 0.95 A empty, 1.21 A with 100 g | Computed |
-| Shoulder pitch alone, at its worst | 1.09 A empty, 1.47 A with 100 g | Computed |
-| The pickup, every frame | at most 1.07 A empty, 1.28 A with 100 g | Computed |
+| Arm holding its heaviest covered posture (target 66), motor current | 2.20 A empty, 3.18 A with 100 g | **Computed:** [`arm_current.py`](spikes/electrical/arm_current.py) ([output](spikes/electrical/arm_current.txt)), static gravity torque / Kt; Kt 8 kg·cm/A at 7.4 V (STS3215 specification) |
+| The same, median over the 85 covered postures | 0.94 A empty, 1.20 A with 100 g | Computed |
+| Shoulder pitch alone, at its worst | 1.08 A empty, 1.47 A with 100 g | Computed |
+| The pickup, every frame | at most 1.06 A empty, 1.28 A with 100 g | Computed |
 | Gripper squeezing at its torque limit (Torque_Limit 500 of 1000) | up to 1.25 A | Half the 2.5 A stall current (specification) |
 | Arm moving at the program's 30°/s | up to 0.9 A more | No-load 150 mA a servo at 52 rpm (specification), six servos. At these speeds the dynamic torque is 2.4 % of the shoulder's limit (robot/README.md). |
 | Legs walking | **I_walk: 8.6 A, estimated in simulation** (99th percentile 15.8 A, largest 17.4 A) | **Computed:** [`walk_current.py`](spikes/electrical/walk_current.py) ([output](spikes/electrical/walk_current.txt)). The official walking policy drives upstream's model with the SO-Duck's trunk and its arm held in the carry posture, for 20 s at each of upstream's commands. The ten leg servos' torques, less the damping that stands for back-EMF, are divided by the specification's Kt, as for the arm above. The figure is the mean of the worst command, turning at 1.0 rad/s. The stock Duck's worst is 7.9 A for its ten leg servos. Through the measured motor model (BAM, kt 1.28 N m/A) the same walk takes 5.3 A of motor current and 2.0 A from the supply, so 8.6 A is an upper bound. The policy was not trained for this body: forward, the SO-Duck drifts 1.6 m sideways in 20 s. Stages 3 to 5 measure I_walk with Present_Current (address 69, 6.5 mA a count). Before the conversion the walking program holds the bus, so it cannot be read then. |
@@ -166,16 +166,16 @@ The servos run straight from the battery through the servo board, so their curre
 | 5 V regulator input | up to 0.6 A | About 3 W at 5 V for the Pi and the expression parts, through a regulator of at least 70 % from 7.4 V. *Assumed*. Nothing of the regulator is measured: stage 1 loads it with every core of the Pi and sees whether the Pi and the IMU hold. |
 
 **These servo figures are motor currents.** At standstill they are an upper bound on what the battery gives. The servo's H-bridge drives the motor at a duty d, and the supply carries d times the motor current. Holding still needs d = I·R/V, so the supply gives I²·R/V:
-- 0.58 A for the heaviest posture empty, and 1.09 A with 100 g (R 2.5 Ω);
+- 0.57 A for the heaviest posture empty, and 1.09 A with 100 g (R 2.5 Ω);
 - this assumes sign-magnitude drive, which is not confirmed for this servo.
 
 The budget keeps the bound.
 
 **The budget DESIGN 7.3 asks for:** the legs walking, plus the arm at its heaviest stored posture with 100 g, squeezing and moving:
 
-  I_walk × 1.05 + 3.19 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**, which is **14.9 A** with the simulated 8.6 A.
+  I_walk × 1.05 + 3.18 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**, which is **14.9 A** with the simulated 8.6 A.
 
-The 5 % was an allowance for the SO-Duck's extra 2.9 % of mass (2.169 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
+The 5 % was an allowance for the SO-Duck's extra 3.6 % of mass (2.183 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
 
 This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
 
@@ -193,9 +193,9 @@ Each hop between servos is one three-wire cable with a plug at each end. Its pow
 
 | Feed | Supply current, holding still (1.6 A) | Motor current, the bound (4.4 A) |
 | --- | --- | --- |
-| Through the left leg's chain (five hops of 150 mm, then 300 mm to the yaw servo) | 0.67 to 1.76 V | 1.84 to 4.79 V |
+| Through the left leg's chain (five hops of 150 mm, then 300 mm to the yaw servo) | 0.67 to 1.76 V | 1.83 to 4.78 V |
 | On its own lead (300 mm to the yaw servo, the cables as bought) | 0.32 to 0.76 V | 0.87 to 2.04 V |
-| The same, the gripper not squeezing (1.1 A; the bound 3.2 A) | 0.14 to 0.31 V | 0.43 to 0.96 V |
+| The same, the gripper not squeezing (1.1 A; the bound 3.2 A) | 0.14 to 0.30 V | 0.43 to 0.96 V |
 
 The ranges span 24 and 26 AWG wire and 5 to 20 mΩ a contact. Torque falls in proportion to the voltage, so 0.74 V is 10 %. The leg servos' own current on the leg hops comes on top.
 
@@ -241,8 +241,8 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
   - The Duck's own boards and cells are not in that model, and the pocket is 12 mm tall.
   - Whether the Pi with the expansion board on its header fits there, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) checks a point mass at the pocket and at slab centres along the body. This sensitivity study covers 91 targets and 81 pickup frames without the extra cables.
-  - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves 4.92 mm at target 75, just under the 5 mm requirement, and 90 g leaves 4.55 mm. With the arm's cables aboard as well, which are always there, all 172 postures and every path keep at least 5.05 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
-  - Further back, at x −105 mm, even 30 g loses target 75. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
+  - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves at least 5.07 mm at the targets, against the 5 mm requirement; 90 g would leave 4.84 mm, at target 60. With all cables and electronics aboard the 85 targets keep at least 5.66 mm and every stored path at least 10.35 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
+  - Further back, at x −105 mm, 60 g loses target 60. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
   - **Exported paths.** The [support simulations](spikes/handoff/REPORT.md) pass with all 61 g of electronics at the pocket and with either or both of the regulator and lighting group forward. The optional front centre for the regulator is (22, 31, −11) mm. The one simulated for the lights, (22, −31, −11) mm, is not used: they stay in the head. Each point is at least 12.88 mm from the nearest model mesh surface on the sampled outbound paths. Board dimensions, clearance to unmodelled equipment, fastening and cable reach remain unknown ([conversion gate](OWNER_TASKS.md#4-convert-the-body)).
 - **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Step 6 of the conversion keeps the originals uncut, with slack tied. Reach to the optional front locations has not been verified.
 - **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with stand-offs and screws, never by its header alone.
@@ -273,22 +273,23 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Crimping pliers for them, unless at hand | 1 | Any for bare ring terminals (裸圧着端子) that include 5.5 mm² |
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |
 | Wire, 16 AWG, red and black, for the tails into the servo board | 0.2 m each | Any stranded hook-up wire of 1.25 to 1.5 mm² |
-| Screws for the three parts: 4 × M2 × 10 thread-forming, 10 × M2 × 6, 12 × M3 × 6 | 1 pack of each | 41718047, 41718022 and 49279413 (two packs of 10). [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
+| Screws for the three parts: 4 × M2 × 10 thread-forming, 2 × M2 × 8, 10 × M2 × 6, 12 × M3 × 6 | 1 pack of each | 41718047, 41718031 and 41718022 (all three thread-forming, 50 in a pack) and 49279413 (low socket heads, two packs of 10). [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
 | Stand-offs for the Pi's expansion board | 4 | 11115475: M2.5 × 5 mm, with M2.5 screws |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | Vibra-Tite VC-3, or Loctite 425. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Glue for the parking pad | 1 | 01476642: gel superglue, for PLA |
-| Glue for the stand's sheet and blocks | 1 | Any wood glue |
+| Glue for the stand's joints and blocks, and for its paper | 1 each | Any wood glue, and any glue stick |
 | Paint marker | 1 | Any fine one, white or yellow: a line across each screw head shows whether it has turned ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Cable ties, 100 × 2.5 mm | 1 pack | 57789245 |
 | Insulating tape, red | 1 roll | Any for electrical work: the black wire's mark, the breaker's studs, and the template's corners |
 | Caps for an XT60 half with sockets | 1 | Any; a finger of tape folded over does as well |
 | Weight, 100 g, with a hook or an eye | 1 | 02989926. On a thread it is the plumb line of stage 2's marks; hung in the gripper at stage 3 |
 | Digital angle gauge, 0.1° steps, small enough to stand on a link's 25 mm face | 1 | Four of the seven zeros of stage 2 are set with it. Any small one (デジタル角度計) will do; Shinwa's 18768514 is the larger and dearer kind. The cheaper ones' codes *not confirmed* |
-| Cord, 5 mm, for the tether; one strand of it is the weight's thread | 1 roll | 88627262 |
-| Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 0.5 m | 06364106: the stand's bar and shelf, and the speaker |
-| Board for the stand, 360 × 300 × 12 mm | 1 | 05089493: MDF cut to size |
-| Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the eight cuts |
-| Wood screws and rubber feet for the stand | 1 pack of each | 54701107, 54701003, 05516813; 35844882 |
+| Cord, 5 mm, for the tether and the stand's hold-down (1.5 m); one strand of it is the weight's thread | 1 roll | 88627262 |
+| Hook-and-loop tape with strong adhesive, 25 mm, hooks and loops | 0.5 m | 06364106: the stand's plate and shelf, and the speaker |
+| Board for the stand, 12 mm thick: 390 × 300 mm, and 84 × 70 mm for its belly plate | 1 of each | 05089493: MDF cut to size. A home centre cuts both from one piece of 12 mm plywood or MDF |
+| Timber 2×2, 910 mm; timber 2×4, 910 mm | 1 each | 68436725; 75456703 (cut to length). [Cut list](spikes/stand/REPORT.md#to-make-it); a home centre sells both and makes the cuts |
+| Wood screws for the stand: 6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 6 × 3.8 × 38 mm; and rubber feet | 1 pack of each | 54701107 (55 mm), 54701028 (75 mm), 05516813 (38 mm); 35844882 |
+| Clamps for the stand's board, opening of 100 mm or more, unless at hand | 2 | Any (クランプ). They hold its back corners to the table |
 
 **Akizuki**
 

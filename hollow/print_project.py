@@ -37,12 +37,13 @@ import params  # noqa: E402
 OUT = HERE / "parts" / "print_project.3mf"
 PAD = "park_pad"
 # Turn about the vertical, degrees, and shift on the bed, mm, after the part is turned to its print
-# orientation. The gaps between parts are at least 6 mm, beside a 5 mm brim on the mount.
+# orientation. The gaps between parts are at least 7 mm, 12 mm round the mount with its 5 mm brim, so that
+# their supports and brims stay apart: the slicer reports paths that cross.
 LAYOUT = {
-    "neck_socket_mount": (270, (188.0, 21.8)),
-    "elbow_to_forearm_roll": (180, (111.3, 122.3)),
-    "forearm_roll_to_wrist": (75, (157.9, 111.2)),
-    PAD: (60, (168.3, 8.1)),
+    "neck_socket_mount": (90.2, (-13.5, 159.1)),
+    "elbow_to_forearm_roll": (352.6, (69.4, 66.9)),
+    "forearm_roll_to_wrist": (268.6, (28.4, 63.7)),
+    PAD: (168.6, (172.6, 76.5)),
 }
 BED_MM = params.BED_MM
 UP = {
@@ -57,8 +58,8 @@ TOLERANCE_MM = 0.3  # and between their centres
 # Long screw passages that lie on their side in the print, in each part's own frame: x, y, from z, to z, radius, mm.
 # Support inside would have to be picked out; their round roofs print without it.
 OPEN_BORES = {
-    "neck_socket_mount": tuple((-31.8, y, 85.8, 142.3, 2.25) for y in (-10.16, 10.38)),
-    "elbow_to_forearm_roll": tuple((x, y, z0, z1, 2.7) for x in (-4.95, 4.95) for y in (-4.95, 4.95) for z0, z1 in ((-12.0, 0.0), (36.4, 43.3 if x < 0 else 47.8))),
+    "neck_socket_mount": tuple((-31.8, y, 85.8, 142.3, 2.25) for y in (-10.16, 10.38)) + tuple((-28.08, y, 174.3, 181.75, 2.25) for y in (-10.15, 10.35)),
+    "elbow_to_forearm_roll": tuple((x, y, z0, z1, 3.0) for x in (-4.95, 4.95) for y in (-4.95, 4.95) for z0, z1 in ((-12.0 if x < 0 else -15.3, 0.0), (36.4, 41.9 if x < 0 else 47.1))),
     "forearm_roll_to_wrist": tuple((x, y, 0.0, 70.2, 3.1) for x in (-4.95, 4.95) for y in (-4.95, 4.95)),
 }
 # The masses are of prints with these. A printer's own profile sets several of them otherwise, and

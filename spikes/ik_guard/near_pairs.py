@@ -3,7 +3,8 @@
     python spikes/ik_guard/near_pairs.py [--step 1.0] [--workers 8] [--recompute]
 
 Run after fit_guard.py. The tables do not depend on the fit; they are kept in
-near_tables.json and reused unless --recompute is given or the step differs. Bodies one joint apart are left to the joint limits. Bodies two
+near_tables.json and reused unless --recompute is given, the step differs or a printed link
+is no longer the one that they were measured on. Bodies one joint apart are left to the joint limits. Bodies two
 joints apart sit close together all the time (the jaw is never more than about 12 mm from
 the wrist flex link), so capsules around them overlap even when the meshes are well apart.
 But how far apart they are depends on only the two joints between them. So their exact
@@ -24,6 +25,7 @@ least DROP is left out of the run-time check altogether: it cannot come closer t
 
 import argparse
 import base64
+import hashlib
 import json
 import sys
 import time
@@ -43,7 +45,24 @@ CAP = 0.1  # metres: larger distances are stored as this
 DROP = 0.005  # metres: the guard's clearance; pairs never closer than this need no run-time check
 PAIRS = [(b, b + 2) for b in range(5)]  # (0,2) ... (4,6): joints b+1 and b+2 between them; 6 is the jaw
 
+PARTS = ("elbow_to_forearm_roll", "forearm_roll_to_wrist")  # the arm's printed links, the only bodies here whose shape changes
+
 _W = {}
+
+
+def parts_now():
+    return {name: hashlib.sha256((common.ROOT / "hollow" / "parts" / f"{name}.stl").read_bytes()).hexdigest() for name in PARTS}
+
+
+def problems():
+    """Why guard_data.json cannot be used as it lies: refusing nearly everything, it still never accepts a collision."""
+    data, cache = json.loads(DATA.read_text()), json.loads(CACHE.read_text())
+    out = []
+    if data.get("near") != [t for t in cache["near"] if t["floor"] < DROP]:
+        out.append("guard_data.json lacks the exact tables of near_tables.json: run near_pairs.py after every fit")
+    if cache.get("parts") != parts_now():
+        out.append("near_tables.json was measured on other links: run near_pairs.py")
+    return out
 
 
 def _start(triangles, data):
@@ -105,7 +124,7 @@ def main():
     arm = armguard.Arm(data)
     if CACHE.exists() and not args.recompute:
         cache = json.loads(CACHE.read_text())
-        if cache["step_deg"] == args.step:
+        if cache["step_deg"] == args.step and cache.get("parts") == parts_now():
             merge(data, cache["near"], cache["lines"])
             return
     robot = common.robot()
@@ -160,7 +179,7 @@ def main():
             say(f"  {names[0]} / {names[1]} over {joints[0]} x {joints[1]}: {dist.size} nodes; meshes touch at {int(touching.sum())} ({100 * touching.mean():.1f} %); "
                 f"smallest distance {1000 * dist.min():.2f} mm, median {1000 * np.median(dist):.1f} mm; levers {1000 * L_a:.0f} and {1000 * L_c:.0f} mm, "
                 f"so half a step moves the body by at most {1000 * (L_a + L_c) * step / 2:.2f} mm: nowhere within the limits closer than {1000 * floor:.2f} mm; {time.time() - start:.0f} s")
-    CACHE.write_text(json.dumps(dict(step_deg=args.step, near=near, lines=lines)))
+    CACHE.write_text(json.dumps(dict(step_deg=args.step, parts=parts_now(), near=near, lines=lines)))
     merge(data, near, lines)
 
 

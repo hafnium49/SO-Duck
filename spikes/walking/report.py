@@ -124,14 +124,14 @@ def summary(data):
     return out
 
 
-def clearance(data, source):
-    """(the clearance or None, what stands against it)."""
+def clearance(data, source, offer_fast=True):
+    """(the clearance or None, what stands against it). offer_fast=False leaves the faster gait out whatever its trials say."""
     against = []
     for f in REQUIRED:                               # every trial of the family, not some
         missing = {name for name, _ in trials.FAMILIES[f]()} - set(data.get(f, {}))
         if missing:
             against.append(f"{len(missing)} {f} trials missing, {min(missing)} for one")
-    fast = True
+    fast = offer_fast
     for family in REQUIRED:
         for name, v in data.get(family, {}).items():
             if v["fell"] and wanted(family, name):
@@ -154,6 +154,7 @@ def main():
     p.add_argument("trials", type=Path, nargs="+")
     p.add_argument("--write", action="store_true")
     p.add_argument("--clear", type=Path)
+    p.add_argument("--normal-gait", action="store_true", help="clear the normal gait alone, though no trial of the faster one fell")
     args = p.parse_args()
     files = [json.loads(path.read_text(encoding="utf-8")) for path in args.trials]
     results = [summary(d) for d in files]
@@ -168,7 +169,7 @@ def main():
     if args.clear:
         if len(files) != 1:
             p.error("--clear takes one trials file")
-        found, against = clearance(files[0], "spikes/walking")
+        found, against = clearance(files[0], "spikes/walking", offer_fast=not args.normal_gait)
         if found is None:
             print("not cleared:", *against, sep="\n  ")
             return 1

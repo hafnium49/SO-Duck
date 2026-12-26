@@ -13,9 +13,9 @@
 
 | File in [`parts/`](parts/) | Mass, printed as below | Size |
 | --- | ---: | --- |
-| `neck_socket_mount` | 76.3 g | 80 × 48 × 127 mm |
-| `elbow_to_forearm_roll` | 47.9 g | 120 × 84 × 64 mm |
-| `forearm_roll_to_wrist` | 28.2 g | 36 × 56 × 72 mm |
+| `neck_socket_mount` | 91.2 g | 82 × 48 × 128 mm |
+| `elbow_to_forearm_roll` | 47.6 g | 120 × 82 × 86 mm |
+| `forearm_roll_to_wrist` | 27.2 g | 36 × 56 × 72 mm |
 
 [`parts/print_project.3mf`](parts/print_project.3mf) holds all three with the parking pad, laid out on one 180 mm bed with their settings ([Printing](#printing)). Each part also has a STEP and an STL file in millimetres. The [fabrication review](FABRICATION.md) records the export checks and their limits.
 
@@ -52,16 +52,17 @@ Seven Feetech STS3215, each with its horn. A follower kit holds six, so one more
 
 ### Screws for the three printed parts
 
-Sizes follow the holes. Lengths are worked out from the wall each screw passes through and have not been tried.
+Sizes follow the holes. Lengths are worked out from the wall each screw passes through and have not been tried. All M2 screws are thread-forming, since each goes into plastic.
 
 | Screws | Where | Traced to |
 | --- | --- | --- |
 | 4 × M2 × 10, thread-forming | Through the two side walls of the Duck's neck socket into the tabs of the mount's plug. Two per wall. | The four 2.4 mm holes of `trunk_top`, which held the neck servo. The wall is 6.5 mm, of which 3.5 mm lie under the screw's head, in a 3 mm deep recess. The tip of an M2 × 10 therefore reaches 9.6 mm from the middle, and the 1.8 mm pilot holes go to 8.6 mm. The plug has both rows of holes on both sides; use the two that line up with each wall. |
-| 2 × M2 × 6 | From below through the shelf of the mount into the back of the shoulder yaw servo. | The servo's two threaded holes near its tail, 20.3 mm behind its centre and 10.3 mm either side. Shelf 2.9 mm. Under each hole a 4.5 mm bore, 54 mm long, runs down through the upright and the saddle for the driver. The driver's shaft has to be at least 60 mm long and no thicker than 4 mm. |
+| 2 × M2 × 8 | From below through the shelf of the mount into the back of the shoulder yaw servo. | The servo's two threaded holes near its tail, 20.3 mm behind its centre and 10.3 mm either side, which the stock arm uses too. 4.9 mm of plastic under each head on its outer half and 3 mm to 0.9 mm on its inner half, where the disc on the servo's back passes, and 3.0 mm of the screw go into the servo. Under each hole a 4.5 mm bore runs down through the upright and the saddle for the driver. The driver's shaft has to be at least 60 mm long and no thicker than 4 mm. |
+| 2 × M2 × 6 | From above through the rear of the mount's holder into the shoulder yaw servo's horn face. | The servo's two threaded holes behind its horn, 16.6 mm behind its centre and 10.3 mm either side, as in the stock base holder. 2.9 mm of plastic under each head, and 3.0 mm of the screw go into the servo. A 4.5 mm bore over each takes the head and the driver. |
 | 4 × M2 × 6 | Through the seat of `elbow_to_forearm_roll` into the forearm roll servo, two on each wide face. | The stock passages: two of the SO-101 under arm, 2 mm of wall then a 4 mm recess for the head, and two of the wrist motor holder. |
 | 4 × M2 × 6 | Through the seat of `forearm_roll_to_wrist` into the wrist flex servo, two on each wide face. | The same stock passages. |
 | 8 × M3 × 6 | `elbow_to_forearm_roll` onto the elbow servo: four into the horn, four into the idler on the opposite face. | The 3.0 mm holes with 5.4 mm recesses in the two round ends of the SO-101 under arm, centred on the joint axis. |
-| 4 × M3 × 6 | `forearm_roll_to_wrist` onto the horn of the forearm roll servo. | The same holes of the same round end. Above each, a 6.2 mm bore runs through the seat and the bridge down to the recess; the screw's head and the driver pass through it. |
+| 4 × M3 × 6 | `forearm_roll_to_wrist` onto the horn of the forearm roll servo. | The same holes of the same round end. Above each, a 6.2 mm bore runs through the seat and the arm down to the recess; the screw's head and the driver pass through it. |
 
 The heads of the M3 screws sit in the stock recesses, 5.4 mm wide, as in the stock arm. Use the M3 × 6 of the SO-101 kit or screws with heads no wider; a head of 5.5 mm does not go in.
 
@@ -77,34 +78,43 @@ These are the settings in it. All use a 0.4 mm nozzle, 0.2 mm layers, 0.45 mm li
 
 | Part | Walls | Solid layers at each end | Infill | Up on the bed | Sliced mass |
 | --- | ---: | ---: | ---: | --- | ---: |
-| `neck_socket_mount` | 3 | 4 | 12 % | +y | 76.3 g |
-| `elbow_to_forearm_roll` | 2 | 3 | 10 % | +y | 47.9 g |
-| `forearm_roll_to_wrist` | 2 | 3 | 13 % | +x | 28.2 g |
+| `neck_socket_mount` | 3 | 4 | 12 % | +y | 91.2 g |
+| `elbow_to_forearm_roll` | 2 | 3 | 8 % | +y | 47.6 g |
+| `forearm_roll_to_wrist` | 2 | 3 | 13 % | +x | 27.2 g |
 
-The parking pad prints with two walls and 15 % infill, its flat side down. The mount also has four pairs of solid zones, because a fall pulls its layers apart there ([STRENGTH.md](STRENGTH.md)). In millimetres in the part's own frame, each once at +y and once at −y:
+The parking pad prints with two walls and 15 % infill, its flat side down. The mount also has thirteen pairs of solid zones, because a fall pulls its layers apart there and a walk's shaking tires them ([STRENGTH.md](STRENGTH.md)). In millimetres in the part's own frame, each once at +y and once at −y:
 
 | | x | y | z |
 | --- | --- | --- | --- |
 | Zone 1: beside the servo's tail and the shelf | −44 to −24 | 7 to 25 | 139 to 153 |
-| Zone 2: where the body leaves the socket, at the back | −13 to −4 | 11 to 21 | 70 to 92 |
-| Zone 3: the front ends of the holder's walls | 3 to 13 | 11 to 25 | 148 to 173 |
-| Zone 4: the holder's upper edge at the collar | −38 to −20 | 11 to 25 | 168 to 173 |
+| Zone 2: under the lower corners of the opening behind the servo, in front | −46 to −24 | 11 to 21 | 136 to 146 |
+| Zone 3: the same corners at their rear end | −68 to −59 | 11 to 20 | 137 to 146 |
+| Zone 4: where the bracket under the shelf leaves the upright | −31 to −20 | 11 to 20 | 123 to 134 |
+| Zone 5: the plug's rear corners, and where the body leaves the socket behind them | −13 to −4 | 11 to 21 | 58 to 92 |
+| Zone 6: the hook behind the trunk's block and its root | −68 to −54 | 0 to 18 | 78 to 92 |
+| Zone 7: the saddle's underside | −39 to −12 | 6 to 20 | 77 to 91 |
+| Zone 8: the front ends of the holder's walls | 3 to 15 | 5 to 25 | 148 to 173 |
+| Zone 9: the holder's upper edge at the collar | −38 to −20 | 11 to 25 | 168 to 173 |
+| Zone 10: the plug's front corners, from below the front neck screws to above the socket's edge | 4 to 15.5 | 13 to 21 | 55 to 86 |
+| Zone 11: the rear corners between the holder's walls and its roof | −66 to −58 | 10 to 16 | 172 to 178 |
+| Zone 12: the edges between the walls and the roof, forward of there | −58 to −20 | 11 to 14.5 | 173 to 176 |
+| Zone 13: the upper corners of the window in the rear wall | −66 to −60 | 2 to 8 | 177 to 182 |
 
 **Another slicer or a printing service** has to set these by hand, the solid zones included. Without the zones or with fewer walls a simulated fall cracks the mount. The settings differ from the SO-101 guide's, which gives 15 % infill and no wall count. The model weighs each printed part with a simple rule of walls and infill, fitted to what PrusaSlicer 2.7.2 lays down ([`cad/params.py`](cad/params.py)). Turning a part on the bed changes its sliced mass by up to 0.6 g.
 
-The model gives the parts 152 g together. They are not weighed ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)): the model treats the three masses separately. The count of 85 targets holds until the two links together weigh about 8 g more than the table, however the extra is split between them, and the mount about 24 g more. The links count most because they hang from the shoulder servo: extra plastic in them loads it and shifts the balance, and 8 g more in the wrist link alone already takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance. With all cables and electronics aboard the room is much smaller, about 1 g in the links and 0.5 g in each part ([the replays](PRINT_REPLAY.md#the-chosen-profile)). Heavier settings on all three parts load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 43 g heavier, the stored postures keep 77 targets within the limit instead of 85, and targets 34, 54 and 90 lose their 5 mm support margin. That is by the bare rule of walls and infill; a slicer lays down somewhat more.
+The model gives the parts 166 g together. They are not weighed ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)): the model treats the three masses separately. The count of 85 targets holds until the two links together weigh about 10 g more than the table, however the extra is split between them, and the mount about 110 g more. The links count most because they hang from the shoulder servo: extra plastic in them loads it and shifts the balance, and 10 g more in the wrist link alone already takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance. With all cables and electronics aboard the room is much smaller, though every target still passes with each part 1 g off ([the replays](PRINT_REPLAY.md#the-chosen-profile)). Heavier settings on all three parts load the shoulder servo more and shift the balance: with three walls (1.35 mm) and 20 % infill the robot is 36 g heavier, the stored postures keep 74 targets within the limit instead of 85, and targets 34, 54, 82, 86 and 90 lose their 5 mm support margin. That is by the bare rule of walls and infill; a slicer lays down somewhat more.
 
-The upright of the mount, the plates of the forearm link and the tapered bridge of the wrist link are thick sections: they print as walls round infill, like the stock parts. Do not thin them in the slicer and do not print them solid. The stock ends keep their own walls of 1.6 mm or more. The thinnest places are at the two rear neck screws, 1.05 mm from the pilot hole to the end of the plug, and the edges where the two driver bores leave the mount.
+The upright of the mount, the two arms of the forearm link's fork and the arm of the wrist link are thick sections: they print as walls round infill, like the stock parts. Do not thin them in the slicer and do not print them solid. The stock ends keep their own walls of 1.6 mm or more. The thinnest places are at the shoulder yaw servo's two lower screws, 0.9 mm under a quarter of each head, at the two rear neck screws, 1.05 mm from the pilot hole to the end of the plug, and the edges where the two driver bores leave the mount.
 
 The orientations below put the layers along the direction in which each part bends. The overhang areas come from `python hollow/cad/build_parts.py --orientations`, which lists all six ways to lay each part down. "Up" names the axis of the part's file that points away from the bed.
 
 | Part | Orientation | Supports |
 | --- | --- | --- |
-| `neck_socket_mount` | +y up, on its side, 48 mm tall | 62.1 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright, the saddle and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. The project gives it a brim: 9.2 cm² touch the bed. |
-| `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 84 mm tall | 27.2 cm² of overhang: under the edges of the two plates and their slabs, inside the seat and under the round ends. |
-| `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 25.0 cm² of overhang, under the bridge, the seat and the round end. 6.0 cm² touch the bed. |
+| `neck_socket_mount` | +y up, on its side, 48 mm tall | 72.5 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright, the saddle and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. The project gives it a brim: 14.7 cm² touch the bed. |
+| `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 82 mm tall | 30.0 cm² of overhang: under the two arms and the web, inside the seat and under the round ends. |
+| `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 18.0 cm² of overhang, under the arm, the seat and the round end. 6.0 cm² touch the bed. |
 
-The mount would need less support on its front (−x up, 29.7 cm² of overhang), but then the layers lie across the leaning upright, which carries the whole arm. The project keeps supports out of the long screw passages. If a shred is left in a hole, a 2 mm or 3 mm drill clears it.
+The mount would need less support on its front (−x up, 33.7 cm² of overhang), but then the layers lie across the leaning upright, which carries the whole arm. The project keeps supports out of the long screw passages. If a shred is left in a hole, a 2 mm or 3 mm drill clears it.
 
 ## Assembly
 
@@ -142,13 +152,13 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 - **Weight.** The six weigh 9.6 g at an assumed 6 g a metre and 0.4 g a plug. Over 6.5 g a metre, targets 65 and 90 are at risk, so all six are bought at 26 AWG, about 5 g a metre ([WIRING.md](../WIRING.md)).
 
 1. **Trunk.** Take out the Duck's neck servo with its two horns. Keep its four screws only if they are thread-forming M2 × 10. Its two rear screws are reached only with the hip yaw servos out of the trunk: in the model, each hip yaw servo's case stands 0.7 to 2.3 mm from the socket wall on those screws' axes. Take each leg out with its hip yaw servo first, and put it back after step 3.
-2. **Mount and shoulder yaw servo.** With the mount on the bench, lower the servo into the holder from above, horn up and tail toward the upright. Fasten it from below with two M2 × 6, through the two bores that open in the saddle's underside. The driver reaches them only while the mount is off the robot.
-3. **Mount onto the trunk.** Push the mount straight down: the plug goes into the neck socket, and the saddle behind it onto the block of the trunk, its hook behind the block's rear face. In CAD the hook's two ribs clear that face by 0.07 mm. If the hook does not pass, take a little off the two ribs with a file. The mount is down when the saddle lies on the block; if it still does not, see [the owner's list](../OWNER_TASKS.md#only-if-something-is-found). The saddle carries the arm in a fall; the screws only keep the mount in place ([SOCKET_LOADS.md](SOCKET_LOADS.md)). Fasten it through the socket walls with four M2 × 10. The front pair needs the body shell off, or lifted by at least 11.5 mm. The rear pair needs the hip yaw servos out (step 1), and the shell off or lifted by the same 11.5 mm. This is done during the conversion, with the shell off ([CONVERSION.md](../CONVERSION.md) step 8). The shell then goes straight down over the fitted mount, 1.0 mm clear a side since the holder wall's trim; it cannot pass the built arm at all, so the arm is built after it ([spike](../spikes/mount_access/REPORT.md)).
-4. **Shoulder and upper arm.** Build `Rotation_Pitch_SO101`, the shoulder pitch servo, `Motor_holder_SO101_Base`, `Upper_arm_SO101` and the elbow servo as in the SO-101 guide, and fit `Rotation_Pitch_SO101` on the horn of the shoulder yaw servo.
-5. **Forearm roll servo.** Slide it into the seat of `elbow_to_forearm_roll` tail first, horn away from the elbow. The seat is the stock one closed into a band. The stock parts overlap the servo by up to 0.40 mm where they close round its tail; both links are opened by that much, so in the model the servo slides all the way in without touching. If it does not on the print, ease the band with a file; do not force the servo. Fasten it with four M2 × 6, two from the elbow side and two from the horn side.
+2. **Mount and shoulder yaw servo.** With the mount on the bench, **the servo's horn off and both its cables unplugged**, slide the servo in through the opening in the holder's rear wall, output shaft up and foremost, until it stands in the horseshoe with its tail on the shelf. Through the rear wall the way is 0.5 mm wider than the servo below and 0.4 mm above. In the neck, just behind the horseshoe, it is only 0.1 mm wider on each face, because the four screws pull the servo onto the plastic there. If it stops in the rear wall, file that opening freely. If it stops in the neck, the print has closed the 0.1 mm: take a little off the roof there with a flat file, a few strokes at a time, and stop as soon as the servo goes in by hand, so that the two upper screws still pull it onto plastic. Do not force it, and do not file the shelf. The cables' plugs reach 10 mm below the servo, so they go in from below once it is in place. Then fasten it with four screws, as in the stock arm: first two M2 × 8 from below, through the two bores that open in the saddle's underside, then two M2 × 6 from above through the holder's rear. The lower two are turned firm: they pull the servo down onto the shelf. **Turn the upper two only until their heads touch, then no further.** The opening is 0.2 mm higher than the servo, and drawing that shut would load the bridge as a fall does and could crack it ([computed](fine_strength.txt)). The driver reaches the lower two only while the mount is off the robot. Last, put the horn on the servo's shaft, with the servo still at 2048, and fit its centre screw.
+3. **Mount onto the trunk.** Push the mount straight down: the plug goes into the neck socket, and the saddle behind it onto the block of the trunk, its hook behind the block's rear face. In CAD the hook's two ribs clear that face by 0.07 mm. If the hook does not pass, take a little off the two ribs with a file. The plug's two raised pads, one on each side, slide into the recesses of the socket's side walls with 0.2 mm to spare; if one rubs, file it. The mount is down when the saddle lies on the block; if it still does not, see [the owner's list](../OWNER_TASKS.md#only-if-something-is-found). The saddle carries the arm in a fall; the screws only keep the mount in place ([SOCKET_LOADS.md](SOCKET_LOADS.md)). Fasten it through the socket walls with four M2 × 10. The front pair needs the body shell off, or lifted by at least 11.5 mm. The rear pair needs the hip yaw servos out (step 1), and the shell off or lifted by the same 11.5 mm. This is done during the conversion, with the shell off ([CONVERSION.md](../CONVERSION.md) step 8). The shell then goes straight down over the fitted mount, 1.0 mm clear a side since the holder wall's trim; it cannot pass the built arm at all, so the arm is built after it ([spike](../spikes/mount_access/REPORT.md)).
+4. **Shoulder and upper arm.** Build `Rotation_Pitch_SO101`, the shoulder pitch servo, `Motor_holder_SO101_Base`, `Upper_arm_SO101` and the elbow servo as in the SO-101 guide, and fit `Rotation_Pitch_SO101` on the horn of the shoulder yaw servo. Four M3 × 6 of the kit go down into the horn, and four up into the yaw servo's idler. The lower four are driven in the gap between the stage and the shell's roof, so an ordinary screwdriver does not fit: the tool may stand at most 25 mm high from the screw's head. Turn the stage to bring each screw to the front, where the gap is widest.
+5. **Forearm roll servo.** Slide it into the seat of `elbow_to_forearm_roll` tail first, horn away from the elbow. The seat is the stock one closed into a band. The stock parts overlap the servo by up to 0.40 mm where they close round its tail; both links are opened by that much, so in the model the servo slides all the way in without touching. If it does not on the print, ease the band with a file; do not force the servo. Fasten it with four M2 × 6, two from the elbow side and two from the horn side. Tighten the two on the side of the elbow servo's horn first: there the plastic lies on the servo. The model leaves 0.15 to 0.2 mm of air under the two on the idler's side, so turn those only until their heads sit.
 6. **Elbow.** Spring the two round ends of `elbow_to_forearm_roll` over the horn and the idler of the elbow servo. Fasten four M3 × 6 on each side.
-7. **Wrist link.** Before the wrist flex servo goes in, put the round end of `forearm_roll_to_wrist` on the horn of the forearm roll servo. Lower each of the four M3 × 6 on the tip of the driver down its bore, from above the seat, and tighten it. The bore is 6.2 mm wide and ends in the stock recess, 5.4 mm wide, where the head seats.
-8. **Wrist flex servo.** Slide it into the seat tail first, with the same care as in step 5, and fasten it with four M2 × 6, two on each face.
+7. **Wrist link.** Before the wrist flex servo goes in, put the round end of `forearm_roll_to_wrist` on the horn of the forearm roll servo. Lower each of the four M3 × 6 on the tip of the driver down its bore, from above the seat, and tighten it. The driver's shaft has to be at least 70 mm long and at most 5 mm thick. The bore is 6.2 mm wide and ends in the stock recess, 5.4 mm wide, where the head seats.
+8. **Wrist flex servo.** Slide it into the seat tail first, with the same care as in step 5, and fasten it with four M2 × 6, two on each face. Here the two farther from the round end come first, and the two nearer to it only until their heads sit.
 9. **Wrist and gripper.** Build `Wrist_Roll_Pitch_SO101`, the wrist roll servo, `Wrist_Roll_Follower_SO101`, the gripper servo and `Moving_Jaw_SO101` as in the SO-101 guide, and fit `Wrist_Roll_Pitch_SO101` on the horn and idler of the wrist flex servo.
 10. **Parking pad.** Glue it on the flat top of the roof, its centre 105 mm behind the shoulder yaw axis and 23 mm to the left of it.
 
@@ -157,9 +167,9 @@ The bus runs in the same order, from the trunk to the gripper. Each of the three
 Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md) sections 3 and 6 and the stage 2 rows of [BRINGUP.md](../BRINGUP.md).
 
 1. **The print.** All three parts and the parking pad, in the orientations above, in one job ([OWNER_TASKS.md](../OWNER_TASKS.md#3-print-and-buy)). Sliced from the project file, with its settings unchanged. They are not weighed (above).
-2. **The seats, before any assembly.** Slide a servo into the seat of each link, and pass the four M3 × 6 down the wrist link's bores on the driver. Ease a tight seat with a file and never force the servo. If a seat cracks, or still does not take the servo, stop: the builder opens it in CAD and both links are printed again ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)).
+2. **The seats, before any assembly.** Slide a servo into the seat of each link, and the yaw servo, without its horn and cables, all the way into the mount (step 2). Pass the four M3 × 6 down the wrist link's bores on the driver. Ease a tight seat with a file and never force the servo. If a seat cracks, or still does not take the servo, stop: the builder opens it in CAD, and both links, or the mount, are printed again ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)).
 3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill.
-4. **Seats.** Each servo slides into its seat tail first without force (steps 5 and 8).
+4. **Seats.** Each servo slides into its seat without force: into the mount from behind, output shaft foremost (step 2), into the links tail first (steps 5 and 8).
 5. **Servos.** Each servo is at its ID from the table and at 2048 before it goes into a part.
 6. **The mount on the trunk.** The plug enters the neck socket, the saddle lies on the block, and the four M2 × 10 find their holes. The shell goes straight down over it (step 3).
 7. **Cables.** They are the ones on the parts list, 15 and 20 cm, fixed 20 mm from each plug, and looped beside each joint.
