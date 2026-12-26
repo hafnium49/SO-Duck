@@ -56,7 +56,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     person.answers = dict(answers or {}) | person.answers | dict(answers or {})
     rig.on_say = {k: (lambda r, v=v: body.presses.append(v)) for k, v in PAD.items()}
     rig.on_say["Press down lightly on both feet"] = lambda r: setattr(body, "feet", (True, True))
-    rig.targets, rig.pickups, rig.stand_s = targets, 1, 1.0
+    rig.targets, rig.pickups, rig.stand_s = targets, 1, 2.5
     rig.config.write_text(json.dumps({"arm_signs": ones, "arm_offsets": zeros, "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
                                       "saturation": SATURATION, "start_paused": True}))
     passed(rig, number)
@@ -790,3 +790,77 @@ def test_the_guard_has_to_see_the_robot_and_not_only_its_support(tmp_path, monke
     monkeypatch.setattr(guard.Arm, "check", blind)
     rig, _ = duck(tmp_path, 3)
     assert take(rig, 3, "refusals") != 0 and any(words in t for t in rig.said), tail(rig)
+
+
+def test_stage_5_does_not_walk_on_soles_that_read_off_level(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    down = rig.hands.answers["Set it down on the floor"]
+    rig.hands.answers["Set it down on the floor"] = lambda p: (down(p), setattr(rig.body, "tilt", 6.0))[0]
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "a sole reads nose up or down off level by at most: 5.")
+
+
+def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):
+    """Each within 4.5 deg of level, and more than 4 deg between the two: the ankles give in opposite directions."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    down = rig.hands.answers["Set it down on the floor"]
+
+    def twisted(p):
+        for name, nm in (("left_ankle", 0.65), ("right_ankle", -0.65)):
+            servo(rig, config.LEG_IDS[name]).external_nm = lambda _, nm=nm: nm
+        return down(p)
+    rig.hands.answers["Set it down on the floor"] = twisted
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "the soles read apart by: 4.")
+
+
+def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):
+    """A foot switch that opens just after the policy starts: nothing is read then, however long the person waited before."""
+    rig, port = duck(tmp_path, 5)
+    cleared(rig)
+    seen = [0]
+
+    def step(dt, real=port.step):
+        real(dt)
+        drive = rig.held
+        if drive is not None and drive.rows and drive.rows[-1].get("policy"):
+            seen[0] += 1
+            if seen[0] == 8:
+                rig.body.feet = (True, False)
+    rig.hands.answers["Hold the tether short"] = lambda p: [rig.held.cycle() for _ in range(45)] and None
+    port.step = step
+    assert take(rig, 5) == 1 and seen[0] > 100
+    stopped(rig, 5, "a sole reads nose up or down off level by at most: nan")
+
+
+def test_a_tilt_that_is_not_a_number_is_not_left_out():
+    from soduck.stage_robot import walk_figures
+    row = dict(policy=True, load={i: 0 for i in config.ARM_IDS.values()})
+    rows = [row | dict(imu=[0, 0, 0, 0, 0, 9.81])] * 30 + [row | dict(imu=[0, 0, 0, 0, 0, 0])] * 30
+    limits = {i: 1000 for i in config.ARM_IDS.values()}
+    assert math.isnan(walk_figures(rows, limits)["tilt_deg"]) and walk_figures(rows[:30], limits)["tilt_deg"] == 0.0
+
+
+def test_a_walk_that_ends_with_a_silent_leg_servo_steps_on_until_a_hand_can_have_the_robot(tmp_path):
+    rig, port = duck(tmp_path, 5)
+    cleared(rig)
+    walking(rig, {"left_y": -0.8}, 60.0)
+    count, held = [0], []
+
+    def step(dt, real=port.step):
+        real(dt)
+        drive = rig.held
+        if drive is not None and drive.rows and drive.rows[-1].get("policy") and (drive.rows[-1].get("command") or [0])[0] > 0.05:
+            count[0] += 1
+        if count[0] == 30 and not held:
+            held.append(drive)
+            servo(rig, config.LEG_IDS["left_knee"]).mute = True
+    port.step = step
+    assert take(rig, 5) == 1
+    assert any("Take hold of the robot by its body" in t for t in rig.said)
+    rows = [r for r in held[0].rows if r.get("command") is not None][-400:]
+    on = [r for r in rows if r["policy"] and r["command"][0] == pytest.approx(0.08)]
+    assert 2.5 < len(on) * config.LOOP_S < 3.5
+    assert rows[-1]["policy"] is False and held[0].machine.paused

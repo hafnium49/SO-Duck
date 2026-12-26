@@ -219,7 +219,8 @@ Then, in order:
 | The trunk's tilt; each arm joint behind its target; its time at the torque limit | The file's limits |
 | The time to stand still after the sticks are let go, seen standing still for half a second | The file's limit |
 | The loop's period, 99th percentile; and its longest wait for a cycle | 25 ms; 0.1 s (call) |
-| Every servo, every cycle | Answered |
+| In the ten-second stand: how far each sole reads off level, nose up or down, and the two against each other | At most 4.5°, and 4° ([what the simulation walks on](spikes/walking/REPORT.md#what-the-program-does-differently-now)). More is a leg's zero that is off, and the program does not walk then |
+| Every servo, every cycle | Answered. If one leg's servo falls silent in a walk, the robot steps on for three seconds and the command says to take hold of it: in the simulation a stop at once fells it before a hand is there, and the stop that ends the steps fells it if nobody holds it |
 | The IMU | No gap longer than 0.1 s; the program's own watch stops the walk, and only A starts it again |
 
 Moving between carry postures while walking waits for decision 3. Between the steps the stop rules above apply as always: a slip, an unexpected contact or a loss of balance is the operator's stop.

@@ -353,8 +353,8 @@ def to_walk(run):
 
 
 def standing(run):
-    """Until the program itself says that the robot stands still."""
-    return run.until("a stand", lambda: run.stands)
+    """Until the program itself says that the robot stands still, and has read its soles: before that it walks nowhere."""
+    return run.until("a stand", lambda: run.stands and run.walker.controller.raw is not None)
 
 
 def stick(run, seconds, **sticks):
@@ -420,6 +420,7 @@ def session(run):
     yield from run.until("Walk again", lambda: machine.mode == "walk")
     yield from run.hold(0.3)
     yield from run.tap("A")
+    yield from standing(run)
     notes["forward again"] = yield from stick(run, WALK, left_y=-1.0)
     yield from run.hold(1.1, Y=1)                              # Y held: park
     yield from run.until("Park", lambda: machine.mode == "park")
@@ -499,6 +500,10 @@ def imu(moment, kind, fault, soon=False):
     def scenario(run):
         if soon:
             yield from to_walk(run)
+            for _ in range(200):                                    # the stick held from the start: it sets off once its soles are read
+                if any((run.walker.controller.last_walk or (0,))[:3]):
+                    break
+                yield STICKS[kind]
             yield from run.hold(0.5 + moment * 27 / 8 * config.LOOP_S, **STICKS[kind])
         else:
             yield from in_stride(run, moment, **STICKS[kind])
@@ -512,12 +517,17 @@ def imu(moment, kind, fault, soon=False):
     return scenario
 
 
+HAND_S = 3.0                             # s: a person beside the robot has it by its body
+
+
 def servo(moment, kind, joint):
     def scenario(run):
         yield from in_stride(run, moment, **STICKS[kind])
         run.port.servos[config.LEG_IDS[joint]].mute = True
         yield from run.hold(0.5, **STICKS[kind])
-        yield from held_and_steady(run)
+        if run.machine.paused:
+            raise Failed("it stopped on a silent leg servo")
+        yield from run.hold(HAND_S - 0.5)                       # it steps on until a hand has it: no hand here, so this is all it shows
     return scenario
 
 

@@ -113,7 +113,7 @@ class LetGoWatch:
 
 
 class ImuWatch:
-    """Dead or frozen IMU: all-zero readings, or readings that do not change for `frozen_s`.
+    """Dead or frozen IMU: all-zero readings, an accelerometer that reads nothing at all, or readings that do not change for `frozen_s`.
     Upstream's reader keeps returning its last reading after an error, so a frozen value is the symptom.
 
     WALKING_S is the limit while the policy walks: in the walking simulation (spikes/walking) a policy that
@@ -129,7 +129,7 @@ class ImuWatch:
 
     def update(self, dt, reading, frozen_s=None):
         r = np.asarray(reading, float)
-        if not np.any(np.abs(r) > self.eps):
+        if not np.any(np.abs(r) > self.eps) or len(r) == 6 and not np.any(np.abs(r[3:]) > self.eps):
             return "all zero"
         if self.last is not None and np.all(np.abs(r - self.last) <= self.eps):
             self.same_s += dt

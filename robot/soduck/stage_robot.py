@@ -26,6 +26,7 @@ from . import arm as armlib
 from . import feetech as ft
 from . import gamepad as gp
 from . import library as stored_motions
+from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, what_to_do
@@ -679,7 +680,7 @@ def walk_figures(rows, limits):
         errors[joint] = max((abs(math.degrees(r["arm"][n] - r["present"][10 + n])) for r in rows if r.get("arm") is not None and r.get("present") is not None), default=math.nan)
         at_limit[joint] = config.LOOP_S * longest_run(abs(r["load"].get(i, math.inf)) >= 0.95 * limits[i] for r in rows)
     return {"blind_s": config.LOOP_S * longest_run(r.get("imu") is None for r in rows),
-            "tilt_deg": max((lean(s, (0, 0, 1)) for s in smooth), default=math.nan), "arm_error_deg": errors, "at_limit_s": at_limit}
+            "tilt_deg": float(np.max([lean(s, (0, 0, 1)) for s in smooth])) if smooth else math.nan, "arm_error_deg": errors, "at_limit_s": at_limit}
 
 
 def judge_walk(rig, sheet, rows, what):
@@ -707,12 +708,19 @@ def supported_stand(rig, sheet):
     drive = walk_mode(rig, sheet)
     rig.ask("Hold the tether short with one hand, the other at the stop. On Enter the policy runs and the robot stands by itself for ten seconds.")
     drive.rows.clear()
+    drive.controller.raw = None                          # this stand is to be read anew
     drive.type("pause", lambda: drive.machine.paused is False, "the policy", 5.0)
     drive.run(getattr(rig, "stand_s", 10.0))
     drive.type("pause", lambda: drive.machine.paused is True, "the pause", 5.0)
     rows = list(drive.rows)
     save_rows(rig, drive, "stand.jsonl")
     judge_walk(rig, sheet, rows, "standing")
+    # The program reads this too and walks nowhere beyond it. Under the policy the feet lie flat, so what the legs read here is their zeros'.
+    soles, moved = drive.controller.raw or (math.nan, math.nan), drive.controller.untwisted
+    again = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off: " + BUILDER
+    sheet.reading("standing: a sole reads nose up or down off level by at most", float(np.abs(soles).max()), "deg", high=modes_at.SOLES_DEG, do=again)
+    sheet.reading("standing: the soles read apart by", abs(soles[0] - soles[1]), "deg", high=modes_at.SOLES_TWIST_DEG, do=again)
+    sheet.note("the ankles' zeros moved for a twist between the soles", round(moved, 2), f"{moved:+.2f} deg the left one, and the right one as far the other way")
 
 
 AXES = {"x": 0, "y": 1, "yaw": 2}
