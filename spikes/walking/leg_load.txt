@@ -1,0 +1,57 @@
+The ten leg servos, 20 s of each command at full stick, 7.4 V, MuJoCo 3.3.7. Simulation only.
+
+| Robot | Command | Moved m | Motor current A | Supply current A, mean / 99th percentile / largest | By the specification's Kt A, the same three | Heat of all ten W | Hottest servo W | Longest at its torque limit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| stock Duck | standing | 0.00 | 1.5 | 0.2 / 0.2 / 0.2 | 2.4 / 2.6 / 2.6 | 1.1 | 0.43, left_knee | 0.0 %, left_hip_yaw |
+| stock Duck | forward | 1.89 | 4.1 | 1.4 / 3.7 / 4.0 | 6.7 / 12.5 / 13.0 | 9.3 | 2.86, right_knee | 2.6 %, right_knee |
+| stock Duck | backward | 0.72 | 4.6 | 1.6 / 4.1 / 4.7 | 7.5 / 12.1 / 13.6 | 10.8 | 2.84, right_knee | 2.1 %, left_knee |
+| stock Duck | left | 0.00 | 1.6 | 0.2 / 0.2 / 0.3 | 2.6 / 3.1 / 3.2 | 1.3 | 0.44, right_knee | 0.0 %, left_hip_yaw |
+| stock Duck | right | 0.00 | 1.5 | 0.2 / 0.2 / 0.2 | 2.4 / 3.0 / 3.1 | 1.1 | 0.42, left_knee | 0.0 %, left_hip_yaw |
+| stock Duck | turn left | 0.02 | 4.6 | 1.6 / 4.4 / 6.4 | 7.5 / 13.5 / 16.5 | 10.5 | 3.20, right_knee | 2.7 %, left_knee |
+| stock Duck | turn right | 0.01 | 4.5 | 1.6 / 5.6 / 6.7 | 7.3 / 14.8 / 17.0 | 10.5 | 3.52, right_knee | 2.5 %, right_knee |
+| SO-Duck | standing | 0.00 | 1.1 | 0.1 / 0.2 / 0.2 | 1.7 / 2.1 / 2.2 | 0.9 | 0.69, left_hip_roll | 0.0 %, left_hip_yaw |
+| SO-Duck | forward | 2.19 | 5.8 | 2.5 / 6.3 / 7.2 | 9.4 / 15.7 / 16.6 | 16.7 | 4.07, right_knee | 12.4 %, left_knee |
+| SO-Duck | backward | 2.54 | 6.1 | 2.8 / 6.0 / 6.8 | 10.0 / 15.6 / 18.0 | 18.6 | 4.79, right_knee | 12.7 %, right_knee |
+| SO-Duck | left | 2.00 | 5.5 | 2.3 / 6.2 / 7.7 | 8.9 / 15.0 / 17.0 | 15.4 | 3.56, right_knee | 9.4 %, right_knee |
+| SO-Duck | right | 2.16 | 5.4 | 2.3 / 5.4 / 6.0 | 8.9 / 14.4 / 16.2 | 15.6 | 3.58, left_knee | 12.7 %, left_knee |
+| SO-Duck | turn left | 0.09 | 5.8 | 2.5 / 6.5 / 6.8 | 9.5 / 16.3 / 17.7 | 17.2 | 4.24, right_knee | 9.9 %, right_knee |
+| SO-Duck | turn right | 0.25 | 5.7 | 2.5 / 6.1 / 7.9 | 9.3 / 16.1 / 19.4 | 16.9 | 4.04, right_knee | 16.6 %, right_ankle |
+| SO-Duck, all together 1 | standing | 0.00 | 1.2 | 0.1 / 0.2 / 0.2 | 1.9 / 2.4 / 2.7 | 0.9 | 0.69, left_hip_roll | 0.0 %, left_hip_yaw |
+| SO-Duck, all together 1 | forward | 2.12 | 5.8 | 2.3 / 4.9 / 6.0 | 9.4 / 15.6 / 19.8 | 15.5 | 3.56, left_knee | 4.4 %, left_knee |
+| SO-Duck, all together 1 | backward | 1.02 | 6.0 | 2.5 / 4.8 / 6.0 | 9.8 / 14.4 / 16.8 | 16.7 | 3.67, left_knee | 15.3 %, left_knee |
+| SO-Duck, all together 1 | left | 1.66 | 5.5 | 2.2 / 5.0 / 6.4 | 9.0 / 14.6 / 17.8 | 14.6 | 3.53, left_knee | 5.9 %, left_knee |
+| SO-Duck, all together 1 | right | 1.98 | 5.3 | 1.9 / 3.9 / 5.2 | 8.7 / 13.0 / 15.4 | 12.9 | 2.61, right_knee | 7.3 %, left_ankle |
+| SO-Duck, all together 1 | turn left | 0.07 | 5.8 | 2.3 / 5.7 / 7.0 | 9.4 / 15.7 / 18.3 | 15.1 | 3.47, left_knee | 7.1 %, right_knee |
+| SO-Duck, all together 1 | turn right | 0.16 | 5.7 | 2.2 / 5.1 / 9.4 | 9.2 / 14.6 / 20.0 | 14.5 | 3.19, right_knee | 6.5 %, right_ankle |
+| SO-Duck, all together 2 | standing | 0.00 | 1.1 | 0.1 / 0.2 / 0.2 | 1.7 / 2.2 / 2.5 | 0.8 | 0.66, left_hip_roll | 0.0 %, left_hip_yaw |
+| SO-Duck, all together 2 | forward | 1.36 | 5.7 | 2.2 / 5.3 / 8.5 | 9.3 / 15.5 / 21.4 | 14.6 | 3.26, right_knee | 4.6 %, right_knee |
+| SO-Duck, all together 2 | backward | 1.44 | 5.8 | 2.3 / 5.3 / 6.4 | 9.5 / 14.9 / 18.2 | 15.7 | 3.80, left_knee | 13.8 %, left_knee |
+| SO-Duck, all together 2 | left | 1.70 | 5.4 | 2.1 / 5.0 / 5.8 | 8.9 / 14.2 / 15.8 | 14.1 | 3.42, left_knee | 7.4 %, right_knee |
+| SO-Duck, all together 2 | right | 2.04 | 5.3 | 1.9 / 4.1 / 5.2 | 8.5 / 13.0 / 14.7 | 12.5 | 2.36, left_knee | 6.2 %, left_ankle |
+| SO-Duck, all together 2 | turn left | 0.08 | 5.6 | 2.1 / 5.2 / 6.8 | 9.1 / 14.8 / 18.5 | 14.3 | 3.30, right_knee | 7.6 %, right_knee |
+| SO-Duck, all together 2 | turn right | 0.14 | 5.6 | 2.1 / 5.3 / 8.7 | 9.1 / 14.9 / 19.7 | 14.2 | 3.08, right_knee | 7.4 %, right_knee |
+| SO-Duck, all together 3 | standing | 0.00 | 1.1 | 0.1 / 0.2 / 0.2 | 1.7 / 2.1 / 2.3 | 0.9 | 0.65, left_hip_roll | 0.0 %, left_hip_yaw |
+| SO-Duck, all together 3 | forward | 1.75 | 5.7 | 2.2 / 4.9 / 6.4 | 9.2 / 15.4 / 19.0 | 14.8 | 3.24, left_knee | 4.6 %, left_knee |
+| SO-Duck, all together 3 | backward | 1.35 | 5.8 | 2.3 / 4.9 / 6.2 | 9.5 / 14.5 / 16.9 | 15.6 | 3.52, right_knee | 10.1 %, left_knee |
+| SO-Duck, all together 3 | left | 1.67 | 5.5 | 2.1 / 4.9 / 6.0 | 9.0 / 14.3 / 16.0 | 14.3 | 3.55, left_knee | 5.9 %, left_knee |
+| SO-Duck, all together 3 | right | 1.94 | 5.2 | 1.9 / 4.1 / 5.4 | 8.5 / 13.1 / 16.3 | 12.7 | 2.76, right_knee | 6.7 %, left_ankle |
+| SO-Duck, all together 3 | turn left | 0.09 | 5.7 | 2.2 / 5.5 / 7.1 | 9.3 / 15.3 / 18.6 | 14.7 | 3.43, right_knee | 6.2 %, right_knee |
+| SO-Duck, all together 3 | turn right | 0.09 | 5.6 | 2.1 / 5.4 / 8.4 | 9.2 / 15.2 / 19.8 | 14.4 | 3.32, right_knee | 6.4 %, right_knee |
+| SO-Duck, all together 4 | standing | 0.00 | 1.2 | 0.1 / 0.2 / 0.2 | 1.9 / 2.5 / 2.8 | 0.9 | 0.69, left_hip_roll | 0.0 %, left_hip_yaw |
+| SO-Duck, all together 4 | forward | 1.68 | 5.8 | 2.3 / 5.1 / 6.8 | 9.5 / 15.4 / 17.8 | 15.0 | 3.24, right_knee | 4.9 %, right_knee |
+| SO-Duck, all together 4 | backward | 1.11 | 6.0 | 2.4 / 5.2 / 6.5 | 9.7 / 14.7 / 17.9 | 16.4 | 3.76, left_knee | 16.3 %, left_knee |
+| SO-Duck, all together 4 | left | 1.69 | 5.5 | 2.2 / 5.2 / 6.1 | 9.0 / 14.5 / 16.5 | 14.5 | 3.48, left_knee | 7.9 %, right_knee |
+| SO-Duck, all together 4 | right | 2.11 | 5.3 | 1.9 / 4.2 / 5.1 | 8.6 / 13.2 / 15.0 | 12.8 | 2.63, left_knee | 7.1 %, left_ankle |
+| SO-Duck, all together 4 | turn left | 0.12 | 5.7 | 2.2 / 5.6 / 7.0 | 9.3 / 15.1 / 18.3 | 14.9 | 3.43, left_knee | 8.2 %, right_knee |
+| SO-Duck, all together 4 | turn right | 0.21 | 5.6 | 2.2 / 5.4 / 9.2 | 9.1 / 15.1 / 19.8 | 14.4 | 3.01, right_knee | 6.7 %, right_knee |
+
+Heat of each joint's servo in W, the mean of four walks, the hotter side of the two. Sideways is left out: at 0.15 m/s the stock Duck stands still.
+
+| Robot | hip_yaw | hip_roll | hip_pitch | knee | ankle |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| stock Duck | 0.17 | 0.44 | 0.92 | 3.11 | 1.04 |
+| SO-Duck | 0.35 | 0.90 | 1.13 | 4.29 | 2.50 |
+| SO-Duck, all together 1 | 0.71 | 0.94 | 1.44 | 3.36 | 1.81 |
+| SO-Duck, all together 2 | 0.62 | 0.90 | 1.21 | 3.30 | 1.81 |
+| SO-Duck, all together 3 | 0.66 | 0.97 | 1.30 | 3.32 | 1.71 |
+| SO-Duck, all together 4 | 0.66 | 0.91 | 1.33 | 3.31 | 1.88 |
