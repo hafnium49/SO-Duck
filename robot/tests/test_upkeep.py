@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from soduck import cli, upkeep
-from soduck.upkeep import LOOK, LOOK_EVERY_S, LOOK_FIRST_S, Hours
+from soduck.upkeep import LOOK, LOOK_EVERY_S, Hours
 
 
 def walk(hours, seconds, cycle=0.1):
@@ -43,29 +43,28 @@ def test_the_interval_is_changed_as_the_inspections_say_and_kept(tmp_path):
             hours.inspected(bad)
 
 
-def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_five(tmp_path):
+def test_a_look_at_the_mount_is_asked_for_every_three_minutes(tmp_path):
     hours = Hours(tmp_path / "h.json")
-    walk(hours, 175)                                                           # a new robot
-    assert hours.look() is None
-    walk(hours, 10)
-    assert "walked 3 minutes" in hours.look() and hours.look() is None         # once, and then after five
-    walk(hours, 290)
-    assert hours.look() is None
-    walk(hours, 20)
-    assert "walked 5 minutes" in hours.look() and "look at the mount" in LOOK
+    for _ in range(2):
+        walk(hours, 175)
+        assert hours.look() is None
+        walk(hours, 10)
+        said = hours.look()
+        assert said.startswith("walked 3 minutes since the last look: let it stand, set it on its stand, press the stop, and look at the mount")
+        assert hours.look() is None                                            # once
     hours.save()
-    later = Hours(tmp_path / "h.json")                                         # the next run knows that it is not new
-    walk(later, 290)
+    later = Hours(tmp_path / "h.json")                                         # each run begins with a look
+    walk(later, 170)
     assert later.look() is None and later.walked and not Hours(tmp_path / "h.json").walked
-    walk(later, 20)
-    assert later.look()
+    assert "a white line or a crack" in LOOK and "means no walking" in LOOK and "rock it gently by hand: it may give, but not knock" in LOOK
 
 
 def test_the_looks_come_sooner_than_the_shortest_life_in_the_record():
-    text = (Path(__file__).resolve().parents[2] / "hollow/walk_strength.txt").read_text(encoding="utf-8")
-    rows = [line.split("|") for line in text.splitlines() if ", forward |" in line or ", turn left |" in line]
-    alone = [float(row[4].split("/")[1].split(",")[0]) for row in rows]
-    assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) / 2 * 3600         # good to a factor of two
+    record = Path(__file__).resolve().parents[2] / "hollow"
+    alone = [cells[4].split("/")[1].split(",")[0] for name in ("walk_strength.txt", "walk_variants.txt") for line in (record / name).read_text(encoding="utf-8").splitlines()
+             if len(cells := line.split("|")) > 7 and " / " in cells[2] and "parked" not in cells[1]]
+    holes = [line.split("|")[7] for line in (record / "walk_foot.txt").read_text(encoding="utf-8").splitlines() if line.startswith(("| nominal", "| the mount", "| all"))]
+    assert len(alone) == 17 and len(holes) == 6 and LOOK_EVERY_S < 3600 * min(float(h) for h in alone + holes)
 
 
 def test_a_fall_makes_the_inspection_due_until_it_is_done(tmp_path):

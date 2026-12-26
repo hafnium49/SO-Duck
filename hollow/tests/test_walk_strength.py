@@ -111,6 +111,14 @@ def rows(name):
 def test_the_strength_page_has_the_figures_of_the_output():
     page = (ROOT / "hollow/STRENGTH.md").read_text(encoding="utf-8")
     lives = rows("walk_strength.txt")
+    table = page[page.index("| Simulated robot | Hours, ten pairs"):].split("\n\n")[0].splitlines()[2:]
+    for robot, line in zip(("nominal", "the mount gives way", "all together 3"), table, strict=True):
+        assert line.strip("| ").split("|")[-1].strip() == lives[robot][0].split(" / ")[1], robot
+    assert " hours, ".join((lives["nominal"][1].split(" / ")[1], "")) + f"{lives['the mount gives way'][1].split(' / ')[1]} and {lives['all together 3'][1].split(' / ')[1]} in the last column" in page
+    soft, hard = (lives["default", "a leg's servo goes silent in a walk"], lives["stiffer", "a leg's servo goes silent in a walk"])
+    many = sum(int(cells[1]) for key, cells in lives.items() if key[0] == "stiffer" and "in a walk" in key[1])
+    assert f"{many} of them stay at {soft[2]} or more, against {lives['default', 'from standing, pushed over'][2]} for" in page
+    assert f"{hard[-1]} of {many} go under 1, the lowest {hard[2]}, against {lives['stiffer', 'from standing, pushed over'][2]} from standing" in page
     foot = rows("walk_foot.txt")
     table = page[page.index("| Simulated robot | The foot's plastic"):].split("\n\n")[0].splitlines()[2:]
     for robot, line in zip(("nominal", "the mount gives way", "all together 3"), table, strict=True):
