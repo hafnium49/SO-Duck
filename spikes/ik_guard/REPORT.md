@@ -34,13 +34,13 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
    - **The Pi Zero 2 W has not been timed.** `bench_pi.py` is one file, with NumPy only. It runs on the Pi at [stage 1](../../BRINGUP.md#stage-1-the-pi-in-the-body). It also checks itself: 40 postures computed on the PC must give the same tool pose and the same verdicts there.
 8. **Random postures against exact meshes: no false accept** (`check_guard.py`, `guard_check.txt`; in CI since 2026-12-09, `.github/workflows/hollow.yml`, about 4 minutes). The six arm joints were drawn uniformly inside the guard's limits and the jaw over −8° to 98°, with the legs at the reference stance, and the guard's verdict compared with python-fcl on the model's triangles.
    - **5000 random postures.** In 760 the meshes touch: 714 arm against itself, 59 against body or legs, none against the floor.
-     - At the guard's 5 mm clearance it accepts 3833 on geometry, none of them closer than 5 mm in the exact meshes. The nearest accepted posture is 6.68 mm clear.
+     - At the guard's 5 mm clearance it accepts 3832 on geometry, none of them closer than 5 mm in the exact meshes. The nearest accepted posture is 6.68 mm clear.
      - At 0 mm clearance it accepts 3959, again with no posture touching; the nearest is 3.48 mm clear.
-     - It refuses 276 of the 4109 postures that are at least 5 mm clear (6.7 %): 248 on the arm against itself, where the capsules are loose, and 33 on the body or legs.
-     - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2522 (50.4 %).
+     - It refuses 277 of the 4109 postures that are at least 5 mm clear (6.7 %): 248 on the arm against itself, where the capsules are loose, and 34 on the body or legs.
+     - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2525 (50.5 %).
      - Neighbours across one joint, which the guard leaves to the joint limits, touch in 56 postures, all of them wrist roll link against gripper inside the wrist-roll band the guard refuses.
-   - **1000 boundary postures**, found by bisection just on the accepting side of the guard's 5 mm boundary, where a false accept would be: none touches, and the nearest is 5.03 mm clear.
-   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 47 s for the random postures and 9 s for the boundary ones.
+   - **1000 boundary postures**, found by bisection just on the accepting side of the guard's 5 mm boundary, where a false accept would be: none touches, and the nearest is 5.30 mm clear.
+   - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 37 s for the random postures and 6 s for the boundary ones.
 
 ## How the guard works
 
