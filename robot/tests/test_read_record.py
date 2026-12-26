@@ -10,6 +10,7 @@ ROBOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROBOT / "tools"))
 import criteria  # noqa: E402
 import random_faults  # noqa: E402
+import random_stages  # noqa: E402
 import read_record  # noqa: E402
 
 from soduck import stage  # noqa: E402
@@ -138,3 +139,22 @@ def test_a_file_that_cannot_be_packed_takes_nothing_from_the_stop(tmp_path, monk
     monkeypatch.setattr(stage.zipfile, "ZipFile", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no zlib")))
     assert stage.run(1, [stage.Step("move", "Moves", lambda rig, sheet: sheet.check("the plug", False, do="Push it in"))], rig) == 1
     assert "for_a_session.zip was not made (RuntimeError: no zlib)" in said and said[-1].startswith("\nSTOP: stage 1, the plug")
+
+
+def test_what_led_to_a_stop_is_filed_too(tmp_path, capsys):
+    """The steps file their recordings when they are through: the two minutes before a stop would be lost."""
+    story = random_stages.Story(3, tmp_path, 4, "a servo is silent")
+    code, last = story.take()
+    folder = story.rig.record / "stage4"
+    rows = read_record.latency.load(folder / stage.LAST)
+    assert code == 1 and str(story.servo) in last and any(story.servo in r["missing"] for r in rows[-100:])
+    code, out = read(capsys, folder / stage.HANDED)
+    assert f"{stage.LAST}: " in out and re.search(rf"servo {story.servo} \(\w+\) silent in \d+ cycles", out)
+    story.repair()
+    story.todo.clear()
+    story.rig.hands.answers["Then press Enter"] = interrupted
+    assert story.take()[0] == 1 and not (folder / stage.LAST).exists() and not (folder / stage.HANDED).exists()          # by hand there is nothing to find
+
+
+def interrupted(prompt):
+    raise KeyboardInterrupt

@@ -42,6 +42,7 @@ LEG_HELD = ("The stop pressed and the robot on its stand, see whether something 
 ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. If it was not, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, "
               "of the stop, and of the lead to the first servo")
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
+BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
 HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the file for_a_session.zip that is named below"
 
@@ -378,7 +379,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     verdict, stop = "STOP", None
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
-        (rig.folder / HANDED).unlink(missing_ok=True)
+        for name in (HANDED, LAST):
+            (rig.folder / name).unlink(missing_ok=True)
         if stage > 1 and not progress.passed(stage - 1):
             for n in range(3, stage):
                 if str(n) in progress.data["passed"] and not progress.passed(n):
@@ -410,7 +412,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
-        stop = Stop("ended by hand", "Nothing: it goes on from here")
+        stop = Stop(BY_HAND, "Nothing: it goes on from here")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
         text = traceback.format_exc()
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
@@ -429,6 +431,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")
     try:
         if rig.held is not None:
+            if stop is not None and stop.what != BY_HAND:
+                rig.held.record = rig.folder / LAST       # what led to the stop: no step has filed it yet
             rig.held.close()
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the recording was not saved ({exc})")
@@ -446,7 +450,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             stop = Stop(*unwritten(exc))
     if stop is not None:
         record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do}
-        if kept(say, lambda: rig.file(name, record)) is None and stop.what != "ended by hand":
+        if kept(say, lambda: rig.file(name, record)) is None and stop.what != BY_HAND:
             try:
                 hand_in(rig)
             except Exception as exc:                     # the stop has been written down; this is a help and no more
