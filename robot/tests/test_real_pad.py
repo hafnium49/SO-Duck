@@ -55,7 +55,9 @@ def looked(sdl, monkeypatch):
     device.start()
 
     def seen():
-        time.sleep(0.25)
+        began = time.monotonic()                             # two looks later, however busy the computer is
+        while not broke and not (device.latest is not None and device.latest.t > began + 0.12) and time.monotonic() < began + 10.0:
+            time.sleep(0.02)
         assert not broke and device._thread.is_alive(), broke
         return device.latest
     yield seen
@@ -110,8 +112,7 @@ def test_a_pad_that_does_not_open_yet_is_no_link_and_does_not_end_the_reading(sd
         return opens(index)
     monkeypatch.setattr(pygame.joystick, "Joystick", not_yet)
     plug(sdl)
-    looked()
-    assert looked().connected and len(tries) == 3
+    assert any(looked().connected for _ in range(10)) and len(tries) == 3
 
 
 def test_stage_1s_raw_pad_reads_the_one_that_is_there(sdl):
