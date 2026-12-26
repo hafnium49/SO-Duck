@@ -49,6 +49,7 @@ LEAN_DEG = 10.0                     # how far the legs may lean the trunk where 
 JOINT_SPEED = math.radians(12.0)    # rad/s
 JAW_SPEED = 1.0                     # rad/s, as gamepad's jaw rate at full pull (0.02 rad a cycle)
 TRAIL_STEP = math.radians(0.25)     # a trail point whenever a joint or the jaw has moved this far
+KEPT = 12                           # postures of the legs whose soles are kept
 TRAIL_MAX = 3000                    # beyond this many points the trail keeps every other one
 
 
@@ -200,18 +201,32 @@ class FreeControl:
 
 # ------------------------------------------------------------------ where the feet are
 def sole_frames(arm, legs):
-    """The two sole frames (4x4) in the trunk's frame for ten leg angles (left five, then right five)."""
-    frames = []
-    for side in range(2):
-        R, p = np.eye(3), np.zeros(3)
-        for k in range(5):
-            i = 5 * side + k
-            p = p + R @ arm.leg_p[i]
-            R = R @ arm.leg_R[i] @ guard._rz(legs[i])
-        S = np.eye(4)
-        S[:3, :3], S[:3, 3] = R @ arm.site[side][:3, :3], R @ arm.site[side][:3, 3] + p
-        frames.append(S)
-    return frames
+    """The two sole frames (4x4) in the trunk's frame for ten leg angles (left five, then right five). They are kept for the next that
+    asks for the same angles, and so are not to be written to: every cycle asks several times, and mostly for the same few."""
+    if "kept_soles" not in vars(arm):                    # shared by the copies made of it: the legs' lengths are no copy's own
+        arm.kept_soles, arm.leg_T = {}, np.tile(np.eye(4), (10, 1, 1))
+        arm.leg_T[:, :3, :3], arm.leg_T[:, :3, 3] = arm.leg_R, arm.leg_p
+    legs = np.asarray(legs, float)
+    key, kept = legs[:10].tobytes(), arm.kept_soles
+    if key not in kept:
+        if len(kept) >= KEPT:
+            del kept[next(iter(kept))]                   # the oldest
+        c, s = np.cos(legs[:10])[:, None], np.sin(legs[:10])[:, None]
+        joints = arm.leg_T.copy()
+        joints[:, :, 0], joints[:, :, 1] = arm.leg_T[:, :, 0] * c + arm.leg_T[:, :, 1] * s, arm.leg_T[:, :, 1] * c - arm.leg_T[:, :, 0] * s
+        both = joints.reshape(2, 5, 4, 4)                # both legs at a time
+        soles = both[:, 0] @ both[:, 1] @ both[:, 2] @ both[:, 3] @ both[:, 4] @ np.array(arm.site)
+        soles.setflags(write=False)
+        kept[key] = soles[0], soles[1]
+    return kept[key]
+
+
+def right_from_left(arm, legs):
+    """The right sole's frame as the left one has it."""
+    left, right = sole_frames(arm, legs)
+    out = np.empty((3, 4))
+    out[:, :3], out[:, 3] = left[:3, :3].T @ right[:3, :3], left[:3, :3].T @ (right[:3, 3] - left[:3, 3])
+    return out
 
 
 class LegGyro:
@@ -264,11 +279,7 @@ def feet_offset(arm, legs, reference_legs):
     """How far the right sole sits from where it does at reference_legs, both seen from the left sole:
     (distance in mm, turn in degrees). The left sole is where the robot stands, so this is how far
     the feet are from a set's anchors."""
-    def right_from_left(q):
-        left, right = sole_frames(arm, q)
-        return np.linalg.inv(left) @ right
-
-    now, ref = right_from_left(np.asarray(legs, float)), right_from_left(np.asarray(reference_legs, float))
+    now, ref = right_from_left(arm, legs), right_from_left(arm, reference_legs)
     mm = 1000 * float(np.linalg.norm(now[:3, 3] - ref[:3, 3]))
     turn = now[:3, :3] @ ref[:3, :3].T
     deg = math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(turn) - 1) / 2))))

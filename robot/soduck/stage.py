@@ -30,6 +30,7 @@ import numpy as np
 
 from .armprep import Hands, Refused
 from .bus import BusError, PortError
+from .controller import steady
 
 HOME = Path.home()
 RECORD = HOME / "so_duck_record"
@@ -218,6 +219,10 @@ class Rig:
         from .stage_pi import guard_ms
         return guard_ms()
 
+    def turn_ms(self):
+        from .stage_pi import turn_ms
+        return turn_ms()
+
     def busy(self):
         from .stage_pi import busy
         return busy(self)
@@ -313,6 +318,7 @@ AT_STOP = {                                 # what to do with the robot itself w
 }
 
 
+@steady()
 def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None):
     """Take the steps of one stage. Returns 0 for PASS and 1 for STOP."""
     say = rig.say

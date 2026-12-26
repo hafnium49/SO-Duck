@@ -233,7 +233,13 @@ def sim_bus(sets, load=False):
     return port, Bus(port)
 
 
-def cmd_run(args, say=None, stdin=None, max_cycles=None):
+def cmd_run(*args, **more):
+    from .controller import steady
+    with steady():
+        return _run(*args, **more)
+
+
+def _run(args, say=None, stdin=None, max_cycles=None):
     from . import library
     from .commands import Terminal
     from .controller import Controller, heard

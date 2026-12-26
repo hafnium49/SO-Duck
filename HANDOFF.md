@@ -215,6 +215,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **`gh pr` does not work in a cloud session:** the GraphQL behind it is refused. `gh api repos/OWNER/REPO/pulls` does, and the scripts here use only that.
 - **A cloud session commits as someone else** until its Git identity is set. `state.py` and the hook give the two commands.
 - **The sitting's test needs an ordinary user,** since root can read every file. `run_checks.py` sees to it.
+- **Time the whole thing, on the slowest computer it runs on.** The bus, the policy and free control's guard each had a time and a limit, and the program around them had neither. `python robot/tests/test_speed.py` shows where a turn's time goes. The robot's computer is taken for five to ten times slower than a cloud one.
 - **A test that waits a fixed time fails on a busy computer.** Wait for the event, with a limit far above it.
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** Run those tests under WSL.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.

@@ -203,7 +203,12 @@ class Motion:
 
 def can_start(present, motion, tolerance=START_TOLERANCE):
     """Whether the arm is close enough to the motion's start to begin without a jump."""
-    return float(np.abs(np.asarray(present) - motion.postures[0]).max()) <= tolerance
+    return near(present, motion.postures[0], tolerance)
+
+
+def near(present, posture, tolerance=START_TOLERANCE):
+    """Whether no joint is further from the posture than a motion may start from."""
+    return float(np.abs(np.asarray(present) - posture).max()) <= tolerance
 
 
 def jaw_inside(jaw, allowed):

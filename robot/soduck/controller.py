@@ -18,9 +18,11 @@ What the walking script does with a Step:
 - step.halt: stop the loop and halt the Pi; torque is already off.
 """
 
+import gc
 import json
 import math
 import signal
+import statistics
 import threading
 import time
 from collections import deque
@@ -113,8 +115,12 @@ class StillWatch:
         if t - self.since < STILL_S - 1e-9 or len(self.seen) < STILL_S * config.LOOP_HZ / 2:
             return False
         rows = np.array([q for _, q in self.seen])
-        means = np.array([part.mean(axis=0) for part in np.array_split(rows, 5)])
-        return bool(np.ptp(means, axis=0).max() < STILL_RANGE and np.ptp(rows, axis=0).max() < 3 * STILL_RANGE)
+        if not (rows.max(axis=0) - rows.min(axis=0)).max() < 3 * STILL_RANGE:
+            return False
+        each, over = divmod(len(rows), 5)                # the first fifths are one longer where it does not divide
+        starts = np.arange(5) * each + np.minimum(np.arange(5), over)
+        means = np.add.reduceat(rows, starts) / np.diff(np.r_[starts, len(rows)])[:, None]
+        return bool((means.max(axis=0) - means.min(axis=0)).max() < STILL_RANGE)
 
     def mean(self):
         """The leg angles over the window."""
@@ -174,6 +180,20 @@ def heard(text):
         print(text, flush=True)
     except (OSError, ValueError):
         pass
+
+
+@contextmanager
+def steady():
+    """The loop without Python's own search for memory that only refers to itself. It looks through everything there is, the two minutes of
+    telemetry too, and that takes about a second on the robot's computer: in mid-stride the robot would fall over it. The loop makes no such memory."""
+    was = gc.isenabled()
+    gc.collect()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if was:
+            gc.enable()
 
 
 @contextmanager
@@ -919,7 +939,7 @@ class Controller:
                           temperature={i: s["temperature"] for i, s in answered.items()},
                           voltage_by_id={i: s["voltage"] for i, s in answered.items()},
                           current_raw={i: s["current_raw"] for i, s in answered.items() if "current_raw" in s},
-                          voltage=float(np.median(volts)) if volts else None,
+                          voltage=float(statistics.median(volts)) if volts else None,
                           feedback_fault=fault, missing=list(self.hwi.missing), asked_again=self.hwi.asked_again, feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
         self.last_t = t

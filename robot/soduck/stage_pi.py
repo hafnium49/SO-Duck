@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from . import config
+from . import feetech as ft
 from . import gamepad as gp
 from .stage import Step, Stop
 
@@ -33,6 +34,7 @@ PACE = 50.0                             # (call) % of the minute's cycles, its l
 BUSY_S = 60.0
 WEAK = "Fit the 5 V regulator of the next rating that the builder names"
 STRAIN_S = 20.0                         # (call) every core busy: more than the program ever asks of the 5 V regulator
+TURN_MS, TURN_S = 18.0, 30.0            # what stage 5's 25 ms leaves beside reading and writing, 7 at most (spikes/bus_timing); s of the made-up robot's time
 GUARD_MS = 10.0                         # what a 20 ms loop leaves the guard beside the longest read and the write (spikes/bus_timing)
 LOST_S = 0.3                            # DESIGN 7.10
 SLOWEST_SHARE = 0.25                    # walking slower than this is no walking
@@ -377,6 +379,48 @@ def legs(rig, sheet):
                 (lines or text.strip().splitlines()[-1:] or ["no answer"])[0])
 
 
+def turn_time(rig, sheet):
+    """The program's own work in one turn of its loop, and the policy's. Reading the servos and writing to them is stage 3's to time."""
+    ms, policy = sorted(rig.turn_ms()), rig.infer_ms(rig.infer())
+    p99 = ms[int(0.99 * len(ms))] if ms else math.nan
+    sheet.note("the program's median, and the policy's", [statistics.median(ms) if ms else math.nan, policy], f"{statistics.median(ms) if ms else math.nan:.1f} and {policy:.1f} ms")
+    sheet.reading("the program's own turn, 99th percentile, with the policy", p99 + policy, "ms", high=TURN_MS)
+
+
+def turn_ms(seconds=TURN_S):
+    """How long each turn of the whole program takes here (ms), with made-up servos and their time taken out: it reaches out to one target and back."""
+    from . import library
+    from .arm import FreeControl, load_arm
+    from .cli import saturation_data, sim_bus
+    from .controller import Controller
+    from .hwi import HWI
+    from .settle import Settle
+    sets, restance, data = library.load()
+    port, bus = sim_bus({"study": sets["study"]})
+    hub, arm, hwi = sets["study"].hub, load_arm(), HWI(bus=bus)
+    for i, steps in [(config.LEG_IDS[n], ft.rad_to_steps(a)) for n, a in zip(config.STUDY_LEGS, hub)] + [(config.ARM_IDS[n], hwi._arm_steps(n, a)) for n, a in zip(config.ARM, hub[10:])]:
+        port.servos[i].true_position = steps
+        port.servos[i].set("Present_Position", int(steps))
+    level, t = iter(np.random.default_rng(0).normal(0.0, 0.02, (10 ** 6, 6))), 0.0
+    c = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm), settle=Settle.predicted(arm, saturation_data()), say=lambda text: None,
+                   imu=lambda: next(level) + (0.0, 0.0, 0.0, 0.0, 0.0, 9.81), feet=lambda: (True, True), feet_tolerance=library.feet_tolerance(data),
+                   stands=library.stands(data))
+    c.start_checks()
+    c.lines.append("start")
+    out, target = [], next(iter(sets["study"].targets))
+    while t < seconds:
+        if t > 2.0 and c.machine.mode == "arm" and c.machine.pending is None:
+            c.lines.append(f"go {target}")
+        bus_s, t0 = bus.stats["bus_s"], time.perf_counter()
+        c.cycle(now=t)
+        out.append(1e3 * (time.perf_counter() - t0 - (bus.stats["bus_s"] - bus_s)))
+        port.step(config.LOOP_S)
+        t += config.LOOP_S
+    if not any(r["mode"] == "moving" for r in c.recorder.rows):
+        raise Stop("the program's turn was not timed: the made-up arm did not move")
+    return out[50:]
+
+
 def guard_time(rig, sheet):
     ms = rig.guard_ms()
     p99 = sorted(ms)[int(0.99 * len(ms))]
@@ -534,6 +578,7 @@ STEPS = (
     Step("link", "A lost gamepad", pad_link),
     Step("back", "The gamepad comes back", pad_back),
     Step("legs", "The legs' goals against the seller's program", legs),
+    Step("turn", "The program's speed on this Pi", turn_time),
     Step("guard", "Free control's speed on this Pi", guard_time),
     Step("load", "The Pi under load", load),
     Step("supply", "The Pi's own supply", supply),
