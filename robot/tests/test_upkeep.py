@@ -65,7 +65,9 @@ def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_fiv
     assert later.look()
     walk(later, 400)
     later.quiet = True                                                         # a stage asks for its own
-    assert later.look() is None
+    assert later.look() is None and LOOK not in later.status()[1] and "since the last inspection" in later.status()[1]
+    later.data["fall"] = True                                                  # but what is due is said there too
+    assert "INSPECTION DUE" in later.status()[1]
 
 
 def test_the_look_has_the_eye_the_thumb_and_the_rocking():
