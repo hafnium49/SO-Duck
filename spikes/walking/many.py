@@ -16,15 +16,13 @@ from pathlib import Path
 import trials
 from soduck import policy as policylib
 
-MOMENTS = 27                                   # cycles of 0.02 s in a stride, upstream's 0.54 s
-
 
 def jobs(spec, seeds, gait):
     for seed in seeds:
         for name, robot in trials.WORST.items():
             for kind, c in (trials.COMMANDS | trials.MIXED).items():
                 yield (kind, name), dict(spec=spec, robot=replace(robot, seed=seed), arm=trials.CARRY, command=c, gait=gait,
-                                         stand_s=trials.STAND_S + trials.DT * (7 * seed % MOMENTS), walk_s=8, watch_s=4)
+                                         stand_s=trials.begun_at(seed), walk_s=8, watch_s=4)
 
 
 def one(job):
