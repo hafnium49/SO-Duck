@@ -314,6 +314,8 @@ def sags_with_the_load(rig, volts):
         step(dt)
         if rig.held is not None and rig.held.machine.mode == "moving":
             sag(rig, volts, config.ALL_IDS.values())
+        elif rig.held is not None and abs(rig.held.machine.hold - rig.held.machine.hub).max() < 0.01:      # at the hub it comes back
+            sag(rig, 78, config.ALL_IDS.values())
     rig.sim.step = under_load
 
 
@@ -323,17 +325,17 @@ def slow_at(call):
     return lambda: calls.append(1) or stage.time.sleep(0.016 if len(calls) == call else 0.0)
 
 
-def battery_of(rig, ohm, seed=0):
-    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say."""
+def battery_of(rig, ohm, seed=0, falls=0.0):
+    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say. falls: V a second, by itself."""
     step, rnd = rig.sim.step, random.Random(seed)
-    off = {i: rnd.uniform(-0.05, 0.05) for i in config.ALL_IDS.values()}
+    off, began = {i: rnd.uniform(-0.05, 0.05) for i in config.ALL_IDS.values()}, rig.now
 
     def under_load(dt):
         step(dt)
         row = rig.held.rows[-1] if rig.held is not None and rig.held.rows else {}
         amps = stage_robot.AMP * sum((row["current_raw"].get(i, 0) & 0x7FFF) * abs(row["load"].get(i, 0)) / 1000 for i in config.ARM_IDS.values()) if row.get("load") else 0.0
         for i in off:
-            servo(rig, i).set("Present_Voltage", round(10 * (7.9 - ohm * amps + off[i] + rnd.gauss(0, 0.03))))
+            servo(rig, i).set("Present_Voltage", round(10 * (7.9 - ohm * amps - falls * (rig.now - began) + off[i] + rnd.gauss(0, 0.03))))
     rig.sim.step = under_load
 
 
@@ -843,11 +845,26 @@ def test_a_reading_that_stops_a_fallen_robot_is_told_as_a_fall_too(tmp_path):
     assert rig.progress.fell() == 4
 
 
-@pytest.mark.parametrize("ohm, sound", [(0.12, True), (0.2, True), (0.45, False), (0.6, False)])
-def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound):
+def test_the_words_after_a_second_fall_at_the_same_reading_are_the_falls_alone(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage, "failed_at", lambda rows: "the trunk leaned by")
+    for _ in range(2):
+        rig, _ = duck(tmp_path, 4)
+
+        def falls(r):
+            r.held.controller.fall.fallen = True
+            raise stage.Stop("the trunk leaned by 9 deg", "Set both soles flat")
+        when(rig, "study 20: the legs", falls)
+        looked_over(rig)
+        assert take(rig, 4) == 1
+        last = rig.verdict(4)[0]
+        assert "and the robot fell" in last and "same reading" not in last and "goes on from here" not in last, last
+
+
+@pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.008), (0.45, False, 0.0), (0.6, False, 0.0)])
+def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls):
     """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give."""
     rig, _ = duck(tmp_path, 3)
-    battery_of(rig, ohm)
+    battery_of(rig, ohm, falls=falls)
     assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
     need = json.loads((rig.folder / "battery.json").read_text())["walks_from_v"]
     assert need == pytest.approx(max(7.0, 6.2 + 5.4 * ohm), abs=0.4)
@@ -870,6 +887,8 @@ def test_a_fall_that_nothing_records_is_asked_about(tmp_path, ends):
     rig, _ = duck(tmp_path, 4)
     when(rig, "study 20: the legs", ends)
     assert take(rig, 4) == 1 and rig.progress.fell() is None and rig.progress.floor() == 4
+    rig.progress.data["passed"]["2"] = {"at": "anew, by somebody who told nobody of the fall"}
+    rig.progress.save()
     for number, asked in ((3, 1), (4, 0), (3, 0)):
         rig, _ = duck(tmp_path, number, answers={"without a fall or a drop": "n"})
         assert take(rig, number) == 1 and len(rig.hands.asked) == asked, tail(rig)

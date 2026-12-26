@@ -560,11 +560,12 @@ def voltage(rig, sheet):
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
-    before = drive.run(1.0)                              # just before: the battery's own discharge since the start is not sag
+    before = list(drive.run(1.0))                        # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
     rows = drive.run(4.0)[-3 * config.LOOP_HZ:]
     drive.back()
+    before += drive.run(1.0)                             # and just after, for what the battery falls by itself meanwhile
     save_rows(rig, drive, "voltage.jsonl")
     volts = lambda some, i: statistics.mean(r["voltage_by_id"][i] for r in some)                            # noqa: E731
     lost = {i: rig.idle[i] - volts(rows, i) for i in config.ALL_IDS.values()}

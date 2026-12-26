@@ -205,7 +205,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | the soles read … deg twisted against each other: the ankles' zeros are moved by … deg each | Standing in Walk, the two soles read more than 1° apart in pitch though both lie flat. The program takes that out of the ankles' zeros at 0.5° a second, until it is switched off. Stages 3 and 5 have already taken out what they found then, and keep it in the configuration (`soles_untwist_deg`). So a new twist means that something has moved: look for a loose horn screw at the ankles and knees, and take stage 3 again |
 | standing still: legs held, closing the jaw to park | Park from Walk: stand, hold, close, park |
 | parking: waiting for the jaw to close (empty the gripper) | Park waits for the jaw. Once the jaw is free the arm gives your hand three seconds, says so, and sets off by itself. Better: end the wait first, empty the gripper with the arm at rest, and ask again: B ends it |
-| the jaw is free: hands away, the arm sets off in three seconds | What kept the jaw from its range for more than two seconds is out. B ends it, on the pad a held B |
+| the jaw is free: hands away, the arm sets off in three seconds | What kept the jaw from its range is out. B ends it, on the pad a held B |
 | a servo does not answer: the park waits for it, the legs held | Park was asked for in Walk and a servo is silent. The robot stands with its legs held. It parks by itself once the servo answers. A short B does not end this wait; `stop` typed does |
 | torque off with the finger on the pad; halting | Shutdown |
 | no stored target … in the … set | `go` named a target the set in use does not have |
