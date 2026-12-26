@@ -55,7 +55,9 @@ class Slow:
 
 
 @pytest.mark.parametrize("late", [lambda k: 0.001, lambda k: 0.006, lambda k: 0.013, lambda k: 0.0145 if k == 0 else 0.0012,
-                                  lambda k: 0.0145 if k % 3 == 0 else 0.0012], ids=["1 ms", "6 ms", "13 ms", "one of 14.5 ms", "every third"])
+                                  lambda k: 0.0145 if k % 3 == 0 else 0.0012, lambda k: 0.015, lambda k: 0.020, lambda k: 0.026,
+                                  lambda k: {0: 0.015, 1: 0.012}.get(k, 0.0012)],
+                         ids=["1 ms", "6 ms", "13 ms", "one of 14.5 ms", "every third", "15 ms", "20 ms", "26 ms", "the first two"])
 def test_a_late_answer_is_never_taken_for_the_next_registers(late):
     sim = duck([41])
     want = {n: sim.servos[41].get(n) for n in NAMES}
@@ -64,7 +66,7 @@ def test_a_late_answer_is_never_taken_for_the_next_registers(late):
     assert bus.read_registers(41, NAMES) == want and bus.read_registers(41, reversed(NAMES)) == want
 
 
-@pytest.mark.parametrize("ms", [4.2, 8.0, 12.0])
+@pytest.mark.parametrize("ms", [4.2, 8.0, 12.0, 15.0, 25.0])
 def test_a_late_confirmation_is_not_taken_for_that_of_a_write_that_was_lost(ms):
     sim = duck([41])
     write, lost = sim.write, ft.REGISTERS["D_Coefficient"][0]
@@ -155,12 +157,40 @@ def test_a_park_after_a_silence_in_mid_step_moves_no_leg_at_once(walks, phase, h
     assert max(abs(b - a) for a, b in zip(at, at[1:])) < 2.0
 
 
+@pytest.mark.parametrize("names", [["left_knee"], list(config.LEG_IDS)], ids=["one", "both legs"])
+def test_leg_servos_that_answer_once_and_are_gone_again_end_no_walk_and_cost_one_wait(walks, names):  # noqa: F811
+    """The plug of a branch that flickers: they answer the cycle's reading, and not the question for their goals. The program ended there with
+    a NameError, the legs in mid-stride: nobody had seen that question fail."""
+    c, port, run = walks()
+    c.hwi.set_position_all({n: ft.steps_to_rad(port.servos[i].true_position) - c.hwi.joints_offsets[n] for n, i in config.LEG_IDS.items()})
+    run(3, mute=names)
+    for n in names:
+        port.servos[config.LEG_IDS[n]].mute = False
+    ms, asked, read, write = [0.0], [0], port.read, port.write
+
+    def timed(size):
+        out = read(size)
+        ms[0] += 1e3 * port.timeout if len(out) < size else 0.6 + 0.01 * len(out)
+        return out
+
+    def gone_again(data):
+        asked[0] += 1
+        for n in names:
+            port.servos[config.LEG_IDS[n]].mute = asked[0] > 1
+        return write(data)
+    port.read, port.write, kept = timed, gone_again, dict(c.hwi.goals)
+    c.hwi.reads = 4                                      # the next one asks the silent ones too
+    c.hwi.read()
+    assert not c.hwi.missing and c.hwi.goals == kept and asked[0] == 2 and ms[0] < 15, (asked, ms)
+
+
 def test_a_leg_servo_that_lost_its_power_is_not_asked_for_a_goal_it_no_longer_has(walks):  # noqa: F811
     c, port, run = walks()
     name, stand = "left_knee", {n: ft.steps_to_rad(port.servos[i].true_position) - c.hwi.joints_offsets[n] for n, i in config.LEG_IDS.items()}
     c.hwi.set_position_all(stand)
     run(3, mute=(name,))
     port.servos[config.LEG_IDS[name]].mute = False
+    assert c.hwi.quiet[config.LEG_IDS[name]] >= 2
     port.servos[config.LEG_IDS[name]].set("Goal_Position", 0)
     c.hwi.read()
     assert c.hwi.goals[name] == pytest.approx(stand[name]) and not c.hwi.missing
@@ -180,7 +210,7 @@ def test_a_port_that_fails_in_the_start_checks_ends_the_run_with_words(tmp_path,
     args = types.SimpleNamespace(motions=str(library.MOTIONS), bench_study_fixture=True, sim=False,
                                  config=str(calibrated(tmp_path)), port="x", record=None, no_pad=True)
     assert cli._run(args, say=said.append, stdin=io.StringIO(""), max_cycles=5) == 1
-    assert "Push the board's USB plug home at both ends" in said[-1] and "hold their last goals" not in said[-1]
+    assert "push the board's USB plug home at both ends" in said[-1] and "may still hold from a run before: support the arm" in said[-1]
 
 
 def test_a_shutdown_leaves_no_stiffness_to_be_sent(tmp_path):
