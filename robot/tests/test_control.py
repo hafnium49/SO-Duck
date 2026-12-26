@@ -1,6 +1,7 @@
 """Motions, gamepad layers, modes and watches, without hardware."""
 
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -85,6 +86,68 @@ def test_intents_follow_the_bindings():
     arm = {i.kind: i for i in gp.intents("arm", gp.Controls(t=0, presses=["X", "B", "Y_hold"]))}
     assert "stop" in arm and len(arm) == 1        # B acts alone, even over a park in the same cycle
     assert {i.kind for i in gp.intents("park", gp.Controls(t=0, presses=["B_hold"]))} == {"shutdown"}
+
+
+# control: (what the hand does, then what each column of the operator's page comes to: a word of its cell, and the intent)
+STICK, NOTHING = {"left_y": -1.0}, ("—", None)
+TABLE = {
+    "Left stick": (dict(axes=STICK), ("forward", ("walk", 0)), ("forward", ("jog", "move", 0)), NOTHING, NOTHING, NOTHING),
+    "Right stick, up and down": (dict(axes={"right_y": -1.0}), NOTHING, ("up", ("jog", "move", 2)), NOTHING, NOTHING, NOTHING),
+    "Right stick, sideways": (dict(axes={"right_x": -1.0}), ("Turn", ("walk", 2)), ("turns", ("jog", "turn", 2)), NOTHING, NOTHING, NOTHING),
+    "D-pad up, down": (dict(hat=(0, 1)), ("trim", ("gait_trim", 1)), ("tilts", ("jog", "turn", 1)), NOTHING, NOTHING, NOTHING),
+    "D-pad left, right": (dict(hat=(1, 0)), ("next carry", ("carry", 1)), ("rolls", ("jog", "turn", 0)), ("Pick a target", ("select", 1)), NOTHING, NOTHING),
+    "RB": (dict(buttons={"RB": True}), ("Projector", ("projector", None)), ("stored", ("arm_mode", "stored")), ("free", ("arm_mode", "free")),
+           ("Nothing", ("none", None)), NOTHING),
+    "X": (dict(buttons={"X": True}), ("Nothing", ("none", None)), ("Jaw", ("jaw", "toggle")), ("Jaw", ("jaw", "toggle")), ("Nothing", ("none", None)), NOTHING),
+    "Triggers": (dict(axes={"right_trigger": 1.0}), NOTHING, ("right closes", ("jaw_rate", 1.0)), ("same", ("jaw_rate", 1.0)), NOTHING, NOTHING),
+    "A": (dict(buttons={"A": True}), ("Pause", ("pause", None)), ("Pause", ("pause", None)), ("Go to the picked", ("go", None)), ("Nothing", ("none", None)), NOTHING),
+    "B": (dict(buttons={"B": True}), ("sound", ("sound", None)), ("Stop and hold", ("stop", None)), ("Stop and hold", ("stop", None)), NOTHING, NOTHING),
+    "Y": (dict(buttons={"Y": True}), ("To Arm", ("mode", "arm")), ("To Walk", ("mode", "walk")), ("To Walk", ("mode", "walk")), ("Nothing", ("none", None)), NOTHING),
+    "Y held": (dict(buttons={"Y": True}, seconds=1.2), ("Park", ("park", None)), ("Park", ("park", None)), ("Park", ("park", None)), ("Out of Park", ("unpark", None)), NOTHING)}
+HELD = {("A", "Idle"): ("start", None), ("B", "Park"): ("shutdown", None)}               # the cells that say "Held:"
+COLUMNS = {"Walk": ("walk", "free"), "Arm, free control": ("arm", "free"), "Arm, stored motions": ("arm", "stored"), "Park": ("park", "free"), "Idle": ("idle", "free")}
+
+
+def by_hand(mode, arm_mode, axes=None, buttons=None, hat=(0, 0), seconds=0.2):
+    """The intents that a hand on a real pad brings about: pressed, held so long and let go, through the conditioner."""
+    con, got = gp.Conditioner(), []
+    looks = [sample(0.0)] + [sample(0.02 * n, axes, buttons, hat) for n in range(1, round(seconds / 0.02))] + [sample(seconds)]
+    for s in looks:
+        for i in gp.intents(mode, con(s), arm_mode):
+            v = i.value
+            if i.kind == "walk":
+                got += [("walk", n) for n in range(3) if v[n]] + [("fast", None)] * v[3]
+            elif i.kind == "jog":
+                got += [("jog", k, n) for k in ("move", "turn") for n in range(3) if v[k][n]]
+            else:
+                got.append((i.kind, v))
+    return set(got)
+
+
+def test_every_control_does_in_every_mode_what_the_operators_page_says():
+    page = (Path(__file__).resolve().parents[1] / "OPERATOR.md").read_text(encoding="utf-8").split("## Gamepad")[1].split("\n\n")[1].splitlines()
+    head, rows = [c.strip() for c in page[0].split("|")[2:-1]], {r.split("|")[1].strip(): [c.strip() for c in r.split("|")[2:-1]] for r in page[2:]}
+    assert head == list(COLUMNS) and set(rows) == {*TABLE, "LB held"}
+    for control, (hand, *cells) in TABLE.items():
+        for column, words, (word, intent) in zip(head, rows[control], cells):
+            got = by_hand(*COLUMNS[column], **hand)
+            if (control, column) in HELD:
+                assert words.startswith("Held:") and not got - {("none", None)}, (control, column, got)
+                assert by_hand(*COLUMNS[column], **hand | {"seconds": 1.2}) == {HELD[control, column]}, (control, column)
+                continue
+            assert word in words and got == ({intent} if intent else set()), (control, column, words, got)
+    for x, left in ((-1, -1), (1, 1)):                    # and the d-pad's other way
+        assert by_hand("walk", "free", hat=(x, 0)) == {("carry", left)} and by_hand("arm", "stored", hat=(x, 0)) == {("select", left)}
+    assert by_hand("walk", "free", hat=(0, -1)) == {("gait_trim", -1)} and by_hand("arm", "free", axes={"left_trigger": 1.0}) == {("jaw_rate", -1.0)}
+
+
+def test_lb_is_the_fast_gait_only_where_the_policy_is_cleared_for_it_and_the_fine_speed_in_the_arm():
+    from types import SimpleNamespace
+    c = gp.Controls(t=0, left_y=1.0, right_x=1.0, hat=(1, 0), held={"LB"})
+    fast = lambda limits: gp.intents("walk", c, limits=limits)[0].value[3]        # noqa: E731
+    limits = lambda ok: SimpleNamespace(x=gp.X_RANGE, y=gp.Y_RANGE, yaw=gp.YAW_RANGE, fast_gait=ok)        # noqa: E731
+    assert fast(limits(True)) and not fast(limits(False))
+    assert gp.intents("arm", c)[-1].value == {"move": (0.3, 0.0, 0.0), "turn": (0.3, 0.0, 0.3)}
 
 
 # ------------------------------------------------------------------ modes
