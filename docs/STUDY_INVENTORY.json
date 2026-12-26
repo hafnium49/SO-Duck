@@ -1817,8 +1817,8 @@
     },
     {
       "path": "robot/soduck/gamepad.py",
-      "bytes": 13773,
-      "sha256": "bcd39e71575a311c3170c5b16a613921982ea579b6990d48ae531315e5ebabe5"
+      "bytes": 14501,
+      "sha256": "d1447e30df5c54fad970837c9df992bd9601bc2624688ab30c1a8ddd636ce762"
     },
     {
       "path": "robot/soduck/guard.py",
@@ -1882,8 +1882,8 @@
     },
     {
       "path": "robot/soduck/stage_pi.py",
-      "bytes": 30519,
-      "sha256": "fd21f9f9a576d17fdabbf01b41cb700f33308f3c9de56a77630eced9b1e33ee5"
+      "bytes": 30728,
+      "sha256": "2fa34182257f0f6ef5969cb3c8789f03bdd6149e0446bc8df6f1bf4a94d246b9"
     },
     {
       "path": "robot/soduck/stage_robot.py",
@@ -2044,6 +2044,11 @@
       "path": "robot/tests/test_read_record.py",
       "bytes": 10208,
       "sha256": "4fe3e1ca3026322600e0a8f55dee4c083df78baa460a7d8ea7b062dd9f99601c"
+    },
+    {
+      "path": "robot/tests/test_real_pad.py",
+      "bytes": 3942,
+      "sha256": "2934671a042662f9708e98a37908cda46e7ef9c5d3105e1a9e5a9b7ee1edc4ec"
     },
     {
       "path": "robot/tests/test_real_port.py",
@@ -3451,5 +3456,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117532817
+  "total_bytes": 117537696
 }
