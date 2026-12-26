@@ -188,7 +188,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
 
 The follower arm supplies six stock parts: `Rotation_Pitch_SO101`, `Motor_holder_SO101_Base`, `Upper_arm_SO101`, `Wrist_Roll_Pitch_SO101`, `Wrist_Roll_Follower_SO101` and `Moving_Jaw_SO101`. Five of its parts are not used: the base, the base motor holder, the under arm, the wrist motor holder and the mounting plate. Keep them, so the follower can be rebuilt.
 
-**To buy: the [purchase list](WIRING.md#purchase-list),** with a part number or an exact specification for each item, in four orders, a mat, a trip to a home centre and a print on A3. It covers:
+**To buy: the [purchase list](WIRING.md#purchase-list),** with a part number or an exact specification for each item, in five orders, a mat, a trip to a home centre and a print on A3. It covers:
 
 - One STS3215 of the 7.4 V kind (1/345), unless decision 6 reuses a head servo. The shop's page names no horn with it: a freed head servo's fits.
 - Servo cables of 26 AWG: six in the lengths section 4 gives, two spares, and three of 40 cm for the arm's own lead (300 mm to the yaw servo) and stage 2.
