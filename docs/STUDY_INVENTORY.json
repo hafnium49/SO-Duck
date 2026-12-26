@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 41734,
-      "sha256": "1541b625cf36291f72f1bfa933a3bab9787cfd6355000d7e5ef1b3f0ddd18c8e"
+      "bytes": 41706,
+      "sha256": "6360950300caca8567180035d32d437048ad2bf347605c20c50b7d562e85cd3c"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 42492,
-      "sha256": "e200ff4dfac0f0c414b1198f5f446e7be69e191666367b9ed3a927d98aaf0801"
+      "bytes": 43181,
+      "sha256": "28fc373f1b0833b02af5f0962e64e075356066b49b85ee75f480f824422e725e"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 21382,
-      "sha256": "2aabadcee5fa72a3cf38fdbb6575d995b2def12f26964fb330c2e9d5798f5372"
+      "bytes": 21359,
+      "sha256": "e7e9d2e385d1435330581ea2809b7d6616d9c37d96d8882691de4f963089d500"
     },
     {
       "path": "README.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 47024,
-      "sha256": "a198c097e73762f75caa2b34f52dabd12105ee9e526fc467379a9f6d1ae390b0"
+      "bytes": 46478,
+      "sha256": "a44fa45ea1d90fc6b4cad3abb55c53eb0dd21179166e3b4a1e6d1e0122ca4b04"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1877,8 +1877,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 82392,
-      "sha256": "fe8ad287f0000bc2f8fcf30738cb2afe89b2a94d422593ed75485eb338dd7422"
+      "bytes": 82324,
+      "sha256": "22549678e923d4f9ccf123987c7534cd1b2121c96e7a0540de64e4d77d901599"
     },
     {
       "path": "robot/soduck/support.py",
@@ -3366,5 +3366,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117196796
+  "total_bytes": 117196820
 }
