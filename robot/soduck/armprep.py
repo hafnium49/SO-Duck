@@ -14,6 +14,7 @@ One servo moves at a time, in prepare and in offsets.
 """
 
 import copy
+import gzip
 import json
 import math
 import os
@@ -565,7 +566,7 @@ def figures(paths, predicted, torque_limit, payload):
     margin, floor = predicted["margin"], predicted["floor_deg"]
     goals, worst, share = [], np.zeros(6), np.zeros(6)
     for path in paths:
-        with open(path, encoding="utf-8") as stream:
+        with (gzip.open if str(path).endswith(".gz") else open)(path, "rt", encoding="utf-8") as stream:
             for number, line in enumerate(stream, 1):
                 row = json.loads(line)
                 if row.get("mode") != "moving" or row.get("arm") is None or row.get("present") is None:

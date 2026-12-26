@@ -153,8 +153,10 @@ class Story:
     # ------------------------------------------------------------ what goes wrong
     def fault(self):
         r, run, servos = self.random, self.run, self.run.port.servos
-        k = r.randrange(14)
-        if k == 11:                                  # over within 1.5 s, or a push that it stands up to
+        k = r.randrange(15)
+        if k == 14:
+            self.stall(r.choice([0.06, 0.3, 1.0, 3.0]))
+        elif k == 11:                                  # over within 1.5 s, or a push that it stands up to
             most = r.choice([12.0, 80.0])
             self.note(f"tips by {most:.0f} deg")
             for n in range(75):
@@ -225,6 +227,14 @@ class Story:
             i = r.choice(ARM_IDS)
             self.note(f"servo {i} reads {r.choice([60, 72])} C")
             servos[i].set("Present_Temperature", 72 if servos[i].get("Present_Temperature") < 70 else 30)
+
+    def stall(self, seconds):
+        """The computer does something else, a slow memory card say: no turn of the loop, and the servos go on to their last goals."""
+        self.note(f"the computer stands still for {seconds:.2f} s")
+        for _ in range(round(seconds / LOOP_S)):
+            self.run.port.step(LOOP_S)
+            self.run.t += LOOP_S
+        self.watch.was = None                                        # they moved between two looks
 
     def hold(self, servo, closing_only=False):
         """Held where it stands: the servo answers and pushes. closing_only: an object, which the jaw can open away from."""

@@ -1,14 +1,19 @@
 """What one turn of the loop costs, and what must not interrupt it: the robot's computer is about ten times slower than a PC."""
 
+import cProfile
 import gc
+import pstats
+import shutil
 import statistics
 import time
+import tracemalloc
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import cli, controller, settle, stage, stage_pi, watches
+from soduck import cli, controller, library, settle, stage, stage_pi, stage_robot, watches
 
 import random_faults
 
@@ -27,6 +32,29 @@ def test_one_turn_of_the_program_stays_cheap():
     """1.0 to 1.3 of these pieces when it was written, and 2.3 to 3 before that day: seventeen calls of np.cross took a third."""
     own = statistics.median(stage_pi.turn_ms(8.0))
     assert own < 2.0 * loops_ms(), "every turn of the loop has become dearer: python robot/tests/test_speed.py says where"
+
+
+def test_one_step_of_free_control_stays_cheap():
+    """Counted, not timed, so that a busy computer counts for nothing: 462 calls when it was written, and 1,107 before, when it took half as long again."""
+    def calls(steps):
+        profile = cProfile.Profile()
+        profile.runcall(stage_pi.guard_ms, steps)
+        return pstats.Stats(profile).total_calls
+
+    stage_pi.guard_ms(1)
+    assert (calls(400) - calls(100)) / 300 < 600, "free control's step has become dearer, and stage 1 may leave it off on the Pi"
+
+
+def test_a_motion_made_in_mid_loop_is_timed_at_once():
+    """The way back, and what is left after a rest: 14 ms on a cloud computer once, a tenth of a second and more on the Pi, and 1 ms now."""
+    longest = max(library.load()[0]["study"].library.values(), key=lambda m: m.duration)
+    profile = cProfile.Profile()
+    back = profile.runcall(longest.reversed)
+    calls = pstats.Stats(profile).total_calls
+    assert back.duration == longest.duration and calls < 40 * len(back.durations) * 2 + 400, calls
+    for k, (a, b, T) in enumerate(zip(back._stops[:-1], back._stops[1:], back.durations)):
+        t = np.linspace(-0.05, T + 0.05, 40)
+        assert np.array_equal(back._run_through(a, b, T, t), [back._run_at(a, b, T, x) for x in t]), k
 
 
 def test_no_search_for_memory_interrupts_the_loop():
@@ -78,6 +106,39 @@ def test_the_loop_makes_no_memory_that_only_the_search_would_free():
     assert len(left) == 2 and left[1] < 50
 
 
+def test_the_telemetry_takes_no_more_than_stage_1_sets_aside_for_it():
+    run = random_faults.Walks.begin()
+    rows, n = run.c.recorder.rows, 300
+    tracemalloc.start()
+    try:
+        before, first = tracemalloc.get_traced_memory()[0], len(rows)
+        run.go(seconds=n * 0.02)
+        taken = (tracemalloc.get_traced_memory()[0] - before) / (len(rows) - first) * rows.maxlen / 1e6
+    finally:
+        tracemalloc.stop()
+    assert 5 < taken < stage_pi.TELEMETRY_MB, taken
+
+
+def test_the_delays_are_worked_out_in_the_memory_of_one_recording(tmp_path):
+    """Stage 3 files about 117 of them, a gigabyte together once they are read, and the Pi has 0.5."""
+    run = random_faults.Walks.begin()
+    run.go("arm", seconds=3.0)
+    run.c.recorder.save(tmp_path / "one.gz")
+    peaks = {}
+    for n in (2, 12):
+        rig = SimpleNamespace(folder=tmp_path / str(n), say=lambda text: None, file=lambda name, data: None)
+        rig.folder.mkdir()
+        for k in range(n):
+            shutil.copy(tmp_path / "one.gz", rig.folder / f"study_{k:02d}.jsonl.gz")
+        tracemalloc.start()
+        try:
+            stage_robot.delays(rig, SimpleNamespace(check=lambda *a: None, note=lambda *a: None, reading=lambda *a, **k: None))
+            peaks[n] = tracemalloc.get_traced_memory()[1] / 1e6
+        finally:
+            tracemalloc.stop()
+    assert peaks[12] < 1.3 * peaks[2], peaks
+
+
 def test_the_soles_are_kept_for_the_same_legs_only():
     arm, rng = armlib.load_arm(), np.random.default_rng(1)
     postures = [rng.uniform(-0.5, 0.5, 10) for _ in range(3 * armlib.KEPT)]
@@ -121,8 +182,6 @@ def test_cross_and_turned():
 
 
 if __name__ == "__main__":
-    import cProfile
-    import pstats
     profile = cProfile.Profile()
     profile.runcall(stage_pi.turn_ms, 20.0)
     pstats.Stats(profile).sort_stats("cumulative").print_stats(45)

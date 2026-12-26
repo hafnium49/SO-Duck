@@ -23,6 +23,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/gamepad.py` | The four layers of DESIGN 7.10: device (pygame, with rumble), conditioning, intents, link watch. `identify` prints each control's index. |
 | `soduck/modes.py` | Idle, Walk, Arm and Park, two stances, free control and every switch between them, as a pure state machine. |
 | `soduck/watches.py` | Battery, temperature, saturation and lag, a servo letting go, a dead or frozen IMU. |
+| `tools/read_record.py` | What the record of a stage says, for the session that a STOP is brought to |
 | `soduck/guard.py`, `data/guard_data.json` | The guard and jog solver of `spikes/ik_guard`, with one addition: the acceleration limit while jogging. |
 | `soduck/arm.py` | Free control around the jog solver, its way back, and where the feet are (which stance, and how far from a hub). |
 | `soduck/com.py` | The arm's centre of mass, and the four head-command inputs as the policy's contract says (zeros for the public policy). |

@@ -1,6 +1,8 @@
 """Exercise live entry points with simulated devices only."""
 import io
 import json
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -192,6 +194,12 @@ def test_recording_captures_current_and_sag_without_reusing_silent_ids(tmp_path)
     c.cycle(now=.04)
     c.recorder.save(tmp_path / "record.jsonl")
     row = json.loads((tmp_path / "record.jsonl").read_text().splitlines()[-1])
+    c.recorder.save(tmp_path / "record.jsonl.gz")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import latency
+    assert latency.load(tmp_path / "record.jsonl.gz") == latency.load(tmp_path / "record.jsonl") and latency.load(tmp_path / "record.jsonl.gz")[-1] == row
+    assert (tmp_path / "record.jsonl.gz").stat().st_size * 2 < (tmp_path / "record.jsonl").stat().st_size
+    assert max(abs(a - b) for a, b in zip(row["present"], c.recorder.rows[-1]["present"])) < 1e-6
     assert row["missing"] == [46]
     assert "46" not in row["current_raw"] and "46" not in row["voltage_by_id"]
 

@@ -113,6 +113,16 @@ class Motion:
         share = 0.0 if self._lengths[k] == 0 else (s - self._cumulative[k]) / self._lengths[k]
         return self._path[k] + min(max(share, 0.0), 1.0) * (self._path[k + 1] - self._path[k])
 
+    def _run_through(self, a, b, T, t):
+        """_run_at at many times at once. A motion is timed when it is made, and some are made while the loop runs."""
+        s0, s1 = self._cumulative[a], self._cumulative[b]
+        u = np.minimum(np.maximum(t / T, 0.0), 1.0)
+        s = s0 + u * u * (3 - 2 * u) * (s1 - s0)
+        k = np.minimum(np.maximum(np.searchsorted(self._cumulative, s, side="right") - 1, a), b - 1)
+        length = self._lengths[k]
+        share = np.where(length == 0, 0.0, (s - self._cumulative[k]) / np.where(length == 0, 1.0, length))
+        return self._path[k] + np.minimum(np.maximum(share, 0.0), 1.0)[:, None] * (self._path[k + 1] - self._path[k])
+
     def _run_duration(self, a, b):
         length = self._cumulative[b] - self._cumulative[a]
         T = max(1.5 * length / self.speed, math.sqrt(6 * length / self.accel), LOOP_S)
@@ -121,7 +131,7 @@ class Motion:
             ratio = 0.0
             for phase in (0.0, 0.5):
                 n = int(math.ceil(T / LOOP_S)) + 1
-                q = np.array([self._run_at(a, b, T, (i + phase) * LOOP_S) for i in range(-2, n + 2)])
+                q = self._run_through(a, b, T, (np.arange(-2, n + 2) + phase) * LOOP_S)
                 speed = np.abs(np.diff(q, axis=0)).max() / LOOP_S
                 accel = np.abs(np.diff(q, n=2, axis=0)).max() / LOOP_S ** 2
                 ratio = max(ratio, speed / self.speed, accel / self.accel)

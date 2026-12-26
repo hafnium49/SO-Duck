@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -28,7 +29,7 @@ exec bash -c "$*"
 """
 SCP = """#!/bin/bash
 args=()
-while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r) args+=(-r); shift;; test@pi:*) args+=("$PI/home/${1#test@pi:}"); shift;; *) args+=("$1"); shift;; esac; done
+while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r | -p) args+=("$1"); shift;; test@pi:*) args+=("$PI/home/${1#test@pi:}"); shift;; *) args+=("$1"); shift;; esac; done
 [[ ! -e $PI/down ]] || exit 255
 exec cp "${args[@]}"
 """
@@ -38,7 +39,7 @@ printf '%s\\n' "$*" >> "$PI/sudo.log"
 shift
 case $1 in
     true) [[ $FAULT != no-sudo ]];;
-    dd) [[ $FAULT != card ]] || { printf part; exit 1; }; head -c 100000 /dev/zero;;
+    dd) [[ $FAULT != card ]] || { printf part; exit 1; }; [[ $FAULT != slow ]] || { head -c 3000000 /dev/urandom; /bin/sleep 1; }; head -c 100000 /dev/zero;;
     reboot) [[ $FAULT == no-restart ]] || date +%N > "$PI/boot"; [[ $FAULT != starts-again ]] || touch "$PI/walking";;
     poweroff) touch "$PI/down";;
     nmcli | bash) [[ $FAULT != network ]] || exit 4; "$@";;
@@ -80,7 +81,7 @@ case $* in
     *"-m soduck stage"*) echo "$*" > "$PI/asked"; n=$(sed 's/.*soduck stage \\([0-9]\\).*/\\1/' <<<"$*")
         cp "$HOME/so_duck_record/stage1/pc.json" "$PI/pc.json" 2>/dev/null
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
-        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || exit 1; [[ $FAULT != killed ]] || exit 137;;
+        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
     *"-m soduck inspected"*) echo "$*";;
     *"import serial"*) exit 0;;
@@ -139,6 +140,7 @@ def desk(tmp_path):
 
 
 def test_stage_1_from_the_card_to_the_verdict(desk):
+    write(desk.pi.parent / "bin" / "tar", '#!/bin/bash\n[[ $1 != -c* || $COPYFILE_DISABLE == 1 ]] || touch "$PI/doubled"\nexec /usr/bin/tar "$@"\n')       # a Mac's
     code, out = desk("1", "\nmy phone's\nhot spot 1\nn\n")
     assert code == 0, out
     assert not (desk.pi / "walking").exists() and "python v2_rl_walk_mujoco.py --x &" in (desk.home / ".bashrc.before-soduck").read_text()
@@ -150,7 +152,7 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     scripts = desk.home / "so_duck/runtime/scripts"
     assert (scripts / "imu_calib_data.pkl").read_text() == "the seller's calibration" and (scripts / "BEST_WALK_ONNX_2.onnx").exists()
     assert (scripts / "soduck_walk.py").exists() and (scripts / "v2_rl_walk_mujoco.py").read_text() == "upstream's\n"
-    assert (desk.home / "so_duck/robot/soduck/stage.py").exists()
+    assert (desk.home / "so_duck/robot/soduck/stage.py").exists() and not (desk.pi / "doubled").exists()
     added = (desk.pi / "added").read_text().splitlines()
     assert "my phone's" in added and "hot spot 1" in added and added[added.index("connection.autoconnect-priority") + 1] == "-10"
     kept = "".join(p.read_text(errors="replace") for p in (desk.pc / "so-duck-record").rglob("*") if p.is_file() and p.suffix != ".gz")
@@ -364,6 +366,24 @@ exec '{Path(sys.executable).as_posix()}' "$@"
     assert code == 0 and "PASS" in out, out
 
 
+@pytest.mark.parametrize("fault, words, do", [
+    ("old", "no Python 3.10 or newer on this PC", "in a new terminal window"),
+    ("no venv", "Python cannot make its folder", "names a package to install"),
+    ("no internet", "pyserial and numpy could not be fetched", "Check this PC's internet connection")])
+def test_a_pc_that_cannot_run_the_arms_half_is_told_why(desk, tmp_path, fault, words, do):
+    for name in ("python3", "python", "py"):
+        write(tmp_path / "bin" / name, """#!/bin/bash
+case $* in
+    *version_info*) [[ $FAULT != old ]];;
+    *"-m venv --clear"*) [[ $FAULT != "no venv" ]] || { echo "apt install python3-venv" >&2; exit 1; }; mkdir -p "${@: -1}/bin"; cp "$0" "${@: -1}/bin/python";;
+    *"import pip"*) ;;
+    *) exit 1;;
+esac
+""")
+    code, out = desk("prepare", fault=fault)
+    assert code == 1 and f"STOP: {words}" in out and do in out and "PASS" not in out and "the servos are not all prepared" not in out, out
+
+
 def settings(folder, text):
     """What duck_ssh.sh makes of a settings file: its exit code, the address, the key and all it printed."""
     path = Path(folder) / "sitting.env"
@@ -513,3 +533,25 @@ def test_the_runtime_comes_from_where_the_documents_say():
     """Every other test here brings its own copy, so nothing else would see a slip in the address."""
     text = (ROBOT / "stage.sh").read_text(encoding="utf-8")
     assert "UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in text and "git clone https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in (ROBOT / "INSTALL.md").read_text(encoding="utf-8")
+
+
+def test_a_stop_names_the_one_file_for_a_session(desk):
+    (desk.pi / "walking").unlink()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("4", "\n\n", "stopped")
+    named = next(line for line in out.splitlines() if "this one file" in line).partition(": ")[2]
+    assert code == 1 and named.replace("\\", "/").endswith("so-duck-record/stages/stage4/for_a_session.zip") and Path(named).read_text() == "pack\n"
+    os.utime(desk.home / "so_duck_record/stage4/for_a_session.zip", (1.7e9, 1.7e9))
+    code, out = desk("4", "\n\n", "lost")
+    assert code == 1 and "this one file" in out and Path(named).stat().st_mtime == 1.7e9                     # still the last stop's, of its own time
+    (desk.home / "so_duck_record/stage4/for_a_session.zip").unlink()
+    code, out = desk("4", "\nn\n")
+    assert code == 0 and "this one file" not in out
+
+
+@pytest.mark.parametrize("fault", ["slow", "card"])
+def test_the_copy_of_the_card_shows_that_it_goes_on(desk, fault):
+    """An hour without a word would be taken for a command that hangs."""
+    code, out = desk("1", "\n\n\n", fault)
+    end = out.find("incomplete card backup") if fault == "card" else out.index("copied as an image")
+    assert code == int(fault == "card") and end > 0 and bool(re.search(r"   [23] MB so far", out)) == (fault == "slow") and " MB so far" not in out[end:], out
