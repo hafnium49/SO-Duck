@@ -23,11 +23,11 @@
 
 - **Goal, set by the owner on 2026-12-04:** prepare the SO-Duck so that it is ready to build in the real world, as an update of the owner's existing Open Duck Mini v2, covering all bases.
 - **Nothing has been built, printed, wired or run on a robot. The SO-Duck does not exist.** Every figure about it comes from simulation, CAD or reading code, and every result says so.
-- **Finished in simulation and CAD on 2026-12-23 to 25:**
+- **Finished in simulation and CAD on 2026-12-23 to 26:**
   - the parts to print: a 91.2 g mount with a saddle on the trunk, a 47.6 g forearm and a 27.2 g wrist link, with the structure of the SO-101's own parts, in [one project file](hollow/BUILD.md#printing) with their settings;
   - the arm's supply, the stand, the independent stop and [one purchase list](WIRING.md#purchase-list);
   - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
-  - one walking policy cleared by its checksum on the parts of 2026-12-25, with sideways walking held to 0.15 m/s and turning to 0.8 rad/s, the hub where it stops, and 58 stored targets at the study's stance and 57 at the walking stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
+  - one walking policy cleared by its checksum on the parts of 2026-12-26, with sideways walking held to 0.15 m/s and turning to 0.8 rad/s, the hub where it stops, and 58 stored targets at the study's stance and 57 at the walking stance ([walking report](spikes/walking/REPORT.md), [motions](spikes/stored_motions/REPORT.md)).
 - **What the simulation says can still go wrong,** so that nobody has to find it again:
   - a hard fall can crack the mount. In simulation the mount keeps a factor of at least 1.17 in all 215 ordinary falls from standing, onto a floor that gives 5 to 25 mm. In 30 of 213 harder falls, onto one that gives 2 to 14 mm, it goes under 1, and nothing is claimed for wood or tile. Even a default fall can overload the yaw servo's four screws and stretch the neck screws' holes ([strength](hollow/STRENGTH.md), [screws](hollow/SOCKET_LOADS.md));
   - the robot can still fall with an IMU that dies in mid-walk (15 of 384 on the four worst robots, 1 of 288 on the nominal one) or a leg servo that goes silent in mid-step (148 of 480, and 23 of 120, unless a hand takes hold of it: the program steps on for that, and only 48 and 5 fall in the first three seconds, where a stop at once fells 106 and 15). The tether and the hand are there for them. Ankle zeros 6° off and soles twisted 2° against each other made it fall too; the program now refuses to walk on the first and corrects the second ([report](spikes/walking/REPORT.md#what-the-program-does-differently-now)).
