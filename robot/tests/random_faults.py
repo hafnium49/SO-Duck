@@ -90,7 +90,8 @@ class Story:
         alive = self.run.c.imu
         self.run.c.imu = lambda: None if self.dead else alive()
         self.run.c.feet = lambda: self.feet
-        self.lines, self.steps, self.cube = [], steps, None
+        self.lines, self.steps = [], steps
+        self.slipped, self.held = False, None        # a leg that has given way; what a hand or an object holds: (servo, its step)
 
     @staticmethod
     def begin():
@@ -152,8 +153,31 @@ class Story:
     # ------------------------------------------------------------ what goes wrong
     def fault(self):
         r, run, servos = self.random, self.run, self.run.port.servos
-        k = r.randrange(11)
-        if k == 0:
+        k = r.randrange(14)
+        if k == 11:                                  # over within 1.5 s, or a push that it stands up to
+            most = r.choice([12.0, 80.0])
+            self.note(f"tips by {most:.0f} deg")
+            for n in range(75):
+                self.tilt = most * n / 74
+                self.go(LOOP_S)
+            if most < 30:
+                self.tilt = 0.0
+        elif k == 12:
+            if self.held is None:
+                i = r.choice(ARM_IDS)
+                self.note(f"a hand holds servo {i} where it is")
+                self.hold(servos[i])
+            else:
+                self.note("the hand lets go")
+                self.free()
+        elif k == 13:
+            if self.held is None:
+                self.note("something between the fingers")
+                self.hold(servos[JAW], closing_only=True)
+            else:
+                self.note("what was held is free")
+                self.free()
+        elif k == 0:
             run.c.pad.on = not run.c.pad.on
             self.note(f"gamepad {'back' if run.c.pad.on else 'lost'}")
         elif k == 1:
@@ -193,6 +217,7 @@ class Story:
             self.note(f"{name} slips by {by:.0f} deg")
             self.watch.excused.add(config.LEG_IDS[name])
             self.slip(servos[config.LEG_IDS[name]], by)
+            self.slipped = True
         elif k == 9:
             self.feet = r.choice([(True, True), (True, False), (False, False)])
             self.note(f"feet {self.feet}")
@@ -200,6 +225,23 @@ class Story:
             i = r.choice(ARM_IDS)
             self.note(f"servo {i} reads {r.choice([60, 72])} C")
             servos[i].set("Present_Temperature", 72 if servos[i].get("Present_Temperature") < 70 else 30)
+
+    def hold(self, servo, closing_only=False):
+        """Held where it stands: the servo answers and pushes. closing_only: an object, which the jaw can open away from."""
+        step, at = servo.step, servo.true_position
+        self.held = servo, step
+
+        def held(dt):
+            step(dt)
+            servo.true_position = max(servo.true_position, at) if closing_only else at
+            servo.set("Present_Position", round(servo.true_position) % 4096)
+        servo.step = held
+        self.watch.excused.add(servo.id)
+
+    def free(self):
+        if self.held is not None:
+            servo, step = self.held
+            servo.step, self.held = step, None
 
     def slip(self, servo, by_deg, seconds=0.5):
         """The horn slips by so much and stays there: it answers, its torque on."""
@@ -229,6 +271,8 @@ class Story:
         run, m = self.run, self.run.c.machine
         self.note("everything is well again")
         run.c.pad.on, self.dead, self.feet = True, False, (True, True)
+        self.free()
+        self.tilt = 0.0
         volts(run, 78)
         for servo in run.port.servos.values():
             servo.mute = False
@@ -243,7 +287,8 @@ class Story:
             self.go(1.0)
             self.go(60.0, until=lambda: m.mode in ("park", "arm") and m.pending is None and not m.parking)
         end = m.mode if run.c.powered else "off"
-        if end not in ("park", "idle", "off", "fallen") and not any(w in t for t in run.said[n:] for w in BY_HAND):
+        excused = run.c.let_go or self.slipped or self.held is not None          # then a line that asks for a hand is an end too
+        if end not in ("park", "idle", "off", "fallen") and not (excused and any(w in t for t in run.said[n:] for w in BY_HAND)):
             raise Broken(f"no way home, and not told to take it by hand: {end}; {run.said[n:][-6:]}")
         return end
 
@@ -291,7 +336,11 @@ class Modes:
         for i in intents:
             if i.kind in ASKED:
                 self.asked = (self.t, i.kind, m.mode, m.player.motion, m.player.paused)
+        there = st.present
+        if self.t < self.silent_until:           # as the controller has it: a stop goes with it
+            st.present, intents = None, [*(i for i in intents if i.kind == "stop"), gp.Intent("stop", why="watch")] if m.mode in ("arm", "moving", "park") else intents
         out = m.cycle(list(intents), st)
+        st.present = there
         self.t += LOOP_S
         if out.messages:
             self.told = self.t
@@ -330,6 +379,7 @@ class Modes:
         if m.mode == "arm" and st.battery == "critical" and self.t - self.told > 45.0:
             raise Broken("a flat battery, the arm off its pad and at rest, and nothing said for 45 s")
 
+    silent_until = -1.0
     blocked = -0.2                       # rad: what lies between the fingers keeps the jaw this far open
 
     def go(self, seconds, until=None):
@@ -403,9 +453,20 @@ class Modes:
             self.blocked = -0.2 if self.blocked > 0 else r.choice([0.1, 0.6])
             st.jaw = max(st.jaw, self.blocked)
             self.note(f"the jaw {'is free' if self.blocked < 0 else f'held {math.degrees(self.blocked):.0f} deg open'}")
-        else:
+        elif k < 0.98:
             st.let_go = () if st.let_go else (r.choice(ARM_IDS),)
             self.note(f"without torque: {st.let_go}")
+        elif k < 0.988:
+            st.leg_off = not st.leg_off
+            self.note("a leg stands far off" if st.leg_off else "the leg is back")
+        elif k < 0.996:
+            self.note("a servo is silent for a moment: no posture is read")
+            self.silent_until = self.t + r.choice([0.1, 0.4])
+        else:
+            st.fallen = True
+            self.note("fallen")
+        if k < 0.42 and r.random() < 0.2:        # impatient
+            self.press(r.choice(["go", "park", "start"]))
 
     def tell(self):
         r = self.random
@@ -420,7 +481,7 @@ class Modes:
         m, st = self.m, self.st
         self.note("everything is well again")
         self.stick, self.rest_by, self.blocked = (), None, -0.2
-        st.link_lost, st.battery, st.imu_ok, st.let_go, st.feet_off_ground, st.on_feet = False, "ok", True, (), False, True
+        st.link_lost, st.battery, st.imu_ok, st.let_go, st.leg_off, st.feet_off_ground, st.on_feet = False, "ok", True, (), False, False, True
         self.go(3.0)
         n = len(self.said)
         for lifted in (False, False, True, True, False):
@@ -431,7 +492,7 @@ class Modes:
                 self.press(kind)
                 self.go(90.0, until=lambda: m.mode in ("park", "arm", "walk") and m.pending is None and not m.parking and not m.stopping)
         end = "off" if self.halted else m.mode
-        if end not in ("park", "idle", "off", "fallen") and not any(w in t for t in self.said[n:] for w in BY_HAND + ("jog back",)):
+        if end not in ("park", "idle", "off", "fallen"):
             raise Broken(f"no way home, and not told to take it by hand: {end}; {self.said[n:][-6:]}")
         return end
 
