@@ -676,13 +676,18 @@ def delays(rig, sheet):
     simulation's trials added to servos that lag by themselves, and so what its limit is for."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
     import latency
-    found, recordings = {}, []
-    for path in sorted(rig.folder.glob("study_*.jsonl")) + sorted(rig.folder.glob("walking_*.jsonl")):
-        recordings.append(latency.load(path))
-        for name, j in latency.analyse(recordings[-1])["joints"].items():
-            if j["goal_range_deg"] > found.get(name, {"goal_range_deg": 0})["goal_range_deg"]:
-                found[name] = j
-    beyond = latency.later(recordings)
+    found = {}
+
+    def recordings():                                    # one at a time: the hundred of them together are more than the Pi's whole memory
+        for path in sorted(rig.folder.glob("study_*.jsonl.gz")) + sorted(rig.folder.glob("walking_*.jsonl.gz")):
+            rows = latency.load(path)
+            for name, j in latency.analyse(rows)["joints"].items():
+                if j["goal_range_deg"] > found.get(name, {"goal_range_deg": 0})["goal_range_deg"]:
+                    found[name] = j
+            yield rows
+
+    rig.say("   working it out from this stage's recordings: some minutes, nothing to do")
+    beyond = latency.later(recordings())
     missing = [n for n in config.ARM if n not in found or n not in beyond]
     sheet.check("each arm joint's delay is measured", not missing, missing or f"{len(found)} joints")
     rig.file("delays.json", {"whole": found, "later": beyond})

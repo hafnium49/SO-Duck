@@ -16,7 +16,7 @@
    - #115: every stage criterion has been seen to fail, all six stages were [rehearsed](spikes/rehearsal/REPORT.md) from the PC's own commands, and the [build guide](hollow/BUILD.md) puts the arm together on the table, for one person.
 5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
-   - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).
+   - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)). `python robot/tools/read_record.py for_a_session.zip`, the one file that a STOP leaves beside its results, reads it: every try, what stopped the last one and the line of the program that judged it, each reading beside a sound robot's, and what the servos did in the last recordings.
    - **A change to a part, a mass or the policy file.** Each has [runs that come again](#what-a-change-brings-with-it).
 
 ## Where things stand
@@ -216,6 +216,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **A cloud session commits as someone else** until its Git identity is set. `state.py` and the hook give the two commands.
 - **The sitting's test needs an ordinary user,** since root can read every file. `run_checks.py` sees to it.
 - **Time the whole thing, on the slowest computer it runs on.** The bus, the policy and free control's guard each had a time and a limit, and the program around them had neither. `python robot/tests/test_speed.py` shows where a turn's time goes. The robot's computer is taken for five to ten times slower than a cloud one.
+- **And at its real size.** The end of stage 3 passed every test, for the tests file three recordings. The stage files about 117, a gigabyte once read, and the Pi has half of one: it would have been killed there each time, on a card that they had nearly filled. For each list a program keeps, ask how long it is on the day.
 - **A test that waits a fixed time fails on a busy computer.** Wait for the event, with a limit far above it.
 - **MuJoCo on Windows cannot open a model under a path with non-ASCII characters.** Run those tests under WSL.
 - **`spikes/ik_guard` needs `make_assets.py` before `check_guard.py`.** The assets are generated, not committed.

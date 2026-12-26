@@ -6,6 +6,7 @@ goes to the owner's PC, where this stage runs (handover.py takes what it found t
 
 import json
 import math
+import os
 import time
 from types import SimpleNamespace
 
@@ -190,8 +191,9 @@ def arm_drive(rig):
 def save_rows(rig, drive, name):
     """This motion's rows to a file of their own, and out of memory."""
     rig.folder.mkdir(parents=True, exist_ok=True)
-    path = rig.folder / name
-    drive.controller.recorder.save(path)
+    path, new = rig.folder / f"{name}.gz", rig.folder / f"new_{name}.gz"
+    drive.controller.recorder.save(new)                  # and under its own name once it is whole: the Duck can be switched off meanwhile
+    os.replace(new, path)
     drive.rows.clear()
     return path
 
@@ -339,7 +341,7 @@ def holding(rig, sheet):
 
 def stop_figures(rig, sheet):
     from .cli import saturation_data
-    files = sorted(rig.folder.glob("sweep_*.jsonl")) + sorted(rig.folder.glob("posture_*.jsonl"))
+    files = sorted(rig.folder.glob("sweep_*.jsonl.gz")) + sorted(rig.folder.glob("posture_*.jsonl.gz"))
     limits = {j: v["torque_limit"] for j, v in armprep.torque_limits()["joints"].items()}
     out, lines = armprep.figures(files, saturation_data(), limits, armprep.payload_sag(load_arm(), stored_motions.load()[0]))
     for text in lines:

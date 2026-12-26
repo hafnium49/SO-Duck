@@ -19,8 +19,10 @@ What the walking script does with a Step:
 """
 
 import gc
+import gzip
 import json
 import math
+import re
 import signal
 import statistics
 import threading
@@ -127,6 +129,9 @@ class StillWatch:
         return np.mean([q for _, q in self.seen], axis=0)
 
 
+DIGITS = re.compile(r"(\.\d{6})\d+")          # a millionth is far below a servo's step (0.0015 rad), and the ten digits after it would be half of a file
+
+
 class Recorder:
     """Telemetry of every cycle, in memory (DESIGN 7.5: nothing is written unless a recording is asked for).
 
@@ -148,10 +153,11 @@ class Recorder:
             self.rows[-1].update(fields)
 
     def save(self, path):
-        import json
-        with open(path, "w", encoding="utf-8") as stream:
+        """One row a line. A name that ends in .gz is packed, to a ninth: stage 3 files a hundred motions, 450 MB unpacked, on the Duck's own card."""
+        with gzip.open(path, "wt", compresslevel=1, encoding="utf-8") if str(path).endswith(".gz") else open(path, "w", encoding="utf-8") as stream:
             for row in self.rows:
-                stream.write(json.dumps({k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in row.items()}) + "\n")
+                text = json.dumps({k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in row.items()})
+                stream.write(DIGITS.sub(r"\1", text) + "\n")
 
 
 def start_checks(bus, files=(), devices=(), fixture=None):

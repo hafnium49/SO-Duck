@@ -80,7 +80,7 @@ case $* in
     *"-m soduck stage"*) echo "$*" > "$PI/asked"; n=$(sed 's/.*soduck stage \\([0-9]\\).*/\\1/' <<<"$*")
         cp "$HOME/so_duck_record/stage1/pc.json" "$PI/pc.json" 2>/dev/null
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
-        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || exit 1; [[ $FAULT != killed ]] || exit 137;;
+        echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
     *"-m soduck inspected"*) echo "$*";;
     *"import serial"*) exit 0;;
@@ -532,3 +532,14 @@ def test_the_runtime_comes_from_where_the_documents_say():
     """Every other test here brings its own copy, so nothing else would see a slip in the address."""
     text = (ROBOT / "stage.sh").read_text(encoding="utf-8")
     assert "UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in text and "git clone https://github.com/apirrone/Open_Duck_Mini_Runtime\n" in (ROBOT / "INSTALL.md").read_text(encoding="utf-8")
+
+
+def test_a_stop_names_the_one_file_for_a_session(desk):
+    (desk.pi / "walking").unlink()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("4", "\n\n", "stopped")
+    named = next(line for line in out.splitlines() if "this one file" in line).partition(": ")[2]
+    assert code == 1 and named.replace("\\", "/").endswith("so-duck-record/stages/stage4/for_a_session.zip") and Path(named).read_text() == "pack\n"
+    (desk.home / "so_duck_record/stage4/for_a_session.zip").unlink()
+    code, out = desk("4", "\nn\n")
+    assert code == 0 and "this one file" not in out
