@@ -67,6 +67,7 @@ UPRIGHT_DEG = 10.0                   # (call) on one foot switch the trunk stand
 BLOCKED_S = 0.4                       # s: a jaw that stands still so long, well short of its goal, has something between the fingers
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
+LIMP_LEG = ". Take hold of the robot by its body, support the arm too and press the stop"
 SETTLED_S = 0.3                      # the arm on its targets for this long: settled, for the pickup's correction
 
 
@@ -699,7 +700,7 @@ class Controller:
             self._tell(NO_SERVO)
         for i, why in trips.items():         # at once, and then once a second
             if not silent and (again or was.get(i) != why):
-                self._tell(f"servo {i}: {why}")
+                self._tell(f"servo {i}: {why}" + (LIMP_LEG if i in config.LEG_IDS.values() and "torque off" in why else ""))
         self.trips = trips
 
     def _leg_off(self, out):

@@ -115,7 +115,8 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | no checked path from the … hub to the … hub | No checked stance change between those hubs | Stay in this stance. Report it |
 | go back to the hub first | A stance change away from the hub | Go back to the hub |
 | set the robot on its stand first: the legs move with both feet hanging free | A stance change on the floor, or on or back from one stopped half way | Set it on its stand, the blocks out, both feet hanging free, hands off. Then repeat |
-| a foot touches while the legs move between the stances: holding; free both feet on the stand to go on | The foot switches closed during a stance change: the legs stop where they are | Take it by the tail and put it back on its stand, both feet hanging free, hands off. Then `stance` with either name: on, or back |
+| a foot touches while the legs move: holding; free both feet on the stand to go on | The foot switches closed during a stance change, or on the way back from where something had held a leg: the legs stop where they are | Take it by the tail and put it back on its stand, both feet hanging free, hands off. Then `stance` with either name: on, or back; or hold Y to park |
+| a leg was held off its place too: set the robot on its stand, both feet hanging free, then hold Y to park; if it is refused, support the arm by hand and use the stop | Something held the arm back, and a leg with it. On the floor the legs do not move for it | As it says |
 | half way between the stances: finish the move first (stance … or stance …) | Y to Walk after a stance change stopped half way | On its stand, the feet hanging free: `stance` with the other name goes on, with this one's goes back |
 | the legs stand at neither stance: shut down (hold B), set them at a hub by hand, start again | Leaving Park after a start on the pad with the legs at neither hub's place | The legs are more than 10° from either hub. Hold B to shut down; with torque off, set the legs at a hub by hand, or on the stand's blocks; start again |
 | the legs stand N deg off their stance: hold Y again with both feet in the air, and they go there first | Leaving Park with the legs up to 10° off, as the stand's blocks or a hand leave them | On the stand pull the blocks out, so that both feet hang free. Hold Y: the legs go to their stance at 5° a second, the arm still on its pad. Then hold Y once more |
@@ -161,7 +162,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | servo N: at its torque limit for … s | Saturated longer than the stop rule allows |
 | servo N: … deg behind its target | Position error above its figure |
 | servo N: held back from its target | Its goal, with the correction for its sag, reached the bound of what a correction may add |
-| servo N: torque off by itself (…) | It let go: the causes are its error bits |
+| servo N: torque off by itself (…) | It let go: the causes are its error bits. Of a leg's it says too: take hold of the robot by its body, support the arm too and press the stop |
 | servo N: did not answer | Missing on the bus. All seven of the arm at once, 40 to 46: the fuse in its lead has blown, inside the body ([MAINTENANCE.md](../MAINTENANCE.md#inside-the-body)). Find the bare cable that blew it first |
 
 For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).

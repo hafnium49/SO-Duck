@@ -1243,10 +1243,11 @@ def test_a_jog_after_a_jog_or_after_b_in_the_line_keeps_the_way_home(between):
     assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-5:]
 
 
-def test_on_the_stand_a_leg_that_was_held_back_too_does_not_shut_the_arm_out():
-    """The knee stood 4.5 degrees off its goal as the arm's watch tripped. Neither Y, nor A, nor the stick led out."""
+def knee_and_wrist_held(deg=4.5):
+    """(run, set down or lift). On the stand something holds the left knee this far off its goal, and the wrist until the watch stops the arm; then both are let go."""
     run = begun("go 13", seconds=7.0)
-    run.c.feet = lambda: (False, False)
+    feet = [(False, False)]
+    run.c.feet = lambda: feet[0]
     m, k = run.c.machine, config.STUDY_LEGS.index("left_knee")
 
     def hold(i):
@@ -1260,25 +1261,32 @@ def test_on_the_stand_a_leg_that_was_held_back_too_does_not_shut_the_arm_out():
         servo.step = held
         return lambda: setattr(servo, "step", step)
     knee = hold(config.LEG_IDS["left_knee"])
-    assert run.go(seconds=20, until=lambda: abs(run.joints()[k] - m._sent[k]) > math.radians(4.5))
+    assert run.go(seconds=20, until=lambda: abs(run.joints()[k] - m._sent[k]) > math.radians(deg))
     wrist = hold(config.ARM_IDS["wrist_flex"])
     assert run.go(seconds=8, until=lambda: m.mode == "arm")
     run.go(seconds=1)
     knee()
     wrist()
     run.go(seconds=1)
+    return run, lambda down: feet.__setitem__(0, (down, down))
+
+
+def test_on_the_stand_a_leg_that_was_held_back_too_does_not_shut_the_arm_out():
+    """The knee stood 4.5 degrees off its goal as the arm's watch tripped. Neither Y, nor A, nor the stick led out."""
+    run, _ = knee_and_wrist_held()
     run.go("park", seconds=0.3)
-    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-5:]
+    assert run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park"), run.said[-5:]
 
 
-def test_a_line_begun_on_the_stand_does_not_move_the_legs_once_they_carry_the_robot():
+@pytest.mark.parametrize("deg, goes", [(1.2, True), (2.6, False)])       # near enough for the path to go on from there, or not
+def test_a_line_begun_on_the_stand_does_not_move_the_legs_once_they_carry_the_robot(deg, goes):
     sets, restance, _ = library.load()
     m = ModeMachine(sets=sets, restance=restance, free=armlib.FreeControl(armlib.load_arm()))
     m.mode, m.arm_mode, m.stance = "arm", "stored", "study"
     st = Status(present=m.hub.copy(), jaw=0.0, jaw_open=False, stance="study", feet_off_ground=True)
     m.hold = m.hub.copy()
     step(m, st, [gp.Intent("stance", "walking")], round(m.restance["study", "walking"].duration / 2 / config.LOOP_S))
-    st.present = st.present + np.r_[0, 0, math.radians(2.6), np.zeros(9), math.radians(8.0), np.zeros(3)]
+    st.present = st.present + np.r_[0, 0, math.radians(deg), np.zeros(9), math.radians(8.0), np.zeros(3)]
     step(m, st, [gp.Intent("stop", why="watch")], 1)
     step(m, st, [], 20)
     step(m, st, [gp.Intent("park")], 8)
@@ -1286,8 +1294,9 @@ def test_a_line_begun_on_the_stand_does_not_move_the_legs_once_they_carry_the_ro
     step(m, st, [gp.Intent("stop")], 60)
     assert m.mode == "arm" and np.ptp(m._free_backs[-1].postures[:, :10], axis=0).max() > 0
     st.feet_off_ground, st.on_feet, legs, arm = False, True, m.hold[:10].copy(), m.hold[10:].copy()
-    step(m, st, [gp.Intent("park")], 200)
-    assert np.allclose(m.hold[:10], legs) and np.abs(m.hold[10:] - arm).max() > math.radians(1)
+    said = step(m, st, [gp.Intent("park")], 200)
+    assert np.allclose(m.hold[:10], legs) and (np.abs(m.hold[10:] - arm).max() > math.radians(1)) == goes
+    assert goes or any("set the robot on its stand" in t for t in said)
 
 
 def test_an_arm_that_never_came_where_the_motion_ended_is_not_pushed_on():
@@ -1361,7 +1370,7 @@ def test_a_leg_whose_servo_has_let_go_is_told_as_that_and_not_as_a_loose_horn(bi
     servo.step = gives_way
     run.go(seconds=3.0)
     told = [t for t in run.said[n:] if "servo 23" in t or "off its goal" in t]
-    assert told and "servo 23: torque off by itself" in told[0] and not any("horn" in t for t in told), told
+    assert told and "servo 23: torque off by itself" in told[0] and "Take hold of the robot by its body" in told[0] and not any("horn" in t for t in told), told
 
 
 def test_beside_the_hub_the_margin_widens_as_far_as_the_arm_has_it_and_only_at_rest():
@@ -1398,3 +1407,62 @@ def test_beside_the_hub_the_margin_widens_as_far_as_the_arm_has_it_and_only_at_r
     assert free.moving
     free.leave_trail(lambda posture: True)
     assert free.keeps == (own, own)                              # in the middle of a move the edges stay where they are
+
+
+# ------------------------------------------------------------------ found by the third reader of 2026-12-26, in the repairs of the second one's
+@pytest.mark.parametrize("how", ["runs", "paused", "waits for the jaw"])
+def test_legs_that_a_way_back_takes_along_stop_as_a_foot_touches(how):
+    """Set down in the middle of it, or before it began, the robot stood on legs that went on by up to eight degrees."""
+    run, down = knee_and_wrist_held()
+    m = run.c.machine
+    out = between_the_jaws(run, 12) if how == "waits for the jaw" else None
+    run.go(seconds=0.5)
+    run.go("go 13", seconds=0.3)
+    if how == "paused":
+        run.go("pause", seconds=1.0)
+        assert m.mode == "moving" and m.player.paused
+    down(True)
+    run.go(seconds=0.1)
+    legs = m._sent[:10].copy()
+    if how == "paused":
+        run.go("go 13", seconds=0.1)
+    if out is not None:
+        out()
+    run.go(seconds=3.0)
+    assert m.mode == "arm" and np.degrees(np.abs(m._sent[:10] - legs)).max() < 0.2, run.said[-5:]
+    assert any("a foot touches while the legs move" in t or "set the robot on its stand" in t for t in run.said)
+    down(False)
+    run.go(seconds=0.5)
+    run.go("park", seconds=0.3)
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-5:]
+
+
+@pytest.mark.parametrize("deg", [1.0, 3.0])
+def test_on_the_floor_a_way_that_only_the_stand_can_end_is_not_begun(deg):
+    """It had gone the arm's part of the way, and then no press led on, on the stand neither."""
+    run, down = knee_and_wrist_held(deg)
+    m = run.c.machine
+    down(True)
+    run.go(seconds=0.5)
+    hold = m.hold.copy()
+    run.go("park", seconds=3.0)
+    assert np.array_equal(m.hold, hold) and "set the robot on its stand, both feet hanging free, then hold Y" in run.said[-1]
+    assert not m._lost()
+    down(False)
+    run.go(seconds=0.5)
+    run.go("park", seconds=0.3)
+    assert run.go(seconds=60.0, until=lambda: m.mode == "park"), run.said[-5:]
+
+
+@pytest.mark.parametrize("press", [("jaw", "toggle"), ("jaw_to", 0.5), ("arm_mode", "free"), ("select", 1)])
+def test_what_acts_at_rest_gets_a_word_where_it_does_not(press):
+    sets, restance, _ = library.load()
+    m = ModeMachine(sets=sets, restance=restance, free=armlib.FreeControl(armlib.load_arm()))
+    m.mode, m.arm_mode, m.stance, m.hold = "arm", "stored", "study", m.hub.copy()
+    st = Status(present=m.hub.copy(), jaw=0.5, jaw_open=False, stance="study")       # something is in the gripper
+    m.cycle([gp.Intent("go")], st)
+    assert m.pending is not None
+    assert "it waits for the jaw still: empty the gripper, or B" in m.cycle([gp.Intent(*press)], st).messages
+    m, st = machine_at()
+    step(m, st, [gp.Intent("park")], 3000)
+    assert m.mode == "park" and any("that does nothing in Park" in t for t in step(m, st, [gp.Intent(*press)], 1))
