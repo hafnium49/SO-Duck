@@ -764,6 +764,8 @@ def method_judged():
 
 
 def place(point):
+    if not np.any(point):
+        return "nothing holds the mount"
     return "[" + ", ".join(f"{abs(v) if i == 1 else v:.1f}" for i, v in enumerate(point)) + "]"
 
 
