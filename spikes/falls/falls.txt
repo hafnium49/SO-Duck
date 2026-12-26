@@ -1,77 +1,77 @@
 contacts: default (time constant 0.02 s)
-  walking  forward  hold     fell True  watch 0.252 s, arm on floor 0.45 s, largest gear torque 3.62 x stall (shoulder_pitch), fastest 2.0 rad/s (2.5 V), arm contact 76.2 N
-  walking  forward  hold_low fell True  watch 0.252 s, arm on floor 0.45 s, largest gear torque 3.62 x stall (shoulder_pitch), fastest 2.0 rad/s (2.5 V), arm contact 76.2 N
-  walking  forward  limp     fell True  watch 0.252 s, arm on floor 0.448 s, largest gear torque 3.34 x stall (shoulder_pitch), fastest 3.1 rad/s (3.9 V), arm contact 70.9 N
-  walking  forward  damping  fell True  watch 0.252 s, arm on floor 0.448 s, largest gear torque 3.34 x stall (shoulder_pitch), fastest 1.9 rad/s (2.5 V), arm contact 69.9 N
-  walking  backward hold     fell True  watch 0.198 s, arm on floor 0.34 s, largest gear torque 3.01 x stall (forearm_roll), fastest 2.4 rad/s (3.0 V), arm contact 93.4 N
-  walking  backward hold_low fell True  watch 0.198 s, arm on floor 0.34 s, largest gear torque 3.01 x stall (forearm_roll), fastest 2.4 rad/s (3.0 V), arm contact 93.4 N
-  walking  backward limp     fell True  watch 0.198 s, arm on floor 0.336 s, largest gear torque 4.89 x stall (forearm_roll), fastest 2.8 rad/s (3.6 V), arm contact 101.2 N
-  walking  backward damping  fell True  watch 0.198 s, arm on floor 0.342 s, largest gear torque 3.61 x stall (forearm_roll), fastest 2.3 rad/s (2.9 V), arm contact 36.6 N
-  walking  left     hold     fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 5.67 x stall (forearm_pitch), fastest 3.0 rad/s (3.8 V), arm contact 51.3 N
-  walking  left     hold_low fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 5.67 x stall (forearm_pitch), fastest 3.0 rad/s (3.8 V), arm contact 51.3 N
-  walking  left     limp     fell True  watch 0.262 s, arm on floor 0.444 s, largest gear torque 5.19 x stall (forearm_pitch), fastest 3.3 rad/s (4.2 V), arm contact 51.6 N
-  walking  left     damping  fell True  watch 0.262 s, arm on floor 0.444 s, largest gear torque 5.59 x stall (forearm_pitch), fastest 2.9 rad/s (3.7 V), arm contact 50.2 N
-  walking  right    hold     fell True  watch 0.324 s, arm on floor 0.62 s, largest gear torque 2.12 x stall (shoulder_pitch), fastest 1.1 rad/s (1.4 V), arm contact 53.0 N
-  walking  right    hold_low fell True  watch 0.324 s, arm on floor 0.62 s, largest gear torque 2.12 x stall (shoulder_pitch), fastest 1.1 rad/s (1.4 V), arm contact 53.0 N
-  walking  right    limp     fell True  watch 0.324 s, arm on floor 0.62 s, largest gear torque 2.52 x stall (shoulder_pitch), fastest 1.7 rad/s (2.2 V), arm contact 35.8 N
-  walking  right    damping  fell True  watch 0.324 s, arm on floor 0.62 s, largest gear torque 2.19 x stall (shoulder_pitch), fastest 1.1 rad/s (1.4 V), arm contact 78.0 N
-  reaching forward  hold     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 4.28 x stall (wrist_flex), fastest 2.5 rad/s (3.2 V), arm contact 51.0 N
-  reaching forward  hold_low fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 4.28 x stall (wrist_flex), fastest 2.5 rad/s (3.2 V), arm contact 51.0 N
-  reaching forward  limp     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 6.00 x stall (wrist_flex), fastest 4.9 rad/s (6.2 V), arm contact 48.4 N
-  reaching forward  damping  fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 3.95 x stall (wrist_flex), fastest 2.7 rad/s (3.5 V), arm contact 49.2 N
-  reaching backward hold     fell True  watch 0.228 s, arm on floor 0.544 s, largest gear torque 1.76 x stall (shoulder_pitch), fastest 1.7 rad/s (2.2 V), arm contact 78.2 N
-  reaching backward hold_low fell True  watch 0.228 s, arm on floor 0.544 s, largest gear torque 1.80 x stall (shoulder_pitch), fastest 1.4 rad/s (1.8 V), arm contact 82.5 N
-  reaching backward limp     fell True  watch 0.228 s, arm on floor 0.538 s, largest gear torque 2.36 x stall (shoulder_pitch), fastest 4.2 rad/s (5.3 V), arm contact 56.1 N
-  reaching backward damping  fell True  watch 0.228 s, arm on floor 0.538 s, largest gear torque 1.73 x stall (forearm_pitch), fastest 1.9 rad/s (2.4 V), arm contact 72.5 N
-  reaching left     hold     fell True  watch 0.22 s, arm on floor 0.786 s, largest gear torque 2.17 x stall (shoulder_yaw), fastest 1.6 rad/s (2.1 V), arm contact 12.2 N
-  reaching left     hold_low fell True  watch 0.22 s, arm on floor 0.78 s, largest gear torque 2.00 x stall (shoulder_yaw), fastest 1.6 rad/s (2.1 V), arm contact 11.3 N
-  reaching left     limp     fell True  watch 0.22 s, arm on floor 1.35 s, largest gear torque 3.65 x stall (shoulder_pitch), fastest 4.8 rad/s (6.1 V), arm contact 17.8 N
-  reaching left     damping  fell True  watch 0.22 s, arm on floor 0.816 s, largest gear torque 1.89 x stall (forearm_pitch), fastest 1.8 rad/s (2.2 V), arm contact 11.2 N
-  reaching right    hold     fell True  watch 0.628 s, arm on floor 0.854 s, largest gear torque 3.23 x stall (forearm_pitch), fastest 3.4 rad/s (4.3 V), arm contact 43.4 N
-  reaching right    hold_low fell True  watch 0.628 s, arm on floor 0.854 s, largest gear torque 3.47 x stall (forearm_pitch), fastest 3.5 rad/s (4.5 V), arm contact 36.8 N
-  reaching right    limp     fell True  watch 0.628 s, arm on floor 0.834 s, largest gear torque 6.06 x stall (shoulder_pitch), fastest 4.3 rad/s (5.4 V), arm contact 49.9 N
-  reaching right    damping  fell True  watch 0.628 s, arm on floor 0.844 s, largest gear torque 3.24 x stall (forearm_pitch), fastest 3.4 rad/s (4.3 V), arm contact 41.8 N
+  walking  forward  hold     fell True  watch 0.252 s, arm on floor 0.45 s, largest gear torque 3.63 x stall (shoulder_pitch), fastest 2.0 rad/s (2.5 V), arm contact 76.6 N
+  walking  forward  hold_low fell True  watch 0.252 s, arm on floor 0.45 s, largest gear torque 3.63 x stall (shoulder_pitch), fastest 2.0 rad/s (2.5 V), arm contact 76.6 N
+  walking  forward  limp     fell True  watch 0.252 s, arm on floor 0.448 s, largest gear torque 3.68 x stall (shoulder_pitch), fastest 3.4 rad/s (4.3 V), arm contact 78.9 N
+  walking  forward  damping  fell True  watch 0.252 s, arm on floor 0.448 s, largest gear torque 3.70 x stall (shoulder_pitch), fastest 2.0 rad/s (2.6 V), arm contact 79.3 N
+  walking  backward hold     fell True  watch 0.198 s, arm on floor 0.342 s, largest gear torque 3.19 x stall (forearm_roll), fastest 2.4 rad/s (3.1 V), arm contact 99.7 N
+  walking  backward hold_low fell True  watch 0.198 s, arm on floor 0.342 s, largest gear torque 3.19 x stall (forearm_roll), fastest 2.4 rad/s (3.1 V), arm contact 99.7 N
+  walking  backward limp     fell True  watch 0.198 s, arm on floor 0.336 s, largest gear torque 4.87 x stall (forearm_roll), fastest 2.9 rad/s (3.6 V), arm contact 100.9 N
+  walking  backward damping  fell True  watch 0.198 s, arm on floor 0.342 s, largest gear torque 3.42 x stall (forearm_roll), fastest 2.3 rad/s (2.9 V), arm contact 100.3 N
+  walking  left     hold     fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 5.62 x stall (forearm_pitch), fastest 3.0 rad/s (3.8 V), arm contact 50.1 N
+  walking  left     hold_low fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 5.62 x stall (forearm_pitch), fastest 3.0 rad/s (3.8 V), arm contact 50.1 N
+  walking  left     limp     fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 6.16 x stall (forearm_pitch), fastest 3.3 rad/s (4.2 V), arm contact 52.3 N
+  walking  left     damping  fell True  watch 0.262 s, arm on floor 0.444 s, largest gear torque 5.33 x stall (forearm_pitch), fastest 2.9 rad/s (3.7 V), arm contact 47.2 N
+  walking  right    hold     fell True  watch 0.324 s, arm on floor 0.62 s, largest gear torque 1.76 x stall (shoulder_yaw), fastest 1.1 rad/s (1.4 V), arm contact 66.5 N
+  walking  right    hold_low fell True  watch 0.324 s, arm on floor 0.62 s, largest gear torque 1.76 x stall (shoulder_yaw), fastest 1.1 rad/s (1.4 V), arm contact 66.5 N
+  walking  right    limp     fell True  watch 0.324 s, arm on floor 0.618 s, largest gear torque 2.51 x stall (shoulder_pitch), fastest 1.6 rad/s (2.1 V), arm contact 49.0 N
+  walking  right    damping  fell True  watch 0.324 s, arm on floor 0.618 s, largest gear torque 2.02 x stall (shoulder_pitch), fastest 1.1 rad/s (1.4 V), arm contact 41.9 N
+  reaching forward  hold     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 4.41 x stall (wrist_flex), fastest 2.6 rad/s (3.3 V), arm contact 51.5 N
+  reaching forward  hold_low fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 4.41 x stall (wrist_flex), fastest 2.6 rad/s (3.3 V), arm contact 51.5 N
+  reaching forward  limp     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 6.05 x stall (wrist_flex), fastest 4.9 rad/s (6.2 V), arm contact 48.3 N
+  reaching forward  damping  fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 4.45 x stall (wrist_flex), fastest 2.6 rad/s (3.4 V), arm contact 52.3 N
+  reaching backward hold     fell True  watch 0.228 s, arm on floor 0.544 s, largest gear torque 1.86 x stall (shoulder_pitch), fastest 1.7 rad/s (2.2 V), arm contact 83.7 N
+  reaching backward hold_low fell True  watch 0.228 s, arm on floor 0.546 s, largest gear torque 1.88 x stall (shoulder_pitch), fastest 1.4 rad/s (1.8 V), arm contact 87.2 N
+  reaching backward limp     fell True  watch 0.228 s, arm on floor 0.536 s, largest gear torque 2.41 x stall (shoulder_pitch), fastest 4.1 rad/s (5.3 V), arm contact 52.3 N
+  reaching backward damping  fell True  watch 0.228 s, arm on floor 0.538 s, largest gear torque 1.67 x stall (shoulder_pitch), fastest 1.9 rad/s (2.4 V), arm contact 79.8 N
+  reaching left     hold     fell True  watch 0.228 s, arm on floor 0.754 s, largest gear torque 1.96 x stall (shoulder_yaw), fastest 1.6 rad/s (2.1 V), arm contact 24.1 N
+  reaching left     hold_low fell True  watch 0.228 s, arm on floor 0.756 s, largest gear torque 2.18 x stall (shoulder_yaw), fastest 1.5 rad/s (2.0 V), arm contact 25.0 N
+  reaching left     limp     fell True  watch 0.228 s, arm on floor 1.008 s, largest gear torque 4.91 x stall (shoulder_yaw), fastest 3.8 rad/s (4.8 V), arm contact 32.6 N
+  reaching left     damping  fell True  watch 0.228 s, arm on floor 0.812 s, largest gear torque 2.21 x stall (forearm_pitch), fastest 1.7 rad/s (2.2 V), arm contact 20.8 N
+  reaching right    hold     fell True  watch 0.662 s, arm on floor 0.89 s, largest gear torque 3.61 x stall (forearm_roll), fastest 2.6 rad/s (3.3 V), arm contact 31.4 N
+  reaching right    hold_low fell True  watch 0.662 s, arm on floor 0.888 s, largest gear torque 3.49 x stall (forearm_roll), fastest 2.6 rad/s (3.3 V), arm contact 31.4 N
+  reaching right    limp     fell True  watch 0.662 s, arm on floor 0.866 s, largest gear torque 3.79 x stall (forearm_roll), fastest 6.0 rad/s (7.6 V), arm contact 37.1 N
+  reaching right    damping  fell True  watch 0.662 s, arm on floor 0.876 s, largest gear torque 3.51 x stall (forearm_roll), fastest 2.5 rad/s (3.1 V), arm contact 30.3 N
 contacts: stiffer (time constant 0.01 s)
-  walking  forward  hold     fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 7.42 x stall (shoulder_pitch), fastest 2.6 rad/s (3.3 V), arm contact 161.2 N
-  walking  forward  hold_low fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 7.42 x stall (shoulder_pitch), fastest 2.6 rad/s (3.3 V), arm contact 161.2 N
-  walking  forward  limp     fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 6.26 x stall (shoulder_pitch), fastest 3.1 rad/s (3.9 V), arm contact 145.8 N
-  walking  forward  damping  fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 6.26 x stall (shoulder_pitch), fastest 2.3 rad/s (3.0 V), arm contact 145.8 N
-  walking  backward hold     fell True  watch 0.198 s, arm on floor 0.344 s, largest gear torque 6.38 x stall (forearm_roll), fastest 2.5 rad/s (3.2 V), arm contact 67.8 N
-  walking  backward hold_low fell True  watch 0.198 s, arm on floor 0.344 s, largest gear torque 6.38 x stall (forearm_roll), fastest 2.5 rad/s (3.2 V), arm contact 67.8 N
-  walking  backward limp     fell True  watch 0.198 s, arm on floor 0.338 s, largest gear torque 9.07 x stall (forearm_roll), fastest 3.0 rad/s (3.9 V), arm contact 138.9 N
-  walking  backward damping  fell True  watch 0.198 s, arm on floor 0.344 s, largest gear torque 6.17 x stall (forearm_roll), fastest 2.3 rad/s (3.0 V), arm contact 180.7 N
-  walking  left     hold     fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 10.02 x stall (forearm_pitch), fastest 3.2 rad/s (4.1 V), arm contact 105.2 N
-  walking  left     hold_low fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 10.02 x stall (forearm_pitch), fastest 3.2 rad/s (4.1 V), arm contact 105.2 N
-  walking  left     limp     fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 11.09 x stall (forearm_pitch), fastest 3.2 rad/s (4.1 V), arm contact 108.1 N
-  walking  left     damping  fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 10.68 x stall (forearm_pitch), fastest 3.4 rad/s (4.3 V), arm contact 111.1 N
-  walking  right    hold     fell True  watch 0.32 s, arm on floor 0.612 s, largest gear torque 7.45 x stall (shoulder_pitch), fastest 1.9 rad/s (2.4 V), arm contact 137.7 N
-  walking  right    hold_low fell True  watch 0.32 s, arm on floor 0.612 s, largest gear torque 7.45 x stall (shoulder_pitch), fastest 1.9 rad/s (2.4 V), arm contact 137.7 N
-  walking  right    limp     fell True  watch 0.32 s, arm on floor 0.61 s, largest gear torque 9.36 x stall (shoulder_pitch), fastest 3.2 rad/s (4.0 V), arm contact 103.5 N
-  walking  right    damping  fell True  watch 0.32 s, arm on floor 0.61 s, largest gear torque 7.95 x stall (shoulder_pitch), fastest 2.2 rad/s (2.8 V), arm contact 99.6 N
-  reaching forward  hold     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 9.36 x stall (wrist_flex), fastest 2.9 rad/s (3.7 V), arm contact 108.0 N
-  reaching forward  hold_low fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 9.36 x stall (wrist_flex), fastest 2.9 rad/s (3.7 V), arm contact 108.0 N
-  reaching forward  limp     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 8.16 x stall (wrist_flex), fastest 4.9 rad/s (6.2 V), arm contact 102.6 N
-  reaching forward  damping  fell True  watch 0.202 s, arm on floor 0.266 s, largest gear torque 8.49 x stall (wrist_flex), fastest 2.8 rad/s (3.5 V), arm contact 100.4 N
-  reaching backward hold     fell True  watch 0.226 s, arm on floor 0.546 s, largest gear torque 3.38 x stall (shoulder_pitch), fastest 1.6 rad/s (2.1 V), arm contact 156.2 N
-  reaching backward hold_low fell True  watch 0.226 s, arm on floor 0.546 s, largest gear torque 3.39 x stall (shoulder_pitch), fastest 1.5 rad/s (1.9 V), arm contact 139.0 N
-  reaching backward limp     fell True  watch 0.226 s, arm on floor 0.536 s, largest gear torque 4.15 x stall (shoulder_pitch), fastest 4.3 rad/s (5.5 V), arm contact 138.5 N
-  reaching backward damping  fell True  watch 0.226 s, arm on floor 0.54 s, largest gear torque 4.03 x stall (forearm_pitch), fastest 1.9 rad/s (2.5 V), arm contact 226.7 N
-  reaching left     hold     fell True  watch 0.23 s, arm on floor 0.772 s, largest gear torque 4.20 x stall (shoulder_yaw), fastest 1.8 rad/s (2.2 V), arm contact 33.1 N
-  reaching left     hold_low fell True  watch 0.23 s, arm on floor 0.77 s, largest gear torque 3.61 x stall (wrist_flex), fastest 1.5 rad/s (1.9 V), arm contact 28.8 N
-  reaching left     limp     fell True  watch 0.23 s, arm on floor 1.06 s, largest gear torque 4.99 x stall (shoulder_yaw), fastest 2.9 rad/s (3.7 V), arm contact 46.4 N
-  reaching left     damping  fell True  watch 0.23 s, arm on floor 0.8 s, largest gear torque 3.62 x stall (forearm_pitch), fastest 1.6 rad/s (2.0 V), arm contact 41.8 N
-  reaching right    hold     fell True  watch 0.65 s, arm on floor 0.878 s, largest gear torque 6.53 x stall (forearm_pitch), fastest 2.5 rad/s (3.1 V), arm contact 91.1 N
-  reaching right    hold_low fell True  watch 0.65 s, arm on floor 0.876 s, largest gear torque 6.25 x stall (forearm_pitch), fastest 2.5 rad/s (3.2 V), arm contact 55.4 N
-  reaching right    limp     fell True  watch 0.65 s, arm on floor 0.854 s, largest gear torque 7.29 x stall (forearm_roll), fastest 4.3 rad/s (5.5 V), arm contact 64.9 N
-  reaching right    damping  fell True  watch 0.65 s, arm on floor 0.864 s, largest gear torque 6.04 x stall (forearm_roll), fastest 2.4 rad/s (3.1 V), arm contact 75.6 N
+  walking  forward  hold     fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 7.35 x stall (shoulder_pitch), fastest 2.6 rad/s (3.3 V), arm contact 159.5 N
+  walking  forward  hold_low fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 7.35 x stall (shoulder_pitch), fastest 2.6 rad/s (3.3 V), arm contact 159.5 N
+  walking  forward  limp     fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 6.26 x stall (shoulder_pitch), fastest 3.1 rad/s (3.9 V), arm contact 145.6 N
+  walking  forward  damping  fell True  watch 0.25 s, arm on floor 0.446 s, largest gear torque 6.27 x stall (shoulder_pitch), fastest 2.3 rad/s (3.0 V), arm contact 145.7 N
+  walking  backward hold     fell True  watch 0.198 s, arm on floor 0.344 s, largest gear torque 5.98 x stall (forearm_roll), fastest 2.5 rad/s (3.2 V), arm contact 183.4 N
+  walking  backward hold_low fell True  watch 0.198 s, arm on floor 0.344 s, largest gear torque 5.98 x stall (forearm_roll), fastest 2.5 rad/s (3.2 V), arm contact 183.4 N
+  walking  backward limp     fell True  watch 0.198 s, arm on floor 0.338 s, largest gear torque 8.96 x stall (forearm_roll), fastest 3.0 rad/s (3.8 V), arm contact 135.7 N
+  walking  backward damping  fell True  watch 0.198 s, arm on floor 0.344 s, largest gear torque 6.07 x stall (forearm_roll), fastest 2.3 rad/s (3.0 V), arm contact 177.6 N
+  walking  left     hold     fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 9.45 x stall (forearm_pitch), fastest 3.2 rad/s (4.1 V), arm contact 99.9 N
+  walking  left     hold_low fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 9.45 x stall (forearm_pitch), fastest 3.2 rad/s (4.1 V), arm contact 99.9 N
+  walking  left     limp     fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 10.89 x stall (forearm_pitch), fastest 3.2 rad/s (4.1 V), arm contact 106.6 N
+  walking  left     damping  fell True  watch 0.262 s, arm on floor 0.446 s, largest gear torque 10.44 x stall (forearm_pitch), fastest 3.2 rad/s (4.1 V), arm contact 108.7 N
+  walking  right    hold     fell True  watch 0.32 s, arm on floor 0.612 s, largest gear torque 7.57 x stall (shoulder_pitch), fastest 1.9 rad/s (2.4 V), arm contact 105.3 N
+  walking  right    hold_low fell True  watch 0.32 s, arm on floor 0.612 s, largest gear torque 7.57 x stall (shoulder_pitch), fastest 1.9 rad/s (2.4 V), arm contact 105.3 N
+  walking  right    limp     fell True  watch 0.32 s, arm on floor 0.61 s, largest gear torque 9.38 x stall (shoulder_pitch), fastest 3.2 rad/s (4.1 V), arm contact 104.2 N
+  walking  right    damping  fell True  watch 0.32 s, arm on floor 0.61 s, largest gear torque 7.92 x stall (shoulder_pitch), fastest 2.2 rad/s (2.8 V), arm contact 99.4 N
+  reaching forward  hold     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 9.05 x stall (wrist_flex), fastest 2.9 rad/s (3.7 V), arm contact 106.3 N
+  reaching forward  hold_low fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 9.05 x stall (wrist_flex), fastest 2.9 rad/s (3.7 V), arm contact 106.3 N
+  reaching forward  limp     fell True  watch 0.202 s, arm on floor 0.268 s, largest gear torque 8.36 x stall (forearm_pitch), fastest 4.9 rad/s (6.3 V), arm contact 99.4 N
+  reaching forward  damping  fell True  watch 0.202 s, arm on floor 0.266 s, largest gear torque 7.29 x stall (wrist_flex), fastest 2.7 rad/s (3.4 V), arm contact 93.3 N
+  reaching backward hold     fell True  watch 0.226 s, arm on floor 0.546 s, largest gear torque 3.31 x stall (shoulder_pitch), fastest 1.7 rad/s (2.1 V), arm contact 159.2 N
+  reaching backward hold_low fell True  watch 0.226 s, arm on floor 0.546 s, largest gear torque 3.34 x stall (shoulder_pitch), fastest 1.5 rad/s (1.9 V), arm contact 141.4 N
+  reaching backward limp     fell True  watch 0.226 s, arm on floor 0.536 s, largest gear torque 3.77 x stall (shoulder_pitch), fastest 4.3 rad/s (5.5 V), arm contact 137.8 N
+  reaching backward damping  fell True  watch 0.226 s, arm on floor 0.54 s, largest gear torque 4.03 x stall (forearm_pitch), fastest 2.0 rad/s (2.5 V), arm contact 147.0 N
+  reaching left     hold     fell True  watch 0.226 s, arm on floor 0.772 s, largest gear torque 4.35 x stall (shoulder_yaw), fastest 1.6 rad/s (2.0 V), arm contact 44.4 N
+  reaching left     hold_low fell True  watch 0.226 s, arm on floor 0.772 s, largest gear torque 4.08 x stall (shoulder_pitch), fastest 1.7 rad/s (2.2 V), arm contact 47.9 N
+  reaching left     limp     fell True  watch 0.226 s, arm on floor 1.06 s, largest gear torque 5.05 x stall (shoulder_yaw), fastest 4.0 rad/s (5.1 V), arm contact 29.1 N
+  reaching left     damping  fell True  watch 0.226 s, arm on floor 0.794 s, largest gear torque 3.37 x stall (shoulder_pitch), fastest 1.7 rad/s (2.1 V), arm contact 23.7 N
+  reaching right    hold     fell True  watch 0.622 s, arm on floor 0.844 s, largest gear torque 6.99 x stall (forearm_pitch), fastest 3.3 rad/s (4.2 V), arm contact 102.4 N
+  reaching right    hold_low fell True  watch 0.622 s, arm on floor 0.842 s, largest gear torque 6.62 x stall (forearm_pitch), fastest 3.4 rad/s (4.4 V), arm contact 107.6 N
+  reaching right    limp     fell True  watch 0.622 s, arm on floor 0.824 s, largest gear torque 6.96 x stall (forearm_pitch), fastest 4.0 rad/s (5.1 V), arm contact 100.5 N
+  reaching right    damping  fell True  watch 0.622 s, arm on floor 0.832 s, largest gear torque 6.32 x stall (forearm_pitch), fastest 3.6 rad/s (4.6 V), arm contact 90.7 N
 
 Per option, over both stances and four directions: the largest torque through an arm servo's gears
 contacts  option    worst /stall median /stall fastest rad/s arm contact N
-default   hold              5.67          3.12           3.4          93.4
-default   hold_low          5.67          3.24           3.5          93.4
-default   limp              6.06          4.27           4.9         101.2
-default   damping           5.59          3.29           3.4          78.0
-stiffer   hold             10.02          6.97           3.2         161.2
-stiffer   hold_low         10.02          6.90           3.2         161.2
-stiffer   limp             11.09          7.72           4.9         145.8
-stiffer   damping          10.68          6.21           3.4         226.7
+default   hold              5.62          3.40           3.0          99.7
+default   hold_low          5.62          3.34           3.0          99.7
+default   limp              6.16          4.33           6.0         100.9
+default   damping           5.33          3.46           2.9         100.3
+stiffer   hold              9.45          7.17           3.3         183.4
+stiffer   hold_low          9.45          6.98           3.4         183.4
+stiffer   limp             10.89          7.66           4.9         145.6
+stiffer   damping          10.44          6.29           3.6         177.6
