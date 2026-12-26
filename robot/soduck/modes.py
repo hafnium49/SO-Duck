@@ -53,8 +53,8 @@ Rules, each from the design:
 - Battery: below the first threshold no new reach starts; below the second, in Arm the robot
   returns to the hub and parks; in Walk the program warns.
 - The legs are never frozen in stride. A pause (A), a lost link and a dead IMU command zero and leave
-  the policy on until the robot stands still, or for HOLD_AFTER_S if it never reads so; then the legs
-  are held (_policy_off). A park from Walk and a servo that no longer answers stop it the same way. In
+  the policy on until the robot stands still and has read its soles, two seconds more, or for HOLD_AFTER_S
+  if it never reads so; then the legs are held (_policy_off). A park from Walk and a servo that no longer answers stop it the same way. In
   the walking simulation holding the legs at once made the robot fall in 214 of 480 pauses, stopping
   first in none.
 - A dead IMU: no walking. The policy stops on the reading of the last time it stood (controller.py).
@@ -1123,13 +1123,13 @@ class ModeMachine:
         return False
 
     def _policy_off(self, status):
-        """Whether the policy is off this cycle and the legs held: once it has stopped, or had the time to. For a park it
-        balances until its soles are read: held legs give way, and then no longer stand flat."""
+        """Whether the policy is off this cycle and the legs held: once it has stopped, or had the time to. It
+        balances until its soles are read, two seconds: held legs give way, and then no longer stand flat."""
         if not self.paused:
             self.held, self._policy_stop_s = False, 0.0
         elif not self.held:
             self._policy_stop_s += LOOP_S
-            reads = self.parking and status.standing_still and status.reading
+            reads = status.standing_still and status.reading
             self.held = not reads and (status.standing_still or self._policy_stop_s > HOLD_AFTER_S)
         return self.held
 
