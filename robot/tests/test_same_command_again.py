@@ -6,6 +6,7 @@ import pytest
 
 from soduck import gamepad as gp
 from soduck import stage, stage_arm, stage_pi, stage_robot
+from test_soles import stage_5
 from test_stage_arm import Swing, at, config, stopped, stops_short
 from test_stage_pi import pi
 from test_stage_robot import STAGE_3, duck, take, when
@@ -179,3 +180,18 @@ def test_the_loop_is_noted_beside_stage_2s_prediction(tmp_path, predicted, noted
     take(rig, 3, "bus")
     said = [t for t in rig.said if f"predicted {predicted:.1f} ms" in t]
     assert len(said) == 1 and ("further apart than 2 ms" in said[0]) == noted, rig.said[-12:]
+
+
+@pytest.mark.parametrize("number, keys", [(3, ("refusals", "walking", "modes")), (4, ()), (5, ()), (6, ())])
+def test_a_pi_too_slow_for_the_guard_passes_without_free_jogging(tmp_path, number, keys):
+    """Stage 1 switches free control off on it. The stages after it neither jog nor ask for a jog."""
+    rig = stage_5(tmp_path)[0] if number == 5 else duck(tmp_path, number)[0]
+    real = rig.robot
+
+    def robot(drive):
+        real(drive)
+        drive.controller.machine.free = None
+    rig.robot = robot
+    assert take(rig, number, *keys) == 0, "\n".join(rig.said[-12:])
+    if number == 3:
+        assert any("nothing to test" in t for t in rig.said)
