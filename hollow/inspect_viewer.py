@@ -28,6 +28,8 @@ PART_MESHES = {
     "forearm": "elbow_to_forearm_roll.stl",
     "wrist": "forearm_roll_to_wrist.stl",
 }
+# The trunk's two brackets, drawn with the mount and in its colour. A group of the page names its print file under "file".
+BRACKET_MESHES = ("trunk_bracket_left.stl", "trunk_bracket_right.stl")
 # The open review meshes of the first hollow design. Only the earlier reconstruction in model.py uses them.
 REVIEW_MESHES = {
     "mount": "neck-socket-mount.preview.stl",
@@ -70,7 +72,7 @@ SERVO_KG = 0.055
 PRINT_DENSITY = 1240.0  # kg/m3, as assumed for the six-part design
 # Targets with no posture that passes every check (postures.UNREACHED). Their frames show
 # the best posture found and are left out of the checks below.
-NO_POSTURE = (64, 74, 78, 89, 93)
+NO_POSTURE = (60, 64, 74, 78, 89, 93)
 # Bodies of robot.xml whose frame the viewer stores under another name.
 MODEL_BODY = {
     "upper_mount": "shoulder_mount",
@@ -138,9 +140,13 @@ def check_meshes(data, errors):
         vertices, faces = decode_mesh(group)
         if faces.max() >= len(vertices):
             errors.append(f"triangle index out of range in a {group['color']} mesh")
-    for color, filename in PART_MESHES.items():
-        group = next(g for g in data["meshes"] if g["color"] == color and not g.get("sectionOf"))
-        vertices, faces = decode_mesh(group)
+    shown = {filename: next(g for g in data["meshes"] if g["color"] == color and not g.get("sectionOf")) for color, filename in PART_MESHES.items()}
+    shown |= {g["file"]: g for g in data["meshes"] if g.get("file") in BRACKET_MESHES}
+    for filename in (*PART_MESHES.values(), *BRACKET_MESHES):
+        if filename not in shown:
+            errors.append(f"{filename} is not in the viewer")
+            continue
+        vertices, faces = decode_mesh(shown[filename])
         in_viewer = vertices[faces]
         in_stl = grid_triangles(read_stl(HERE / "parts" / filename))
         same = in_stl.shape == in_viewer.shape and np.array_equal(in_stl, in_viewer)
@@ -377,6 +383,10 @@ def arm_masses(data, world):
     def mesh(body):
         return next(decode_mesh(g) for g in data["meshes"] if bodies[g["b"]] == body and not g.get("sectionOf"))
 
+    def bracket(filename):
+        volume, centre = solid(*decode_mesh(next(g for g in data["meshes"] if g.get("file") == filename)))
+        return volume * PRINT_DENSITY, centre
+
     def servo(body):
         return SERVO_KG, solid(*mesh(body))[1]
 
@@ -396,7 +406,7 @@ def arm_masses(data, world):
     turn = np.arctan2(elbow[1], elbow[0]) - np.arctan2(-0.028, -0.11257)
     spin = np.array([[np.cos(turn), -np.sin(turn), 0], [np.sin(turn), np.cos(turn), 0], [0, 0, 1]])
     return {
-        "trunk_assembly": [printed("shoulder_mount"), servo("shoulder_yaw_case")],
+        "trunk_assembly": [printed("shoulder_mount"), servo("shoulder_yaw_case"), *(bracket(f) for f in BRACKET_MESHES)],
         "shoulder_pitch_link": [(0.100006, np.array([0.0307604, -1.66727e-05, 0.0252713]))],
         "forearm_pitch_link": [(0.103, spin @ np.array([-0.0898471, -0.00838224, 0.0184089]))],
         "forearm_roll_link": [printed("forearm_roll_link"), servo("forearm_roll_case")],

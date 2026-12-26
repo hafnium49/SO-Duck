@@ -4,7 +4,7 @@
 
 ## What we need to find out
 
-The [SO-Duck design](../README.md) reports 91 of 96 static targets reached and 85 within the stock shoulder load; that does not establish grasp, insertion or loaded stability. [Design PR #9](https://github.com/hafnium49/SO-Duck/pull/9) estimates flex, but its printed parts, actuator backlash and contact behavior have not been validated. The first useful measurement is whether the **single stock parallel gripper on the feet-planted robot** can hold, align, seat and release a small rigid part without losing support or exceeding available actuation. A second question, later, is whether the robot can walk up to a fixture and settle before manipulating. Neither is a new walking-policy gate.
+The [SO-Duck design](../README.md) reports 90 of 96 static targets reached and 85 within the stock shoulder load; that does not establish grasp, insertion or loaded stability. [Design PR #9](https://github.com/hafnium49/SO-Duck/pull/9) estimates flex, but its printed parts, actuator backlash and contact behavior have not been validated. The first useful measurement is whether the **single stock parallel gripper on the feet-planted robot** can hold, align, seat and release a small rigid part without losing support or exceeding available actuation. A second question, later, is whether the robot can walk up to a fixture and settle before manipulating. Neither is a new walking-policy gate.
 
 ## Scope and selection method
 
