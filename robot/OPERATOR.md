@@ -130,6 +130,10 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off | A press that belongs to another mode | As it says |
 | that does nothing in Walk: Y (arm) first | The same, in Walk | As it says |
 | that does nothing in Arm: it is for Park | `unpark`, `shutdown` or `legs` typed with the arm off its pad | Park first |
+| it is in Arm already | `arm` typed in Arm | Nothing: go on |
+| it stands still first, and that goes on by itself: wait | Y or Park in Walk. The robot stops, stands and reads its soles before the arm moves | Wait a few seconds, one hand at the tether |
+| battery critical: nothing starts but the way to the pad. If that is refused too, support the arm by hand and use the stop | Any other press with a flat battery and the arm off its pad | As it says: Y held first |
+| that does nothing here and now | A press that has no use at this place | Go on with another one |
 | a stick is off its centre: the jog is dropped | `move` typed after B, with a stick of the gamepad off its centre. It is not kept for later | Let go of both sticks, then type it again |
 | a jog goes only in Arm | `move` typed anywhere else: before the start, on the pad, in Walk or after a fall. It is not kept for later | Start, unpark or leave Walk, then type it again. After a fall: the stop |
 | battery low: no new reach | Below 7.0 V: no new reach or jog starts, and one that was typed is not kept for later. Only a jog out of a dead end goes on ("no checked path back" above), until a checked way is back | Park, and charge |

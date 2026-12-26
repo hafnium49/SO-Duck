@@ -148,6 +148,11 @@ class FreeControl:
             if len(self.trail) > TRAIL_MAX:
                 self.trail = self.trail[:1] + self.trail[1:-1][1::2] + self.trail[-1:]
 
+    def leave_trail(self, home):
+        """At the hub, where the jog did not begin (home: whether a posture is there): the way back leads to here from now on."""
+        if self.jogger is not None and not home(self.trail[0][0]):
+            self.trail = [(self.posture(), self.jogger.jaw)]
+
     def way_back(self):
         """The motion from here back to where the jog began, along the trail, or None if there is nothing to retrace."""
         if self.jogger is None:

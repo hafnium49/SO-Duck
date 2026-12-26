@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 43181,
-      "sha256": "28fc373f1b0833b02af5f0962e64e075356066b49b85ee75f480f824422e725e"
+      "bytes": 43324,
+      "sha256": "297c8cd4978142773021c5c47c5d4a62678f2be63943d2e473732477b58fc944"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1657,8 +1657,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 28231,
-      "sha256": "8f3a5261961b4ab4af81cfd6fde3394d480f98e57195d662959619dc7043cebf"
+      "bytes": 28800,
+      "sha256": "87865acf1cf6a9761d7c81e60f86ced8375b50bd88d3764d4859da04edbdefe0"
     },
     {
       "path": "robot/README.md",
@@ -1702,8 +1702,8 @@
     },
     {
       "path": "robot/soduck/arm.py",
-      "bytes": 14368,
-      "sha256": "945a023ae4c8e12a83201851151865f0c67a3a05ca0319382d13af17071dd88a"
+      "bytes": 14660,
+      "sha256": "a4c393438480435cc5c47324dae40cc7f0c1a95b0fe7f474a5cab8358b0ec2b9"
     },
     {
       "path": "robot/soduck/armprep.py",
@@ -1832,8 +1832,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 98131,
-      "sha256": "6a4e7a64970eea60a5aa6d300c2bdcc4a59553dd1084eb682d89dc89219039d0"
+      "bytes": 99532,
+      "sha256": "30791caa03d36700e6971166aaa1d0165b2bda6b7ef8d4614c9aef43f5510262"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -1922,8 +1922,8 @@
     },
     {
       "path": "robot/tests/random_faults.py",
-      "bytes": 26068,
-      "sha256": "f2e5d485092742ff93e373fff8a9c0d96601b9a57852692b1bc4fde44c15495d"
+      "bytes": 28789,
+      "sha256": "48ac1b3adda1cbbc732bc4058bc2a8208460736fb59e2de58e74b09a94a58836"
     },
     {
       "path": "robot/tests/stage_rig.py",
@@ -1937,8 +1937,8 @@
     },
     {
       "path": "robot/tests/test_arm_faults.py",
-      "bytes": 42392,
-      "sha256": "00d9adf2994d9c4aa63d5baf4ea14f325665a525dd68c16d332a0e1289705395"
+      "bytes": 45524,
+      "sha256": "736409887dfd6d84b80b587ac38c6df7d4e6f52bc253d63fc9b81454efc4214e"
     },
     {
       "path": "robot/tests/test_armprep.py",
@@ -3366,5 +3366,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117198030
+  "total_bytes": 117206288
 }

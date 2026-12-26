@@ -978,3 +978,62 @@ def test_a_trip_does_not_take_a_leg_that_gives_way_for_where_the_robot_is_to_sta
     run.port.servos[config.ARM_IDS["wrist_flex"]].let_go()
     run.go(seconds=3.0)
     assert run.c.let_go and abs(math.degrees(run.joints()[4] - before)) < 3.0, (math.degrees(run.joints()[4] - before), run.said[-3:])
+
+
+# ------------------------------------------------------------------ and what a fourth reader found in the repairs of these
+def test_a_jog_that_passes_the_hub_keeps_a_way_back():
+    """Jogged out, on the way back stopped short of the hub, then jogged through the hub and out on its other side: the trail began at that stop."""
+    run = begun("move 30 0 0 80", seconds=4.0)
+    m = run.c.machine
+    run.go("stored", "go 13", seconds=0.3)
+    assert run.go(seconds=9.0, until=lambda: np.degrees(np.abs(m._goal - m.hub)).max() < 7.0) and m.mode == "moving"
+    run.go("stop", seconds=1.5)
+    away, near = lambda: np.degrees(np.abs(m.hold - m.hub)).max(), []
+    assert m.mode == "arm" and away() > 2.5
+    run.c.lines.append("move -30 0 0 160")
+    run.go(seconds=5.0, until=lambda: near.append(away()))
+    assert min(near) < 2.0 and away() > 5.0, (min(near), away())
+    volts(run, 64)
+    assert run.go(seconds=80.0, until=lambda: m.mode == "park"), run.said[-3:]
+
+
+@pytest.mark.parametrize("where, press, word", [
+    ("idle, fallen", "start", "fallen"), ("fallen", "start", "fallen"), ("fallen", "park", "fallen"), ("walk, asked for Arm", "mode", "stands still first"),
+    ("walk, parking", "park", "stands still first"), ("arm", "mode", "in Arm already"), ("flat battery", "go", "battery critical")])
+def test_the_word_that_a_press_gets_is_true(where, press, word):
+    m, st = machine_at()
+    if where == "idle, fallen":
+        m, st = ModeMachine(sets=half_way_setup()[0]), Status(present=HUB.copy(), jaw=0.0, fallen=True)
+    elif where == "fallen":
+        st.fallen = True
+        step(m, st, [], 3)
+    elif where.startswith("walk"):
+        st.jaw_open, st.jaw = True, m.jaw_open
+        step(m, st, [gp.Intent("mode", "walk")], 5)
+        assert m.mode == "walk"
+        m.paused = m.held = False
+        st.reading, st.standing_still = "Arm" in where, "Arm" in where
+    elif where == "flat battery":
+        step(m, st, [gp.Intent("go")], 60)
+        step(m, st, [gp.Intent("stop")], 100)
+        m.arm_mode, st.battery = "stored", "critical"
+        st.present = st.present + np.r_[np.zeros(2), np.radians(8), np.zeros(13)]
+        stands = st.present.copy()
+        for _ in range(700):
+            m.cycle([], st)
+            st.present = stands.copy()
+        assert m.mode == "arm" and m._park_refused
+    for _ in range(3):                                   # the first time and each time after
+        stands = st.present.copy()
+        said = [t for k in range(4) for t in m.cycle([gp.Intent(press, "arm" if press == "mode" else None)] if k == 0 else [], st).messages]
+        st.present = stands
+        assert said and (word in said[0] or said[0] == "parking"), said
+
+
+def test_with_a_servo_that_has_let_go_the_legs_on_the_pad_stay_too():
+    m, st = machine_at()
+    step(m, st, [gp.Intent("park")], 1500)
+    assert m.mode == "park"
+    st.present, st.feet_off_ground, st.let_go = st.present + np.r_[np.full(10, np.radians(4)), np.zeros(6)], True, (12,)
+    m.hold = st.present.copy()
+    assert any("no torque in servo 12" in t for t in step(m, st, [gp.Intent("legs")], 1)) and m.leg_goal is None
