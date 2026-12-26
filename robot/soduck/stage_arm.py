@@ -117,7 +117,7 @@ def calibration(rig):
     try:
         validate_calibration(data, bench=True)
     except ValueError as exc:
-        raise Stop(f"the arm's zeros in {rig.config.name}: {exc}", "Take stage 2 again, which sets them", redo="offsets") from None
+        raise Stop(f"the arm's zeros in {rig.config.name}: {exc}", "Index that joint's horn again (hollow/BUILD.md), if one is named. Then take stage 2 again, which sets the zeros anew", redo="offsets") from None
     return data
 
 
@@ -356,7 +356,10 @@ def stop_figures(rig, sheet):
     from .cli import saturation_data
     files = sorted(rig.folder.glob("sweep_*.jsonl.gz")) + sorted(rig.folder.glob("posture_*.jsonl.gz"))
     limits = {j: v["torque_limit"] for j, v in armprep.torque_limits()["joints"].items()}
-    out, lines = armprep.figures(files, saturation_data(), limits, armprep.payload_sag(load_arm(), stored_motions.load()[0]))
+    try:
+        out, lines = armprep.figures(files, saturation_data(), limits, armprep.payload_sag(load_arm(), stored_motions.load()[0]))
+    except armprep.Refused as exc:                       # the same recordings would say the same again
+        raise Stop(str(exc), "Nothing by hand: the next start makes the sweeps and the postures again. If it repeats: " + BUILDER[0].lower() + BUILDER[1:], redo="sweeps") from None
     for text in lines:
         rig.say(text)
     armprep.merge_config(rig.config, saturation=out)
