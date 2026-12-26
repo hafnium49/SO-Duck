@@ -49,7 +49,7 @@ python blueprint/build.py            # about half a minute
 python blueprint/build.py --check
 ```
 
-[`hollow/tests/test_blueprint.py`](../hollow/tests/test_blueprint.py) fails when a printed part, the model, a posture or a figure in the documents has moved on and the blueprint has not. It also holds the drawing to MuJoCo's own placement of every body, to the bus map and to the screw table of [BUILD.md](../hollow/BUILD.md#screws-for-the-three-printed-parts).
+[`hollow/tests/test_blueprint.py`](../hollow/tests/test_blueprint.py) fails when a printed part, the model, a posture or a figure in the documents has moved on and the blueprint has not. It also holds the drawing to MuJoCo's own placement of every body, to the bus map and to the screw table of [BUILD.md](../hollow/BUILD.md#screws-for-the-printed-parts).
 
 `bp_scene.py` reads the parts and their places, `bp_sheets.py` and `bp_set.py` draw the sheets, and `template.html` is the page without its data.
 
