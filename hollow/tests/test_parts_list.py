@@ -48,6 +48,6 @@ def test_one_print_job_and_seat_trial(root):
     for part in ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist"):
         assert f"`{part}`" in line
     assert "parking pad" in line
-    assert "Slide a servo into both links' seats before anything is assembled" in job
+    assert "Slide the new seventh servo, bare, into both links' seats and into the mount before anything is assembled" in job
     checklist = (root / "hollow/BUILD.md").read_text(encoding="utf-8").split("### Print and fit checklist")[1]
     assert checklist.index("**The seats, before any assembly.**") < checklist.index("**The mount on the trunk.**")

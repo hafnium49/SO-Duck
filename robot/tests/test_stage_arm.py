@@ -370,7 +370,7 @@ def test_a_servo_that_gets_hot_while_it_holds(tmp_path, monkeypatch, deaf):
     stopped(rig, 2, "the warmest servo after a minute's hold: 65 C" if deaf else "servo 41 (shoulder_pitch): too hot")
 
 
-def test_a_bus_too_slow_for_seventeen(tmp_path, monkeypatch):
+def test_a_slow_usb_of_the_pc_is_told_and_stops_nothing(tmp_path, monkeypatch):
     """An adapter that keeps each answer back for a while, as one with a latency timer does."""
     from types import SimpleNamespace
     rig, port = at(tmp_path, "timing")
@@ -381,9 +381,8 @@ def test_a_bus_too_slow_for_seventeen(tmp_path, monkeypatch):
         return write(data)
     port.write = late
     monkeypatch.setattr(stage_arm, "time", SimpleNamespace(perf_counter=lambda: port.wire_s + kept[0]))
-    assert stage.run(2, only("set_up", "timing"), rig) == 1
-    stopped(rig, 2, "the same for seventeen, worked out")
-    assert "settings" not in rig.progress.steps(2)          # the advice, to write them anew, is what the same command does next
+    assert stage.run(2, only("set_up", "timing"), rig) == 0, "\n".join(rig.said[-10:])
+    assert any("the same for seventeen" in t and "this PC's USB" in t for t in rig.said)
 
 
 def test_an_arm_that_keeps_its_torque_at_the_end(tmp_path):
