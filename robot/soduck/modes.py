@@ -81,6 +81,9 @@ CARRY_RAD = math.radians(5)              # how far from the carry posture an arm
 STEP_ON = (0.08, 0.0, 0.0, False)        # a slow walk forward while a leg's servo is silent, until a hand holds the robot: a stop at once fells it sooner (spikes/walking)
 STEP_ON_S = 10.0                         # s: ... for this long at the most, then a stop after all
 SOLES_DEG, SOLES_TWIST_DEG = 4.5, 4.0    # deg: a sole further off level, nose up or down, or the two further apart, walk nowhere (spikes/walking: ankle zeros)
+# The floor's slope by both soles. In the simulation it is read to a degree, and of 120 walks at full stick 15 ended in a fall on 3 deg, 36 on 4 and 113 on 6
+# (spikes/walking/floor.txt). A robot's own IMU may sit askew by a degree or two: that much is told, and beyond FLOOR_DEG it walks nowhere.
+FLOOR_TOLD_DEG, FLOOR_DEG = 2.5, 3.5
 # From where the policy stopped to the hub the trunk rights itself by 15 degrees on legs that give way. At the 30 deg/s of the other
 # moves it swung on and fell backward on a robot with 20 ms of delay each way (spikes/walking/program.py, settle).
 SETTLE_SPEED = math.radians(6.0)         # rad/s
@@ -147,7 +150,8 @@ class Status:
     leg_silent: bool = False            # ... and it is a leg's, no other is, and it went in a walk that was asked for
     fallen: bool = False                # the fall watch has tripped
     soles: tuple = (0.0, 0.0)           # how far each sole read nose up off level when the robot last stood still, deg (arm.soles_off); None: not read
-    reading: bool = False               # it stands, and in less than a second they will be
+    floor: tuple = None                 # how far the floor falls away ahead and to the left, deg, read with them (arm.floor_off); None: not read
+    reading: bool = False               # it stands, and in less than two seconds they will be
     tripped: bool = False               # a watch found a servo too hot, or without its torque, in the last cycle
     let_go: tuple = ()                  # the servos last read without their torque
     leg_off: bool = False               # a held leg joint stands far off its goal: the stance is none that a reach was tried on
@@ -180,6 +184,18 @@ class Output:
 def soles_level(soles):
     """Whether the soles read level enough to walk on, and near enough to each other. Not a number is not level."""
     return soles is not None and all(abs(d) <= SOLES_DEG for d in soles) and abs(soles[0] - soles[1]) <= SOLES_TWIST_DEG
+
+
+def floor_level(floor, most=FLOOR_DEG):
+    """Whether the floor reads level enough to walk on. What was never read is for soles_level to stop. Not a number is not level."""
+    return floor is None or math.hypot(*floor) <= most
+
+
+def slope(floor):
+    """The floor in words."""
+    ahead, left = floor
+    return f"{math.hypot(ahead, left):.0f} deg off level, down {'ahead of' if ahead > 0 else 'behind'} the robot" if abs(ahead) >= abs(left) else \
+        f"{math.hypot(ahead, left):.0f} deg off level, down to its {'left' if left > 0 else 'right'}"
 
 
 def _near(present, posture):
@@ -1020,13 +1036,24 @@ class ModeMachine:
             self._say(out, "it steps on no longer and stops now: hold it by its body", True)
 
     def _soles_level(self, status, out):
-        """Whether the soles read level enough to walk. The policy stands on ankles that are 6 degrees off, and falls once it walks."""
-        if soles_level(status.soles):
-            self._soles_said = None
+        """Whether the soles and the floor under them read level enough to walk. The policy stands on ankles that are 6 degrees off,
+        and on a floor that slopes, and falls once it walks."""
+        level = soles_level(status.soles)
+        if level and floor_level(status.floor):
+            if floor_level(status.floor, FLOOR_TOLD_DEG):
+                self._soles_said = None
+            elif self._soles_said != "slope":
+                self._soles_said = "slope"
+                self._say(out, f"the floor reads {slope(status.floor)}: a level one is safer")
             return True
+        if level:
+            if self._soles_said != "floor":
+                self._say(out, f"the floor reads {slope(status.floor)}: not walking. Set the robot on a level floor", True)
+            self._soles_said = "floor"
+            return False
         why = "unread" if status.soles is None else "off"         # each is told: a stick pushed early hears the first, and then what they read
         if self._soles_said != why and status.soles is None:
-            self._say(out, "the soles were not read against level yet: not walking until it has stood still for two seconds", True)
+            self._say(out, "the soles were not read against level yet: not walking until it has stood still for three seconds", True)
         elif self._soles_said != why:
             left, right = status.soles
             self._say(out, f"the soles read {left:+.0f} and {right:+.0f} deg off level (left, right): not walking", True)

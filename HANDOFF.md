@@ -2,18 +2,19 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `0c00de5` on 2026-12-25, with everything up to #112 in it, and #113 to #117 on top. The printed parts and the [stand](spikes/stand/REPORT.md) are those of 2026-12-25, from these five. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `0c00de5` on 2026-12-25, with everything up to #112 in it, and #113 to #118 on top. The printed parts and the [stand](spikes/stand/REPORT.md) are those of 2026-12-26, from the first five. The roadmap has [0 items left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. **What landed last is #113 to #117.** They belong together, and #115 brings this line with it:
+4. **What landed last is #113 to #118.** They belong together, and #115 and #118 bring this line with them:
    - #113 and #117: new shapes of all three printed parts. The forearm and the wrist link carry the structure of the SO-101's own parts, the yaw servo lies on its shelf at all four screws, and the mount is stronger in a fall. Nothing printed before them fits this program and its records.
    - #114: the stand has no front post, and a cord holds the robot down while the arm moves.
    - #116: the program's answers to an IMU that dies, a leg servo that goes silent and feet that stand twisted.
    - #115: every stage criterion has been seen to fail, all six stages were [rehearsed](spikes/rehearsal/REPORT.md) from the PC's own commands, and the [build guide](hollow/BUILD.md) puts the arm together on the table, for one person.
+   - #118: the stock Duck beside the SO-Duck in the walking simulation, and what the floor, the soles and the first walks need after it.
 5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)).

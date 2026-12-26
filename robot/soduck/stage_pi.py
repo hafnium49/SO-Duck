@@ -37,7 +37,8 @@ STRAIN_S = 20.0                         # (call) every core busy: more than the 
 TURN_MS, TURN_S = 18.0, 30.0            # what stage 5's 25 ms leaves beside reading and writing, 7 at most (spikes/bus_timing); s of the made-up robot's time
 GUARD_MS = 10.0                         # what a 20 ms loop leaves the guard beside the longest read and the write (spikes/bus_timing)
 LOST_S = 0.3                            # DESIGN 7.10
-SLOWEST_SHARE = 0.25                    # walking slower than this is no walking
+LATEST_S = 4 * LOST_S                    # (call) a link that is noticed later than this: some 15 cm of walking, at the robot's full speed, before it stops
+REST_RAD_S = 0.1                         # (call) six degrees a second. The IMU's data sheet allows itself half of it; the policy is given it as it is
 TIP_MS2 = 1.7                           # 10 degrees of tilt
 NO_THROTTLE = 0xE | 0xE0000             # vcgencmd get_throttled: slowed now, or since the start (the under-voltage bits do not work here)
 
@@ -150,32 +151,51 @@ def imu_state(rig, sheet):
     sheet.check("the IMU works and reports no error", ok, text.replace("IMU status: ", ""), IMU_DO)
 
 
+def at_rest(rig, imu, count):
+    """Readings one after the other of now: upstream's reader hands over first what it took when it was last asked, before the person's Enter."""
+    seen = []
+    until(rig, lambda: (imu(), None)[1], 0.3)
+    for _ in range(count):
+        seen.append(imu())
+        rig.wait(config.LOOP_S)
+    return np.array(seen)
+
+
 def tilt(rig, name, axis, sign, how, sheet):
     imu = devices(rig)["imu"]
-    level = np.median([imu() for _ in range(10)], axis=0)
+    level = np.median(at_rest(rig, imu, 10), axis=0)
     rig.say(f"\n>>> {how}, by about 20 degrees, and hold it there. No Enter needed.")
+    turned = [level[3:] / np.linalg.norm(level[3:]), rig.clock()]        # gravity in the trunk as the gyro alone tells it
 
     def over():
-        v = imu()
+        v, now = imu(), rig.clock()
+        if v is not None:
+            turned[0] = turned[0] - (now - turned[1]) * np.cross(v[:3] - level[:3], turned[0])
+            turned[1] = now
         return None if v is None or not abs(v[3 + axis] - level[3 + axis]) > TIP_MS2 else v
 
     v = until(rig, over, 60.0)
     if v is None:
         raise Stop(f"{name}: the IMU showed no tilt", "Tip it further. If it repeats: " + IMU_DO.lower())
-    rig.wait(0.5)
+    until(rig, lambda: (over(), None)[1], 0.5)
     v = np.median([imu() for _ in range(10)], axis=0)
     other = 1 - axis
     change = v[3:5] - level[3:5]
     sheet.check(f"{name} reads as {name}", bool(sign * change[axis] > TIP_MS2 and abs(change[axis]) > abs(change[other])),
                 f"{change[0]:+.1f} forward, {change[1]:+.1f} left, m/s2", "Tip it the way it says. If it repeats, keep the record")
+    # The policy balances on the gyro, and stage 5 reads the trunk's tilt with it. One that stands still or turns the wrong way shows nowhere else.
+    told = 9.81 * float(turned[0][axis]) - level[3 + axis]
+    sheet.reading(f"{name}: the gyro's share of that turn", told / change[axis], "", 0.5, 1.5, "Tip it again, slowly and in one go. If it repeats, keep the record")
 
 
 def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
     rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
-    level = np.array([imu() for _ in range(25)])
+    level = at_rest(rig, imu, 25)
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
+    sheet.reading("at rest, the gyro's largest axis", float(np.abs(np.median(level[:, :3], axis=0)).max()), "rad/s", high=REST_RAD_S,
+                  do="Take the hands off and let it stand still. If it repeats, its calibration is wrong: " + IMU_DO)
     tilt(rig, "nose down", 0, -1, "Lift the robot off its stand, the tail first, and tip it nose down", sheet)
     rig.ask("Back to level, on its stand.")
     tilt(rig, "left side down", 1, -1, "Lift it off again and tip it onto its left side", sheet)
@@ -316,12 +336,12 @@ def pad_link(rig, sheet):
         raise Stop("a gamepad without its batteries was still taken for connected after two minutes", "Take the batteries out while the stick moves")
     sheet.note("the system reports the lost gamepad after", late, f"{late:.2f} s")
     told = min(late, frozen_s or math.inf)
-    share = 1.0 if told <= LOST_S else LOST_S / told
-    sheet.reading("walking speed allowed by how soon a lost link shows", share, "of full speed", low=SLOWEST_SHARE)
+    # At a lower speed the policy may stand still (spikes/walking), so a late link does not slow the walk down
+    sheet.reading("the program notices the lost gamepad after", told, "s", high=LATEST_S, do="Another gamepad, or this one with another receiver")
     # A stick against its rim reads one value with the link and without: there only the system's own report counts.
     rim = min(1.0, LOST_S / late)
     sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed")
-    stage_1(rig, frozen_s=frozen_s, walk_share=round(share, 2), rim_share=round(rim, 2))
+    stage_1(rig, frozen_s=frozen_s, walk_share=1.0, rim_share=round(rim, 2))
 
 
 def changes(rig, pad, seconds, held):

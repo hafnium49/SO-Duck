@@ -276,8 +276,22 @@ def soles_off(arm, legs, up):
     """How far each sole reads nose up from level, deg: (left, right), for ten leg angles read while the robot stands on both
     feet, and what the accelerometer read then. Soles that stand flat on a level floor read 0 both. A sole that does not has a leg
     whose zeros are off in pitch (the ankle's, the knee's or the hip's: the sum shows, not which), or the floor slopes, or the IMU
-    sits askew: the last two show in both soles alike."""
-    return tuple(math.degrees(math.atan2(*(S[:3, :3].T @ np.asarray(up, float))[[0, 2]])) for S in sole_frames(arm, legs))
+    sits askew: the last two show in both soles alike. Toes that turn in or out would make a floor that slopes sideways look like
+    soles that stand apart, so what gravity has sideways to both soles is taken out first: the smaller of the two, for a hip's zero that is
+    off sideways shows in one sole alone."""
+    turns, up = [S[:3, :3] for S in sole_frames(arm, legs)], np.asarray(up, float)
+    each = [up @ turn[:, 1] for turn in turns]
+    if each[0] * each[1] > 0:
+        sideways = turns[0][:, 1] + turns[1][:, 1]
+        up = up - min(each, key=abs) * sideways / np.linalg.norm(sideways)
+    return tuple(math.degrees(math.atan2(*(turn.T @ up)[[0, 2]])) for turn in turns)
+
+
+def floor_off(arm, legs, up):
+    """How far the floor falls away, deg: (ahead, to the left), from the same readings. Both soles lie on it, so this is their mean:
+    a leg's zero that is off counts half, and an IMU that sits askew counts whole."""
+    ahead, left = np.mean([S[:3, :3].T @ np.asarray(up, float) for S in sole_frames(arm, legs)], axis=0)[[0, 1]] / np.linalg.norm(up)
+    return -math.degrees(math.asin(ahead)), -math.degrees(math.asin(left))
 
 
 def feet_offset(arm, legs, reference_legs):

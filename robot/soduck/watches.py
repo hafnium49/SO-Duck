@@ -125,16 +125,21 @@ class ImuWatch:
 
     WALKING_S is the limit while the policy walks: in the walking simulation (spikes/walking) a policy that
     went on for 0.5 s on a frozen reading fell far more often than one stopped after 0.1 s. A false alarm
-    costs a gentle stop. Elsewhere the longer limit stays: nothing there balances on the IMU."""
+    costs a gentle stop. Elsewhere the longer limit stays: nothing there balances on the IMU.
 
-    WALKING_S = 0.1
+    One axis of the gyro alone can die too. The trunk never holds still about any axis while the legs step, so one that keeps its value
+    for AXIS_S of that is dead, and stays so until it moves again. What reads the tilt with the gyro would not see a fall about it."""
+
+    WALKING_S, AXIS_S = 0.1, 0.5
 
     def __init__(self, frozen_s=0.5, eps=1e-6):
         self.frozen_s, self.eps = frozen_s, eps
         self.last = None
         self.same_s = 0.0
+        self.axis_s = np.zeros(3)        # for how long each axis of the gyro has kept its value in a walk
 
-    def update(self, dt, reading, frozen_s=None):
+    def update(self, dt, reading, frozen_s=None, steps=False):
+        """steps: the policy has been told to walk."""
         r = np.asarray(reading, float)
         if not np.any(np.abs(r) > self.eps) or len(r) == 6 and not np.any(np.abs(r[3:]) > self.eps):
             return "all zero"
@@ -142,8 +147,14 @@ class ImuWatch:
             self.same_s += dt
         else:
             self.same_s = 0.0
+        if len(r) == 6:
+            moved = self.last is None or np.abs(r[:3] - self.last[:3]) > self.eps
+            self.axis_s = np.where(moved, 0.0, np.where(steps | (self.axis_s >= self.AXIS_S - 1e-9), self.axis_s + dt, 0.0))
         self.last = r
-        return "frozen" if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9 else None
+        if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9:
+            return "frozen"
+        dead = np.flatnonzero(self.axis_s >= self.AXIS_S - 1e-9)
+        return f"the gyro's {'xyz'[dead[0]]} axis is dead" if len(dead) else None
 
 
 def cross(a, b):
@@ -250,3 +261,17 @@ class FallWatch:
         if self.reference is None or self.up is None:
             return None
         return math.degrees(math.acos(max(-1.0, min(1.0, float(self.up @ self.reference)))))
+
+
+def tilts_deg(readings, dt, first=2):
+    """How far the trunk was from upright at each IMU reading (gyro, accelerometer), worked out as FallWatch does and starting from
+    the mean of the `first` ones: the policy comes on while the robot stands still, and leans it within half a second. The
+    accelerometer alone, even over a fifth of a second, reads the steps of a walk as tilt: in the walking simulation up to 40
+    degrees where the trunk never passed 18, and with the gyro 20 (spikes/walking)."""
+    watch, v = FallWatch(), np.asarray(readings, float)
+    out = []
+    for k, reading in enumerate(v):
+        watch.update(dt, v[:first, 3:].mean(axis=0) if k == 0 else reading[3:], False, gyro=reading[:3])
+        told = watch.up is not None and np.isfinite(watch.up).all() and 0.0 < np.linalg.norm(reading[3:]) < math.inf            # an accelerometer that reads nothing tells no tilt
+        out.append(math.degrees(math.acos(max(-1.0, min(1.0, float(watch.up[2]))))) if told else math.nan)
+    return out

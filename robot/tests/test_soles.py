@@ -13,8 +13,8 @@ from soduck import feetech as ft
 from soduck import gamepad as gp
 from soduck.hwi import HWI, validate_calibration
 from stage_rig import robot_servos, switch
-from test_policy_in_walk import STICK, leg_off, standing_robot, walking
-from test_stage_robot import LOADED, cleared, duck, servo, silent_for_a_cycle, tail, take, when
+from test_policy_in_walk import STICK, leg_off, on_a_slope, standing_robot, walking
+from test_stage_robot import LOADED, cleared, duck, servo, silent_for_a_cycle, stopped, tail, take, when
 
 
 def crooked(rig, **deg):
@@ -33,8 +33,9 @@ def crooked(rig, **deg):
             rig.press()
             step = c.cycle(now=rig.now)
             rig.look(drive, step)
+            rig.tell(step)
             if step.policy:
-                c.hwi.set_legs(c.hubs["walking"] + err() - np.array([c.hwi.joints_offsets[n] - start[n] for n in config.STUDY_LEGS]))
+                c.hwi.set_legs(c.hubs["walking"] + rig.stride(step.commands) + err() - np.array([c.hwi.joints_offsets[n] - start[n] for n in config.STUDY_LEGS]))
                 c.recorder.note(policy=True)
             rig.pass_time(config.LOOP_S)
             return not step.halt
@@ -83,6 +84,93 @@ def test_a_horn_that_slips_in_the_walks_stops_stage_5(tmp_path, walk, deg):
     off = crooked(rig)
     rig.on_say[f"{walk}: walked"] = lambda r: off.update(left_ankle=deg)
     assert take(rig, 5) == 1, (rig.controller.untwisted, tail(rig))
+
+
+@pytest.mark.parametrize("ahead, left, level_elsewhere", [(0.0, 4.5, False), (-4.0, 0.0, False), (0.0, 4.5, True)])
+def test_stage_5_does_not_walk_on_a_floor_that_slopes(tmp_path, ahead, left, level_elsewhere):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=TWO)
+    crooked(rig)
+    slope = [ahead, left]
+
+    def tip(r):
+        level = r.body.up
+        r.body.up = lambda: on_a_slope(level(), *slope)
+    rig.on_say["the policy runs in three seconds"] = tip
+    if level_elsewhere:
+        rig.hands.answers["The floor reads"] = lambda p: slope.__setitem__(slice(None), (0.0, 0.0))
+    walked = []
+    rig.on_say["forward, slowly: walked"] = lambda r: walked.append(1)
+    assert take(rig, 5) == int(not level_elsewhere), tail(rig)
+    assert bool(walked) == level_elsewhere
+    if not level_elsewhere:
+        stopped(rig, 5, "the floor slopes by", "it is not the floor: the IMU's board")
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_a_slope_that_an_askew_imu_hides_is_seen_by_what_stage_3_read(tmp_path, known):
+    """The IMU's board 2.9 deg one way, which stage 3 passes, and a floor of 6.2 deg the other way read as 3.3 together. On 6 deg nearly every walk ends in a fall."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=TWO[:1])
+    crooked(rig)
+    if known:
+        data = json.loads(rig.config.read_text())
+        rig.config.write_text(json.dumps(data | {"stage_3_up": list(on_a_slope((0.0, 0.0, 9.81), -2.9, 0.0))}))
+
+    def tip(r):
+        level = r.body.up
+        r.body.up = lambda: on_a_slope(on_a_slope(level(), 6.2, 0.0), -2.9, 0.0)
+    rig.on_say["the policy runs in three seconds"] = tip
+    assert take(rig, 5) == int(known), tail(rig)
+    if known:
+        stopped(rig, 5, "the floor slopes by")
+
+
+def test_a_slope_met_between_the_stand_and_the_walk_stops_the_walk(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=TWO[:1])
+    crooked(rig)
+    slope, walked = [0.0, 0.0], []
+
+    def tip(r):
+        level = r.body.up
+        r.body.up = lambda: on_a_slope(level(), *slope)
+    rig.on_say["the policy runs in three seconds"] = tip
+
+    act = rig.hands.act
+
+    def carried(prompt):                                 # to another place, so what the soles read is forgotten
+        if "Walk along behind the robot" in prompt:
+            slope[1], c = 4.5, rig.held.controller
+            c.raw = c.floor = None
+        return act(prompt) if act else None
+    rig.hands.act = carried
+    rig.on_say["forward, slowly: walked"] = lambda r: walked.append(1)
+    assert take(rig, 5) == 1 and not walked
+    stopped(rig, 5, "forward, slowly: before it: the floor slopes by", "it is not the floor: the IMU's board")         # as steep on the second place too
+
+
+@pytest.mark.parametrize("hip, slip, code", [(2.0, 2.6, 1), (2.5, -1.3, 0)])
+def test_a_hips_zero_neither_hides_an_ankle_that_slips_nor_makes_one_up(tmp_path, hip, slip, code):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=TWO[:1])
+    off = crooked(rig, left_hip_roll=hip)
+    (rig.record / "stage3" / "legs.json").write_text(json.dumps([hip if n == "left_hip_roll" else 0.0 for n in config.STUDY_LEGS]))
+    rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_ankle=slip)
+    assert take(rig, 5) == code, tail(rig)
+
+
+@pytest.mark.parametrize("lean, code", [(3.8, 1), (2.8, 0)])
+def test_stage_3_passes_no_imu_that_would_make_a_slope_of_a_level_floor(tmp_path, lean, code):
+    rig, _ = duck(tmp_path, 3)
+    was = rig.on_say.get("Press down lightly on both feet")
+    rig.on_say["Press down lightly on both feet"] = lambda r: (was(r) if was else setattr(r.body, "feet", (True, True)), setattr(r.body, "tilt", lean))
+    assert stage.run(3, [s for s in stage_robot.STAGES[3] if s.key in ("stop", "zeros", "soles")], rig) == code, tail(rig)
+    if code:
+        stopped(rig, 3, "the trunk leans on the stand by")
+    else:
+        up = json.loads(rig.config.read_text())["stage_3_up"]
+        assert math.degrees(math.atan2(math.hypot(*up[:2]), up[2])) == pytest.approx(lean, abs=0.3)
 
 
 @pytest.mark.parametrize("number, key, words", [(4, "study", "the trunk leaned by"), (6, "pickups", "corrected at the cube")])

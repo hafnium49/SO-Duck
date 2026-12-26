@@ -179,7 +179,7 @@ def build_controller(walker, motions=DATA / "motions.json", no_pad=False, contra
                       clock=clock or time.monotonic, feet_tolerance=tolerance, stands=library.stands(data), limits=cleared,
                       settle=Settle.predicted(arm, saturation_data()),
                       frozen_s=found.get("frozen_s"), walk_share=float(found.get("walk_share", 1.0)),
-                      rim_share=float(found.get("rim_share", 1.0)),
+                      rim_share=float(found.get("rim_share", 1.0)), level=_from_config(getattr(walker, "duck_config", None), "stage_3_up"),
                       imu=lambda: imu_vector(getattr(walker.imu, "source", walker.imu).get_data()),
                       feet=lambda: tuple(bool(v) for v in walker.feet_contacts.get()))
 

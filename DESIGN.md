@@ -340,6 +340,7 @@ Done when the figures are reported. If the pass criterion is not met, this packa
 
 - The runs are more than appendix A's: fourteen robots, twenty directions, both gaits, stops and pauses at different moments of the stride. A gait is cleared only if the policy falls in none of these at it. Larger faults of the sensors and the body are tried and reported, not required.
 - A dead IMU is not in the pass criterion any more. No policy can balance on a dead reading, so the program stops the walk (7.5), and the falls that remain are stated.
+- The stock Duck's figures in the same simulation came on 2026-12-25 ([beside the SO-Duck's](spikes/walking/REPORT.md#beside-the-stock-duck)): the SO-Duck walks 118 % of the stock Duck's distance, and drifts less.
 - The stop has a small spread, but the policy stands with its trunk leaning 15° to the left, so the hub of the walking set is that stance with the trunk level (7.6).
 
 ### 7.8 Safety and bring-up
@@ -533,7 +534,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 - **The seat fit** may force a second print of both links. The seats are opened in CAD first for that reason, and tried before assembly.
 - **Seventeen servos on one bus** may not fit the 20 ms loop. The fallback is a second bus.
 - **Cable weight** may cost covered targets. The cable spike for 7.2 computes it ([spikes/cables/REPORT.md](spikes/cables/REPORT.md)): 9.6 g at an assumed 6 g a metre costs none, and the cables are bought at 26 AWG, about 5 g a metre, to keep it so.
-- **Drift while walking** was three times the stock Duck's in the spike. The cause is not known; 7.7 looks for it.
+- **Drift while walking** was three times the stock Duck's in the spike, which had the official policy. With the owner's policy it is less than the stock Duck's: 0.10 m to the side and 14° of turning in 20 s, against 0.39 m and 15° ([beside the stock Duck](spikes/walking/REPORT.md#beside-the-stock-duck)). That is of the nominal robot, in simulation.
 - **No room for the Pi in the body.** The model shows one pocket, and the Duck's own electronics may be in it. If so, another place is given from the conversion's photograph. Only a part that needs a printed holder goes to the owner ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **The radio link from inside the body** may be weaker than from the head. The link watch makes a lost gamepad safe, not rare.
 - **A cut of power drops the arm** from wherever it is: the switch, an empty battery, or the protection board tripping. Parking first and the voltage watch reduce this; nothing removes it.

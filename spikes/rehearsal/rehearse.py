@@ -66,7 +66,7 @@ class Room:
         subprocess.run(["git", "clone", "--quiet", str(self.upstream), str(theirs)], check=True)
         subprocess.run(["git", "-C", str(theirs), "checkout", "--quiet", "--detach", "c1876c5"], check=True)
         rng = np.random.default_rng(5)
-        (theirs / "scripts/BEST_WALK_ONNX_2.onnx").write_bytes(policy_of(rng.normal(0, 0.1, (101, 14)), rng.normal(0, 0.1, 14)))
+        (theirs / "scripts/BEST_WALK_ONNX_2.onnx").write_bytes(policy_of(rng.normal(0, 0.1, (101, 14)), np.zeros((101, 14)), rng.normal(0, 0.1, 14)))
         write(theirs / "imu_calib_data.pkl", "the seller's calibration")
         write(self.pi / "boot", "first\n")
         (self.pi / "walking").touch()
@@ -75,8 +75,8 @@ class Room:
         self.policy()
 
     def policy(self):
-        """A policy that stands at the walking hub whatever it is told, with a contract, a clearance and a gate of its own. The gate's limits
-        and commands are those of the file in the program."""
+        """A policy that stands at the walking hub, with a contract, a clearance and a gate of its own. On a command it steps as far as a stage
+        can see: both hips turn to and fro, and the soles stay flat. The gate's limits and commands are those of the file in the program."""
         from soduck import config, library
         from soduck.hwi import HWI
         from test_walk import policy_files
@@ -84,7 +84,11 @@ class Room:
         stands = np.array([(hub.get(n, first[n]) - first[n]) / 0.25 for n in config.POLICY_JOINTS])
         path = self.pc / "Downloads" / "walk.onnx"
         path.parent.mkdir(parents=True)
-        path.write_bytes(policy_of(np.zeros((101, 14)), stands))
+        stride, told = np.zeros((101, 14)), np.zeros((101, 14))
+        for n in ("left_hip_yaw", "right_hip_yaw"):      # the observation holds the command at 6 to 8, and ends with the stride's cosine and sine
+            stride[100, config.POLICY_JOINTS.index(n)] = 1.0
+            told[6:9, config.POLICY_JOINTS.index(n)] = 2.5, 2.5, 0.5
+        path.write_bytes(policy_of(stride, told, stands))
         gate = json.loads((ROBOT / "soduck/data/walk_gate.json").read_text())
         real = json.loads((ROBOT / f"soduck/data/cleared/{gate['policy_sha256']}.json").read_text())
         contract, cleared = policy_files(path, cleared={k: real[k] for k in ("x", "y", "yaw", "fast_gait") if k in real} | {"model_sha256": gate["model_sha256"]})

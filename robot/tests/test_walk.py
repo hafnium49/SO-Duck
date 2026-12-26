@@ -192,7 +192,7 @@ class FakeImu:
 
     def get_data(self):
         self.n += 1
-        return {"gyro": np.array([0.01 * math.sin(self.n), 0.0, 0.0]), "accelero": np.array([0.0, 0.0, 9.81])}
+        return {"gyro": 0.01 * np.sin(self.n + np.arange(3)), "accelero": np.array([0.0, 0.0, 9.81])}
 
 
 class Hardware:
@@ -407,7 +407,7 @@ def test_the_policy_looks_ahead_on_held_legs_and_nothing_is_sent(tmp_path, monke
     assert len(looked.goals) == 40 and all(len(g) == len(config.STUDY_LEGS) for g in looked.goals)
     assert len(sent) == 40 and all(s == pytest.approx(sent[0], abs=1e-9) for s in sent)     # not one goal of the look
     first, again = plain.seen[0][1], walker.seen[len(looked.goals)][1]
-    assert np.allclose(first[1:], again[1:], atol=1e-6)         # the first is the made-up IMU's noise
+    assert np.allclose(first[3:], again[3:], atol=1e-6)         # the first three are the made-up gyro's noise
     held = [r["pose"] for r in walker.controller.recorder.rows if r.get("pose") is not None][-1]
     assert np.isfinite(looked.goals).all() and np.abs(np.array(looked.goals) - held[:10]).max() > 0.01
 

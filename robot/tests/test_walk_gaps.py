@@ -55,7 +55,7 @@ def standing(tmp_path, size=1.0):
 
     def read():
         n[0] += 1
-        return np.zeros(6) if imu["dead"] else np.r_[0.01 * math.sin(n[0]), 0, 0, imu["g"] * up]
+        return np.zeros(6) if imu["dead"] else np.r_[0.01 * np.sin(n[0] + np.arange(3)), imu["g"] * up]
     c, port, _ = controller(tmp_path, read)
     up = gravity(c.arm, HUB[:10])
     c.feet, clock = (lambda: (True, True)), [0.0]
@@ -70,7 +70,7 @@ def standing(tmp_path, size=1.0):
 
 def test_the_soles_are_read_anew_in_every_walk(tmp_path):
     c, _, _, run = standing(tmp_path)
-    run(120)
+    run(170)
     assert c.raw is not None
     c.machine.mode = "arm"
     run(2)
@@ -79,16 +79,16 @@ def test_the_soles_are_read_anew_in_every_walk(tmp_path):
     assert run(1).commands[:3] == [0.0, 0.0, 0.0] and c.raw is None
 
 
-def test_a_stand_that_was_broken_off_is_no_second_of_standing(tmp_path):
+def test_two_short_stands_are_not_one_long_one(tmp_path):
     c, _, _, run = standing(tmp_path)
-    run(45)                                                      # the legs are still from the 25th cycle on
+    run(95)                                                      # the legs are still from the 25th cycle on
     assert c.stood_s > 0.2 and c.raw is None
     c.feet = lambda: (True, False)
     run(3)
     c.feet = lambda: (True, True)
-    run(45)
+    run(95)
     assert c.raw is None
-    run(10)
+    run(35)
     assert c.raw is not None
 
 
@@ -102,7 +102,7 @@ def test_an_accelerometer_that_does_not_read_gravity_reads_no_soles(tmp_path, si
 
 def test_a_second_death_of_the_imu_does_not_read_the_legs_of_the_first(tmp_path):
     c, _, imu, run = standing(tmp_path)
-    run(120)
+    run(170)
     c.still.update = lambda *a: False
     seen, real = [], c.leg_gyro.rate
     c.leg_gyro.rate = lambda *a: (seen.append(c.leg_gyro.trunks is None), real(*a))[1]
@@ -117,9 +117,9 @@ def test_a_second_death_of_the_imu_does_not_read_the_legs_of_the_first(tmp_path)
 
 def test_held_legs_of_a_new_walk_are_not_read_though_the_last_walk_stood(tmp_path):
     c, _, _, run = standing(tmp_path)
-    run(120)
+    run(170)
     c.machine.mode = "arm"
     run(2)
     c.machine.mode, c.machine.paused, c.machine.held = "walk", True, True
-    run(120)
+    run(170)
     assert c.raw is None
