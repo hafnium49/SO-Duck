@@ -459,7 +459,7 @@ def play(rig, sheet, drive, stance, floor=False):
         drive.back()
         rows = list(drive.rows)
         asked_twice(sheet, rows, f"{stance} {name}")
-        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board)
+        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None)
         if floor and board is None and leans(leaned, upright) >= BOARD_INFO:
             board = board_turn(leaned, upright)
             sheet.reading("the IMU's board reads as turned about the vertical by", abs(board), "deg", high=BOARD_DEG, do="The next time, set both soles flat into their outlines. "
@@ -497,7 +497,7 @@ def board_turn(seen, upright):
     return math.degrees(math.atan2(across, along))
 
 
-def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None):
+def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None, redo=None):
     """What the feet and the trunk did over the rows: hanging, no sole touches; standing, none lifts and the trunk stands as its
     legs have it on flat soles. A far reach leans it on purpose, by up to 55 degrees: that is taken out. How far the legs are off
     their goals is a check of its own. leaned gathers those leans, for the turn of the IMU's board, until it is known
@@ -526,7 +526,7 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None)
         """The world's up as the IMU's board should read it with the legs so."""
         v = watches.turned(upright[0], upright[1], legs)
         return v * math.cos(turn) + np.cross(up, v) * math.sin(turn) + up * float(up @ v) * (1 - math.cos(turn))
-    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, told(legs)) for read, legs in smooth), "deg", high=LEAN_DEG, do="The next time, set both soles flat into their outlines")
+    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, told(legs)) for read, legs in smooth), "deg", high=LEAN_DEG, do="The next time, set both soles flat into their outlines", redo=redo)
     return upright
 
 

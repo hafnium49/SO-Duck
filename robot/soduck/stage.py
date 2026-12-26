@@ -380,6 +380,21 @@ def kept(say, write):
         say("not written down: ended by hand")
 
 
+def failed_at(rows):
+    """The reading or the check that a stage's record ends with, if that is what stopped it."""
+    return rows[-1]["name"] if rows and rows[-1].get("ok") is False else None
+
+
+def stopped_here_before(folder, rows):
+    """Whether the run before this one ended at the same reading: what to do names one cause, and it can have been another."""
+    kept = sorted(Path(folder).glob("stage[0-9]_*.json"), key=lambda p: p.stat().st_mtime)
+    try:
+        last = json.loads(kept[-1].read_text(encoding="utf-8")) if kept else {}
+        return failed_at(rows) is not None and last.get("verdict") == "STOP" and failed_at(last["readings"]) == failed_at(rows)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
 def hand_in(rig, drive=None):
     """What led to the stop, which no step has filed yet, and one file with what a session needs to find why a stage stopped: every small file of the record, the configuration, and the newest
     recordings as far as there is room. robot/tools/read_record.py reads it. The whole record would be too large to send."""
@@ -484,6 +499,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     if stop is not None and stage > 2 and (stop.what.startswith("fallen") or getattr(getattr(getattr(drive, "controller", None), "fall", None), "fallen", False)):
         stop = Stop(stop.what if "fallen" in stop.what else f"{stop.what}; and the robot fell", FELL)
         kept(say, lambda: progress.set_fell(stage))
+    if stop is not None and "session on this repository" not in stop.do and stopped_here_before(rig.folder, sheet.rows):
+        stop.do += f". It stopped at the same reading the last time. If you had done this then, {BUILDER[0].lower()}{BUILDER[1:]}"
     if stop is None and verdict != "PASS":
         stop = Stop("a step was taken back and not taken again")
     record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
