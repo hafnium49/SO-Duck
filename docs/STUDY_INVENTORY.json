@@ -2147,8 +2147,8 @@
     },
     {
       "path": "robot/tests/test_walking_report.py",
-      "bytes": 5070,
-      "sha256": "8e1d45d19c6bda974d3d55fa1c02c4832ed5245f42d29fa0d3f3aa812fd94e02"
+      "bytes": 5258,
+      "sha256": "6be63ae8846c2714b12a503f18634098f4521aa7f7411739ed46323e2c964982"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3511,5 +3511,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117679052
+  "total_bytes": 117679240
 }
