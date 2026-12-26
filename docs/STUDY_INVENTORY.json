@@ -1712,8 +1712,8 @@
     },
     {
       "path": "robot/soduck/arm.py",
-      "bytes": 18180,
-      "sha256": "acb5b27ccb1ce25c208e0be175e508dbf25e6ad617865b86a5069578a2715584"
+      "bytes": 18321,
+      "sha256": "a521bd0ee337b6a628986660138e26fd05e02345ff60bbeba4357334e07b4386"
     },
     {
       "path": "robot/soduck/armprep.py",
@@ -3406,5 +3406,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117333268
+  "total_bytes": 117333409
 }
