@@ -61,6 +61,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     person.answers = dict(answers or {}) | person.answers | dict(answers or {})
     rig.on_say = {k: (lambda r, v=v: body.presses.append(v)) for k, v in PAD.items()}
     rig.on_say["Press down lightly on both feet"] = lambda r: setattr(body, "feet", (True, True))
+    rig.on_say["The robot does not walk yet"] = lambda r: person.answers["press A on the gamepad and let it go"](None)
     rig.targets, rig.pickups, rig.stand_s = targets, 1, 2.5
     rig.config.write_text(json.dumps({"arm_signs": ones, "arm_offsets": zeros, "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
                                       "saturation": SATURATION, "start_paused": True} | ({"soles_untwist_deg": 0.0} if number > 3 else {})))
@@ -1048,6 +1049,17 @@ def test_a_walk_is_judged_by_the_ranges_its_policy_was_cleared_for(tmp_path, pus
     assert take(rig, 5) == (0 if passes else 1), tail(rig)
     if not passes:
         stopped(rig, 5, "sideways to its left: walked")
+
+
+def test_a_press_of_a_that_was_lost_is_asked_for_again_and_the_stage_goes_on(tmp_path):
+    """It came while the loop rested, say. Without a word the robot would only stand there, and after a minute and a half stage 5 would end."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    go, told = rig.hands.answers["press A on the gamepad and let it go"], []
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: None
+    rig.on_say["The robot does not walk yet"] = lambda r: (told.append(r.clock()), go(None) if len(told) == 2 else None)
+    assert take(rig, 5) == 0, tail(rig)
+    assert len(told) == 2 and told[1] - told[0] == pytest.approx(15, abs=0.1)
 
 
 def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):
