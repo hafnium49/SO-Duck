@@ -132,3 +132,44 @@ def test_a_step_with_a_shape_gives_its_three_figures():
     samples = [{"goal": 100, "position": p, "t": 0.02 * k} for k, p in enumerate(positions)]
     rise, over, rest = shape({"start": 0, "goal": 100, "samples": samples + [{"goal": 0, "position": 0.0, "t": 9.0}]})
     assert (rise, over, rest) == (pytest.approx(0.06), pytest.approx(10.0), pytest.approx(5 * 360 / 4096))
+
+
+# ------------------------------------------------------------------ the gamepad in stage 1, and a stop that itself goes wrong
+def a_clock():
+    now = [0.0]
+    return {"clock": lambda: now[0], "wait": lambda s: now.__setitem__(0, now[0] + s)}
+
+
+@pytest.mark.parametrize("held, pad", [("let go", ([0.0], [], [])), ("gone", None)])
+def test_a_stick_let_go_ends_the_look_at_how_often_the_gamepad_reports(held, pad):
+    from soduck import stage_pi
+    samples = [([0.5 + 0.01 * k], [], []) for k in range(20)] + [pad] * 50
+    rig = SimpleNamespace(**a_clock())
+    with pytest.raises(stage.Stop, match="the stick was let go"):
+        stage_pi.changes(rig, SimpleNamespace(read=lambda: samples.pop(0)), 1.0, lambda now: now[0][0] > 0.4)
+
+
+def test_a_gamepad_that_goes_while_its_controls_are_learnt_is_named():
+    from soduck import stage_pi
+    rest = ([0.0] * 6, [False] * 12, [(0, 0)])
+    samples = [rest] * 5
+    rig = SimpleNamespace(**a_clock(), say=lambda text: None, devices={"pad": SimpleNamespace(read=lambda: samples.pop(0) if samples else None)})
+    with pytest.raises(stage.Stop, match="the gamepad went away") as stopped:
+        stage_pi.pad_map(rig, stage.Sheet(rig.say))
+    assert "Switch the gamepad on" in stopped.value.do
+
+
+def test_a_stop_whose_last_acts_fail_still_says_what_to_do(tmp_path):
+    """The stand and the recording each break while the stage ends. The arm is held, so the hand is told, and the stop keeps its own words."""
+    def breaks(*args):
+        raise RuntimeError("the port is gone")
+
+    def step(rig, sheet):
+        rig.held = SimpleNamespace(powered=True, stand_still=breaks, close=breaks, controller=None, rows=[])
+        raise stage.Stop("the shoulder slipped", "Tighten its horn's screw")
+    said = []
+    rig = stage.Rig(port="none", config=tmp_path / "duck_config.json", record=tmp_path / "record", say=said.append, **a_clock())
+    assert stage.run(1, (stage.Step("one", "One", step),), rig) == 1
+    last = "\n".join(said)
+    assert "the walk was not brought to a stand (RuntimeError: the port is gone)" in last and "the recording was not saved (the port is gone)" in last
+    assert "STOP: stage 1, the shoulder slipped\nWhat to do: Tighten its horn's screw." in last
