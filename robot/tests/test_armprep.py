@@ -93,6 +93,7 @@ def test_prepare_takes_the_followers_six_in_one_chain_and_the_seventh_alone(tmp_
     limits = armprep.torque_limits()
     for joint, i in config.ARM_IDS.items():
         servo = got[i]
+        assert servo.get("Lock") == 1, joint                                       # or every later write would wear the EEPROM
         servo.power_cycle()                                                        # saved, not only in effect
         _, table = armprep.plan(joint, limits)
         assert {n: servo.get(n) for n in table} == table, joint
