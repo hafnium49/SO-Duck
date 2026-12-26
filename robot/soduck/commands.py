@@ -36,6 +36,13 @@ class Command:
         self.intents, self.select, self.arm_mode, self.repeat, self.query = list(intents), select, arm_mode, repeat, query
 
 
+def number(word):
+    value = float(word)
+    if not math.isfinite(value):                 # "nan" and "inf" are numbers to Python, and end the loop where they meet a servo
+        raise ValueError(f"not a number: {word!r}")
+    return value
+
+
 def parse(line, jaw_open, jaw_closed):
     """A typed line -> Command, or raise ValueError with what was wrong."""
     words = line.strip().split()
@@ -57,14 +64,16 @@ def parse(line, jaw_open, jaw_closed):
             return Command([Intent("jaw_to", jaw_open)])
         if word == "close":
             return Command([Intent("jaw_to", jaw_closed)])
-        return Command([Intent("jaw_to", math.radians(float(word)))])
+        return Command([Intent("jaw_to", math.radians(number(word)))])
     if head == "stance" and len(rest) == 1 and rest[0] in ("walking", "study"):
         return Command([Intent("stance", rest[0])])
     if head == "move" and len(rest) in (3, 4):
-        x, y, z = (float(v) / 1000 / TOOL_SPEED for v in rest[:3])
+        x, y, z = (number(v) / 1000 / TOOL_SPEED for v in rest[:3])
         if max(abs(x), abs(y), abs(z)) > 1:
             raise ValueError(f"at most {1000 * TOOL_SPEED:.0f} mm/s")
         cycles = int(rest[3]) if len(rest) == 4 else 50
+        if cycles < 1:
+            raise ValueError("at least one cycle")
         return Command([Intent("jog", {"move": (x, y, z), "turn": (0.0, 0.0, 0.0)})], repeat=cycles, arm_mode="free")
     if head in ("status", "help") and not rest:
         return Command(query=head)
