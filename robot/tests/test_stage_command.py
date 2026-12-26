@@ -28,7 +28,7 @@ exec bash -c "$*"
 """
 SCP = """#!/bin/bash
 args=()
-while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r) args+=(-r); shift;; test@pi:*) args+=($PI/home/${1#test@pi:}); shift;; *) args+=("$1"); shift;; esac; done
+while (($#)); do case $1 in -o|-i) shift 2;; -q) shift;; -r) args+=(-r); shift;; test@pi:*) args+=("$PI/home/${1#test@pi:}"); shift;; *) args+=("$1"); shift;; esac; done
 [[ ! -e $PI/down ]] || exit 255
 exec cp "${args[@]}"
 """
@@ -45,11 +45,11 @@ case $1 in
 esac
 """,
     "systemctl": "#!/bin/bash\nexit 1\n",
-    "cat": "#!/bin/bash\n[[ $1 != /proc/sys/kernel/random/boot_id ]] || { exec /bin/cat $PI/boot; }\nexec /bin/cat \"$@\"\n",
+    "cat": "#!/bin/bash\n[[ $1 != /proc/sys/kernel/random/boot_id ]] || { exec /bin/cat \"$PI/boot\"; }\nexec /bin/cat \"$@\"\n",
     "pgrep": "#!/bin/bash\n[[ -e $PI/walking ]]\n",
-    "pkill": "#!/bin/bash\n[[ $FAULT == walks-on ]] || rm -f $PI/walking\n",
+    "pkill": "#!/bin/bash\n[[ $FAULT == walks-on ]] || rm -f \"$PI/walking\"\n",
     "sleep": "#!/bin/bash\nexit 0\n",
-    "python": "#!/bin/bash\ntouch $PI/walking\n",                    # what the login file starts
+    "python": "#!/bin/bash\ntouch \"$PI/walking\"\n",                    # what the login file starts
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
 case $* in
@@ -98,7 +98,7 @@ def as_bash_has_it(path):
 @pytest.fixture
 def desk(tmp_path):
     """The PC's home folder and the Duck's, and what stands between them. desk(stage, typed) runs the command."""
-    pc, pi = tmp_path / "pc", tmp_path / "pi"
+    pc, pi = tmp_path / "Taro Yamada", tmp_path / "pi"          # a home folder with a space in its name, as Windows makes them
     write(tmp_path / "bin" / "ssh", SSH)
     write(tmp_path / "bin" / "scp", SCP)
     write(tmp_path / "bin" / "sleep", "#!/bin/bash\nexec /bin/sleep 0.1\n")
