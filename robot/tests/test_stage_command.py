@@ -477,12 +477,10 @@ def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     (tmp_path / "record").mkdir()
     (tmp_path / "record" / "stages.json").write_text(json.dumps({"steps": {}, "passed": {"3": {"at": "x", "digest": stage.program_digest()}}}))
     code = ("import sys, time; from soduck import cli, stage; "
-            "stage.run.__globals__['BusError']; "
             "cli.stage_steps = lambda n: (stage.Step('wait', 'Waiting', lambda rig, sheet: (rig.say('here'), time.sleep(30))),); "
             f"sys.exit(cli.main(['stage', '4', '--record', {str(tmp_path / 'record')!r}, '--config', {str(tmp_path / 'c.json')!r}]))")
     run = subprocess.Popen([sys.executable, "-u", "-c", code], cwd=ROBOT, stdout=subprocess.PIPE, text=True)
-    while "here" not in run.stdout.readline():
-        pass
+    assert any("here" in line for line in run.stdout)                   # and not for ever, if it ends before that
     run.stdout.close()                                                  # nobody hears it any more
     run.send_signal(signal.SIGHUP)
     assert run.wait(10) == 1
