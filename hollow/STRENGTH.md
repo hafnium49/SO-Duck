@@ -6,7 +6,9 @@ Computed on 2026-12-26 for the mount as it is now printed ([settings](BUILD.md#p
 
 **The 91.2 g mount holds an ordinary fall in simulation, with little to spare in the worst ones.** In all 215 default falls from standing, in twelve directions and with pushes of about 25 N, its factor stays at 1.17 or more. In half of them it is above 2.40. The target is 1.
 
-**It holds about 4 in 5 harder falls.** With the contacts half as soft, 30 of 213 falls go under 1, and the lowest factor is 0.60.
+**It holds 183 of 213 harder falls, about 6 in 7.** With the contacts half as soft, 30 of 213 falls go under 1, and the lowest factor is 0.60.
+
+**The mount before it holds less, judged the same way.** With the 80.4 g mount 24 of 215 default falls and 173 of 214 harder ones go under 1, and the lowest factors are 0.61 and 0.40.
 
 **Nothing is claimed for a floor of wood or tile.** The simulated robot sinks 5 to 25 mm into the floor in the default falls and 2 to 14 mm in the harder ones, as on a mat. With the contacts halved once more it still sinks 1 to 7 mm, and 182 of 214 falls go under 1. The simulated mount is rigid, which makes those loads somewhat too high, but a real hard floor gives less than any of these. So a fall onto one may crack the mount, and it is looked at after any fall ([MAINTENANCE.md](../MAINTENANCE.md)). Falls in which the arm strikes the body first, falls while walking and falls down a step are not among these.
 
@@ -19,7 +21,7 @@ Computed on 2026-12-26 for the mount as it is now printed ([settings](BUILD.md#p
 | Falls parked or reaching, contacts half as soft again | 1 to 7 mm | 142 | 0.27 | 0.48 | 0.72 | 112 | over 10 mm |
 | Falls from the walking posture, contacts half as soft again | 1 to 7 mm | 72 | 0.00 | 0.52 | 0.64 | 70 | over 10 mm |
 
-A stretch of over 10 mm means that the screws have given way and hold nothing any more. Each of these falls is judged by itself, at its own weakest places, above the foot and at the foot with the saddle's gaps as drawn, and the lower of the two factors counts. The pushes are 5 % weaker, as in [`spikes/falls`](../spikes/falls/REPORT.md), and 5 % stronger, because how a fall goes hangs on small things: a slightly stronger push can turn the robot over another edge. The cubes are 0.3 mm above the foot and 0.375 mm at the foot, in the more cautious model of the print. One fall's loads move by about a quarter for no physical reason, so the counts say more than any single factor.
+A stretch of over 10 mm means that the screws have given way and hold nothing any more, and a factor of 0.00 that the mount comes loose. Six more of the 648 runs end propped on the arm, tilted by 56° to 60°. They are not counted as falls and are left out. Each of these falls is judged by itself, at its own weakest places, above the foot and at the foot with the saddle's gaps as drawn, and the lower of the two factors counts. The pushes are 5 % weaker, as in [`spikes/falls`](../spikes/falls/REPORT.md), and 5 % stronger, because how a fall goes hangs on small things: a slightly stronger push can turn the robot over another edge. The cubes are 0.3 mm above the foot and 0.375 mm at the foot, in the more cautious model of the print. One fall's loads move by about a quarter for no physical reason, so the counts say more than any single factor.
 
 The four directions of `spikes/falls` were judged on several meshes, with their loads taken together:
 
@@ -40,15 +42,16 @@ Until this day the falls were judged by the single most stressed cube, and every
 
 ## Walking tires it
 
-**The shaking of a walk uses up the mount's design life within hours, not years.** Walking was simulated for this at full stick, in all six directions, with the arm parked. At every landing of a foot the arm rocks sideways, and the force and the moment on the mount were kept every 2 ms. Those loads come from the owner's private walking policy, so they are not in this repository; what they do to the mount is here. The hours are for the most tired place, by the same averaged stress as the falls, on 0.375 mm cubes in the more cautious model:
+**The shaking of a walk uses up the mount's design life within hours, not years.** Walking was simulated for this at full stick, in all six directions, with the arm at the carry posture (`fold_waypoint`), where the program walks. At every landing of a foot the arm rocks sideways, and the force and the moment on the mount were kept every 2 ms. Those loads come from the owner's private walking policy, so they are not in this repository; what they do to the mount is here. The hours are for the most tired place, by the same stress averaged within 0.45 mm as in the falls, on 0.375 mm cubes in the more cautious model. Each step of a foot, 0.27 s, is one cycle and counts by the largest stress in it, and the steps' shares of the life are added up (Miner's sum):
 
 | Simulated robot | Hours, ten pairs of solid zones | Hours, thirteen pairs as printed now |
 | --- | ---: | ---: |
 | As designed, the mount taken as rigid | 19 | 43 |
 | As designed, with the mount's own give | 0.97 | 2.2 |
-| The worst of four with every fault at once, rigid | 0.24 | 0.53 |
+| The worst of four with every fault at once, with the mount's own give | 0.24 | 0.53 |
 
-- **These are design hours, not a time to breaking.** The curve is one that nine in ten samples or more outlast. Printed PLA in fatigue averages the stress over a longer length than the 0.45 mm used here, which would give more hours. That a stress across the layers tires them as it does along them, scaled by the strengths, is an assumption, and with this curve a stress 10 % too low makes the hours 1.8 times too many.
+- **These are design hours, not a time to breaking,** and good to about a factor of two. The curve is one that nine in ten samples or more outlast. Cubes down to 0.15 mm move the hours by less than a tenth. A second calculation, with its own program and mesh, finds the same places and the same gain but about 10 % more stress there, which makes 20, 1.0 and 0.25 hours. Printed PLA in fatigue averages the stress over a longer length than the 0.45 mm used here: 0.7 mm would give 1.7 times the hours. That a stress across the layers tires them as it does along them, scaled by the strengths, is an assumption, and with this curve a stress 10 % too low makes the hours 1.8 times too many.
+- **Walking with the arm parked is not covered.** The worst robot would then use up the design life in about 5 minutes.
 - **Where:** the rear upper corners of the holder come first (x −65 mm, |y| 12 mm, z 175 mm in the trunk frame), then the upper corners of the window in the rear wall (x −64 mm, |y| 4 mm, z 179 mm). They were infill behind three walls. Now they are solid, at 0.2 g. Only another shape would give clearly more, about twice as many hours by a first estimate.
 - **So the mount is looked at early,** at these corners, after the first minutes of walking and after every later walk. A white line or a crack there shows on the outside.
 
@@ -67,7 +70,7 @@ By the most stressed single cube, on 0.75 mm cubes, with the plug held fast:
 | Falls from the walking posture, stiffer contacts | 31.8 MPa (18.7) | 1.31 | 0.93 | 0.86 |
 
 - **The falls in this table are lower than above** because they are read at one cube, beside a corner. They are kept to compare with the earlier mounts.
-- **Held still**, the mount carries at most 1.3 MPa. That is low enough that slow creep of PLA should not matter at room temperature (see sources).
+- **Held still**, the mount carries at most 1.2 MPa. That is low enough that slow creep of PLA should not matter at room temperature (see sources).
 - **Walking** shakes the parked arm, and [that tires the mount](#walking-tires-it). By this table's own measure, a bounce of ±2.6 g at every step, on top of the arm's weight, would reach the fatigue design stress for two million cycles.
 - **The neck screws** are judged with the [saddle](SOCKET_LOADS.md). The screw table in the output files leaves it out and puts the whole load on the screws alone.
 - **The yaw servo's four screws,** two from above and two from below. The table in the output files lets each pair hold the servo alone. The lower pair would then see 109 N in use, 285 N in a stalled push and 566 N in a default fall, against a computed strength of 615 N, of which the allowance is half. The upper pair would see 116, 263 and 689 N, against 540 N. So the lower pair alone would come through a default fall, though past its allowance, and the upper pair would not. In a harder fall neither would (1251 N and 1108 N). In the part the two pairs share the load, and the holder's walls take much of it, which the bound leaves out. A fall can still pull these screws, so they are looked at after one.
@@ -126,7 +129,7 @@ python hollow/saddle_loads.py
 - Toughness between PLA layers: Bolat and Eker, Frontiers in Materials 13 (2026), [doi 10.3389/fmats.2026.2049073](https://doi.org/10.3389/fmats.2026.2049073), 1.18 ± 0.32 MPa√m by compact tension and 1.73 ± 0.17 by bending, on PLA+ parts of 50 % infill. A test study with double cantilever beams, International Journal of Advanced Manufacturing Technology (2023), [doi 10.1007/s00170-023-12223-1](https://doi.org/10.1007/s00170-023-12223-1), gives 0.74 to 3.9 kJ/m², or 1.6 MPa√m and more at 3000 MPa.
 - Strength of printed PLA: Prusa Research, Prusament PLA technical data sheet: tensile yield 50.8 MPa along the layers (XY), 27.0 MPa across them (Z).
 - Fatigue: Ezeh and Susmel, "Fatigue strength of additively manufactured polylactide (PLA): effect of raster angle and non-zero mean stresses", International Journal of Fatigue 126 (2019) 319–326. Their design curve goes by the largest stress of a cycle, which takes the mean in: 0.1 of the tensile strength (42.6 MPa) at two million cycles, with an inverse slope of 5.5, and more than nine in ten samples outlast it. On notched samples: Ezeh and Susmel, "On the notch fatigue strength of additively manufactured polylactide (PLA)", International Journal of Fatigue 136 (2020) 105583, where critical distances hold with a length of 16.4 N^−0.242 mm for N cycles. Across the layers it is scaled here by the ratio of the yield strengths, an assumption.
-- Creep: Waseem et al., Polymers 12 (2020) 2962, printed PLA held at 15 MPa ruptured within 1.2 to 2.3 hours at room temperature; Doğan, Strojniški vestnik 68 (2022) 451–460, ruptures at 60 °C even at 10 MPa. The mount's 1.3 MPa held load is a tenth of the first. The mount sits beside the yaw servo; PLA softens from about 55 °C.
+- Creep: Waseem et al., Polymers 12 (2020) 2962, printed PLA held at 15 MPa ruptured within 1.2 to 2.3 hours at room temperature; Doğan, Strojniški vestnik 68 (2022) 451–460, ruptures at 60 °C even at 10 MPa. The mount's 1.2 MPa held load is less than a tenth of the first. The mount sits beside the yaw servo; PLA softens from about 55 °C.
 
 ## Limits
 
