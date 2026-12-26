@@ -94,13 +94,17 @@ class FreeControl:
             there = float(inside[front].min()), float(inside[~front].min())
             self.keeps = tuple(max(min(max(own, t - 0.0005), whole), min(before, max(own, t)))
                                for t, whole, before in zip(there, self.margins, self.kept or (own, own)))
+        self._set_margins(self.keeps, front)
         self.kept = self.keeps if stuck else None
-        # the guard holds one margin to every edge: what a jog keeps beyond it moves the edge in
-        self.arm.support_d = self.arm.support_d + np.where(front, self.keeps[0], self.keeps[1]) - own
         self.jogger = guard.Jogger(self.arm, present[10:], jaw, max_step=JOINT_SPEED * self.dt,
                                    max_change=MAX_ACCEL * self.dt ** 2, clearance=self.clearance,
                                    jaw_step=JAW_SPEED * self.dt)
         self.trail = [(present.copy(), jaw)]
+
+    def _set_margins(self, margins, front):
+        """The guard holds one margin to every edge: what a jog keeps beyond it moves the edge in. From the edges as set_stance has them."""
+        self.keeps, self.kept = margins, None
+        self.arm.support_d = self.arm.support_d + np.where(front, *margins) - self.arm.margin_min
 
     def _edges(self, q, jaw):
         """(which edges of the support look to the front, how far the centre of mass is inside each, m). As guard.balance."""
@@ -167,6 +171,9 @@ class FreeControl:
         """At the hub, where the jog did not begin (home: whether a posture is there): the way back leads to here from now on."""
         if self.jogger is not None and not home(self.trail[0][0]):
             self.trail = [(self.posture(), self.jogger.jaw)]
+            if self.kept is not None:            # begun at a dead end with less support: at the hub there is enough for the whole margin again
+                self.arm.set_stance(self.legs)
+                self._set_margins(self.margins, self._edges(self.jogger.q, self.jogger.jaw)[0])
 
     def way_back(self):
         """The motion from here back to where the jog began, along the trail, or None if there is nothing to retrace."""

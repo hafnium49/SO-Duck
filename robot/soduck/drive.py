@@ -11,10 +11,10 @@ import numpy as np
 
 from . import config
 from .controller import to_a_stand
-from .stage import BUILDER, LEG_HELD, USB_CABLE, Stop
+from .stage import ALL_SILENT, BUILDER, LEG_HELD, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
-TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|the servo board's USB)")
+TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
     (r"too hot", "Let it cool for ten minutes with the power off"),
@@ -23,7 +23,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"feet are off their place", LEG_HELD),
     (r"no torque in servo", "Press the stop, clear what blocked that servo and let it cool for ten minutes"),
-    (r"no servo answers", "If the stop was not pressed, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, of the stop, and of the lead to the first servo"),
+    (r"no servo answers", ALL_SILENT),
     (r"did not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),

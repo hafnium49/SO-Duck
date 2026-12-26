@@ -1126,3 +1126,93 @@ def test_a_servo_without_torque_is_told_as_that_and_not_as_an_arm_that_something
     run.go(seconds=1.5)
     told = [t for t in run.said[n:] if t.startswith("servo 41")]
     assert told and all("torque off by itself" in t for t in told) and run.c.machine.mode == "arm"
+
+
+# ------------------------------------------------------------------ found by the reviewer of 2026-12-26
+def test_a_flat_battery_does_not_finish_the_way_back_that_b_has_stopped():
+    """A hand holds the arm, the park goes back towards it, and B: from then on nothing pushes against the hand but at a person's word."""
+    run = begun("go 13", seconds=4.0)
+    m, servo = run.c.machine, run.port.servos[config.ARM_IDS["forearm_pitch"]]
+    step, at = servo.step, servo.true_position
+
+    def held(dt):
+        step(dt)
+        servo.true_position = at
+        servo.set("Present_Position", round(at) % 4096)
+    servo.step = held
+    assert run.go(seconds=9.0, until=lambda: m.mode == "arm")
+    run.go(seconds=1.0)
+    volts(run, 64)
+    run.go(seconds=5.0)
+    run.go("park", seconds=0.5)
+    assert m.mode == "moving" and m.player.motion.name == "back onto the path"
+    run.go("stop", seconds=1.0)
+    assert m.mode == "arm" and not run.go(seconds=30.0, until=lambda: m.mode == "moving")
+    servo.step = step
+    run.go(seconds=1.0)
+    assert run.go("park", seconds=60.0, until=lambda: m.mode == "park"), run.said[-5:]
+
+
+def test_after_a_jog_out_of_a_dead_end_the_hub_gives_the_whole_margin_back():
+    run = held_back()
+    m, free = run.c.machine, run.c.machine.free
+    run.go("free", seconds=0.2)
+    m._held_from = None
+    arm_edges = free.arm.support_d.copy()
+    free.kept, free.keeps = (0.006, 0.006), (0.006, 0.006)       # as at a dead end with little support
+    free.arm.support_d = arm_edges + 0.02
+    free.jogger.q = m.hub[10:].copy()
+    free.leave_trail(lambda posture: False)
+    fresh = armlib.FreeControl(armlib.load_arm())
+    fresh.take_over(np.r_[free.legs, m.hub[10:]], free.jaw)
+    assert free.kept is None and free.keeps == free.margins and np.allclose(free.arm.support_d, fresh.arm.support_d)
+
+
+def test_free_control_stays_shut_on_a_leaning_trunk_where_a_park_still_goes():
+    run = held_back()
+    m = run.c.machine
+    assert m._stuck() and not m._lost()
+    m.free.leans, m.free_ready = (lambda pose: True), False
+    assert m._leans()
+    m._held_from = None                                          # and where none does, the jog is the way out
+    assert m._lost() and not m._leans()
+
+
+def test_the_legs_on_the_pad_do_not_go_on_beside_a_servo_that_has_let_go():
+    m, st = machine_at()
+    m.mode, m.leg_goal = "park", m.hold[:10] + 0.2
+    st.feet_off_ground = True
+    step(m, st, [], 3)
+    st.let_go, at = (23,), m.hold.copy()
+    assert any("no torque in servo 23" in t for t in step(m, st, [], 5))
+    assert np.allclose(m.hold, at) and m.leg_goal is None
+
+
+def test_a_press_in_a_paused_motion_is_told_how_it_goes_on():
+    m, st = machine_at()
+    step(m, st, [gp.Intent("go")], 20)
+    step(m, st, [gp.Intent("go")], 100)
+    assert m.player.paused
+    assert "the arm has paused on its way: A goes on, B ends it" in step(m, st, [gp.Intent("mode", "walk")], 5)
+
+
+@pytest.mark.parametrize("lifted", [True, False])
+def test_half_way_between_the_stances_the_way_back_onto_the_move_is_found_too(lifted):
+    """Something held an arm joint in the change of the stance. Park had a way from there, and `stance` said there was none. With the feet on the floor the legs do not move for it."""
+    sets, restance, _ = library.load()
+    m = ModeMachine(sets=sets, restance=restance, free=armlib.FreeControl(armlib.load_arm()))
+    m.mode, m.arm_mode, m.stance = "arm", "stored", "study"
+    st = Status(present=m.hub.copy(), jaw=0.0, jaw_open=False, stance="study", feet_off_ground=True)
+    m.hold = m.hub.copy()
+    step(m, st, [gp.Intent("stance", "walking")], round(m.restance["study", "walking"].duration / 2 / config.LOOP_S))
+    assert m.mode == "moving" and m.half_way is False
+    st.present = st.present + np.r_[0, 0, math.radians(2.0), np.zeros(9), math.radians(8.0), np.zeros(3)]
+    step(m, st, [gp.Intent("stop", why="watch")], 1)
+    step(m, st, [], 20)
+    assert m.mode == "arm" and m.half_way and not callable(m._way_to_hub(st))
+    st.feet_off_ground, legs = lifted, m.hold[:10].copy()
+    line = m._line_back(st)
+    assert line is not None and np.allclose(line.postures[-1][:10], legs) != lifted
+    if lifted:
+        said = step(m, st, [gp.Intent("stance", "walking")], 3000)
+        assert m.mode == "arm" and m.stance == "walking", said
