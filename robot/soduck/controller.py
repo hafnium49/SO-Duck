@@ -816,12 +816,17 @@ class Controller:
             out.messages = ["the servos did not hear that they should let go: they may still hold. Take hold of the robot and press the stop, then hold B again"]
             return
         self.powered = self.legs_held = False
-        self.told_up = None
+        self.told_up, self.low_p_until, self.low_p_sent = None, None, False
 
     def _port_error(self):
         return getattr(self.hwi.bus, "port_error", None)
 
     def cycle(self, now=None, read=True):
+        """One turn of the loop."""
+        with self.hwi.hurried():
+            return self._cycle(now, read)
+
+    def _cycle(self, now, read):
         t = self.clock() if now is None else now
         start = time.perf_counter()
         if read:

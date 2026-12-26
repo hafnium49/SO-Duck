@@ -310,15 +310,15 @@ def _run(args, say=None, stdin=None, max_cycles=None):
     controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm, margins=ON_STAND) if args.bench_study_fixture else FreeControl(arm), pad=pad, terminal=terminal,
                             say=say, settle=Settle.predicted(arm, saturation_data()),
                             feet_tolerance=tolerance, stands=library.stands(data))
-    checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])
-    for _, _, text in checks:
-        say(text)
-    if args.bench_study_fixture:
-        say("stage 2 idle: start only at the study hub with the jaw closed")
-    else:
-        say("idle: type start (or hold A) with the arm on its pad or the robot at a hub; help lists the commands")
     cycles = 0
     try:
+        checks = controller.start_checks(files=[("stored motions", motions)], devices=[] if args.sim else [("servo board", args.port)])
+        for _, _, text in checks:
+            say(text)
+        if args.bench_study_fixture:
+            say("stage 2 idle: start only at the study hub with the jaw closed")
+        else:
+            say("idle: type start (or hold A) with the arm on its pad or the robot at a hub; help lists the commands")
         while max_cycles is None or cycles < max_cycles:
             t0 = time.monotonic()
             step = controller.cycle(now=t0)
@@ -334,7 +334,8 @@ def _run(args, say=None, stdin=None, max_cycles=None):
     except KeyboardInterrupt:
         say("stopped by Ctrl-C: torque left as it was; the servos hold their last goals")
     except PortError as exc:                 # stage 2's bus says so, for a hand is beside that arm
-        say(f"{exc}. The servos hold their last goals: support the arm and press the stop, then push the board's USB plug home at both ends")
+        say(f"{exc}. " + ("The servos hold their last goals: support the arm and press the stop, then push" if controller.powered else "Push") +
+            " the board's USB plug home at both ends")
         return 1
     finally:
         if args.record:

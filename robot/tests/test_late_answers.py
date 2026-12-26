@@ -1,0 +1,190 @@
+"""Answers that come late, on a clock of the test's own. An answer says of which servo it is, but not of which register, nor which write it
+confirms. So outside the loop a late one is waited for, and in the loop, where each servo is asked for one register, it is not."""
+import io
+import math
+import types
+
+import pytest
+
+from soduck import cli, config, library, settle
+from soduck import bus as buslib
+from soduck import feetech as ft
+from soduck.arm import load_arm
+from soduck.bench import ArmBus
+from soduck.cli import saturation_data
+from soduck.simbus import duck
+from test_armprep import calibrated
+from test_policy_in_walk import controller
+from test_walk_faults import walks  # noqa: F401
+
+NAMES = ["ID", "Return_Delay_Time", "P_Coefficient", "Max_Temperature_Limit", "Torque_Enable", "Lock"]
+
+
+class Slow:
+    """The simulated servos behind a port whose answers come late(k) seconds after question k, for k from 0."""
+    def __init__(self, sim, late):
+        self.sim, self.late, self.timeout = sim, late, 0.01
+        self.clock, self.asked, self.on_its_way, self.here = 0.0, 0, [], b""
+
+    def reset_input_buffer(self):
+        self._arrive()
+        self.here = b""
+
+    def _arrive(self):
+        while self.on_its_way and self.on_its_way[0][0] <= self.clock:
+            self.here += self.on_its_way.pop(0)[1]
+
+    def write(self, data):
+        self.sim.write(data)
+        answer = self.sim.read(4096)
+        if answer:
+            self.on_its_way.append((self.clock + self.late(self.asked), answer))
+        self.asked += 1
+        return len(data)
+
+    def read(self, size):
+        end = self.clock + self.timeout
+        self._arrive()
+        while len(self.here) < size and self.on_its_way and self.on_its_way[0][0] <= end:
+            self.clock = max(self.clock, self.on_its_way[0][0])
+            self._arrive()
+        if len(self.here) < size:
+            self.clock = end
+        out, self.here = self.here[:size], self.here[size:]
+        return out
+
+
+@pytest.mark.parametrize("late", [lambda k: 0.001, lambda k: 0.006, lambda k: 0.013, lambda k: 0.0145 if k == 0 else 0.0012,
+                                  lambda k: 0.0145 if k % 3 == 0 else 0.0012], ids=["1 ms", "6 ms", "13 ms", "one of 14.5 ms", "every third"])
+def test_a_late_answer_is_never_taken_for_the_next_registers(late):
+    sim = duck([41])
+    want = {n: sim.servos[41].get(n) for n in NAMES}
+    assert len(set(want.values())) > 3
+    bus = buslib.Bus(Slow(sim, late))
+    assert bus.read_registers(41, NAMES) == want and bus.read_registers(41, reversed(NAMES)) == want
+
+
+@pytest.mark.parametrize("ms", [4.2, 8.0, 12.0])
+def test_a_late_confirmation_is_not_taken_for_that_of_a_write_that_was_lost(ms):
+    sim = duck([41])
+    write, lost = sim.write, ft.REGISTERS["D_Coefficient"][0]
+    sim.write = lambda data: None if data[4] == ft.WRITE and data[5] == lost else write(data)
+    bus = buslib.Bus(Slow(sim, lambda k: ms / 1000))
+    assert bus.write_register(41, "P_Coefficient", 16) == 0
+    with pytest.raises(buslib.BusError, match="did not acknowledge"):
+        bus.write_register(41, "D_Coefficient", 7)
+
+
+def test_a_damaged_answer_is_not_waited_for_a_second_time():
+    sim = duck([41])
+    read = sim.read
+    sim.read = lambda n: (lambda x: x[:-1] + bytes([x[-1] ^ 1]) if x else x)(read(n))
+    port = Slow(sim, lambda k: 0.0008)
+    with pytest.raises(buslib.BusError):
+        buslib.Bus(port).read_register(41, "Lock")
+    assert port.clock < 0.002
+
+
+@pytest.mark.parametrize("silent, most_ms", [(list(config.ARM_IDS), 65), (["left_knee"], 20), (list(config.ALL_IDS), 75)])
+def test_servos_that_fall_silent_before_the_look_at_their_torque_do_not_hold_the_loop_up(walks, silent, most_ms):  # noqa: F811
+    """An arm whose branch comes loose between the cycle's reading and that look: with a wait for a late answer of each, the legs got no
+    new goal for a fifth of a second, in the middle of a step."""
+    c, port, run = walks()
+    ms, read, watches = [0.0], port.read, c._watches
+
+    def timed(size):
+        out = read(size)
+        ms[0] += 1e3 * port.timeout if len(out) < size else 0.6 + 0.01 * len(out)
+        return out
+    port.read = timed
+
+    def then_silent(*args):
+        for name in silent:
+            port.servos[config.ALL_IDS[name]].mute = True
+        return watches(*args)
+    run(20)
+    c._watches, c.next_let_go, c.leg_turn = then_silent, 0.0, list(config.LEG_IDS).index("left_knee") - 1
+    ms[0], asked = 0.0, c.hwi.bus.stats["asked_again"]
+    run(1)
+    assert c.hwi.bus.stats["asked_again"] - asked >= 2 * len(set(silent) & {*config.ARM_IDS, "left_knee"}) and ms[0] < most_ms, ms
+    assert c.hwi.bus.patient                             # and outside the loop it waits
+
+
+def test_stage_2s_bus_hurries_too():
+    bus = buslib.Bus(duck([41]))
+    arm = ArmBus(bus)
+    arm.patient = False
+    assert not bus.patient and not arm.patient
+
+
+@pytest.mark.parametrize("hears", [False, True], ids=["unplugged", "hears but is not heard"])
+@pytest.mark.parametrize("phase", range(0, 27, 5))
+def test_a_park_after_a_silence_in_mid_step_moves_no_leg_at_once(walks, phase, hears):  # noqa: F811
+    """The leg's goal at the silence is not known here to a cycle, and one that hears without being heard follows them all."""
+    c, port, run = walks(settle=settle.Settle.predicted(load_arm(), saturation_data()))
+    name = "left_knee"
+    servo, zero, answer, dumb, turn = port.servos[config.LEG_IDS[name]], c.hwi.joints_offsets[name], port._answer, [False], [phase]
+    port._answer = lambda s, *a, **k: None if dumb[0] and s is servo else answer(s, *a, **k)
+    goal = lambda: math.degrees(ft.steps_to_rad(servo.get("Goal_Position")) - zero)
+    stand = {n: ft.steps_to_rad(port.servos[i].true_position) - c.hwi.joints_offsets[n] for n, i in config.LEG_IDS.items()}
+
+    def quiet(on):
+        dumb[0] = on and hears
+        return (name,) if on and not hears else ()
+
+    def steps(n, on):
+        for _ in range(n):
+            run(1, mute=quiet(on))
+            turn[0] += 1
+            c.hwi.set_position_all(stand | {name: stand[name] + 0.25 * math.sin(2 * math.pi * turn[0] * config.LOOP_S / 0.54)})
+            port.step(config.LOOP_S)
+    steps(27, False)
+    steps(40, True)
+    run(1, "pause", mute=quiet(True))
+    for on in (True, False):
+        for _ in range(100):
+            run(1, mute=quiet(on), stick=False)
+            port.step(config.LOOP_S)
+    assert math.degrees(c.hwi.goals[name]) == pytest.approx(goal(), abs=0.1)
+    del c.still.update                                   # they stand still, by their readings
+    at = [goal()]
+    for n in range(100):
+        run(1, *(["park"] if n == 0 else []), stick=False)
+        at.append(goal())
+        port.step(config.LOOP_S)
+    assert max(abs(b - a) for a, b in zip(at, at[1:])) < 2.0
+
+
+def test_a_leg_servo_that_lost_its_power_is_not_asked_for_a_goal_it_no_longer_has(walks):  # noqa: F811
+    c, port, run = walks()
+    name, stand = "left_knee", {n: ft.steps_to_rad(port.servos[i].true_position) - c.hwi.joints_offsets[n] for n, i in config.LEG_IDS.items()}
+    c.hwi.set_position_all(stand)
+    run(3, mute=(name,))
+    port.servos[config.LEG_IDS[name]].mute = False
+    port.servos[config.LEG_IDS[name]].set("Goal_Position", 0)
+    c.hwi.read()
+    assert c.hwi.goals[name] == pytest.approx(stand[name]) and not c.hwi.missing
+
+
+def test_a_port_that_fails_in_the_start_checks_ends_the_run_with_words(tmp_path, monkeypatch):
+    sim, said = duck(list(config.ARM_IDS.values())), []
+    write, written = sim.write, [0]
+
+    def fails(data):
+        written[0] += 1
+        if written[0] > 9:
+            raise OSError(5, "Input/output error")
+        return write(data)
+    sim.write = fails
+    monkeypatch.setattr(cli, "_bus", lambda port: buslib.Bus(sim))
+    args = types.SimpleNamespace(motions=str(library.MOTIONS), bench_study_fixture=True, sim=False,
+                                 config=str(calibrated(tmp_path)), port="x", record=None, no_pad=True)
+    assert cli._run(args, say=said.append, stdin=io.StringIO(""), max_cycles=5) == 1
+    assert "Push the board's USB plug home at both ends" in said[-1] and "hold their last goals" not in said[-1]
+
+
+def test_a_shutdown_leaves_no_stiffness_to_be_sent(tmp_path):
+    c, port, _ = controller(tmp_path, None)
+    c.low_p_until, c.low_p_sent, c.powered = 1.0, True, True
+    c._let_go(types.SimpleNamespace(messages=[], torque_off=True, halt=True))
+    assert c.low_p_until is None and not c.low_p_sent
