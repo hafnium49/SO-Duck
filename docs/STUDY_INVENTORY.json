@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 61748,
-      "sha256": "1655666b48284d8f27c2a6704aa6b487d00cb065a0e0a91997ef0c8a2a6a60da"
+      "bytes": 62287,
+      "sha256": "d74ce5b288229b8fb2d0bb5152481e2283f4d291e72f4613816131ca50d65e7e"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1867,8 +1867,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 111511,
-      "sha256": "28cc7c8a6a0e40157f6e30634dcf145fc5e8831a22af3b4e4b7a0e68e3c03702"
+      "bytes": 111713,
+      "sha256": "a8436278aad8a04a4e8a79379664504be5822ab5c16fc2e5ac7aa287a441c02d"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/tests/test_control.py",
-      "bytes": 22372,
-      "sha256": "dbdabf163b63fb3228f5dc473368dfbeb4e6de801c568ee7128b38ddb72e39dc"
+      "bytes": 23785,
+      "sha256": "2b93b85ed1be32c638d8b5456aa181cda93421323129fdcbbfdba1efc9118298"
     },
     {
       "path": "robot/tests/test_cut_connection.py",
@@ -2042,8 +2042,8 @@
     },
     {
       "path": "robot/tests/test_policy_in_walk.py",
-      "bytes": 51772,
-      "sha256": "5d91f64930f24180e7d6c11695c9a522e1e65556088af8340aa2b106724dc10a"
+      "bytes": 53272,
+      "sha256": "687fe5b84b92bfc6c81829d16aa8ae7f5847d0b2085cc6d8abb4d7b9f26a539a"
     },
     {
       "path": "robot/tests/test_program.py",
@@ -3147,8 +3147,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 46797,
-      "sha256": "86ade9b43546929aff43a5d4d067c192f88979a08d80a58a54c2a01783b61e51"
+      "bytes": 47570,
+      "sha256": "8f6ed37e251fa460930135a670bd2b6fbc56c0766d2d9d597374c2c6a48caa9a"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
@@ -3227,8 +3227,8 @@
     },
     {
       "path": "spikes/walking/program.py",
-      "bytes": 37698,
-      "sha256": "54e73c8343df2df96a475cd800bd69309028cc7a93f9951b10b7ae0d3e53ee95"
+      "bytes": 39680,
+      "sha256": "b85f25116ce07951be826f9001c465757197d3ecd9b4153cd7f041d27987d49d"
     },
     {
       "path": "spikes/walking/reach.py",
@@ -3551,5 +3551,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117758208
+  "total_bytes": 117764617
 }

@@ -18,7 +18,8 @@ Scenarios:
               reach three stored targets and back, the last the one that leans the trunk most, walk again, park from Walk, B held: torque off.
   settle      a stop after walking, then the change to Arm, a stand and one target; eight times.
   pause       A in mid-stride, eight moments of the stride, then on again.
-  park        a stop after walking, then Y held: four commands, eight moments each.
+  park        a stop after walking, then Y held: four commands, eight moments each. And the park after each other end of a
+              walk: a pause, the gamepad gone and back, a flat battery, a dead IMU, and a battery that goes flat on the way to Arm.
   link        the gamepad gone in mid-stride, eight moments.
   imu         the IMU dead in mid-stride: zeros, frozen and raising, eight moments each; and dead soon
               after the first steps.
@@ -337,6 +338,11 @@ class Run:
         d = self.robot.d
         return np.r_[d.qpos[:2], self.robot.heading()]
 
+    def volts(self, volts):
+        """What every servo reads as its supply. Their strength stays: the walk's end is tried here, not a weak battery."""
+        for servo in self.port.servos.values():
+            servo.set("Present_Voltage", round(10 * volts))
+
     def hold(self, seconds, **held):
         for _ in range(round(seconds / config.LOOP_S)):
             yield held
@@ -461,20 +467,6 @@ def session(run):
     raise Failed("B held in Park did not end the program")
 
 
-def parks(moment, kind):
-    """A stop after walking, then Y held: from where the policy stopped to the pad."""
-    def scenario(run):
-        yield from in_stride(run, moment, **STICKS[kind])
-        yield from run.hold(0.2)
-        yield from standing(run)
-        yield from run.hold(1.0)
-        yield from run.hold(1.1, Y=1)
-        yield from run.until("Park", lambda: run.machine.mode == "park", 30.0)
-        yield from run.hold(1.0)
-        run.notes = {"tilt parked, deg": round(run.robot.tilt_deg(), 1)}
-    return scenario
-
-
 def in_stride(run, moment, **sticks):
     yield from to_walk(run)
     yield from standing(run)
@@ -513,6 +505,49 @@ def settles(moment, kind):
         run.notes["and three seconds later"] = round(run.robot.tilt_deg(), 1)
         yield from run.tap("RB")
         yield from reach(run, run.machine.targets[0])
+    return scenario
+
+
+ENDS = "a pause", "a lost link", "a flat battery", "a dead IMU", "a battery flat on the way to Arm"
+
+
+UPRIGHT_DEG = 5.0                        # the policy stands at 15
+
+
+def parks(moment, kind, end=None):
+    """The end of a walk, by the stick let go or by one of ENDS, then Y held: from where the policy stopped to the pad."""
+    def scenario(run):
+        yield from in_stride(run, moment, **STICKS[kind])
+        if end == "a pause":
+            yield from run.hold(0.1, A=1, **STICKS[kind])
+        elif end == "a lost link":
+            for _ in range(100):
+                yield None
+            yield from run.tap("A")                            # brings the link back
+        elif end == "a flat battery":
+            run.volts(6.3)
+            yield from run.until("the walk ended by itself", lambda: run.machine.paused, 15.0)
+        elif end == "a dead IMU":
+            run.imu.fault = "frozen"
+            yield from run.hold(0.5, **STICKS[kind])
+        if end in (None, "a battery flat on the way to Arm"):
+            yield from run.hold(0.2)
+            yield from standing(run)
+            yield from run.hold(1.0)
+        else:
+            yield from run.until("the legs held", lambda: run.machine.held)
+            yield from run.hold(1.0)
+        run.notes = {"tilt at the end of the walk, deg": round(run.robot.tilt_deg(), 1)}
+        if end == "a battery flat on the way to Arm":           # nobody presses Y: it parks by itself
+            yield from run.tap("Y")
+            run.volts(6.3)
+        else:
+            yield from run.hold(1.1, Y=1)
+        yield from run.until("Park", lambda: run.machine.mode == "park", 40.0)
+        yield from run.hold(1.0)
+        run.notes["tilt parked, deg"] = round(run.robot.tilt_deg(), 1)
+        if run.notes["tilt parked, deg"] > UPRIGHT_DEG:
+            raise Failed("it parked leaning, as the policy stands, and not by the hub")
     return scenario
 
 
@@ -656,6 +691,7 @@ def scenarios(only):
     jobs["pause"] = {f"pause, {kinds[k % 4]}, moment {k}": ("pause", (k, kinds[k % 4])) for k in range(8)}
     jobs["settle"] = {f"settle, {kinds[k % 4]}, moment {k}": ("settles", (k, kinds[k % 4])) for k in range(8)}
     jobs["park"] = {f"park, {kind}, moment {k}": ("parks", (k, kind)) for kind in kinds for k in range(8)}
+    jobs["park"] |= {f"park after {end}, {kinds[(k + j) % 4]}, moment {k}": ("parks", (k, kinds[(k + j) % 4], end)) for j, end in enumerate(ENDS) for k in range(8)}
     jobs["link"] = {f"link lost, {kinds[(k + 1) % 4]}, moment {k}": ("link", (k, kinds[(k + 1) % 4])) for k in range(8)}
     jobs["imu"] = {f"IMU {f}, {kinds[(k + j) % 4]}, moment {k}": ("imu", (k, kinds[(k + j) % 4], f))
                    for j, f in enumerate(("zero", "frozen", "raising")) for k in range(8)}
