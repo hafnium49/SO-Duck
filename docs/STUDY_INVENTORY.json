@@ -108,7 +108,7 @@
     {
       "path": "BUILD_PLAN.md",
       "bytes": 56562,
-      "sha256": "53ceb27a43bd4a661cd3b9a6afc38920f1ba44d3513a625925472f79a996cc7e"
+      "sha256": "2e3e1ea72c217707e9fd8813c2f80f680524351afd2ebf05609b9b53198342a5"
     },
     {
       "path": "CLAUDE.md",
@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 21359,
-      "sha256": "e7e9d2e385d1435330581ea2809b7d6616d9c37d96d8882691de4f963089d500"
+      "bytes": 21381,
+      "sha256": "01a0be60f0685b0a135e22f06dff0c826f90ad2effd4654fac5e08e580dfdf0a"
     },
     {
       "path": "README.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 46978,
-      "sha256": "6698d6c3849749a3d0681650eabfe1f70a83b52ba4efa8eabb3baf849e0a2300"
+      "bytes": 47018,
+      "sha256": "0149b3ea48ea55e296f76380c5aa399cdb11d25b8f2713d67ddf2f437e35c264"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -3366,5 +3366,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117221497
+  "total_bytes": 117221559
 }
