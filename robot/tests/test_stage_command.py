@@ -365,6 +365,24 @@ exec '{Path(sys.executable).as_posix()}' "$@"
     assert code == 0 and "PASS" in out, out
 
 
+@pytest.mark.parametrize("fault, words, do", [
+    ("old", "no Python 3.10 or newer on this PC", "in a new terminal window"),
+    ("no venv", "Python cannot make its folder", "names a package to install"),
+    ("no internet", "pyserial and numpy could not be fetched", "Check this PC's internet connection")])
+def test_a_pc_that_cannot_run_the_arms_half_is_told_why(desk, tmp_path, fault, words, do):
+    for name in ("python3", "python", "py"):
+        write(tmp_path / "bin" / name, """#!/bin/bash
+case $* in
+    *version_info*) [[ $FAULT != old ]];;
+    *"-m venv --clear"*) [[ $FAULT != "no venv" ]] || { echo "apt install python3-venv" >&2; exit 1; }; mkdir -p "${@: -1}/bin"; cp "$0" "${@: -1}/bin/python";;
+    *"import pip"*) ;;
+    *) exit 1;;
+esac
+""")
+    code, out = desk("prepare", fault=fault)
+    assert code == 1 and f"STOP: {words}" in out and do in out and "PASS" not in out and "the servos are not all prepared" not in out, out
+
+
 def settings(folder, text):
     """What duck_ssh.sh makes of a settings file: its exit code, the address, the key and all it printed."""
     path = Path(folder) / "sitting.env"
