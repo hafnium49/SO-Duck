@@ -155,7 +155,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
     - *Written on 2026-12-09:* the temperature and torque limits are read from the servos at start; the saturation stop's per-joint figures are predicted by `robot/tools/saturation.py` until stage 2 measures them ([robot/README.md](robot/README.md), Watches).
     - *Written on 2026-12-09:* a fall watch from the IMU, since 2026-12-23 from its gyro and accelerometer together: past 35° the policy stops, everything holds, the arm's torque limits drop to 15 %, and nothing moves until the stop and a restart (BRINGUP.md's falls rule, option 1 as the working assumption).
   - **A servo that lets go by itself** is detected, and the others hold.
-  - **Park and shutdown.** A park is always available, and shutdown parks first.
+  - **Park and shutdown.** A park is always available, and shutdown is taken only when parked.
   - **Boot.** Nothing moves at boot: the program starts idle. (7.5, 7.10)
 - **Gamepad driver.**
   - The four layers of DESIGN 7.10: device, conditioning, intents and link watch.
