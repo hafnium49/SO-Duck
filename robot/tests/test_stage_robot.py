@@ -1446,3 +1446,14 @@ def test_a_walk_that_ends_with_a_silent_leg_servo_steps_on_until_a_hand_can_have
     on = [r for r in rows if r["policy"] and r["command"][0] == pytest.approx(0.08)]
     assert 2.5 < len(on) * config.LOOP_S < 3.5
     assert rows[-1]["policy"] is False and held[0].machine.paused
+
+
+def test_a_usb_port_that_fails_before_a_drive_runs_is_told_as_the_cable(tmp_path):
+    """Found by random_stages.py: it was told as a fault of the command itself, to be brought to the builder."""
+    rig, port = duck(tmp_path, 4)
+
+    def gone(*_):
+        raise OSError("device reports readiness to read but returned no data")
+    rig.hands.answers["Press the stop."] = lambda p: setattr(port, "write", gone)
+    assert take(rig, 4) == 1
+    assert "USB cable" in stopped(rig, 4, "USB port fails")["do"] and not (rig.folder / "error.txt").exists()

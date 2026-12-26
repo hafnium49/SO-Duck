@@ -28,6 +28,10 @@ class BusError(Exception):
         self.missing = list(missing)
 
 
+class PortError(BusError, OSError):
+    """The USB port itself fails, so no servo is to blame."""
+
+
 def open_serial(device, baud=BAUD):
     import serial  # pyserial: on the robot only
     return serial.Serial(device, baud, timeout=0.01)
@@ -77,7 +81,7 @@ class Bus:
             return data
         except PORT_ERRORS as exc:
             if not self.forgiving:
-                raise
+                raise PortError(f"the servo board's USB port fails: {type(exc).__name__}: {exc}") from exc
             self.port_error = f"{type(exc).__name__}: {exc}"        # the controller tells it
             return b""
         finally:
