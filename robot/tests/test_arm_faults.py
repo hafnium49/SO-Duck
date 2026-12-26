@@ -1097,3 +1097,14 @@ def test_the_way_onto_the_path_is_the_guards():
     low = hub.copy()
     low[11] = free.arm.high[1] + 0.05                                                                    # beyond the joint's end
     assert free.line(low, low - np.r_[np.zeros(11), np.radians(6.0), np.zeros(4)], 0.0) is None
+
+
+@pytest.mark.parametrize("press", ["pause", "go"])
+def test_a_paused_motion_does_not_go_on_beside_a_servo_that_has_let_go(press):
+    m, st = machine_at()
+    step(m, st, [gp.Intent("go")], 20)
+    step(m, st, [gp.Intent("go")], 100)
+    assert m.mode == "moving" and m.player.at_rest
+    st.let_go, at = (45,), st.present.copy()
+    assert any("no torque in servo 45" in t for t in step(m, st, [gp.Intent(press)], 50))
+    assert np.allclose(st.present, at) and m.player.paused

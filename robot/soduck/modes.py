@@ -766,10 +766,10 @@ class ModeMachine:
                     self._out_of_dead_end, self._leads_back = False, True
 
         if status.let_go and self.mode in ("arm", "moving", "park"):       # also a park that would wait for a jaw without torque, and a jog
-            jog = kinds.get("jog")
-            if {"go", "park", "unpark", "stance", "mode", "legs"} & set(kinds) or jog is not None and (any(jog.value["move"]) or any(jog.value["turn"])):
+            jog, begins = kinds.get("jog"), {"go", "park", "unpark", "stance", "mode", "legs"} | ({"pause"} if self.mode == "moving" else set())
+            if begins & set(kinds) or jog is not None and (any(jog.value["move"]) or any(jog.value["turn"])):
                 self._no_torque(status, out)
-            kinds = {k: v for k, v in kinds.items() if k not in ("go", "park", "unpark", "stance", "mode", "legs", "jog")}
+            kinds = {k: v for k, v in kinds.items() if k not in begins | {"jog"}}
         self._by_hand = bool({"go", "park", "mode", "stance"} & set(kinds)) or self._by_hand and (self.parking or self.pending is not None)
         if "park" in kinds and self.mode != "park" and not self.parking:
             self.parking = True

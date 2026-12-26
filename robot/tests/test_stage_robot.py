@@ -481,11 +481,17 @@ def test_a_reach_the_battery_refuses_is_no_posture_reached(tmp_path):
     assert not any("every stored posture" in t for t in rig.said)
 
 
-def test_a_reach_that_does_not_set_off_stops_whatever_the_program_says(tmp_path):
+@pytest.mark.parametrize("silent, said", [(True, "did not set off"), (False, "that does nothing here and now")])
+def test_a_reach_that_does_not_set_off_stops_whatever_the_program_says(tmp_path, silent, said):
     rig, _ = duck(tmp_path, 3)
-    when(rig, "The stored postures, the study", lambda r: setattr(r.held.machine, "_run", lambda *a, **k: False))
+
+    def deaf(r):
+        r.held.machine._run = lambda *a, **k: False
+        if silent:
+            r.held.machine._answer = lambda *a: None
+    when(rig, "The stored postures, the study", deaf)
     assert take(rig, 3, "study") == 1, tail(rig)
-    stopped(rig, 3, "motion to 20", "did not set off")
+    stopped(rig, 3, "motion to 20", said)
 
 
 def test_a_delay_without_the_walking_simulations_limit_is_only_noted(tmp_path):
