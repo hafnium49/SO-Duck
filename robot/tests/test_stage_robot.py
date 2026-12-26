@@ -957,6 +957,20 @@ def test_reaching_starts_with_the_best_supported_posture(tmp_path):
 
 
 # ------------------------------------------------------------------ stage 5
+@pytest.mark.parametrize("change, named", [
+    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": 2.0}]}, "commands' speed"),
+    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": "half"}]}, "commands' speed"),
+    ({"commands": [{"say": "forward", "axis": "up", "sign": 1, "seconds": 2}]}, "commands"),
+    ({"arm_error_deg_max": {"shoulder_yaw": 4.0}}, "arm_error_deg_max"), ({"tilt_deg_max": -3}, "tilt_deg_max"),
+    ({"look_ahead_deg_max": "9"}, "look_ahead_deg_max"), ({"model_sha256": "abc"}, "model_sha256")])
+def test_a_file_of_limits_that_is_not_whole_is_refused_by_name(tmp_path, change, named):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, **change)
+    with pytest.raises(stage.Stop) as why:
+        stage_robot.gate(rig)
+    assert named in why.value.what, why.value.what
+
+
 def cleared(rig, **change):
     """What the walking simulation cleared, made up."""
     import hashlib
@@ -1301,20 +1315,6 @@ def test_no_third_walk_of_a_stage_is_walked_again(tmp_path):
     rig.on_say["stands still after"] = lambda r: setattr(r.body, "tilt", 0.0)
     assert take(rig, 5) == 1 and len(n) == 5, len(n)
     stopped(rig, 5, "forward three: the trunk tilted")
-
-
-@pytest.mark.parametrize("change, named", [
-    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": 2.0}]}, "commands' speed"),
-    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": "half"}]}, "commands' speed"),
-    ({"commands": [{"say": "forward", "axis": "up", "sign": 1, "seconds": 2}]}, "commands"),
-    ({"arm_error_deg_max": {"shoulder_yaw": 4.0}}, "arm_error_deg_max"), ({"tilt_deg_max": -3}, "tilt_deg_max"),
-    ({"look_ahead_deg_max": "9"}, "look_ahead_deg_max"), ({"model_sha256": "abc"}, "model_sha256")])
-def test_a_file_of_limits_that_is_not_whole_is_refused_by_name(tmp_path, change, named):
-    rig, _ = duck(tmp_path, 5)
-    cleared(rig, **change)
-    with pytest.raises(stage.Stop) as why:
-        stage_robot.gate(rig)
-    assert named in why.value.what, why.value.what
 
 
 @pytest.mark.parametrize("deg, stops", [(0.9, False), (2.0, True)])
