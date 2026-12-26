@@ -12,7 +12,7 @@ says plainly when one is due. The shaking of the walk tires the neck mount (holl
 script asks for a look at it: at start-up when no inspection is due, after a new mount's first three minutes,
 after every five minutes walked, and at the end of every run that walked. A mount that has walked its two hours
 is to be changed. The count runs while the policy has the legs, standing included: more than was walked, never
-less. It does not refuse to start: the inspection is the operator's. In a stage these lines are left out
+less. It does not refuse to start: the inspection is the operator's. In a stage the looks are left out
 (quiet), since the stage has prompts and a look of its own.
 
     python -m soduck hours                   the count and whether an inspection or a new mount is due
@@ -281,4 +281,4 @@ class Hours:
             return True, (f"INSPECTION DUE: walked {since:.1f} h since the last inspection{first}, "
                           f"the interval is {interval:.1f} h; {after}")
         return False, (f"walked {since:.1f} h since the last inspection{first}; "
-                       f"the next is due after {interval:.1f} h. Before you walk, {LOOK}")
+                       f"the next is due after {interval:.1f} h" + ("" if self.quiet else f". Before you walk, {LOOK}"))
