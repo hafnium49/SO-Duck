@@ -227,7 +227,7 @@ def jobs(limits, normal):
         out["stand"][f"{name}, 10 s"] = dict(robot=robot, walk_s=0, watch_s=8.0)
         for gait in (normal, trials.FAST):
             for kind, c in (trials.COMMANDS | trials.MIXED).items():
-                out["command"][f"{kind}, gait {gait}, {name}"] = dict(robot=robot, command=c, gait=gait, walk_s=8, watch_s=4)
+                out["command"][f"{kind}, gait {gait}, {name}"] = dict(robot=robot, command=c, gait=gait, normal=normal, walk_s=8, watch_s=4)
         for s in (0.5, 1, 2, 5):
             out["stop"][f"{name}, after {s} s"] = dict(robot=robot, command=trials.COMMANDS["forward"], walk_s=s)
     for f in trials.FLOORS:

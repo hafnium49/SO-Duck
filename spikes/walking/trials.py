@@ -223,7 +223,7 @@ def trial(job):
             if held is None:
                 held, held_s = last, since
         if held is None:
-            last = w.step(reading, told, gait if i >= begin or gait != FAST else NORMAL)
+            last = w.step(reading, told, gait if i >= begin or gait != FAST else job.get("normal", NORMAL))    # LB is pressed with the stick
         if stuck is not None:
             last = np.where(np.arange(10) == joint, stuck[1], last)
         r.write_legs(last)
