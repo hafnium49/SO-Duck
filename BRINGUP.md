@@ -78,7 +78,7 @@ One command on the owner's PC runs a stage ([OWNER_TASKS.md](OWNER_TASKS.md#5-br
 bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 ```
 
-- It says what to do by hand and waits for Enter. It then takes the readings, holds each against its limit in the tables below, and ends in **PASS** or **STOP**. A STOP says in one line what to do, and the same command goes on from the step that stopped. Nobody reads a log.
+- It says what to do by hand and waits for Enter. It then takes the readings, holds each against its limit in the tables below, and ends in **PASS** or **STOP**. A STOP says in one line what to do, and the same command goes on from the step that stopped, or from an earlier one that the repair touched. Nobody reads a log.
 - What is done with plugs, it asks for before the power comes on. No plug inside the closed body is touched after the conversion.
 - Stage 2 runs on the PC itself, with the arm's own board at its USB. The others run on the Duck, over ssh. What stage 2 found goes onto the Duck when stage 3 starts.
 - The steps that make the robot safe or put it in its place are taken again at every start. The others are not repeated once they have passed, unless the program has changed since. A pass of stage 3 or a later one counts only for the program and the stored motions it was made with: after a change of either, stage 3 comes first again, then the others. After a new `walk_gate.json` alone the passes of stages 3 and 4 stay; stages 5 and 6 come anew, and a stage left half way starts from its beginning. Stages 1 and 2 measured the hardware, and their passes stay.

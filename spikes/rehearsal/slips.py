@@ -63,8 +63,13 @@ def again(stage, name):
         change(rig)
         if tests.take(rig, stage, *keys) != 1:
             return "did not stop: " + verdict(rig)
-        rig = start(Path(folder), stage)
-        tests.looked_over(rig)
+        steps, fell = (rig.record / "stages.json").read_text(), rig.progress.fell() is not None
+        stored = rig.config.read_text()
+        rig = start(Path(folder), stage)                 # the fault is gone, and the steps that passed stay passed, as they do for the person
+        (rig.record / "stages.json").write_text(steps)
+        rig.config.write_text(stored)
+        if fell:
+            tests.looked_over(rig)
         tests.take(rig, stage)
         return verdict(rig)
 
