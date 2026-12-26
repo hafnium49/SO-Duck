@@ -863,7 +863,8 @@ def mount_again(rig, sheet):
 
 
 def mount_look(rig, sheet):
-    """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount before anything else (BRINGUP.md, stage 5)."""
+    """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount, the forearm and the shoulder part (BRINGUP.md, stage 5).
+    The shoulder part's crack would lie under the horn, where no hand or eye finds it: it goes by its hours."""
     rig.yes("Nothing moves now. Look at the neck mount from behind, with a lamp: the opening that the shoulder servo went in through, above all its two upper corners "
             "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: the second mount goes in (hollow/BUILD.md, Changing the mount), and the next is printed")
     rig.yes("Lay a fingernail across an upper corner of that opening, half on the bar above it and half on the wall beside it, and press the bar forward beside the corner with your other thumb, "
@@ -871,6 +872,9 @@ def mount_look(rig, sheet):
             "The robot does not walk on: the bar has cracked through, and the second mount goes in (hollow/BUILD.md, Changing the mount), and the next is printed")
     rig.yes("Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?", sheet,
             "The robot does not walk on: a neck screw's hole has worn, or a screw has come loose. Look at the mount's four neck screws, the two rear ones too (MAINTENANCE.md, Inside the body)")
+    rig.yes("A hand under the forearm. With the other thumb press firmly, about 3 kg, on the outer face of the fork's lower arm, right at its end beside the roll servo, towards the servo. "
+            "Then the same on the fork's upper arm. Do both ends give alike, about half a millimetre, and does nothing open?", sheet,
+            "The robot does not walk on: the forearm has split beside the servo's seat. Print it again and put it on (hollow/BUILD.md)")
     (rig.folder / WALKED).unlink(missing_ok=True)
 
 

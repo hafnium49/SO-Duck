@@ -465,12 +465,12 @@ def cmd_hours(args, say=print):
     hours = Hours(args.file)
     due, message = hours.status()
     say(message)
-    for part in PARTS:
-        say(hours.part_status(part)[1])
+    old, message = hours.parts_status()
+    say(message)
     clean, lines = hours.summary()
     for line in lines:
         say(line)
-    return 1 if due or hours.parts_due() or not clean else 0
+    return 1 if due or old or not clean else 0
 
 
 def cmd_inspected(args, say=print):
@@ -493,7 +493,7 @@ def cmd_changed(args, say=print):
     except ValueError as exc:
         say(f"not recorded: {exc}")
         return 2
-    say(f"new {PARTS[args.part][0]} recorded at {hours.data['walked_s'] / 3600:.1f} h walked; it is changed after {limit:.1f} h more")
+    say(f"new {'printed parts' if args.part == 'all' else PARTS[args.part][0]} recorded at {hours.data['walked_s'] / 3600:.1f} h walked; it is changed after {limit:.1f} h more")
     return 0
 
 
@@ -578,7 +578,7 @@ def parser():
     s.add_argument("--interval", type=float, help="hours of walking to the next inspection")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     s = sub.add_parser("changed")
-    s.add_argument("part", choices=PARTS)
+    s.add_argument("part", choices=("all", *PARTS))
     s.add_argument("--limit", type=float, help="hours of walking until this one is changed too")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     return p

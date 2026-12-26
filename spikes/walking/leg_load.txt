@@ -1,6 +1,6 @@
 The ten leg servos, 20 s of each command at full stick, 7.4 V, MuJoCo 3.3.7. Simulation only.
 
-| Robot | Command | Moved m | Motor current A | Supply current A, mean / 99th percentile / largest | By the specification's Kt A, the same three | Heat of all ten W | Hottest servo W | Longest at its torque limit |
+| Robot | Command | Moved m | Motor current A | Supply current A, mean / 99th percentile / largest | By the specification's Kt A, the same three | Heat of all ten W | Hottest servo W | Largest share of the time at its torque limit |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
 | stock Duck | standing | 0.00 | 1.5 | 0.2 / 0.2 / 0.2 | 2.4 / 2.6 / 2.6 | 1.1 | 0.43, left_knee | 0.0 %, left_hip_yaw |
 | stock Duck | forward | 1.89 | 4.1 | 1.4 / 3.7 / 4.0 | 6.7 / 12.5 / 13.0 | 9.3 | 2.86, right_knee | 2.6 %, right_knee |

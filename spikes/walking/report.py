@@ -92,7 +92,7 @@ def stand(data):
 
 
 def summary(data):
-    out = {k: data[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "mass_kg", "posture", "limits")}
+    out = {k: data[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "mass_kg", "posture", "limits")} | {"gait": data.get("gait", 1.0)}
     out["falls"] = {}
     for family in REQUIRED[:4] + ("sensor", "body", "arm_off", "load", "imu", "pause", "react", "servo", "servo_end", "zeros"):
         rows = {}
@@ -145,6 +145,7 @@ def summary(data):
 def clearance(data, source, offer_fast=True):
     """(the clearance or None, what stands against it). offer_fast=False leaves the faster gait out whatever its trials say."""
     against = []
+    trials.set_gait(data["gait"])
     for f in REQUIRED:                               # every trial of the family, not some
         missing = {name for name, _ in trials.FAMILIES[f]()} - set(data.get(f, {}))
         if missing:

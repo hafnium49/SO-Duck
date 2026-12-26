@@ -95,7 +95,7 @@ def main():
     for name, kind, r in done:
         table.setdefault(name, {})[kind] = r
     print(f"The ten leg servos, {WALK_S:.0f} s of each command at full stick, {VOLT} V, MuJoCo {mujoco.__version__}. Simulation only.\n")
-    print("| Robot | Command | Moved m | Motor current A | Supply current A, mean / 99th percentile / largest | By the specification's Kt A, the same three | Heat of all ten W | Hottest servo W | Longest at its torque limit |")
+    print("| Robot | Command | Moved m | Motor current A | Supply current A, mean / 99th percentile / largest | By the specification's Kt A, the same three | Heat of all ten W | Hottest servo W | Largest share of the time at its torque limit |")
     print("| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |")
     for name, its in table.items():
         for kind, r in its.items():

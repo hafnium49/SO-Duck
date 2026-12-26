@@ -301,7 +301,8 @@ def subclass(upstream):
             if self.controller is not None:
                 self.start_checks(self.controller.say)
                 self.controller.say(self.hours.status()[1])
-                for message in self.hours.parts_due():
+                due, message = self.hours.parts_status()
+                if due:
                     self.controller.say(message)
             self.i = 0
             self.walked_t = None                # the time of the last cycle the policy ran, for the hours walked
