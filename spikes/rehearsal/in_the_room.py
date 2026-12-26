@@ -313,7 +313,7 @@ def main():
     patch.setattr(stage, "Rig", rig)
     began = time.time()
     if CLOCK == "slow":
-        sys.settrace(by_the_clock.slowed)
+        by_the_clock.slowly()
     code = cli.main(args)
     sys.settrace(None)
     room = made[0]
