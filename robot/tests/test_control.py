@@ -475,6 +475,15 @@ def test_the_battery_level_is_that_of_most_of_its_last_readings():
     assert levels(good + [flat, flat, flat, 7.4] * 5)[7:] == ["critical"] * 18         # and single good ones
 
 
+def test_new_torque_limits_begin_the_count_anew_and_leave_the_other_limits():
+    w = SaturationWatch({40: 600}, max_time_s=0.5, max_error_rad={40: 0.1})
+    assert not w.update(0.4, {40: 600}, {})
+    w.set_limits({40: 300, 41: 300})
+    assert w.max_time_s == 0.5 and w.max_error_rad == {40: 0.1}
+    assert not w.update(0.4, {40: 300, 41: 300}, {})
+    assert set(w.update(0.2, {40: 300, 41: 300}, {})) == {40, 41}
+
+
 def test_saturation_and_lag_trip():
     w = SaturationWatch({40: 600})
     assert not w.update(0.1, {40: 590}, {})
