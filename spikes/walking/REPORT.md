@@ -59,9 +59,10 @@ One fall says little about the cause, and trying again until none falls would sa
 | Parts of 2026-12-25, first version | 0.2 m/s | 1.0 rad/s | 3 in 800, two turning left and one turning right |
 | Parts of 2026-12-25 | 0.15 m/s | 1.0 rad/s | 2 in 2,400, both forward and turning left |
 | Parts of 2026-12-25 | 0.15 m/s | 0.8 rad/s | 0 in 2,400 |
-| **The same with the final neck mount, 10.8 g heavier** | **0.15 m/s** | **0.8 rad/s** | **0 in 2,400** |
+| The same with a neck mount 9 g heavier | 0.15 m/s | 0.8 rad/s | 0 in 2,400 |
+| **The same with the final neck mount, 10.8 g heavier** | **0.15 m/s** | **0.8 rad/s** | **2 in 2,400, both forward and turning left** |
 
-So the heavier mount takes a little of the margin in fast turns, and the last row is the clearance. None in 2,400 still allows a fall in about 800 walks on such a robot (at 95 %). *First version* is a forearm 0.1 g heavier, before its joint with the servo seat was corrected. The outputs of these walks are [not kept](#what-is-not-kept-here).
+So the limits make these falls rare and do not end them. Both falls of the last row are of one robot, whose ankles both read 1° off to the same side, and of one command. That command on that robot, 600 times with other noise at each turning speed: 27 falls at 1.0 rad/s, 4 at 0.8, 1 at 0.7 and none at 0.6. The clearance stays at 0.8: its own 871 trials have no fall, a sound robot has none either, and the first walks are on a tether. Whoever turns while walking and wants more margin turns with half the stick. *First version* is a forearm 0.1 g heavier, before its joint with the servo seat was corrected. The outputs of these walks are [not kept](#what-is-not-kept-here).
 
 ### Arm moves while walking
 
@@ -118,7 +119,7 @@ Under free control the legs stay where they are, and the guard takes a step only
 
 **A dead end is the one exception.** Something that stops the arm on its way to a reach, further beside its path than the program forgives (some degrees, by the joint), leaves it where no checked way leads back, and mostly where the legs lean the trunk by more than 10°. Without a jog only the stop is left, which drops the arm. So there a jog starts at any lean. It keeps the support that it starts with, up to the rule's figures, and leads the arm back to its path.
 
-- **Some of these tip over:** 2 of 504 jogs at the walking stance and 2 of 513 at the study's, one of them before the jog began ([`dead_ends.txt`](dead_ends.txt), `free.py --dead-ends`). On the parts of 2026-12-23 it was 19 and 3 with 16 mm as the most to the front too, and 2 and 2 like this. The operator is told to hold the robot by its body first ([OPERATOR.md](../../robot/OPERATOR.md)).
+- **Some of these tip over:** 2 of 504 jogs at the walking stance and 3 of 513 at the study's, one of them before the jog began ([`dead_ends.txt`](dead_ends.txt), `free.py --dead-ends`). On the parts of 2026-12-23 it was 19 and 3 with 16 mm as the most to the front too, and 2 and 2 like this, and on those before the mount's last 1.8 g 2 and 2 too. The operator is told to hold the robot by its body first ([OPERATOR.md](../../robot/OPERATOR.md)).
 - **Not every place has that way out.** At 190 of the 694 places drawn at the walking stance and 181 of the 694 at the study's the guard lets no jog start at all, mostly because the arm is too near itself. There only the stop is left: support the arm by hand first.
 
 ## What the program does differently now

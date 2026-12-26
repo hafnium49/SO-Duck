@@ -37,7 +37,7 @@ BUILD_PLAN decision 2 gives the gamepad a free mode: the sticks move the gripper
      - At the guard's 5 mm clearance it accepts 3832 on geometry, none of them closer than 5 mm in the exact meshes. The nearest accepted posture is 6.68 mm clear.
      - At 0 mm clearance it accepts 3959, again with no posture touching; the nearest is 3.48 mm clear.
      - It refuses 277 of the 4109 postures that are at least 5 mm clear (6.7 %): 248 on the arm against itself, where the capsules are loose, and 34 on the body or legs.
-     - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2523 (50.5 %).
+     - With the wrist-roll band, the support margin and the shoulder load as well, the whole guard accepts 2525 (50.5 %).
      - Neighbours across one joint, which the guard leaves to the joint limits, touch in 56 postures, all of them wrist roll link against gripper inside the wrist-roll band the guard refuses.
    - **1000 boundary postures**, found by bisection just on the accepting side of the guard's 5 mm boundary, where a false accept would be: none touches, and the nearest is 5.30 mm clear.
    - It ran with one worker, in eight parts that each load the model once (about 3 GB) and are then combined (`--parts`, `--part`, `--report`). The checking took 37 s for the random postures and 6 s for the boundary ones.
