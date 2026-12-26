@@ -706,6 +706,7 @@ def delays(rig, sheet):
 
 
 # ------------------------------------------------------------------ stage 4
+WALKED = "walked_since_the_look.txt"      # there from the first of stage 5's walks until the neck mount was looked at
 TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay the thin board on its middle, and tape the A3 floor template onto the board by its corners. "
 BARE_FLOOR = "Take up the play mat: walking on it, the robot falls. This stage is on a hard, level, bare floor with two metres clear. "
 TETHER = ("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. "
@@ -823,10 +824,17 @@ def park_low(rig, sheet):
     end(rig, sheet, drive)
 
 
+def mount_again(rig, sheet):
+    """A run of stage 5 that stopped after its walks never came to its look at the mount: then it comes first."""
+    if (rig.folder / WALKED).exists():
+        mount_look(rig, sheet)
+
+
 def mount_look(rig, sheet):
     """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount before anything else (BRINGUP.md, stage 5)."""
-    rig.yes("Everything is off now. Look at the neck mount with a lamp, all round the upper edge of the holder that the shoulder servo sits in, above all at its two inner "
+    rig.yes("Nothing moves now. Look at the neck mount with a lamp, all round the upper edge of the holder that the shoulder servo sits in, above all at its two inner "
             "corners at the back. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: that mount is printed again (OWNER_TASKS.md, Only if something is found)")
+    (rig.folder / WALKED).unlink(missing_ok=True)
 
 
 def on_its_stand(rig, drive, how):
@@ -1143,6 +1151,7 @@ def stood_still(sheet, data, say, stopped):
 def walks(rig, sheet):
     """Each cleared command from the gamepad, its stop included."""
     drive, data, again = walk_mode(rig, sheet), rig.gate or gate(rig), 0
+    rig.file(WALKED, "")
     for n, command in enumerate(data["commands"]):
         k, sign, say = AXES[command["axis"]], command["sign"], command["say"]
         stopped, soles, rows = one_walk(rig, sheet, drive, command, k, sign)
@@ -1273,7 +1282,8 @@ STAGES = {
         Step("walking", "Reaching from the walking stance", reach_walking),
         Step("feet", "Feet off their place are refused", feet_moved),
         Step("off", "Parked, back on the stand and off", park_low, every=True)),
-    5: (Step("cleared", "The policy cleared for this robot", cleared, every=True),) + START + (
+    5: (Step("cleared", "The policy cleared for this robot", cleared, every=True),
+        Step("again", "The neck mount after an earlier run's walks", mount_again, every=True)) + START + (
         Step("stand", "A stand by the policy, held", supported_stand),
         Step("walks", "Slow walks on the tether, each with its stop", walks),
         Step("after", "From Walk to Arm and back, on the floor", after_walk),

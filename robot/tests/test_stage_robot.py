@@ -1553,3 +1553,19 @@ def test_a_crack_in_the_mount_after_the_first_walks_ends_the_walking(tmp_path):
     assert stage.run(5, [s for s in stage_robot.STAGES[5] if s.key == "mount"], rig) == 1
     assert "printed again" in stopped(rig, 5, "Is it whole, with no crack")["do"]
     assert stage_robot.STAGES[5][-1].key == "mount" and stage_robot.STAGES[5][-1].every
+
+
+def test_a_stage_5_that_stopped_after_its_walks_begins_with_the_look_at_the_mount(tmp_path):
+    rig, port = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.asked.clear()
+    look = "Look at the neck mount"
+
+    def ctrl_c(_):
+        raise KeyboardInterrupt
+    when(rig, "From Walk to Arm and back", ctrl_c)              # after the walks
+    assert take(rig, 5) == 1 and not any(look in t for t in rig.hands.asked)
+    again = [s for s in stage_robot.STAGES[5] if s.key == "again"]
+    for asked in (1, 1):                                         # and once it was looked at, not again
+        assert stage.run(5, again, rig) in (0, 1)
+        assert sum(look in t for t in rig.hands.asked) == asked
