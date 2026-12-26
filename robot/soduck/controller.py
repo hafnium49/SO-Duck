@@ -672,7 +672,7 @@ class Controller:
             if trips:
                 self.settle.drop()       # whatever holds the arm is not pushed harder
         self._leg_off(out)
-        if self.powered and t >= self.next_let_go:
+        if self.powered and (t >= self.next_let_go or set(trips) - set(was)):     # a joint far off its target may have no torque at all: that is what to tell
             self.next_let_go = t + LET_GO_PERIOD_S
             arm_ids = [i for i in config.ARM_IDS.values() if i not in self.hwi.missing]        # a silent one only costs the loop its time
             legs = [] if self.hwi.fixture else list(config.LEG_IDS.values())

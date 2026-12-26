@@ -1108,3 +1108,21 @@ def test_a_paused_motion_does_not_go_on_beside_a_servo_that_has_let_go(press):
     st.let_go, at = (45,), st.present.copy()
     assert any("no torque in servo 45" in t for t in step(m, st, [gp.Intent(press)], 50))
     assert np.allclose(st.present, at) and m.player.paused
+
+
+def test_a_servo_without_torque_is_told_as_that_and_not_as_an_arm_that_something_touches():
+    """Found by random_stages.py: far behind its target is seen before the next look at the torques, once a second."""
+    run = begun("go 13", seconds=1.5)
+    assert run.c.machine.mode == "moving"
+    servo, step = run.port.servos[41], run.port.servos[41].step
+    servo.let_go()
+
+    def falls(dt):
+        step(dt)
+        servo.true_position -= 400 * dt
+        servo.set("Present_Position", round(servo.true_position))
+    servo.step, run.c.next_let_go = falls, run.t + 60
+    n = len(run.said)
+    run.go(seconds=1.5)
+    told = [t for t in run.said[n:] if t.startswith("servo 41")]
+    assert told and all("torque off by itself" in t for t in told) and run.c.machine.mode == "arm"

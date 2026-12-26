@@ -1085,7 +1085,7 @@ def on_command(row, axis, sign, speed, share, limits=None):
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
     rig.ask(f"The robot is to walk {command['say']}: see that it has a metre and a half of clear floor that way. If it has not, lift it by its body and set it down with room, both soles flat. "
-            f"Walk along behind the robot, in one hand the tether, held short and no higher than its roof, with the stop beside it; in the other the gamepad. After Enter press A on the gamepad and let it go. Then walk it {command['say']} for {command['seconds']:g} seconds, "
+            f"Walk along behind the robot, in one hand the tether, held short and no higher than its roof, with the stop beside it; in the other the gamepad. After Enter press A on the gamepad and let it go. It has to stand for three seconds then, so count to three. Then walk it {command['say']} for {command['seconds']:g} seconds, "
             "then let the stick go. Push the stick well over, but not against its rim, and leave the other directions alone.")
     drive.rows.clear()
     need, walked = round(command["seconds"] * config.LOOP_HZ), 0
@@ -1108,7 +1108,7 @@ def one_walk(rig, sheet, drive, command, k, sign):
         walked = walk_it(rig, drive, command, k, sign)
         if walked is None:
             soles_judged(sheet, f"{command['say']}: before it", drive.controller.raw)
-    sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A and let it go, and only then push the stick, for the whole time")
+    sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A and let it go, count to three while the robot stands, and only then push the stick, for the whole time")
     rig.say("\n>>> Let the stick go.")
     zero, still = None, False
     for _ in range(round(20 * config.LOOP_HZ)):

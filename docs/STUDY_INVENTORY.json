@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 43485,
-      "sha256": "efc99ec0368f92bafe27e218e7884c67f8e3454be42c8e62acf4835913a2e54f"
+      "bytes": 43744,
+      "sha256": "7263c7f16beda73a963c260f7a4f2438d95ba55c43d922d2ecd798b4dbee4d20"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1747,8 +1747,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 56513,
-      "sha256": "229661a208511f7089fb58e42234ba429cd573e21a24f7c5d22ce3af7ded1d61"
+      "bytes": 56621,
+      "sha256": "0290b251849d58bb99744c088126bafb5b4e74ab836a12db69832df5a8b145a2"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1877,8 +1877,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 82324,
-      "sha256": "22549678e923d4f9ccf123987c7534cd1b2121c96e7a0540de64e4d77d901599"
+      "bytes": 82422,
+      "sha256": "de17bf27f38f45943b13304b4ecffb5870fe7d0aef077dd0a1f52b03af480947"
     },
     {
       "path": "robot/soduck/support.py",
@@ -1942,8 +1942,8 @@
     },
     {
       "path": "robot/tests/test_arm_faults.py",
-      "bytes": 48738,
-      "sha256": "78945b00ce92fa6193d25006b971d243dc7053f65949341ab3f162e94734cc0e"
+      "bytes": 49521,
+      "sha256": "5bb42a148156f2be9c25f60a39f9d7acd27fe59992678c4e8248415ba74982a5"
     },
     {
       "path": "robot/tests/test_armprep.py",
@@ -2042,8 +2042,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 80224,
-      "sha256": "c76cbda1cc9bb76d95a2f40c26641bb35269779a51f772061874396a9a630c80"
+      "bytes": 80980,
+      "sha256": "beedd2afd96b57afc5afde33248a7fff01f2eb47561490dd5f502466baa9222b"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -2918,7 +2918,7 @@
     {
       "path": "spikes/rehearsal/in_the_room.py",
       "bytes": 14623,
-      "sha256": "e7487448687c58401bcd627aadd976ee78985aaec100f539c88fd91d576d6038"
+      "sha256": "495cc388683f32ae98469f34fba589e072982665385f8363399996b7c5cf6748"
     },
     {
       "path": "spikes/rehearsal/made_up_policy.py",
@@ -3386,5 +3386,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117248010
+  "total_bytes": 117250014
 }
