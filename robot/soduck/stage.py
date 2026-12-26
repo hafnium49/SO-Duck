@@ -29,10 +29,11 @@ from pathlib import Path
 import numpy as np
 
 from .armprep import Hands, Refused
-from .bus import BusError
+from .bus import BusError, PortError
 
 HOME = Path.home()
 RECORD = HOME / "so_duck_record"
+USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the record's folder"
 
 
@@ -346,6 +347,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         stop = exc
     except Refused as exc:
         stop = Stop(str(exc), "Do what the line above says")
+    except PortError as exc:
+        stop = Stop(str(exc), USB_CABLE)
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
