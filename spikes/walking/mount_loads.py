@@ -34,7 +34,6 @@ import trials  # noqa: E402
 
 SEAT_M = np.array([-11.17, 1.52, 154.42]) / 1000         # in the trunk's frame, about which the moments are: hollow/fine_strength.py's SEAT_CENTRE_MM
 LAND_S = 1.5
-STEP_ROWS = 135                                          # steps of the simulation in a foot's step at upstream's gait: half of 27 cycles of ten
 GIVES = trials.Robot(mount_flex=trials.MOUNT)
 # What a landing hangs on, one at a time: (robot, share of the full stick, what is changed in its model). MuJoCo's time constant of a contact says how softly
 # a foot lands: 0.02 s in the walking model.
@@ -48,12 +47,10 @@ VARIED = {
     "the mount gives twice as much": (trials.Robot(mount_flex=trials.MOUNT / 2), 1, {}),
     "the arm's servos softer": (trials.Robot(mount_flex=trials.MOUNT, arm_kp=trials.SOFT_ARM), 1, {}),
     "the stick 0.8 over": (GIVES, 0.8, {}),
-    **{f"{'as designed' if name == 'gives' else name} with steps {gait} times as quick": (robot, 1, dict(gait=gait))
-       for name, robot in ({"gives": GIVES} | trials.WORST).items() for gait in (1.1, 1.2)},
 }
 
 
-def change(m, landing=None, damping=1, arm=None, gait=None):
+def change(m, landing=None, damping=1, arm=None):
     """The model with softer or harder landings, or with a mount that damps more or less than its 5 %."""
     if landing is not None:
         m.geom_solref[:, 0] = landing
@@ -130,7 +127,7 @@ def one(job):
     if kind == "walk":
         begin = round(trials.STAND_S / sim.SIM_DT)
         walked = slice(begin, begin + round(trial["walk_s"] / sim.SIM_DT))
-        return name, result["fell"], dict(walk=np.array(r.loads[walked]), sunk=1000 * np.array([max(r.sunk[walked])]), step=np.array([round(STEP_ROWS / trial.get("gait", 1.0))]))
+        return name, result["fell"], dict(walk=np.array(r.loads[walked]), sunk=1000 * np.array([max(r.sunk[walked])]))
     if r.state is None:
         return name, False, {}
     out = {contact: land(r.state, timeconst) for contact, timeconst in falls.CONTACTS.items()}
@@ -140,8 +137,7 @@ def one(job):
 def varied(spec):
     for name, (robot, share, changed) in VARIED.items():
         for kind, c in trials.COMMANDS.items():
-            yield f"walk; {name}, {kind}", "walk", dict(spec=spec, robot=robot, arm=changed.get("arm", trials.CARRY), command=[share * x for x in c], gait=changed.get("gait", 1.0), stand_gait=changed.get("gait", 1.0),
-                                                           walk_s=8, watch_s=0.02, changed=changed)
+            yield f"walk; {name}, {kind}", "walk", dict(spec=spec, robot=robot, arm=changed.get("arm", trials.CARRY), command=[share * x for x in c], walk_s=8, watch_s=0.02, changed=changed)
 
 
 def jobs(spec):
@@ -171,12 +167,10 @@ def main():
     spec = (args.playground, args.policy, args.contract)
     with Pool(args.jobs) as pool:
         done = list(pool.imap_unordered(one, list((varied if args.vary else jobs)(spec)), chunksize=4))
-    # a walk that ends in a fall is not one that tires the mount, and a trial with a fault counts only if it falls
-    kept = {f"{name}|{what}": rows.astype(np.float32) for name, fell, loads in done for what, rows in loads.items() if ("walk" in loads) != fell}
+    kept = {f"{name}|{what}": rows.astype(np.float32) for name, fell, loads in done for what, rows in loads.items() if what in ("walk", "sunk") or fell}
     np.savez_compressed(args.out, **kept)
     walks, fell = [n for n, _, _ in done if n.startswith("walk")], [n for n, f, _ in done if f]
     print(f"{len(walks)} walks, {len(done) - len(walks)} walks with a fault, {len(fell)} falls, MuJoCo {mujoco.__version__}. Simulation only.")
-    print("Walks that fell, left out:", "; ".join(n for n in fell if n.startswith("walk")) or "none")
 
 
 if __name__ == "__main__":

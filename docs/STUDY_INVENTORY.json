@@ -1597,8 +1597,8 @@
     },
     {
       "path": "hollow/walk_strength.py",
-      "bytes": 13832,
-      "sha256": "f11d6b39e7156fd58670f9f6aba0fa1a34149af4468bc1e377c3a05fa5e05c53"
+      "bytes": 13535,
+      "sha256": "ca2cdb50a51e6d7475b12a2ddaa1316fbebd18447fb3e3607696fc595df16ba9"
     },
     {
       "path": "hollow/walk_strength.txt",
@@ -3171,11 +3171,6 @@
       "sha256": "521a4b2c6f977949cf68f195a304c359f423ac4e8a4cdfc26ab58a1de645711c"
     },
     {
-      "path": "spikes/walking/many.py",
-      "bytes": 3297,
-      "sha256": "4201c20433b777c7b54b21a19ef38da5d736f7b291766ff20ee19b4a36030c67"
-    },
-    {
       "path": "spikes/walking/mat.py",
       "bytes": 10580,
       "sha256": "18ba0d85819994e5dd8ef215f145a476b9aa49718ec9bb5b080aad4e834deb25"
@@ -3187,8 +3182,8 @@
     },
     {
       "path": "spikes/walking/mount_loads.py",
-      "bytes": 10532,
-      "sha256": "4e4f0834ff7589d5966b8e64eb3d3c0e33fc2688c2f05e0d374ff779fa1e8311"
+      "bytes": 9769,
+      "sha256": "540e5945995c089140e73de4a88c00e629b460ecca0ae0181e45a41bfe49f633"
     },
     {
       "path": "spikes/walking/program.py",
@@ -3237,8 +3232,8 @@
     },
     {
       "path": "spikes/walking/trials.py",
-      "bytes": 29404,
-      "sha256": "a04f5274eca07e72704254f92b6f1aeaca1b7dd15a8cc944d52e34f4cee83aa6"
+      "bytes": 29265,
+      "sha256": "2e287c8f4f62bf464f46ac2e9645d9cc0af96ebcfe8ce9a9b750cc1cadd1331e"
     },
     {
       "path": "stock/README.md",
@@ -3516,5 +3511,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117699248
+  "total_bytes": 117694752
 }
