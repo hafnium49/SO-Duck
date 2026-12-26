@@ -1,6 +1,6 @@
 # Operator's card
 
-`feedback stop: …` means a servo did not answer or the configured IMU is invalid, silent or frozen. Arm motion stops in that cycle. The hold uses the current posture when complete and the last sent goal otherwise. Queued commands are cleared and new motion is blocked while the fault persists. In Walk the robot first comes to a stand (below). Recordings include `feedback_fault` and the missing IDs.
+`feedback stop: …` means a servo did not answer, none did (`no servo answers`: the stop was pressed, or the servos have no power) or the configured IMU is invalid, silent or frozen. Arm motion stops in that cycle. The hold uses the current posture when complete and the last sent goal otherwise. Queued commands are cleared and new motion is blocked while the fault persists. In Walk the robot first comes to a stand (below). Recordings include `feedback_fault` and the missing IDs.
 
 Stage 2, on the owner's PC, uses the [stand and fixture conditions](../OWNER_TASKS.md#5-bring-up). The messages `stage 2 fixture: arm only, no pad or leg moves` and `stage 2 start refused: study hub and closed jaw required` indicate that only guarded arm moves from the supported hub are available.
 

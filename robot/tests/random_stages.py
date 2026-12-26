@@ -2,12 +2,13 @@
 
     python robot/tests/random_stages.py FIRST LAST [STAGE]     the seeds from FIRST up to LAST, of all stages or of one
 
-Each story takes one of stages 3 to 6 with a person who does what each prompt asks, and breaks one thing at a moment drawn from the whole
-stage. Then the person does what the STOP says: presses the stop, lays the arm on its pad, sets the feet on the blocks, repairs what was
+Each story takes one of stages 2 to 6 with a person who does what each prompt asks, and breaks one thing at a moment drawn from the whole
+stage. Then the person does what the STOP says: presses the stop, puts the arm and the feet where they were at the start, repairs what was
 broken and gives the same command again. The rules, whatever broke and whenever:
 
 - the command ends in PASS or in STOP, never in an error of its own, and a STOP says what to do;
 - it does not pass over a fault that lasts;
+- a STOP names what broke, or the person looks in the wrong place;
 - when it ends, no servo holds unless the person has been told so;
 - once the fault is gone the stage passes.
 """
@@ -24,13 +25,16 @@ HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path[:0] = [str(HERE), str(HERE.parent)]
 
-from soduck import config, stage  # noqa: E402
-from stage_rig import robot_servos, switch  # noqa: E402
+from soduck import config, stage, stage_arm  # noqa: E402
+from stage_rig import switch  # noqa: E402
+import test_stage_arm as arm  # noqa: E402
 import test_stage_robot as robot  # noqa: E402
 
-IDS = [*config.LEG_IDS.values(), *config.ARM_IDS.values()]
-SPAN_S = {3: 300, 4: 90, 5: 78, 6: 65}       # s of a sound stage on its own clock
+SPAN_S = {2: 535, 3: 415, 4: 90, 5: 78, 6: 65}       # s of a sound stage on its own clock
 ENOUGH_S = 5.0                                   # a fault that lasts and is this old when the stage ends has been met
+
+
+SEEN = "    "                                    # before the STOP, in a story's line
 
 
 class Broken(AssertionError):
@@ -66,7 +70,7 @@ FAULTS = {
     "a servo is silent for 0.3 s": (lambda r, i: (setattr(r.sim.servos[i], "mute", True), r.later(0.3, lambda: setattr(r.sim.servos[i], "mute", False))), lambda r, i: None, False),
     "a servo lets go": (lambda r, i: r.sim.servos[i].let_go(), lambda r, i: None, False),
     "a servo is hot": (lambda r, i: r.sim.servos[i].set("Present_Temperature", 68), lambda r, i: r.sim.servos[i].set("Present_Temperature", 30), True),
-    "the battery is flat": (lambda r, i: [s.set("Present_Voltage", 62) for s in r.sim.servos.values()], lambda r, i: [s.set("Present_Voltage", 78) for s in r.sim.servos.values()], True),
+    "the battery is flat": (lambda r, i: [s.set("Present_Voltage", 62) for s in r.sim.servos.values()], lambda r, i: [s.set("Present_Voltage", r.volts) for s in r.sim.servos.values()], True),
     "the USB port fails": (lambda r, i: port_dies(r), lambda r, i: port_back(r), True),
     "the IMU reads zero": (lambda r, i: imu_reads(r, "zero"), lambda r, i: r.body.__dict__.pop("imu", None), True),
     "the IMU raises": (lambda r, i: imu_reads(r, "raises"), lambda r, i: r.body.__dict__.pop("imu", None), True),
@@ -76,13 +80,26 @@ FAULTS = {
 }
 
 
+OF_THE_ROBOT = ("the IMU reads zero", "the IMU raises", "the gamepad is gone")       # at stage 2 there is the arm alone
+
+
+# What a STOP has to say, in itself or in what it tells to do.
+NAMES = {"a servo is silent": "answer|silent", "a servo is silent for 0.3 s": "answer|silent|asked for twice", "a servo lets go": "torque|let go", "a servo is hot": "hot|cool",
+         "the battery is flat": "battery|supply|volt", "the USB port fails": "USB", "the IMU reads zero": "IMU", "the IMU raises": "IMU",
+         "the gamepad is gone": "gamepad|link", "the stop is pressed": "answer|silent|stop", "Ctrl-C": "ended by hand"}
+
+
+OF_ONE_SERVO = ("a servo is silent", "a servo lets go", "a servo is hot")
+
+
 class Story:
     def __init__(self, seed, folder, number=None, fault=None):
         rng = random.Random(seed)
-        self.number = number or rng.choice((3, 4, 5, 6))
-        self.what = fault or rng.choice(list(FAULTS))
-        self.servo, self.at = rng.choice(IDS), rng.uniform(0, SPAN_S[self.number])
-        self.rig, self.port = robot.duck(folder, self.number)
+        self.number = number or rng.choice((2, 3, 4, 5, 6))
+        self.what = fault or rng.choice([f for f in FAULTS if self.number > 2 or f not in OF_THE_ROBOT])
+        self.rig, self.port = arm.bench(folder) if self.number == 2 else robot.duck(folder, self.number)
+        self.servo, self.at = rng.choice(list(self.port.servos)), rng.uniform(0, SPAN_S[self.number])
+        self.rig.volts, self.start = 75 if self.number == 2 else 78, {i: s.true_position for i, s in self.port.servos.items()}
         if self.number == 5:
             robot.cleared(self.rig)
         self.todo, self.broke_at = [(self.at, self.breaks)], None
@@ -106,7 +123,7 @@ class Story:
 
     def take(self):
         self.rig.said.clear()
-        code = robot.take(self.rig, self.number)
+        code = stage.run(2, stage_arm.STEPS, self.rig) if self.number == 2 else robot.take(self.rig, self.number)
         error = self.rig.folder / "error.txt"
         if error.exists():
             text = error.read_text()
@@ -130,13 +147,17 @@ class Story:
         told = "\n".join(self.rig.said[-6:])
         if holding and not re.search(r"press the (independent )?stop|stop pressed", told, re.I):
             raise Broken(f"servos {holding} hold and nobody is told")
+        words = last + self.rig.verdict(self.number)[1].get("do", "")
+        joint = next(n for n, i in config.ALL_IDS.items() if i == self.servo)
+        if code and not (re.search(NAMES[self.what], words, re.I) and (self.what not in OF_ONE_SERVO or re.search(rf"\b{self.servo}\b|{joint}", words))):
+            raise Broken("the STOP does not name what broke: " + last + "\n" + self.rig.verdict(self.number)[1]["do"])
         if code:
             self.repair()
             self.todo.clear()
-            code, last = self.take()
+            stop, (code, last) = last, self.take()
             if code:
                 raise Broken("repaired, and yet: " + last)
-            return "stopped, then passed"
+            return "stopped, then passed" + SEEN + stop.splitlines()[0]
         return "passed" if not self.must else f"passed, {self.rig.now - self.broke_at:.1f} s after it"
 
     def repair(self):
@@ -149,12 +170,12 @@ class Story:
             s.mute = True
             s.__dict__.pop("step", None)                         # nothing is between the jaws any more
         switch(self.port, True)
-        for fresh in robot_servos(robot.LOADED[0], 78):          # the arm on its pad, the feet on the blocks
-            s = self.port.servos[fresh.id]
-            s.true_position = fresh.true_position
-            s.set("Present_Position", int(fresh.true_position))
-            s.set("Goal_Position", int(fresh.true_position))
-        self.rig.body.feet, self.rig.body.tilt, self.rig.body.presses = (False, False), 0.0, []
+        for i, there in self.start.items():                      # the arm on its pad, the feet on the blocks; at stage 2 the arm upright
+            self.port.servos[i].true_position = there
+            self.port.servos[i].set("Present_Position", int(there))
+            self.port.servos[i].set("Goal_Position", int(there))
+        if self.number > 2:
+            self.rig.body.feet, self.rig.body.tilt, self.rig.body.presses = (False, False), 0.0, []
 
 
 def tell(seed, number=None, fault=None):
@@ -178,6 +199,7 @@ if __name__ == "__main__":
         came, story = tell(seed, number)
         bad += story is not None
         print(story or f"seed {seed}, {came}", flush=True)
-        counts[(came or "broken").split(": ")[-1]] = counts.get((came or "broken").split(": ")[-1], 0) + 1
+        what = came.split(SEEN)[0].split(": ")[-1] if came else "broken"
+        counts[what] = counts.get(what, 0) + 1
     print(json.dumps(counts))
     sys.exit(bool(bad))

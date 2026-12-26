@@ -57,6 +57,7 @@ UNTWIST_DEG_S = 0.5                  # how fast the program moves each ankle's z
 ARM_SAG_DEG = 1.0                    # ... an arm joint: its predicted error at rest and this, for backlash and offsets (ASSUMED)
 LEG_SAG_DEG = 5.0                    # how far a held leg may rest off its goal (ModeMachine.sag): twice what the walking simulation shows
 LOW_P, LOW_P_S = 2, 1.0              # stiffness at start-up and how long it is kept, as upstream's turn_on
+NO_SERVO = "no servo answers"
 LET_GO_PERIOD_S = 1.0
 LET_GO_BITS = 1 << 2 | 1 << 5         # temperature and overload in a servo's status byte: it may have let go
 SILENT = "did not answer"
@@ -809,9 +810,12 @@ class Controller:
             # Pad intents have been discarded. Keep terminal shutdown available on the pad.
             status.link_lost = False
             intents = [gp.Intent("shutdown")]
+        if self._port_error() and t >= self.next_port_said:      # before the servos, which it silences: a stage tells the first
+            self.next_port_said = t + LET_GO_PERIOD_S
+            self._tell(f"the servo board's USB port fails: {self._port_error()}")
         faults = []
         if self.hwi.missing:
-            faults.append(f"servos not answering: {self.hwi.missing}")
+            faults.append(f"servos not answering: {self.hwi.missing}" if set(self.hwi.missing) < set(self.hwi.ids) else NO_SERVO)
         if not status.imu_ok:
             faults.append("IMU fault")
         fault = ", ".join(faults) or None
@@ -834,9 +838,6 @@ class Controller:
             typed = [i for i in intents if i.kind == "stop" and i.why != "watch"]       # a person's own stop still counts as one
             intents = [gp.Intent("shutdown")] if shutdown else [*typed, gp.Intent("stop", why="watch")]
         self.feedback_fault = fault
-        if self._port_error() and t >= self.next_port_said:
-            self.next_port_said = t + LET_GO_PERIOD_S
-            self._tell(f"the servo board's USB port fails: {self._port_error()}")
         out = self.machine.cycle(intents, status)
         if out.torque_off:
             self._let_go(out)
