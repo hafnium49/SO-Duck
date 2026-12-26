@@ -25,6 +25,7 @@ import math
 import sys
 import time
 import traceback
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,7 +42,9 @@ LEG_HELD = ("The stop pressed and the robot on its stand, see whether something 
 ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. If it was not, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, "
               "of the stop, and of the lead to the first servo")
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
-BUILDER = "Keep the record. Start a session on this repository, name the stage and give it the record's folder"
+BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
+HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
+BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
 class Stop(Exception):
@@ -337,13 +340,33 @@ def unwritten(exc):
 
 
 def kept(say, write):
-    """write(), at the end of a stage, where nothing may keep the robot's own end from being seen to. The error, or None."""
+    """write(), at the end of a stage, where nothing may keep the robot's own end from being seen to."""
     try:
         write()
     except OSError as exc:
         say(f"not written down: {exc}")
-        return exc
-    return None
+
+
+def hand_in(rig, drive=None):
+    """What led to the stop, which no step has filed yet, and one file with what a session needs to find why a stage stopped: every small file of the record, the configuration, and the newest
+    recordings as far as there is room. robot/tools/read_record.py reads it. The whole record would be too large to send."""
+    last, pack_of = rig.folder / LAST, rig.folder / HANDED
+    last.unlink(missing_ok=True)
+    if drive is not None and drive.controller is not None and drive.rows:
+        drive.controller.recorder.save(rig.folder / f"new_{LAST}")
+        (rig.folder / f"new_{LAST}").replace(last)
+    new, left = rig.folder / f"new_{HANDED}", HANDED_MB * 1_000_000
+    files = [p for p in sorted(rig.record.rglob("*")) if p.is_file() and not p.name.startswith("new_") and p.name != HANDED]
+    recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: -p.stat().st_mtime)
+    with zipfile.ZipFile(new, "w", zipfile.ZIP_DEFLATED, compresslevel=1, strict_timestamps=False) as pack:      # a Pi without a network starts in 1970
+        for path in [p for p in files if p not in recordings] + recordings:
+            size = path.stat().st_size
+            if size <= left:
+                left -= size
+                pack.write(path, path.relative_to(rig.record).as_posix(), zipfile.ZIP_STORED if path.suffix == ".gz" else None)
+        if Path(rig.config).is_file():
+            pack.write(rig.config, "duck_config.json")
+    new.replace(pack_of)
 
 
 @steady()
@@ -390,7 +413,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
-        stop = Stop("ended by hand", "Nothing: it goes on from here")
+        stop = Stop(BY_HAND, "Nothing: it goes on from here")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
         text = traceback.format_exc()
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
@@ -412,7 +435,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             rig.held.close()
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the recording was not saved ({exc})")
-    rig.held = None
+    drive, rig.held = rig.held, None
     if stop is None and verdict != "PASS":
         stop = Stop("a step was taken back and not taken again")
     record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
@@ -422,6 +445,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             draft = rig.file(name + ".new", record)
             progress.set_passed(stage, record["ended"], hand_on)
             draft.replace(rig.folder / name)
+            for old in (HANDED, LAST):                   # an earlier stop's. Until then they stay: the same command may be run again before they are looked at
+                (rig.folder / old).unlink(missing_ok=True)
         except OSError as exc:
             stop = Stop(*unwritten(exc))
     if stop is not None:
@@ -433,4 +458,10 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     if held or stage == 1:
         say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
     say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}. Then run the same command again: it goes on from here.")
+    if stop.what != BY_HAND:         # last: the person has been told by now, and it takes the Pi some seconds
+        try:
+            hand_in(rig, drive)
+        except (Exception, KeyboardInterrupt):           # the stop has been written down; this is a help and no more
+            for new in rig.folder.glob("new_*"):
+                kept(lambda text: None, new.unlink)
     return 1

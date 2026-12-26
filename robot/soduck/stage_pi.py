@@ -29,6 +29,7 @@ from .stage import Step, Stop
 CLOSED = "Press the stop, so that no servo has power"
 IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header"
 MEMORY_MB = 60.0                        # (call) free with everything loaded, on a 512 MB Pi
+TELEMETRY_MB = 40                       # what the last two minutes of every reading take (controller.Recorder)
 HOTTEST_C = 80.0                        # the Pi slows itself down from here
 PACE = 50.0                             # (call) % of the minute's cycles, its loading included: less is no load test
 BUSY_S = 60.0
@@ -480,6 +481,7 @@ def busy(rig):
     def work():
         try:
             import onnxruntime
+            seen["telemetry"] = np.ones(TELEMETRY_MB * 10 ** 6, np.uint8)            # the program keeps as much, two minutes after its start
             session = onnxruntime.InferenceSession(str(rig.policy), providers=["CPUExecutionProvider"])
             name, zeros = session.get_inputs()[0].name, [np.zeros(101, np.float32)]
             guard = guard_steps() if on else itertools.repeat(None)

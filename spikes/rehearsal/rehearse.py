@@ -139,6 +139,11 @@ def nearest(rows, count=3):
     return sorted(out.values(), reverse=True)[:count]
 
 
+def plain(rows):
+    """{a reading's name: its value}, what robot/tools/read_record.py holds a real robot's record against."""
+    return {r["name"]: float(f"{r['value']:.3g}") for r in rows if isinstance(r.get("value"), (int, float)) and "ok" in r}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--upstream", required=True)
@@ -152,6 +157,7 @@ def main():
     room = Room(folder, args.upstream)
     revision = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     lines, failed = [f"The bring-up rehearsed on the simulated bus, program {revision}. Nothing here is hardware.", ""], 0
+    sound = {}
     for what in args.stages.split(","):
         before = len((folder / "seen.jsonl").read_text().splitlines()) if (folder / "seen.jsonl").exists() else 0
         began = time.time()
@@ -168,6 +174,7 @@ def main():
             seen, record = [json.loads(t) for t in (folder / "seen.jsonl").read_text().splitlines()][before:], readings(room, what)
             if seen and record:
                 rows = record["readings"]
+                sound[what] = plain(rows)
                 judged = [r for r in rows if "ok" in r]
                 lines.append(f"    {len(judged)} readings held against a limit; {len(seen[-1]['prompts'])} prompts end with Enter, {seen[-1]['without_enter']} without; "
                              f"{seen[-1]['simulated_s'] / 60:.0f} minutes on the robot's clock; torque left on: {seen[-1]['torque_left'] or 'none'}")
@@ -187,6 +194,8 @@ def main():
     print(f"the room: {folder}")
     if args.write and not failed:
         (HERE / "rehearsal.txt").write_text(text, encoding="utf-8")
+        if len(sound) == 6:
+            (HERE / "sound.json").write_text(json.dumps(sound, indent=0, sort_keys=True) + "\n", encoding="utf-8")
     return 1 if failed else 0
 
 

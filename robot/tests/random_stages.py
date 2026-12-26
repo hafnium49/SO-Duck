@@ -95,6 +95,7 @@ FAULTS = {
     "the gamepad is gone": (lambda r, i: setattr(r, "pad_gone", True), lambda r, i: setattr(r, "pad_gone", False), False),
     "the stop is pressed": (lambda r, i: switch(r.sim, False), lambda r, i: None, True),
     "the card is full": (lambda r, i: card(r, True), lambda r, i: card(r, False), False),
+    "the computer stands still for 1 s": (lambda r, i: r.stall(1.0), lambda r, i: None, False),
     "Ctrl-C": (lambda r, i: interrupted(r), lambda r, i: None, False),
     "something holds a joint": (lambda r, i: held(r.sim.servos[i]), lambda r, i: None, False),
     "the robot falls": (lambda r, i: setattr(r.body, "tilt", 70.0), lambda r, i: None, True),
@@ -109,6 +110,7 @@ ON_ITS_FEET = ("the robot falls",)               # at stage 3 it is tied to its 
 NAMES = {"a servo is silent": "answer|silent", "a servo is silent for 0.3 s": "answer|silent|asked for twice|acknowledge", "a servo lets go": "torque|let go", "a servo is hot": "hot|cool",
          "the battery is flat": "battery|supply|volt", "the USB port fails": "USB", "the IMU reads zero": "IMU", "the IMU raises": "IMU",
          "the gamepad is gone": "gamepad|link", "the stop is pressed": "no servo answers", "Ctrl-C": "ended by hand", "the card is full": "nothing can be written",
+         "the computer stands still for 1 s": "wait for a cycle|period",
          "something holds a joint": "touch|held|holds|rub|loose|blocked|horn|jaw|zero|slip|turn", "the robot falls": "fall|lean|level|tilt"}
 
 
@@ -131,6 +133,7 @@ class Story:
         self.todo, self.broke_at, self.mended = [(self.at, self.breaks)], None, False
         self.rig.later = lambda s, act: self.todo.append((self.rig.now + s, act))
         moves = self.rig.pass_time
+        self.rig.stall = moves                               # no turn of the program in it
 
         def pass_time(seconds):
             moves(seconds)

@@ -33,7 +33,7 @@ refused() {  # exit status, what the Duck said, what to do: the Duck's own look 
 
 sum256() { sha256sum 2>/dev/null || shasum -a 256; }      # an older Mac has the second only
 export COPYFILE_DISABLE=1       # and its tar else sends a second file beside each
-stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and give it $HOME/so-duck-record.}" >&2; exit 1; }
+stop() { ended=yes; printf '\nSTOP: %s\nWhat to do: %s\n' "$1" "${2:-Run the same command again. If it repeats, start a session on this repository and show it these lines.}" >&2; exit 1; }
 
 # ------------------------------------------------------------------ what runs on this PC, with the arm's own board at its USB
 pc_python() {  # sets py: a Python of this program's own, with pyserial and numpy
@@ -42,10 +42,10 @@ pc_python() {  # sets py: a Python of this program's own, with pyserial and nump
     for p in python3 python py; do
         if "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then python=$p; break; fi
     done
-    [[ -n $python ]] || stop "no Python 3.10 or newer on this PC" "Install Python from python.org, then run it again."
+    [[ -n $python ]] || stop "no Python 3.10 or newer on this PC" "Install Python from python.org, then run it again in a new terminal window."
     find_py() { py=$venv/bin/python; [[ -x $py ]] || py=$venv/Scripts/python.exe; "$py" -c 'import pip' 2>/dev/null; }
     # one that a broken-off command left half made is made anew
-    find_py || { "$python" -m venv --clear "$venv" && find_py; } || stop "Python cannot make its folder $venv" "See that this PC has room for it, then run it again."
+    find_py || { "$python" -m venv --clear "$venv" && find_py; } || stop "Python cannot make its folder $venv" "If a line above names a package to install, as Ubuntu's Python does, install that. Else see that this PC has room. Then run it again."
     "$py" -c 'import serial, numpy' 2>/dev/null || "$py" -m pip install --quiet --disable-pip-version-check pyserial numpy ||
         stop "pyserial and numpy could not be fetched" "Check this PC's internet connection, then run it again."
 }
@@ -293,8 +293,9 @@ EOF
 # ------------------------------------------------------------------ a stage
 fetch() {  # the stage's results, and what stage 2 needs on this PC
     local try
+    rm -f "$rec/stage$1/for_a_session.zip" "$rec/stage$1/until_the_stop.jsonl.gz"      # an earlier stop's, unless the Duck still has them
     for try in 1 2 3; do
-        if copy -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
+        if copy -p -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
             rm -f "$rec/not_fetched"
             return 0
         fi
@@ -302,6 +303,13 @@ fetch() {  # the stage's results, and what stage 2 needs on this PC
     done
     echo "$1" > "$rec/not_fetched"
     return 1
+}
+
+for_a_session() {  # the folder of the stage's results on this PC: names the one file that a session needs, if the stop left one
+    local file=$1/for_a_session.zip
+    [[ -s $file ]] || return 0
+    [[ -z $(command -v cygpath) ]] || file=$(cygpath -w "$file")
+    echo "If a session is to look into it, give it this one file: $file"
 }
 
 switch_off() {
@@ -324,6 +332,7 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     ended=yes
     ((code <= 1)) || printf '\nSTOP: the program ended by itself (%s).\nWhat to do: Support the arm with one hand and press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
     echo "Results: $mine/stage2"
+    for_a_session "$mine/stage2"
     ((code == 0)) || exit 1
     printf '\n>>> Press the stop, and pull the supply'\''s mains plug. The Duck takes over what was found when stage 3 starts.\n'
     exit 0
@@ -386,7 +395,7 @@ if ((code == 255)); then
 elif ((code > 1)); then
     printf '\nSTOP: the program on the Duck ended by itself (%s).\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
 fi
-if fetch "$what"; then echo "Results: $rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
+if fetch "$what"; then echo "Results: $rec/stage$what"; for_a_session "$rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
 ended=yes
 ((code == 0)) || exit 1
 printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '

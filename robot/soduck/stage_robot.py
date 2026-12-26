@@ -676,13 +676,18 @@ def delays(rig, sheet):
     simulation's trials added to servos that lag by themselves, and so what its limit is for."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
     import latency
-    found, recordings = {}, []
-    for path in sorted(rig.folder.glob("study_*.jsonl")) + sorted(rig.folder.glob("walking_*.jsonl")):
-        recordings.append(latency.load(path))
-        for name, j in latency.analyse(recordings[-1])["joints"].items():
-            if j["goal_range_deg"] > found.get(name, {"goal_range_deg": 0})["goal_range_deg"]:
-                found[name] = j
-    beyond = latency.later(recordings)
+    found = {}
+
+    def recordings():                                    # one at a time: the hundred of them together are more than the Pi's whole memory
+        for path in sorted(rig.folder.glob("study_*.jsonl.gz")) + sorted(rig.folder.glob("walking_*.jsonl.gz")):
+            rows = latency.load(path, latency.HERE_USED)
+            for name, j in latency.analyse(rows)["joints"].items():
+                if j["goal_range_deg"] > found.get(name, {"goal_range_deg": 0})["goal_range_deg"]:
+                    found[name] = j
+            yield rows
+
+    rig.say("   working it out from this stage's recordings: some minutes, nothing to do")
+    beyond = latency.later(recordings())
     missing = [n for n in config.ARM if n not in found or n not in beyond]
     sheet.check("each arm joint's delay is measured", not missing, missing or f"{len(found)} joints")
     rig.file("delays.json", {"whole": found, "later": beyond})
@@ -980,7 +985,7 @@ def judge_walk(rig, sheet, rows, what):
         sheet.reading(f"{what}: {joint} at its torque limit for", seen["at_limit_s"][joint], "s", high=data["seconds_at_limit_max"], do=BUILDER)
     # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
     gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])
-    sheet.reading(f"{what}: the longest wait for a cycle", float(gaps.max()), "s", high=LONGEST_S, do=BUILDER)
+    sheet.reading(f"{what}: the longest wait for a cycle", float(gaps.max()), "s", high=LONGEST_S, do="The Pi did something else for a moment. Run the same command again. If it repeats, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1))
     sheet.reading(f"{what}: the loop's period, 99th percentile", float(1e3 * np.percentile(gaps, 99)), "ms", high=1e3 * config.LOOP_S * 1.25, do=BUILDER)
     sheet.check(f"{what}: every servo answered every time", not any(r.get("missing") for r in walked), do=PLUGS)
     asked_twice(sheet, walked, what)
