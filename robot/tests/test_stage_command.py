@@ -470,6 +470,12 @@ def test_the_inspection_and_the_help(desk):
     assert code == 2 and "stage.sh 1" in out
 
 
+def test_upstreams_runtime_that_cannot_be_fetched_is_a_stop_and_is_fetched_the_next_time(desk, tmp_path):
+    code, out = desk("1", "\n\n\n", SODUCK_UPSTREAM=as_bash_has_it(tmp_path / "nowhere"))
+    assert code == 1 and "STOP: upstream's runtime could not be fetched" in out and "internet connection" in out and not (desk.pi / "asked").exists(), out
+    assert desk("1", "\n\n\n")[0] == 0 and (desk.pi / "asked").exists()
+
+
 def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
     write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ -d soduck && $FAULT != servo ]]; }\n')      # started where the program is
     code, out = desk("prepare")
