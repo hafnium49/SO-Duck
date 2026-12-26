@@ -59,6 +59,7 @@ LEGS_DEG = 5.0                          # (call) legs that hold, against their p
 DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
 SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
 PEAK_A = 6.5                            # spikes/walking/leg_load.txt, the supply current's 99th percentile on the walking policy of this robot
+TIRED_V = 0.15                           # (call) half a minute of the arm takes a hundredth of a volt from a sound battery
 LOADED_A = 0.15                         # (call) with less than this more from the battery than at the hub, the servos' 0.1 V steps say nothing of its sag
 FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
 REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
@@ -561,12 +562,13 @@ def voltage(rig, sheet):
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
-    before = list(drive.run(1.0))                        # just before: the battery's own discharge since the start is not sag
+    before = first = list(drive.run(1.0))                # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
     rows = drive.run(4.0)[-3 * config.LOOP_HZ:]
     drive.back()
-    before += drive.run(1.0)                             # and just after, for what the battery falls by itself meanwhile
+    after = list(drive.run(1.0))                         # and just after, for what the battery falls by itself meanwhile
+    before = first + after
     save_rows(rig, drive, "voltage.jsonl")
     volts = lambda some, i: statistics.mean(r["voltage_by_id"][i] for r in some)                            # noqa: E731
     lost = {i: rig.idle[i] - volts(rows, i) for i in config.ALL_IDS.values()}
@@ -585,6 +587,8 @@ def voltage(rig, sheet):
     rig.file("battery.json", {"dip_v": dip, "walks_from_v": need})
     sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {need:.1f} V on")
     sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
+    lower = statistics.mean(volts(first, i) - volts(after, i) for i in config.LEG_IDS.values())
+    sheet.reading("after the load the battery stands lower by", lower, "V", high=TIRED_V, do="Charge the battery. If it repeats, the battery is too weak: it does not recover from the arm alone")
     sheet.reading("so a walk needs a battery of", need, "V", high=FULL_V, digits=1,
                   do="Charge the battery. If it repeats, the battery, its protection board or a wire to it is too weak for a walk (OWNER_TASKS.md, \"A part of the supply is short\")")
     sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
@@ -1100,7 +1104,7 @@ def soles_since(rig, sheet, drive, when, soles):
         soles = stand_anew(rig, drive, (f"The floor reads {modes_at.slope(drive.controller.floor)}. " if not modes_at.floor_level(drive.controller.floor) else
                                         f"The soles read {soles[0]:+.1f} and {soles[1]:+.1f} degrees off level, {abs(changed):.1f} otherwise than in stage 3. "
                                         if math.isfinite(changed) else "The soles could not be read: a foot switch stayed open, or the robot did not stand still. ") +
-                           "Take the robot by its body and set it down " + ("turned the other way round on the board, " if getattr(rig, "on_board", False) else "half a step on and turned the other way round, on clear, level floor, ") +
+                           "Take the robot by the tail end of its sides and set it down " + ("turned the other way round on the board, " if getattr(rig, "on_board", False) else "half a step on and turned the other way round, on clear, level floor, ") +
                            "nothing under either foot.")
         changed = np.subtract(*soles) - was
     if math.isfinite(changed):                           # before the limits that say nothing of a slip. Without a reading a foot switch is open, and no horn is loose
@@ -1175,7 +1179,7 @@ def steps_of(rows):
 
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
-    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, lift it by its body and set it down with room, both soles flat. {BEHIND[command['axis'], sign]} "
+    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, lift it by the tail end of its sides and set it down with room, both soles flat. {BEHIND[command['axis'], sign]} "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
@@ -1242,14 +1246,14 @@ def walks(rig, sheet):
     """Each cleared command from the gamepad, its stop included."""
     drive, data = walk_mode(rig, sheet), rig.gate or gate(rig)
     if rig.on_board:
-        prompt = ("It stood. Lift it by its body off the board, the cord and the stop's lead with it, and set it down on the place that you measured, clear of the mat, facing the clear side, both soles flat: "
+        prompt = ("It stood. Lift it by the tail end of its sides off the board, the cord and the stop's lead with it, and set it down on the place that you measured, clear of the mat, facing the clear side, both soles flat: "
                   "its legs hold it there. Leave the gamepad alone, for its A starts the policy.")
         for _ in range(3):
             rig.ask(prompt)
             drive.run(1.0)
             if drive.controller.last_feet == [True, True]:
                 break
-            prompt = "A foot switch is open. Lift the robot once more by its body and set it down on that place anew, both soles flat."
+            prompt = "A foot switch is open. Lift the robot once more by the tail end of its sides and set it down on that place anew, both soles flat."
         rig.on_board = False
         sheet.check("on the bare floor both foot switches are closed", drive.controller.last_feet == [True, True], drive.controller.last_feet, "The next time, set it down with both soles flat")
         rig.ask("Now take up the mat and the board, folding them away from the robot, the stop within reach of your hand all the while. The walks need the floor.")
@@ -1292,7 +1296,7 @@ def after_walk(rig, sheet):
                 continue
             if why.do == FEET_AWAY and tries == 0:       # a foot on the cord stands elsewhere too
                 soles_since(rig, sheet, drive, "before the reach", stand_anew(rig, drive, "The feet stand elsewhere than the held legs would have them. "
-                            "Take the robot by its body and set it down half a step on, on clear floor, nothing under either foot."))
+                            "Take the robot by the tail end of its sides and set it down half a step on, on clear floor, nothing under either foot."))
                 continue
             if why.do == FEET_AWAY:
                 rig.progress.withdraw(3, steps_too=True)
