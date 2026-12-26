@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 11531,
-      "sha256": "96e180f6e2cb3166b2c2a83b1a44c5b19aa3671cdf99b0662ed14da4dd7355a9"
+      "bytes": 11569,
+      "sha256": "8e8c83bd2ded151471f48570d0cf324e5b9a7fffc815635ca586eae73631d0f1"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -3441,5 +3441,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117506549
+  "total_bytes": 117506587
 }
