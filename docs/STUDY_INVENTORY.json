@@ -1902,8 +1902,8 @@
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 28475,
-      "sha256": "304bf2b2e267e2b9b1c7da51fb03dfa3d4c6e8c96d91c87bc09fdc3f3a59e594"
+      "bytes": 28993,
+      "sha256": "5ff191e57c62276463b01935cc5f012c05d79fab0e8bed540e619bb70558d97f"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -2102,8 +2102,8 @@
     },
     {
       "path": "robot/tests/test_walk_faults.py",
-      "bytes": 24327,
-      "sha256": "93db1e1ac4742bc294f76442cb7c9f8aeb9a82ef0e85c24bbda574c3fea35050"
+      "bytes": 25246,
+      "sha256": "370da371624d836bb0796252978eff8a15cb15ed61e565a5133cd7df274db3ab"
     },
     {
       "path": "robot/tests/test_walk_gaps.py",
@@ -3421,5 +3421,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117369604
+  "total_bytes": 117371041
 }
