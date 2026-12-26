@@ -73,7 +73,7 @@ What came out, here and as three independent readers went through the stages aft
 - after a walk's recording was saved, the reach of stage 5 was asked for before half a second of readings had shown a stand. It was refused three times, a sound hip was blamed, and stage 3's pass was taken back;
 - a servo's answer that came 6 ms late was read as that of the next register, and stage 3 stopped for two settings that nobody had changed.
 
-With both mended, `prepare` and all five stages pass, and at the Pi's pace too.
+With both mended, `prepare` and all five stages pass, and at the Pi's pace too. The whole bring-up, typed as the owner types it (`rehearse.py --by-the-clock`), passed from `prepare` to stage 6: 98 s, 25, 70, 62, 4 and 4 minutes for stages 1 to 6, nearly all of it the arm's own motions.
 
 **The person of the rehearsal hears the prompts' own words,** and does what each asks. When a prompt was reworded, the 100 g once stayed on the arm unnoticed until a servo lagged under them. The rehearsal now fails if there is something the person can do and was never asked for.
 

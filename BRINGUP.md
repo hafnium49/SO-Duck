@@ -87,6 +87,18 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 - An answer that is missing, not a number, or of the wrong kind is a STOP, never a pass.
 - The results are on the PC, in `~/so-duck-record`, readable by its user alone. A STOP also leaves `for_a_session.zip` there and prints where: the one file to give to a session, if the STOP says to start one. It is at most some 12 MB, and holds readings and settings, no password and no network's name.
 
+**How long each takes, and on what.** The program's own time, by the real clock with simulated servos ([how](spikes/rehearsal/REPORT.md)). The work by hand comes on top, and nobody has timed that:
+
+| Stage | The program runs | Supply |
+| --- | --- | --- |
+| `prepare` and stage 1 | A few minutes | The 7.5 V supply; the Duck's battery |
+| 2 | 25 min | The 7.5 V supply |
+| 3 | 70 min, most of it the stored postures of both stances, one after the other | The Duck's battery |
+| 4 | 62 min, the same postures standing | The Duck's battery |
+| 5, 6 | 4 min each | The Duck's battery |
+
+Whether one charge lasts for stage 3 or 4 is not known. If the battery runs low the stage says so and stops, and after charging the same command goes on from the posture it had reached.
+
 The stages are [`robot/soduck/stage_pi.py`](robot/soduck/stage_pi.py), [`stage_arm.py`](robot/soduck/stage_arm.py) and [`stage_robot.py`](robot/soduck/stage_robot.py). Every one has run on the simulated bus, to its PASS and into failures of many kinds. Each of their pass criteria has also been seen to fail in a test. Most fail there on a fault of the simulated robot or a slip of the person, a few on a fault put into the program, because no fault of a robot reaches them. The suite [keeps count](robot/tests/criteria.py), and the [list of those that never failed](robot/tests/criteria_never_seen_failing.txt) is empty. All six have also been [rehearsed](spikes/rehearsal/REPORT.md) one after the other through `stage.sh`, as they are typed. **None has run on hardware.** Limits marked (call) are the author's, without a measurement behind them.
 
 ## The arm, prepared off the robot
