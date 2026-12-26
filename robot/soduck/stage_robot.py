@@ -441,6 +441,9 @@ def play(rig, sheet, drive, stance, floor=False):
     key = f"{stance}{' standing' if floor else ''} "
     upright, leaned, first = None, [], not any(key + n in rig.progress.parts(rig.stage) for n in names)
     board = None if rig.stage == 4 and stance == "study" and first else kept_board(rig)       # told once, by the first reaches that lean enough, and the same ever after
+    if first:                                            # an earlier run's: the delays are judged on this one's alone
+        for old in rig.folder.glob(f"{stance}_*.jsonl.gz"):
+            old.unlink(missing_ok=True)
     drive.rows.clear()                                   # only what these motions did counts below
     done, awake = rig.progress.parts(rig.stage), rig.clock()
     for name in names:
@@ -673,7 +676,8 @@ def loop_delay(found):
 
 def delays(rig, sheet):
     """How late each joint follows in this stage's recordings (tools/latency.py), and the delay of the loop in it: what the walking
-    simulation's trials added to servos that lag by themselves, and so what its limit is for."""
+    simulation's trials added to servos that lag by themselves, and so what its limit is for. After a stop here the postures are reached
+    anew: the old recordings would say the same again, whatever was put right."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
     import latency
     found = {}
@@ -689,25 +693,25 @@ def delays(rig, sheet):
     rig.say("   working it out from this stage's recordings: some minutes, nothing to do")
     beyond = latency.later(recordings())
     missing = [n for n in config.ARM if n not in found or n not in beyond]
-    sheet.check("each arm joint's delay is measured", not missing, missing or f"{len(found)} joints")
+    sheet.check("each arm joint's delay is measured", not missing, missing or f"{len(found)} joints", redo="study")
     rig.file("delays.json", {"whole": found, "later": beyond})
     for name, j in found.items():
         sheet.note(name, j["delay_ms"], f"{j['delay_ms']:.0f} ms behind its goal in all" + (f", {beyond[name]['later_ms']:.0f} of them the loop's" if name in beyond else ""))
     worst = loop_delay(beyond)
     late, by = max(((n, j["later_ms"] - worst) for n, j in beyond.items() if j["rms_deg"] <= FIT_DEG), key=lambda e: e[1], default=("none", math.nan))
     if math.isfinite(worst):                             # the middle one says nothing of a single servo
-        sheet.reading(f"the latest arm joint ({late}) beyond the middle one", by, "ms", high=LATE_MS, digits=0)
+        sheet.reading(f"the latest arm joint ({late}) beyond the middle one", by, "ms", high=LATE_MS, digits=0, redo="study")
         # A joint so slow that no sound servo's figure fits it has none of its own: it is held against the others by its plain delay.
         plain = {n: found[n]["delay_ms"] for n in beyond if n in found}
         odd = {n: plain[n] - statistics.median(plain[m] for m in plain if beyond[m]["rms_deg"] <= FIT_DEG) for n in plain if beyond[n]["rms_deg"] > FIT_DEG}
         for n, by in odd.items():
             sheet.reading(f"{n}, which goes unlike a sound servo, behind the others", by, "ms", high=LATE_MS, digits=0,
-                          do=f"With the battery disconnected, turn {n} by hand through its range: it must turn as easily as the others. If it does, " + BUILDER[0].lower() + BUILDER[1:])
+                          do=f"With the battery disconnected, turn {n} by hand through its range: it must turn as easily as the others. If it does, " + BUILDER[0].lower() + BUILDER[1:], redo="study")
     cleared_for = gate(rig)
     if cleared_for is None:                              # no limit yet: stage 5 holds this delay against it before anything walks
         sheet.note("the loop's delay, with no limit to hold it against yet", worst, f"{worst:.0f} ms")
     else:
-        sheet.reading("the loop's delay, beyond a sound servo's own lag", worst, "ms", high=cleared_for["delay_ms_max"], digits=0)
+        sheet.reading("the loop's delay, beyond a sound servo's own lag", worst, "ms", high=cleared_for["delay_ms_max"], digits=0, redo="study")
 
 
 # ------------------------------------------------------------------ stage 4

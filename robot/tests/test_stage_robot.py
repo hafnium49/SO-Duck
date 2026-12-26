@@ -456,6 +456,19 @@ def test_stage_3_stops(tmp_path, keys, change, words):
     stopped(rig, 3, *words)
 
 
+def test_after_a_stop_for_late_servos_the_postures_are_recorded_anew(tmp_path):
+    """The delays are judged on recordings. Those from before the repair said the same at every try: the stage could never pass."""
+    keys = ("study", "walking", "delays")
+    rig, _ = duck(tmp_path, 3)
+    dict((c[0], c[2]) for c in STAGE_3)["two arm servos that hear late"](rig)
+    assert take(rig, 3, *keys) == 1
+    stopped(rig, 3, "the latest arm joint")
+    assert not {"study", "walking"} & set(rig.progress.steps(3)) and not rig.progress.parts(3)
+    rig, _ = duck(tmp_path, 3)                                                # put right, and with one posture fewer than before
+    assert take(rig, 3, *keys) == 0, tail(rig)
+    assert [p.name for p in sorted(rig.folder.glob("study_*.gz"))] == ["study_20.jsonl.gz"]
+
+
 @pytest.mark.parametrize("before", ["Release the stop", "Release it again"])
 def test_the_servos_get_no_power_while_the_sellers_program_runs(tmp_path, before):
     """It can have started after stage.sh looked for it: two programs on one bus."""
