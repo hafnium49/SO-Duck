@@ -1481,3 +1481,17 @@ def test_a_stage_5_that_goes_on_at_its_walks_has_the_robot_stand_first(tmp_path,
     assert any("count to three" in t for t in rig.hands.asked)
     if code:
         assert "count to three" in stopped(rig, 5, "walked")["do"]
+
+
+def test_a_leg_joint_that_something_holds_as_the_legs_change_is_named(tmp_path):
+    """Found by random_stages.py: 'the feet are off their place', and a session with the builder to find out which."""
+    rig, port = duck(tmp_path, 3)
+    ankle = port.servos[config.LEG_IDS["left_ankle"]]
+
+    def held(r):
+        at = ankle.true_position
+        ankle.step = lambda dt: ankle.set("Present_Position", int(at))
+    when(rig, "to their other stance", held)
+    assert take(rig, 3, "walking") == 1
+    record = stopped(rig, 3, "the legs off theirs")
+    assert "left_ankle" in record["do"] and "a cable" in record["do"]
