@@ -28,13 +28,13 @@ from . import gamepad as gp
 from .stage import Step, Stop
 
 CLOSED = "Press the stop, so that no servo has power"
-IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header"
+IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"
 MEMORY_MB = 60.0                        # (call) free with everything loaded, on a 512 MB Pi
 TELEMETRY_MB = 40                       # what the last two minutes of every reading take (controller.Recorder)
 HOTTEST_C = 80.0                        # the Pi slows itself down from here
 PACE = 50.0                             # (call) % of the minute's cycles, its loading included: less is no load test
 BUSY_S = 60.0
-WEAK = "Fit the 5 V regulator of the next rating that the builder names"
+WEAK = "Fit the 5 V regulator of the next rating that the builder names (MAINTENANCE.md, Inside the body)"
 STRAIN_S = 20.0                         # (call) every core busy: more than the program ever asks of the 5 V regulator
 TURN_MS, TURN_S = 18.0, 30.0            # what stage 5's 25 ms leaves beside reading and writing, 7 at most (spikes/bus_timing); s of the made-up robot's time
 GUARD_MS = 10.0                         # what a 20 ms loop leaves the guard beside the longest read and the write (spikes/bus_timing)
@@ -283,7 +283,7 @@ def feet(rig, sheet):
         rig.say(f"\n>>> Press the {name} foot's sole with a finger; the other hand lifts that foot a little, for it hangs a finger's width above the board. No Enter needed.")
         seen = until(rig, lambda: next((v for v in [read()] if any(v)), None), 60.0)
         sheet.check(f"the {name} foot switch reads as the {name} one", seen == want, "no switch closed" if seen is None else
-                    {(True, False): "left", (False, True): "right"}.get(seen, "both"), "With the power off, check that foot's plug at the Pi")
+                    {(True, False): "left", (False, True): "right"}.get(seen, "both"), "With the power off, check that foot's plug at the Pi (MAINTENANCE.md, Inside the body)")
         until(rig, lambda: True if read() == (False, False) else None, 20.0)
 
 
@@ -565,11 +565,11 @@ def load(rig, sheet):
     seen = end()
     sheet.check("the policy ran meanwhile", seen["error"] is None and seen["ran"] > 0, seen["error"] or f"{seen['ran']} times")
     sheet.reading("free memory at least", min(seen["free_mb"], default=math.nan), "MB", low=MEMORY_MB, digits=0, do="Switch the robot off and on, then run it again")
-    sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi", redo="frame")
+    sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi (MAINTENANCE.md, Inside the body)", redo="frame")
     code, text = rig.shell("vcgencmd", "get_throttled")
     flags = re.search(r"0x([0-9a-fA-F]+)", text)
     sheet.check("the Pi did not slow itself down", code == 0 and flags is not None and not int(flags[1], 16) & NO_THROTTLE, text.strip(),
-                "Stick the heatsink of WIRING.md's list on the Pi, switch it off and on, and run it again", redo="frame")
+                "Stick the heatsink of WIRING.md's list on the Pi (MAINTENANCE.md, Inside the body), switch it off and on, and run it again", redo="frame")
     sheet.reading("of its 20 ms cycles it kept", 100 * seen["ran"] * config.LOOP_S / BUSY_S, "%", low=PACE, digits=0)
 
 
