@@ -441,6 +441,9 @@ def cmd_on(args, bus=None, say=print, wait=time.sleep):
     except RuntimeError as exc:
         say(str(exc))
         return 1
+    except KeyboardInterrupt:
+        say("broken off: the servos may hold. `off` lets go of them, and so does the stop")
+        return 1
     say(f"torque on, {args.servos}: held where they were, own P restored after {servotools.LOW_P_S:.0f} s")
     return 0
 
@@ -471,6 +474,9 @@ def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
         result = servotools.step_test(bus, args.id, args.deg, args.hold, now=now, wait=wait, calibration=saved)
     except (ValueError, RuntimeError, BusError, OSError) as exc:
         say(str(exc))
+        return 1
+    except KeyboardInterrupt:
+        say("broken off: the servo's torque is as it was before")
         return 1
     for leg in ("out", "back"):
         r = result[leg]

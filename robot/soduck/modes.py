@@ -79,6 +79,7 @@ from .motions import START_TOLERANCE, Motion, Player, clamp_jaw, jaw_inside, nea
 LEGS = slice(0, 10)
 ARM = slice(10, 16)
 STILL = (0.0, 0.0, 0.0, False)
+READ_S = 3.0                             # s: a park waits so long with held legs for its soles' reading, which is two seconds of standing still: legs that hunt in worn gears never give one
 HOLD_AFTER_S = 1.5                       # s: a policy told to stop is switched off after this at the latest (spikes/walking)
 CARRY_RAD = math.radians(5)              # how far from the carry posture an arm joint may read when Walk starts (spikes/walking: arm_off)
 STEP_ON = (0.08, 0.0, 0.0, False)        # a slow walk forward while a leg's servo is silent, until a hand holds the robot: a stop at once fells it sooner (spikes/walking)
@@ -325,6 +326,7 @@ class ModeMachine:
         self._soles_said = None             # ... and soles that read too far off level to walk
         self._arm_asked = False             # Y in Walk, which waits for the soles to be read
         self._policy_stop_s = 0.0           # how long the policy has been stopping
+        self._held_s = 0.0                  # and for how long the legs have been held since
         self.parking = False
         self.park_path = None
         self.need_centre = False
@@ -1179,8 +1181,10 @@ class ModeMachine:
         """Whether the policy is off this cycle and the legs held: once it has stopped, or had the time to. It
         balances until its soles are read, two seconds: held legs give way, and then no longer stand flat."""
         if not self.paused:
-            self.held, self._policy_stop_s = False, 0.0
-        elif not self.held:
+            self.held, self._policy_stop_s, self._held_s = False, 0.0, 0.0
+        elif self.held:
+            self._held_s += LOOP_S
+        else:
             self._policy_stop_s += LOOP_S
             reads = status.standing_still and status.reading
             self.held = not reads and (status.standing_still or self._policy_stop_s > HOLD_AFTER_S)
@@ -1759,7 +1763,7 @@ class ModeMachine:
                 if self._last_refusal != "park waits" or set(kinds) - {"walk"}:                    # and with a leg's servo silent it never reads as still
                     self._last_refusal = "park waits"
                     self._say(out, "a servo does not answer: the park waits for it, the legs held")
-            elif status.standing_still and not status.reading:       # a twist of the soles is read first, and goes out before the arm moves
+            elif status.standing_still and (not status.reading or self._held_s >= READ_S):       # a twist of the soles is read first, and goes out before the arm moves
                 out.walk, out.arm = None, None
                 self.hold = np.r_[self._here(status)[LEGS], self.hub[ARM]]    # the arm's target stays: in Walk it sags below it
                 self.mode, self._rise, self._rise_told = "arm", RISE_CYCLES, False

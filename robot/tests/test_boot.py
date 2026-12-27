@@ -37,6 +37,7 @@ def test_the_line_is_switched_off_and_the_file_still_reads(tmp_path):
     assert boot.on(tmp_path, said.append)
     text = (tmp_path / ".bashrc").read_text()
     assert "export MINE=1" in text and boot.OFF not in text and "python v2_rl_walk_mujoco.py --onnx_model_path BEST.onnx" in text and "stays" in said[-1]
+    assert boot.on(tmp_path, said.append) and (tmp_path / ".bashrc").read_text() == text       # the second put the old copy over it
 
 
 @pytest.mark.parametrize("line", ["~/.virtualenvs/open-duck-mini-runtime/bin/python walk.py &", "bash ~/start_duck.sh",

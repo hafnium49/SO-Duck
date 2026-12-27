@@ -702,3 +702,18 @@ def test_let_go_and_imu_watches():
     for _ in range(5):
         r = w.update(0.02, [0.1, 0.2, 0.3])
     assert r == "frozen"
+
+
+def test_a_park_of_legs_that_hunt_in_worn_gears_does_not_wait_for_ever_for_their_soles():
+    """Two seconds of standing still without a break is what a reading takes, and such legs gave none in forty."""
+    m = machine()
+    m.mode = "walk"
+    st = Status(present=HUB.copy(), jaw=m.jaw_closed, standing_still=True)
+    st.reading = True
+    run(m, st, [gp.Intent("park")])
+    waited = 0
+    while m.mode == "walk" and waited < 1000:
+        st.standing_still = waited % 40 < 36
+        run(m, st)
+        waited += 1
+    assert 2.5 < waited * LOOP_S < 6.0

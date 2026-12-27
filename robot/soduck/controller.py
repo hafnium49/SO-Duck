@@ -52,7 +52,7 @@ FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED, for a Controller built 
 STILL_SPEED = 0.1                    # rad/s: every leg slower than this, for the pickup's correction
 STILL_RANGE = 0.08                   # rad: every leg joint inside this range. In 560 simulated walks the widest joint swung 0.12 at the least while the policy stepped.
 #                                      Standing it hunts by 0.045 with 2 deg of play in the gears (0.05, before 2026-12-28, was close for worn ones)
-SINKS = 0.05                         # rad: and none goes one way all the time by more than this: a leg that gives way does, one that hunts does not
+SINKS = 0.06                         # rad: and none goes one way by more than this over that time, by the line through its readings: a leg that gives way does (7 deg/s and more)
 STILL_SINGLE = 0.15                  # rad: and no single reading further from another than this
 STILL_S = 0.5                        # s: all that for this long, with the walking command zero: standing still (ASSUMED)
 SILENT_S = 0.2                       # a servo that has not answered for this long ends a walk (ASSUMED)
@@ -132,8 +132,9 @@ class StillWatch:
         each, over = divmod(len(rows), 5)                # the first fifths are one longer where it does not divide
         starts = np.arange(5) * each + np.minimum(np.arange(5), over)
         means = np.add.reduceat(rows, starts) / np.diff(np.r_[starts, len(rows)])[:, None]
-        steps = np.diff(means, axis=0)
-        sinks = (np.all(steps > 0, axis=0) | np.all(steps < 0, axis=0)) & (np.abs(means[-1] - means[0]) > SINKS)
+        times = np.array([t for t, _ in self.seen])
+        times -= times.mean()
+        sinks = np.abs(times @ rows) / (times @ times) * STILL_S > SINKS
         return bool((means.max(axis=0) - means.min(axis=0)).max() < STILL_RANGE and not sinks.any())
 
     def mean(self):
