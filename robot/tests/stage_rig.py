@@ -29,8 +29,9 @@ class Person:
 
     def answer(self, text):
         self.asked.append(text)
-        if self.act is not None:
-            self.act(text)
+        said = self.act(text) if self.act is not None else None
+        if said is not None:
+            return said
         for part, what in self.answers.items():
             if part in text:
                 return (what(self.port) if callable(what) else what) or ""

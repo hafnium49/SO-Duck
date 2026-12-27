@@ -251,6 +251,18 @@ def swinger(port, swing_deg=20.0, zero=TRUE_ZERO_DEG):
     def act(text):
         if "take hold of" in text:
             state["joint"] = text.split(":")[0].strip()
+        joint = state.get("joint")
+        if joint is None or "then press Enter" not in text or "Type y or n" in text:
+            return None
+        stands = (port.servos[config.ARM_IDS[joint]].true_position - ft.CENTRE) * 360 / ft.STEPS_PER_TURN
+        off = TRUE_SIGNS[joint] * (stands - zero[joint])                                # where the joint really is, deg its positive way
+        if "Type what it reads" in text:
+            return f"{armprep.READS[joint] + off:.1f}"
+        if "forearm's left side" in text:
+            return f"{32.5 + armprep.YAW_MIDDLE_MM + armprep.YAW_MM * off:.0f}"
+        if "forearm's right side" in text:
+            return f"{32.5 - armprep.YAW_MIDDLE_MM - armprep.YAW_MM * off:.0f}"
+        return f"{armprep.ROLL_MM * off:.0f}" if "How many mm to the robot's right" in text else None
 
     def swing(text):
         joint = state["joint"]
@@ -303,11 +315,11 @@ def test_tips_that_did_not_touch_are_found_with_a_ruler(tmp_path, apart, tries):
         return moves
 
     def reads(text):
-        act(text)
+        said = act(text)
         if "Hold a ruler" in text:
             open_deg = TRUE_SIGNS[config.JAW] * ((jaw.true_position - ft.CENTRE) * 360 / ft.STEPS_PER_TURN - TRUE_ZERO_DEG[config.JAW])
             return "y" if 15 <= 15.8 + 1.39 * open_deg <= 17 else "n"              # 1.39 mm a degree, as from touching to 15.8 mm
-        return None
+        return said
     said, person = [], Person(port, reads, hand)
     code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path)), Bus(port), said.append, person, waiter(port))
     assert sum("Hold a ruler" in t for t in person.asked) == tries
@@ -359,6 +371,72 @@ def test_a_joint_is_read_once_the_hand_is_still_and_not_off_its_mark(tmp_path, s
     code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path), "--joint", "shoulder_pitch"), Bus(port), said.append, Person(port, act, swing), wait)
     assert code == 0 and len([t for t in said if "deg while it was read: once more" in t]) == asked, said
     assert math.degrees(json.loads(path.read_text())["arm_offsets"]["shoulder_pitch"]) == pytest.approx(TRUE_ZERO_DEG["shoulder_pitch"], abs=0.25)
+
+
+def zeros_with(tmp_path, joint, act=None, swing=None, **registers):
+    """offsets for one joint with a person of one's own; the forearm's zero is known already."""
+    port, said = arm_port(**registers), []
+    own_act, own_swing = swinger(port)
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps({"arm_signs": TRUE_SIGNS, "arm_offsets": {j: math.radians(d) for j, d in TRUE_ZERO_DEG.items()}}))
+    person = Person(port, act(port, own_act) if act else own_act, swing(own_swing) if swing else own_swing)
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path), "--joint", joint), Bus(port), said.append, person, waiter(port))
+    return code, math.degrees(json.loads(path.read_text())["arm_offsets"][joint]), said, person
+
+
+def set_off(joint, *degrees):
+    """A hand that sets the joint so many degrees off its mark, one after the other."""
+    left = list(degrees)
+
+    def swing(own):
+        def by_hand(text):
+            off = left.pop(0) if left else 0.0
+            return [(i, at + round(TRUE_SIGNS[joint] * off * ft.STEPS_PER_TURN / 360)) for i, at in own(text)]
+        return by_hand
+    return swing
+
+
+@pytest.mark.parametrize("joint", list(armprep.READS))
+def test_a_joint_that_sank_before_the_enter_is_found_by_the_second_look(tmp_path, joint):
+    """The gauge is laid aside for the Enter. Up to half a tooth of it would be stored, and no other check says so."""
+    inward = -2.0 * TRUE_SIGNS[joint] * (1 if TRUE_ZERO_DEG[joint] > 0 else -1)                # away from the tooth's limit
+    code, zero, said, person = zeros_with(tmp_path, joint, swing=set_off(joint, inward))
+    assert code == 0 and [t for t in said if "2.0 deg from" in t], said
+    assert zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.1) and sum("Swing it" in t for t in person.asked) == 2
+
+
+@pytest.mark.parametrize("joint, tolerance", [("shoulder_yaw", 0.5), ("forearm_roll", 0.5)])
+@pytest.mark.parametrize("off", [3.5, -3.5])
+def test_a_joint_set_by_eye_goes_to_its_line_by_itself(tmp_path, joint, tolerance, off):
+    code, zero, said, person = zeros_with(tmp_path, joint, swing=set_off(joint, off))
+    assert code == 0 and zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=tolerance), (zero, said)
+    assert sum("Swing it" in t for t in person.asked) == 1 and sum("turns itself there" in t for t in person.asked) == 1
+
+
+def test_a_joint_that_gives_under_its_load_is_not_taken_for_a_wrong_mark(tmp_path):
+    """The hand carried it when it was read; now the servo does, a degree lower."""
+    def act(port, own):
+        def told(text):
+            if "Type what it reads" in text:
+                port.servos[41].true_position += TRUE_SIGNS["shoulder_pitch"] * 1.0 * ft.STEPS_PER_TURN / 360
+                port.servos[41].set("Present_Position", round(port.servos[41].true_position))
+            return own(text)
+        return told
+    code, zero, said, _ = zeros_with(tmp_path, "shoulder_pitch", act=act)
+    assert code == 0 and not [t for t in said if "once more" in t] and zero == pytest.approx(TRUE_ZERO_DEG["shoulder_pitch"], abs=0.1), said
+
+
+@pytest.mark.parametrize("typed, why", [("", "no number was typed"), ("ninety", "no number was typed"), ("nan", "no number was typed"), ("20", "do not make 65 mm")])
+def test_what_is_no_measure_ends_and_says_so(tmp_path, typed, why):
+    def act(port, own):
+        return lambda text: (own(text), typed)[1] if "sheet's centre line does it hang" in text else own(text)
+    code, zero, said, _ = zeros_with(tmp_path, "shoulder_yaw", act=act)
+    assert code == 1 and why in said[-1] and zero == pytest.approx(TRUE_ZERO_DEG["shoulder_yaw"]), said
+
+
+def test_numbers_as_a_japanese_keyboard_types_them():
+    for line, value in (("８９．７", 89.7), ("89,7", 89.7), ("−3", -3.0), ("ー３", -3.0), ("-0.2", -0.2)):
+        assert armprep._number(type("One", (), {"ask": lambda self, text, line=line: armprep.typed(line)})(), "?") == value
 
 
 @pytest.mark.parametrize("when", ["take hold of", "Swing it about"])
@@ -416,13 +494,14 @@ def test_a_joint_swung_the_wrong_way_is_seen_when_it_turns_itself(tmp_path):
         return way if len(swings) > 1 else [(i, 2 * end - at) for i, at in way]
 
     def watching(text):
-        act(text)
+        told = act(text)
         if "turns itself" in text:
             been.clear()
         if "Type y or n" in text:
             degrees = [(at - servo.true_position) * 360 / ft.STEPS_PER_TURN * TRUE_SIGNS[joint] for at in been]
             assert max(abs(d) for d in degrees) == pytest.approx(armprep.NOD_DEG, abs=0.5)
             return "y" if max(degrees) > -min(degrees) else "n"
+        return told
 
     step = port.step
     port.step = lambda dt: (step(dt), been.append(servo.true_position))[0]

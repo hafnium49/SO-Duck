@@ -38,7 +38,7 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
   - The parked arm is 53 mm from the hands.
   - The legs come within 2 to 3 mm of these places in some stances: the hip assemblies sit just inside the sides there. So the legs must not move while the hands are there.
   - Never lift from above on the left, where the parked arm overhangs.
-- **Changing stance**, when the legs move with the robot lifted (the program allows it only then): hold the robot at the tail, on the upper half of the sides over the rearmost 40 mm. That is 38 mm or more from the legs in every stored stance, and 38 mm or more from the arm. The centre of mass is then 70 to 110 mm ahead of the hands, a pitching moment of about 2 N·m, which the grip carries.
+- **One grip since 2026-12-27** ([`high_grip.py`](high_grip.py), [`high_grip.txt`](high_grip.txt)). The legs change their stance on the stand, so no hand has to be clear of moving legs any more. The grip at the tail had the centre of mass 70 to 110 mm ahead of the hands: about 2 N·m, by friction on the sides some 100 N of squeeze a hand, on sides that narrow to the rear. With the hands above the middle of the sides (z 60 and up), thumbs over the roof's edge, over the centre of mass, the legs stay 14 mm away in the study stance and 17 mm in the walking one, and 6 mm if every leg joint stood 10° off.
 - **Hanging, stage 3:** a two-line sling.
   - Each line runs from the top edge of a side over the centre of mass, and leaves at 60° out from vertical to a frame's two posts or a spreader bar.
   - At 60° the lines clear the arm by 37 mm and the legs by 31 mm in every stored posture.

@@ -53,14 +53,14 @@ A hold is 1 s.
 
 After stage 5 every walk is one command on the PC: `bash robot/stage.sh walk`. It walks with the program that stage 5 passed with, and says what is missing if something has happened to the robot since. It rehearses in simulation in this order ([rehearsal](../spikes/rehearsal/REPORT.md)):
 
-1. **Before:** the look at the neck mount, which the command asks for before the stop is released, and the floor: hard, level and bare, two metres clear, as for [stage 5](../BRINGUP.md#stage-5-walking-on-a-tether). [Never leave the room](../BRINGUP.md#rules-for-every-stage) while the servos have power. The robot on its clamped stand, both soles on the blocks, the arm on its pad. The command says when to switch the Duck on and when to release the stop.
+1. **Before:** the look at the neck mount, which the command asks for before the stop is released, and the floor: hard, level and bare, two metres clear, as for [stage 5](../BRINGUP.md#stage-5-walking-on-a-tether). [Never leave the room](../BRINGUP.md#rules-for-every-stage) while the servos have power. The stand on the floor, without its clamps, 1.3 m beside the walk's start and out of the walk's way, the robot on it, both soles on the blocks, the arm on its pad. The command says when to switch the Duck on and when to release the stop.
 2. **Hold A.** The servos take hold. Pull both blocks out, then hands clear: the feet hang free.
 3. **Hold Y.** The legs go the last degrees to their stance. **Hold Y once more:** the arm comes off its pad.
 4. **Type `stance walking`** and Enter, hands clear: the legs change their stance. Then **X** opens the jaw (if it stands open already, leave X), and **Y** goes to Walk, paused.
-5. **Set it down** on the floor as in stage 5: by the tail end of its sides, the tail first off the stand, the cord in a loose bow, the stop in that hand.
+5. **Set it down** on the floor as in stage 5: by its sides, high up and close behind the arm, thumbs over the roof's edge, the tail first off the stand and a foot on the stand's board, the stop on the floor beside you, its lead slack. Then the cord in a loose bow, the stop in that hand.
 6. **A,** count to four, then the stick. At most three minutes, with five to ten between two walks. The stick let go, **A** pauses it.
 7. **Y,** and wait until it stands still. **Hold Y:** the arm goes to its pad.
-8. **Back onto the stand,** the belly on the plate, the blocks under its feet. **Hold B, and once more** when it says so: everything lets go, and the Pi switches itself off. Press the stop, wait until the Pi's green light has stopped flashing, then switch the power off.
+8. **Back onto the stand,** by the same grip, the stop laid between the two first, the belly on the plate, the blocks under its feet. **Hold B, and once more** when it says so: everything lets go, and the Pi switches itself off. Press the stop, wait until the Pi's green light has stopped flashing, then switch the power off.
 9. **The look** that the program has just asked for: mount, forearm link, shoulder part. Then the battery, while you are in the room ([charging](../MAINTENANCE.md#charging)), and for the night the robot stays where it is, on its stand.
 
 For another walk, set it back on its stand after step 7 and let it rest there, held, the feet hanging free. From there: **Hold Y, X, Y,** and on with step 5. Its last two minutes lie on the PC afterwards, in `so-duck-record/walks`, by date, for a session if something was odd.
