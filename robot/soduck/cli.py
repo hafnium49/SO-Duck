@@ -8,8 +8,8 @@
         Read every register of one servo and file it as JSON. Writes nothing to the servo.
     prepare --port P [--dir D]
         The arm's preparation (BRINGUP.md), on the follower arm's own board: all seven servos, two
-        plug-ins. The follower's six in one chain when each answers on its own ID, the new seventh
-        alone; one at a time otherwise. Each servo as setup does it, and it turns so that you see which.
+        plug-ins. The new seventh first, alone, then the follower's six in one chain when each answers on its own
+        ID; one at a time otherwise. Each servo as setup does it, and it turns so that you see which.
     setup --port P --id N --joint J [--dir D] [--write]
         One servo of prepare by itself, for a spare, alone on the follower arm's board. Dumps the servo first, then shows what it would write. With --write: the
         new ID, offsets and limits cleared, the settings table (config.arm_settings, the torque

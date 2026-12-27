@@ -235,7 +235,7 @@ Tick each line before the next step. It follows [BUILD_PLAN.md](../BUILD_PLAN.md
 
 1. **The print.** Both plates, in the orientations above ([OWNER_TASKS.md](../OWNER_TASKS.md#3-print-and-buy)). Sliced from the project files, with their settings unchanged. They are not weighed (above).
 2. **The seats, before any assembly.** Slide a servo into the seat of each link and of the shoulder part, and the yaw servo, without its horn and cables, all the way into the mount (step 2). Pass the four M3 × 6 down the wrist link's bores on the driver. Ease a tight seat with a file and never force the servo. If a seat cracks, or still does not take the servo, stop: the builder opens it in CAD, and both links, or the mount, or the shoulder part, are printed again ([OWNER_TASKS.md](../OWNER_TASKS.md#only-if-something-is-found)).
-3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill.
+3. **Holes.** The screw holes are clear of support, or cleared with a 2 mm or 3 mm drill, glasses on.
 4. **Seats.** Each servo slides into its seat without force: into the mount from behind, output shaft foremost (step 2), into the links tail first (steps 5 and 8).
 5. **Servos.** Each servo is at its ID from the table and at 2048 before it goes into a part.
 6. **The mount on the trunk.** The plug enters the neck socket, the saddle lies on the block, and the four M2 × 10 find their holes. Both brackets lie flat on the plate and against the mount, all six screws of each home, and no cable is caught under them (step 3). The shell goes straight down over it (step 3).
