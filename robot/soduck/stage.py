@@ -180,6 +180,14 @@ def not_brought_up(record):
     return None
 
 
+def undone_by_this(record):
+    """Asked of a newer program before it takes the place of the Duck's: the stages whose pass it would end, and the one whose steps so far, or ""."""
+    kept = Progress(record, program_digest())
+    ended = [str(n) for n in range(3, 7) if str(n) in kept.data["passed"] and not kept.passed(n)]
+    begun = [n for n, s in sorted(kept.data["steps"].items()) if n in "3456" and isinstance(s, dict) and (s.get("done") or s.get("parts")) and s.get("digest") != kept.digest]
+    return "; ".join([f"passed: {', '.join(ended)}"] * bool(ended) + [f"begun: {', '.join(begun)}"] * bool(begun))
+
+
 def learned_pad(record):
     """The gamepad whose controls stage 1 learned, by the name that it gives itself, or None."""
     try:
@@ -197,7 +205,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void") if k in data} | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed

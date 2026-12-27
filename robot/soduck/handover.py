@@ -70,11 +70,13 @@ def to_pi(record, config, progress, say=print):
         return False
     if found is None or progress.data["passed"].get("2") == found.get("passed"):
         return False
-    if found.get("passed") == progress.data.get("void"):       # taken back since, for the arm came off its horn: it does not come again from the PC's old file
+    # Taken once already, and another one since, or taken back, for the arm came off its horn: it does not come again from an old file, this PC's or another's.
+    if found.get("passed") == progress.data.get("void") or found.get("passed") in progress.data.get("taken", ()):
         return False
     if found.get("after") != progress.data["passed"].get("1") or not all(k in (found.get("config") or {}) for k in FOUND):
         return False
     armprep.merge_config(config, **{k: found["config"][k] for k in FOUND})
+    progress.data["taken"] = [*progress.data.get("taken", ()), found["passed"]]
     progress.data["passed"]["2"] = found["passed"]
     progress.withdraw(3, steps_too=True)
     progress.asked("arm", "forearm", "shoulder")             # measured since

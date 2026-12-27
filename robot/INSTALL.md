@@ -7,7 +7,7 @@ No SO-Duck has been built, and none of this has been done on a Pi. It is what st
 ## What is installed, and what is left alone
 
 - **Left alone:** the seller's copy of the walking program, its policy files and the IMU's calibration file. Going back to the old robot means starting that copy again ([below](#going-back-to-the-sellers-program)).
-- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`, `soles_untwist_deg`) and changes none of the seller's. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
+- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`, `soles_untwist_deg`) and changes none of the seller's but one: the zero of a leg joint whose servo or horn was changed, if you say yes to it in stage 3. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
 - **Copied first:** the SD card, whole, before the first change (DESIGN 7.12). Where the Duck's user may not read the whole card, its home folder and the lists of what is installed.
 - **Installed beside it:**
   - this repository's `robot/` folder, as the Python package `soduck`;
@@ -138,7 +138,7 @@ The stages need nothing typed here. For anything else on the Pi, `python3` in th
 ## Going back to the seller's program
 
 1. `cd ~/so_duck/robot && python3 -m soduck.boot on` puts the login files back as they were.
-2. `cp ~/duck_config.json.before_arm ~/duck_config.json` puts the calibration file back as it was. The seller's program ignores the added keys, so this is for tidiness.
+2. Leave `~/duck_config.json` as it is: the seller's program ignores the added keys. Its copy from before the arm, `duck_config.json.before_arm`, holds the legs' old zeros, and those are wrong for a leg whose servo or horn was changed since.
 3. Restart the Pi.
 
 The seller's copy of the program was never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.

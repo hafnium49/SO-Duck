@@ -32,13 +32,31 @@ reach() {  # sets target: the first address that answers, within two minutes
     fi
     [[ -n ${SODUCK_TARGET:-} ]] || first_contact
     target=
-    deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
+    local said other="" shut="" met="" deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
     while [[ -z $target ]]; do
         for t in $SODUCK_TARGET; do
-            if [[ -n ${SODUCK_DRY:-} ]] || ssh -n "${opts[@]}" "$t" true 2>/dev/null; then target=$t; break; fi
+            if [[ -n ${SODUCK_DRY:-} ]] || said=$(LC_ALL=C ssh -n "${opts[@]}" "$t" true 2>&1 > /dev/null); then target=$t; break; fi
+            case $said in
+                *"IDENTIFICATION HAS CHANGED"*) other=$t ;;
+                *"Host key verification failed"*)   # an address that this PC has not met. ssh asks about it, once, and only where a person can answer
+                    if [[ " $met " != *" $t "* ]]; then
+                        met+=" $t"
+                        echo "This PC has not met the Duck at $t yet. If you changed the address, or wrote the Duck's card anew, type yes; else no."
+                        if ssh -o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}" "$t" true < /dev/null; then target=$t; break; fi
+                    fi ;;
+                *"Permission denied"*) shut=$t ;;
+            esac
         done
         [[ -n $target ]] && break
         if ((SECONDS >= deadline)); then
+            if [[ -n $other ]]; then
+                echo "STOP: what answers at $other is not the Duck that this PC knows. If you wrote the Duck's card anew, type: ssh-keygen -R ${other#*@}   and run this again. If not, another device has that address now: look the Duck's up in your router's list, and change it in $env_file." >&2
+                exit 1
+            fi
+            if [[ -n $shut ]]; then
+                echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"$SODUCK_KEY\" }$shut   and run this again." >&2
+                exit 1
+            fi
             echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2
             exit 1
         fi

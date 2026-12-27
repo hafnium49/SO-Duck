@@ -88,6 +88,19 @@ Only if a start or a stage says that the IMU's calibration is missing. It means 
 
 When a stage or the program says "Charge the battery": the arm on its pad, the robot on its stand, the power switch off and the stop pressed. Then the Duck's own charger, at the socket where it always went in. The stand's cord may not lie over that socket or over the charger: loosen it there and lay it beside. If the charger's light stays dark, it sits behind the switch on this Duck: switch on, the stop still pressed. Stay in the room while it charges, and pull the cord tight again before the next stage. **Overnight** the robot stays on its clamped stand, the arm on its pad, the switch off, the stop pressed and its lead plugged in: unplugged, one pole at the robot is the battery's +.
 
+**When the cells age** they give way more under the same load. If the voltage stops walks again and again on a full charge, they are due: the same kind of cell, both at once (DESIGN, "The original Duck"). Then stage 3 again and those after it, for it measures what a walk needs of the battery.
+
+## The Pi: another address, another PC, a dead card
+
+- **Another address.** The command that no longer finds the Duck says which of three things it is and what to type. The address is a line in `~/.so-duck/sitting.env` on the PC; the new one is in your router's list of devices.
+- **Another PC.** The repository, Python and a key for the Duck are all it needs: a stage asks for the address once and fetches from the Duck what has passed. The walking policy's two files have to be copied there by hand ([OWNER_TASKS.md](OWNER_TASKS.md#5-bring-up)), and `so-duck-record` in your home folder is worth copying too: it holds the copy of the card, and the count of the parts' hours. What stage 2 found is on the Duck as well.
+- **A newer version of this repository.** A stage from 3 on says before it changes the program on the Duck, and names the stages that would come again; Enter alone keeps the one that is there. `stage.sh walk` never changes it.
+- **A dead card.** The program and the passes on it are gone, the hours of the printed parts are not: the PC has their count since the last command, and puts it back by itself.
+  1. The arm off and the body open, as in steps 1 and 2 of [Inside the body](#inside-the-body), and `body_middle_bottom` off too: the Pi lies on its floor.
+  2. On the PC, Raspberry Pi Imager: "Use custom", the file `sd_card.img.gz` in `~/so-duck-record/card-…`, a new card of the same size or larger. If there is only a `fallback-…` folder, the Duck's user could not read the whole card: start a session on this repository and say so.
+  3. The card in, the body closed as in step 4 there, **the stop pressed and left pressed:** this is the card as it was before stage 1, and the seller's program starts by itself on it.
+  4. All the stages from 1 on. Stage 1 finds the copy of the card and does not make another.
+
 ## Spares worth keeping
 
 | Spare | Why |

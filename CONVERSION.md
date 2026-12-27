@@ -93,7 +93,7 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.745
   - The Pi and the speaker go back into the head with their original cables, as the photographs show.
   - If a head servo became the arm's seventh, it is set back to its old ID first.
 - **The program.** The robot program's [install steps](robot/INSTALL.md) have the way back to the seller's program: its automatic start switched on again, and the SO-Duck's program left idle. Stage 1's copy of the SD card is the last resort.
-- **The legs' calibration** is unchanged by the conversion and by the bring-up. Stage 3 files the leg servos' settings before it writes the return delay, so that can be set back too.
+- **The legs' calibration** is unchanged by the conversion and by the bring-up, but for the zero of a leg joint whose servo or horn you changed. Stage 3 files the leg servos' settings before it writes the return delay, so that can be set back too.
 
 ## Not settled yet
 

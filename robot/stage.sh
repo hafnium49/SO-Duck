@@ -175,6 +175,14 @@ send_program() {
     for f in policy.onnx policy.contract.json policy.cleared.json; do [[ ! -f $own/$f ]] || cp "$own/$f" "$part/"; done
     tar -czf - -C "$part" . | ssh "${opts[@]}" "$target" 'rm -rf ~/so_duck.new && mkdir ~/so_duck.new && tar -xzf - -C ~/so_duck.new'
     rm -rf "$part"
+    # A pass from stage 3 on is the program's that took it (stage.py, passed): the newer one is not put there before that is said.
+    local lost answer
+    lost=$(remote <<<'cd ~/so_duck.new/robot && [[ -f ~/so_duck/robot/soduck/stage.py ]] && PYTHONPATH=~/so_duck.new/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; print(stage.undone_by_this(stage.RECORD))" 2>/dev/null') || lost=""
+    if [[ -n $lost && $what == [3-6] ]]; then
+        printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings.\n    y and Enter for the new ones, Enter alone to go on with those on the Duck: ' "$lost"
+        read -r answer && [[ -n $answer ]] || answer=n
+        case $answer in [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) ;; *) remote <<<'rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0 ;; esac
+    fi
     remote <<EOF
 $COMMON
 set -e
@@ -191,6 +199,23 @@ mv ~/so_duck.new ~/so_duck
 rm -rf ~/so_duck.old
 mkdir -p ~/so_duck_record/stage1
 EOF
+}
+
+hours_kept() {  # the count of the hours that the printed parts have walked: a copy of it here, and back onto a card that lost it
+    local kept=$HOME/so-duck-record/hours.json
+    if [[ -s $kept ]]; then
+        remote <<<'mkdir -p ~/so_duck_record' 2>/dev/null || return 0
+        copy "$kept" "$target:so_duck_record/hours_from_pc.json" 2>/dev/null || return 0
+        remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck hours --kept ~/so_duck_record/hours_from_pc.json' 2>/dev/null || return 0         # else what is on the Duck would replace a better copy here
+    fi
+    remote <<<'[[ -s ~/soduck_hours.json ]]' 2>/dev/null || return 0
+    (umask 077 && mkdir -p "${kept%/*}") && copy "$target:soduck_hours.json" "$kept.part" 2>/dev/null && mv "$kept.part" "$kept" || true
+}
+
+same_program() {  # whether the Duck runs the program that is on this PC
+    local list='find soduck -type f ! -path "*/__pycache__/*" | LC_ALL=C sort | tr "\n" "\0" | xargs -0 cat' theirs
+    theirs=$(remote <<<"cd ~/so_duck/robot && $list | sha256sum" 2>/dev/null) || return 0
+    [[ ${theirs%% *} == "$(cd "$here" && eval "$list" | sum256 | cut -d' ' -f1)" ]]
 }
 
 on_pi() {  # folder below ~/so_duck, the program: with this terminal as its own
@@ -329,6 +354,7 @@ switch_off() {
 
 arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC's USB
     pc_python
+    [[ -s $rec/stages.json || -e $rec/not_fetched ]] || echo 1 > "$rec/not_fetched"       # another PC, or a new one: stage 1's pass is on the Duck
     if [[ -e $rec/not_fetched ]]; then
         pause "Stage $(cat "$rec/not_fetched")'s results are still on the Duck. Switch it on, the stop pressed."
         reach
@@ -383,6 +409,8 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Take the stages that it names, then run it again."          # before anything more is done by hand; the program itself looks too
     end_what_runs
     walk_record "the walk before"
+    hours_kept
+    same_program || echo "note: this PC has another version of the program than the Duck, which walks with the one that it was brought up with. Any stage from 3 on offers to change it, and says which stages then come again."
     sellers_program
     on_pi robot -m soduck hours || true
     pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows or the lines above ask for an inspection or new parts, end here with Ctrl-C.
@@ -397,6 +425,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
         printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body, support the arm and press the stop. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
     fi
     walk_record it
+    hours_kept
     ((code == 2)) || offer_off
     ((code == 0)) || exit 1
 }
@@ -426,9 +455,11 @@ if [[ $what == inspect* || $what == changed ]]; then
         [[ $what == inspected ]] || asked="soduck changed $part ${2:+--limit $2}"
     fi
     reach
+    hours_kept
     code=0
     on_pi robot -m "$asked" || code=$?
     ((code != 255)) || stop "the connection to the Duck was lost"
+    hours_kept
     offer_off
     exit "$code"
 fi
@@ -456,6 +487,7 @@ else
     room
     echo "== bringing the program on the Duck up to date"
     send_program
+    hours_kept
     sellers_program
     mine=$HOME/so-duck-record/arm/stage2
     if [[ -s $mine/for_the_duck.json ]]; then
@@ -473,6 +505,7 @@ if ((code == 255)); then
 elif ((code > 1)); then
     printf '\nSTOP: the program on the Duck ended by itself (%s).\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
 fi
+((code == 255)) || [[ $what == 1 ]] || hours_kept
 if fetch "$what"; then echo "Results: $rec/stage$what"; for_a_session "$rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
 ended=yes
 if ((code == 0)); then
