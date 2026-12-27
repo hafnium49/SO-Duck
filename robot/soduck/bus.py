@@ -136,25 +136,28 @@ class Bus:
     def read_twice(self, ids, electrical=False, gone=()):
         """read_state, and whoever did not answer asked once more: a bit lost on the wire is no loose plug, and one lost from the
         question silences them all. Not the servos in `gone`: they are known to be silent, and asking costs the loop its time.
-        A third time only where the second answer came too, and damaged: that takes less than a millisecond."""
+        A third time only where an answer came and was damaged: a servo that is there, and a silent one has not cost its time twice."""
         found, missing, errors = self.read_state(ids, electrical)
+        damaged = self.came_whole
         for tries in range(2):
             again = [i for i in missing if i not in gone]
-            if not again or tries and not self.came_whole:
+            if not again or tries and not damaged:
                 break
             self.stats["asked_again"] += len(again)
             late, _, more = self.read_state(again, electrical)
+            damaged |= self.came_whole
             found, errors = found | late, errors | more
             missing = [i for i in missing if i not in late]
         return found, missing, errors
 
     def _ask(self, servo_id, request, size, wait=True):
-        """One servo's answer, asked for once more if it does not come, and twice if it comes damaged. wait: also for a late one. An answer does
+        """One servo's answer, asked for once more if it does not come, and twice if one comes damaged. wait: also for a late one. An answer does
         not say of which register it is, or which write it confirms, so a late one would be taken for that of the next question. Two in a row
         that are both more than 14 ms late, and not alike, can still be."""
         whole, wait, usual, awaited = ft.status_length(size), wait and self.patient, self.read_timeout(1, size), False
+        damaged = False
         for tries in range(3):
-            if tries == 2 and not self.came_whole:       # a third time only where the second answer came too, and damaged
+            if tries == 2 and not damaged:               # a third time only where an answer came and was damaged
                 break
             data = self._exchange(request, whole, usual)
             found = ft.parse_status(data, [servo_id], size)
@@ -162,7 +165,7 @@ class Bus:
                 found = ft.parse_status(data + self._late(whole), [servo_id], size)
             if servo_id in found:
                 break
-            awaited |= wait and len(data) < whole
+            awaited, damaged = awaited or wait and len(data) < whole, damaged or self.came_whole
             self.stats["asked_again"] += 1
         if awaited:                                      # what came was the first question's perhaps, and the second one's is on its way for as long as
             self._late(whole if servo_id in found else 2 * whole, usual + 0.001)         # the first was waited for
