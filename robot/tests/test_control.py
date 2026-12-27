@@ -307,19 +307,24 @@ def test_park_from_walk_waits_for_standing_still_then_parks_by_the_hub_or_with_t
     assert np.allclose(st.present[:10], PARK[:10] if feet else legs) and np.allclose(arm_first, HUB[:10] if feet else legs, atol=math.radians(1.0))
 
 
-@pytest.mark.parametrize("feet", [True, False])
-def test_out_of_walk_the_arm_has_three_seconds_to_come_up_before_the_park_moves_it(feet):
-    """It hangs some degrees below its goal in Walk. On joints that stick, a park right away was stopped for an elbow behind its goal, in 8 of 12 rehearsed parks, with the jaw shut long before the three seconds were over."""
+@pytest.mark.parametrize("lean", [0.0, 0.05, 0.3])
+def test_out_of_walk_the_arm_comes_up_for_three_seconds_and_the_legs_do_not_wait_for_it(lean):
+    """It hangs some degrees below its goal in Walk. On joints that stick, a park right away was stopped for an elbow behind its goal, in 8 of 12 rehearsed parks, with the jaw shut long before.
+    The legs straighten up at once: three seconds more in the policy's lean tipped 3 of 14 simulated worst robots over."""
     m = machine()
     m.mode = "walk"
-    st = Status(present=np.r_[np.full(10, 0.05), HUB[10:]], jaw=m.jaw_closed, standing_still=True, feet_in_tolerance=feet)
-    still = 0
+    legs = HUB[:10] + lean
+    st = Status(present=np.r_[legs, HUB[10:]], jaw=m.jaw_closed, standing_still=True)
     run(m, st, [gp.Intent("park")])
-    while m.player.motion is None or m.mode == "arm":
-        assert (out := run(m, st)).jaw == m.jaw_closed and np.allclose(st.present, np.r_[np.full(10, 0.05), HUB[10:]], atol=0.02), still
-        still += 1
-        assert still < 200
-    assert still >= RISE_CYCLES
+    waited, straight = 0, None
+    while np.allclose(st.present[10:], HUB[10:]):
+        run(m, st)
+        waited += 1
+        if straight is None and not np.allclose(st.present[:10], legs):
+            straight = waited
+        assert waited < 600
+    assert waited >= RISE_CYCLES - 2 and np.allclose(st.present[:10], HUB[:10], atol=math.radians(1.0))
+    assert lean == 0.0 or straight <= 5
 
 
 @pytest.mark.parametrize("end", ["a pause", "a dead IMU", "a lost link", "a flat battery", "a flat battery on the way to Arm"])

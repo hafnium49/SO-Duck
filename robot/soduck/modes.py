@@ -1731,20 +1731,20 @@ class ModeMachine:
             self.park_path = stopped[0].unparks
             out.jaw = self.jaw = clamp_jaw(self.jaw, stopped[0].jaw)
             started = self._along(stopped[0], stopped[1], False, status, out, after="park")
-        elif self._rise > 0 and stopped is None and np.allclose(self.hold[ARM], self.hub[ARM]):
-            self._rise -= 1                      # just out of Walk: the sag's correction brings the arm up to the hub before anything moves it
-            out.jaw, out.pose = self.jaw, self.hold
-            return out
         elif self._between_hubs(status) is None and stopped is None and \
                 (_near(status.at, self.hub) or _arm_near(status.at, self.hub)):
             motion = self._park_motion(status.at)
             if motion is not None and not _near(status.at, self.hub) and callable(self._way_to_hub(status)):
-                started = self._back_to_hub(status, out, after="park_from_hub")      # by the hub: from the policy's lean the arm's way to the pad can tip it over
+                started = self._back_to_hub(status, out, after="park_from_hub")      # by the hub, and at once: from the policy's lean the arm's way to the pad can tip it over, and so can three seconds more of standing in it
+                if started:                      # the arm comes up meanwhile
+                    self._rise = max(0, self._rise - round(self.player.motion.duration / LOOP_S))
             elif motion is not None:
                 out.jaw = self.jaw = clamp_jaw(clamp_jaw(self.jaw_closed, motion.start_jaw), motion.jaw)
-                if not self._jaw_there(motion, status, out):
+                shut, rising = self._jaw_there(motion, status, out), self._rise > 0 and _near(status.at, self.hub)
+                self._rise = max(0, self._rise - 1)          # just out of Walk: the sag's correction brings the arm up to the hub before the park moves it
+                if not shut or rising:
                     out.pose = self.hold
-                    if not self._hand_s:
+                    if not shut and not self._hand_s:
                         self._say(out, "parking: waiting for the jaw to close (empty the gripper)")
                     return out
                 started = self._start_park(status, out)
@@ -1752,6 +1752,10 @@ class ModeMachine:
                 started = self._start_park(status, out)              # says that there is none
             else:                               # on these legs the parked arm would tip the robot over: to the hub's first
                 started = self._back_to_hub(status, out, after="park_from_hub")
+        elif self._rise > 0 and stopped is None and np.allclose(self.hold[ARM], self.hub[ARM]):
+            self._rise -= 1                      # just out of Walk: the sag's correction brings the arm up to the hub
+            out.jaw, out.pose = self.jaw, self.hold
+            return out
         else:
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
             started = self._back_to_hub(status, out, after="park_from_hub")
