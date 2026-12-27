@@ -36,7 +36,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", FELL),
     (r"close the jaw by hand", "If the robot stands, hold it by its body. Support the arm, press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
-    (r"on its pad by hand", "If the robot stands, hold it by its body. Support the arm, press the stop and lay the arm on its pad"),
+    (r"on its pad by hand", "If the robot stands, hold it by its body. Support the arm, press the stop and lay the arm on its pad. If it lies there already, push nothing: a zero of the arm has moved, so take stage 2 again"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
