@@ -372,7 +372,8 @@ def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
     for name, zero in new.items():
         if rig.held is not None:
             rig.held.controller.hwi.joints_offsets[name] = zero
-        rig.zeros_set = {**getattr(rig, "zeros_set", {}), name: (math.degrees(float(table.get(name, 0.0))), math.degrees(zero))}
+        done = getattr(rig, "zeros_set", {})
+        rig.zeros_set = {**done, name: (done[name][0] if name in done else math.degrees(float(table.get(name, 0.0))), math.degrees(zero))}
         rig.say(f"   {name}: its zero is {math.degrees(zero):+.2f} deg now; {math.degrees(float(table.get(name, 0.0))):+.2f} before")
     return True
 
@@ -395,7 +396,7 @@ def trim(rig, off, was):
     wide = [f"{config.STUDY_LEGS[k].split('_', 1)[1].replace('_', ' ')} {abs(pair[k]):.1f} degrees" for k in range(5) if not abs(pair[k]) <= PAIR_DEG]
     wide += [f"the soles, nose up or down, {abs(twist):.1f} degrees"] if not abs(twist) <= APART_DEG else []
     wide += [f"both feet turned the same way by {turned:.1f} degrees"] if not turned <= TURNED_DEG else []
-    if not (wide and np.isfinite(off).all() and np.abs(off - was).max() <= AGAIN_DEG and abs(twist - twist_of(was)) <= SEATED_DEG):
+    if not (wide and np.isfinite(off).all() and np.abs(off - was).max() <= AGAIN_DEG and abs(twist - twist_of(was)) <= AGAIN_DEG):         # the twist adds six joints up, and their noise
         return False
     unset = "" if any(leg_table(armprep.load_config(rig.config)).values()) else ", and this Duck's configuration has no zeros against that"
     for _ in range(4):
@@ -408,8 +409,12 @@ def trim(rig, off, was):
     if typed != "y":
         return False
     hands = SimpleNamespace(ask=lambda text: rig.hold_ask(f"\n>>> {text}"))
-    seen = "when the robot was off, the gauge set to zero on the stand's board? If you did not note it, lift the robot off and read it now. "
-    post = armprep._number(hands, f"What did the gauge read against the post's wide side, from side to side, {seen}About 90. Type it, then press Enter.")
+    seen = "before you set the robot down, the gauge set to zero on the stand's board? If you did not note it, lift the robot off, read it now, and set the robot down again as before. "
+    for _ in range(3):
+        post = armprep._number(hands, f"What did the gauge read against the post's wide side, from side to side, {seen}About 90. Type it, then press Enter.")
+        if abs(abs(post) - 90.0) < 20:
+            break
+        rig.say(f"   {post:g} is what a gauge set to zero on the post reads. It is set to zero on the stand's board, lying flat, and then held against the post: some 90")
     plate = armprep._number(hands, f"And on the plate, from side to side, {seen}About 0. Type it, then press Enter.")
     if not (abs(abs(post) - 90.0) <= TRUE_DEG and abs(plate) <= TRUE_DEG):
         rig.say(f"   the post reads {post:g} and the plate {plate:g}: the stand leans, and the legs with it. Card under the low side first, until both are within {TRUE_DEG:g}")
@@ -419,9 +424,8 @@ def trim(rig, off, was):
         if not abs(over) <= TURNED_MM:
             rig.say(f"   {over:g} mm are {math.degrees(math.atan(abs(over) / 84)):.1f} degrees: the trunk sits turned on the plate. Set it straight first")
             return False
-    mean = (off + was) / 2
-    common = TRUNK_SHARE * (mean[:5] + TWINS * mean[5:])
-    return store_zeros(rig, dict(enumerate((mean - np.concatenate([common, TWINS * common])).tolist())), armprep.TOOTH_DEG / 2 + 2.0)
+    common = TRUNK_SHARE * (off[:5] + TWINS * off[5:]) / 2                                     # the later seating alone: card may have gone under the stand before it
+    return store_zeros(rig, dict(enumerate((off - np.concatenate([common, TWINS * common])).tolist())), armprep.TOOTH_DEG / 2 + 2.0)
 
 
 def off_zero(rig, hub):

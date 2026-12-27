@@ -133,6 +133,7 @@ class Body:
     def __init__(self):
         self.carried = 0                                 # readings left in which hands turn the robot
         self.board, self.side = 0.0, 0.0                 # deg: the IMU's board turned about the vertical, and the trunk leaning to its left with the legs saying nothing
+        self.horns = np.zeros(10)                       # rad: how far each leg's horn sits off its servo's middle, for a test that asks how the trunk then stands
         self.feet, self.tilt, self.n, self.pad_sample, self.presses = (False, False), 0.0, 0, None, []
 
     def imu(self):
@@ -197,7 +198,7 @@ class RobotRig(SimRig):
                                       feet=self.soles_seen, pad=pad if self.pad_there else None, stands=library.stands(library.load()[2]))
         self.pad = pad
         self.controller = drive.controller
-        self.body.up = lambda: settle.up_in_trunk(arm, np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) for n in config.STUDY_LEGS]))
+        self.body.up = lambda: settle.up_in_trunk(arm, np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) for n in config.STUDY_LEGS]) - self.body.horns)
         for _, _, text in drive.controller.start_checks():
             self.say(text)
 
