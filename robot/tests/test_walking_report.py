@@ -78,7 +78,7 @@ def test_the_legs_current_is_the_one_that_the_budget_and_stage_3_use():
     mean, peak, most = (max(m[k] for m in motor) for k in range(3))
     wiring = (root / "WIRING.md").read_text(encoding="utf-8")
     assert f"I_walk: {mean:.1f} A, estimated in simulation** (99th percentile {peak:.1f} A, largest {most:.1f} A)" in wiring
-    assert f"**{mean * 1.05 + 5.9:.1f} A** with the simulated {mean:.1f} A" in wiring and f"which is {1.25 * (mean * 1.05 + 5.9):.1f} A with the simulated I_walk" in wiring
+    assert f"**{mean * 1.05 + 6.0:.1f} A** with the simulated {mean:.1f} A" in wiring and f"which is {1.25 * (mean * 1.05 + 6.0):.1f} A with the simulated I_walk" in wiring
     assert f"walking takes {max(s[0] for s in supply):.1f} A on average and {stage_robot.PEAK_A} A at its peaks" in wiring
     bringup = (root / "BRINGUP.md").read_text(encoding="utf-8")
     assert f"at walking's peaks, {stage_robot.PEAK_A} A, and stage 5 walks only on a battery that stays above {stage_robot.REGULATOR_V} V then" in bringup

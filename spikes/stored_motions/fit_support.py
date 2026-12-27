@@ -134,7 +134,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=FIT)
     parser.add_argument("--tips", type=Path, help="spikes/walking/reach.py's results, after firmer.py: the reaches that still tip over are not offered")
+    parser.add_argument("--keep", action="store_true", help="after firmer.py on some reaches of the same search: keep the fit, the park and what is left out, and look at every motion offered again")
     args = parser.parse_args()
+    if args.tips and args.keep:
+        parser.error("--tips and --keep: one after the other")
     raw = STORED.read_bytes()
     stored = json.loads(raw)
     digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
@@ -145,8 +148,10 @@ def main():
         if found["stored.json"] != digest:
             raise SystemExit("the fit is of another search")
         leave_out(found, json.loads(args.tips.read_text(encoding="utf-8")))
+    if args.keep:
+        found = dict(json.loads(args.out.read_text(encoding="utf-8")), **{"stored.json": digest})
     closed = stored["sets"]["study"]["hub_jaw"][0]
-    if not args.tips:            # leaving reaches out does not move the park: another processor's solver ends up to 0.5 degrees elsewhere
+    if not (args.tips or args.keep):            # leaving reaches out does not move the park: another processor's solver ends up to 0.5 degrees elsewhere
         found["park_legs_rad"] = park_legs(check, stored["sets"]["study"]["park"], (closed, closed))
     for attempt in range(8):
         data = export_motions.export(stored)

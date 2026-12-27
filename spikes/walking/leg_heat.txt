@@ -1,11 +1,11 @@
-The warmest leg servo, 4.79 W in the worst command, in a room of 25 C. By hand from one published test of another model of the servo.
+The warmest leg servo, 4.91 W in the worst command, in a room of 25 C. By hand from one published test of another model of the servo.
 
 | | Least heating | Most heating |
 | --- | ---: | ---: |
 | After 1 min of walking | 30 C | 35 C |
-| After 3 min of walking | 35 C | 51 C |
-| After 5 min of walking | 37 C | 63 C |
-| After 10 min of walking | 38 C | 83 C |
-| The program ends the walk, at 60 C, after | never | 4.4 min |
+| After 3 min of walking | 35 C | 52 C |
+| After 5 min of walking | 37 C | 64 C |
+| After 10 min of walking | 39 C | 84 C |
+| The program ends the walk, at 60 C, after | never | 4.3 min |
 | From there to 45 C, standing | 1.4 min | 7.7 min |
-| From 45 C to 60 C on the next walk | never | 2.2 min |
+| From 45 C to 60 C on the next walk | never | 2.1 min |
