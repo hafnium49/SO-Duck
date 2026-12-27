@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 48628,
-      "sha256": "84e35eaabc7b003c113efbac53b61f5c32d90e826d46973be0341193fa5a6fae"
+      "bytes": 48911,
+      "sha256": "bb8b85237701cb7a4d32293bed12793189e1440c19695225f6520bcb51e9738a"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1667,8 +1667,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 33541,
-      "sha256": "ec99e565d10287755aa8bfb7a90678f1b5d9a2bc4a3e3b575f8eaf6e8b99e39e"
+      "bytes": 33696,
+      "sha256": "0b12a9ba84c04676c26ff86a2d48734a12592b49f94176c886c810e1e4fc0f45"
     },
     {
       "path": "robot/README.md",
@@ -1882,8 +1882,8 @@
     },
     {
       "path": "robot/soduck/stage_pi.py",
-      "bytes": 30728,
-      "sha256": "2fa34182257f0f6ef5969cb3c8789f03bdd6149e0446bc8df6f1bf4a94d246b9"
+      "bytes": 30749,
+      "sha256": "7e273ed85ba66fba3c19fabe04571c549aeb27f4d3c86f282312ac757f09189c"
     },
     {
       "path": "robot/soduck/stage_robot.py",
@@ -1902,8 +1902,8 @@
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 28971,
-      "sha256": "49ddad684aa096c8a2d9b5fea74a53d86ca8a4e456db7e036aa714a93babd24f"
+      "bytes": 30561,
+      "sha256": "58c0d91ec4efa78f4dffdb91531341371c367646ea0c9932091981bc418351cb"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -2059,6 +2059,11 @@
       "path": "robot/tests/test_read_record.py",
       "bytes": 10847,
       "sha256": "067106fe562905fcb8664026a4ae255eea12ee13276ef5507470fe1068507148"
+    },
+    {
+      "path": "robot/tests/test_real_imu.py",
+      "bytes": 6078,
+      "sha256": "ec73e1c16102ca67640ac36500f6c2be8c5175c90f13a67fd2bd36489b682793"
     },
     {
       "path": "robot/tests/test_real_pad.py",
@@ -3481,5 +3486,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117658250
+  "total_bytes": 117666377
 }
