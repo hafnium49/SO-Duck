@@ -2152,8 +2152,8 @@
     },
     {
       "path": "robot/tests/test_random_faults.py",
-      "bytes": 3834,
-      "sha256": "776b4944c4b84da3d659232a599bfc4fbcaeed8609a9f314801c1cf84c7440d1"
+      "bytes": 3850,
+      "sha256": "4d1b6119634b170a110888ec842a8c17af1b28605e71365a1d5d936fac8cd28e"
     },
     {
       "path": "robot/tests/test_random_prepare.py",
@@ -3721,5 +3721,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123897747
+  "total_bytes": 123897763
 }
