@@ -107,8 +107,8 @@
     },
     {
       "path": "BUILD_PLAN.md",
-      "bytes": 57486,
-      "sha256": "1eff38787a027bf32868d73fb983b79cc36d2b8223aabefce50f0ae6843e9d9c"
+      "bytes": 57549,
+      "sha256": "0f558d222b09969905d36d9da7cd42f09118a0fa30e4e4353cdcac18a177be06"
     },
     {
       "path": "CLAUDE.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 18208,
-      "sha256": "c809f066e65a0a0cb26a32e64165059028e5973b6a92b5b7fe241644fb3e0cfb"
+      "bytes": 19118,
+      "sha256": "29f57823aa12fdc34b2afd44c2d9c91416d35a2faa7848559d7db41c07e1f848"
     },
     {
       "path": "DESIGN.md",
@@ -128,7 +128,7 @@
     {
       "path": "HANDOFF.md",
       "bytes": 56592,
-      "sha256": "b2104a952c987d499b3490e2ffb57c03e667a459f7c404072af95fe307c5a94e"
+      "sha256": "03c62f44828f7ecf3436b3b94e74da14694cd1506ee38436ffe7b8b8955901b1"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -807,8 +807,8 @@
     },
     {
       "path": "docs/STAGE_REVIEW.md",
-      "bytes": 5591,
-      "sha256": "d9a9282638b34454db6481b929bc93a173532918c086459271a296c140cd800e"
+      "bytes": 5633,
+      "sha256": "9e5e03fdcaddc90aeabe2a5d3b786b68d8762238d9507211495385ca565375e1"
     },
     {
       "path": "docs/STUDY_INDEX.md",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 50094,
-      "sha256": "4c4b0ed0d684c2a18686cc06826e1fa082bf0b063536d281282dd242fe94b69f"
+      "bytes": 50556,
+      "sha256": "d16f59ae94ea8595ccc1645d1c1f62edd3c607158dc61b7289f7a1e9e7ee1b82"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1777,8 +1777,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 38728,
-      "sha256": "00d48b5fca1bb3e5cf1dc5775cd9c910720435f93d1dff8a1b4be7d7b17ab308"
+      "bytes": 38732,
+      "sha256": "88a3f14560f2593eb1581242461911ad93057712024dc614b8c620d1a25c5572"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1983,7 +1983,7 @@
     {
       "path": "robot/soduck/stage_arm.py",
       "bytes": 29131,
-      "sha256": "cf927fab7507f54e738b176dd2ac1a3aee682554caa3499a8d4715ef3303f762"
+      "sha256": "5fedcf5b14658f50e768a3dc077986df8e740a6096e8cb9e5af4bffd849d3bcb"
     },
     {
       "path": "robot/soduck/stage_pi.py",
@@ -2228,7 +2228,7 @@
     {
       "path": "robot/tests/test_stage_arm.py",
       "bytes": 29525,
-      "sha256": "2c5606127cf5c948c94d7dbb22a5e1064b7d917b20445c2cfa5f4874701cfd46"
+      "sha256": "909ce364bb212bac02b15ae2fd6cb174e95033818e424e7b2847c7dd8b8f65b5"
     },
     {
       "path": "robot/tests/test_stage_command.py",
@@ -2252,8 +2252,8 @@
     },
     {
       "path": "robot/tests/test_stages.py",
-      "bytes": 3204,
-      "sha256": "e0f7985e65f9e687f153e3ca451b5379817bc290238c0eecd998c9a0dcc1efb1"
+      "bytes": 3370,
+      "sha256": "77cc0f2d6dd8ad7009614d6251c739010b39fd16978c500730f8843bb2433937"
     },
     {
       "path": "robot/tests/test_tools.py",
@@ -2928,12 +2928,12 @@
     {
       "path": "spikes/mount_access/INSTALLATION.md",
       "bytes": 3091,
-      "sha256": "ba9b08ca99c2c9a18ac64689c74cb2361e5fa67b3435a1e3aa413c4b84272096"
+      "sha256": "954e32da639bc749762ec54f5f45149a8467bca94bc6ce4bf01094b9f31db509"
     },
     {
       "path": "spikes/mount_access/REPORT.md",
-      "bytes": 23412,
-      "sha256": "7139314d0a34b4dc4bbb870f9d1e3d16584565633a8398ce83cc66e6dab97d51"
+      "bytes": 23631,
+      "sha256": "914b0330d7cde7a9011c2ae8f199e46a0c644defbf9fd5f79d78f259815278be"
     },
     {
       "path": "spikes/mount_access/common.py",
@@ -2977,13 +2977,13 @@
     },
     {
       "path": "spikes/mount_access/leg_out.py",
-      "bytes": 4143,
-      "sha256": "ae5df8e9b55e76801b78dfc78cf21724d5da980696f4ecbaf78c0e93fb5b1f80"
+      "bytes": 4234,
+      "sha256": "8441ec4a7304fc6ea0492fc4d36317db28f713714c19eedc5169e3576e4c9caa"
     },
     {
       "path": "spikes/mount_access/leg_out.txt",
       "bytes": 788,
-      "sha256": "57d044ac0112e88c63023436fcc646096138bbfe5cb9fb828fe2eb90f8be02c9"
+      "sha256": "8bacc93a516d7b7db766dd4ae34e240870ae69f86ad6fc5748e29016dc48d795"
     },
     {
       "path": "spikes/mount_access/plugs.csv",
@@ -3696,5 +3696,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123762529
+  "total_bytes": 123764486
 }

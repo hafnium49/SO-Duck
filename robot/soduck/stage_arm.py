@@ -22,7 +22,7 @@ from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
 from .stage import BUILDER, Step, Stop
 
-LOAD_TARGETS = ("20", "57", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
+LOAD_TARGETS = ("20", "85", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
 NUDGE_DEG = 6.0                         # past the posture and back, so that it is reached from below and from above. With 3 a gear that sticks a half more than it slides did not come loose on the way back
 SWEEP_DEG_S = 15.0
 STEP_RISE_S, STEP_OVERSHOOT_PCT = 0.6, 25.0      # (call) a joint that is slower, or swings further, has the wrong gains or load

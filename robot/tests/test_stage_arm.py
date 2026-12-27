@@ -210,7 +210,7 @@ def test_the_load_is_read_through_the_gears_friction(tmp_path, share, scale, wor
 
 
 @pytest.mark.parametrize("reads, words", [({"load_77_above": 0}, "the motor carries of it"),
-                                          ({"load_77_above": -245, "load_77_below": -245, "load_57_above": -80, "load_57_below": -80}, "the joint's friction, where it shows"),
+                                          ({"load_77_above": -245, "load_77_below": -245, "load_85_above": -80, "load_85_below": -80}, "the joint's friction, where it shows"),
                                           ({"load_77_above": -180, "load_77_below": -290}, "pulls the way it should")])
 def test_something_under_the_heaviest_posture_is_told(tmp_path, reads, words):
     """It carries the arm on the way down alone, or the arm presses down on it both times, as hard as it should hold itself up."""
