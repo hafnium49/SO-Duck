@@ -47,8 +47,9 @@ def test_the_friction_is_the_saturation_tools():
     import saturation
     for torque in (0.0, 0.3, 1.1):
         assert stage_arm.friction_nm(torque) == pytest.approx(saturation.friction(torque), rel=1e-6)
-        low, high = stage_arm.duty_band(torque, 7.4)
-        assert low <= saturation.duty(torque, 0.0, 7.4) <= high
+        lifted, held = saturation.duty(torque, 0.0, 7.4), (torque - saturation.friction(torque)) * stage_arm.duty_per_nm(7.4)
+        low, high = stage_arm.carried(torque, 7.4)
+        assert low <= (lifted + held) / 2 <= high
 
 
 def at(tmp_path, step, **kwargs):
@@ -196,6 +197,22 @@ def test_the_motor_against_the_model(tmp_path, factor, code):
     assert stage.run(2, only("loads", "lower"), rig) == code, "\n".join(rig.said[-20:])
     if code:
         stopped(rig, 2, "shoulder's load")
+
+
+@pytest.mark.parametrize("share, scale, words", [(1.0, 1.05, None), (1.6, 1.05, None), (1.6, 0.9, None), (0.0, 1.0, None), (3.5, 1.05, "the friction in it")])
+def test_the_load_is_read_through_the_gears_friction(tmp_path, share, scale, words):
+    """Friction holds more of a load the heavier it is, on a real servo: up to half of it, one way after a lift and the other way after a
+    descent. A sound arm with stiff new gears passes, and one whose joint rubs does not."""
+    rig, _ = at(tmp_path, "loads", scale=scale, gears=lambda torque: share * stage_arm.friction_nm(torque))
+    assert stage.run(2, only("loads", "lower"), rig) == (1 if words else 0), "\n".join(rig.said[-20:])
+    if words:
+        stopped(rig, 2, words)
+
+
+@pytest.mark.parametrize("share, scale", [(1.0, 1.1), (1.5, 1.0)])
+def test_every_joint_makes_its_small_step_through_real_gears(tmp_path, share, scale):
+    rig, _ = at(tmp_path, "steps", scale=scale, gears=lambda torque: share * stage_arm.friction_nm(torque))
+    assert stage.run(2, only("steps", "lower"), rig) == 0, "\n".join(rig.said[-20:])
 
 
 @pytest.mark.parametrize("fault, words", [("hot", "too hot"), ("silent", "not answer"), ("lets go", "torque off by itself"),

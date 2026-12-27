@@ -12,7 +12,9 @@ stored posture. Two things follow. The arm does not follow the path that was che
   target. It is kept while the arm moves, bounded per joint, and dropped when a watch stops the arm. A joint that is still
   off its target at the bound is held by something: that is a stop.
 
-Neither is used in Walk, whose policy was trained with the plain servo. On the pad there is no trim: the finger touches it.
+Neither is used in Walk, whose policy was trained with the plain servo. On the pad the trim takes the arm to within a degree of its
+place and no further, for the finger touches the pad, and it adds no more than a few degrees: what lies under the arm is not pressed.
+Without it the gears' friction can leave the arm three degrees above the pad, from where no motion starts.
 
 The held legs give way too, by a few degrees, and there it is worse than a miss: the trunk leans towards the arm, which
 loads the legs more. In the walking simulation the robot tipped over in nearly every far reach (spikes/walking, reach.py). So
@@ -45,6 +47,7 @@ TRIM_RATE = math.radians(10.0)                         # rad/s
 DEAD = 1.5 * 2 * math.pi / 4096                        # rad: the reading is on its target
 SLEW = math.radians(20.0)                              # rad/s: how fast the whole bias may change
 ON_TARGET = 4.5 * 2 * math.pi / 4096                   # rad: four steps, settled
+PAD_DEAD, PAD_PUSH = math.radians(1.0), math.radians(4.0)      # rad: on the pad, near enough; and the most that the trim may change there
 HELD_BACK = math.radians(2.0)                          # rad off target with the trim at its bound: something holds it
 
 
@@ -128,6 +131,7 @@ class Settle:
         self.bounds, self.dt = np.asarray(bounds, float), dt
         self.trim, self.bias = np.zeros(6), np.zeros(6)
         self.last, self.still_s, self.on_s = None, 0.0, 0.0
+        self.landed = None                             # the trim as the arm came onto its pad
         self.volts = 7.4
         self.stands, self.on_the_stand = None, self.arm.up
 
@@ -152,9 +156,9 @@ class Settle:
         self.trim, self.bias = np.zeros(6), np.zeros(6)
         self.last, self.still_s, self.on_s = None, 0.0, 0.0
 
-    def goals(self, target, present, jaw=0.0, volts=None, on=True, trim=True):
+    def goals(self, target, present, jaw=0.0, volts=None, on=True, trim=True, pad=False):
         """The six goals for the six targets. present: the six readings, or None. on: False in Walk.
-        trim: False on the pad, and after a fall, when the arm's torque is lowered."""
+        trim: False after a fall, when the arm's torque is lowered. pad: the arm lies on its pad."""
         target = np.asarray(target, float)
         first = self.last is None
         if volts:
@@ -165,9 +169,11 @@ class Settle:
         error = None if present is None else target - np.asarray(present, float)
         want = np.zeros(6)
         if on:
-            if trim and error is not None and self.still_s >= STILL_S:
+            self.landed = None if not pad else self.trim.copy() if self.landed is None else self.landed
+            low, high = (-self.bounds, self.bounds) if not pad else (np.maximum(self.landed - PAD_PUSH, -self.bounds), np.minimum(self.landed + PAD_PUSH, self.bounds))
+            if (trim or pad) and error is not None and self.still_s >= STILL_S:
                 step = np.clip(TRIM_GAIN * error, -TRIM_RATE * self.dt, TRIM_RATE * self.dt)
-                self.trim = np.clip(self.trim + np.where(np.abs(error) > DEAD, step, 0.0), -self.bounds, self.bounds)
+                self.trim = np.clip(self.trim + np.where(np.abs(error) > (PAD_DEAD if pad else DEAD), step, 0.0), low, high)
             want = -gravity(self.arm, target, jaw or 0.0) / stiffness(self.volts) + self.trim
         self.bias = want if first else self.bias + np.clip(want - self.bias, -SLEW * self.dt, SLEW * self.dt)
         on_target = error is not None and not moved and np.abs(error).max() <= ON_TARGET

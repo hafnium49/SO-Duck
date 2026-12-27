@@ -10,6 +10,7 @@ from soduck import armprep, config, library, stage
 from soduck import feetech as ft
 from soduck.bus import Bus
 from soduck.simbus import DUTY_LOAD, SimPort, SimServo, World
+from soduck.stage_arm import friction_nm
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, steps_at
 
 
@@ -94,9 +95,10 @@ def arm_servos(volts=75, model_deg=None, signs=TRUE_SIGNS, zeros=TRUE_ZERO_DEG):
     return out
 
 
-def world(scale=1.05, friction=0.04, load_scale=DUTY_LOAD * 7.4 / 7.5, signs=TRUE_SIGNS, zeros=TRUE_ZERO_DEG, **more):
+def world(scale=1.05, friction=0.04, load_scale=DUTY_LOAD * 7.4 / 7.5, signs=TRUE_SIGNS, zeros=TRUE_ZERO_DEG, gears=friction_nm, **more):
+    """The arm's weight on its servos, with a real servo's gears: their friction holds up to half of a load (BAM m6). gears None: without."""
     return World(armlib.load_arm(), scale, friction, signs=signs, offsets={j: math.radians(d) for j, d in zeros.items()},
-                 load_scale=load_scale, **more)
+                 load_scale=load_scale, gears=gears, **more)
 
 
 def passed(rig, number):

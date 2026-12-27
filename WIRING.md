@@ -144,7 +144,7 @@ The arm's current must not cross a leg's chain ([below](#voltage-drop-to-the-arm
 4. The servo wire is 26 AWG, a little thinner than the connector takes, so strip 22 mm and fold it in half first. Pull at each wire.
 5. The colours at both ends of these cables are the same. Look at every connector once more before the body is closed: red with red, black with black, white with white, and no bare wire outside a connector. Turned round, + and − would end all seven servos at once: this lead does not pass the servo board, which might have stopped it.
 
-The connectors are tied where the stop's are (step 5 there). [Stage 3](BRINGUP.md#stage-3-the-whole-robot-on-its-stand) measures the drop along the lead with the arm at its heaviest posture.
+The connectors are tied where the stop's are (step 5 there). [Stage 3](BRINGUP.md#stage-3-the-whole-robot-on-its-stand) measures the drop along the lead as the arm lifts a weight out of its heaviest posture.
 
 ## The speaker, the eyes and the projector
 
@@ -206,11 +206,11 @@ The ranges span 24 and 26 AWG wire and 5 to 20 mΩ a contact. Torque falls in pr
 
 Both runners with `--record FILE` extend the position read from 8 to 15 bytes (addresses 56–70) once per 50 Hz cycle. Each JSON line has the monotonic time `t` in seconds, `voltage_by_id` in V, `current_raw` in register counts and `missing` IDs. Silent devices are absent from both maps. The battery watch still uses the median `voltage`. An unrecorded run keeps the original read. A current estimate uses 0.0065 A per count, subject to verification. A leg total needs all ten IDs 10–14 and 20–24. Motor current cannot establish battery current on its own.
 
-**No meter is needed.** Every servo reads its own supply, in steps of 0.1 V. Stage 3 takes each one's average with nothing drawing current, when all stand at one voltage, again just before and just after the load, and in the steady hold. What a servo has lost between the two does not depend on its own reading's error. The legs hang free and draw next to nothing, so what they lose under the load is the battery's sag, and what the gripper (ID 46) loses beyond it is the drop along the arm. The absolute value comes from stage 2, where the arm's seven servos read a regulated 7.5 V supply. A missing reading stops the stage.
+**No meter is needed.** Every servo reads its own supply, in steps of 0.1 V. Stage 3 takes each one's average with nothing drawing current, when all stand at one voltage, again just before and just after the load, and in the first two seconds of the lift. What a servo has lost between the two does not depend on its own reading's error. The legs hang free and draw next to nothing, so what they lose under the load is the battery's sag, and what the gripper (ID 46) loses beyond it is the drop along the arm. The absolute value comes from stage 2, where the arm's seven servos read a regulated 7.5 V supply. A missing reading stops the stage.
 
 At 1 Mbaud the extra 119 response bytes for 17 devices cost 1.19 ms on the wire. The [timing model](spikes/bus_timing/model.py) with its default assumptions gives 8.98 ms at minimum return delay and 17.31 ms at factory delay. The latter exceeds the 15 ms criterion. The [stage 3 probe](BRINGUP.md#stage-3-the-whole-robot-on-its-stand) times the longer read and policy inference with a modelled write. Its result is distinct from the actual controller cycle with watches and writes.
 
-**So the arm gets its own lead**, and stage 3 measures the drop with the arm holding target 66 with 100 g. Good plugs give 0.2 to 0.35 V there, the fuse included, so more than 0.4 V means a bad plug or joint, and the stage says so. If it stays with every plug pressed home, the lead is made anew from a spare cable ([inside the body](MAINTENANCE.md#inside-the-body)).
+**So the arm gets its own lead**, and stage 3 measures the drop as the arm lifts 100 g out of target 66. At rest there the gears' friction holds up to half of the load, and the motors draw a third as much. Good plugs give 0.2 to 0.35 V in the lift, the fuse included, so more than 0.4 V means a bad plug or joint, and the stage says so. If it stays with every plug pressed home, the lead is made anew from a spare cable ([inside the body](MAINTENANCE.md#inside-the-body)).
 
 ## The 5 V budget
 
