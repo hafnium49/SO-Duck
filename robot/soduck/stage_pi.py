@@ -17,6 +17,7 @@ import re
 import statistics
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -167,19 +168,20 @@ def tilt(rig, name, axis, sign, how, sheet):
     level = np.median(at_rest(rig, imu, 10), axis=0)
     rig.say(f"\n>>> {how}, by about 20 degrees, and hold it there. No Enter needed.")
     turned = [level[3:] / np.linalg.norm(level[3:]), rig.clock()]        # gravity in the trunk as the gyro alone tells it
+    last = deque(maxlen=10)                              # over a fifth of a second: upstream's reader gives its last reading again until there is a new one
 
     def over():
         v, now = imu(), rig.clock()
         if v is not None:
             turned[0] = turned[0] - (now - turned[1]) * np.cross(v[:3] - level[:3], turned[0])
             turned[1] = now
-        return None if v is None or not abs(v[3 + axis] - level[3 + axis]) > TIP_MS2 else v
+            last.append(v)
+        return True if len(last) == last.maxlen and abs(np.median(last, axis=0)[3 + axis] - level[3 + axis]) > TIP_MS2 else None
 
-    v = until(rig, over, 60.0)
-    if v is None:
+    if until(rig, over, 60.0) is None:
         raise Stop(f"{name}: the IMU showed no tilt", "Tip it further. If it repeats: " + IMU_DO.lower())
     until(rig, lambda: (over(), None)[1], 0.5)
-    v = np.median([imu() for _ in range(10)], axis=0)
+    v = np.median(last, axis=0)
     other = 1 - axis
     change = v[3:5] - level[3:5]
     sheet.check(f"{name} reads as {name}", bool(sign * change[axis] > TIP_MS2 and abs(change[axis]) > abs(change[other])),
@@ -202,8 +204,16 @@ def imu_frame(rig, sheet):
     tilt(rig, "left side down", 1, -1, "Lift it off again and tip it onto its left side", sheet)
     rig.ask("Back to level, on its stand.")
     rig.say("\n>>> Lift it off again and turn it to its left, a quarter turn in about a second. No Enter needed.")
-    turned = until(rig, lambda: next((v for v in [imu()[2]] if abs(v) > 0.5), None), 60.0)
-    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{turned:+.1f} rad/s",
+    rates = deque(maxlen=round(2.0 / config.LOOP_S))
+
+    def round_far_enough():
+        """The angle it went through in the last two seconds: a lift wobbles faster than half a radian a second, but not far."""
+        rates.append(imu()[2])
+        angle = sum(rates) * config.LOOP_S
+        return angle if abs(angle) > 0.5 else None
+
+    turned = until(rig, round_far_enough, 60.0)
+    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{math.degrees(turned):+.0f} degrees",
                 "Turn it to its own left. If it repeats, keep the record")
     rig.ask("Set it back on its stand, the belly on the plate.")
 
