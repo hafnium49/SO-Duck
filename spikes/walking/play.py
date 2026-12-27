@@ -12,7 +12,7 @@ import argparse
 import math
 import xml.etree.ElementTree as ET
 from collections import Counter
-from dataclasses import replace
+from dataclasses import asdict, dataclass, replace
 from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
@@ -89,6 +89,21 @@ def loose(cls, names):
             self.imus.append(self._imu())
             self.joints.append(self._joints())
     return Loose
+
+
+@dataclass(frozen=True)
+class Loosened(sim.Robot):
+    """A robot whose servos have play: reach.py and program.py with --play."""
+    play_deg: float = 0.0
+
+
+def loosened(robot, deg):
+    return Loosened(**asdict(robot) | dict(play_deg=deg)) if deg else robot
+
+
+def make_sim(playground, robot, arm, jaw):
+    deg = getattr(robot, "play_deg", 0.0)
+    return with_play(lambda: SoDuck(playground, robot, arm, jaw), LEGS + list(sim.ARM[:6]), deg) if deg else sim.Sim(playground, robot, arm, jaw)
 
 
 LEGS = [sim.JOINTS[k] for k in sim.LEG]

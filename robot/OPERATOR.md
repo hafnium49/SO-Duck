@@ -40,6 +40,7 @@ A hold is 1 s.
 | Y | To Arm | To Walk, by the hub | To Walk, by the hub | Nothing | — |
 | Y held | Park | Park | Park | Out of Park, to the hub | — |
 
+- **Far reaches after a walk.** Have a hand near the body at target 66 of the walking stance. With 1° of play in the gears it tipped three of nine simulated robots over, all weaker than planned; no other target tipped more than one ([reaches](../spikes/walking/play_reach.txt)).
 - **Stops.** In Walk: A pauses, and releasing the sticks commands zero. After A the robot first comes to a stand, about a second, and only then are the legs held. In Arm: B. In every mode: the independent stop.
 - **Nearly over is better than at the rim.** Against its rim a stick reads one value with the gamepad's link and without, so the program then walks at a share of the speed that stage 1 found, and the first walk's policy may stand still on that.
 - **A stick that is only a little over moves nothing.** The first walk's policy stands still on a small command: forward and back below about half of the stick's way, sideways below about three quarters.

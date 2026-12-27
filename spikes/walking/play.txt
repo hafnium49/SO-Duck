@@ -8,3 +8,19 @@ Walks at 1 of the full stick with play between each servo's motor and its output
 | 0.5 deg, the sticks at 0.8 of their way | 0 in 160 | 4 in 640 | 0 in 160 | forward, turn right 4 | 0 in 796 |
 | 1 deg, the sticks at 0.8 of their way | 0 in 160 | 5 in 640 | 0 in 160 | forward, turn right 2, turn left 1, left, turn right 1, backward, turn left 1 | 17 in 795 |
 | 2 deg, the sticks at 0.8 of their way | 0 in 160 | 37 in 640 | 0 in 160 | backward, turn left 5, forward, turn right 5, forward 4, forward, left 3, forward, right 3, all, right 3, left, turn left 3, backward 2, forward, turn left 2, all, left 2, backward, turn right 2, right, turn left 1, turn right 1, backward, right 1 | 143 in 763 |
+
+The whole program (program.py --play 1 --only session,settle,park) with 1 deg of play: runs that ended in a fall. The four robots with every fault at once ran with two draws of the noise
+each (--worst --seed), of those with which they stay up as the trial lets go of them with the arm on its pad. The real robot's arm leaves its pad on the stand.
+
+| | SO-Duck, nominal | SO-Duck, every fault at once |
+| --- | ---: | ---: |
+| session | 0 in 1 | 3 in 8 |
+| settle | 0 in 8 | 0 in 64 |
+| settle after a pause | 0 in 8 | 0 in 64 |
+| settle after a lost link | 0 in 8 | 4 in 64 |
+| park | 0 in 32 | 0 in 256 |
+| park after a pause | 0 in 8 | 0 in 64 |
+| park after a lost link | 0 in 8 | 0 in 64 |
+| park after a flat battery | 0 in 8 | 0 in 64 |
+| park after a dead IMU | 0 in 8 | 16 in 64 |
+| park after a battery flat on the way to Arm | 0 in 8 | 0 in 64 |
