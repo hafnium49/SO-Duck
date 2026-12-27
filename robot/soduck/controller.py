@@ -774,12 +774,8 @@ class Controller:
 
     def _ask_legs(self):
         """Whether each leg servo still has its torque: one that let go without a word is otherwise found within ten seconds only."""
-        for i in config.LEG_IDS.values():
-            if i not in self.hwi.missing:
-                try:
-                    (self.let_go.discard if self.hwi.bus.read_register(i, "Torque_Enable") else self.let_go.add)(i)
-                except Exception:
-                    pass
+        for i, on in self.hwi.bus.read_each([i for i in config.LEG_IDS.values() if i not in self.hwi.missing], "Torque_Enable").items():
+            (self.let_go.discard if on else self.let_go.add)(i)
 
     def _jaw_goal_kept(self):
         """The goal that the gripper still holds to from the run before, rad; None if it holds nothing or does not answer."""
@@ -793,15 +789,8 @@ class Controller:
 
     def _limp_legs(self):
         """The leg servos whose torque is not on already."""
-        limp = []
-        for i in config.LEG_IDS.values():
-            try:
-                if self.hwi.bus.read_register(i, "Torque_Enable"):
-                    continue
-            except Exception:
-                pass
-            limp.append(i)
-        return limp
+        on = self.hwi.bus.read_each(config.LEG_IDS.values(), "Torque_Enable")
+        return [i for i in config.LEG_IDS.values() if not on.get(i)]
 
     def _let_go(self, out):
         """The shutdown's torque off, before it is said: written twice, for nothing answers it. A port that fails has not passed it on."""

@@ -249,9 +249,9 @@ def test_a_hot_arm_does_not_end_the_steps_on_a_silent_leg(walks):
 def test_no_silent_leg_is_asked_whether_it_let_go(walks):
     """The answer that does not come would cost the loop its time, twice."""
     c, port, run = walks()
-    gone, asked, read = list(config.LEG_IDS)[:3], [], c.hwi.bus.read_register
+    gone, asked, read = list(config.LEG_IDS)[:3], [], c.hwi.bus.read_each
     run(20, mute=gone)
-    c.hwi.bus.read_register = lambda i, name: asked.append(i) or read(i, name)
+    c.hwi.bus.read_each = lambda ids, name: asked.extend(ids) or read(ids, name)
     run(1100, mute=gone)
     assert len(set(asked)) == 14 and not set(asked) & {config.LEG_IDS[n] for n in gone}
 
