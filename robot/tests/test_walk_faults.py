@@ -417,10 +417,12 @@ def test_a_flaky_plug_does_not_write_the_hours_at_every_cycle(tmp_path, monkeypa
     h.save = lambda: saves.append(now[0]) or save()
     for k in range(501):
         h.saw({}, {KNEE: "did not answer"} if k % 2 else {}, False)
+        h.file()
         now[0] += config.LOOP_S
     assert 9 <= len(saves) <= 12
     now[0] += 1.0
     h.saw({}, {}, False)
+    h.file()
     assert upkeep.Hours(tmp_path / "h.json").data["since"]["trips"][f"{KNEE}: did not answer"] == 250
 
 
@@ -524,9 +526,11 @@ def test_a_terminal_that_is_gone_cuts_no_stop_short(tmp_path, monkeypatch):
     assert held_up(walker, c)
 
 
-def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch):
+@pytest.mark.parametrize("how", ["SIGHUP", "SIGQUIT"])
+def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch, capsys, how):
+    """And so does Ctrl-\\, which is pressed for it: it killed the program in mid-stride."""
     from soduck import walk
-    before = {n: signal.getsignal(n) for n in (signal.SIGHUP, signal.SIGTERM)} if hasattr(signal, "SIGHUP") else {}
+    before = {n: signal.getsignal(n) for n in (signal.SIGHUP, signal.SIGTERM, signal.SIGQUIT)} if hasattr(signal, "SIGHUP") else {}
     if not before:
         pytest.skip("no SIGHUP here")
     seen = []
@@ -539,7 +543,7 @@ def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch
 
         def run(self):
             try:
-                os.kill(os.getpid(), signal.SIGHUP)
+                os.kill(os.getpid(), getattr(signal, how))
                 signal.pause()
             except KeyboardInterrupt:
                 seen.append("as by hand")
@@ -552,6 +556,13 @@ def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch
     monkeypatch.setattr(walk, "not_brought_up", lambda record: "stage 5 has not passed")
     assert walk.main(Walker, ["--onnx_model_path", "x.onnx"]) == 2 and not seen
     monkeypatch.setattr(walk, "not_brought_up", lambda record: None)
+
+    def busy(port):
+        raise OSError("Could not exclusively lock port x")
+    monkeypatch.setattr(walk.bus, "open_serial", busy)
+    assert walk.main(Walker, ["--onnx_model_path", "x.onnx"]) == 2 and not seen
+    assert "Another command may have the servo board" in capsys.readouterr().out
+    monkeypatch.setattr(walk.bus, "open_serial", lambda port: types.SimpleNamespace(close=lambda: None))
     try:
         assert walk.main(Walker, ["--onnx_model_path", "x.onnx", "--serial_port", "x"]) == 0
     finally:

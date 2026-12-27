@@ -43,7 +43,7 @@ A hold is 1 s.
 - **Stops.** B, in Walk and in Arm. In Walk A pauses too, however long it is pressed, and releasing the sticks commands zero. After A the robot first comes to a stand, about a second, and only then are the legs held. In every mode: the independent stop.
 - **Nearly over is better than at the rim.** Against its rim a stick reads one value with the gamepad's link and without: if the link goes there, the robot walks on until the Pi itself notices, which stage 1 has timed. So the program then walks at a share of the speed that stage 1 found, and the first walk's policy may stand still on that.
 - **A stick that is only a little over moves nothing.** The first walk's policy stands still on a small command: forward and back below about half of the stick's way, sideways below about three quarters.
-- **After a mode switch, a stop or a resume,** and with a gamepad that is switched on late: nothing moves until the sticks, the d-pad and the triggers are let go.
+- **After a mode switch, a stop or a resume,** and with a gamepad that is switched on late: nothing moves until the sticks are let go, and for the arm the d-pad and the triggers too.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
 - **Turning left while walking, both sticks at their ends,** is the command with which the first walk's policy still fell in simulation: 2 of 2,400 walks on the parts before, both on a robot whose ankles read a degree off, and none of 2,400 on those of now, where one walk straight back fell. At three quarters of the turning speed the same robot fell in none of 600. So turn with half the stick while it walks ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
 - **Walking ahead, keep the stick a little short of its end too.** With servos that rub harder than their published model says, 26 of 800 simulated walks fell at the sticks' ends and 1 of 800 at 0.8 of their way ([walks](../spikes/walking/REPORT.md#servos-that-rub-harder-under-load)). Walking back is slower by itself: the program holds it to 0.12 m/s.
@@ -225,6 +225,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | it stands on its feet, and the legs will let go: hold the robot by its body, or set it on its stand, then hold B again | B held in Park while a sole presses on something. The second B within 30 s switches off |
 | at the other stance's hub | A stance change finished |
 | already in the … stance | Nothing to do |
+| staying in Walk | B, after Y had asked for Arm | Nothing |
 | it stands already: A, pressed for less than a second, walks on | B, or an A held for a second, in Walk while it stands |
 | stopping, stopped: holding | B or a watch: slowing, then holding |
 | link lost: holding; centre both sticks and press A | The gamepad link is lost. Recovery requires a fresh centred A press and release. In Park the terminal still accepts `shutdown` while disconnected. A `stop` typed meanwhile is carried out once the link is back: the arm then does not go on to its target. |

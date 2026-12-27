@@ -175,8 +175,11 @@ class Controls:
     connected: bool = True
 
     def sticks_centred(self):
-        """Nothing is held over that would move something: the sticks, the d-pad and the triggers."""
-        return not any((self.left_x, self.left_y, self.right_x, self.right_y, self.left_trigger, self.right_trigger, *self.hat))
+        return not any((self.left_x, self.left_y, self.right_x, self.right_y))
+
+    def hands_off(self):
+        """Nothing is held over that would move the arm: the sticks, the d-pad and the triggers."""
+        return self.sticks_centred() and not any((self.left_trigger, self.right_trigger, *self.hat))
 
 
 class Conditioner:
