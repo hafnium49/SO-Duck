@@ -1705,3 +1705,13 @@ def test_b_ends_a_motion_that_waits_for_the_link_too():
     run.go(seconds=1.0)
     run.c.pad.hold("A", 0.2)                                 # the link is back
     assert run.c.machine.mode == "arm" and moved(run, 1.0) < 0.3
+
+
+def test_what_is_held_over_as_the_link_comes_back_moves_nothing():
+    run = begun("jaw open", "free", seconds=2.0)
+    run.c.pad.on = False
+    run.go(seconds=1.0)
+    run.c.pad.on, run.c.pad.hat = True, (0, 1)
+    run.go(seconds=0.2)
+    run.c.pad.hold("A", 0.2)
+    assert any("link restored" in t for t in run.said) and moved(run, 1.0) < 0.3

@@ -320,21 +320,25 @@ def leg_table(data):
 
 
 def new_zero(rig, off):
-    """One joint off its twin and the other nine not: a new servo, or a horn put back on. Its zero is stored as its twin's, if the person says that
-    this is what it was. The horn goes on in steps of a tooth, so half a tooth is what a horn on the right one leaves. True if it was stored."""
+    """One pair of joints apart and the others not: a new servo in one of the legs, or a horn put back on. Its zero is stored as its twin's, if the
+    person says that this is what it was, and in which leg. The readings do not say which: a trunk that lies a little off its place moves both
+    legs alike, and by it the sound one may read further from the stand's posture. The horn goes on in steps of a tooth, so half a tooth is what
+    a horn on the right one leaves. True if it was stored."""
     pair = off[:5] - MIRROR * off[5:]
     k = int(np.abs(pair).argmax())
     if not (np.abs(np.delete(pair, k)).max() <= PAIR_DEG and np.isfinite(off).all() and abs(pair[k]) > PAIR_DEG):
         return False
-    j, twin = (k, k + 5) if abs(off[k]) >= abs(off[k + 5]) else (k + 5, k)
+    both = config.STUDY_LEGS[k].split("_", 1)[1].replace("_", " ")
+    which = rig.hold_ask(f"\n>>> The two {both} joints read {abs(pair[k]):.1f} degrees apart, and the other joints agree. Has one of the two a new servo, or was its horn off or loose? l: the left one, r: the right one, "
+                         "as the robot itself has them. Its zero is stored anew, as the other leg has it. n: neither, and nothing is stored.\n    Type l, r or n, then press Enter.").strip().lower()
+    if which not in ("l", "left", "r", "right"):
+        return False
+    j, twin = (k, k + 5) if which.startswith("l") else (k + 5, k)
     name, data = config.STUDY_LEGS[j], armprep.load_config(rig.config)
     by, table = float(off[j] - MIRROR[k] * off[twin]), leg_table(data)
-    if rig.hold_ask(f"\n>>> {name} reads {by:+.1f} degrees off its twin, and the other joints agree. Is it a new servo, or has its horn been off or loose? y: its zero is stored anew, as its twin has it. "
-                    "n: nothing is stored.\n    Type y or n, then press Enter.").lower() not in ("y", "yes"):
-        return False
     zero = float(table.get(name, 0.0)) + math.radians(by)
     if not abs(math.degrees(zero)) <= armprep.TOOTH_DEG / 2 + PAIR_DEG:
-        raise Stop(f"{name}: its zero would be {math.degrees(zero):+.1f} degrees from its servo's middle, more than half a tooth", "Its horn is a tooth off. The stop pressed and the Duck "
+        raise Stop(f"{name}: its zero would be {math.degrees(zero):+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {armprep.TOOTH_DEG / 2 + PAIR_DEG:.0f}", "Its horn is a tooth off. The stop pressed and the Duck "
                    "switched off, take that horn off its shaft and put it on again one tooth further, so that the leg stands nearest to its twin")
     key = "joints_offsets" if "joints_offsets" in data else "joints_offset"
     armprep.merge_config(rig.config, **{key: table | {name: round(zero, 5)}})
@@ -402,7 +406,7 @@ def leg_zeros(rig, sheet):
         "In simulation the reaches stay up with 1" if twist <= SOLES_DEG else
         f"Mostly sideways, which the stand shows only to some 2 deg: stage 4 begins with the reaches that need the least of it"))
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
-    odd = config.STUDY_LEGS[k if abs(off[k]) >= abs(off[k + 5]) else k + 5]
+    odd = config.STUDY_LEGS[k].split("_", 1)[1]          # in which of the two legs the readings do not say (new_zero)
     again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound leg 2 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd})", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
