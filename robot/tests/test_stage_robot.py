@@ -108,8 +108,8 @@ def test_stage_3_passes(tmp_path):
 @pytest.mark.parametrize("legs_off, passes, words", [
     pytest.param({}, True, (), id="as the model"),
     pytest.param({"left_knee": 6.0, "right_knee": 6.0, "left_ankle": -5.0, "right_ankle": -5.0}, True, (), id="the trunk 5 mm too high"),
-    pytest.param({"left_ankle": 6.0}, False, ("twin", "left_ankle"), id="one ankle 6 degrees off"),
-    pytest.param({"right_hip_roll": -5.0}, False, ("twin", "right_hip_roll"), id="one hip"),
+    pytest.param({"left_ankle": 6.0}, False, ("twin", "ankle, the left one or the right one"), id="one ankle 6 degrees off"),
+    pytest.param({"right_hip_roll": -5.0}, False, ("twin", "hip roll, the left one"), id="one hip"),
     pytest.param({"left_knee": 14.4, "right_knee": 14.4}, False, ("stand's posture",), id="both knees a tooth off")])
 def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes, words):
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)

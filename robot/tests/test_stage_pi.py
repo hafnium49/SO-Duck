@@ -543,3 +543,21 @@ def test_the_real_program_takes_the_level_that_stage_3_kept():
     walker = types.SimpleNamespace(hwi=HWI(bus=Bus(duck(list(config.ALL_IDS.values())))), imu=None, feet_contacts=None,
                                    duck_config=types.SimpleNamespace(json_config={"stage_3_up": [0.05, 0.0, 0.999]}))
     assert walk.build_controller(walker, no_pad=True, terminal=types.SimpleNamespace()).level == [0.05, 0.0, 0.999]
+
+
+@pytest.mark.parametrize("every, told", [(4, True), (0, False)])
+def test_an_imu_that_the_pi_misreads_is_noted_and_stops_nothing(tmp_path, every, told):
+    """One builder's was misread a quarter of the time, and medians hide it. The Duck walks as it is, so it is a line for a session."""
+    rig = pi(tmp_path)
+    n, real = [0], rig.duck.imu
+
+    def imu():
+        v = real()
+        n[0] += 1
+        if every and n[0] % every == 0:
+            v[3] += 1.28
+        return v
+    rig.devices["imu"] = imu
+    assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
+    line = next(t for t in rig.said if "readings that jump" in t)
+    assert ("dtoverlay=i2c-gpio" in line) == told and (told or "0 % of 250" in line)

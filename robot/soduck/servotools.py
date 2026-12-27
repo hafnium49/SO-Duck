@@ -86,7 +86,7 @@ def status_lines(rows, summary):
                    f"limits {r.get('Min_Position_Limit', '?')}-{r.get('Max_Position_Limit', '?')}  "
                    f"P {r.get('P_Coefficient', '?')} D {r.get('D_Coefficient', '?')}  torque limit {r.get('Torque_Limit', '?')}  "
                    f"temperature limit {r.get('Max_Temperature_Limit', '?')}  return delay {r.get('Return_Delay_Time', '?')}"
-                   + (f"  status error {r['error']}" if r.get("error") else ""))
+                   + (f"  status error {r['error']}" if (r.get("error") or 0) & ~(1 << 4) else ""))        # bit 4 is "torque on" by some tables
     v = summary["voltage"]
     out.append(f"{summary['answered']} of {len(rows)} answer" + (f"; missing {summary['missing']}" if summary["missing"] else ""))
     if v:
@@ -107,6 +107,7 @@ def turn_on(bus, ids, wait=time.sleep):
         if p <= LOW_P:                       # left so by a start that was broken off: no servo here has so little of its own
             own_p[i] = (config.NEW_LEG_SERVO if i in config.LEG_IDS.values() else config.ARM_GAINS)["P_Coefficient"]
     bus.sync_write("Goal_Position", {i: state[i]["position"] for i in ids})
+    bus.sync_write("Lock", {i: 1 for i in ids})      # or the low P is saved
     try:
         bus.sync_write("P_Coefficient", {i: LOW_P for i in ids})
         bus.sync_write("Torque_Enable", {i: 1 for i in ids})
@@ -186,7 +187,7 @@ def record(bus, servo_id, seconds, now, wait, period_s, goal):
         if servo_id in state:
             s = state[servo_id]
             try:
-                current = bus.read_register(servo_id, "Present_Current")
+                current = bus.read_register(servo_id, "Present_Current") & 0x7FFF        # the top bit is its direction
             except Exception:
                 current = None
             samples.append({"t": t, "goal": goal, "position": s["position"], "speed": s["speed"], "load": s["load"],

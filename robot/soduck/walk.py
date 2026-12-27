@@ -59,6 +59,7 @@ from . import bus
 from . import config
 from . import policy
 from . import upkeep
+from . import watches
 from .controller import SILENT_S, Controller, deaf, heard, steady, to_a_stand
 from .policy import FAST_GAIT
 from .stage import RECORD, WALK, Progress, learned_pad, not_brought_up, program_digest
@@ -71,6 +72,7 @@ HEAD_KP = 8                       # upstream's start() lowers the head's four P 
 DATA = Path(__file__).resolve().parent / "data"
 BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
 BNO055_FUSION_RUNNING = 5
+ACCEL_MOST = 40.0                # m/s^2 on one axis: with fusion the chip measures up to 4 g, so more is a misread
 I2C_DEVICE = "/dev/i2c-1"
 
 
@@ -136,6 +138,8 @@ def quiet(imu_class):
                     gyro, accelero = np.array(self.imu.gyro, float), np.array(self.imu.acceleration, float)
                     if not np.isfinite([gyro, accelero]).all():              # the driver's None, before the IMU has one
                         raise ValueError("no reading yet")
+                    if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST:
+                        raise ValueError(f"no such reading is possible: {gyro}, {accelero}")       # a Pi misreads this chip now and then, and the policy would act on it
                     accelero[0] -= self.x_offset
                     self.imu_queue.put({"gyro": gyro, "accelero": accelero})
                     told = False

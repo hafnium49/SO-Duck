@@ -69,6 +69,7 @@ LEG_SAG_DEG = 5.0                    # how far a held leg may rest off its goal 
 LOW_P, LOW_P_S = 2, 1.0              # stiffness at start-up and how long it is kept, as upstream's turn_on
 NO_SERVO = "no servo answers"
 LET_GO_PERIOD_S = 1.0
+WEAK_READS = 5                       # (call)
 LET_GO_BITS = 1 << 2 | 1 << 5         # temperature and overload in a servo's status byte: it may have let go
 SILENT = "did not answer"
 ZERO_READS = 3                       # (call) cycles in which a reading of nothing at all is taken for a slip on the wire: a walk goes on for five on a frozen one
@@ -323,7 +324,7 @@ class Controller:
         self.powered = False
         self.low_p_until = None
         self.low_p_sent = False
-        self.next_let_go = 0.0
+        self.next_let_go, self.weak = 0.0, {}      # weak: for how many readings on end a servo has said that it is overloaded or too hot
         self.next_told = self.next_port_said = 0.0
         self.let_go = set()              # servos last read without their torque: nobody walks on them
         self.unconfirmed = False         # a shutdown was asked for that the servos could not hear
@@ -766,14 +767,15 @@ class Controller:
                 if config.ARM_IDS[n] in hot and present is not None and abs(self.arm_targets[k] - present[10 + k]) > (HOT_LAG if moving else HOT_LAG / 2):
                     trips[config.ARM_IDS[n]] = "held back from its target"
         self._leg_off(out)
-        if self.powered and (t >= self.next_let_go or set(trips) - set(was)):     # a joint far off its target may have no torque at all: that is what to tell
+        self.weak = {i: self.weak.get(i, 0) + 1 for i, bits in self.hwi.errors.items() if bits & LET_GO_BITS and i not in self.hwi.missing}
+        if self.powered and (t >= self.next_let_go or set(trips) - set(was) or WEAK_READS in self.weak.values()):     # a joint far off its target may have no torque at all: that is what to tell
             self.next_let_go = t + LET_GO_PERIOD_S
             arm_ids = [i for i in config.ARM_IDS.values() if i not in self.hwi.missing]        # a silent one only costs the loop its time
             legs = [] if self.hwi.fixture else list(config.LEG_IDS.values())
             self.leg_turn += 1
             asked = arm_ids + [i for i in legs if i not in self.hwi.missing and (i == legs[self.leg_turn % len(legs)] or i in self.let_go or self.hwi.errors.get(i, 0) & LET_GO_BITS)]
             enabled = self.hwi.bus.read_each(asked, "Torque_Enable")
-            off = LetGoWatch.check(enabled, asked, self.hwi.errors)
+            off = LetGoWatch.check(enabled, asked, self.hwi.errors) | self._gives_way()
             trips.update(off)
             self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
         for i in self.hwi.missing:
@@ -791,6 +793,11 @@ class Controller:
             if not silent and (again or was.get(i) != why):
                 self._tell(f"servo {i}: {why}" + (LIMP_LEG if i in config.LEG_IDS.values() and "torque off" in why else ""))
         self.trips = trips
+
+    def _gives_way(self):
+        """Servos that say so themselves for some readings on end. By the maker's table an overloaded one holds on with a fifth of its torque, and nobody
+        says that its register for the torque then reads off (simbus.py has it so)."""
+        return LetGoWatch.check(dict.fromkeys(self.weak, 0), [i for i, n in self.weak.items() if n >= WEAK_READS and i in self.hwi.ids], self.hwi.errors)
 
     def _leg_off(self, out):
         """A held leg far off its target stops the arm, once: a slipped horn or a joint that gives way leaves the robot on a stance that no reach
@@ -827,6 +834,8 @@ class Controller:
                 self.settle.reset()
                 if reading is not None:
                     self._send_arm(reading[10:], None, reading)
+            self.hwi.keep_off_the_store()
+            self.hwi.no_ramps()
             limp = [] if self.hwi.fixture else self._limp_legs()       # those left holding by the last run may carry the robot: soft, they would drop it
             if limp:
                 self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
@@ -841,8 +850,9 @@ class Controller:
 
     def _ask_legs(self):
         """Whether each leg servo still has its torque: one that let go without a word is otherwise found within ten seconds only."""
+        weak = self._gives_way()
         for i, on in self.hwi.bus.read_each([i for i in config.LEG_IDS.values() if i not in self.hwi.missing], "Torque_Enable").items():
-            (self.let_go.discard if on else self.let_go.add)(i)
+            (self.let_go.discard if on and i not in weak else self.let_go.add)(i)
 
     def _jaw_goal_kept(self):
         """The goal that the gripper still holds to from the run before, rad; None if it holds nothing or does not answer."""

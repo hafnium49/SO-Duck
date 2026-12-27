@@ -745,3 +745,42 @@ def test_a_12_v_servo_is_not_prepared(tmp_path):
     act = plugs(port, chain, seventh)
     code, said, person = run_prepare(tmp_path, port, lambda text: "n" if "12 V kind" in text else act(text))
     assert code == 1 and "12 V kind is too weak here" in said[-1] and seventh.get("Max_Voltage_Limit") == 140 and seventh.id == 1, said
+
+
+class Rated(Recorder):
+    """A port whose one servo runs at another rate than the bus."""
+    rate = 115_200
+
+    @property
+    def baudrate(self):
+        return self._rate
+
+    @baudrate.setter
+    def baudrate(self, value):
+        self._rate = value
+
+    def write(self, data):
+        for s in self.servos.values():
+            s.mute = self._rate != self.rate
+        return super().write(data)
+
+
+def test_a_servo_at_another_rate_is_named_and_not_called_a_loose_plug(tmp_path):
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    port = Rated([])
+    port.baudrate = 1_000_000
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    assert code == 1 and "answers at 115200 baud" in said[-1] and port.baudrate == 1_000_000 and seventh.id == 1, said
+
+
+@pytest.mark.parametrize("version, told", [((3, 9), True), ((3, 10), False)])
+def test_servos_whose_own_programs_differ_are_named(tmp_path, version, told):
+    """3.9 beside 3.10 has given garbled answers (huggingface/lerobot, issue 1010)."""
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    for s in [*chain, seventh]:
+        s.set("Firmware_Major_Version", 3), s.set("Firmware_Minor_Version", 10)
+    chain[4].set("Firmware_Major_Version", version[0]), chain[4].set("Firmware_Minor_Version", version[1])
+    port = Recorder([])
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    lines = [t for t in said if "own programs differ" in t]
+    assert code == 0 and len(lines) == told and (not told or "3.9" in lines[0] and "3.10" in lines[0])
