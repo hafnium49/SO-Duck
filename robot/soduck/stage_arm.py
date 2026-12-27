@@ -260,8 +260,8 @@ def own_limits(rig, sheet):
 
 def loose(rig, sheet):
     arm_drive(rig)
-    rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Does every link stay tight "
-            "on its horn, with no click and nothing sliding? Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
+    rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Then take your hand away and keep clear, for after y the arm moves by itself, for some 20 minutes. "
+            "Did every link stay tight on its horn, with no click and nothing sliding?", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 
 # Its horn may have moved for the repair, and the servo does not know it: so the zeros come again.

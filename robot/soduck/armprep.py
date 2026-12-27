@@ -58,7 +58,7 @@ ZERO = (
     ("forearm_roll", "the gripper", "to the robot's right",
      "straight back over the centre line of the stand's tail shelf, by eye: the thread measures it afterwards"),
     ("wrist_flex", "the gripper", "so that its tip rises", "its flat top level along the robot (gauge: 0), the gauge on its middle"),
-    ("wrist_roll", "the gripper", "clockwise, seen from its tip",
+    ("wrist_roll", "the gripper", "clockwise, for one who looks at its tip from in front",
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
     (config.JAW, "the moving jaw", "open", "closed, tip on tip"),
 )
@@ -498,7 +498,7 @@ def _nods(bus, joint, positive, zero, sign, hands, wait):
     out = zero + round(sign * NOD_DEG * ft.STEPS_PER_TURN / 360)
     _glide(bus, i, zero, out, wait)
     _glide(bus, i, out, zero, wait)
-    return _yes(hands, f"Did it go {positive} first? Type y or n, then press Enter.")
+    return _yes(hands, f"Did it go first {positive}? Type y or n, then press Enter.")
 
 
 def _gap(bus, i, mark, zero, hands, wait):
@@ -671,7 +671,7 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                 hands.ask("\nSet the gauge to zero anew, this time across the robot, side to side: on the stand's board, beside the post. On the roof it would ride on the hold-down cord, and the wrist would be off by as much.")
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
-            path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
+            path_steps = hands.watch(f"Swing it about 20 degrees {positive}. Swing it back and set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
                                      "still and press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
             held = []                                # until ten readings in a fifth of a second agree: the Enter shakes the other hand too
             for _ in range(150):
