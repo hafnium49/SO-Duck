@@ -239,6 +239,7 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
     if joint in config.LEG_IDS and servo_id in config.ARM_IDS.values():
         raise Refused(f"this servo was prepared for the arm (ID {servo_id}), with the arm's limits: a leg takes one of the head's old ones, or a new one")
     _supply(bus, [servo_id])
+    _kind(bus, [servo_id], hands)
     say(f"\n{joint}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
     before = dump(bus, servo_id)
     say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
@@ -248,6 +249,17 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
         "The horn goes on the tooth that brings the leg nearest to its twin. Then stage 3, which stores the rest as its zero, and those after it."
         if joint in config.LEG_IDS else "Its horn as hollow/BUILD.md, Indexing the horns, says. Then stage 2, which finds its zero, stage 3 and those after it."))
     return True
+
+
+def _kind(bus, ids, hands):
+    """A servo of the 12 V kind turns at 7.5 V too, only weaker, and nothing before stage 2 would show it. Two of them read 14.0 V as
+    their own highest supply (github.com/commanderfun/STS3215, REGISTER_REFERENCE.md); what the 7.4 V kind leaves the factory with is
+    not confirmed. So the label decides, before the table is written over the reading."""
+    high = {i: bus.read_register(i, "Max_Voltage_Limit") / 10 for i in ids}
+    if max(high.values()) >= 12.0:
+        hands.ask(f"The servo with ID {', '.join(str(i) for i, v in high.items() if v >= 12.0)} allows itself {max(high.values()):.1f} V, as the 12 V kind does, which is too weak at this robot's voltage. "
+                  "Look at the label on its case or on its bag. It has to be STS3215 with 7.4 V (C001). If it says 12 V, end here with Ctrl-C, press the stop, and send it back: "
+                  "another one takes its place. If it says 7.4 V, press Enter.")
 
 
 def _alone(bus, joint, found):
@@ -294,6 +306,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     if servo_id in FOLLOWER_IDS.values() and servo_id != 1:      # a new one answers on 1. Taken here, two would end as the seventh
         raise Refused(f"this servo has the follower's ID {servo_id}: it is one of its six. Press the stop, plug in the new one, that was in no arm, and run the same command again")
     _supply(bus, [servo_id])
+    _kind(bus, [servo_id], hands)
     one(NEW_JOINT, servo_id, last=True)
     hands.ask("Press the stop, take that servo off, and plug the follower's six servos in one chain into the board. Release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
@@ -303,6 +316,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     chain = chain_of(found)
     if chain:
         _supply(bus, chain.values())
+        _kind(bus, chain.values(), hands)
         say("the follower's six answer, each on its own ID")
         for k, (joint, servo_id) in enumerate(chain.items()):
             one(joint, servo_id, last=k == len(chain) - 1)
@@ -317,6 +331,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
             reconnect()
         servo_id = _alone(bus, joint, scan(bus))
         _supply(bus, [servo_id])
+        _kind(bus, [servo_id], hands)
         one(joint, servo_id, last=k == len(rest) - 1)
     say(f"\nall {len(done)} arm servos are ready: press the stop, and pull the supply's mains plug")
     return done

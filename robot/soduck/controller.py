@@ -633,6 +633,8 @@ class Controller:
             elif reading is not None and self.kept_imu is not None and self.zero_reads <= ZERO_READS - 1:
                 self.slip = True
                 reading, self.zero_reads = self.kept_imu, self.zero_reads + 1        # a dead one is told a moment later
+            elif reading is None:
+                self.kept_imu = None             # what it read before it went is no reading of now
             self.last_imu = None if reading is None else reading.tolist()
             frozen_s = ImuWatch.WALKING_S if self.machine.mode == "walk" else None
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading, frozen_s, steps=self.stepping) is None

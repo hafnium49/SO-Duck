@@ -108,7 +108,7 @@ class Hours:
 
     # ------------------------------------------------------------ the file
     def _load(self):
-        empty = {"walked_s": 0.0, "fall": False, "inspections": []}
+        empty = {"walked_s": 0.0, "fall": False, "inspections": [], "count": os.urandom(4).hex()}         # count: tells an old copy of this one from another
         if not self.path.exists():
             return empty
         try:
@@ -160,21 +160,31 @@ class Hours:
 
     def take_kept(self, path):
         """The owner's PC's copy, if it knows more: the count is gone or cannot be read, as on a card written anew, or has walked less.
-        The words that say so, or None. A file that cannot be read is kept beside it."""
+        The words that say so, or None. A count that has walked less has walked all the same, with a new card or beside another PC: its
+        hours are added, for too many hours cost a part early and too few a fall. ValueError: the copy cannot be used."""
         theirs = Hours(path)
-        if not theirs.path.exists() or theirs.problem or not (theirs.data["walked_s"] > 0 or theirs.data["inspections"] or theirs.data.get("parts")):
+        if theirs.problem or not theirs.path.exists():
+            raise ValueError(theirs.problem or "there is no copy")
+        gone, mine, data = not self.path.exists(), self.data, theirs.data
+        if not (data["walked_s"] > 0 or data["inspections"] or data.get("parts")) or not gone and not self.problem and not (mine["walked_s"] < data["walked_s"]):
             return None
-        gone = not self.path.exists()
-        if not gone and not self.problem and not (self.data["walked_s"] < theirs.data["walked_s"]):
-            return None
-        why = "the Duck had no count of the hours walked" if gone else "the Duck's count of the hours walked could not be read" if self.problem else \
-            f"the Duck's count of the hours walked had only {self.data['walked_s'] / 3600:.1f} h"
-        if self.problem and self.path.exists():
+        if self.problem and not gone:
             os.replace(self.path, self.path.with_name(self.path.name + ".unreadable"))
-        self.problem, self.data = None, theirs.data
+        why = "the Duck had no count of the hours walked" if gone else "the Duck's count of the hours walked could not be read" if self.problem else \
+            f"the Duck's count of the hours walked had only {mine['walked_s'] / 3600:.1f} h, which are added"
+        if not gone and not self.problem:
+            before = data["walked_s"]
+            data["walked_s"] = before + mine["walked_s"]
+            if mine.get("count") != data.get("count"):       # begun anew: what was changed or inspected since is newer than all that the copy knows
+                data["parts"] = data.get("parts", {}) | {part: {**on, "walked_s": before + on["walked_s"]} for part, on in mine.get("parts", {}).items()}
+                data["inspections"] = data["inspections"] + [{**i, "walked_s": before + i["walked_s"]} for i in mine["inspections"]]
+                if mine["inspections"]:
+                    data["fall"], data["since"] = False, mine["since"]
+            data["fall"] = data["fall"] or mine["fall"]
+        self.problem, self.data = None, data
         if not self.save():
-            return self.problem
-        return f"{why}: this PC's copy is put back, {self.data['walked_s'] / 3600:.1f} h"
+            raise ValueError(self.problem)
+        return f"{why}: this PC's copy is put back, {data['walked_s'] / 3600:.1f} h in all. The last walk may be missing, if the Duck switched itself off after it"
 
     # ------------------------------------------------------------ counting
     def add(self, seconds):

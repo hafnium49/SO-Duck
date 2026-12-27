@@ -180,9 +180,11 @@ def not_brought_up(record):
     return None
 
 
-def undone_by_this(record):
-    """Asked of a newer program before it takes the place of the Duck's: the stages whose pass it would end, and the one whose steps so far, or ""."""
+def undone_by_this(record, instead_of):
+    """Asked of a newer program before it takes the place of the one in the folder `instead_of`: the stages whose pass it would end, and the one whose steps so far, or ""."""
     kept = Progress(record, program_digest())
+    if program_digest(instead_of) == kept.digest:
+        return ""
     ended = [str(n) for n in range(3, 7) if str(n) in kept.data["passed"] and not kept.passed(n)]
     begun = [n for n, s in sorted(kept.data["steps"].items()) if n in "3456" and isinstance(s, dict) and (s.get("done") or s.get("parts")) and s.get("digest") != kept.digest]
     return "; ".join([f"passed: {', '.join(ended)}"] * bool(ended) + [f"begun: {', '.join(begun)}"] * bool(begun))

@@ -177,11 +177,11 @@ send_program() {
     rm -rf "$part"
     # A pass from stage 3 on is the program's that took it (stage.py, passed): the newer one is not put there before that is said.
     local lost answer
-    lost=$(remote <<<'cd ~/so_duck.new/robot && [[ -f ~/so_duck/robot/soduck/stage.py ]] && PYTHONPATH=~/so_duck.new/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; print(stage.undone_by_this(stage.RECORD))" 2>/dev/null') || lost=""
+    lost=$(remote <<<'cd ~/so_duck.new/robot && [[ -f ~/so_duck/robot/soduck/stage.py ]] && PYTHONPATH=~/so_duck.new/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; from pathlib import Path; print(stage.undone_by_this(stage.RECORD, Path.home() / \"so_duck/robot/soduck\"))" 2>/dev/null') || lost=""
     if [[ -n $lost && $what == [3-6] ]]; then
         printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings.\n    y and Enter for the new ones, Enter alone to go on with those on the Duck: ' "$lost"
         read -r answer && [[ -n $answer ]] || answer=n
-        case $answer in [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) ;; *) remote <<<'rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0 ;; esac
+        case $answer in [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) ;; *) remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0 ;; esac
     fi
     remote <<EOF
 $COMMON
@@ -202,18 +202,23 @@ EOF
 }
 
 hours_kept() {  # the count of the hours that the printed parts have walked: a copy of it here, and back onto a card that lost it
-    local kept=$HOME/so-duck-record/hours.json
+    local kept=$HOME/so-duck-record/hours.json code=0
     if [[ -s $kept ]]; then
         remote <<<'mkdir -p ~/so_duck_record' 2>/dev/null || return 0
         copy "$kept" "$target:so_duck_record/hours_from_pc.json" 2>/dev/null || return 0
-        remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck hours --kept ~/so_duck_record/hours_from_pc.json' 2>/dev/null || return 0         # else what is on the Duck would replace a better copy here
+        remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck hours --kept ~/so_duck_record/hours_from_pc.json' 2>/dev/null || code=$?
+        if ((code == 3)); then           # what is on the Duck does not replace it unseen
+            mv "$kept" "$kept.not-taken"
+        elif ((code)); then
+            return 0
+        fi
     fi
     remote <<<'[[ -s ~/soduck_hours.json ]]' 2>/dev/null || return 0
     (umask 077 && mkdir -p "${kept%/*}") && copy "$target:soduck_hours.json" "$kept.part" 2>/dev/null && mv "$kept.part" "$kept" || true
 }
 
 same_program() {  # whether the Duck runs the program that is on this PC
-    local list='find soduck -type f ! -path "*/__pycache__/*" | LC_ALL=C sort | tr "\n" "\0" | xargs -0 cat' theirs
+    local list='find soduck -type f \( -name "*.py" -o -name "*.json" \) | LC_ALL=C sort | tr "\n" "\0" | xargs -0 cat' theirs
     theirs=$(remote <<<"cd ~/so_duck/robot && $list | sha256sum" 2>/dev/null) || return 0
     [[ ${theirs%% *} == "$(cd "$here" && eval "$list" | sum256 | cut -d' ' -f1)" ]]
 }
@@ -358,6 +363,10 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     if [[ -e $rec/not_fetched ]]; then
         pause "Stage $(cat "$rec/not_fetched")'s results are still on the Duck. Switch it on, the stop pressed."
         reach
+        if ! remote <<<'[[ -s ~/so_duck_record/stages.json ]]' && remote <<<true; then
+            rm -f "$rec/not_fetched"
+            stop "stage 1 has not passed on this Duck" "Before the arm goes on: bash robot/stage.sh 1. If the arm is on, take it off first (MAINTENANCE.md, Inside the body)."
+        fi
         fetch "$(cat "$rec/not_fetched")" || stop "the results could not be fetched from the Duck"
         switch_off
     fi

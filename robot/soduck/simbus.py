@@ -36,7 +36,7 @@ FACTORY = {                                       # register values of a new ser
     "Model_Number": 777,                          # STS3215 (LeRobot tables.py, MODEL_NUMBER_TABLE)
     "Baud_Rate": 0, "Return_Delay_Time": FACTORY_RETURN_DELAY, "Response_Status_Level": 1,
     "Min_Position_Limit": 0, "Max_Position_Limit": 4095,
-    "Max_Temperature_Limit": 70, "Max_Voltage_Limit": 140, "Min_Voltage_Limit": 40,   # ASSUMED
+    "Max_Temperature_Limit": 70, "Max_Voltage_Limit": 80, "Min_Voltage_Limit": 40,   # ASSUMED
     "Max_Torque_Limit": 1000, "P_Coefficient": 32, "D_Coefficient": 32, "I_Coefficient": 0,
     "CW_Dead_Zone": 1, "CCW_Dead_Zone": 1,       # Waveshare ST memory table: one step each
     "Protection_Current": 500, "Overload_Torque": 80, "Protection_Time": 200,          # ASSUMED

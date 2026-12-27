@@ -43,6 +43,7 @@ reach() {  # sets target: the first address that answers, within two minutes
                         met+=" $t"
                         echo "This PC has not met the Duck at $t yet. If you changed the address, or wrote the Duck's card anew, type yes; else no."
                         if ssh -o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}" "$t" true < /dev/null; then target=$t; break; fi
+                        other=$t
                     fi ;;
                 *"Permission denied"*) shut=$t ;;
             esac
@@ -54,7 +55,7 @@ reach() {  # sets target: the first address that answers, within two minutes
                 exit 1
             fi
             if [[ -n $shut ]]; then
-                echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"$SODUCK_KEY\" }$shut   and run this again." >&2
+                echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"${SODUCK_KEY/#\~/$HOME}\" }$shut   and run this again." >&2
                 exit 1
             fi
             echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2

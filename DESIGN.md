@@ -506,7 +506,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 - **Order the three parts and the parking pad printed by a service,** with the purchase list, so no printing. The service must print PLA at the settings the builder names, or the weight margin of section 4 no longer holds. A seat that filing cannot fix then takes a new order.
 
 **Facts once asked of the owner,** and where they come from instead:
-- **Which SO-101 kit, 7.4 V or 12 V:** decision 8 takes one of the 7.4 V kind; its servos are read at the arm's preparation before anything is written.
+- **Which SO-101 kit, 7.4 V or 12 V:** decision 8 takes one of the 7.4 V kind; its servos are read at the arm's preparation before anything is written, and one that allows itself 12 V or more is asked about.
 - **The Duck's battery, protection board and regulator:** not read; stages 1 and 3 show whether they hold (WIRING.md).
 - **Where the head's cables enter the trunk:** seen at the conversion's step 3, in its photograph.
 - **Whether the Pi was set up from upstream's image, which optional parts it switches on, which gamepad is paired:** read over ssh (the capture of 7.12 and the Pi's Bluetooth pairing).

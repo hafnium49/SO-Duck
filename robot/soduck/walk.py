@@ -149,15 +149,20 @@ def quiet(imu_class):
 
 class StandInImu:
     """Upstream's IMU for upstream's get_obs, which gets `instead` while that is set (Step.imu).
-    The controller reads the source itself, so it sees when a dead IMU comes back."""
+    The controller reads the source itself, so it sees when a dead IMU comes back. Between its reading and the policy's an empty one
+    may come: the policy gets the last one again, and the controller judges."""
 
     def __init__(self, source):
-        self.source, self.instead = source, None
+        self.source, self.instead, self.last = source, None, None
 
     def get_data(self):
-        if self.instead is None:
-            return self.source.get_data()
-        return {"gyro": np.array(self.instead[:3], float), "accelero": np.array(self.instead[3:], float)}
+        if self.instead is not None:
+            self.last = {"gyro": np.array(self.instead[:3], float), "accelero": np.array(self.instead[3:], float)}
+        else:
+            data = self.source.get_data()
+            if self.last is None or np.any(np.abs(np.asarray(data["accelero"], float)) > 1e-6):
+                self.last = data
+        return self.last
 
     def __getattr__(self, name):
         return getattr(self.source, name)

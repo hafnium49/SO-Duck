@@ -1116,3 +1116,29 @@ def test_a_robot_carried_with_held_legs_is_not_read_on_them(tmp_path):
     c.feet = lambda: (True, True)
     list(cycles_of(c, t, 250))
     assert c.was_held and c.raw is None and c.floor is None
+
+
+def test_an_empty_reading_between_the_controllers_and_the_policys_is_not_given_to_it():
+    from soduck.walk import StandInImu
+    readings = [{"gyro": np.full(3, 0.1 * k), "accelero": np.array([0.0, 0.0, g])} for k, g in enumerate((9.81, 0.0, 9.7))]
+    imu = StandInImu(types.SimpleNamespace(get_data=lambda: readings.pop(0)))
+    assert [imu.get_data()["accelero"][2] for _ in range(3)] == [9.81, 9.81, 9.7]
+    imu.instead = [0.0, 0.0, 0.0, 1.0, 0.0, 9.6]
+    assert imu.get_data()["accelero"].tolist() == [1.0, 0.0, 9.6]
+
+
+def test_what_the_imu_read_before_it_was_gone_is_not_its_reading_afterwards(tmp_path):
+    reads = [None]
+
+    def imu():
+        if reads[0] is None:
+            raise OSError("no answer")
+        return reads[0]
+
+    c, port, _ = controller(tmp_path, imu)
+    good = np.r_[0.01, 0.02, 0.03, 0.0, 0.0, 9.81]
+    seen = []
+    for k, reads[0] in enumerate((good, np.zeros(6), good + 0.001, None, np.zeros(6))):
+        c.cycle(now=k * config.LOOP_S)
+        seen.append(None if c.last_imu is None or not any(c.last_imu[3:]) else c.last_imu[5])
+    assert seen == [9.81, 9.81, pytest.approx(9.811), None, None]
