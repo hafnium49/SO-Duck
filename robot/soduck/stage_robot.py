@@ -61,7 +61,7 @@ LEGS_DEG = 5.0                          # (call) legs that hold, against their p
 DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
 SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
 PEAK_A = 6.6                            # spikes/walking/leg_load.txt, the supply current's 99th percentile on the walking policy of this robot
-TIRED_V = 0.15                           # (call) half a minute of the arm takes a hundredth of a volt from a sound battery
+TIRED_V = 0.1                            # (call) a minute of the arm takes some hundredths of a volt from a sound battery; what does not come back at once is missing from its sag
 LOADED_A = 0.15                         # (call) with less than this more from the battery than at the hub, the servos' 0.1 V steps say nothing of its sag
 FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
 REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
@@ -586,9 +586,7 @@ def voltage(rig, sheet):
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
-    every = set(config.ALL_IDS.values())
-    whole = lambda some: [r for r in some if every <= set(r["voltage_by_id"]) and every <= set(r["current_raw"])]      # noqa: E731, not one with a missed answer
-    first = whole(drive.run(1.0))                        # just before: the battery's own discharge since the start is not sag
+    first = list(drive.run(1.0))                         # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
     drive.linked()                                       # a gamepad that fell asleep over the question: woken before the clock runs
@@ -596,22 +594,20 @@ def voltage(rig, sheet):
     drive.back()
     # what the battery gives is each motor's current times its duty, which the load reading is
     drawn = lambda r: AMP * sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values())      # noqa: E731
-    from_battery = lambda some: statistics.mean(map(drawn, some))      # noqa: E731
-    way = whole(r for r in drive.rows if r["t"] > left)
-    so_far = [0.0, *itertools.accumulate(map(drawn, way))]
+    from_battery = lambda some: statistics.mean(steady(map(drawn, some)))      # noqa: E731
+    way = [r for r in drive.rows if r["t"] > left]       # a missed answer would have stopped the stage
+    so_far = [0.0, *itertools.accumulate(steady(map(drawn, way)))]
     window = min(round(2.0 * config.LOOP_HZ), len(way))
     most = max(range(len(way) - window + 1), key=lambda k: so_far[k + window] - so_far[k])
     rows = way[most:most + window]
-    after = whole(drive.run(1.0))                        # and just after, for what the battery falls by itself meanwhile
+    after = list(drive.run(1.0))                         # and just after, for what the battery falls by itself meanwhile
     save_rows(rig, drive, "voltage.jsonl")
     volts = lambda some, i: statistics.mean(r["voltage_by_id"][i] for r in some)                            # noqa: E731
     at = lambda some: statistics.mean(r["t"] for r in some)      # noqa: E731
     share = (at(rows) - at(first)) / (at(after) - at(first))     # what the battery read at the hub, as of the lift: the way takes half a minute, and it falls a little by itself
     dips = [(1 - share) * volts(first, i) + share * volts(after, i) - volts(rows, i) for i in config.LEG_IDS.values()]
-    lost = {i: rig.idle[i] - volts(rows, i) for i in config.ALL_IDS.values()}
     # the raw count without its top bit, which some firmware uses for the direction
     amps = AMP * statistics.median(sum(r["current_raw"][i] & 0x7FFF for i in config.ARM_IDS.values()) for r in rows)
-    legs = statistics.median(lost[i] for i in config.LEG_IDS.values())
     sag = statistics.median(dips)
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
     more = from_battery(rows) - from_battery(first + after)     # the sag is of this: at the hub the arm draws a share already
@@ -626,7 +622,10 @@ def voltage(rig, sheet):
     sheet.reading("after the load the battery stands lower by", lower, "V", high=TIRED_V, do="Charge the battery. If it repeats, the battery is too weak: it does not recover from the arm alone")
     sheet.reading("so a walk needs a battery of", need, "V", high=FULL_V, digits=1,
                   do="Charge the battery. If it repeats, the battery, its protection board or a wire to it is too weak for a walk (OWNER_TASKS.md, \"A part of the supply is short\")")
-    sheet.reading("the drop along the arm", lost[config.ARM_IDS[config.JAW]] - legs, "V", low=-0.15, high=DROP_V,
+    # a plug can give way wherever the arm stretches the lead: the worst second of the whole way
+    jaw = config.ARM_IDS[config.JAW]
+    beyond = [rig.idle[jaw] - r["voltage_by_id"][jaw] - statistics.mean(rig.idle[i] - r["voltage_by_id"][i] for i in config.LEG_IDS.values()) for r in way]
+    sheet.reading("the drop along the arm", max(statistics.mean(beyond[k:k + config.LOOP_HZ]) for k in range(0, len(beyond), config.LOOP_HZ // 2)), "V", low=-0.15, high=DROP_V,
                   do="With the battery disconnected, press every plug of the arm's lead home. If it repeats, make the arm's lead anew from a spare cable")
     rig.ask("Take the weight and its thread off the jaw, then your hands away.")
     rig.leave = None
@@ -1004,6 +1003,12 @@ def walk_mode(rig, sheet, board=False):
     sheet.reading("the battery, for a walk's peaks", math.nan if volts is None else volts, "V", low=need,
                   do="Charge the battery" if math.isfinite(need) else "Take stage 3 again: it measures how far the battery sags")
     return drive
+
+
+def steady(values):
+    """Each value as the middle one of five: one absurd reading of a current counted for as much as the battery's whole sag."""
+    values = list(values)
+    return [statistics.median(values[max(0, k - 2):k + 3]) for k in range(len(values))]
 
 
 def longest_run(flags):
