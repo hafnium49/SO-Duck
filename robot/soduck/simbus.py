@@ -20,6 +20,7 @@ Values marked ASSUMED are not from a source; they only make the simulator behave
 """
 
 import math
+import os
 
 from . import feetech as ft
 
@@ -62,6 +63,7 @@ class SimServo:
         self.tremble = None                      # a random.Random: readings that change by a step at rest, as a real servo's do
         self.mute = False                        # answers nothing
         self.overloaded_s = 0.0
+        self.eased = False                       # or the Torque_Limit from before let_go took it down
         self.starts_locked = 1                   # after power-on. One table gives 0
 
     # registers
@@ -82,6 +84,16 @@ class SimServo:
         only with Lock = 0 (Waveshare ST memory table: with the lock on, a value written to the
         EEPROM area is not saved at power off). Upstream's start-up writes P this way."""
         self.mem[address:address + len(data)] = data
+        goal = ft.REGISTERS["Goal_Position"][0]
+        if address <= goal < address + len(data):
+            if "on" in GOAL and not self.get("Torque_Enable"):
+                self.set("Torque_Enable", 1)
+                self.eased = False
+            if "clears" in GOAL and self.mem[ft.REGISTERS["Status"][0]]:
+                self.mem[ft.REGISTERS["Status"][0]], self.overloaded_s = 0, 0.0
+                if self.eased:
+                    self.set("Torque_Limit", self.eased)
+                    self.eased = False
         if address < ft.EEPROM_END and not self.get("Lock"):
             self.saved[address:address + len(data)] = data
         return 0
@@ -91,9 +103,11 @@ class SimServo:
         starts at Max_Torque_Limit (address 16), as the ST memory table gives its power-on value. No fault is kept."""
         self.mem[:ft.EEPROM_END] = self.saved[:ft.EEPROM_END]
         self.set("Torque_Enable", 0)
+        self.set("Goal_Position", 0)                     # its initial value in the same table: torque before a goal would send the joint there
         self.set("Lock", self.starts_locked)
         self.set("Torque_Limit", self.get("Max_Torque_Limit"))
         self.mem[ft.REGISTERS["Status"][0]] = 0
+        self.eased = False
 
     def _trembles(self, by):
         return 0 if self.tremble is None else self.tremble.randint(-by, by)
@@ -140,8 +154,14 @@ class SimServo:
         if keeps is None:
             self.set("Torque_Enable", 0)
         else:
+            self.eased = self.eased or self.get("Torque_Limit")
             self.set("Torque_Limit", keeps)
         self.mem[ft.REGISTERS["Status"][0]] |= 1 << status_bit
+
+
+# What a goal does besides, on a real servo, and nobody has seen it on this robot's: "on": it switches the torque on (the makers' demonstration programs
+# move a servo and never switch it on); "clears": it ends an overload ("reissue the position command", the data sheet). The tests run with neither and with both.
+GOAL = os.environ.get("SODUCK_SIM_GOAL", "").split()
 
 
 class SimPort:

@@ -1088,8 +1088,12 @@ class Lines:
         return out
 
 
-def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
+@pytest.mark.parametrize("goal", [[], ["on"]])
+def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus(monkeypatch, goal):
+    """goal: on the real servo a goal alone may switch the torque on. All legs read as left holding then, and took it at full stiffness."""
     from soduck import arm as armlib
+    from soduck import simbus
+    monkeypatch.setattr(simbus, "GOAL", goal)
     port = duck(config.ALL_IDS.values())
     hwi = HWI(bus=Bus(port))
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}

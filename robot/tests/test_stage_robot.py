@@ -1775,7 +1775,7 @@ def test_stage_6_passes(tmp_path):
 
 @pytest.mark.parametrize("change, words", [
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p: None}), ("jaw stands open on the cube",), id="no cube"),
-    pytest.param(lambda r: jaw_zero_off(r, -3.0, closed=True), ("jaw stands open on the cube", "16 mm apart"), id="the jaw's zero off the other way"),
+    pytest.param(lambda r: jaw_zero_off(r, -3.0, closed=True), ("jaw stands open on the cube", "the jaw's zero has moved"), id="the jaw's zero off the other way"),
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p, cube=r.hands.answers["20 mm cube into its square"]:
                  (cube(p), setattr(r.controller.machine.player, "rests", lambda motion: []))}), ("corrected at the cube", "0 of 4", "stored angles alone"), id="a pickup without its correction"),
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p, cube=r.hands.answers["20 mm cube into its square"]:

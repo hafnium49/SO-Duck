@@ -53,7 +53,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `tools/compare_legs.py` | The ten leg goals of the seller's, upstream's and the fork's walking programs on the same recorded observations (DESIGN 7.5). |
 | `tools/make_fork.py` | The fork, on a branch of a local clone of upstream's runtime: `c1876c5` plus `scripts/soduck_walk.py`. It never pushes. |
 | `tools/latency.py` | From a recording: each joint's whole delay, goal against reading; what is left of the arm joints' once a sound servo's lag, its friction and its sag are taken out; and the loop's and bus's timing (section 10's action delay). |
-| `tests/` | `python -m pytest robot/tests` needs what [requirements-test.txt](requirements-test.txt) names. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, the tests that run upstream's own walking script run too (CI clones it). |
+| `tests/` | `python -m pytest robot/tests` needs what [requirements-test.txt](requirements-test.txt) names. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, the tests that run upstream's own walking script run too (CI clones it). With `SODUCK_SIM_GOAL="on clears"` the simulated servos take a goal as the makers' papers have it, which nobody has seen on this robot: it switches the torque on by itself and ends an overload. Some tests of a servo that has let go fail then, for it takes hold again; those of a start, a stage and a shutdown have to pass. |
 
 ## Decisions and their sources
 

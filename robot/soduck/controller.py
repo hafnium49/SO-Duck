@@ -71,6 +71,7 @@ LOW_P, LOW_P_S = 2, 1.0              # stiffness at start-up and how long it is 
 NO_SERVO = "no servo answers"
 LET_GO_PERIOD_S = 1.0
 WEAK_READS = 5                       # (call)
+AGAIN_S = 10.0                       # (call) a servo that is overloaded twice within this pushes against something. By the data sheet its next goal clears the overload: then each shows in one reading
 LET_GO_BITS = 1 << 2 | 1 << 5         # temperature and overload in a servo's status byte: it may have let go
 SILENT = "did not answer"
 ZERO_READS = 3                       # (call) cycles in which a reading of nothing at all is taken for a slip on the wire: a walk goes on for five on a frozen one
@@ -334,6 +335,7 @@ class Controller:
         self.powered = False
         self.low_p_until = None
         self.low_p_sent = False
+        self.gave, self.gave_t = {}, 0.0           # for each servo: whether its last answer said so, and when it began to, the last two times; the time of the last answers
         self.next_let_go, self.weak = 0.0, {}      # weak: for how many readings on end a servo has said that it is overloaded or too hot
         self.next_told = self.next_port_said = 0.0
         self.let_go = set()              # servos last read without their torque: nobody walks on them
@@ -796,7 +798,13 @@ class Controller:
                     trips[config.ARM_IDS[n]] = "held back from its target"
         self._leg_off(out)
         for i in set(self.hwi.ids) - set(self.hwi.missing):      # up by two and down by one: the bits may come and go
-            self.weak[i] = min(self.weak.get(i, 0) + 2, 2 * WEAK_READS) if self.hwi.errors.get(i, 0) & LET_GO_BITS else max(self.weak.get(i, 0) - 1, 0)
+            bad = bool(self.hwi.errors.get(i, 0) & LET_GO_BITS)
+            self.weak[i] = min(self.weak.get(i, 0) + 2, 2 * WEAK_READS) if bad else max(self.weak.get(i, 0) - 1, 0)
+            before, began = self.gave.get(i, (False, ()))
+            if bad and not before:                       # an overload takes a second or two to build up: what comes sooner is no second one
+                began = (*began[:-1], t) if began and t - began[-1] < 1.0 else (*began, t)[-2:]
+            self.gave[i] = bad, began
+        self.gave_t = t
         if self.powered and (t >= self.next_let_go or set(trips) - set(was) or set(self._gives_way()) - self.let_go):     # a joint far off its target may have no torque at all: that is what to tell
             self.next_let_go = t + LET_GO_PERIOD_S
             arm_ids = [i for i in config.ARM_IDS.values() if i not in self.hwi.missing]        # a silent one only costs the loop its time
@@ -827,6 +835,7 @@ class Controller:
         """Servos that say so themselves for some readings on end. By the maker's table an overloaded one holds on with a fifth of its torque, and nobody
         says that its register for the torque then reads off (simbus.py has it so)."""
         weak = [i for i, n in self.weak.items() if n >= 2 * WEAK_READS or n >= WEAK_READS and i in self.let_go]
+        weak += [i for i, (_, began) in self.gave.items() if i not in weak and len(began) == 2 and max(began[1] - began[0], self.gave_t - began[1]) <= AGAIN_S]
         # not the gripper: it may squeeze something large, and an arm that carries nothing falls nowhere for it
         return {i: why.replace("by itself", "by itself, or down to a little of it") for i, why in LetGoWatch.check(
             dict.fromkeys(weak, 0), [i for i in weak if i != config.ARM_IDS[config.JAW]], self.hwi.errors).items()}
@@ -861,17 +870,19 @@ class Controller:
     def _power(self, t, out, reading):
         """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""
         if not self.powered and self.machine.mode != "idle" and not out.torque_off:
-            self.hwi.hold_present()
+            for _ in range(2):           # nothing answers these writes
+                self.hwi.keep_off_the_store()
+                self.hwi.no_ramps()
+            # before any goal: on the real servo a goal alone may switch the torque on (simbus.GOAL), and all would read as left holding
+            limp = [] if self.hwi.fixture else self._limp_legs()       # those left holding by the last run may carry the robot: soft, they would drop it
+            for _ in range(2):           # one that missed it would go to its last goal with the torque
+                if limp:
+                    self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
+                self.hwi.hold_present()
             if self.settle is not None:  # the arm takes up its weight with the torque, not after dropping into its sag
                 self.settle.reset()
                 if reading is not None:
                     self._send_arm(reading[10:], None, reading)
-            for _ in range(2):           # nothing answers these writes either
-                self.hwi.keep_off_the_store()
-                self.hwi.no_ramps()
-            limp = [] if self.hwi.fixture else self._limp_legs()       # those left holding by the last run may carry the robot: soft, they would drop it
-            if limp:
-                self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
             for _ in range(2):           # nothing answers this write, and without it the robot would stand there without torque
                 self.hwi.torque(True)
             self.let_go, self.next_let_go = set(), t + config.LOOP_S         # not in this turn: a late answer from before the write would say that a servo has let go
