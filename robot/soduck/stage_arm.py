@@ -30,7 +30,7 @@ SUPPLY_V = (7.0, 8.0)                   # the 7.5 V supply within its 5 %, and t
 ON_TARGET_DEG = 1.0                     # (call) with the sag corrected, the arm's own reading against its target
 LOAD_SLACK = 0.02                       # duty: the load register's steps, and what the first moment of a small load hides
 LOAD_SHARE = 0.35                       # (call) motors, magnets and masses differ, and gears take more of a load they lift than they give back
-FRICTION_SHARE = 0.6                    # (call) of the model's friction, more: gears that stick and break loose do not rest as far off one way as the other
+FRICTION_SHARE = 0.6                    # (call) of the model's friction, upwards alone: gears that stick and break loose do not rest as far off one way as the other. Another motor reads 1.8 times the load at least, and what the arm rests on makes it read less
 CARRIES_GEARS = 1.7                     # (call) times the model's friction: what holds a load by itself, at most, while the motor still carries of it
 LOOSE_GEARS, STIFF_GEARS = 0.3, 2.0      # (call) times the model's friction: well-worn gears; and a new servo's grease, not a joint that binds
 FRICTION = (0.0533560548, 0.4308818992, 0.0109990306)     # N m, and per N m, and per N m squared: tools/saturation.py
@@ -56,8 +56,8 @@ def duty_per_nm(volts):
 
 def carried(torque, volts):
     """(lowest, highest) share of full duty that carries `torque` (N m), the gears' friction taken out."""
-    duty, slack = abs(torque) * duty_per_nm(volts), LOAD_SLACK + FRICTION_SHARE * friction_nm(torque) * duty_per_nm(volts)
-    return max(0.0, (1 - LOAD_SHARE) * duty - slack), (1 + LOAD_SHARE) * duty + slack
+    duty = abs(torque) * duty_per_nm(volts)
+    return max(0.0, (1 - LOAD_SHARE) * duty - LOAD_SLACK), (1 + LOAD_SHARE) * duty + LOAD_SLACK + FRICTION_SHARE * friction_nm(torque) * duty_per_nm(volts)
 
 
 # ------------------------------------------------------------------ what the arm may do here
@@ -333,14 +333,13 @@ def loads(rig, sheet):
         middle, apart = sum(seen) / 2, abs(seen[0] - seen[1]) / 2
         low, high = carried(torque, volts)
         sheet.reading(f"posture {target}, {abs(torque):.3f} N m: shoulder's load", abs(middle), "%", round(100 * low, 1), round(100 * high, 1), digits=1, do=do)
-        heavy = (1 - LOAD_SHARE) * abs(torque) * duty_per_nm(volts) > LOAD_SLACK       # enough of a load to tell its way and its friction by
-        if heavy:
+        if low > 0:
             gears.append(apart / (100 * friction_nm(torque) * duty_per_nm(volts)))
         sheet.reading(f"posture {target}: the friction in it", apart, "%", high=round(100 * (STIFF_GEARS * friction_nm(torque) * duty_per_nm(volts) + LOAD_SLACK), 1), digits=1, do=BINDS, redo="offsets")
         least = abs(torque) - CARRIES_GEARS * friction_nm(torque)
         if least > 0:                                    # so heavy that friction alone cannot hold it
             sheet.reading(f"posture {target}: the motor carries of it, either way, at least", abs(middle) - apart, "%", low=round(100 * (least * duty_per_nm(volts) - LOAD_SLACK), 1), digits=1, do=do)
-        if heavy:
+        if low > 0:
             turns[target] = middle * torque > 0
     # no friction in any of them is a joint that did not move between the two, or something under it both times. One alone may show none: gears that stick
     # and break loose can come to rest on the same side from both ways
