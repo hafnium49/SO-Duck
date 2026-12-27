@@ -31,6 +31,7 @@ import numpy as np
 
 from . import config
 from . import feetech as ft
+from .bus import BusError
 
 GROUPS = {"legs": tuple(config.LEG_IDS.values()), "arm": tuple(config.ARM_IDS.values()),
           "all": tuple(config.ALL_IDS.values())}
@@ -103,7 +104,7 @@ def turn_on(bus, ids, wait=time.sleep):
         raise RuntimeError(f"servos not answering: {missing}; nothing switched on")
     own_p = {i: bus.read_register(i, "P_Coefficient") for i in ids}
     for i, p in own_p.items():
-        if p <= LOW_P:                       # left so by a start that was broken off: that is not its own
+        if p <= LOW_P:                       # left so by a start that was broken off: no servo here has so little of its own
             own_p[i] = (config.NEW_LEG_SERVO if i in config.LEG_IDS.values() else config.ARM_GAINS)["P_Coefficient"]
     bus.sync_write("Goal_Position", {i: state[i]["position"] for i in ids})
     try:
@@ -127,7 +128,26 @@ def turn_off(bus, ids, supported=False):
     if not supported:
         raise RuntimeError("torque off drops the arm and folds a standing robot: with the robot on its stand and the "
                            "arm on its pad or held, give --supported")
-    bus.sync_write("Torque_Enable", {i: 0 for i in ids})
+    sure_off(bus, ids)
+
+
+def sure_off(bus, ids):
+    """Torque off, and each is asked: a write to all is never answered."""
+    try:
+        bus.sync_write("Torque_Enable", {i: 0 for i in ids})
+    except (BusError, OSError):
+        pass
+    still = []
+    for i in ids:
+        try:
+            if bus.read_register(i, "Torque_Enable"):
+                bus.write_register(i, "Torque_Enable", 0)
+                if bus.read_register(i, "Torque_Enable"):
+                    still.append(i)
+        except (BusError, OSError):
+            still.append(i)
+    if still:
+        raise RuntimeError(f"servo {', '.join(map(str, still))} did not say that its torque is off: it may still hold. Press the stop")
 
 
 # ------------------------------------------------------------------ the step test
@@ -232,7 +252,7 @@ def step_test(bus, servo_id, step_deg=None, hold_s=1.0, now=time.monotonic, wait
         if was_on:
             bus.sync_write("Goal_Position", {servo_id: start})
         else:
-            bus.sync_write("Torque_Enable", {servo_id: 0})
+            sure_off(bus, [servo_id])
     return {"id": servo_id, "joint": joint, "step_deg": step_deg, "sign": sign, "offset_rad": offset, "start": start, "goal": goal, "gains": gains,
             "torque_was_on": bool(was_on), "out": summarise(out, start, goal), "back": summarise(back, goal, start),
             "samples": before + out + back}

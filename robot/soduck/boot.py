@@ -85,9 +85,10 @@ def on(home=HOME, say=print):
         if not kept.exists():
             continue
         text = path.read_text(encoding="utf-8", errors="surrogateescape") if path.is_file() else ""
-        if OFF in text and text != switched_off(kept.read_text(encoding="utf-8", errors="surrogateescape"))[0]:
+        if path.is_file() and text != switched_off(kept.read_text(encoding="utf-8", errors="surrogateescape"))[0]:
             path.write_text(text.replace(OFF, ""), encoding="utf-8", errors="surrogateescape")
-            say(f"~/{name} starts it again; what was written into it since stays. The file as it was before the SO-Duck is ~/{kept.name}")
+            say(f"~/{name} starts what it started before, and what was written into it since stays. "
+                f"The file as it was before is ~/{kept.name}")
             continue
         kept.replace(path)
         say(f"~/{name} is as it was")

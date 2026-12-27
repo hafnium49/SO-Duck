@@ -1332,7 +1332,7 @@ def test_how_long_the_legs_stood_still(tmp_path):
         return [{"present": [a] * 10 + [0.0] * 7} for a in angles]
     still, going = [0.001 * (n % 2) for n in range(60)], [0.1 * math.sin(2 * math.pi * n / 27) for n in range(200)]
     assert stage_robot.stood_s(rows(going)) < 0.2 and stage_robot.stood_s([]) == 0
-    assert stage_robot.stood_s(rows(going + still + going)) == pytest.approx(1.2, abs=0.2)
+    assert stage_robot.stood_s(rows(going + still + going)) == pytest.approx(1.3, abs=0.2)        # with the turn of the step before and after
     assert stage_robot.stood_s([{"present": None}] + rows(still)) == pytest.approx(1.2, abs=0.03)
 
 
