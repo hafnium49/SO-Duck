@@ -63,6 +63,8 @@ ZERO = (
     (config.JAW, "the moving jaw", "open", "closed, tip on tip"),
 )
 MARK_DEG = {config.JAW: config.JAW_SHUT_DEG}   # where the model has a joint on its mark, if not at zero
+BY_THREAD = ("shoulder_yaw", "forearm_roll")
+BY_EYE_DEG = 5.0                            # (call) how far off its line one of these may be set by eye
 YAW_POSE = {"forearm_pitch": 90.0}          # deg: the forearm laid forward, so that the yaw is measured over the board's front edge
 
 PITCHES = ("shoulder_pitch", "forearm_pitch", "wrist_flex")      # one above the other, all positive the same way
@@ -561,8 +563,13 @@ def _second_look(bus, joint, sign, zero, stood, hands, wait, say):
                               "Type what it reads, then press Enter.")
         off = abs(abs(read) - READS[joint])
         higher = joint != "wrist_roll" or _yes(hands, "Is the robot's right side of that face the higher one? Type y or n, then press Enter.")
-        for n, at in goals.items():                      # as before: the next joint is marked against them
-            bus.write_register(n, "Goal_Position", at)
+        now = {n: bus.read_register(n, "Goal_Position") for n in goals}
+        if now != goals:                                 # as before: the next joint is marked against them
+            hands.ask("Gauge and hands away: on Enter the arm settles back by a degree or two.")
+            for k in range(1, 26):
+                for n, at in goals.items():
+                    bus.write_register(n, "Goal_Position", round(now[n] + (at - now[n]) * k / 25))
+                wait(config.LOOP_S)
         if off <= AGAIN_DEG and higher:
             return zero
         say(f"that is {off:.1f} deg from {READS[joint]:g}: once more" if off > AGAIN_DEG else "then it leans the wrong way: once more")
@@ -570,8 +577,8 @@ def _second_look(bus, joint, sign, zero, stood, hands, wait, say):
     say(f"Hands off: {joint} holds itself.")
     for turns in range(4):
         off = _thread(joint, hands, say)
-        if abs(off) <= AGAIN_DEG:
-            return zero
+        if abs(off) <= AGAIN_DEG:                        # where it stands, not where it was sent: the gears' friction leaves up to half a degree between them
+            return int(np.median([bus.read_register(i, "Present_Position") for _ in range(10)]))
         goal = zero - round(sign * off * ft.STEPS_PER_TURN / 360)
         if abs(math.degrees(ft.steps_to_rad(goal))) > OFFSET_MAX_DEG:
             raise _tooth(joint, ft.steps_to_rad(goal))
@@ -662,8 +669,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                 say(f"it moved {max(shake, moved):.1f} deg while it was read: once more")
             elif sign is None:
                 say("the swing was too small or went both ways: once more")
-            elif abs(math.degrees(offset)) > OFFSET_MAX_DEG:
-                raise _tooth(joint, offset)
+            elif abs(math.degrees(offset)) > OFFSET_MAX_DEG + (BY_EYE_DEG if joint in BY_THREAD else 0.0):
+                raise _tooth(joint, offset)              # by eye the mark itself is some degrees off, and the thread looks at it next
             elif not _nods(bus, joint, positive, zero, sign, hands, wait):
                 say("then the hand swung it the other way: once more")
             elif joint in MARK_DEG and not _gap(bus, i, zero, ft.rad_to_steps(offset), hands, wait):
@@ -678,9 +685,14 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                 zero = _second_look(bus, joint, sign, zero, stood, hands, wait, say)
                 if zero is not None:
                     offset = ft.steps_to_rad(zero) + sign * leans
+                    if abs(math.degrees(offset)) > OFFSET_MAX_DEG:
+                        raise _tooth(joint, offset)
                     break
                 looks += 1
                 if looks == 3:
+                    if joint in BY_THREAD:
+                        raise Refused(f"{joint}: the thread did not come to its line, three times over. See that the thread hangs free and still, the ruler lies square to the centre line and "
+                                      "nothing pulls at the arm, then start the same command again. If it comes back, write down what the ruler says and start a session on this repository with it")
                     raise Refused(f"{joint}: the second look did not agree with the mark, three times over. Set the gauge to zero anew and see that nothing lies under it, then start the same command "
                                   "again. If it comes back, write down what the gauge reads and start a session on this repository with it")
         signs[joint], offs[joint] = sign, round(offset, 6)

@@ -44,6 +44,7 @@ PAIR_DEG = 4.0                          # a leg joint against the other leg's: h
                                         # in the hips' yaw and roll nothing of it does. 3 mm to one side with 1 degree of lean makes up to 3.5 at a knee (spikes/stand/REPORT.md)
 LOOK_DEG = 90.0                         # (call) unless the walking simulation gives a closer one (walk_gate.json, look_ahead_deg_max)
 SOLES_DEG = 1.0                         # the soles against each other: what the reaches were tried with in simulation
+TURNED_DEG = 4.0                        # (call) both hips' yaw off the same way: a trunk turned on the stand by as much, or both zeros. Nothing later on sees that
 SIDE_DEG = 2.0                          # (call) the soles against each other sideways, from which on the feet are seated once more
 APART_DEG = modes_at.SOLES_TWIST_DEG - 0.5      # (call) at stage 3: the program walks on no more than its own limit, and reads up to half a degree otherwise
 SEATED_DEG = 1.0                        # (call) the same twist on the blocks, read a second time: a heel that stood up the first time shows in it
@@ -401,13 +402,14 @@ def leg_zeros(rig, sheet):
         rig.ask(prompt)
         off = off_zero(rig, hub)
         pair, before, pitch = off[:5] - TWINS * off[5:], pitch, twist_of(off)
-        if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG):
+        if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG and abs(off[0] + off[5]) / 2 <= TURNED_DEG):
             stored = attempt == 2 and new_zero(rig, off)
             if attempt >= 2 and not stored:
                 break
             prompt = "Now with its new zero. " + seat if stored else "Once more. " + SET_DOWN_TIED + seat
         elif attempt == 1 and abs(pair[1]) > SIDE_DEG:   # a sole on its edge; no trunk off its place does it. If it stays, stage 4 begins with the easy reaches
-            prompt = f"The soles lean {abs(pair[1]):.1f} degrees against each other sideways. Once more, to be sure: press each sole's inner and outer edge down onto its block. Let go."
+            prompt = (f"The soles lean {abs(pair[1]):.1f} degrees against each other sideways. Once more, to be sure: press each sole's inner and outer edge down onto its block" +
+                      (", then each heel and each toe" if abs(pitch) > SOLES_DEG else "") + ". Let go.")
         elif abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG:
             break
         else:                                            # a heel that stands up reads as a twist too, and would be stored as one
@@ -431,6 +433,7 @@ def leg_zeros(rig, sheet):
     again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound knee 1.4 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd}, the left one or the right one)", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
+    sheet.reading("both feet turned the same way against the trunk by", abs(off[0] + off[5]) / 2, "deg", high=TURNED_DEG, do="The trunk may sit turned on the stand: " + again)
     sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=APART_DEG, do=again)
     if not abs(pitch) <= SOLES_DEG:
         sheet.reading("the same twist, read twice, differs by", abs(pitch - before), "deg", high=SEATED_DEG, do="Clean both blocks and soles, then " + seat, redo="zeros")
@@ -1281,8 +1284,8 @@ def supported_stand(rig, sheet):
     joint, by = hunting(rows)
     sheet.note("a leg joint moves to and fro as it stands by, at most", round(by, 2), f"{by:.1f} deg ({joint}). " + (
         "About as much as gears with little play" if by < WORN_DEG else "The robot stood on the policy for less than a second" if not by >= WORN_DEG else
-        f"In simulation that is a servo with some {by * 0.75:.0f} degrees of play in its gears: with the stage over, rock that joint by hand against its twin. "
-        "One that has more play gets a new servo before the long walks; until then keep the stick a little short of its end"))
+        f"In simulation the legs do that with some {by * 0.75:.0f} degrees of play in the servos' gears: with the stage over and the stop pressed, rock all ten leg joints by hand, that one first. "
+        "One that has much more play than its twin gets a new servo before the long walks; until then keep the stick a little short of its end"))
     judge_walk(rig, sheet, rows, "standing")
 
 

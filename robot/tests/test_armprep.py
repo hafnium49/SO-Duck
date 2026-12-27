@@ -416,6 +416,35 @@ def test_a_joint_set_by_eye_goes_to_its_line_by_itself(tmp_path, joint, toleranc
     assert sum("Swing it" in t for t in person.asked) == 1 and sum("turns itself there" in t for t in person.asked) == 1
 
 
+@pytest.mark.parametrize("true, off, stored", [(6.8, 2.5, True), (-6.8, -2.5, True), (10.5, -0.3, False), (9.0, 1.0, False)])
+@pytest.mark.parametrize("joint", armprep.BY_THREAD)
+def test_a_horn_on_its_tooth_set_by_eye_a_little_off_is_no_tooth_off(tmp_path, monkeypatch, joint, true, off, stored):
+    """8 degrees by eye and 6.8 by the thread: the horn was to be indexed anew. The thread's own reading is held against half a tooth."""
+    monkeypatch.setitem(TRUE_ZERO_DEG, joint, true)
+    code, zero, said, person = zeros_with(tmp_path, joint, swing=set_off(joint, off * TRUE_SIGNS[joint]))
+    assert (code == 0) == stored, said
+    assert zero == pytest.approx(true, abs=0.5) if stored else "a tooth off" in said[-1]
+
+
+def test_the_arm_settles_back_from_the_second_look_only_when_told(tmp_path):
+    """It was held up to where the hand had it. The goals went back in one write, the gauge still on the face."""
+    from soduck.simbus import World
+    seen, bus = [], {}
+
+    def heavy(port, own):
+        bus["port"] = port
+        port.world = World(armlib.load_arm(), 1.0, 0.02, signs=TRUE_SIGNS, offsets={j: math.radians(d) for j, d in TRUE_ZERO_DEG.items()})
+
+        def act(text):
+            seen.append((text, [s.get("Goal_Position") for s in port.servos.values()]))
+            return own(text)
+        return act
+    code, zero, said, person = zeros_with(tmp_path, "forearm_pitch", act=heavy, swing=set_off("forearm_pitch"))
+    read, back = ([g for t, g in seen if words in t] for words in ("Lay the gauge on that face once more", "settles back"))
+    assert read and back and read[0] == back[0], [t for t, _ in seen]
+    assert [s.get("Goal_Position") for s in bus["port"].servos.values()] != read[0]
+
+
 @pytest.mark.parametrize("off, looks", [(0.0, 1), (1.7, 2), (-1.2, 2), (3.0, 2)])
 @pytest.mark.parametrize("joint", ["shoulder_pitch", "forearm_pitch", "wrist_flex"])
 def test_what_a_joint_gives_under_its_load_hides_no_wrong_mark_and_makes_none(tmp_path, joint, off, looks):

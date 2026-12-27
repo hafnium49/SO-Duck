@@ -775,3 +775,29 @@ if [[ $host == test@pi && ! -e $PI/met ]]; then
 fi"""))
     got, out = brought_up("inspection", "\n")
     assert got == code and words in out and out.count("has not met") == (says == NEW), out
+
+
+@pytest.mark.parametrize("what", ["walk", "changed mount", "inspected"])
+def test_stage_2_knows_what_happened_since_the_last_stage(brought_up, what):
+    """It runs on this PC, the Duck switched off: a fall in a walk or a new part was unknown to it, and the arm went on and came off again."""
+    here = brought_up.pc / "so-duck-record/stages"
+    write(here / "stages.json", "{}")
+    write(brought_up.home / "so_duck_record/stages.json", '{"asks": ["mount"]}')
+    code, out = brought_up(what, "\n\n\n")
+    assert code == 0 and json.loads((here / "stages.json").read_text()) == {"asks": ["mount"]} and not (here / "not_fetched").exists(), out
+    (brought_up.home / "so_duck_record/stages.json").unlink()
+    code, out = brought_up(what, "\n\n\n")
+    assert code == 0 and (here / "not_fetched").read_text().strip() == "1", out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_the_zero_of_a_new_leg_servo_outlives_the_ducks_card(desk):
+    write(desk.pc / "so-duck-record/stages/stages.json", "{}")
+    write(desk.pc / "so-duck-record/stages/duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.12, "right_knee": 0.03}, "arm_signs": {}}))
+    write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.02, "right_knee": 0.03}, "start_paused": False}))
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and "the zeros of left_knee, stored since, are put back" in out, out
+    assert json.loads((desk.home / "duck_config.json").read_text()) == {"joints_offsets": {"left_knee": 0.12, "right_knee": 0.03}, "start_paused": False}
+    write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.02}}))              # the same card, a stage taken on it: its own count
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and "put back" not in out, out

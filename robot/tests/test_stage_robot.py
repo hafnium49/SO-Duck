@@ -113,6 +113,7 @@ def test_stage_3_passes(tmp_path):
     pytest.param({"left_hip_roll": 3.5, "right_hip_roll": -3.5}, False, ("twin", "hip roll, the left one"), id="both hips splayed, 7 degrees between the soles"),
     pytest.param({"left_hip_roll": -2.5, "right_hip_roll": -2.5, "left_hip_pitch": -0.25, "right_hip_pitch": -0.33, "left_knee": 1.67, "right_knee": -1.75, "left_ankle": -1.0, "right_ankle": 1.0},
                  True, (), id="the trunk leans by 2.5 degrees, the legs sound"),
+    pytest.param({"left_hip_yaw": 6.0, "right_hip_yaw": 6.0}, False, ("turned the same way", "turned on the stand"), id="both feet turned to the left"),
     pytest.param({"left_knee": 14.4, "right_knee": 14.4}, False, ("stand's posture",), id="both knees a tooth off")])
 def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes, words):
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)
@@ -900,7 +901,8 @@ def test_stage_4_passes(tmp_path):
     rig, port = duck(tmp_path, 4, targets=("20", "27", "43"))           # 27 and 43 lean the trunk by 55 and 36 degrees, as stored
     assert take(rig, 4) == 0, tail(rig)
     assert rig.verdict(4)[0].startswith("PASS: stage 4")
-    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by its sides, high up", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first, a foot on the stand's board", "Set it down on the floor", *LETS_GO)
+    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by its sides, high up", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first, a foot on the stand's board", *LETS_GO)
+    assert any("Set it down on the floor" in t and "off the stand, the tail first" in t for t in rig.hands.asked)
     assert not any(s.get("Torque_Enable") for s in port.servos.values())
 
 

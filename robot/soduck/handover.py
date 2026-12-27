@@ -36,8 +36,7 @@ def to_pc(fetched, config, progress):
         progress.withdraw(1)
         progress.data["passed"]["1"] = first
         progress.save()
-    if "body" in (known.get("asks") or ()):              # asked before the arm goes back on, for stage 1 is taken without it
-        progress.ask("body")
+    progress.ask(*(k for k in ("body", "mount") if k in (known.get("asks") or ())))      # asked before the arm goes back on, for stage 1 is taken without it
     own = _read(config) or {}
     config = Path(config)
     config.parent.mkdir(parents=True, exist_ok=True)
