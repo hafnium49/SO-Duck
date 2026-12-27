@@ -2002,8 +2002,8 @@
     },
     {
       "path": "robot/soduck/upkeep.py",
-      "bytes": 24326,
-      "sha256": "3c6e1a14d9b8b0fa7e09e563b4be33dddfea20a108ad43b3178452c329c467ee"
+      "bytes": 24796,
+      "sha256": "dde116cf49d81763b96fd15ba69d78f1f220d615e55e884cc025167e2376e256"
     },
     {
       "path": "robot/soduck/walk.py",
@@ -2267,8 +2267,8 @@
     },
     {
       "path": "robot/tests/test_upkeep.py",
-      "bytes": 19702,
-      "sha256": "ee371d2322bf1c7cbe87309fd73cfb3f1b0ad7f2342bdd3232e73701559476ab"
+      "bytes": 20510,
+      "sha256": "6e885050a99f018937af4b36f7adbde7aec0b6ea2792b0a78f5ab15295c977b2"
     },
     {
       "path": "robot/tests/test_walk.py",
@@ -3282,8 +3282,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 61954,
-      "sha256": "bce301a15fd261ee1fd2f35591b4f2e0fd7fb5b021d16c7d4329dfd6e440132c"
+      "bytes": 61923,
+      "sha256": "234ccec345803a2ced6a89540c1a107fb812ed4d8edee64285e7e0c6cddd670c"
     },
     {
       "path": "spikes/walking/alike.py",
@@ -3721,5 +3721,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123811025
+  "total_bytes": 123812272
 }
