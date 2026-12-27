@@ -60,6 +60,8 @@ def board(monkeypatch, tmp_path):
     stubs["RPi"].GPIO = stubs["RPi.GPIO"]
     if importlib.util.find_spec("onnxruntime") is None:             # upstream's package imports it with whatever is asked of it
         stubs["onnxruntime"] = types.SimpleNamespace()
+    if importlib.util.find_spec("pygame") is None:                  # stage 1 opens the gamepad with the IMU, and nothing here asks it
+        monkeypatch.setattr(stage_pi, "Pad", lambda: None)
     for name, module in stubs.items():
         monkeypatch.setitem(sys.modules, name, module)
     for name in [n for n in sys.modules if n.split(".")[0] == "mini_bdx_runtime"]:
