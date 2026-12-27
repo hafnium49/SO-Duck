@@ -1,7 +1,7 @@
 """Does the robot stay on its feet while it reaches? Every stored motion, played on legs that give way. Simulation only.
 
     python spikes/walking/reach.py <Open_Duck_Playground at b9be205> [--stance walking,study] [--only 17,61] [--robots "nominal;..."]
-           [--untrimmed] [--jobs N] [--out FILE.json]
+           [--untrimmed] [--play DEG] [--jobs N] [--out FILE.json]
 
 The support check of the search and of spikes/handoff is static, on rigid legs: 5 mm between the centre of mass and the edge
 of the soles. The leg servos have a gain of 30 and nothing else, so they give way by degrees under the arm's weight, the trunk
@@ -30,6 +30,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mujoco  # noqa: E402
+import play as gears  # noqa: E402
 import sim  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
 from soduck import cli, config, library, modes, settle  # noqa: E402
@@ -52,10 +53,10 @@ class Tipped(Exception):
 
 
 def play(job):
-    playground, motions, stance, name, robot, trimmed, set_down = job
+    playground, motions, stance, name, robot, trimmed, set_down, loose = job
     stored = library.load(motions)[0][stance]
     motion = stored.library[name]
-    s = sim.Sim(playground, (ROBOTS | OFF)[robot], stored.hub[10:], 0.0)
+    s = gears.make_sim(playground, gears.loosened((ROBOTS | OFF)[robot], loose), stored.hub[10:], 0.0)
     data = json.loads(Path(motions).read_text(encoding="utf-8"))["sets"][stance]
     stand = np.array(not set_down and (data.get("policy_stand") or {}).get("legs") or stored.hub[:10])
     guard = armlib.load_arm()
@@ -141,13 +142,14 @@ def main():
     p.add_argument("--robots", default=";".join(ROBOTS), help="separated by semicolons; also: " + "; ".join(OFF))
     p.add_argument("--untrimmed", action="store_true")
     p.add_argument("--set-down", action="store_true", help="the feet as a person sets them down at the hub (stage 4), not as the policy stops")
+    p.add_argument("--play", type=float, default=0.0, help="degrees of play in every servo's gears (play.py)")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     args = p.parse_args()
     sets, robots, out, todo = library.load(args.motions)[0], args.robots.split(";"), {}, []
     for stance in args.stance.split(","):
         names = [n for n in sets[stance].library if args.only is None or n.removeprefix("hub_to_") in args.only.split(",")]
-        todo += [(str(args.playground.resolve()), args.motions, stance, n, r, not args.untrimmed, args.set_down) for r in robots for n in names]
+        todo += [(str(args.playground.resolve()), args.motions, stance, n, r, not args.untrimmed, args.set_down, args.play) for r in robots for n in names]
     with Pool(args.jobs) as pool:
         for (_, _, stance, name, robot, *_), result in zip(todo, pool.imap(play, todo)):
             out.setdefault(stance, {}).setdefault(robot, {})[name.removeprefix("hub_to_")] = result
@@ -156,6 +158,8 @@ def main():
     print(heading(args.motions))
     if args.set_down:
         print("The feet as a person sets them down at the walking hub, not as the walking policy stops.")
+    if args.play:
+        print(f"Every servo's gears have {args.play:g} deg of play from end to end (play.py).")
     for stance, by_robot in out.items():
         for robot, results in by_robot.items():
             tipped = [n for n, r in results.items() if r["tipped"]]

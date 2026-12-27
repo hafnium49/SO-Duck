@@ -45,7 +45,7 @@ import shutil
 import sys
 import tempfile
 import types
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -53,6 +53,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mujoco  # noqa: E402
+import play as gears  # noqa: E402
 import sim  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
 from soduck import config, settle  # noqa: E402
@@ -228,7 +229,7 @@ class Run:
         os.chdir(scripts)
         self.stored, _, self.data = library.load(motions)
         walking = self.stored["walking"]
-        self.robot = sim.Sim(playground, robot, walking.park[10:], 0.0)
+        self.robot = gears.make_sim(playground, robot, walking.park[10:], 0.0)
         self.robot.reset(walking.park[10:], 0.0, legs=walking.hub[:10])
         self.robot.d.qpos[2] -= self.lowest()
         if self.robot.mat is not None:
@@ -729,6 +730,8 @@ def main():
     p.add_argument("--only", default="session,settle,pause,park,link,imu")
     p.add_argument("--worst", action="store_true", help="on four robots with every fault at once (reach.py's), not the nominal one")
     p.add_argument("--twisted", action="store_true", help="on the two of them with twice the twist between the ankles")
+    p.add_argument("--play", type=float, default=0.0, help="degrees of play in every servo's gears (play.py)")
+    p.add_argument("--seed", type=int, default=0, help="of the noise in the readings")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     p.add_argument("--gate", type=Path)
@@ -742,6 +745,7 @@ def main():
     if args.worst or args.twisted:
         import reach as reaches
         robots = reaches.OFF if args.twisted else {n: r for n, r in reaches.ROBOTS.items() if n.startswith("all together")}
+    robots = {n: gears.loosened(replace(r, seed=args.seed), args.play) for n, r in robots.items()}
     todo = [(f, f"{name}; {r}", (spec, robot, what)) for r, robot in robots.items() for f, name, what in scenarios(args.only.split(","))]
     out = {}
     with get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:      # the program's modules are patched: a process each

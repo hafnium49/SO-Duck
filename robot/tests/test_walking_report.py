@@ -116,6 +116,31 @@ def test_the_walks_with_servos_that_rub_harder_are_the_records():
     assert f"{said[0]} simulated walks fell at the sticks' ends and {said[1]} at 0.8" in page
 
 
+def test_the_walks_with_play_in_the_gears_are_the_records():
+    rows = [[c.strip() for c in line.strip("|\n ").split("|")] for line in (WALKING / "play.txt").read_text(encoding="utf-8").splitlines() if " in " in line and re.match(r"\| [\d.]+ deg", line)]
+    report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../robot/OPERATOR.md"))
+    part = report.split("### Servos with play in their gears")[1].split("\n## ")[0]
+    told = [[c.strip() for c in line.strip("| ").split("|")] for line in part.splitlines() if line.startswith("| ") and "° |" in line or line.startswith("| 0.5°")]
+    assert len(rows) == 6 and [row[1:4] for row in rows] == [row[1:4] for row in told]
+    assert [row[0].split("°")[0] for row in told] == [row[0].split(" deg")[0] for row in rows] and all(("0.8" in row[0]) == (k > 2) for k, row in enumerate(rows))
+    full, less = ([sum(int(cell.split(" in ")[n]) for cell in rows[k][1:3]) for n in (0, 1)] for k in (1, 4))
+    assert f"With 1° of play in the gears it was {full[0]} of {full[1]} and {less[0]} of {less[1]}" in page
+    assert f"{less[0]} of {less[1]} in place of {full[0]} with 1° of play" in part and rows[2][5].replace(" in ", " of ") in part
+
+
+def test_the_reaches_with_play_in_the_gears_are_the_record():
+    text = (WALKING / "play_reach.txt").read_text(encoding="utf-8")
+    rows = [(stance, robot, int(n), int(of), names.split(", ") if names else []) for stance, robot, n, of, names in
+            re.findall(r"^(walking|study), (.+): (\d+) of (\d+) tip over(?: \(([^)]*)\))?", text, re.M)]
+    report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../robot/OPERATOR.md"))
+    assert len(rows) == 18 and f"{sum(r[2] for r in rows)} in {sum(r[3] for r in rows):,} tipped a robot over" in report
+    assert not any(r[2] for r in rows if r[1] == "nominal") and f"all {sum(r[3] for r in rows if r[1] == 'nominal')} stored motions" in report
+    tipped = [t for r in rows if r[0] == "walking" for t in r[4]]
+    assert tipped.count("66") == 3 and all(tipped.count(t) == 1 for t in tipped if t != "66") and "tipped three of nine simulated robots over" in page
+    parks = [[int(v) for v in re.findall(r"(\d+) in (\d+)", line)[1]] for line in (WALKING / "play.txt").read_text(encoding="utf-8").splitlines() if line.startswith("| park") and "dead IMU" not in line]
+    assert f"{sum(of - n for n, of in parks)} of {sum(of for _, of in parks)} parks" in report
+
+
 def test_the_bare_floor_is_chosen_by_the_mats_last_figures():
     falls = {}
     for line in (WALKING / "mat.txt").read_text(encoding="utf-8").splitlines():

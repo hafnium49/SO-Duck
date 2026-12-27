@@ -315,6 +315,27 @@ Everywhere else here a servo's friction is one figure, 0.07 N m in a leg. A real
 - **At its harshest reading the SO-Duck falls at full stick ahead,** 25 of the 26 while it also walks forward, and the stock Duck does not. With the sticks at 0.8 of their way it is 1 of 800, so the [operator's page](../../robot/OPERATOR.md#gamepad) says to keep them short of their ends.
 - **Not known:** a real servo's friction in this robot. The counts are in [`friction.txt`](friction.txt), with the commands that fell.
 
+### Servos with play in their gears
+
+A real STS3215's output turns a little against its motor. The seller says up to 0.5°, [one laboratory](https://robonine.com/testing-of-feetech-sts3215-servomotor-backlash-repeatability-and-torque/) measured 0.87° on a new one, and upstream's own model of the Duck has 1°. No other trial here has any. [`play.py`](play.py) puts it into every joint of legs and arm, with the encoder on the output as the servo has it, and walks eight seconds in every direction, and the stop.
+
+| Play from end to end | Falls of the sound robot | Of the four with every fault at once | Of the stock Duck |
+| --- | ---: | ---: | ---: |
+| 0.5°, at full stick | 0 in 160 | 3 in 640 | 0 in 160 |
+| 1° | 1 in 160 | 14 in 640 | 0 in 160 |
+| 2° | 3 in 160 | 45 in 640 | 0 in 160 |
+| 0.5°, the sticks at 0.8 of their way | 0 in 160 | 4 in 640 | 0 in 160 |
+| 1° | 0 in 160 | 5 in 640 | 0 in 160 |
+| 2° | 0 in 160 | 37 in 640 | 0 in 160 |
+
+- **Play costs balance, and worn gears cost more of it.** With the 1° of a new servo about one walk in fifty at full stick falls on the four worst robots, where it was one in 2,400 without. Of the sound robot's 640 walks with up to 1°, one fell.
+- **Short of the sticks' ends it is rarer:** 5 of 800 in place of 15 with 1° of play. The [operator's page](../../robot/OPERATOR.md#gamepad) says so already for the friction.
+- **It is the legs' play and not the arm's:** with play in the legs alone 5 of 480 fell on the worst robots, with both 7. At upstream's steps it was 5 of 480 too, at 1.2 times them 14. So the steps stay as they are.
+- **The sound robot does everything with 1°:** all 97 runs of the whole program with its stops, settles, reaches and parks, and all 120 stored motions, there and back.
+- **The four worst robots park and settle with it, and now and then a far reach tips them over.** After a walk, a pause, a lost link or a flat battery they came to the pad in 512 of 512 parks. Of the stored motions 11 in 1,080 tipped a robot over, nine of them one of those four and two the one whose arm is 10 % heavier ([`play_reach.txt`](play_reach.txt)). Target 66 at the walking stance is the one to mind, the posture with the heaviest load on the arm: it tipped three of the nine robots over there, and none at the study's stance. [Stage 4](../../BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether) tries every reach over the mat first, so a robot with such legs shows it there. After a dead IMU in mid-stride 16 of 64 fell, where without play it was none of 32.
+- **Worn gears show as the robot stands.** Its joints hunt over the play: the widest moves by 0.7° on the simulated robot with 0.5° of play, 1.4° with 1° and 2.6° with 2°. With 2° some robots do not come to rest after a walk at all: in 131 of 752 a leg still moved after three seconds.
+- **Not known:** how much play the Duck's own leg servos have after their hours of walking. The counts are in [`play.txt`](play.txt).
+
 ## On foam mats
 
 A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.py) lets the SO-Duck walk on three of them: the 4 cm play mat of stages 4 and 6, two of those, and a 2 cm joint mat of firm foam. The foam's pressure is fitted to published figures. Each walk is one of six commands for eight seconds, at two thirds of the stick or all of it, with its stop. One of the twelve, the slow one to its right, is no walk: the policy [stands still](#why-sideways-and-turning-are-slower) on it. The numbers are at a friction of 0.8, and at 0.5.
@@ -322,10 +343,10 @@ A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.
 | Falls while walking | Nominal robot, of 12 | Four robots with every fault at once, of 48 |
 | --- | ---: | ---: |
 | Hard floor | 0; 0 | 0; 0 |
-| **Joint mat, 2 cm** | **0; 0** | 3; 2 |
-| Play mat, 4 cm | 3; 3 | 23; 23 |
+| **Joint mat, 2 cm** | **0; 0** | 2; 3 |
+| Play mat, 4 cm | 3; 3 | 26; 23 |
 | The same with foam twice as stiff; four times as stiff (friction 0.8) | 1; 0 | 8; 3 |
-| Two play mats, 8 cm | 8; 7 | 38; 38 |
+| Two play mats, 8 cm | 7; 6 | 40; 37 |
 
 - **It does not walk on the play mat,** and stage 5 is not for it. The mat's real stiffness under a narrow sole is not known, so two and four times as much was tried too: at twice the nominal robot still fell, at four times only the worst ones did. The program does not refuse to walk there, for the floor reads level.
 - **On the 2 cm joint mat the nominal robot walks as on the hard floor,** and the whole program takes its walks for stage 5's: 12 of 12, each inside the limits. But two of the four robots with every fault at once never got to walk there. They tipped over backwards after 5.3 s, on held legs, with the arm still behind them, which they do not on the hard floor. So stage 5 stays on the hard floor.
@@ -335,7 +356,7 @@ A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.
 
 ## What this does not show
 
-- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models. The simulated servos' friction is the same at every load, and a real one's is not ([tried apart](#servos-that-rub-harder-under-load)).
+- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models. The simulated servos' friction is the same at every load, and a real one's is not ([tried apart](#servos-that-rub-harder-under-load)), and they have no play ([tried apart](#servos-with-play-in-their-gears)).
 - **More delay than 60 ms, readings and goals together.** Goals and readings together up to 60 ms late passed in every split. This delay is added to the simulated servos' own lag behind their goals, which is 57 ms in the arm and 42 ms in the legs. At 80 ms, goals and readings 40 ms late each, and goals 20 ms late with readings 60 ms late, fell in 2 of 6 each. So 80 ms is past the edge. An IMU that lags 100 ms behind the joints fell in 6 of 6, and one that lags 60 ms in 1 of 6, and no stage measures that lag by itself. The delay is measured in stages 3 and 4.
 - **Contact of the arm with the body.** The arm has no contact shapes here. Its distance is measured instead, and it never came close.
 - **A load in the gripper, beyond a first look.** Up to 100 g fixed at the tool point caused no fall, with the arm still. A load that swings or slips was not tried, and stage 5 walks with the jaw empty.
