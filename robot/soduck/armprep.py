@@ -50,9 +50,9 @@ ZERO = (
     ("shoulder_pitch", "the upper arm", "forward", "its flat rear face upright (gauge: 90)"),
     ("forearm_pitch", "the forearm", "forward", "its flat rear face, beside the roll servo, upright (gauge: 90)"),
     ("shoulder_yaw", "the forearm, now lying forward", "to the robot's left",
-     "straight ahead: the thread over its middle hangs on the sheet's centre line at the board's front edge"),
+     "straight ahead: the thread with the 100 g weight, held over its middle, hangs on the sheet's centre line at the board's front edge"),
     ("forearm_roll", "the gripper", "to the robot's right",
-     "straight back: the thread over the jaws' tips hangs on the centre line of the stand's tail shelf"),
+     "straight back: the thread with the weight, held over the jaws' tips, hangs on the centre line of the stand's tail shelf"),
     ("wrist_flex", "the gripper", "so that its tip rises", "the flat top of the wrist level (gauge: 0)"),
     ("wrist_roll", "the gripper", "clockwise, seen from its tip",
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
@@ -430,8 +430,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     _all_seven(bus)
     saved = load_config(path)
     signs, offs = dict(saved.get("arm_signs") or {}), dict(saved.get("arm_offsets") or {})
-    hands.ask("Stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm upright, the gripper level and "
-              "pointing back over the tail, the jaw closed. Before that, set the angle gauge to zero on the flat roof, front to back and side to side alike. Hold the arm, press Enter, and keep holding until this says hands off.")
+    hands.ask("First set the angle gauge to zero on the flat roof, along the robot, front to back. Then stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm "
+              "upright, the gripper level and pointing back over the tail, the jaw closed. Hold the arm, press Enter, and keep holding until this says hands off.")
     _hold(bus, list(config.ARM_IDS.values()), wait)
     wait(0.5)
     say("the arm holds itself: hands off")
@@ -450,6 +450,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             posed.append((config.ARM_IDS[other], there, home))
         gaps = 0
         while True:
+            if joint == "wrist_roll":                     # the only mark that is read across the robot
+                hands.ask("\nSet the gauge to zero anew on the flat roof, this time across the robot, side to side.")
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
             path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "

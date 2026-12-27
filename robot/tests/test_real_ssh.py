@@ -160,7 +160,8 @@ def test_ctrl_c_reaches_the_program_on_the_duck_and_its_results_come_back(window
     terminal, desk = window  # noqa: F811
     terminal.type("\x03")
     terminal.until("STOP: .*ended by hand")
-    terminal.until("Results: ")
+    terminal.until("the Pi has to be switched off.*Enter alone to leave it on")
+    terminal.type("\n")
     assert terminal.ended() == 1
     assert list((desk.pc / "so-duck-record/stages/stage4").glob("stage4_*.json"))
     write(desk.home / "waits.py", "print('the next one')")                # and the same command again, to its end
