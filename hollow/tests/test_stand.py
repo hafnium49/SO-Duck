@@ -236,8 +236,8 @@ def test_a_cord_holds_the_robot_down(stand, program):
     assert min(near["left"]) > 0
     wiring, prompts = (root / "WIRING.md").read_text(encoding="utf-8"), (root / "robot/stage.sh").read_text(encoding="utf-8")
     assert "the stand's hold-down (1.5 m)" in wiring and "6 × 3.8 × 38 mm" in wiring
-    before = {k: re.search(rf'^    {re.escape(k)}\) before="(.*)" ;;', prompts, re.M)[1] for k in ("1", "2", "3", "[4-6]")}
-    assert [k for k, v in before.items() if "$HELD" in v] == ["2", "3"] and "hold-down cord taken off" in before["[4-6]"]
+    before = {k: re.search(rf'^    {re.escape(k)}\) before="(.*)" ;;', prompts, re.M)[1] for k in ("1", "2", "3", "[4-6] | walk")}
+    assert [k for k, v in before.items() if "$HELD" in v] == ["2", "3"] and "hold-down cord taken off" in before["[4-6] | walk"]
 
 
 def test_the_cord_is_what_holds(program):
