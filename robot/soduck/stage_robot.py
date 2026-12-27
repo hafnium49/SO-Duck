@@ -602,19 +602,21 @@ def voltage(rig, sheet):
     most = max(range(len(way) - window + 1), key=lambda k: so_far[k + window] - so_far[k])
     rows = way[most:most + window]
     after = whole(drive.run(1.0))                        # and just after, for what the battery falls by itself meanwhile
-    before = first + after
     save_rows(rig, drive, "voltage.jsonl")
     volts = lambda some, i: statistics.mean(r["voltage_by_id"][i] for r in some)                            # noqa: E731
+    at = lambda some: statistics.mean(r["t"] for r in some)      # noqa: E731
+    share = (at(rows) - at(first)) / (at(after) - at(first))     # what the battery read at the hub, as of the lift: the way takes half a minute, and it falls a little by itself
+    dips = [(1 - share) * volts(first, i) + share * volts(after, i) - volts(rows, i) for i in config.LEG_IDS.values()]
     lost = {i: rig.idle[i] - volts(rows, i) for i in config.ALL_IDS.values()}
     # the raw count without its top bit, which some firmware uses for the direction
     amps = AMP * statistics.median(sum(r["current_raw"][i] & 0x7FFF for i in config.ARM_IDS.values()) for r in rows)
     legs = statistics.median(lost[i] for i in config.LEG_IDS.values())
-    sag = statistics.median(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values())
+    sag = statistics.median(dips)
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
-    more = from_battery(rows) - from_battery(before)     # the sag is of this: at the hub the arm draws a share already
+    more = from_battery(rows) - from_battery(first + after)     # the sag is of this: at the hub the arm draws a share already
     sheet.reading("the arm draws from the battery, more than at the hub", more, "A", low=LOADED_A, do=BUILDER)
     # the mean of the ten legs here: each reads in steps of 0.1 V, and the middle one stays on a step
-    dip = max(statistics.mean(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values()), 0.0) * PEAK_A / more if more >= LOADED_A else math.nan
+    dip = max(statistics.mean(dips), 0.0) * PEAK_A / more if more >= LOADED_A else math.nan
     need = max(7.0, REGULATOR_V + dip)
     rig.file("battery.json", {"dip_v": dip, "walks_from_v": need})
     sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {need:.1f} V on")
