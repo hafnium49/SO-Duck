@@ -586,9 +586,7 @@ def voltage(rig, sheet):
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
-    every = set(config.ALL_IDS.values())
-    whole = lambda some: [r for r in some if every <= set(r["voltage_by_id"]) and every <= set(r["current_raw"])]      # noqa: E731, not one with a missed answer
-    first = whole(drive.run(1.0))                        # just before: the battery's own discharge since the start is not sag
+    first = list(drive.run(1.0))                         # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
     drive.linked()                                       # a gamepad that fell asleep over the question: woken before the clock runs
@@ -597,12 +595,12 @@ def voltage(rig, sheet):
     # what the battery gives is each motor's current times its duty, which the load reading is
     drawn = lambda r: AMP * sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values())      # noqa: E731
     from_battery = lambda some: statistics.mean(map(drawn, some))      # noqa: E731
-    way = whole(r for r in drive.rows if r["t"] > left)
+    way = [r for r in drive.rows if r["t"] > left]      # a missed answer would have stopped the stage
     so_far = [0.0, *itertools.accumulate(map(drawn, way))]
     window = min(round(2.0 * config.LOOP_HZ), len(way))
     most = max(range(len(way) - window + 1), key=lambda k: so_far[k + window] - so_far[k])
     rows = way[most:most + window]
-    after = whole(drive.run(1.0))                        # and just after, for what the battery falls by itself meanwhile
+    after = list(drive.run(1.0))                         # and just after, for what the battery falls by itself meanwhile
     save_rows(rig, drive, "voltage.jsonl")
     volts = lambda some, i: statistics.mean(r["voltage_by_id"][i] for r in some)                            # noqa: E731
     at = lambda some: statistics.mean(r["t"] for r in some)      # noqa: E731
