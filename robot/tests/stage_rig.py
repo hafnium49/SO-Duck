@@ -206,8 +206,9 @@ class RobotRig(SimRig):
             self.look(drive, step)
             self.tell(step)
             if step.policy:
-                hwi.set_legs(drive.controller.hubs["walking"] + self.stride(step.commands))
-                drive.controller.recorder.note(policy=True)
+                goals = drive.controller.hubs["walking"] + self.stride(step.commands)
+                hwi.set_legs(goals)
+                drive.controller.recorder.note(legs=[float(q) for q in goals], policy=True)
             self.pass_time(config.LOOP_S)
             return not step.halt
 

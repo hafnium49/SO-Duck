@@ -969,6 +969,50 @@ def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm
         stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
 
 
+def test_a_gripper_that_always_reads_the_same_voltage_does_not_hide_a_bad_lead(tmp_path):
+    """The lead was told by the gripper's reading alone."""
+    rig, _ = duck(tmp_path, 3)
+    step = rig.sim.step
+
+    def drops(dt):
+        step(dt)
+        lifts = rig.held is not None and rig.held.machine.mode == "moving"
+        for i in config.ARM_IDS.values():
+            servo(rig, i).set("Present_Voltage", 72 if lifts and i != config.ARM_IDS[config.JAW] else 78)
+    rig.sim.step = drops
+    assert take(rig, 3, "voltage") == 1, tail(rig)
+    stopped(rig, 3, "the drop along the arm, to servo 4", "press every plug")
+
+
+def test_a_stop_with_the_cube_in_the_jaw_says_to_take_it_out(tmp_path):
+    rig, _ = duck(tmp_path, 6)
+    rig.hands.answers["Is the cube in the gripper"] = "n"
+    assert take(rig, 6) == 1, tail(rig)
+    assert "Take the cube out of the jaw" in " ".join(rig.said[-6:]), tail(rig)
+
+
+def test_with_the_cube_away_a_stop_does_not_ask_for_it(tmp_path):
+    rig, _ = duck(tmp_path, 6)
+    rig.pickups = 2
+    real = rig.hands.answer
+
+    def answer(text):
+        if "Pickup 2 of 2" in text:
+            raise KeyboardInterrupt
+        return real(text)
+    rig.hands.answer = answer
+    assert take(rig, 6) == 1, tail(rig)
+    assert "Take the cube out of the jaw" not in " ".join(rig.said[-6:]), tail(rig)
+
+
+def test_a_robot_set_down_on_the_cord_once_is_set_down_again_and_goes_on(tmp_path):
+    rig, _ = duck(tmp_path, 4, targets=("20",))
+    down = rig.hands.answers["set it down on the floor template"]
+    rig.hands.answers["set it down on the floor template"] = lambda p: (down(p) if callable(down) else down, setattr(rig.body, "tilt", 6.0))[0]
+    rig.hands.answers = {"no cord or cable under them": lambda p: setattr(rig.body, "tilt", 0.0) or ""} | rig.hands.answers
+    assert take(rig, 4, "template", "set_down", "study") == 0, tail(rig)
+
+
 def test_a_plug_that_gives_way_only_where_the_lead_is_stretched_is_found(tmp_path):
     """The lead was looked at only in the two seconds in which the arm draws the most, and it is not stretched then."""
     rig, _ = duck(tmp_path, 3)
@@ -1794,6 +1838,128 @@ def test_a_policy_that_does_not_answer_on_the_robots_readings_never_has_the_legs
     stopped(rig, 5, "answered on the robot's own readings for: 0")
 
 
+@pytest.mark.parametrize("number", [4, 6])
+@pytest.mark.parametrize("way", ["tilt", "side"])
+def test_a_robot_set_down_leaning_is_not_taken_for_upright(tmp_path, number, way):
+    """A foot on the cord, both switches closed. Its own first posture was the zero of every lean after it, so it passed at 20 degrees."""
+    rig, _ = duck(tmp_path, number)
+    down = rig.hands.answers["set it down on the floor template"]
+    rig.hands.answers["set it down on the floor template"] = lambda p: (down(p) if callable(down) else down, setattr(rig.body, way, 6.0))[0]
+    assert take(rig, number) == 1, tail(rig)
+    stopped(rig, number, "the floor under it slopes by", "no cord, cable or fold lies under a foot")
+
+
+@pytest.mark.parametrize("number, prompt", [(4, "arm comes off its pad"), (6, "arm comes off its pad"), (6, "Pickup 1")])
+def test_a_robot_that_tips_after_it_was_set_down_is_seen_before_the_next_reach(tmp_path, number, prompt):
+    """The first rows of a reach were its upright, so it reached leaning by 15 degrees and passed."""
+    rig, _ = duck(tmp_path, number)
+    before, told = rig.hands.answers.get(prompt), []
+
+    def tips(text):
+        told.append(text)
+        rig.body.tilt = 15.0 if all(rig.body.feet) else 0.0
+        return before(text) if callable(before) else before or ""
+    rig.hands.answers = {prompt: tips} | rig.hands.answers | {prompt: tips}
+    assert take(rig, number) == 1, tail(rig)
+    assert told
+    stopped(rig, number, "the floor under it slopes by", "no cord, cable or fold lies under a foot")
+
+
+@pytest.mark.parametrize("number", [3, 4])
+def test_a_servo_that_does_not_read_its_warmth_moves_nothing(tmp_path, number):
+    rig, _ = duck(tmp_path, number)
+    leg(rig, "left_knee").set("Present_Temperature", 0)
+    assert take(rig, number) == 1, tail(rig)
+    stopped(rig, number, "the coldest servo is 23", "servo 23 does not read its own warmth")
+
+
+def in_a_walk(rig, after_s, act):
+    """act() once, so long after the policy was first told to walk."""
+    step, seen = rig.sim.step, []
+
+    def stepped(dt):
+        step(dt)
+        if any(rig.told) and not seen:
+            seen.append(rig.now)
+        if len(seen) == 1 and rig.now - seen[0] > after_s:
+            seen.append(rig.now)
+            act()
+    rig.sim.step = stepped
+
+
+@pytest.mark.parametrize("name", ["left_hip_yaw", "right_ankle"])
+def test_a_leg_servo_that_lets_go_in_a_walk_ends_that_walk(tmp_path, name):
+    """The program's own look comes to each leg every ten seconds. The walk was filed as passed, and never walked again."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    in_a_walk(rig, 0.3, leg(rig, name).power_cycle)
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "torque")
+    assert "walks" not in rig.progress.steps(5) and not rig.progress.parts(5)
+
+
+def test_a_servo_whose_warmth_is_lost_in_a_walk_is_found_at_its_end(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    in_a_walk(rig, 0.3, lambda: leg(rig, "left_knee").set("Present_Temperature", 0))
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "the coldest servo is 23", "servo 23 does not read its own warmth")
+
+
+def test_a_knee_too_warm_for_the_reach_costs_no_second_walk(tmp_path, monkeypatch):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+
+    def warm(*_, **__):
+        raise stage.Stop("the left knee is warm", "Let it cool")
+    monkeypatch.setattr(stage_robot, "seen_to_stand", warm)
+    assert take(rig, 5) == 1, tail(rig)
+    assert "walks" in rig.progress.steps(5)
+
+
+def test_a_walk_that_passed_is_not_asked_for_again_after_a_stop(tmp_path):
+    """Each way of the ten warms the legs: begun from the first way each time, the last ones may never come."""
+    rig, port = duck(tmp_path, 5)
+    way = {"axis": "x", "sign": 1, "seconds": 2}
+    cleared(rig, commands=[way | {"say": say} for say in ("to the north", "to the west", "to the south")])
+    real, asked = rig.hands.answer, []
+
+    def answer(text):
+        asked.append(text)
+        if "to the south" in text:
+            raise KeyboardInterrupt
+        return real(text)
+    rig.hands.answer = answer
+    assert take(rig, 5) == 1 and "walks" not in rig.progress.steps(5), tail(rig)
+    assert set(rig.progress.parts(5)) == {"walk to the north", "walk to the west"}
+    switch(port, False)                                  # the robot back on its stand, and the command again
+    port_at_start(rig)
+    rig.body.feet, rig.on_floor, rig.held, rig._bus, rig.live, rig.tethered = (True, True), None, None, None, False, False
+    rig.body.presses.clear()
+    asked.clear()
+    rig.hands.answer = lambda text: (asked.append(text), real(text))[1]
+    assert take(rig, 5) == 0, tail(rig)
+    assert not any("to the north" in q or "to the west" in q for q in asked) and any("to the south" in q for q in asked)
+
+
+def test_a_leg_joint_that_stands_still_in_a_walk_is_found(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    servo_ = leg(rig, "left_hip_yaw")
+    step = servo_.step
+
+    def held(dt):
+        at = servo_.true_position
+        step(dt)
+        if any(rig.told):
+            servo_.true_position = at
+            servo_.set("Present_Position", int(at))
+    servo_.step = held
+    assert take(rig, 5) == 1, [r for r in rig.verdict(5)[1]["readings"] if "moves with" in r["name"]]
+    stopped(rig, 5, "every leg joint moves with its goal", "left_hip_yaw", "run stage 3 again")
+    assert not rig.progress.passed(3)                    # a hip's zero that has moved shows nowhere in stage 5
+
+
 def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):
     """Each within 4.5 deg of level, and more than 4 deg between the two: the ankles give in opposite directions."""
     rig, _ = duck(tmp_path, 5)
@@ -1807,6 +1973,22 @@ def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):
     rig.hands.answers["Set it down on the floor"] = twisted
     assert take(rig, 5) == 1, tail(rig)
     stopped(rig, 5, "the soles' twist has changed since stage 3 by")
+
+
+def test_a_new_run_reads_the_soles_again_before_the_reach_after_the_walks(tmp_path):
+    """The walks passed in an earlier run, and an ankle's horn has slipped since: the legs held since the hub read their own goals and say nothing of it."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    set_down = [part for part in rig.hands.answers if "et it down on" in part]
+
+    def slipped(p, was=None):
+        for name, nm in (("left_ankle", 0.65), ("right_ankle", -0.65)):
+            servo(rig, config.LEG_IDS[name]).external_nm = lambda _, nm=nm: nm
+        return was(p) if callable(was) else was
+    for part in set_down:
+        rig.hands.answers[part] = lambda p, was=rig.hands.answers[part]: slipped(p, was)
+    assert take(rig, 5, "after") == 1, tail(rig)
+    stopped(rig, 5, "before the reach: the soles' twist has changed since stage 3 by")
 
 
 def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):

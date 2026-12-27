@@ -1,6 +1,9 @@
 """Lines of the stage program that no other test reached, found by breaking each line once. Each test here fails without its line."""
 import json
 import math
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -11,6 +14,7 @@ from soduck import config, stage, stage_robot
 from test_soles import patient, stage_5
 from test_stage_robot import LOADED, duck, servo, tail, take
 
+ROOT = Path(__file__).resolve().parents[2]
 GATE = json.loads(stage_robot.GATE.read_text(encoding="utf-8"))
 
 
@@ -36,13 +40,14 @@ def test_a_limit_of_the_walks_that_is_missing_or_no_number_stops_stage_5(tmp_pat
 
 def a_walk(imu):
     present, load = [0.0] * 17, dict.fromkeys(config.ALL_IDS.values(), 0)
-    return [{"t": 0.02 * n, "policy": True, "imu": imu, "arm": [0.0] * 7, "present": present, "load": load} for n in range(60)]
+    return [{"t": 0.02 * n, "policy": True, "imu": imu, "legs": [0.0] * 10, "arm": [0.0] * 7, "present": present, "load": load, "temperature": {24: 30}} for n in range(60)]
 
 
-def judge(rows):
+def judge(rows, limp=()):
     limits = dict.fromkeys(config.ALL_IDS.values(), 500)
     rig = SimpleNamespace(gate=GATE, held=SimpleNamespace(machine=SimpleNamespace(hub=LOADED[0]["walking"].hub), controller=SimpleNamespace(
-        arm=armlib.load_arm(), saturation=SimpleNamespace(torque_limits=limits))))
+        arm=armlib.load_arm(), saturation=SimpleNamespace(torque_limits=limits),
+        hwi=SimpleNamespace(bus=SimpleNamespace(read_each=lambda ids, name: {i: int(i not in limp) for i in ids})))))
     stage_robot.judge_walk(rig, stage.Sheet(lambda text: None), rows, "forward")
 
 
@@ -52,6 +57,37 @@ def test_a_walk_without_one_imu_reading_is_no_level_walk():
         judge(a_walk(None))
     with pytest.raises(stage.Stop, match="forward: the policy did not run"):
         judge([r | {"policy": False} for r in a_walk(None)])
+
+
+def test_a_walk_is_no_walk_with_a_limp_leg_or_without_its_legs_goals():
+    with pytest.raises(stage.Stop, match="every leg servo has its torque still.*24"):
+        judge(a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81]), limp=(24,))
+    with pytest.raises(stage.Stop, match="every leg joint moves with its goal"):
+        judge([r | {"legs": None} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])])
+
+
+def test_a_leg_joint_is_held_against_its_goal_second_by_second():
+    """Seized halfway it had swung before, and over the whole walk that counted. One that comes a third of a second late follows."""
+    t = np.arange(250) * config.LOOP_S
+    goal = np.zeros((250, 10))
+    goal[:, 0] = 4.0 * np.sin(2 * math.pi * t / 0.54)
+    late, seized, slack = np.roll(goal, 15, axis=0), goal.copy(), 0.05 * goal
+    seized[100:] = seized[100]
+    shares = [stage_robot.swing_shares(goal, seen) for seen in (goal, late, seized, slack)]
+    assert all(np.isinf(s[1:]).all() for s in shares)
+    assert min(shares[0][0], shares[1][0]) > 0.9 and shares[2][0] == 0.0 and shares[3][0] < stage_robot.LEG_MOVES_SHARE
+    spike = np.zeros((250, 10))
+    spike[120, 0] = 12.0                                 # for one cycle: no servo gets there
+    assert stage_robot.swing_shares(spike, np.zeros((250, 10)))[0] == math.inf
+    for end in (0.0, 1.0, 2.0, 3.0):                     # the left knee as the policy has it: its goal swings beyond its own end
+        beyond = 78.0 + np.maximum(0.0, 4.0 + 5.0 * np.sin(2 * math.pi * t / 0.54))[:, None] * np.eye(10)[3]
+        assert stage_robot.swing_shares(beyond, np.minimum(beyond, 78.0 + end))[3] > stage_robot.LEG_MOVES_SHARE, end
+    assert stage_robot.swing_shares(goal + 80.0 * np.eye(10)[0], seized * 0.0 + 80.0 * np.eye(10)[0])[0] == 0.0       # stuck near its end, with the goal to both sides
+    model = {j.get("name"): np.degrees([float(v) for v in j.get("range").split()]) for j in ET.parse(ROOT / "legs/duck.xml").iter("joint") if j.get("range")}
+    assert np.allclose(stage_robot.LEG_ENDS_DEG.T, [model[n] for n in config.STUDY_LEGS], atol=0.1)
+    step = np.zeros((250, 10))
+    step[180:, 3] = 20.0                                 # the last second's one move, seen later
+    assert stage_robot.swing_shares(step, np.roll(step, 15, axis=0) * (np.arange(250)[:, None] > 14))[3] > 0.9
 
 
 def test_a_silent_leg_is_named_where_the_zeros_are_read(tmp_path):
@@ -263,3 +299,43 @@ def test_a_servo_board_that_does_not_open_is_a_stop_that_says_so(tmp_path, monke
     with pytest.raises(stage.Stop) as told:
         rig.bus()
     assert why in str(told.value) and do in told.value.do and rig._bus is None
+
+
+def test_the_policys_time_is_that_of_the_policy(tmp_path):
+    """Stage 1 holds the Pi's turn against its limit with this: an empty clock let every Pi through."""
+    ran = []
+    ms = stage.Rig(record=tmp_path).infer_ms(lambda: (ran.append(1), time.sleep(0.002)), times=9)
+    assert len(ran) == 9 and ms >= 2.0
+
+
+def test_a_path_that_the_guard_refuses_is_not_one_of_the_arms_stage():
+    """The arm folded into its own foot halfway, both ends fine."""
+    from soduck import stage_arm
+    arm, hub = armlib.load_arm(), LOADED[0]["study"].hub
+    away = hub[10:].copy()
+    away[config.ARM.index("shoulder_pitch")], away[config.ARM.index("forearm_pitch")] = np.radians(100.0), np.radians(100.0)
+    assert stage_arm.checked(arm, [hub[10:]] * 3, hub[:10])
+    assert not stage_arm.checked(arm, [hub[10:], away, hub[10:]], hub[:10])
+
+
+def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(tmp_path, monkeypatch):
+    """Two programs' answers on one line: each would read the other's."""
+    from soduck import policy, walk
+    order = []
+
+    class Walk:
+        def __init__(self, *_, **__):
+            order.append("opened")
+            self.hwi, self.controller = SimpleNamespace(bus="the script's"), None
+
+        def __getattr__(self, name):
+            return lambda *_: None
+    monkeypatch.setattr(walk, "upstream_rlwalk", lambda scripts: Walk)
+    monkeypatch.setattr(policy, "load", lambda path: None)
+    monkeypatch.setattr(policy, "load_cleared", lambda path, contract: None)
+    monkeypatch.chdir(tmp_path)
+    rig = stage.Rig(record=tmp_path)
+    rig.scripts, rig.policy, rig.config, rig.port = tmp_path, tmp_path, tmp_path, "a port"
+    rig._bus = SimpleNamespace(port=SimpleNamespace(close=lambda: order.append("closed")))
+    stage_robot.live(rig, SimpleNamespace(say=None))
+    assert order == ["closed", "opened"] and rig._bus == "the script's"
