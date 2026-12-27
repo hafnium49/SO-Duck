@@ -4,7 +4,7 @@
 
 On stock/robot.xml's own meshes, left side, in the trunk frame, mm. A group of parts is moved in a straight line and points on
 its surfaces are held against the parts that stay: deeper than 0.5 mm in one of them is blocked. The servos' screws and cables
-are not in the model.
+are not in the model, and the neck, which the left hip passes within a millimetre, is not looked at.
 """
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ import numpy as np
 import trimesh
 
 HERE = Path(__file__).resolve().parent
-STEPS = (0.0, 3.0, 8.0, 15.0, 25.0, 40.0)
+STEPS = (0.0, 3.0, 8.0, 15.0, 25.0, 40.0, 55.0, 70.0)
 BLOCKED = 0.5
 SERVO = ("wj-", "drive_", "passive_")
 
