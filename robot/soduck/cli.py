@@ -516,7 +516,8 @@ def cmd_hours(args, say=print):
     return 1 if due or old or not clean else 0
 
 
-def cmd_inspected(args, say=print):
+def cmd_inspected(args, say=print, hands=None):
+    from . import stage
     from .upkeep import Hours
     hours = Hours(args.file)
     try:
@@ -525,6 +526,23 @@ def cmd_inspected(args, say=print):
         say(f"not recorded: {exc}")
         return 2
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
+    # A screw that was tightened, or a servo's horn that was loose, has moved a zero, and nothing measures a zero as it walks.
+    progress = stage.Progress(stage.RECORD, stage.program_digest())
+    keys = [k for k in ("horn", "arm", "body") if progress.passed(stage.TOUCHED[k][0])]
+    if keys:
+        progress.ask(*keys)
+        hands = hands or armprep.Hands(say=say)
+        for key in keys:
+            line = ""
+            while line not in ("y", "yes", "n", "no"):
+                line = hands.ask(f"\n>>> {stage.TOUCHED[key][1]}\n    Type y or n, then press Enter.").strip().lower()
+            if line[0] == "n":
+                progress.withdraw(stage.TOUCHED[key][0], steps_too=True)
+            progress.asked(key)
+            progress.save()
+        why = stage.not_brought_up(stage.RECORD)
+        say(f"It does not walk until that is measured again: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else "") if why else
+            "Nothing was changed, so every pass stands")
     return 0
 
 

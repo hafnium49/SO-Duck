@@ -203,7 +203,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | servo N: … deg behind its target | Position error above its figure |
 | servo N: held back from its target | Its goal, with the correction for its sag, reached the bound of what a correction may add |
 | servo N: torque off by itself (…) | It let go: the causes are its error bits. Of a leg's it says too: take hold of the robot by its body, support the arm too and press the stop |
-| servo N: did not answer | Missing on the bus. All seven of the arm at once, 40 to 46: the fuse in its lead has blown, inside the body ([MAINTENANCE.md](../MAINTENANCE.md#inside-the-body)). Find the bare cable that blew it first |
+| servo N: did not answer | Missing on the bus. Which one: 10 to 14 are the right leg and 20 to 24 the left, each from the top down: hip yaw, hip roll, hip pitch, knee, ankle; 40 to 46 the arm: shoulder yaw, shoulder pitch, forearm pitch, forearm roll, wrist flex, wrist roll, gripper. If it stays silent with its plugs seated, it is [replaced](../MAINTENANCE.md#spares-worth-keeping). All seven of the arm at once, 40 to 46: the fuse in its lead has blown, inside the body ([MAINTENANCE.md](../MAINTENANCE.md#inside-the-body)). Find the bare cable that blew it first |
 
 For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 

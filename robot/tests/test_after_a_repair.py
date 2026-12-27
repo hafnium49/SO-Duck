@@ -1,6 +1,7 @@
 """A stop that sends the person to a screw or to a new part: what was measured with the old one counts no more."""
 import json
 import math
+from types import SimpleNamespace
 
 import pytest
 
@@ -512,3 +513,35 @@ def test_stage_2_asks_about_the_body_before_the_arm_goes_back_on(tmp_path, answe
     rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "inside of the body" in text else ""
     assert (stage.run(2, (), rig) == 0) == goes_on and len(asked) == 1
     assert stage.Progress(rig.record, stage.program_digest()).passed(1) == goes_on
+
+
+@pytest.mark.parametrize("answer, goes_on", [("y", True), ("n", False)])
+def test_stage_2_asks_whether_stage_1_saw_the_new_mount(tmp_path, answer, goes_on):
+    """`changed mount`, then straight to stage 2: the PC did not know, and stage 3 sent back to stage 1, for which the arm comes off once more."""
+    there = tmp_path / "there"
+    there.mkdir()
+    pi = stage.Progress(there, "a digest")
+    pi.set_passed(1, "then")
+    pi.ask("mount")
+    (there / "duck_config.json").write_text("{}")
+    rig, _ = bench(tmp_path)
+    handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "since the new neck mount went on" in text else ""
+    assert (stage.run(2, (), rig) == 0) == goes_on and len(asked) == 1
+
+
+@pytest.mark.parametrize("answers, passes, words", [("yyy", 5, "every pass stands"), ("n?yy", 2, "stage 3 has not passed"), ("ynyy", 1, "stage 2 has not passed"), ("yyn", 0, "The arm comes off for stage 1")])
+def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tmp_path, monkeypatch, answers, passes, words):
+    """The zero had moved, and it walked on: a hip's shows in nothing that is read later."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    said, left = [], iter(answers)
+    hands = SimpleNamespace(ask=lambda text: next(left))
+    assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, hands) == 0
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    assert [n for n in range(1, 6) if kept.passed(n)] == list(range(1, passes + 1)) and not kept.asks() and words in said[-1], said
+    assert (stage.not_brought_up(tmp_path) is None) == (passes == 5)

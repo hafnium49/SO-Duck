@@ -298,6 +298,25 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
     fi
 }
 
+leg_zeros_back() {  # a card written anew has the zeros from before stage 1: those of a leg servo replaced since are in this PC's copy
+    [[ -s $rec/duck_config.json && -s $rec/stages.json ]] && remote <<<'[[ ! -e ~/so_duck_record/stages.json && -s ~/duck_config.json ]]' || return 0
+    copy "$rec/duck_config.json" "$target:so_duck_sitting/duck_config_from_pc.json"
+    remote <<'EOF' || echo "note: this PC's copy of the leg servos' zeros could not be looked at"
+python3 - <<'PY'
+import json, os
+own, kept = os.path.expanduser("~/duck_config.json"), os.path.expanduser("~/so_duck_sitting/duck_config_from_pc.json")
+data, old = json.load(open(own)), json.load(open(kept)).get("joints_offsets") or {}
+zeros = data.setdefault("joints_offsets", {})
+new = {k: v for k, v in old.items() if abs(v - zeros.get(k, 0.0)) > 1e-6}
+if new:
+    zeros.update(new)
+    json.dump(data, open(own + ".part", "w"), indent=2)
+    os.replace(own + ".part", own)
+    print("   this card is an older one: the zeros of " + ", ".join(sorted(new)) + ", stored since, are put back from this PC's copy")
+PY
+EOF
+}
+
 stage1_pc() {
     local copied="" net="" boot="" found
     reach
@@ -312,6 +331,7 @@ EOF
     copy "$here/../spikes/ready-to-build/duck_capture.py" "$target:so_duck_sitting/"
     remote <<<'cd ~/so_duck_sitting && python3 duck_capture.py > /dev/null && mv ~/so_duck_capture.json .' || stop "the Pi's system could not be listed"
     mkdir -p "$rec/stage1"
+    leg_zeros_back
     copy "$target:so_duck_sitting/so_duck_capture.json" "$target:duck_config.json" "$rec/stage1/"
     echo "== putting the program beside the seller's"
     send_program
@@ -344,6 +364,11 @@ fetch() {  # the stage's results, and what stage 2 needs on this PC
     done
     echo "$1" > "$rec/not_fetched"
     return 1
+}
+
+asks_kept() {  # what the Duck knows after a walk, an inspection or a new part, for stage 2, which runs without it: passes taken back, and what is to be asked
+    copy -p "$target:so_duck_record/stages.json" "$target:duck_config.json" "$HOME/so-duck-record/stages/" 2>/dev/null ||
+        { mkdir -p "$HOME/so-duck-record/stages" && echo 1 > "$HOME/so-duck-record/stages/not_fetched"; }
 }
 
 for_a_session() {  # the folder of the stage's results on this PC: names the one file that a session needs, if the stop left one
@@ -434,6 +459,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     fi
     walk_record it
     hours_kept
+    asks_kept
     ((code != 2)) || printf '\nPress the stop.\n'
     offer_off
     ((code == 0)) || exit 1
@@ -468,6 +494,7 @@ if [[ $what == inspect* || $what == changed ]]; then
     hours_kept
     code=0
     on_pi robot -m "$asked" || code=$?
+    [[ $what == inspection ]] || asks_kept
     ((code != 255)) || stop "the connection to the Duck was lost"
     hours_kept
     offer_off
