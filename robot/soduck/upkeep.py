@@ -61,6 +61,7 @@ LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half 
 # those of its design life as designed, or fewer (hollow/STRENGTH.md, hollow/LINK_STRENGTH.md). On the worst robot tried the mount's and the shoulder part's design lives are
 # shorter than this: there the looks find what the clock does not.
 PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 4.0), "shoulder": ("shoulder part", 4.0)}
+MOST_H = 4.0                    # no part is told to walk longer than this (MAINTENANCE.md): 40 for 4 would be a slip of the hand
 CHANGING = "hollow/BUILD.md, from Changing the mount on"
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
@@ -147,7 +148,7 @@ class Hours:
         """Whether x says when each part was put on, and how many hours it may walk. A part that it does not name is the robot's first."""
         return isinstance(x, dict) and all(
             part in PARTS and isinstance(on, dict) and _finite(on.get("walked_s")) is not None and not (on["walked_s"] > walked)
-            and _finite(on.get("limit_h")) is not None and on["limit_h"] > 0 for part, on in x.items())
+            and _finite(on.get("limit_h")) is not None and on["limit_h"] > 0 and _finite(on.get("typed", 0)) is not None for part, on in x.items())
 
     def save(self):
         """Write the file whole and then put it in place, so a cut power leaves the old one or the new one.
@@ -192,7 +193,7 @@ class Hours:
                 return a or b
             if _knows(a["at"], b["at"]) != _knows(b["at"], a["at"]):
                 return a if _knows(a["at"], b["at"]) else b
-            return min((a, b), key=lambda x: (-since(x), x.get("limit_h", 0.0)))
+            return min((a, b), key=lambda x: (-since(x), -x.get("typed", 0), x.get("limit_h", 0.0)))      # with no walk between them, the one typed last
 
         def now(stamp):
             return {**stamp, "walked_s": total - since(stamp)}
@@ -286,8 +287,11 @@ class Hours:
             h = _finite(limit_h)
             if h is None or not (h > 0):
                 raise ValueError(f"limit: a positive number of hours, not {limit_h!r}")
+            if h > MOST_H:
+                raise ValueError(f"limit: {MOST_H:g} hours at the most, not {h:g}: no printed part here walks longer (MAINTENANCE.md)")
             hours[which[0]] = h                  # the mount is the first of them all
-        self.data.setdefault("parts", {}).update({p: {**self.stamp(), "limit_h": h} for p, h in hours.items()})
+        on = self.data.setdefault("parts", {})
+        on.update({p: {**self.stamp(), "limit_h": h, "typed": on.get(p, {}).get("typed", 0) + 1} for p, h in hours.items()})
         if not self.save():
             raise ValueError(self.problem)
         return hours

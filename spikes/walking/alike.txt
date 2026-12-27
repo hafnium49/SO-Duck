@@ -1,0 +1,24 @@
+Walks with leg zeros off alike in both legs, eight seconds and the stop, at the full stick. Policy 1d051b88. Simulation only.
+
+| Off in both legs | By | Nominal robot, falls | Every fault at once, falls | Where |
+| --- | ---: | ---: | ---: | --- |
+| hip pitch | +2.5 deg | 0 in 40 | 0 in 160 | nowhere |
+| hip pitch | -2.5 deg | 0 in 40 | 3 in 160 | backward, right 2, backward, turn right 1 |
+| hip pitch | +4 deg | 0 in 40 | 2 in 160 | all, left 2 |
+| hip pitch | -4 deg | 0 in 40 | 13 in 160 | backward, right 3, backward, turn left 2, left, turn left 2, backward, turn right 2, backward 1, all, left 1, left, turn right 1, all, right 1 |
+| knee | +2.5 deg | 0 in 40 | 1 in 160 | all, left 1 |
+| knee | -2.5 deg | 0 in 40 | 3 in 160 | backward, turn right 1, backward, right 1, backward, turn left 1 |
+| knee | +4 deg | 2 in 40 | 12 in 160 | all, left 4, forward, turn left 3, forward, turn right 3, forward, right 1, left, turn left 1, forward 1, forward, left 1 |
+| knee | -4 deg | 0 in 40 | 29 in 160 | backward 4, left, turn right 4, all, right 4, backward, right 3, backward, turn left 3, turn left 2, all, left 2, backward, turn right 2, left 1, backward, left 1, right, turn left 1, left, turn left 1, turn right 1 |
+| ankle | +2.5 deg | 1 in 40 | 8 in 160 | all, left 4, all, right 1, forward 1, forward, turn left 1, forward, turn right 1, forward, left 1 |
+| ankle | -2.5 deg | 0 in 40 | 15 in 160 | backward 4, backward, turn right 4, backward, turn left 1, left, turn left 1, all, left 1, backward, left 1, backward, right 1, left, turn right 1, all, right 1 |
+| ankle | +4 deg | 11 in 40 | 53 in 160 | forward, turn left 8, forward, turn right 8, all, left 8, forward, right 7, forward, left 6, right, turn right 5, forward 5, left, turn right 5, turn right 3, all, right 3, left, turn left 3, backward, turn right 1, right, turn left 1, backward, right 1 |
+| ankle | -4 deg | 0 in 40 | 141 in 160 | backward, turn right 8, forward 7, backward 7, left 7, right 7, turn left 7, turn right 7, forward, left 7, forward, right 7, backward, left 7, backward, right 7, forward, turn left 7, forward, turn right 7, backward, turn left 7, left, turn left 7, left, turn right 7, right, turn left 7, right, turn right 7, all, left 7, all, right 7 |
+| hip pitch, and the knee against it | +2.5 deg | 0 in 40 | 0 in 160 | nowhere |
+| hip pitch, and the knee against it | -2.5 deg | 0 in 40 | 1 in 160 | all, left 1 |
+| hip pitch, and the knee against it | +4 deg | 0 in 40 | 0 in 160 | nowhere |
+| hip pitch, and the knee against it | -4 deg | 0 in 40 | 0 in 160 | nowhere |
+| knee, and the ankle against it | +2.5 deg | 0 in 40 | 0 in 160 | nowhere |
+| knee, and the ankle against it | -2.5 deg | 0 in 40 | 0 in 160 | nowhere |
+| knee, and the ankle against it | +4 deg | 0 in 40 | 22 in 160 | backward, right 2, left, turn left 2, forward 1, backward 1, left 1, right 1, backward, left 1, forward, turn left 1, forward, turn right 1, turn left 1, turn right 1, forward, left 1, forward, right 1, backward, turn left 1, backward, turn right 1, left, turn right 1, right, turn left 1, right, turn right 1, all, left 1, all, right 1 |
+| knee, and the ankle against it | -4 deg | 0 in 40 | 4 in 160 | all, left 2, forward, left 2 |

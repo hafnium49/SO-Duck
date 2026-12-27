@@ -209,7 +209,7 @@ Each of these came out of the trials or of the review of this work. The program 
     | Parks after a walk, on the program of before and of now | Before | Now |
     | --- | --- | --- |
     | The nominal robot: after the stick was let go, a pause, a lost gamepad, a flat battery, a dead IMU, and a battery that goes flat on the way to Arm | 0 falls in 72 | 0 falls in 72 |
-    | The four robots with every fault at once | 5 falls in 288 | 0 falls in 288 |
+    | The four robots with every fault at once | 5 falls in 288 | 1 fall in 288, after a dead IMU |
 
 14. **It straightens up gently** (since 2026-12-27). On the way from where a walk ended to the hub, the legs are held and their goals trimmed to the readings. The policy stands with its left knee pressed against the end of its range. The reading stays there for a while as the goal goes on, and the trim ran ahead of the knee and swung the trunk back: two of 50 runs with twisted soles ended on the back, both after a pause. Now the trim has a third of its gain on that one way ([`settle.py`](../../robot/soduck/settle.py)). In 360 runs, with three sets of noise on the twisted robots and two on the worst, none fell. The largest lean backward on the twisted ones was 0.9°, where the runs that stayed up had reached 3° before.
 
@@ -221,16 +221,21 @@ Each of these came out of the trials or of the review of this work. The program 
 | --- | --- | --- |
 | The whole round: out of Park, forward, a turn, back, sideways, a stop, Arm, three stored targets and back (the last leans the trunk by 36°), a second walk, a park from Walk, torque off | passes | all four pass |
 | A stop, a pause or a lost gamepad, then Arm, the settle and one of 16 targets | 24 of 24 | 96 of 96 (94 before it [straightened up gently](#what-the-program-does-differently-now)) |
-| Any end of a walk, then the park | 72 of 72 | 288 of 288 (286 before) |
+| Any end of a walk but a dead IMU, then the park | 64 of 64 | 256 of 256 |
+| A dead IMU in a walk, then the park | 8 of 8 | [31 of 32](#parks-after-a-dead-imu) |
 | A pause in mid-stride, then on again | 8 of 8 | 32 of 32 |
 | The gamepad gone in mid-stride | 8 of 8 | 32 of 32 |
 | The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | **0 falls in 32** (1 in 32 with the steps of before, and 2 in 96 more at other moments) | **4 falls in 128** (13 before 2026-12-25, on lighter parts) |
-| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on, before any stop | **2 falls in 24** | **19 falls in 96** (14 with the steps of before) |
+| A leg servo silent in mid-stride, holding its last goal: up after three seconds of stepping on, before any stop | **2 falls in 24** | **18 falls in 96** (14 with the steps of before) |
 | The walks of [stage 5](../../BRINGUP.md#stage-5-walking-on-a-tether), the stick at its rim and at its least | 12 of 12 | 48 of 48 |
 
 - **The stage 5 file.** The last row wrote [`walk_gate.json`](../../robot/soduck/data/walk_gate.json), which stage 5 waits for. Its limits are the largest figures of those 60 walks, rounded up, and some more, so none of the 60 could have failed them: they say what is unusual on the robot, not what is safe. How much more comes from 432 further walks of the four worst robots, with other noise, on the parts and the steps of 2026-12-26. (Of 480, 48 did not begin: with that noise one robot's legs read 3° off their stance at the start, and the program asked for its feet in the air first.) Two of those took 1.7 and 2.0 s to come to a stand where the 60 took at most 1.5 s, and one bent the arm by 3.54° where they bent it by 3.45°. So the stop has 0.5 s more, each arm joint 0.5° and the tilt 3°. All 432 stayed inside the limits. The same 432 on the last parts and the steps of now, still at 0.15 m/s ahead and back: 430 stay inside, and [two fall as they walk back](#why-sideways-and-turning-are-slower). The least stick was 0.8 of its way, which commands 0.77 of the range, and the stage counts no slower walk. Until 2026-12-26 it was 0.7, on which the policy [stands still](#why-sideways-and-turning-are-slower) when it is told to go to its right. The five walks to that side then passed without a step, here and in stage 5. Both now also ask that each foot leaves the floor at least three times in four seconds, that the trunk turns to and fro about every axis, that a turn turns the robot that way, and that the legs stand still for at most two seconds while the stick is over. Here every walk also has to go where it was told. On the slowest command to its right the four worst robots stand for up to 1.3 s before their first step. The file names the parts and the contract it was made with, and the stage refuses it with others. The tilt is worked out from the gyro and the accelerometer together, and came to 18.4° at the most in the 60 of now, most of which is how this policy stands. In the 60 that walked ahead at 0.15 m/s it was 16.9°, and 18.6° in the 430. The robots of now took up to 1.9 s to come to a stand and bent the arm by up to 3.8°. On the lighter parts of 2026-12-25 it came to 17.9°, and to 20.1° in 480 more. Until 2026-12-25 the accelerometer alone was read, and the shaking of the steps looked like up to 40° of tilt. Of robots with ankles 3 to 6° off, or on a slope of 4°, that did not fall a limit of 21° stopped about one walk in seven, and of those that went on to fall one in three to one in two, before they fell. The file also has how far the policy's goals may be from the legs' posture while the legs are still held: half as much again as the largest of the 60, which was 13.3°. A gravity reading that is 7° off moves that by 1°.
 - **The fall watch** came to at most 25.4° of its 35° in the runs with a working IMU in which no servo went silent.
-- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: all 50 runs pass: they walked, stopped, settled and reached, and the fall watch read at most 23°. Before the program took the twist out by itself, 10 of 18 runs ended in a fall once the arm reached. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist too, on the stand.
+- **With twisted soles,** on the two robots whose ankles read 1° off in opposite directions, which is 2° between the soles: all 50 runs pass: they walked, stopped, settled and reached, and the fall watch read at most 23.5°. (With other noise one of the two reads 2.1° off its stance at the start, and the program asks for both feet in the air before the arm leaves its pad.) Before the program took the twist out by itself, 10 of 18 runs ended in a fall once the arm reached. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) reads the twist too, on the stand.
+
+### Parks after a dead IMU
+
+This is where the worst robots still fall, which the 32 runs of the table hide: with other noise 13 of 152 more ended wrongly, 11 in a fall and two parked as they leaned (on the program before 2026-12-28 8 of 128, so it is not a change of the program). Without the IMU the policy balances on what the legs last read, the legs are held in a stand that nobody has measured, and the way up starts from there. The nominal robot did none of it in its 8. So the operator's page has a hand take the robot by its body before Y is held. The other ends of a walk: none in 192 more.
 
 ## Beside the stock Duck
 
@@ -336,9 +341,26 @@ A real STS3215's output turns a little against its motor. The seller says up to 
 - **At 0.12 m/s ahead and back it is rarer:** 5 of 800 in place of 15 with 1° of play, and as many with every stick 0.8 over. So the program [holds it there](#why-sideways-and-turning-are-slower).
 - **It is the legs' play and not the arm's:** with play in the legs alone 5 of 480 fell on the worst robots, with both 7. At upstream's steps it was 5 of 480 too, at 1.2 times them 14. So the steps stay as they are.
 - **The sound robot does everything with 1°:** all 97 runs of the whole program with its stops, settles, reaches and parks, and all 120 stored motions, there and back.
-- **The four worst robots park and settle with it, and now and then a far reach tips them over.** After a walk, a pause, a lost link or a flat battery they came to the pad in 512 of 512 parks. Of the stored motions 11 in 1,080 tipped a robot over, nine of them one of those four and two the one whose arm is 10 % heavier ([`play_reach.txt`](play_reach.txt)). Target 66 at the walking stance is the one to mind, the posture with the heaviest load on the arm: it tipped three of the nine robots over there, and none at the study's stance. [Stage 4](../../BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether) tries every reach over the mat first, so a robot with such legs shows it there. After a dead IMU in mid-stride 16 of 64 fell, where without play it was none of 32.
+- **The four worst robots park and settle with it, and now and then a far reach tips them over.** After a walk, a pause, a lost link or a flat battery they came to the pad in 512 of 512 parks. Of the stored motions 11 in 1,080 tipped a robot over, nine of them one of those four and two the one whose arm is 10 % heavier ([`play_reach.txt`](play_reach.txt)). Target 66 at the walking stance is the one to mind, the posture with the heaviest load on the arm: it tipped three of the nine robots over there, and none at the study's stance. [Stage 4](../../BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether) tries every reach over the mat first, so a robot with such legs shows it there. After a dead IMU in mid-stride 16 of 64 fell, where without play it was [about one in fifteen](#parks-after-a-dead-imu).
 - **Worn gears show as the robot stands.** Its joints hunt over the play: the widest moves by 0.7° on the simulated robot with 0.5° of play, 1.4° with 1° and 2.6° with 2°. With 2° some robots do not come to rest after a walk at all: in 131 of 752 a leg still moved after three seconds.
 - **Not known:** how much play the Duck's own leg servos have after their hours of walking. The counts are in [`play.txt`](play.txt).
+
+### Leg zeros off alike in both legs
+
+[Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) holds each leg joint against its twin. An error that both legs share does not show there. [`alike.py`](alike.py) walks with such errors, each both ways, in every direction at the sticks' ends as the program holds them.
+
+| Off in both legs | By 2.5°, the sound robot | The four with every fault at once | By 4°, the sound robot | The four |
+| --- | ---: | ---: | ---: | ---: |
+| The ankles | 1 in 80 | 23 in 320 | 11 in 80 | 194 in 320 |
+| The knees | 0 in 80 | 4 in 320 | 2 in 80 | 41 in 320 |
+| The hips' pitch | 0 in 80 | 3 in 320 | 0 in 80 | 15 in 320 |
+| Hips and knees against each other | 0 in 80 | 1 in 320 | 0 in 80 | 0 in 320 |
+| Knees and ankles against each other | 0 in 80 | 0 in 320 | 0 in 80 | 26 in 320 |
+
+- **The ankles count most, the hips least.** By 2.5° the sound robot fell once in 400 walks, as it walked with the ankles off, and the four worst robots in 31 of 1,600, 23 of them with the ankles.
+- **The errors that nothing on the robot shows cost the least.** Hip, knee and ankle add up to the angle between trunk and sole, which the program reads as the robot stands. Two joints off against each other leave that as it is. By 2.5° one of 640 such walks on the four worst robots fell, by 4° 26, all of them with knees and ankles.
+- **The others the program reads as a floor that slopes,** for both soles lie alike. It says so from 2.5° on and walks nowhere beyond 3.5° ([10](#what-the-program-does-differently-now)), so the walks with one joint 4° off would not begin. If it names a slope on a floor that a spirit level calls level, the legs' zeros are among the things to look at ([operator's page](../../robot/OPERATOR.md)).
+- The four worst robots have their two ankles a degree off besides. The counts are in [`alike.txt`](alike.txt), with the commands that fell.
 
 ## On foam mats
 
