@@ -84,7 +84,7 @@ def test_a_servo_that_is_not_there_and_a_leg_that_is(tmp_path):
     rig, port = bench(tmp_path)
     port.servos[44].mute = True
     assert stage.run(2, stage_arm.STEPS, rig) == 1
-    stopped(rig, 2, "seven arm servos answer", "6 of 7")
+    stopped(rig, 2, "seven arm servos answer", "silent: [44]")
     port.servos[44].mute = False
     from soduck.simbus import SimServo
     port.servos[12] = SimServo(12)
@@ -252,7 +252,7 @@ def test_it_goes_on_from_where_it_stopped_but_checks_the_supply_again(tmp_path):
     rig, port = at(tmp_path, "timing")
     port.servos[41].mute = True
     assert stage.run(2, stage_arm.STEPS, rig) == 1
-    stopped(rig, 2, "6 of 7")                             # the step marked `every` was taken, though it had passed
+    stopped(rig, 2, "silent: [41]")                             # the step marked `every` was taken, though it had passed
     port.servos[41].mute = False
     rig.said.clear()
     assert stage.run(2, only("set_up", "settings", "timing", "lower"), rig) == 0, "\n".join(rig.said[-20:])
