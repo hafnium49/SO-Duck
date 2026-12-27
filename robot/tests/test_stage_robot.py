@@ -110,6 +110,9 @@ def test_stage_3_passes(tmp_path):
     pytest.param({"left_knee": 6.0, "right_knee": 6.0, "left_ankle": -5.0, "right_ankle": -5.0}, True, (), id="the trunk 5 mm too high"),
     pytest.param({"left_ankle": 6.0}, False, ("twin", "ankle, the left one or the right one"), id="one ankle 6 degrees off"),
     pytest.param({"right_hip_roll": -5.0}, False, ("twin", "hip roll, the left one"), id="one hip"),
+    pytest.param({"left_hip_roll": 3.5, "right_hip_roll": -3.5}, False, ("twin", "hip roll, the left one"), id="both hips splayed, 7 degrees between the soles"),
+    pytest.param({"left_hip_roll": -2.5, "right_hip_roll": -2.5, "left_hip_pitch": -0.25, "right_hip_pitch": -0.33, "left_knee": 1.67, "right_knee": -1.75, "left_ankle": -1.0, "right_ankle": 1.0},
+                 True, (), id="the trunk leans by 2.5 degrees, the legs sound"),
     pytest.param({"left_knee": 14.4, "right_knee": 14.4}, False, ("stand's posture",), id="both knees a tooth off")])
 def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes, words):
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)

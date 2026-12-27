@@ -157,14 +157,14 @@ Stage 3 checks the ten zeros on this stand. How far the trunk's place spoils tha
 | The trunk off its place by | A leg joint against the model | Against its twin in the other leg |
 | --- | ---: | ---: |
 | 5 mm high | 6.3° | 0.0° |
-| 5 mm forward | 2.7° | 0.0° |
-| 2° nose down | 2.6° | 0.0° |
+| 5 mm forward | 2.7° | 0.4° |
+| 2° nose down | 2.6° | 0.7° |
 | 3 mm to the left | 1.1° | 2.1° |
-| 2° leaning | 2.0° | 3.9° |
-| 3 mm high, 5 back, 3 left, 1° up and 1° right | 4.6° | 3.5° |
-| 5 mm high, 5 forward, 5 left, 2° down and 2° right | 7.4° | 6.4° |
+| 2° leaning | 2.0° | 2.7° |
+| 3 mm high, 5 back, 3 left, 1° up and 1° right | 4.6° | 1.2° |
+| 5 mm high, 5 forward, 5 left, 2° down and 2° right | 7.4° | 1.9° |
 
-So the stand cannot give a zero better than some degrees, and the stage stores none. It holds each joint against its twin, within 4°, and against the model within 8°. A trunk as crooked as the last row is stopped by that too: then the robot is set down once more. One joint that is 6° off shows; two that are off alike by less than 8° do not.
+So the stand cannot give a zero better than some degrees, and the stage stores none. It holds each joint against its twin, within 4°, and against the model within 8°. Yaw and roll turn both legs about the same axes, so a trunk that leans or turns moves them alike, and twins read the same there; the pitches are mirrored. Until 2026-12-27 all ten were held as mirrored: a lean then counted twice, and two hips off in opposite ways, 7° between the soles, passed as twins. One joint that is 6° off shows; two that are off alike by less than 8° do not, and what they do is a trunk that leans, which the accelerometer and the slope that the soles read find on the floor.
 
 ## The tether of stages 4 and 5
 

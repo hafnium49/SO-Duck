@@ -451,23 +451,23 @@ def leans(turns, stand):
 
 def saw(case):
     label, T = case
-    from soduck.stage_robot import MIRROR
+    from soduck.stage_robot import TWINS
     arm, stored = armlib.load_arm(), library.load()[0]["study"]
     legs = stored.hub[:10]
     arm.set_stance(legs)
     q = legs_for(arm, legs, T)
     off = np.degrees(q - legs)
     n, bad = fixture_check(arm, stored, q)
-    return f"  {label:58s} {np.abs(off).max():4.1f} deg   {np.abs(off[:5] - MIRROR * off[5:]).max():4.1f} deg   {len(bad)} of {n}"
+    return f"  {label:58s} {np.abs(off).max():4.1f} deg   {np.abs(off[:5] - TWINS * off[5:]).max():4.1f} deg   {len(bad)} of {n}"
 
 
 def zeros(case):
     label, kw = case
-    from soduck.stage_robot import MIRROR
+    from soduck.stage_robot import TWINS
     arm, legs = armlib.load_arm(), library.load()[0]["study"].hub[:10]
     arm.set_stance(legs)
     off = np.degrees(legs_for(arm, legs, tilted(**kw)) - legs)
-    return f"  {label:58s} {np.abs(off).max():4.1f} deg   {np.abs(off[:5] - MIRROR * off[5:]).max():4.1f} deg"
+    return f"  {label:58s} {np.abs(off).max():4.1f} deg   {np.abs(off[:5] - TWINS * off[5:]).max():4.1f} deg"
 
 
 def off_place(case):

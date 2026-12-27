@@ -76,12 +76,12 @@ Stage 2, a trunk not quite in place, the soles still on their outlines: largest 
 
 Stage 3, the legs' zeros with the trunk off its place: a leg joint against the model, and against its twin in the other leg
   5 mm high                                                   6.3 deg    0.0 deg
-  5 mm forward                                                2.7 deg    0.0 deg
-  nose down 2 deg                                             2.6 deg    0.0 deg
+  5 mm forward                                                2.7 deg    0.4 deg
+  nose down 2 deg                                             2.6 deg    0.7 deg
   3 mm left                                                   1.1 deg    2.1 deg
-  leaning 2 deg                                               2.0 deg    3.9 deg
-  3 mm high, 5 back, 3 left, 1 deg up and 1 deg right         4.6 deg    3.5 deg
-  5 mm high, 5 forward, 5 left, 2 deg down and 2 deg right    7.4 deg    6.4 deg
+  leaning 2 deg                                               2.0 deg    2.7 deg
+  3 mm high, 5 back, 3 left, 1 deg up and 1 deg right         4.6 deg    1.2 deg
+  5 mm high, 5 forward, 5 left, 2 deg down and 2 deg right    7.4 deg    1.9 deg
 
 The wood cut out of square, the soles still on their outlines: a leg joint against the model, against its twin, and the stage 2 paths lost
   the post's foot 1 mm out over its 38 mm side                3.3 deg    6.5 deg   0 of 21
