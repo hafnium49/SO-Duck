@@ -314,3 +314,23 @@ def test_the_walks_write_does_not_wait_for_what_the_loops_question_still_owes():
     bus.patient, before = True, bus.port.clock
     bus.sync_write("Goal_Position", {41: 2000})
     assert bus.port.clock == before and sim.servos[41].get("Goal_Position") == 2000
+
+
+@pytest.mark.parametrize("lost, heard", [(2, True), (3, False)])
+def test_where_none_is_heard_that_was_heard_a_moment_ago_all_are_asked_once_more(walks, lost, heard):  # noqa: F811
+    """A computer or a servo board that is busy for a hundredth of a second stopped the arm, and the stop button was asked about.
+    One that is off costs one long turn, and no more."""
+    c, port, _ = walks()
+    assert c.hwi.read()
+    asked, read = [], port.read
+
+    def deaf(size):
+        data = read(size)
+        asked.append(size)
+        return b"" if len([n for n in asked if n < 512]) <= lost else data         # 512: what is waited out
+    port.read = deaf
+    assert c.hwi.read() is heard and len(asked) == 4 and len(c.hwi.missing) == (0 if heard else 17), (asked, c.hwi.missing)
+    if not heard:
+        port.read = lambda size: asked.append(size) or read(size) and b""
+        c.hwi.read()
+        assert len(asked) == 5

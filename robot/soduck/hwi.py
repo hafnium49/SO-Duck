@@ -216,6 +216,10 @@ class HWI:
         self.reads += 1
         ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
         state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
+        if len(missing) == len(self.ids) and not self.missing and self.bus.port_error is None:       # none is heard, and a moment ago all were: the
+            self.bus.wait_out()                          # computer or the servo board was busy. Asked once more, for one long turn, before the arm stops for it
+            self.bus.stats["asked_again"] += len(ask)
+            state, missing, errors = self.bus.read_state(ask, self.record_electrical)
         back = {i: n for n, i in self._legs() if (self.quiet.get(i, 0) >= 2 or i in self.unasked) and i in state and n in self.goals}
         self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
         if back:                                         # one question for all of them, for this is in the middle of a step: who does not answer is asked in the next cycle

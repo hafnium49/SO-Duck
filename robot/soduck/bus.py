@@ -79,8 +79,7 @@ class Bus:
 
     def _exchange(self, request, expect_bytes, timeout):
         if self.patient and self.owed and expect_bytes:          # not before a write, which the walk makes in the middle of its loop
-            self.owed = False
-            self._late(512)
+            self.wait_out()
         start = time.perf_counter()
         try:
             self.came_whole = False
@@ -95,6 +94,11 @@ class Bus:
             return b""
         finally:
             self.stats["bus_s"] += time.perf_counter() - start
+
+    def wait_out(self):
+        """Lets go by what is still on its way."""
+        self.owed = False
+        self._late(512)
 
     def _late(self, expect_bytes, longer=0.0):
         """What still comes of an answer after its time."""
