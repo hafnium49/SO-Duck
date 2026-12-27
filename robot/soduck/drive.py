@@ -239,11 +239,6 @@ class Drive:
             return float("nan")
         return float(np.degrees(np.abs(self.controller.arm_targets - present[10:]).max()))
 
-    def loads(self):
-        """{arm joint: its load reading as a share of its own torque limit}."""
-        state, limits = self.controller.hwi.state, self.controller.saturation.torque_limits
-        return {n: abs(state[config.ARM_IDS[n]]["load"]) / limits[config.ARM_IDS[n]] for n in config.ARM}
-
     def close(self):
         if self.finish is not None:
             self.finish()
