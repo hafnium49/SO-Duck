@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 36653,
-      "sha256": "cbe3b4fdc79a2f443734a9674ec1a44b7978bbddde9bca1a07bf409bb0a9aaca"
+      "bytes": 36700,
+      "sha256": "629949d5dfcc098bb46b2af7e5935952d0f7c978daad447c5053bd07fe8bcaa7"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123754863
+  "total_bytes": 123754910
 }
