@@ -460,7 +460,7 @@ def session(run):
     yield from run.until("Park", lambda: machine.mode == "park")
     yield from run.hold(1.0)
     notes["tilt parked, deg"] = round(run.robot.tilt_deg(), 1)
-    if notes["forward"][0] < 0.2 or notes["forward again"][0] < 0.2:
+    if min(notes["forward"][0], notes["forward again"][0]) < 0.2 * run.walker.controller.limits.x[1] / 0.15:      # half of what upstream's 0.15 m/s would give
         raise Failed(f"walked too little: {notes}")
     yield from run.hold(1.3, B=1)
     if run.robot.contacts().all():                             # it stands on its feet: the program asks for a hand on it, and for B again
@@ -731,7 +731,7 @@ def main():
     p.add_argument("--worst", action="store_true", help="on four robots with every fault at once (reach.py's), not the nominal one")
     p.add_argument("--twisted", action="store_true", help="on the two of them with twice the twist between the ankles")
     p.add_argument("--play", type=float, default=0.0, help="degrees of play in every servo's gears (play.py)")
-    p.add_argument("--seed", type=int, default=0, help="of the noise in the readings")
+    p.add_argument("--seed", type=int, help="of the noise in the readings, in place of each robot's own")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     p.add_argument("--gate", type=Path)
@@ -745,7 +745,7 @@ def main():
     if args.worst or args.twisted:
         import reach as reaches
         robots = reaches.OFF if args.twisted else {n: r for n, r in reaches.ROBOTS.items() if n.startswith("all together")}
-    robots = {n: gears.loosened(replace(r, seed=args.seed), args.play) for n, r in robots.items()}
+    robots = {n: gears.loosened(r if args.seed is None else replace(r, seed=args.seed), args.play) for n, r in robots.items()}
     todo = [(f, f"{name}; {r}", (spec, robot, what)) for r, robot in robots.items() for f, name, what in scenarios(args.only.split(","))]
     out = {}
     with get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:      # the program's modules are patched: a process each
