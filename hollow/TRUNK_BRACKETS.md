@@ -1,6 +1,6 @@
 # The two brackets on the trunk
 
-**The Duck's own neck socket cannot carry the walking arm. Two small printed brackets lead the load round it.** Upstream made the socket, a part of `trunk_top`, for a head. By the calculation that gives the mount its hours ([STRENGTH.md](STRENGTH.md#walking-tires-it)), it would crack within minutes of walking with the arm, and in about a third of the ordinary falls. With the brackets it lasts about as long as the mount does. Everything here is from simulation and CAD. Nothing has been printed or loaded.
+**The Duck's own neck socket cannot carry the walking arm. Two small printed brackets lead the load round it.** Upstream made the socket, a part of `trunk_top`, for a head. By the calculation that gives the mount its hours ([STRENGTH.md](STRENGTH.md#walking-tires-it)), it would crack within minutes of walking with the arm, and in about a third of the ordinary falls. With the brackets it lasts about as long as the mount or longer. Everything here is from simulation and CAD. Nothing has been printed or loaded.
 
 ## What they are
 
@@ -13,40 +13,45 @@ One bracket stands on each side of the mount, on the trunk's top plate, under th
 
 ## How long they last, and what falls do
 
-[`trunk_brackets.py`](trunk_brackets.py) solves the mount's foot, the trunk's plate and socket with the servos screwed under it, and one bracket, each for unit loads, and lets them share every load of every step. [Full output](trunk_brackets.txt). The hours are to the cautious limit that nine in ten parts outlast, at full stick with all commands together, as for the mount. "Mount gives way" is the robot as designed. The other is the worst robot of the walking study.
+[`trunk_brackets.py`](trunk_brackets.py) solves the mount's foot, the trunk's plate and socket with the servos screwed under it, and one bracket, each for unit loads, and lets them share every load of every step. [Full output](trunk_brackets.txt). The hours are to the cautious limit that nine in ten parts outlast, at full stick with all commands together, as for the mount. "The mount gives way" is the robot as designed. The other is the worst robot of the walking study.
 
-| Robot | How the trunk is held | Trunk, hours | Brackets, hours | The mount's foot, hours |
-| --- | --- | ---: | ---: | ---: |
-| mount gives way | both legs, gaps as drawn | 3.3 | 50 | 86 |
-| mount gives way | both legs, gaps closed | 5 | 20 | 100 |
-| mount gives way | one leg in every step, gaps as drawn | 2.5 | 42 | 81 |
-| mount gives way | one leg in every step, gaps closed | 6.7 | 45 | 53 |
-| all together 3 | both legs, gaps as drawn | 0.96 | 13 | 21 |
-| all together 3 | both legs, gaps closed | 1.4 | 5.4 | 24 |
-| all together 3 | one leg in every step, gaps as drawn | 0.24 | 6.3 | 21 |
-| all together 3 | one leg in every step, gaps closed | 0.45 | 5.7 | 15 |
+| Robot | How the trunk is held | Trunk, hours | Its plate under the servo screws, hours | Brackets, hours | The mount's foot, hours |
+| --- | --- | ---: | ---: | ---: | ---: |
+| the mount gives way | both legs, gaps as drawn | 22 | 87 | 54 | 170 |
+| the mount gives way | both legs, gaps closed | 130 | 130 | 24 | 200 |
+| the mount gives way | one leg in every step, gaps as drawn | 3.3 | 25 | 52 | 160 |
+| the mount gives way | one leg in every step, gaps closed | 23 | 51 | 7.4 | 160 |
+| all together 3 | both legs, gaps as drawn | 3.8 | 17 | 9.3 | 29 |
+| all together 3 | both legs, gaps closed | 16 | 26 | 4.5 | 34 |
+| all together 3 | one leg in every step, gaps as drawn | 0.58 | 4.3 | 5 | 29 |
+| all together 3 | one leg in every step, gaps closed | 2.8 | 8.5 | 1.2 | 28 |
 
-The mount itself is good for 2.8 hours as designed and 0.7 on the worst robot by the same calculation, so it is changed long before a bracket tires, and at about the time that the trunk gets to its limit. If the socket did crack and its screws let go, the brackets would hold on alone for 6.4 hours as designed, but the plate would then tear at their screws within 22 minutes: a knocking arm does not walk on.
+The mount itself is good for about 2.8 hours as designed and 0.7 on the worst robot, so as a rule it is changed before the trunk or a bracket tires. **The trunk's weakest spot is low in the neck socket: its two front corners, 16 mm either side of the middle, where the floor meets the side walls.** They can be seen from above whenever the mount is out, and that is when they are looked at ([BUILD.md](BUILD.md#changing-the-mount)).
+
+**If that look finds nothing and the socket cracks later,** the brackets hold the arm alone: 7.3 hours as designed and 1.2 on the worst robot, with the trunk's plate good for longer. The arm then gives about 0.1° more per N m, which a hand hardly feels. So a crack is found at the next change of the mount, after two hours of walking at most, and the arm does not depend on finding it sooner. On the worst robot a bracket could go before that, and then the arm knocks.
+
+**Under the heads of the servo screws** bracket, plate and servo lie on each other. The solver joins them as if they were glued, and so it lets a lifting bracket pull the plate's layers apart. A screwed joint cannot do that: the steel pulls, and the plate is only pressed less. The record leaves that pull out, within 4.5 mm of each screw. With it the plate there would last only 2 to 6 hours as designed, which was the first result here.
 
 **In falls,** all round, onto the floors that the mount is judged with:
 
 | Floor's contacts | Part | Falls | Under 1 | Lowest factor |
 | --- | --- | ---: | ---: | ---: |
-| default | trunk | 212 | 0 | 1.76 |
-| stiffer | trunk | 214 | 3 | 0.92 |
-| default | bracket | 212 | 0 | 1.99 |
-| stiffer | bracket | 214 | 0 | 1.51 |
-| default | mount's foot | 212 | 0 | 2.63 |
-| stiffer | mount's foot | 214 | 0 | 1.68 |
+| default | trunk | 213 | 0 | 2.02 |
+| stiffer | trunk | 215 | 5 | 0.91 |
+| default | bracket | 213 | 0 | 1.78 |
+| stiffer | bracket | 215 | 0 | 1.02 |
+| default | mount's foot | 213 | 0 | 2.66 |
+| stiffer | mount's foot | 215 | 0 | 1.81 |
 
 **The mount's own hours stay.** The walks behind them took the trunk as rigid. With the brackets it nearly is: under a sideways or forward moment the seat gives 0.01 to 0.02° per N m more than on a rigid trunk, and the mount itself 0.1 to 0.3°.
 
 What the figures rest on:
 
 - **The trunk's print is not known.** It is taken as upstream says: PLA, 15 % infill, with two walls and three end layers. A Duck printed with more walls is stronger.
-- **How far a screw's head clamps.** The bracket and the plate are one under each head, and less and less so out to 4.3 mm from the screw's axis. If the heads clamp only out to 3.5 mm, the brackets still last 4 hours as designed and 1.1 on the worst robot. Finer cubes give more hours, not fewer.
+- **How far a screw's head clamps.** The bracket and the plate are one under each head, and less and less so out to 4.3 mm from the screw's axis. If the heads clamp only out to 3.5 mm, the brackets still last 2.1 hours as designed and 0.57 on the worst robot. Finer cubes give more hours, not fewer.
 - **One leg in every step** lets the right hip servo go altogether, so that the left one takes everything. A walking robot has something between that and both.
-- **Left out:** friction, the screws' preload, and the plastic within 2.5 mm of a servo screw's axis, which its head presses.
+- **Left out:** friction, the pull that no screwed joint passes on (above), and the plastic within 2.5 mm of a servo screw's axis, which its head presses.
+- **If the servo screws lose their grip,** as plastic does under a screw in time, the brackets stand about half as stiff. The trunk then still lasts some 14 hours as designed with both legs, and 2.8 if one leg holds in every step; on the worst robot 2.5 and 0.4. New brackets come with every mount, and their screws are drawn again then.
 
 ## Do they get in the way?
 
@@ -62,16 +67,17 @@ What the figures rest on:
 
 The [look at the mount and the press on its bar](../MAINTENANCE.md#inspection) are at the holder's rear opening, 60 mm higher, and stay as they were. A screwdriver reaches all twelve screws while the roof is off, with the legs in and the other shells on: the two beside the mount with the driver leaning outward by 10°, for which their bores are widened. [`tests/test_trunk_brackets.py`](tests/test_trunk_brackets.py) holds the drawing to all of this.
 
-The robot is heavier by 16 g with the mount's 2.4 g and the longer screws, at x −44, y 0, z 91 mm. The 85 covered targets stay. Target 60, which was over the load limit and never counted, loses its support margin ([README.md](README.md#shoulder-load-and-coverage)).
+The robot is heavier by 18 g with the mount's 2.4 g and the longer screws, at x −44, y 0, z 91 mm. The 85 covered targets stay. Target 60, over the load limit before and after, needed a new posture to keep its support margin ([README.md](README.md#shoulder-load-and-coverage)).
 
 ## How a crack shows
 
-**The brackets are out of sight under the roof, so nobody sees one crack.** What shows is play: with a cracked bracket, a worn screw hole or a cracked socket, the arm knocks when it is rocked by hand, as the look after each walk asks ([MAINTENANCE.md](../MAINTENANCE.md#inspection)). It does not walk until the body has been opened. A bracket's weakest spot is on its underside beside the rear inner screw. The trunk's is the plate at that same screw.
+**The brackets are out of sight under the roof, so nobody sees one crack.** What shows is play: with a cracked bracket or a worn screw hole the arm knocks when it is rocked by hand, as the look after each walk asks ([MAINTENANCE.md](../MAINTENANCE.md#inspection)). It does not walk until the body has been opened. A bracket's weakest spot is on its underside beside the rear inner screw. The trunk's is at the front corners of its neck socket.
 
-Both brackets are printed again with each new mount and changed with it ([BUILD.md](BUILD.md#changing-the-mount)), so they never get older than it does. **The trunk is not changed with them.** By the cautious limit it is due after the second mount or so, though half of all trunks would last over ten times as long. So it is looked at whenever the mount is changed, and what is done if it has cracked is [on the owner's list](../OWNER_TASKS.md#only-if-something-is-found).
+Both brackets are printed again with each new mount and changed with it ([BUILD.md](BUILD.md#changing-the-mount)), so they never get older than it does. **The trunk is not changed with them.** By the cautious limit it outlasts, as designed, one mount if a single leg holds in every step and ten or more if both do, and half of all trunks would last over ten times as long. So it is looked at whenever the mount is changed, and what is done if it has cracked is [on the owner's list](../OWNER_TASKS.md#only-if-something-is-found).
 
 ## What was tried instead
 
 - **A new `trunk_top`, printed solid or with thick walls:** 31 to 46 g more, and the whole Duck has to come apart, because everything hangs on that part.
-- **A base that covers the whole servo,** the first shape: it lay over the slot where the servo's plugs come up.
+- **A base that covers the whole servo,** the first shape: it lay over the slot where the servo's plugs come up. It gave the trunk up to twice the hours.
+- **A gap for the plugs without the arm round them:** three screws a side, and the brackets last two thirds as long.
 - **The brackets printed flat,** or with a thinner upright: with the bracket flat on the bed the arm pulls the layers apart, and it lasts about a third to a tenth as long.
