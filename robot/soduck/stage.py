@@ -420,7 +420,6 @@ def hand_in(rig, drive=None):
     new.replace(pack_of)
 
 
-@steady()
 def heard_from_none(rig, stage):
     """Where not one servo answers, the stop that says why: the stop button, the supply or the servo board's cable, and not the plugs of
     the servo that happened to be asked. None where one answers. At stage 2 there are the arm's alone."""
@@ -436,6 +435,7 @@ def heard_from_none(rig, stage):
         return None
 
 
+@steady()
 def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
     """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts."""
     say = rig.say
