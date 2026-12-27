@@ -84,7 +84,7 @@ def test_a_damaged_answer_is_not_waited_for_a_second_time():
     port = Slow(sim, lambda k: 0.0008)
     with pytest.raises(buslib.BusError):
         buslib.Bus(port).read_register(41, "Lock")
-    assert port.clock < 0.002
+    assert port.clock < 0.003
 
 
 @pytest.mark.parametrize("silent, most_ms", [(list(config.ARM_IDS), 22), (["left_knee"], 18), (list(config.ALL_IDS), 23)])

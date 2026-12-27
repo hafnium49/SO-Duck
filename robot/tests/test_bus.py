@@ -7,7 +7,7 @@ import pytest
 
 from soduck import config
 from soduck import feetech as ft
-from soduck.bus import Bus
+from soduck.bus import Bus, BusError
 from soduck.hwi import HWI
 from soduck.simbus import SimPort, SimServo, duck
 
@@ -177,3 +177,43 @@ def test_one_register_of_several_servos_is_one_question_and_one_more_for_those_w
     port.write = once
     assert bus.read_each([40, 41, 42], "Torque_Enable") == {40: 0, 41: 1, 42: 0} and len(asked) == 2
     assert bus.read_each([40, 43], "Torque_Enable") == {40: 0} and bus.read_each([], "Torque_Enable") == {}
+
+
+def spoilt(port, answers):
+    """A wrong bit in the last byte of the answer to these questions, counted from 0."""
+    asked, read = [], port.read
+
+    def some(size):
+        asked.append(size)
+        data = read(size)
+        return data[:-1] + bytes([data[-1] ^ 1]) if data and len(asked) - 1 in answers else data
+    port.read = some
+    return asked
+
+
+@pytest.mark.parametrize("damaged, asked", [((0,), 2), ((0, 1), 3), ((0, 1, 2), 3)])
+def test_an_answer_that_comes_damaged_twice_is_asked_for_a_third_time(damaged, asked):
+    """On the wire one bit in a hundred thousand may be wrong: stage 3 takes 70 minutes, and must not send the builder to look for a loose plug."""
+    port = SimPort([SimServo(i, Present_Position=100 * i, Lock=1) for i in (40, 41)])
+    bus, seen = Bus(port), spoilt(port, damaged)
+    found, missing, _ = bus.read_twice([40, 41])
+    assert len(seen) == asked and missing == ([41] if asked == len(damaged) else []) and found[40]["position"] == 4000
+    seen.clear()
+    if asked == len(damaged):
+        with pytest.raises(BusError):
+            bus.read_register(41, "Lock")
+    else:
+        assert bus.read_register(41, "Lock") == 1
+    assert len(seen) == asked
+
+
+def test_a_silent_servo_is_not_asked_a_third_time():
+    port = SimPort([SimServo(40), SimServo(41)])
+    port.servos[41].mute = True
+    bus, seen = Bus(port), spoilt(port, ())
+    assert bus.read_twice([40, 41])[1] == [41] and len(seen) == 2
+    bus.patient = False
+    seen.clear()
+    with pytest.raises(BusError):
+        bus.read_register(41, "Lock")
+    assert len(seen) == 2
