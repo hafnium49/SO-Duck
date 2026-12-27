@@ -181,13 +181,14 @@ def test_a_new_part_is_asked_for_until_the_stages_were_taken(tmp_path, monkeypat
     assert cli.cmd_changed(args, said.append) == 0 and "Now stage 1, with the arm still off" in said[-1]
     assert stage.Progress(tmp_path, stage.program_digest()).asks() == ["mount"]
     args = cli.parser().parse_args(["changed", "forearm", "--file", str(tmp_path / "hours.json")])
-    assert cli.cmd_changed(args, said.append) == 0 and "stages 2 and 3" in said[-1]
+    assert cli.cmd_changed(args, said.append) == 0 and "Now stage 1, with the arm still off" in said[-1]       # a second answer sent past the first one's stage 1
     kept = stage.Progress(tmp_path, stage.program_digest())
     assert kept.asks() == ["forearm", "mount"]
     kept.withdraw(2)
     assert kept.asks() == ["mount"]
     kept.withdraw(1)
     assert not kept.asks()
+    assert cli.cmd_changed(args, said.append) == 0 and said[-1].startswith("With the arm back on: stages 2 and 3")
 
 
 def test_the_walking_program_walks_only_a_robot_that_was_brought_up(tmp_path):

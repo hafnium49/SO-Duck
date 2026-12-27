@@ -1007,7 +1007,7 @@ def test_the_end_of_the_steps_is_told(tmp_path):
     for then, words in ((lambda k: ["left_knee", "right_knee"] if k >= 60 else ["left_knee"], "stops now: hold it"), (lambda k: [] if k >= 60 else ["left_knee"], "answers again")):
         c, port, _ = controller(tmp_path, rocking)
         said, tell = [], c._tell
-        c._tell = lambda text: (said.append(text), tell(text))
+        c._tell = lambda text, *shake: (said.append(text), tell(text, *shake))
         seen = silence(c, port, lambda k: then(k) if k >= 5 else [], cycles=200)
         assert seen[50] == pytest.approx(0.08) and seen[-1] == 0.0
         assert sum(words in s for s in said) == 1, said

@@ -558,7 +558,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
         stands = stage > 2 and not again and progress.asks() and progress.passed(stage)
         for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
-            if key in progress.asks() and (key in ("arm", "body", "mount") or stage > 2):       # an answer before it may have settled it
+            if key in progress.asks() and (key != "horn" and key != "lead" or stage > 2):       # an answer before it may have settled it
                 first, question = TOUCHED[key]
                 try:
                     rig.yes(question, Sheet(say))        # an answer, and no reading of this stage
