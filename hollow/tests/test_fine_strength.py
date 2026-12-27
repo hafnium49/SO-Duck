@@ -124,6 +124,15 @@ def test_the_length_is_the_one_the_sources_give():
     assert length(np.sqrt(740 * s.E_PLASTIC_MPA * 1e6 / (1 - s.POISSON**2)) / 1e6) > 1.8 * fine.LENGTH_MM  # 0.74 kJ/m2, plane strain
 
 
+def test_a_part_held_between_the_coarser_levels_nodes_settles():
+    """The forearm link on its thin discs had not settled after 500 steps: no coarser level had a node on them, so the solver's first guess floated."""
+    cells = np.argwhere(np.ones((40, 6, 6), bool))
+    body = fine.Cubes(1.0, np.zeros(3), cells, np.full(len(cells), 3000.0), lambda nodes: nodes[:, 0] == 3, coarsest=150)
+    end = np.flatnonzero(body.nodes[:, 0] == 40)
+    body.solve([(end, np.tile(force, (len(end), 1))) for force in np.eye(3)], limit=40)
+    body.free()
+
+
 def test_a_rigid_box_clamped_to_the_part_passes_on_what_acts_on_it(bracket):
     """Its nodes move as one, its forces add up to 1 N and 1 N m, and the same forces on the part without the box give the same moves."""
     cells, modulus = bracket

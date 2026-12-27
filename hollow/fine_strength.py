@@ -250,6 +250,13 @@ class Cubes:
                 lib.galerkin_from_mod(Long(m), at(owner), at(child), at(self.modulus), at(seen_from_above), at(next_matrices))
             else:
                 lib.galerkin_from_mat(Long(m), at(owner), at(child), at(matrices), at(inherit), at(next_matrices))
+            # What is held may fall on no node of a coarser level, which would then float: it feels the held nodes as springs.
+            touching = np.flatnonzero(fixed[corners].any(axis=1))
+            for start in range(0, len(touching), 20000):
+                rows = touching[start : start + 20000]
+                moved = inherit[child[rows]] * np.repeat(fixed[corners[rows]], 3, axis=1)[:, :, None]
+                springs = self.modulus.max() * h * np.einsum("nai,naj->nij", moved, moved)
+                np.add.at(next_matrices, owner[rows], springs.reshape(-1, 576).astype(np.float32))
             next_corners, next_index, look, stride = number(above)
             parents, weights, filled = np.zeros((n, 8), np.int32), np.zeros((n, 8), np.float32), np.zeros(n, np.int8)
             half, odd = index // 2, index % 2
@@ -277,7 +284,7 @@ class Cubes:
         lib.set_direct(at(inverse), Long(len(free)), at(free))
         self.kept += [inverse, free]
 
-    def solve(self, loads, tol=1e-6, limit=300):
+    def solve(self, loads, tol=1e-6, limit=1000):
         """loads: a list of (nodes, the force on each (n, 3)). The moves, (nodes, 3, loads)."""
         out = np.zeros((len(self.nodes), 3, len(loads)), np.float32)
         right, moves = np.zeros((3 * len(self.nodes), LOADS_AT_ONCE)), np.zeros((3 * len(self.nodes), LOADS_AT_ONCE))

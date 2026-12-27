@@ -871,10 +871,10 @@ def mount_look(rig, sheet):
             "about 1 kg, three times. Then the other corner. Does the bar stay still under the nail at both?", sheet,
             "The robot does not walk on: the bar has cracked through, and the second mount goes in (hollow/BUILD.md, Changing the mount), and the next is printed")
     rig.yes("Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?", sheet,
-            "The robot does not walk on: a neck screw's hole has worn, or a screw has come loose. Look at the mount's four neck screws, the two rear ones too (MAINTENANCE.md, Inside the body)")
-    rig.yes("A hand under the forearm. With the other thumb press firmly, about 3 kg, on the outer face of the fork's lower arm, right at its end beside the roll servo, towards the servo. "
-            "Then the same on the fork's upper arm. Do both ends give alike, about half a millimetre, and does nothing open?", sheet,
-            "The robot does not walk on: the forearm has split beside the servo's seat. Print it again and put it on (hollow/BUILD.md)")
+            "The robot does not walk on: a neck screw's hole has worn, a screw has come loose, or a bracket has cracked. Look at the four neck screws and at the brackets with their screws (MAINTENANCE.md, Inside the body)")
+    rig.yes("Now the two other parts that a walk tires. The forearm link: from the front and above, the short wall between the two arms of its fork, at the round end on the elbow servo's horn, "
+            "where the paint line runs, and from the side into its middle hole; then the two inner corners where these arms meet the servo's holder, the lower one while a thumb pushes the end of the lower arm towards the servo, which opens a crack there. The shoulder part: its neck, between the lower round end and the servo's holder. Are both whole, with no crack and no white line?", sheet,
+            "The robot does not walk on: that part is changed for a new one (hollow/BUILD.md, Changing the forearm link and the shoulder part), and the next is printed")
     (rig.folder / WALKED).unlink(missing_ok=True)
 
 

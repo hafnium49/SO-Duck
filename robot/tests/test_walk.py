@@ -322,6 +322,7 @@ def test_a_live_run_starts_idle_walks_only_when_told_and_records_command_against
     looks = [line for line in said if "since the last look: let it stand" in line and "press the stop, and look at the mount" in line]
     assert len(looks) == int(sum(r["policy"] for r in rows) * 0.02 / 0.5) >= 1          # each time that long was walked
     assert sum(line.startswith("It has walked.") for line in said) == 1               # and at the run's end
+    assert "Then the forearm link and the shoulder part" in next(line for line in said if line.startswith("It has walked."))
     if not writable:                                                   # said once, and the run went on to the end
         told = [line for line in said if "cannot be written" in line]
         assert len(told) == 1 and told[0].startswith("INSPECTION DUE: the count of hours walked")

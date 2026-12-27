@@ -87,19 +87,25 @@ def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     path = tmp_path / "h.json"
     hours = Hours(path)
     walk(hours, 2 * 3600 - 20)
-    assert not hours.parts_status()[0] and "neck mount: 2.0 h of its 2.0 h; forearm link: 2.0 h" in hours.parts_status()[1]
+    assert not hours.parts_status()[0] and "neck mount: 2.0 h of its 2.0 h; forearm link: 2.0 h of its 2.0 h; shoulder part: 2.0 h of its 4.0 h" in hours.parts_status()[1]
     walk(hours, 40)
     due, message = hours.parts_status()
-    assert due == ["mount", "forearm", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount, forearm link and shoulder part have walked 2.0 h. Change them")
+    assert due == ["mount", "forearm"] and message.startswith("NEW PARTS DUE: the neck mount and forearm link have walked 2.0 h. Change them")
+    assert message.endswith("bash robot/stage.sh changed mount, then bash robot/stage.sh changed forearm")
+    walk(hours, 2 * 3600)
+    due, message = hours.parts_status()
+    assert due == ["mount", "forearm", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount, forearm link and shoulder part have walked 4.0 h. Change them")
     assert message.endswith("bash robot/stage.sh changed all")
     hours.save()
     assert cli.main(["hours", "--file", str(path)]) == 1 and "NEW PARTS DUE" in capsys.readouterr().out
-    assert cli.main(["changed", "all", "--limit", "4", "--file", str(path)]) == 0 and "after 4.0 h more" in capsys.readouterr().out
+    assert cli.main(["changed", "all", "--limit", "4", "--file", str(path)]) == 0
+    said = capsys.readouterr().out                                              # the number is the mount's: only its old one is tried by hand
+    assert "neck mount, to be changed after 4.0 h more; a new forearm link, to be changed after 2.0 h more; a new shoulder part, to be changed after 4.0 h more" in said
     hours = Hours(path)
     assert not hours.parts_status()[0] and all(hours.part_h(part) == pytest.approx(0, abs=1e-6) for part in upkeep.PARTS)
     walk(hours, 4 * 3600 + 5)
     assert hours.parts_status()[0]
-    assert hours.changed("all") == 2.0                                          # each set anew: a limit is that of one
+    assert hours.changed("all") == {"mount": 2.0, "forearm": 2.0, "shoulder": 4.0}      # each set anew: a limit is that of one
     for bad in (0, -1, float("nan"), "5", True):
         with pytest.raises(ValueError):
             hours.changed("all", bad)
@@ -112,11 +118,9 @@ def test_a_part_changed_for_a_crack_has_its_own_hours(tmp_path, capsys):
     hours.changed("forearm")
     walk(hours, 3600 + 5)
     due, message = hours.parts_status()
-    assert due == ["mount", "shoulder"] and "neck mount and shoulder part have" in message
+    assert due == ["mount"] and "the neck mount has walked 2.0 h. Change it" in message and message.endswith("changed mount")
     hours.changed("mount")
-    due, message = hours.parts_status()
-    assert due == ["shoulder"] and "the shoulder part has walked 2.0 h. Change it" in message and message.endswith("changed shoulder")
-    hours.changed("shoulder")
+    assert not hours.parts_status()[0]
     walk(hours, 3600)
     assert hours.parts_status()[0] == ["forearm"]
     hours.look()
@@ -124,7 +128,7 @@ def test_a_part_changed_for_a_crack_has_its_own_hours(tmp_path, capsys):
     walk(hours, 185)
     assert "walked 3 minutes" in hours.look()                                   # any new part's first look
     hours.save()
-    assert cli.main(["changed", "forearm", "--file", str(tmp_path / "h.json")]) == 0 and "new forearm link recorded" in capsys.readouterr().out
+    assert cli.main(["changed", "forearm", "--file", str(tmp_path / "h.json")]) == 0 and "a new forearm link, to be changed after 2.0 h more" in capsys.readouterr().out
     with pytest.raises(KeyError):
         hours.changed("neck")
 

@@ -113,10 +113,14 @@ def test_the_screws_go_through_their_holes(build, root):
     import trimesh
 
     carrier = {"trunk_assembly": "neck_socket_mount", "upper_mount": "neck_socket_mount", "forearm_pitch_linkage": "elbow_to_forearm_roll", "forearm_roll_linkage": "forearm_roll_to_wrist"}
-    meshes = {name: trimesh.load(root / f"hollow/parts/{name}.stl") for name in set(carrier.values())}
+    meshes = {name: trimesh.load(root / f"hollow/parts/{name}.stl") for name in {*carrier.values(), *build.bp.BRACKETS}}
     for _, length, body, what, head, tip, _ in build.bp.screws():
         way = (np.array(tip) - head) / length
-        hits = meshes[carrier[body]].ray.intersects_location([np.array(head) - 0.5 * way], [way], multiple_hits=True)[0]
+        through = [carrier[body]]
+        if what.startswith("Bracket screw"):
+            bracket = "trunk_bracket_left" if head[1] > 0 else "trunk_bracket_right"
+            through = [bracket, carrier[body]]  # its shank runs free in the bracket, and is held in what lies behind
+        hits = meshes[through[0]].ray.intersects_location([np.array(head) - 0.5 * way], [way], multiple_hits=True)[0]
         reach = min(((h - head) @ way for h in hits), default=np.inf)
         assert abs(np.linalg.norm(np.array(tip) - head) - length) < 1e-6
         assert reach > length, f"{what}: plastic {reach:.1f} mm down the hole"

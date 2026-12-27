@@ -1,9 +1,12 @@
-"""Write the three printable parts, the stock meshes and the model.
+"""Write the printable parts, the stock meshes and the model.
 
     python hollow/cad/build_parts.py           # write hollow/parts/ and hollow/robot.xml
     python hollow/cad/build_parts.py --stock   # write only hollow/parts/stock/, the meshes the model needs besides the three parts
     python hollow/cad/build_parts.py --check   # exit 1 unless the committed STEP files are what parts.py draws
     python hollow/cad/build_parts.py --orientations   # overhang area of each part for the six ways to lay it on the bed
+
+One part to print is a stock one, Rotation_Pitch_SO101: its STL here is the SO-101's own part, in its model body's frame,
+which the print project prints solid in places (params.LINK_ZONES_MM).
 
 hollow/parts/stock/ holds the stock SO-101 links and the servos as the model places them.
 It is derived from cad/donors/ and is not committed.
@@ -33,12 +36,21 @@ OUT = HERE.parent / "parts"
 # Relative linear deflection and angular tolerance for the original stock meshes.
 MESH_TOLERANCE = (0.05, 0.2)
 PRINT_DEFLECTION_MM = 0.016
+# The two printed parts that go onto the Duck's own trunk, by mesh and file name.
+BRACKETS = {name: lambda side=side: parts.trunk_bracket(side) for name, side in zip(assemble.BRACKETS, (1, -1))}
 # Geom name of each custom part: the function that draws it, its model body, its servo.
 CUSTOM = {
     "shoulder_mount": (parts.neck_mount, "upper_mount", "shoulder_yaw_case"),
     "forearm_roll_link": (parts.forearm_link, "forearm_pitch_linkage", "forearm_roll_case"),
     "wrist_flex_link": (parts.wrist_link, "forearm_roll_linkage", "wrist_flex_case"),
 }
+# Stock parts printed anew, solid in places: their mesh in stock.py and the model body that carries them.
+REPRINTED = {"Rotation_Pitch_SO101": ("shoulder_pitch_link", "shoulder_yaw_linkage")}
+
+
+def reprinted(name):
+    """A stock part in its model body's frame, millimetres, as a solid."""
+    return stock.moved(params.donor(name), stock.placement(REPRINTED[name][0]))
 
 
 def servo_frames():
@@ -84,6 +96,10 @@ def masses(solids):
                     (params.part_grams(name, solid) / 1000, params.part_centre_mm(name, solid) / 1000),
                     (params.SERVO_KG, (frames[servo] @ np.r_[servo_centre, 1.0])[:3] / 1000),
                 ]
+        for name, (_, carrier) in REPRINTED.items():
+            if carrier == body:  # what its solid places add to the stock part, which the link's inertial holds already
+                grams, centre = params.REPRINT_ADDS[name]
+                entries.append((grams / 1000, np.array(centre) / 1000))
         total = sum(mass for mass, _ in entries)
         out[body] = (total, sum(mass * centre for mass, centre in entries) / total)
     return out
@@ -123,18 +139,24 @@ def print_mesh(solid):
 
 def write(out=OUT, model=True):
     solids = {geom: draw() for geom, (draw, _, _) in CUSTOM.items()}
+    brackets = {name: draw() for name, draw in BRACKETS.items()}
     out.mkdir(parents=True, exist_ok=True)
-    for geom, solid in solids.items():
-        name = assemble.CUSTOM[geom]
+    for name, solid in {**{assemble.CUSTOM[geom]: solid for geom, solid in solids.items()}, **brackets}.items():
         step = out / f"{name}.step"
         # A STEP file carries the time it was written. One that already holds this solid is kept.
+        if not (step.exists() and _holds(step, solid)):
+            cq.exporters.export(cq.Workplane("XY").add(solid), str(step))
+        print_mesh(solid).export(out / f"{name}.stl")
+    for name in REPRINTED:
+        solid, step = reprinted(name), out / f"{name}.step"
         if not (step.exists() and _holds(step, solid)):
             cq.exporters.export(cq.Workplane("XY").add(solid), str(step))
         print_mesh(solid).export(out / f"{name}.stl")
     write_stock(out)
     if model:
         frames = params.joint_frames(params.FOREARM_SHORTEN, params.WRIST_SIDE_SHORTEN, params.WRIST_AXIAL_SHORTEN)
-        assemble.write_model(HERE.parent / "robot.xml", frames, masses(solids), assemble.built_meshes(), params.RANGES_DEG, neck_servo=False)
+        assemble.write_model(HERE.parent / "robot.xml", frames, masses(solids), assemble.built_meshes(), params.RANGES_DEG, neck_servo=False,
+                             on_trunk=[(params.bracket_grams(solid) / 1000, np.array(solid.Center().toTuple()) / 1000, name) for name, solid in brackets.items()])
     return solids
 
 
@@ -176,8 +198,7 @@ def check():
     import trimesh
 
     good = True
-    for geom, (draw, _, _) in CUSTOM.items():
-        name = assemble.CUSTOM[geom]
+    for name, draw in {**{assemble.CUSTOM[geom]: draw for geom, (draw, _, _) in CUSTOM.items()}, **BRACKETS}.items():
         solid = draw()
         step = cq.importers.importStep(str(OUT / f"{name}.step")).val()
         sizes = measure(solid), measure(step)  # before any mesh exists: a meshed shape reports the mesh's box
@@ -192,6 +213,11 @@ def check():
         same = stored.is_volume and _same(*sizes) and max(gaps) < 0.05
         print(f"{name}: {sizes[0][0] / 1000:.3f} cm3 drawn, {sizes[1][0] / 1000:.3f} cm3 stored, surfaces within {gaps[0]:.3f} mm (STEP), {gaps[1]:.3f} mm (STL), {gaps[2]:.3f} mm (STL to STEP): {'same' if same else 'DIFFERENT'}")
         good &= same
+    for name in REPRINTED:
+        stored = trimesh.load(OUT / f"{name}.stl")
+        gap = surface_gap_mm(stock.tessellate(reprinted(name), 0.01, 0.08), stored)
+        print(f"{name}: the stock part, surfaces within {gap:.3f} mm (STL): {'same' if gap < 0.05 and stored.is_volume else 'DIFFERENT'}")
+        good &= gap < 0.05 and stored.is_volume
     return good
 
 

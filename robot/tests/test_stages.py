@@ -31,7 +31,7 @@ def test_stage_2_reference_loads():
     fixed = bench.arm_paths(sets["study"], model)
     loads = sorted((model.balance(*model.fk(m.postures[-1][10:], 0.))[1], name)
                    for name, m in fixed.library.items())
-    assert len(loads) == 23
+    assert len(loads) == 21
     for i in (0, len(loads) // 2, -1):
         torque, name = loads[i]
         assert f"{name.removeprefix('hub_to_')} ({torque:.3f} N m)" in CHECKLIST
@@ -43,8 +43,8 @@ def test_predicted_limits_and_stage_order():
     assert re.findall(r"^## Stage (\d):", CHECKLIST, re.M) == list("123456")
     sat = json.loads((ROOT / "robot/soduck/data/saturation.json").read_text())
     degrees = [float(sat["joints"][n]["max_error_deg"]) for n in config.ARM]
-    assert degrees == [12, 22, 15.5, 11, 9, 6]
-    assert "12°, 22°, 15.5°, 11°, 9° and 6°" in CHECKLIST
+    assert degrees == [12.5, 22, 15.5, 11, 9, 6]
+    assert "12.5°, 22°, 15.5°, 11°, 9° and 6°" in CHECKLIST
     assert sat["max_time_s"] == .2 and watches.SaturationWatch({}).share == .95
     assert watches.TemperatureWatch({}).margin == 10
     battery = watches.BatteryThresholds()

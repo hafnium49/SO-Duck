@@ -70,12 +70,12 @@ Tighten the screws and read both again. If the wood has moved by the day the rob
 
 | The wood | A leg joint against the model | Against its twin | Paths of stage 2 lost |
 | --- | ---: | ---: | ---: |
-| The post's foot cut 1 mm out over its 38 mm side, as it is | 3.3° | 6.5° | 0 of 23 |
-| 2 mm out | 6.8° | 13.0° | 1 of 23 |
-| An end 1 mm out over the 89 mm side, nose up | 3.2° | 0.0° | 4 of 23 |
-| Packed, and still 0.3° out to one side at the post and at the plate | 0.9° | 1.9° | 0 of 23 |
-| Packed, and still 0.5° out at both | 1.6° | 3.1° | 0 of 23 |
-| Packed, and 0.5° nose down | 2.4° | 0.0° | 0 of 23 |
+| The post's foot cut 1 mm out over its 38 mm side, as it is | 3.3° | 6.5° | 0 of 21 |
+| 2 mm out | 6.8° | 13.0° | 1 of 21 |
+| An end 1 mm out over the 89 mm side, nose up | 3.2° | 0.0° | 4 of 21 |
+| Packed, and still 0.3° out to one side at the post and at the plate | 0.9° | 1.9° | 0 of 21 |
+| Packed, and still 0.5° out at both | 1.6° | 3.1° | 0 of 21 |
+| Packed, and 0.5° nose down | 2.4° | 0.0° | 0 of 21 |
 
 Stage 3 allows 8° against the model and 4° against the twin.
 
@@ -94,13 +94,13 @@ The stand held the robot by its weight and by two strips of tape whose pull is a
 | What happens, the arm upright | Loose on the plate | Held by the cord alone | The cord crept to half its pull |
 | --- | --- | --- | --- |
 | A sideways push at the gripper that lifts the belly | 1.4 N | 6.5 N | 4.0 N |
-| The same at the shoulder yaw horn | 3.5 N | 16.5 N | 10.0 N |
+| The same at the shoulder yaw horn | 3.6 N | 16.6 N | 10.1 N |
 | A push forward at the gripper | 3.0 N | 33.0 N | 18.0 N |
-| A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.2° | tips by 1.5° | tips by 2.2° |
-| The same at 1 m/s | goes over | tips by 5.2° | tips by 7.2° |
-| The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.0° |
+| A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.0° | tips by 1.5° | tips by 2.2° |
+| The same at 1 m/s | goes over | tips by 5.0° | tips by 7.2° |
+| The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.2° |
 
-- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 556 N mm are missing, and 874 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
+- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 563 N mm are missing, and 885 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
 - **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 54 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
 - **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 15 N, for the listed cord is a soft one of polypropylene whose page gives neither strength nor stretch. Such a cord creeps, so the last column has half the pull left. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
 - **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper, the weight of 1 kg, tilts the robot by about 11°, and by 20° once the cord has crept.
@@ -132,23 +132,23 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 **Legs without torque.** With the blocks out and the stop pressed, the legs swing down and hang 5.7 mm from the beam. On the way they may brush against it, which does no harm to either.
 
-**The jogs up to the guard's limits** that stages 2 and 3 make are no stored motions, so they were checked on their own: the arm stays at least 122 mm from every piece and from the foot blocks ([`guard_jogs.txt`](guard_jogs.txt)). Stage 2's own sweeps of each joint and its load postures keep 170 mm.
+**The jogs up to the guard's limits** that stages 2 and 3 make are no stored motions, so they were checked on their own: the arm stays at least 111 mm from every piece and from the foot blocks ([`guard_jogs.txt`](guard_jogs.txt)). Stage 2's own sweeps of each joint and its load postures keep 170 mm.
 
-**It does not tip by itself, but a hand can tip it.** The robot's weight stays at least 86 mm inside the lines through the board's rubber feet at every posture. With the stand's own 1.4 kg, estimated, it tips at 26° in the least posture, or when something pushes sideways with 12 N at the robot's centre of mass. A hand at the gripper has a longer lever: with the arm upright, 6.3 N sideways or 7.7 N forward tip a loose stand. That is why the board is clamped.
+**It does not tip by itself, but a hand can tip it.** The robot's weight stays at least 86 mm inside the lines through the board's rubber feet at every posture. With the stand's own 1.4 kg, estimated, it tips at 26° in the least posture, or when something pushes sideways with 12 N at the robot's centre of mass. A hand at the gripper has a longer lever: with the arm upright, 6.4 N sideways or 7.8 N forward tip a loose stand. That is why the board is clamped.
 
-**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.4 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little, so a [cord](#a-cord-holds-it-down) holds the robot down as soon as the arm is on it, and the other hand stays on the trunk while a hand moves the arm. While the arm is built on the robot, with both strips a sideways push of 5.3 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
+**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.5 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little, so a [cord](#a-cord-holds-it-down) holds the robot down as soon as the arm is on it, and the other hand stays on the trunk while a hand moves the arm. While the arm is built on the robot, with both strips a sideways push of 5.4 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
 
 **One post is enough.** Worked out by hand formulas, from stiffnesses assumed on the low side and with tight joints:
 
 | Load | The belly sinks | The beam leans | Each rear screw of the post is pulled by |
 | --- | ---: | ---: | ---: |
-| The robot, its weight furthest forward | 1.0 mm | 0.24° | 38 N |
+| The robot, its weight furthest forward | 1.1 mm | 0.24° | 39 N |
 | The robot, its weight furthest back | 0.6 mm | 0.18° | 29 N |
-| 100 N more, a hand pressing down on the plate's front edge | 7.0 mm | 1.48° | 236 N |
+| 100 N more, a hand pressing down on the plate's front edge | 7.1 mm | 1.49° | 237 N |
 
 Nearly all of it is the board that bends, not the beam. While the arm moves, the trunk turns by less than 0.1° nose up and down, and by about 0.2° from side to side. The post's screws sit in end grain, the weaker way: old tests found it to hold [52 to 108 % of what side grain does](https://nvlpubs.nist.gov/nistpubs/nbstechnologic/nbstechnologicpapert319.pdf), and what the robot asks of them is small for screws of this size. The glue comes on top.
 
-**Not quite in place.** With the soles on their outlines and the trunk 5 mm high or low, 5 mm forward or left, leaning or nose down by 2°, or 5 mm high, forward and left with 2° down and right, all 23 paths of stage 2 stay clear, and a leg joint is at most 7.4° from where the program has it. Nose up costs one path at 1° and four at 2°. So the tape goes on the plate, never into a recess, and a post that is cut too short is packed up at both edges alike.
+**Not quite in place.** With the soles on their outlines and the trunk 5 mm high or low, 5 mm forward or left, leaning or nose down by 2°, or 5 mm high, forward and left with 2° down and right, all 21 paths of stage 2 stay clear, and a leg joint is at most 7.4° from where the program has it. Nose up costs one path at 1° and four at 2°. So the tape goes on the plate, never into a recess, and a post that is cut too short is packed up at both edges alike.
 
 ### The legs' zeros
 
