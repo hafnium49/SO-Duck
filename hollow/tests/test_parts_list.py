@@ -16,7 +16,7 @@ def test_assembly_hardware(root):
     screws = Counter()
     for count, size in re.findall(r"^\| (\d+) × (M[23] × \d+)", build, re.M):
         screws[size] += int(count)
-    assert screws == {"M2 × 10": 4, "M2 × 8": 2, "M2 × 6": 10, "M3 × 6": 12}
+    assert screws == {"M2 × 10": 8, "M2 × 12": 8, "M2 × 8": 2, "M2 × 6": 10, "M3 × 6": 12}
     for size, count in screws.items():
         for text in (plan, purchase):
             assert f"{count} × {size}" in text
@@ -30,12 +30,13 @@ def test_assembly_hardware(root):
     assert "6, and 2 spares" in purchase and "26 AWG" in plan
 
 
-@pytest.mark.parametrize("part", params.PRINT_PROFILE)
+@pytest.mark.parametrize("part", [*params.PRINT_PROFILE, *params.BRACKET_PROFILE])
 def test_print_settings(root, part):
     """The guide's table is the profile. test_print_project.py holds the project file to it as well."""
     build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
-    profile = params.PRINT_PROFILE[part]
-    assert params.part_wall_mm(part) == pytest.approx(params.LINE_MM * profile["walls"])
+    profile = (params.PRINT_PROFILE | params.BRACKET_PROFILE)[part]
+    if part in params.PRINT_PROFILE:
+        assert params.part_wall_mm(part) == pytest.approx(params.LINE_MM * profile["walls"])
     assert f"| `{part}` | {profile['walls']} | {profile['caps']} | {100 * profile['infill']:.0f} % | {profile['up']} |" in build
     assert (root / f"hollow/parts/{part}.step").is_file()
     assert trimesh.load(root / f"hollow/parts/{part}.stl").is_volume
@@ -45,7 +46,7 @@ def test_one_print_job_and_seat_trial(root):
     assert trimesh.load(root / "crosswise/park_pad.stl").is_volume
     job = (root / "OWNER_TASKS.md").read_text(encoding="utf-8").split("## 3. Print and buy")[1].split("## 4.")[0]
     line = next(x for x in job.splitlines() if "Print in one job" in x)
-    for part in ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist"):
+    for part in ("neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist", *params.BRACKET_PROFILE):
         assert f"`{part}`" in line
     assert "parking pad" in line
     assert "Slide the new seventh servo, bare, into both links' seats and into the mount before anything is assembled" in job

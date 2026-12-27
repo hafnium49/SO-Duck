@@ -31,7 +31,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 **Non-goals**
 
 - No change to the joint configuration: joint frames and `params.RANGES_DEG` stay as merged.
-- No fourth custom part. The three printed parts may change shape. The parking pad of the earlier designs stays as it is.
+- No custom part beyond the three printed ones and, since 2026-12-27, the two small brackets that carry the arm's load round the Duck's neck socket, which cannot bear it ([TRUNK_BRACKETS.md](hollow/TRUNK_BRACKETS.md)). The three may change shape. The parking pad of the earlier designs stays as it is.
 - No training of a walking policy inside this preparation. Training happens in the owner's walking repository: decision 1 of BUILD_PLAN, which goes on with its recommendation ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - No perception, autonomy or teleoperation from a leader arm. The operator starts stored motions by gamepad or command line.
 - No payload rating beyond what the study states.
@@ -61,7 +61,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 
 - Three printable parts, a fastener list, eleven assembly steps, a horn-indexing check and print orientations are in `hollow/BUILD.md`. Nothing has been printed.
 - The servo seats were expected to be tight: in the model the servo sat up to 0.40 mm inside the seat band. Since 2026-12-23 both links' bands are opened by that much.
-- The model weighs 2.183 kg. The stock Duck model weighs 2.107 kg. Arm and mount weigh 0.712 kg; the head they replace weighs 0.582 kg.
+- The model weighs 2.201 kg. The stock Duck model weighs 2.107 kg. Arm, mount and the trunk's two brackets weigh 0.730 kg; the head they replace weighs 0.582 kg.
 - `hollow/BUILD.md` numbered the arm's servos 31 to 37 and said the bus runs from the trunk to the gripper. Cable lengths and routes were not worked out. Since 2026-12-09 it has the IDs 40 to 46, the cable lengths and routes of BUILD_PLAN section 4, and a print and fit checklist (7.9).
 - The study checks end postures only. Motion between them is unchecked.
 
@@ -177,7 +177,7 @@ Settles whether the printed parts fit and can be printed as drawn.
 
 - The seats of both links are opened in `hollow/cad/parts.py` by the overlap with the servo's model. All parts are then printed in one job and the seats tried with a servo before assembly ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)). The parts are not weighed.
 - If a seat still does not take the servo after filing, its clearance is changed again for both links and both are printed again. The stock seat stays the reference; only the closed band's fit changes.
-- A print and fit checklist for all three parts and for the parking pad, in `hollow/BUILD.md`. The pad is the small printed piece of the earlier designs, glued to the roof; Park depends on it.
+- A print and fit checklist for all three parts, the trunk's brackets and the parking pad, in `hollow/BUILD.md`. The pad is the small printed piece of the earlier designs, glued to the roof; Park depends on it.
 - **The body shell.** On the Duck, `body_middle_top` goes on over the neck during assembly. Checked in CAD on 2026-12-07 ([spike](spikes/mount_access/REPORT.md)):
   - The mount, with its servo and with or without the arm, passes straight down through the shell's opening, 5 mm clear at each side. Around it, 28.6 of the opening's 50 cm² stay open.
   - As first drawn, the shell could not be lowered over a fitted mount: the left wall of the yaw servo's holder stood 0.30 mm beyond the opening. That wall is trimmed by 1.3 mm (2026-12-11), to where the right one already is, which leaves 1.0 mm a side for a straight move. With the arm fitted the shell cannot come off at all, so the arm goes on last.
@@ -488,7 +488,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 
 | Task | What it is for | Why it needs a person |
 | --- | --- | --- |
-| [3. Print and buy](OWNER_TASKS.md#3-print-and-buy) | One print job (three parts and the parking pad) and one order | A printer and a payment |
+| [3. Print and buy](OWNER_TASKS.md#3-print-and-buy) | One print job (three parts, two small brackets and the parking pad) and one order | A printer and a payment |
 | [4. Convert the body](OWNER_TASKS.md#4-convert-the-body) | The build | Hands |
 | [5. Bring-up](OWNER_TASKS.md#5-bring-up) | Each stage's first power-on, from the Pi alone to walking with the arm, with the program installed at stage 1 | A person who can cut the power by hand. The independent stop exists because software cannot be trusted to stop itself |
 | [6. Maintenance](OWNER_TASKS.md#6-maintenance) | Screws loosen and printed parts crack as the robot walks | Eyes and a screwdriver |

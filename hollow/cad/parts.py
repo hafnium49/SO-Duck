@@ -1,4 +1,4 @@
-"""The three custom parts of the hollow arm, built from SO-101 solids. Millimetres.
+"""The three custom parts of the hollow arm, built from SO-101 solids, and the trunk's two brackets. Millimetres.
 
 Each part is given in the frame of the model body that carries it. Where a part holds a
 servo it reuses the SO-101 feature that holds the same servo in the stock arm, placed
@@ -462,12 +462,12 @@ def wrist_link():
 # walls 16.1 mm either side of the middle, up to z = 72.5, a back wall at x = -11.4.
 PLUG_X_MM = (-11.2, 15.5)
 PLUG_HALF_MM = 15.9
-PLUG_Z_MM = (55.0, 73.0)
+PLUG_Z_MM = (55.3, 73.0)  # its underside stays 0.4 mm off the socket's floor, so that the saddle lies on the block first: pushed there, the floor cracks (TRUNK_BRACKETS.md)
 PLUG_TOP_MM = 74.0  # the plug runs on into the upright
 # Both side walls of the socket are recessed in the middle, 1.1 and 1.9 mm deep and open at the top. A pad on each side of the
 # plug fills its recess with the plug's own 0.2 mm to spare: (side, x from, to, outer |y|, z from). A sideways fall
 # presses the plug on these walls, and without the pads only on a few narrow strips of them (saddle_loads.py).
-PLUG_PADS_MM = ((1, -5.7, 7.65, 17.0, 55.0), (-1, -7.95, 9.95, 17.8, 60.5))
+PLUG_PADS_MM = ((1, -5.7, 7.65, 17.0, 55.3), (-1, -7.95, 9.95, 17.8, 60.5))
 PLUG_PAD_TOP_MM = 82.0  # inside the flare of the upright
 PLUG_TAB_MM = 4.9  # depth over which a neck screw holds, in the hand calculation of strength.py
 PILOT_TO_MM = 8.6  # half-width at which the pilot holes end: an M2 x 10 screw's tip reaches 9.6 mm from the middle
@@ -607,6 +607,32 @@ HOOK_CORNER_MM = 2.0  # radius of the round groove in the corner between saddle 
 HOOK_CORNER_AT_MM = (1.7, -1.0)  # its middle, from that corner: x, z
 HOOK_FACE_TOP_MM = 83.9  # the groove takes the hook's face above this; the ribs end here
 HEEL_REAR_MM = -55.8  # and the saddle's underside behind this
+
+# The trunk's two brackets, one a side of the saddle, mirror images of each other. The Duck's neck socket is thin-walled plastic that
+# held a head. An arm that rocks with every step would crack it within minutes (TRUNK_BRACKETS.md). So the saddle's flat sides are
+# screwed to a bracket each, and the bracket stands on the trunk's top plate, held by the four screws that hold the hip yaw servo
+# under it: the arm's load goes round the socket into the servos' cases, which carry the robot's weight already.
+BRACKET_SCREWS_MM = tuple((x, 94.5) for x in (-46.5, -37.5))  # x and z of the two that go into each side of the saddle, along y
+BRACKET_PILOT_TO_MM = 10.4  # half-width at which their pilot holes end; an M2 x 10 reaches 10.6
+HIP_SERVO_HOLES_MM = ((-51.75, -27.3), (24.8, 45.2))  # x, and y either side: upstream's holes in the plate over the hip yaw servos
+BRACKET_GAP_MM = 0.1  # to the saddle's side; the screws draw it shut, for the bracket's own holes leave it room to slide
+HIP_SERVO_PLUGS_MM = ((-35.5, -30.5), (26.0, 44.0), 93.6)  # where a hip yaw servo's two plugs stand up through the slot in the plate: x, y either side, and their top
+BRACKET_SERVO_SCREWS_MM = tuple((x, y) for x in HIP_SERVO_HOLES_MM[0] for y in HIP_SERVO_HOLES_MM[1])
+BRACKET_X_MM = (-57.5, -37.0, -35.6, -22.2)  # its rear end, the front of the block behind the plugs, the front of the upright, the front of the beam
+BRACKET_FLARE_AWAY_MM = 2.4  # ahead of the upright the mount's flank spreads
+BRACKET_BEAM_TO_MM = 24.9  # y of the beam's outer side, past the plugs
+BRACKET_BEAM_TOP_MM = 96.0  # at its front
+BRACKET_PAD_MM = (-29.5, 28.4)  # x and y to which the front screw's seat reaches
+BRACKET_ARM_MM = (-29.5, 2.4)  # (rear x, height): a low arm ahead of the plugs, from the front inner screw to the fourth hole; the cables come out of the plugs above it
+BRACKET_TOP_MM = 100.0
+BRACKET_BASE_MM = 2.4  # under the outer screws' heads
+BRACKET_SEAT_MM = 4.2  # under the inner screws' heads, beside the upright, where the arm pulls
+BRACKET_UPRIGHT_MM = 7.0
+BRACKET_SLOPE_TO_MM = 39.0  # y where the solid slope from the upright's top meets the base
+BRACKET_OUTER_MM = 1.9  # from the outer screws' axis to its outer edge: the body's roof slopes in there
+BRACKET_HOLE_RADIUS_MM = 1.15  # an M2 screw with room to slide
+BRACKET_HEAD_RADIUS_MM = 2.4  # a head and the driver
+BRACKET_INNER_SEAT_MM = (2.1, 1.0)  # radius of an inner screw's seat, and the radius its bore widens over from there: a sharp corner cracks (TRUNK_BRACKETS.md). It lets the driver lean outward by 10 degrees too, past the mount's holder overhead
 
 
 def _base_holder():
@@ -871,5 +897,45 @@ def neck_mount():
             for sign in (1, -1):
                 start = cq.Vector(x, sign * PILOT_TO_MM, z)
                 mount = mount.cut(cq.Solid.makeCylinder(NECK_PILOT_RADIUS_MM, PLUG_HALF_MM + 0.5 - PILOT_TO_MM, start, cq.Vector(0, sign, 0)))
+    for x, z in BRACKET_SCREWS_MM:
+        for sign in (1, -1):
+            mount = mount.cut(cq.Solid.makeCylinder(NECK_PILOT_RADIUS_MM, SADDLE_HALF_MM + 1.0 - BRACKET_PILOT_TO_MM, cq.Vector(x, sign * BRACKET_PILOT_TO_MM, z), cq.Vector(0, sign, 0)))
     mount = mount.intersect(_box(-200, 200, -SHELL_PASS_HALF_MM, SHELL_PASS_HALF_MM, -100, 400))
     return _join("neck mount", mount)
+
+
+# --- the trunk's two brackets -----------------------------------------------------------------------------------------
+
+
+def trunk_bracket(side):
+    """The bracket on the robot's left (side 1) or right (-1), in the trunk's frame."""
+    (rear, block, step, front), floor, top, inner = BRACKET_X_MM, BLOCK_TOP_MM, BRACKET_TOP_MM, SADDLE_HALF_MM + BRACKET_GAP_MM
+    (servo_rear, servo_front), servo_y = HIP_SERVO_HOLES_MM
+    outer, foot, beam = servo_y[1] + BRACKET_OUTER_MM, floor + BRACKET_BASE_MM, inner + BRACKET_FLARE_AWAY_MM
+    pad_x, pad_y = BRACKET_PAD_MM
+
+    # behind the slot for the servo's plugs: the base, the upright against the saddle and a solid slope between them
+    plan = [(rear, inner), (block, inner), (block, outer), (-52.0, outer), (rear + 3.0, outer - 2.5), (rear + 3.0, 30.0), (rear, 27.6)]
+    base = cq.Workplane("XY").workplane(offset=floor).polyline(plan).close().extrude(BRACKET_BASE_MM).val()
+    upright = _box(rear, step, inner, inner + BRACKET_UPRIGHT_MM, floor, top)
+    slope = [(inner + 0.5, floor + 0.5), (inner + 0.5, top), (inner + BRACKET_UPRIGHT_MM, top), (BRACKET_SLOPE_TO_MM, foot), (BRACKET_SLOPE_TO_MM, floor + 0.5)]
+    behind = cq.Workplane("YZ").workplane(offset=rear).polyline(slope).close().extrude(block - rear).val()
+    # past the slot, between it and the mount, a beam runs to the front inner screw; there the mount's flank spreads, so it draws back
+    side_view = [(step - 1.0, floor), (step - 1.0, top), (step + 0.5, top), (front, BRACKET_BEAM_TOP_MM), (front, floor)]
+    ahead = cq.Workplane("XZ", origin=(0, beam, 0)).polyline(side_view).close().extrude(-(BRACKET_BEAM_TO_MM - beam)).val()
+    pad = _box(pad_x, front, beam, pad_y, floor, floor + BRACKET_SEAT_MM)
+    more = [_box(BRACKET_ARM_MM[0], front, pad_y - 1.0, outer, floor, floor + BRACKET_ARM_MM[1])] if BRACKET_ARM_MM else []
+    bracket = _join("trunk bracket", base, upright, behind, ahead, pad, *more)
+    for x, y in BRACKET_SERVO_SCREWS_MM:
+        bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 20, cq.Vector(x, y, floor - 1)))
+        if y == servo_y[0]:
+            flat, round_ = BRACKET_INNER_SEAT_MM
+            turned = cq.Workplane("XZ").lineTo(flat, 0).radiusArc((flat + round_, round_), -round_).lineTo(flat + round_, 40).lineTo(0, 40).close().revolve(360, (0, 0, 0), (0, 1, 0))
+            bracket = bracket.cut(turned.val().translate(cq.Vector(x, y, floor + BRACKET_SEAT_MM)))
+        else:
+            bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 40, cq.Vector(x, y, floor + BRACKET_BASE_MM)))
+    for x, z in BRACKET_SCREWS_MM:
+        bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 40, cq.Vector(x, inner - 1, z), cq.Vector(0, 1, 0)))
+        bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 60, cq.Vector(x, inner + BRACKET_UPRIGHT_MM, z), cq.Vector(0, 1, 0)))
+    bracket = _join("trunk bracket", bracket)
+    return bracket if side > 0 else bracket.mirror("XZ")
