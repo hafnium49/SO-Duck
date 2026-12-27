@@ -1772,13 +1772,13 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 44953,
-      "sha256": "b2957d758d07515243fe3ba1801baa4abfc9e480967584bef9eb2b8c5b790a0a"
+      "bytes": 45146,
+      "sha256": "92d402a82a9ea59a7d367ccfb2f781f19b6979bd4bb155ac180e7ab909cb7587"
     },
     {
       "path": "robot/README.md",
-      "bytes": 39025,
-      "sha256": "f5dbb048b89978eb763265f6b09297d287f0a04c5390c1506338003ef3e28856"
+      "bytes": 39418,
+      "sha256": "39e60abdf25f04fe23edef7e780677fb9919f82a792be0bf9d74dcded90aca78"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1987,8 +1987,8 @@
     },
     {
       "path": "robot/soduck/stage_pi.py",
-      "bytes": 35293,
-      "sha256": "0dd9e34f072f162a0b8a3a4299a873608f56a3864fc437b55d23bf3508d2d699"
+      "bytes": 35375,
+      "sha256": "f468aba0b269cc4f03064f4d32f859cae659d99b07248cc6b23275d081c0102b"
     },
     {
       "path": "robot/soduck/stage_robot.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 37253,
-      "sha256": "b2c2b01816fc326970dc47dc21f84a574f029bd7975420d9d5825ba753d3b259"
+      "bytes": 37812,
+      "sha256": "df28f9893bd3f999fa48b9873f324355212b84362047aac42efcba3278d2db3a"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 41527,
-      "sha256": "fb6eb64614db9caca987b129484cc20823831024ba868ba4f737e93ab9360b4c"
+      "bytes": 41765,
+      "sha256": "f003fbe583d89398ee0ab7edb752582469c579e710cf8023622490012505c85c"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2172,8 +2172,8 @@
     },
     {
       "path": "robot/tests/test_real_imu.py",
-      "bytes": 7166,
-      "sha256": "97562f0a7b3a1df09b8b52838587b3616bc4c101e6b0d10a9a4d848e393dc5df"
+      "bytes": 7465,
+      "sha256": "d70d4f6ce0ae0432bf618c633fc8eb511f1cf4a44a6889fae92e73e3c445f8c1"
     },
     {
       "path": "robot/tests/test_real_pad.py",
@@ -3731,5 +3731,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123948819
+  "total_bytes": 123950583
 }

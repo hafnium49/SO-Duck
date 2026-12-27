@@ -72,6 +72,7 @@ HEAD_KP = 8                       # upstream's start() lowers the head's four P 
 DATA = Path(__file__).resolve().parent / "data"
 BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
 BNO055_FUSION_RUNNING = 5
+ALL_ONES = -0.01                 # m/s^2 on all three axes: every bit read as 1, which the Pi's bus does with this chip. It says that nothing pulls at the robot
 ACCEL_MOST = 40.0                # m/s^2 on one axis: with fusion the chip measures up to 4 g, so more is a misread
 I2C_DEVICE = "/dev/i2c-1"
 
@@ -133,16 +134,18 @@ def quiet(imu_class):
         dropped = 0                                      # readings that no robot can make, which stage 1 counts; there before the thread runs
 
         def imu_worker(self):
-            said = -10.0
+            said, has_read = -10.0, False
             while True:
                 t = monotonic()
                 try:
                     gyro, accelero = np.array(self.imu.gyro, float), np.array(self.imu.acceleration, float)
                     if not np.isfinite([gyro, accelero]).all():              # the driver's None, before the IMU has one
-                        raise ValueError("no reading yet")
-                    if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST:
+                        # ... or after it has lost its supply for a moment: it wakes up measuring nothing, and only a new start of the program sets it up
+                        raise ValueError("it has started anew by itself and measures nothing until the program is started again. Its supply or a plug failed for a moment" if has_read else "no reading yet")
+                    if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST or np.abs(accelero - ALL_ONES).max() < 1e-6:
                         self.dropped += 1
                         raise ValueError(f"no such reading is possible: {gyro}, {accelero}")       # a Pi misreads this chip now and then, and the policy would act on it
+                    has_read = True
                     accelero[0] -= self.x_offset
                     self.imu_queue.put({"gyro": gyro, "accelero": accelero})
                 except Exception as exc:                 # the bus's, the driver's: the thread must outlive each

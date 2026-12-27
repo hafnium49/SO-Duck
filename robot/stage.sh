@@ -233,7 +233,8 @@ same_program() {  # whether the Duck runs the program that is on this PC
 }
 
 on_pi() {  # folder below ~/so_duck, the program: with this terminal as its own. Without -ixon a Ctrl-S would hold up what it prints, and so the loop that holds the robot up
-    ssh -t "${opts[@]}" "$target" "stty -ixon 2>/dev/null; sudo -n iw dev wlan0 set power_save off 2>/dev/null; cd ~/so_duck/$1 && PYTHONPATH=~/so_duck/robot:~/so_duck_lib SDL_VIDEODRIVER=dummy ~/.virtualenvs/open-duck-mini-runtime/bin/python -u ${*:2}"
+    # Raspberry Pi OS makes up for missed upgrades and rebuilds soon after it is switched on, which is when the Duck walks: not until the next start
+    ssh -t "${opts[@]}" "$target" "stty -ixon 2>/dev/null; sudo -n iw dev wlan0 set power_save off 2>/dev/null; sudo -n systemctl stop apt-daily.timer apt-daily-upgrade.timer man-db.timer 2>/dev/null; cd ~/so_duck/$1 && PYTHONPATH=~/so_duck/robot:~/so_duck_lib SDL_VIDEODRIVER=dummy ~/.virtualenvs/open-duck-mini-runtime/bin/python -u ${*:2}"
 }
 
 # ------------------------------------------------------------------ stage 1's half on the PC: the card, the boot, the network
