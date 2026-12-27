@@ -1454,6 +1454,16 @@ def test_a_plug_that_works_loose_in_a_reach_stops_the_stage(tmp_path, number, i,
     stopped(rig, number, "asked for twice", "Check the plugs")
 
 
+@pytest.mark.parametrize("before", ["the policy runs in three seconds", "Let the stick go"])
+def test_a_knee_too_warm_for_another_walk_is_told_as_that(tmp_path, before):
+    """The program starts no walk on it. Without words of its own the stage told the person to press A again, or to ask the builder."""
+    rig, port = duck(tmp_path, 5)
+    cleared(rig, commands=[{"say": "forward, slowly", "axis": "x", "sign": 1, "seconds": 2}, {"say": "forward again", "axis": "x", "sign": 1, "seconds": 2}])
+    when(rig, before, lambda r: port.servos[config.LEG_IDS["left_knee"]].set("Present_Temperature", 47))
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "the left knee reads 47 C: let the legs cool below 45", "ten minutes on its stand with the power off")
+
+
 def test_a_plug_that_works_loose_in_the_walks_stops_stage_5(tmp_path):
     """Each answer comes when it is asked for twice, so the program walks on; the walk's figures tell."""
     rig, _ = duck(tmp_path, 5)
