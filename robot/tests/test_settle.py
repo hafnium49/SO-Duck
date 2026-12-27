@@ -550,6 +550,34 @@ def test_solve_says_so_where_no_posture_puts_the_gripper_back(monkeypatch):
     assert fix.solve(pose[10:], pose[:10], turned)[0] is not None
 
 
+def test_a_correction_that_swings_a_joint_far_is_refused_though_the_gripper_hardly_moves(monkeypatch):
+    fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
+    t = settle.rests(motion)[-1]
+    there = np.r_[motion.at(t), 1.0]
+    far = motion.at(t)[10:] + np.r_[np.zeros(5), settle.SHIFT_MAX + 1e-3]
+    monkeypatch.setattr(fix, "solve", lambda *a: (far, 0.0))
+    told = [fix.at_rest(motion, t, there, settled=True) for _ in range(15)]
+    assert told[-1][0] == "stop" and "more than sag explains" in told[-1][1] and fix.wanted is None and not fix.applied.any()
+
+
+def test_a_correction_that_never_repeats_itself_is_taken_after_three_rounds(monkeypatch):
+    fix, motion, asked = settle.Correction(ARM), STUDY.library["hub_to_pickup"], []
+    t = settle.rests(motion)[-1]
+    there = np.r_[motion.at(t), 1.0]
+
+    def solve(*_):
+        asked.append(1)
+        return motion.at(t)[10:] + np.r_[np.zeros(5), math.radians(0.6) * (-1) ** len(asked)], 0.001
+    monkeypatch.setattr(fix, "solve", solve)
+    monkeypatch.setattr(fix, "_path", lambda *a: [])                          # the guard's part has its own test
+    told = "wait"
+    for _ in range(round(settle.TIMEOUT_S / config.LOOP_S)):
+        told, detail = fix.at_rest(motion, t, there, settled=True)
+        if told != "wait":
+            break
+    assert (told, len(asked)) == ("go", 4), detail
+
+
 def test_the_pickups_correction_waits_for_an_arm_that_has_settled():
     fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
     t = settle.rests(motion)[-1]
