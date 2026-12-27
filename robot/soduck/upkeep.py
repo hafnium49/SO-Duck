@@ -192,7 +192,7 @@ class Hours:
             return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS)
         what = " and ".join(filter(None, (", ".join(PARTS[part][0] for part in due[:-1]), PARTS[due[-1]][0])))
         return due, (f"NEW PARTS DUE: the {what} {'has' if len(due) == 1 else 'have'} walked {min(map(self.part_h, due)):.1f} h. Change {'it' if len(due) == 1 else 'them'} "
-                     f"even if nothing shows ({CHANGING}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in (["all"] if len(due) == len(PARTS) else due)))
+                     f"even if nothing shows ({CHANGING}{'; behind the mount goes 4 or 1, as the bent old one says' if 'mount' in due else ''}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in (["all"] if len(due) == len(PARTS) else due)))
 
     def changed(self, part, limit_h=None):
         """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""
