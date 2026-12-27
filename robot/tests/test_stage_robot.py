@@ -952,6 +952,14 @@ def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_p
     stopped(rig, 4, "a sole off the floor")
 
 
+@pytest.mark.parametrize("open_for, said", [(6, "a sole off the floor for: 0.12 s"), (4, "no IMU reading beside the legs'")])
+def test_a_foot_that_lifts_is_the_word_even_where_the_imu_is_silent(open_for, said):
+    rows = [{"feet": (k >= open_for, True), "imu": None, "present": [0.0] * 17} for k in range(40)]
+    with pytest.raises(stage.Stop) as end:
+        stage_robot.floor_check(stage.Sheet(lambda text: None), rows, True, None, "study 20", None)
+    assert said in end.value.what
+
+
 def test_a_sole_that_presses_lightly_far_out_is_said_and_not_stopped(tmp_path):
     """All the weight on the other foot, or on the toes: a switch opens, and the trunk stands where its legs have it on flat soles."""
     rig, _ = duck(tmp_path, 4)
