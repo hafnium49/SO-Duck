@@ -60,7 +60,7 @@ from . import policy
 from . import upkeep
 from .controller import Controller, deaf, heard, steady, to_a_stand
 from .policy import FAST_GAIT
-from .stage import RECORD, learned_pad, not_brought_up
+from .stage import RECORD, WALK, Progress, learned_pad, not_brought_up, program_digest
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
@@ -237,6 +237,7 @@ def subclass(upstream):
             self.ahead = None                   # a list: look() fills it while the policy is off
             self.record = None
             self.hours = None
+            self.brought_up = None              # stage.Progress, where a fall in the walking program is written
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
             super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
@@ -351,6 +352,12 @@ def subclass(upstream):
                 self.hours.saw({i: s["temperature"] for i, s in self.hwi.state.items() if i not in self.hwi.missing},
                                self.controller.trips, self.controller.battery.level == "critical")
                 if self.controller.machine.mode == "fallen":
+                    if self.brought_up is not None:      # the walking program's own: a stage files its falls itself
+                        kept, self.brought_up = self.brought_up, None
+                        try:
+                            kept.set_fell(WALK)
+                        except OSError as exc:           # a full card ends no loop
+                            self.controller.say(f"the fall is not written down ({exc}): before the next walk, stages 2 to 5 again")
                     self.hours.fell()
                     self.tell_hours()
                 if step.halt:
@@ -559,6 +566,8 @@ def _walk(rlwalk, args, halt):
                     serial_port=args.serial_port, contract=args.contract,
                     soduck={"motions": args.motions, "no_pad": args.no_pad,
                             "record": args.record, "hours": args.hours})
+    if args.replay_obs is None:
+        walker.brought_up = Progress(RECORD, program_digest())
     from .cli import _end_as_by_hand
     _end_as_by_hand()                                    # a lost ssh ends it as Ctrl-C does
     walker.run()
