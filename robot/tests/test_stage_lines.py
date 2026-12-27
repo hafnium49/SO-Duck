@@ -43,12 +43,36 @@ def a_walk(imu):
     return [{"t": 0.02 * n, "policy": True, "imu": imu, "legs": [0.0] * 10, "arm": [0.0] * 7, "present": present, "load": load, "temperature": {24: 30}} for n in range(60)]
 
 
-def judge(rows, limp=()):
+def judge(rows, limp=(), sheet=None):
     limits = dict.fromkeys(config.ALL_IDS.values(), 500)
     rig = SimpleNamespace(gate=GATE, held=SimpleNamespace(machine=SimpleNamespace(hub=LOADED[0]["walking"].hub), controller=SimpleNamespace(
         arm=armlib.load_arm(), _gives_way=dict, saturation=SimpleNamespace(torque_limits=limits),
         hwi=SimpleNamespace(bus=SimpleNamespace(read_each=lambda ids, name: {i: int(i not in limp) for i in ids})))))
-    stage_robot.judge_walk(rig, stage.Sheet(lambda text: None), rows, "forward")
+    rig.idle = dict.fromkeys(config.ALL_IDS.values(), 7.9)
+    stage_robot.judge_walk(rig, sheet or stage.Sheet(lambda text: None), rows, "forward")
+
+
+def test_a_loose_joint_in_the_legs_own_feed_is_seen_in_a_walk():
+    """The legs hang at stage 3 and draw nothing, and the arm's lead leaves the supply before the board's tails: half an ohm there passed every stage."""
+    def fed(legs, arm):
+        volts = dict.fromkeys(config.LEG_IDS.values(), legs) | dict.fromkeys(config.ARM_IDS.values(), arm)
+        return [r | {"voltage_by_id": volts} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])]
+    judge(fed(7.1, 7.4))
+    judge(fed(6.6, 6.7))                                 # a battery that sags is another matter
+    with pytest.raises(stage.Stop, match="the legs' servos read lower than the arm's by") as stop:
+        judge(fed(6.1, 7.4))
+    assert "two tails" in stop.value.do
+
+
+def test_a_joint_that_trails_as_worn_gears_do_is_said():
+    most = GATE["arm_error_deg_max"]["shoulder_yaw"]
+    for deg, said in ((most + 0.5, False), (most + stage_robot.ON_TARGET_DEG + 0.5, True)):
+        rows = a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])
+        sheet = stage.Sheet(lambda text: None)
+        for r in rows:
+            r["present"] = [0.0] * 10 + [np.radians(deg)] + [0.0] * 6
+        judge(rows, sheet=sheet)
+        assert any("shoulder_yaw, more than" in r["name"] for r in sheet.rows) == said, deg
 
 
 def test_a_walk_without_one_imu_reading_is_no_level_walk():

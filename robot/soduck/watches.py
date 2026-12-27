@@ -13,6 +13,19 @@ from dataclasses import dataclass
 import numpy as np
 
 
+REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at a walk's peaks: below it the Pi goes, and the robot falls
+COLD_SHARE = 0.03                       # (call) by how much of its sag a pack sags more for each degree colder: cells give way about half as much again from 25 C to 10
+COLDER = ". It is {:.0f} degrees colder than at stage 3, and cold cells give way more: an hour in a warm room helps too"
+
+
+def walks_from(battery, coldest):
+    """The volts from which a walk may begin, by stage 3's battery.json, and by how many degrees the robot is colder now than it was then."""
+    need, was = float(battery["walks_from_v"]), battery.get("coldest_c")
+    if was is None or coldest is None or not was > coldest:
+        return need, 0.0
+    return max(need, REGULATOR_V + float(battery["dip_v"]) * (1 + COLD_SHARE * (was - coldest))), float(was - coldest)
+
+
 @dataclass
 class BatteryThresholds:
     """Per cell of the 2S pack, volts. ASSUMED until DESIGN 7.3's budget sets them from the cells as built."""

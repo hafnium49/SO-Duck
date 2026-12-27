@@ -267,7 +267,8 @@ def subclass(upstream):
                 battery = Path(options.pop("battery", None) or RECORD / "stage3" / "battery.json")
                 self.controller = build_controller(self, contract=self.contract, cleared=self.cleared, **options)
                 try:                                # how far this battery sags at a walk's peaks: stage 3 measured it (stage_robot.voltage)
-                    self.controller.machine.walks_from_v = float(json.loads(battery.read_text(encoding="utf-8"))["walks_from_v"])
+                    self.controller.battery_at_stage_3 = json.loads(battery.read_text(encoding="utf-8"))
+                    self.controller.machine.walks_from_v = float(self.controller.battery_at_stage_3["walks_from_v"])
                 except (OSError, ValueError, KeyError, TypeError):
                     pass                            # stage 3 was not taken yet: only a critical battery is refused
 

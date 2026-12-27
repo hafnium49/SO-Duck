@@ -579,7 +579,7 @@ def _second_look(bus, joint, sign, zero, stood, hands, wait, say):
                 break
             # A hand that holds a joint on its mark and presses Enter too is off by a degree now and then. The joint goes there by itself, and as the gauge
             # does not say to which side it leans, the first turn may be the wrong one: then it reads twice as much. Anything else is no turn that the gauge saw
-            if off > STEERS_DEG * (1 if last is None else 2) or turns == 3 or last is not None and AGAIN_DEG < abs(off - 2 * last) and off > last / 2:
+            if off > STEERS_DEG * (1 if last is None else 2) or turns == 3 or last is not None and AGAIN_DEG < abs(off - 2 * last) and off > max(last / 2, AGAIN_DEG + 0.3):
                 say(f"that is {off:.1f} deg from {READS[joint]:g}: once more")
                 break
             way = -way if last is not None and off > last else way

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from soduck import armprep, config, library, policy, settle, simbus, stage, stage_arm, stage_robot
+from soduck import armprep, config, library, policy, settle, simbus, stage, stage_arm, stage_robot, watches
 from soduck.simbus import DUTY_LOAD
 from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, looked_over, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
@@ -1055,6 +1055,43 @@ def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm
     assert need == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
     if not sound:
         stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
+
+
+def test_a_cold_robot_is_warmed_before_its_battery_is_blamed(tmp_path):
+    """Sound cells at 10 C may give way twice as much as at 25. The stage had the owner buy parts."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, 0.45)
+    for s in rig.sim.servos.values():
+        s.set("Present_Temperature", 11)
+    assert take(rig, 3, "voltage") == 1
+    stopped(rig, 3, "so a walk needs a battery of", "The robot is cold, 11 C", "warm room for an hour")
+    assert json.loads((rig.folder / "battery.json").read_text())["coldest_c"] == 11
+
+
+def test_what_the_cells_give_way_by_slowly_counts_too(tmp_path):
+    """0.12 V lower after the load than before it: taken for the battery's own discharge, a walk of minutes found it lower still."""
+    needs = []
+    for falls in (0.0, 0.003):
+        folder = tmp_path / str(falls)
+        folder.mkdir()
+        rig, _ = duck(folder, 3)
+        battery_of(rig, 0.2, falls=falls)
+        take(rig, 3, "voltage")
+        needs.append(json.loads((rig.folder / "battery.json").read_text())["dip_v"])
+    assert needs[1] > needs[0] + 0.05, needs
+
+
+def test_a_robot_that_is_colder_than_at_stage_3_needs_more_battery(tmp_path):
+    assert watches.walks_from({"dip_v": 1.5, "walks_from_v": 7.7}, 10) == (7.7, 0.0)                       # an older record
+    assert watches.walks_from({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 20}, 25) == (7.7, 0.0)
+    need, colder = watches.walks_from({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 20}, 10)
+    assert need == pytest.approx(6.2 + 1.5 * 1.3) and colder == 10
+    assert watches.walks_from({"dip_v": 0.3, "walks_from_v": 7.0, "coldest_c": 20}, 10)[0] == 7.0
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    (rig.record / "stage3" / "battery.json").write_text(json.dumps({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 40}))          # the simulated servos read 30
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "the battery, for a walk's peaks", "10 degrees colder than at stage 3", "warm room")
 
 
 def test_a_gripper_that_always_reads_the_same_voltage_does_not_hide_a_bad_lead(tmp_path):

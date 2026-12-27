@@ -75,6 +75,7 @@ import numpy as np
 
 from .config import ARM as JOINTS, JAW_CLOSED_DEG, JAW_SHUT_DEG, LOOP_S
 from .motions import START_TOLERANCE, Motion, Player, clamp_jaw, jaw_inside, near
+from .watches import COLDER
 
 LEGS = slice(0, 10)
 ARM = slice(10, 16)
@@ -322,6 +323,7 @@ class ModeMachine:
         self._steps_on = 0                  # cycles of that
         self._critical_s = 0.0              # for how long the battery has been critical in Walk, counted down ten times slower
         self.walks_from_v = 0.0             # below this A does not walk on: stage 3's figure, from how far the battery sags
+        self.colder_by = 0.0                # ... and by how many degrees the robot was colder at the start than at stage 3: the sag grows with it
         self.off_asked_s = 0.0             # s left in which a shutdown with the soles on something is carried out
         self._own_stop_s = 0.0              # s left in which A does not walk on: the program itself has just stopped the walk
         self._soles_said = None             # ... and soles that read too far off level to walk
@@ -1096,7 +1098,7 @@ class ModeMachine:
         if "pause" in kinds and self.paused and self._own_stop_s > 0:        # pressed for the stop that has come by itself: not to walk on
             self._say(out, "it has just stopped by itself: with nobody's hands on it, press A again to walk on", True)
         elif "pause" in kinds and self.paused and status.volts is not None and status.volts < self.walks_from_v:
-            self._say(out, f"the battery reads {status.volts:.1f} V, and by stage 3's reading of its sag a walk needs {self.walks_from_v:.1f} V: charge it", True)
+            self._say(out, f"the battery reads {status.volts:.1f} V, and by stage 3's reading of its sag a walk needs {self.walks_from_v:.1f} V: charge it" + COLDER.format(self.colder_by) * (self.colder_by > 0), True)
         elif "pause" in kinds and self.paused and status.warm is not None:
             self._say(out, "the {} reads {:.0f} C: let the legs cool below {:.0f} before the next walk".format(*status.warm), True)
         elif "pause" in kinds:

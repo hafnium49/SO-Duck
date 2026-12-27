@@ -328,6 +328,16 @@ def test_a_heel_that_stood_up_is_not_stored_as_a_twist(tmp_path, soon):
     assert first_steps(rig) == 0 and kept(rig) == pytest.approx(0.0, abs=0.12), tail(rig)
 
 
+@pytest.mark.parametrize("off, passes", [({"left_hip_yaw": 10.0}, False), ({"left_hip_yaw": 1.5, "left_knee": -1.0, "left_ankle": 1.0}, True)])
+def test_a_hip_that_turns_while_the_feet_are_pressed_down_is_no_new_reference(tmp_path, soon, off, passes):
+    """The soles' twist is the same with it. Its 10 degrees went into the file that stage 4 goes by, and stage 4 passed."""
+    rig, _ = duck(tmp_path, 3)
+    rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, off), setattr(r.body, "feet", (True, True)))
+    assert (first_steps(rig) == 0) == passes, tail(rig)
+    was = json.loads((rig.folder / "legs.json").read_text())
+    assert passes or "(hip yaw)" in rig.said[-1] and max(abs(a) for a in was) < 1.0, rig.said[-1]
+
+
 def test_a_heel_that_is_pressed_down_at_the_second_asking(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.0})
     rig.hands.answers["press each heel and each toe down"] = lambda p: seat(rig)
