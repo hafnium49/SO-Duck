@@ -517,10 +517,26 @@ def test_a_duck_whose_legs_were_never_trimmed_gets_its_zeros_from_the_stand(tmp_
     assert code == 0, (off, rig.said[-3:])
     assert len(asked) == 1 and "no zeros against that" in asked[0]
     for k in range(5):                                   # what is left is alike in both legs, and a quarter of what was
-        assert abs(left[k] - stage_robot.TWINS[k] * left[k + 5]) < 0.5 and abs(left[k]) <= 0.25 * abs(off[k] + stage_robot.TWINS[k] * off[k + 5]) + 0.4, (names[k], off, left)
+        assert abs(left[k] - stage_robot.TWINS[k] * left[k + 5]) < 0.5 and abs(left[k]) <= 0.25 * abs(off[k] + stage_robot.TWINS[k] * off[k + 5]) / 2 + 0.4, (names[k], off, left)
 
 
-@pytest.mark.parametrize("post, plate, over, words", [("88.5", "0", "0", "the stand leans"), ("90", "1.5", "0", "the stand leans"), ("90", "0", "6", "the trunk sits turned")])
+def test_a_duck_that_was_never_trimmed_gets_through_the_whole_of_stage_3(tmp_path, monkeypatch):
+    """The later readings of the stage, both feet pressed down and the trunk's lean, are with the zeros just set. Its soles read 1.4 degrees
+    otherwise at the second seating, though no joint by more than 0.7: with a limit of 1 one sound Duck in four got no offer and an end."""
+    horns = {"left_knee": 6.0, "left_ankle": 5.0, "right_hip_pitch": -4.0, "right_hip_yaw": 5.0}
+    rig, port = duck(tmp_path, 3, legs_off=horns)
+    rig.body.horns = np.radians([horns.get(n, 0.0) for n in config.STUDY_LEGS])
+    read, n = stage_robot.off_zero, itertools.count()
+    monkeypatch.setattr(stage_robot, "off_zero", lambda *a: read(*a) + (np.eye(10)[3] + np.eye(10)[4]) * 0.7 * (next(n) == 1))
+    rig.hands.answers["a new servo"] = lambda p: "n"
+    gauge(rig)
+    assert take(rig, 3) == 0, rig.said[-4:]
+    line, record = rig.verdict(3)
+    before, now = next(r["value"] for r in record["readings"] if r["name"].startswith("left_knee: its zero set"))
+    assert before == 0.0 and abs(now - 6.0) < 1.5
+
+
+@pytest.mark.parametrize("post, plate, over, words", [("88.5", "0", "0", "the stand leans"), ("0", "0", "0", "set to zero on the post"), ("90", "1.5", "0", "the stand leans"), ("90", "0", "6", "the trunk sits turned")])
 def test_a_crooked_stand_does_not_make_crooked_legs(tmp_path, post, plate, over, words):
     """The post's foot 1.9 mm out of square: a sound Duck's knees took 6 degrees each, and no reading of stages 3 to 5 was outside its limit afterwards."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.3, "right_knee": 6.0, "left_hip_yaw": 5.0, "right_hip_yaw": 5.0})
