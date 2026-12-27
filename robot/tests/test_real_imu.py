@@ -128,7 +128,7 @@ def test_an_imu_that_stops_answering_is_said_once_and_comes_back(board, tmp_path
     assert np.array_equal(read(), last)                                 # what the IMU watch takes for frozen
     assert 5 <= board.chips[0].reads - tried <= 60                      # some twenty tries in 0.4 s, not two hundred
     said = [t for t in capsys.readouterr().out.splitlines() if t.startswith("[IMU]")]
-    assert len(said) == 1 and ("no reading yet" if fault == "asleep" else "Remote I/O error") in said[0]
+    assert len(said) == 1 and ("started anew by itself" if fault == "asleep" else "Remote I/O error") in said[0]
     board.fault, board.awake = None, True
     assert seen(read, lambda v: v[2] > last[2])
 
@@ -153,5 +153,9 @@ def test_a_misread_that_no_robot_can_make_does_not_reach_the_policy(board, tmp_p
     time.sleep(0.2)
     assert all(abs(read()[5]) < 40 for _ in range(20) if time.sleep(0.005) is None)
     assert found["dropped"]() > 3                                       # stage 1 counts them
+    before = found["dropped"]()
+    board.up = (-0.01, -0.01, -0.01)                                    # all bits 1: a robot without weight, for the policy
+    time.sleep(0.2)
+    assert all(read()[5] > 9 for _ in range(20) if time.sleep(0.005) is None) and found["dropped"]() > before + 3
     board.up = (1.0, 2.0, 9.7)
     assert seen(read, lambda v: v[5] == 9.7)

@@ -233,7 +233,7 @@ def imu_frame(rig, sheet):
     share = float(odd.any(axis=1).mean()) + (dropped() - before) / len(level)      # those that no robot can make never come so far (walk.quiet)
                  # a median hides them, and the policy acts on each. The Duck walks as it is, so it stops nothing
     sheet.note("at rest, readings that jump", round(share, 3), f"{100 * share:.0f} % of 250" + ("" if share <= 0.01 else
-               ". The Pi misreads the IMU so often. If the robot walks badly, show this line to a session: another builder's went away with I2C by software (dtoverlay=i2c-gpio)"))
+               ". The Pi misreads the IMU so often. If the robot walks badly, show this line to a session: another builder's went away with I2C by software (dtoverlay=i2c-gpio, as bus 1 and the hardware's own switched off, or the program still reads by that)"))
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
     sheet.reading("at rest, the gyro's largest axis", float(np.abs(np.median(level[:, :3], axis=0)).max()), "rad/s", high=REST_RAD_S,
                   do="Take the hands off and let it stand still. If it repeats, its calibration is wrong: " + IMU_DO)
