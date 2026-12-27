@@ -169,7 +169,9 @@ def test_a_stage_2_begun_on_another_pc_before_the_pass_does_not_take_it_back(two
     after_stage_2(pi, pc, fetched, "2027-02-20 12:00:00")
     assert take(pi)[0]
     for when, stays in (("2027-02-19 20:00:00", True), ("2027-02-21 20:00:00", False)):
-        handover.begun(on_pc(pc, fetched), pi / "stage2", when)
+        other = pc.parent / f"another PC {stays}"
+        handover.begun(on_pc(other, fetched), other / "stage2", when)
+        (pi / "stage2" / handover.FILE).write_bytes((other / "stage2" / handover.FILE).read_bytes())
         assert take(pi)[0] is False and take(pi)[1].passed(2) is stays
 
 

@@ -2112,8 +2112,8 @@
     },
     {
       "path": "robot/tests/test_handover.py",
-      "bytes": 8069,
-      "sha256": "25b37d570b32b514039e03c54239feead839d8ced3ebeef0dccd902fd48f61e3"
+      "bytes": 8226,
+      "sha256": "f6d9fa6132c866672aa2a89af8f628753bdb61f6e00d6f33f4c1627f3be0ae9f"
     },
     {
       "path": "robot/tests/test_late_answers.py",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123706781
+  "total_bytes": 123706938
 }
