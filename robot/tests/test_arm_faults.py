@@ -28,12 +28,12 @@ JAW = config.ARM_IDS[config.JAW]
 
 class Pad:
     def __init__(self, run):
-        self.run, self.on, self.axes = run, True, {}
+        self.run, self.on, self.axes, self.hat = run, True, {}, (0, 0)
         self.buttons = dict.fromkeys(("A", "B", "X", "Y", "LB", "RB"), False)
 
     @property
     def latest(self):
-        return gp.Sample(self.run.t, dict(self.axes), dict(self.buttons), (0, 0), connected=self.on)
+        return gp.Sample(self.run.t, dict(self.axes), dict(self.buttons), self.hat, connected=self.on)
 
     def hold(self, name, seconds):
         self.buttons[name] = True
@@ -1654,3 +1654,54 @@ def test_a_flat_battery_sends_no_arm_off_that_has_a_joint_without_torque():
     for _ in range(100):
         step(m, st, [], 1)
         assert m.mode == "arm" and np.allclose(st.present, at)
+
+
+HELD_OVER = {"a stick": ("axes", {"left_y": -1.0}), "the d-pad": ("hat", (0, 1)), "a trigger": ("axes", {"right_trigger": 1.0})}
+
+
+def moved(run, seconds):
+    """How far the arm and the jaw go from now on (deg)."""
+    was = np.r_[run.joints()[10:], ft.steps_to_rad(run.port.servos[JAW].true_position)]
+    run.go(seconds=seconds)
+    return math.degrees(np.abs(np.r_[run.joints()[10:], ft.steps_to_rad(run.port.servos[JAW].true_position)] - was).max())
+
+
+@pytest.mark.parametrize("what", HELD_OVER)
+def test_a_stop_ends_what_the_other_hand_still_holds_over(what):
+    run = begun("jaw open", "free", seconds=2.0)
+    run.go(seconds=0.5)
+    setattr(run.c.pad, *HELD_OVER[what])
+    run.go(seconds=0.6)
+    run.c.pad.hold("B", 0.2)
+    run.go(seconds=0.8)                                      # the jog brakes
+    assert moved(run, 1.5) < 0.3
+    run.c.pad.axes, run.c.pad.hat = {}, (0, 0)
+    run.go(seconds=0.2)
+    setattr(run.c.pad, *HELD_OVER[what])
+    assert moved(run, 0.8) > 1.0                             # let go once, it goes on
+
+
+@pytest.mark.parametrize("what", HELD_OVER)
+def test_free_control_and_a_gamepad_that_comes_on_late_begin_with_everything_let_go(what):
+    run = begun("jaw open", seconds=2.0)
+    setattr(run.c.pad, *HELD_OVER[what])
+    if what != "a trigger":                                  # which moves the jaw with the stored motions too
+        run.c.pad.hold("RB", 0.2)
+        assert moved(run, 1.0) < 0.3
+    late = begun("jaw open", "free", seconds=2.0)
+    late.c.pad_seen, late.c.pad = False, Pad(late)
+    setattr(late.c.pad, *HELD_OVER[what])
+    assert moved(late, 1.0) < 0.3
+
+
+def test_b_ends_a_motion_that_waits_for_the_link_too():
+    run = begun("park", seconds=1.5)
+    assert run.c.machine.mode == "moving"
+    run.c.pad.on = False
+    run.go(seconds=1.5)
+    run.c.pad.on = True
+    run.go(seconds=0.2)
+    run.c.pad.hold("B", 0.2)
+    run.go(seconds=1.0)
+    run.c.pad.hold("A", 0.2)                                 # the link is back
+    assert run.c.machine.mode == "arm" and moved(run, 1.0) < 0.3

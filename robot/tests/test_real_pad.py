@@ -102,6 +102,31 @@ def test_a_pad_that_comes_back_within_one_look_is_the_one_that_is_read(sdl, look
     assert seen[-1].connected and seen[-1].axes["left_y"] == pytest.approx(-0.7, abs=0.001)
 
 
+def test_a_tap_that_is_over_before_the_next_look_is_heard(sdl, monkeypatch):
+    """B for thirty milliseconds, as one hits it in a fright: every second one was lost."""
+    plug(sdl)
+    device, seen, events, looks = Device(), [], pygame.event.get, []
+    monkeypatch.setattr(Device, "latest", property(lambda self: None, lambda self, value: seen.append(value)), raising=False)
+
+    def with_a_tap():
+        looks.append(1)
+        got = []
+        if len(looks) % 4 == 0:
+            own = ctypes.c_void_p(sdl.SDL_JoystickOpen(0))
+            for down in (1, 0):                              # down and up again since the last look
+                sdl.SDL_JoystickSetVirtualButton(own, 1, down)
+                got += events()
+        return got + events()
+    monkeypatch.setattr(pygame.event, "get", with_a_tap)
+    device.start()
+    try:
+        waited(lambda: len(seen) >= 18)
+    finally:
+        device.stop()
+    b = [s.buttons["B"] for s in seen[4:16]]
+    assert b.count(True) == 3 and not any(x and y for x, y in zip(b, b[1:]))        # each once, and let go after it
+
+
 def test_another_pad_that_lacks_a_control_is_no_link_and_does_not_end_the_reading(sdl, looked):
     plug(sdl, (2, 4, 0))
     assert not looked().connected

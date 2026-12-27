@@ -418,8 +418,10 @@ class Controller:
             self.stranger = other
             if other is not None:
                 self._tell(f"another gamepad, {other}, and stage 1 learned the controls of {self.pad.name}: it is not listened to")
-        if sample is not None and sample.connected:
+        if sample is not None and sample.connected and not self.pad_seen:
             self.pad_seen = True
+            if self.powered:                 # it comes on late, and may lie on its stick
+                self.machine.need_centre = True
         if not self.pad_seen:            # no gamepad yet: it waits, idle (DESIGN 7.5); the terminal still works
             return [], gp.Controls(t=t), False
         lost = self.link.update(sample, t)
@@ -431,8 +433,8 @@ class Controller:
         if lost and self.link.try_restore(controls):
             self._tell("link restored")
             return [], gp.Controls(t=t), False           # that press only brings the link back: nothing starts by it
-        if lost:
-            return [], controls, True
+        if lost:                             # nothing goes on by it, but a stop is a stop
+            return [gp.Intent("stop")] if "B" in controls.presses and self.machine.mode in ("walk", "arm", "moving") else [], controls, True
         mode = {"moving": "arm"}.get(self.machine.mode, self.machine.mode)
         return gp.intents(mode, controls, self.machine.arm_mode, limits=self.limits), controls, lost
 
