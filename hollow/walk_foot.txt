@@ -4,9 +4,9 @@ The same for the foot, below z = 118 mm, with the socket and the saddle in conta
 
 | Robot | Nine in ten last longer, all six commands | Half last longer | Weakest at (x, y, z mm) | Largest shear on a neck screw N | Its hole stretches by mm | The worst hole, by hand: nine in ten last longer | Half last longer |
 | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| nominal | 66 | 800 | [-11.2, 15.8, 75.8] | 102 | 0.00 | 0.94 | 16 |
-| the mount gives way | 21 | 270 | [-11.2, 15.8, 75.8] | 132 | 0.00 | 0.36 | 6.2 |
-| all together 1 | 5.9 | 85 | [-11.2, 15.8, 75.8] | 151 | 1.06 | 0.13 | 2.4 |
-| all together 2 | 7.5 | 100 | [-11.2, 15.8, 75.8] | 151 | 0.05 | 0.15 | 2.7 |
-| all together 3 | 3.9 | 57 | [-11.2, 15.8, 75.8] | 151 | 0.74 | 0.091 | 1.7 |
-| all together 4 | 7.3 | 110 | [-11.2, 15.8, 75.8] | 151 | 0.77 | 0.12 | 2.2 |
+| nominal | 77 | 940 | [-11.2, 15.8, 75.8] | 110 | 0.00 | 1.1 | 19 |
+| the mount gives way | 21 | 290 | [-11.2, 15.8, 75.8] | 151 | 0.04 | 0.4 | 7.2 |
+| all together 1 | 4.7 | 69 | [-11.2, 15.8, 75.8] | 151 | 1.00 | 0.094 | 1.8 |
+| all together 2 | 9.6 | 130 | [-11.2, 15.8, 75.8] | 148 | 0.00 | 0.18 | 3.1 |
+| all together 3 | 3.9 | 56 | [-11.2, 15.8, 75.8] | 151 | 1.07 | 0.088 | 1.7 |
+| all together 4 | 7.5 | 100 | [-11.2, 15.8, 75.8] | 151 | 0.75 | 0.11 | 2 |

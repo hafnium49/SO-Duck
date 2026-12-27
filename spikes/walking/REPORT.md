@@ -85,7 +85,7 @@ So the limits make these falls rare and do not end them. Upstream's steps on the
 
 ### Why the steps are quicker
 
-Each step rocks the arm, and that is what wears the printed parts ([STRENGTH.md](../../hollow/STRENGTH.md)). A quicker step is a smaller one. In the simulation the neck mount lasts 1.3 times as long at 1.1 times upstream's steps on a robot as designed. On the four worst ones it is 0.9 to 2.1 times, and the shortest of their lives doubles ([the hours](../../hollow/STRENGTH.md#walking-tires-it)). On the lighter parts of 2026-12-26 it was 1.7 times as designed. So [`many.py`](many.py) counted what quicker steps cost: the four robots with every fault at once walk the twenty commands thirty times over, each time with other noise and begun at another moment of the stride.
+Each step rocks the arm, and that is what wears the printed parts ([STRENGTH.md](../../hollow/STRENGTH.md)). A quicker step is a smaller one. In the simulation the neck mount lasts 1.8 times as long at 1.1 times upstream's steps on a robot as designed. On the four worst ones it is 0.9 to 2.1 times, and the shortest of their lives doubles ([the hours](../../hollow/STRENGTH.md#walking-tires-it)). On the lighter parts of 2026-12-26 it was 1.7 times as designed. So [`many.py`](many.py) counted what quicker steps cost: the four robots with every fault at once walk the twenty commands thirty times over, each time with other noise and begun at another moment of the stride.
 
 | Steps, times upstream's | Falls on the parts of 2026-12-26 | On the last parts ([output](many.txt)) |
 | ---: | ---: | ---: |

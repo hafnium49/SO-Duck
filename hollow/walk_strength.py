@@ -1,6 +1,6 @@
 """The neck mount under the loads of walking and of falling while walking: the record is STRENGTH.md, the figures walk_strength.txt.
 
-    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.15,0.15,0.8 --out loads.npz
+    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.12,0.15,0.8 --out loads.npz
     python hollow/walk_strength.py loads.npz            # about a quarter of an hour
 
 mount_loads.py keeps the force and the moment that the trunk puts into the mount. Here they go into the mesh and the unit loads of fine_strength.py, on
