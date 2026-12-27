@@ -80,14 +80,14 @@ def run_prepare(tmp_path, port, act, *more):
     return code, said, person
 
 
-def test_prepare_takes_the_followers_six_in_one_chain_and_the_seventh_alone(tmp_path):
+def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain(tmp_path):
     chain = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Overload_Torque=25, Unloading_Condition=0,
                       Homing_Offset=5 * i) for i in range(1, 7)]
     seventh = SimServo(1, position=700)
     port = Recorder([])
     code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
     assert code == 0, said
-    assert sum("plug" in t.lower() for t in person.asked) == 2                     # two plug-ins for seven servos
+    assert ["seventh" in t for t in person.asked if "plug" in t.lower()] == [True, False]   # two plug-ins for seven servos, a supply lead turned round meets one
     got = {s.id: s for s in chain + [seventh]}
     assert set(got) == set(config.ARM_IDS.values()) and chain[0].id == 40 and chain[3].id == 44 and seventh.id == 43
     limits = armprep.torque_limits()
@@ -161,14 +161,26 @@ def test_prepare_takes_them_one_at_a_time_when_the_chain_hides_one(tmp_path):
     ([SimServo(i) for i in range(1, 7)], SimServo(41), "already prepared as shoulder_pitch"),
     ([SimServo(i, Present_Voltage=50) for i in range(1, 7)], SimServo(1), "5.0 V at the servos, below 6.6 V"),
     ([SimServo(i, Present_Voltage=121) for i in range(1, 7)], SimServo(1), "a 12 V supply harms"),
+    ([SimServo(i, Present_Voltage=121) for i in range(1, 7)], SimServo(1, Present_Voltage=121), "a 12 V supply harms"),
 ])
 def test_prepare_refuses(tmp_path, chain, seventh, why):
     port = Recorder([])
-    before = [bytes(s.mem) for s in chain]
-    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    before, new = [bytes(s.mem) for s in chain], bytes(seventh.mem)
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
     assert code == 1 and why in said[-1], said
     if "supply" in why or "5.0" in why:
         assert [bytes(s.mem) for s in chain] == before                             # nothing written
+    if seventh.get("Present_Voltage") == 121:                                      # and with the wrong supply the six are never plugged in
+        assert bytes(seventh.mem) == new and len(person.asked) == 1
+
+
+def test_one_of_the_followers_six_is_not_taken_for_the_new_one(tmp_path):
+    """It would become the seventh, and the new one too at the next try: two on one ID, and no way out was named. A stage breaker found it."""
+    chain, port = [SimServo(i) for i in range(1, 7)], Recorder([])
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, chain[3]))
+    assert code == 1 and "it is one of its six" in said[-1] and [s.id for s in chain] == [1, 2, 3, 4, 5, 6] and len(person.asked) == 1
+    new = SimServo(1)
+    assert run_prepare(tmp_path, port, plugs(port, chain, new))[0] == 0 and new.id == 43
 
 
 def test_prepare_stops_at_a_servo_that_does_not_keep_a_setting(tmp_path):
@@ -601,6 +613,22 @@ def test_figures_refuses(tmp_path, change, why):
     assert config_path.read_bytes() == before
 
 
+@pytest.mark.parametrize("change, rows, why", [
+    ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, (20, 50, 51), None),                    # a gear breaks loose: a reading or two of full duty
+    ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, (50, 51, 52), "at its torque limit"),
+    ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, tuple(range(10, 90, 10)), "at its torque limit"),        # twice in a while it is no spike
+    ({"missing": [44]}, (20, 50, 80), None), ({"missing": [44]}, (20, 40, 60, 80), "did not answer")])
+def test_figures_live_with_what_a_sound_arm_does_now_and_then(tmp_path, change, rows, why):
+    path = recording(tmp_path)
+    lines = [json.loads(line) for line in path.read_text().splitlines()]
+    path.write_text("\n".join(json.dumps(r | (change if k in rows else {})) for k, r in enumerate(lines)))
+    if why is None:
+        assert armprep.figures([path], PREDICTED, FULL, PAYLOAD)[0]
+    else:
+        with pytest.raises(armprep.Refused, match=why):
+            armprep.figures([path], PREDICTED, FULL, PAYLOAD)
+
+
 def test_figures_from_a_stage_2_run(tmp_path):
     record = tmp_path / "run.jsonl"
     code, said, _ = stage_2(tmp_path, 75, record=record, cycles=900)
@@ -666,3 +694,93 @@ def test_half_a_character_does_not_end_the_hearing(tmp_path):
         hands._start()
         hands.thread.join(5)
         assert hands._take(True) not in ("y", "n", "") and hands._take(True) == "y"
+
+
+# ------------------------------------------------------------------ one spare (MAINTENANCE.md, Spares worth keeping)
+@pytest.mark.parametrize("joint, before", [("left_knee", 31), ("right_hip_yaw", 1), ("forearm_pitch", 1)])
+def test_a_spare_gets_its_number_and_its_middle_and_a_legs_nothing_else(tmp_path, joint, before):
+    """No command could write a leg's number, so a leg servo that died was the end of the robot."""
+    spare = SimServo(before, position=900, Homing_Offset=40, P_Coefficient=20, Return_Delay_Time=250)
+    limits = spare.get("Max_Torque_Limit"), spare.get("Overload_Torque")
+    port = Recorder([spare])
+    code, said, _ = run_prepare(tmp_path, port, lambda text: None, joint)
+    assert code == 0, said
+    spare.power_cycle()
+    want, table = armprep.plan(joint, armprep.torque_limits())
+    assert spare.id == want == (config.ARM_IDS | config.LEG_IDS)[joint] and {n: spare.get(n) for n in table} == table
+    assert abs(spare.get("Present_Position") - ft.CENTRE) <= 2 and not spare.get("Torque_Enable")
+    leg = joint in config.LEG_IDS
+    assert not leg or (spare.get("Max_Torque_Limit"), spare.get("Overload_Torque")) == limits
+    assert ("nearest to its twin" in said[-1]) == leg and f"Write {want} on it" in said[-1]
+
+
+@pytest.mark.parametrize("servos, joint, why", [([42], "left_knee", "prepared for the arm|already prepared"), ([23], "right_knee", "already prepared as left_knee"), ([1, 30], "left_knee", "one servo wanted"),
+                                                 ([], "left_knee", "no servo answers"), ([1], "knee", "no joint 'knee'")])
+def test_what_is_not_a_spare_for_that_joint_is_left_as_it_is(tmp_path, servos, joint, why):
+    import re
+    port = Recorder([SimServo(i) for i in servos])
+    code, said, _ = run_prepare(tmp_path, port, lambda text: None, joint)
+    assert code == 1 and re.search(why, said[-1]) and sorted(port.servos) == servos, said
+
+
+@pytest.mark.parametrize("who", ["seventh", "chain"])
+def test_a_servo_of_the_12_v_kind_is_asked_about_before_its_reading_is_written_over(tmp_path, who):
+    """It turns at 7.5 V too, only weaker, and `prepare` said PASS to it (a reader who opened the parcels, 2026-12-27)."""
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    odd = seventh if who == "seventh" else chain[2]
+    odd.set("Max_Voltage_Limit", 140)
+    port = Recorder([])
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    asked = [t for t in person.asked if "14.0 V, as the 12 V kind" in t]
+    assert code == 0 and len(asked) == 1, said
+    assert ("ID 1 allows" if who == "seventh" else "ID 3 allows") in asked[0]
+    person = run_prepare(tmp_path, port, plugs(port, chain, seventh))[2]                # prepared, it has the arm's own limit
+    assert not any("12 V kind" in t for t in person.asked)
+
+
+def test_a_12_v_servo_is_not_prepared(tmp_path):
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    seventh.set("Max_Voltage_Limit", 140)
+    port = Recorder([])
+    act = plugs(port, chain, seventh)
+    code, said, person = run_prepare(tmp_path, port, lambda text: "n" if "12 V kind" in text else act(text))
+    assert code == 1 and "12 V kind is too weak here" in said[-1] and seventh.get("Max_Voltage_Limit") == 140 and seventh.id == 1, said
+
+
+class Rated(Recorder):
+    """A port whose one servo runs at another rate than the bus."""
+    rate = 115_200
+
+    @property
+    def baudrate(self):
+        return self._rate
+
+    @baudrate.setter
+    def baudrate(self, value):
+        self._rate = value
+
+    def write(self, data):
+        for s in self.servos.values():
+            s.mute = self._rate != self.rate
+        return super().write(data)
+
+
+def test_a_servo_at_another_rate_is_named_and_not_called_a_loose_plug(tmp_path):
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    port = Rated([])
+    port.baudrate = 1_000_000
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    assert code == 1 and "answers at 115200 baud" in said[-1] and port.baudrate == 1_000_000 and seventh.id == 1, said
+
+
+@pytest.mark.parametrize("version, told", [((3, 9), True), ((3, 10), False)])
+def test_servos_whose_own_programs_differ_are_named(tmp_path, version, told):
+    """3.9 beside 3.10 has given garbled answers (huggingface/lerobot, issue 1010)."""
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    for s in [*chain, seventh]:
+        s.set("Firmware_Major_Version", 3), s.set("Firmware_Minor_Version", 10)
+    chain[4].set("Firmware_Major_Version", version[0]), chain[4].set("Firmware_Minor_Version", version[1])
+    port = Recorder([])
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    lines = [t for t in said if "own programs differ" in t]
+    assert code == 0 and len(lines) == told and (not told or "3.9" in lines[0] and "3.10" in lines[0])

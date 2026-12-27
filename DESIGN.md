@@ -387,9 +387,9 @@ Upstream's `xbox_controller.py` cannot be used as it is: the head mode is built 
 **Four layers**, each testable without a controller:
 
 1. **Device.** A thread reads axes, buttons and the d-pad through pygame at 20 Hz, as upstream, and stamps each sample with its time. Controls get names through a mapping table in a file. The default table is upstream's: left stick on axes 0 and 1, right stick on axes 2 and 3, right trigger on axis 4, left trigger on axis 5; A, B, X, Y, LB, RB on buttons 0, 1, 3, 4, 6, 7; the d-pad on hat 0. An `identify` command prints the index of each control as the operator presses it, because indices differ between controller models and drivers.
-2. **Conditioning.** Sign and scale as upstream. A dead zone of 0.08 on each stick axis; upstream has none. **(call)** Triggers read 0 to 1 with upstream's threshold of 0.1. A button gives one press event, with upstream's 0.2 s lock-out. A hold is a press kept for one second. A and Y have both a press and a hold meaning, so their press acts on release, and only if the button came up within the second. B acts the moment it goes down.
+2. **Conditioning.** Sign and scale as upstream. A dead zone of 0.15 on each stick axis, for a used gamepad whose sticks do not come back quite to the middle; upstream has none. **(call)** Triggers read 0 to 1 with upstream's threshold of 0.1. A button gives one press event, with upstream's 0.2 s lock-out. A hold is a press kept for one second. A and Y have both a press and a hold meaning, so their press acts on release, and only if the button came up within the second. B acts the moment it goes down.
 3. **Intents.** A pure function from the mode and the conditioned controls to one intent: a walking command, a mode request, a selection, go, stop, jaw, pause. It refuses what the mode forbids and prints why.
-4. **Link watch. (call)** If no fresh sample arrives for 0.3 s, or the device disappears: the walking command goes to zero, a moving arm slows to a stop and holds, and no new motion starts. When the link returns, nothing resumes until both sticks are centred and A is pressed.
+4. **Link watch. (call)** If no fresh sample arrives for 0.3 s, the device disappears, or a stick that is held over keeps one value for as long as stage 1 found a thumb never does (0.6 s at least): the walking command goes to zero, a moving arm slows to a stop and holds, and no new motion starts. When the link returns, nothing resumes until both sticks are centred and A is pressed.
 
 **Bindings, as first proposed.** [BUILD_PLAN.md](BUILD_PLAN.md) section 9 and the [operator's card](robot/OPERATOR.md) have the ones that were built: Reach is called Arm there, its sticks jog the gripper in place of the look box, and RB, A, X, the d-pad and the triggers do other things. The controls are those upstream already reads, so their indices are known. One is new: left and right on the d-pad, the sideways value of the hat whose up-and-down value upstream reads.
 
@@ -402,7 +402,7 @@ Upstream's `xbox_controller.py` cannot be used as it is: the head mode is built 
 | D-pad left, right | nothing | previous or next stored motion; its name is printed |
 | RB | nothing | go to the selected motion; pressed again, return to the hub |
 | A | pause and resume, as upstream | pause and resume the motion |
-| B | a sound, as upstream, if a speaker is fitted | stop: slow to a halt and hold |
+| B | stop, with a sound, as upstream, if a speaker is fitted | stop: slow to a halt and hold |
 | X | the projector, as upstream, if fitted | close or open the jaw |
 | Y | to Reach; accepted only when the robot stands still with its feet in tolerance (upstream: head mode) | to Walk; accepted only at the walking set's hub |
 | Y held | Park, by the always-available park of 7.6 | Park; held again, leave Park for the hub |
@@ -435,7 +435,7 @@ Settles what the SO-Duck still does that the Duck did, function by function.
 | Head commands into the policy | Stay zero for the public policy, and carry what the contract file names for another; the policy's four head outputs go to no servo | 7.5 |
 | The four head joints and the head itself | Gone. This is the one outright loss. | |
 | Eyes that blink; the projector | In the head. They stay there, unplugged: in the body they would need a hole for their light and a holder each ([WIRING.md](WIRING.md#the-speaker-the-eyes-and-the-projector)). The program's switches stay as upstream | 7.3, this package |
-| Sounds from the speaker | The same treatment; the B button stays as upstream | 7.3, this package |
+| Sounds from the speaker | The same treatment; the B button makes them as upstream, and stops the walk | 7.3, this package |
 | Antennas on the triggers | The same treatment. Two servos need holders, so a place without a new printed part is unlikely; if so it is put to the owner with its cost ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)) | this package |
 | Microphone | Marked as not integrated in upstream's parts list. Nothing to carry over | |
 | Camera | Experimental upstream: a class, a test script and a switch. The same treatment as the other head parts if the owner's Duck has one | this package |
@@ -506,7 +506,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 - **Order the three parts and the parking pad printed by a service,** with the purchase list, so no printing. The service must print PLA at the settings the builder names, or the weight margin of section 4 no longer holds. A seat that filing cannot fix then takes a new order.
 
 **Facts once asked of the owner,** and where they come from instead:
-- **Which SO-101 kit, 7.4 V or 12 V:** decision 8 takes one of the 7.4 V kind; its servos are read at the arm's preparation before anything is written.
+- **Which SO-101 kit, 7.4 V or 12 V:** decision 8 takes one of the 7.4 V kind; its servos are read at the arm's preparation before anything is written, and one that allows itself 12 V or more is asked about.
 - **The Duck's battery, protection board and regulator:** not read; stages 1 and 3 show whether they hold (WIRING.md).
 - **Where the head's cables enter the trunk:** seen at the conversion's step 3, in its photograph.
 - **Whether the Pi was set up from upstream's image, which optional parts it switches on, which gamepad is paired:** read over ssh (the capture of 7.12 and the Pi's Bluetooth pairing).

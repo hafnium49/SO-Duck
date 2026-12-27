@@ -242,3 +242,11 @@ def test_a_damaged_answer_is_no_reason_not_to_take_hold():
     port.read = once
     servotools.turn_on(bus, [40, 41], wait=port.step)
     assert first and all(s.get("Torque_Enable") for s in port.servos.values())
+
+
+def test_a_position_below_zero_is_read_as_that():
+    """With a homing offset the servo counts on below zero, the sign in bit 15: -5 was read as 32,773, eight turns away."""
+    assert ft.decode("Present_Position", (1 << 15 | 5).to_bytes(2, "little")) == -5
+    assert ft.decode_state((1 << 15 | 5).to_bytes(2, "little") + bytes(6))["position"] == -5
+    assert ft.encode("Goal_Position", -5) == (1 << 15 | 5).to_bytes(2, "little")         # held where it is, it is sent back so
+    assert ft.decode("Present_Position", (4095).to_bytes(2, "little")) == 4095

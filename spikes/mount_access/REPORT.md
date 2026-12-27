@@ -97,6 +97,10 @@ Distances are measured along the screw axis, outward from the wall's outer face.
 - The front result does not depend on the head either, because the shaft is what meets the shell.
 - The front screws can be driven with the arm built. So screw access alone does not force the mount to go on before the arm. The shell does force it (see "What the design should do next").
 
+### 2b. The way out for the legs and the hip yaw servos (`leg_out.txt`)
+
+Added 2026-12-27 (`leg_out.py`, on upstream's CAD, not tried on the Duck). The pages had said that a leg comes out downward with its hip yaw servo. It cannot: `roll_motor_bottom` has a stub in the roll bearing of `trunk_bottom`, and the servo above it has no room to rise. The way that is free: the leg's fork off the hip roll servo's two horns, outward; the two screws between that servo and `roll_motor_bottom`; the upper servo's four screws; then both servos straight to the front, out of the pocket of `trunk_top`. The mount stays 4.5 mm clear of that way or more. The servo's two plugs have to be out, for the slot above them is closed in front, and the hip straight ahead: from 3° on it catches in `roll_motor_bottom`. The left side plate of the bare neck stands in the way by 0.6 mm. CONVERSION.md step 4 says it.
+
 ### 3. The cable way into the trunk (`voxels.txt`, `route.txt`, `route.csv`, `sections.png`)
 
 **Candidates**
@@ -207,7 +211,7 @@ $PY -W ignore spikes/mount_access/sections.py                                   
 - **Lifting the shell.** The 8.0 / 11.5 mm lift for the front screws was checked only against the driver lines, the mount and the arm. It was not checked against the shell's own fixings, `body_front`, the battery pack, or anything else in the body.
 - **The body's contents.** The model holds no battery, boards, Raspberry Pi or cables. The upstream guide mounts the battery pack with `body_middle_top` and `body_front`. Whether the space in front of `trunk_top` and `trunk_bottom` (x ≈ 18 to 23, z 38 to 105) is empty on a real Duck is not known.
 - **The real plug against `Rotation_Pitch`.** It cannot be settled from the CAD. The build's first hand sweep settles it, with both cables plugged in (`hollow/BUILD.md`, the checklist's item 9).
-- **Fitting the mount before the hip yaw servos.** For the rear screws this order would be needed. Whether the hip yaw servos can still go in with the mount fitted was not checked.
+- **Fitting the mount before the hip yaw servos.** For the rear screws this order would be needed. They do go in with the mount fitted: from the front, 4.5 mm clear of it (2b).
 - **The rest of the cable.** The route stops at z 38. Its run to the servo board, its fixing points and its length budget are not designed. The cable will stay on the drawn path only if it is fixed along the upright. Lying on the slope moves it away from the stage, not toward it.
 - **The bus-out hop.** The yaw servo's second plug carries the bus to the shoulder pitch servo on the turning stage. That cable must cross the yaw joint, and it is not designed (package 7.2).
 - **The collision library** was stubbed (see Method). `resolve.passes` and other bvh-based checks were not run.

@@ -156,7 +156,7 @@ def test_stage_1_passes(tmp_path):
     last, record = rig.verdict(1)
     assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"
     found = json.loads(rig.config.read_text())
-    assert found["stage_1"] == {"frozen_s": 0.3, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
+    assert found["stage_1"] == {"frozen_s": 0.6, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
     assert any("not against its rim" in t for t in rig.said)                       # 15 % of the speed is a command that the policy stands still on
     assert found["joints_offsets"] == {} and not rig.mapping.exists()              # the usual numbering: no file of its own
     assert not any("servo" in str(k) for k in rig.sim.log)
@@ -173,6 +173,41 @@ def test_a_steady_thumb_and_a_late_radio_do_not_slow_the_walk_and_a_later_one_st
     slow.duck.jitter, slow.duck.late_s = 0.0, 3.0
     assert stage.run(1, stage_pi.STEPS, slow) == 1
     stopped(slow, 1, "notices the lost gamepad")
+
+
+@pytest.mark.parametrize("still_s, frozen_s", [(0.1, 0.6), (0.4, 0.8), (0.7, None)])
+def test_a_thumb_that_holds_still_for_a_moment_is_no_lost_link(tmp_path, still_s, frozen_s):
+    """Gamepads send only what changes, so a stick held over keeps one value now and then: in a walk that must not read as a gamepad that is gone."""
+    rig = pi(tmp_path)
+    rig.duck.late_s = 1.0
+    longest = lambda *a: still_s                         # noqa: E731
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(stage_pi, "changes", longest)
+        assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-20:])
+    assert json.loads(rig.config.read_text())["stage_1"]["frozen_s"] == frozen_s
+
+
+@pytest.mark.parametrize("status, waits", [((3, 3, 3, 3), 0), ((1, 3, 3, 0), 60), ((0, 3, 1, 3), math.inf), ((3, 0, 3, 3), math.inf)])
+def test_the_imus_calibration_waits_a_minute_for_its_compass_and_for_the_rest_until_they_are_content(monkeypatch, status, waits):
+    import sys
+    import types
+    now, seen = [0.0], []
+
+    class BNO055:
+        calibration_status = status
+
+    class Imu:                                           # as upstream's: it asks until the sensor says so
+        def __init__(self, rate, calibrate, upside_down):
+            sensor = BNO055()
+            while not sensor.calibrated and now[0] < 300:
+                now[0] += 0.1
+            seen.append((sensor.calibrated, upside_down))
+    monkeypatch.setitem(sys.modules, "adafruit_bno055", types.SimpleNamespace(BNO055=BNO055))
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime", types.ModuleType("mini_bdx_runtime"))
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime.raw_imu", types.SimpleNamespace(Imu=Imu))
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+    exec(stage_pi.CALIBRATE, {})
+    assert seen == [(waits < 300, False)] and (waits > 300 or now[0] == pytest.approx(waits, abs=0.2))
 
 
 def test_a_gamepad_with_other_numbers_gets_its_own_mapping(tmp_path):
@@ -443,7 +478,7 @@ def test_an_imu_without_a_calibration_makes_its_own_or_stops(tmp_path, works):
     shell = rig.shell
 
     def calibrates(*command, **kw):
-        if "calibrate_imu.py" not in command:
+        if stage_pi.CALIBRATE not in command:
             return shell(*command, **kw)
         if works:
             made.write_bytes(b"x")
@@ -508,3 +543,21 @@ def test_the_real_program_takes_the_level_that_stage_3_kept():
     walker = types.SimpleNamespace(hwi=HWI(bus=Bus(duck(list(config.ALL_IDS.values())))), imu=None, feet_contacts=None,
                                    duck_config=types.SimpleNamespace(json_config={"stage_3_up": [0.05, 0.0, 0.999]}))
     assert walk.build_controller(walker, no_pad=True, terminal=types.SimpleNamespace()).level == [0.05, 0.0, 0.999]
+
+
+@pytest.mark.parametrize("every, told", [(4, True), (0, False)])
+def test_an_imu_that_the_pi_misreads_is_noted_and_stops_nothing(tmp_path, every, told):
+    """One builder's was misread a quarter of the time, and medians hide it. The Duck walks as it is, so it is a line for a session."""
+    rig = pi(tmp_path)
+    n, real = [0], rig.duck.imu
+
+    def imu():
+        v = real()
+        n[0] += 1
+        if every and n[0] % every == 0:
+            v[3] += 1.28
+        return v
+    rig.devices["imu"] = imu
+    assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
+    line = next(t for t in rig.said if "readings that jump" in t)
+    assert ("dtoverlay=i2c-gpio" in line) == told and (told or "0 % of 250" in line)

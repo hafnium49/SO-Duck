@@ -1,9 +1,10 @@
 """A stop that sends the person to a screw or to a new part: what was measured with the old one counts no more."""
 import json
+import math
 
 import pytest
 
-from soduck import handover, stage
+from soduck import handover, stage, stage_robot
 from test_stage_arm import bench, only
 from test_stage_robot import cleared, duck, in_a_walk, leg, servo, tail, take
 
@@ -143,9 +144,10 @@ PLUGS = stage.PLUGS
 @pytest.mark.parametrize("what, do, keys", [
     ("all seventeen servos answer: no (silent: [20])", PLUGS, ["arm", "horn"]), ("servo 20: torque off by itself", "Let it cool", ["horn"]), ("servo 42 did not answer for 0.25 s", PLUGS, ["arm"]),
     ("all seventeen servos answer: no (silent: [40, 41, 42, 43, 44, 45, 46])", PLUGS, ["arm", "lead"]), ("no servo answers", stage.ALL_SILENT, []),
-    ("standing: answers that had to be asked for twice: 80 in 500 cycles", PLUGS, ["arm", "horn"]), ("walking 20: servo 42 did not answer", PLUGS, ["arm"]),
+    ("standing: cycles in which an answer had to be asked for twice: 80 of 500", PLUGS, ["arm", "horn"]), ("walking 20: servo 42 did not answer", PLUGS, ["arm"]),
     ("the drop along the arm: 0.50 V", "make the arm's lead anew from a spare cable", ["lead"]), ("the servo board's USB port fails", stage.USB_CABLE, ["arm", "body"]),
     ("both foot switches close on the blocks: no", "If one switch stays open, check its plug at the Pi (MAINTENANCE.md, Inside the body)", ["arm", "body"]),
+    ("forward: stands still after: nan s", stage_robot.TREMBLES, ["horn"]),
     ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "The next time, set both soles flat", []),
     ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):
@@ -431,3 +433,62 @@ def test_the_walking_program_says_what_an_earlier_run_left_holding(tmp_path, mon
     walker.run()
     out = capsys.readouterr().out
     assert ("the servos hold, from before this start" in out) == held and ("TURNING OFF" in out) != held
+
+
+@pytest.mark.parametrize("deg, answer, passes, words", [(6.0, "l", True, "its zero is"), (-6.0, "l", True, "its zero is"), (6.0, "n", False, "against its twin"), (13.0, "l", False, "a tooth off")])
+def test_a_new_leg_servos_zero_is_stored_as_its_twins(tmp_path, deg, answer, passes, words):
+    """Its horn lands up to half a tooth off, stage 3 allows 4 degrees, and nothing could store it."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": deg})
+    real = rig.hands.answer
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "a new servo" in text else real(text)
+    assert (take(rig, 3, "zeros") == 0) == passes, tail(rig)
+    assert len(asked) == 1 and "The two knee joints" in asked[0] and any(words in t for t in rig.said), rig.said[-6:]
+    zero = json.loads(rig.config.read_text())["joints_offsets"]["left_knee"]
+    assert abs(zero - (math.radians(deg) if passes else 0.0)) < math.radians(0.3)
+
+
+def test_a_trunk_off_its_place_does_not_put_the_new_zero_into_the_sound_leg(tmp_path):
+    """It moves both legs alike, so the sound ankle read further off than the new one, was named, and took its zero."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 5.0 - 6.0, "right_ankle": 5.0})
+    real = rig.hands.answer
+    rig.hands.answer = lambda text: "l" if "Type l, r or n" in text else real(text)
+    take(rig, 3, "zeros")
+    zeros = json.loads(rig.config.read_text())["joints_offsets"]
+    assert abs(zeros["left_ankle"] - math.radians(-6.0)) < math.radians(0.3) and zeros["right_ankle"] == 0, rig.said[-6:]
+
+
+@pytest.mark.parametrize("then, stored", [("l", {"left_knee": 6.0}), ("n", {})])
+def test_the_wrong_leg_typed_is_asked_about_once_more(tmp_path, then, stored):
+    """Seen from the front the sides are swapped: the sound knee took the zero, and stage 3 passed with both 6 degrees off."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0})
+    real, typed = rig.hands.answer, iter(["", "ｒ", then])
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), next(typed))[1] if "Type l, r or n" in text else real(text)
+    assert (take(rig, 3, "zeros") == 0) == bool(stored), rig.said[-4:]
+    assert len(asked) == 3 and "looks like the other leg" in asked[2] and "left knee reads +6" in asked[2]
+    zeros = json.loads(rig.config.read_text())["joints_offsets"]
+    assert all(abs(math.degrees(z) - stored.get(n, 0.0)) < 0.3 for n, z in zeros.items()), zeros
+
+
+def test_two_joints_off_are_the_stands_or_the_feets_and_store_nothing(tmp_path):
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0, "right_ankle": -6.0})
+    assert take(rig, 3, "zeros") == 1 and not any("a new servo" in t for t in rig.hands.asked)
+
+
+@pytest.mark.parametrize("answer, goes_on", [("y", True), ("n", False)])
+def test_stage_2_asks_about_the_body_before_the_arm_goes_back_on(tmp_path, answer, goes_on):
+    """After a fall the look pulls the foot switches' plugs. Asked at stage 3 alone, the arm was on again by then, and came off once more."""
+    there, pc = tmp_path / "there", tmp_path / "pc"
+    there.mkdir()
+    pi = stage.Progress(there, "a digest")
+    pi.set_passed(1, "then")
+    pi.ask("body")
+    (there / "duck_config.json").write_text("{}")
+    rig, _ = bench(tmp_path)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    handover.to_pc(there, tmp_path / "c.json", kept)
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "inside of the body" in text else ""
+    assert (stage.run(2, (), rig) == 0) == goes_on and len(asked) == 1
+    assert stage.Progress(rig.record, stage.program_digest()).passed(1) == goes_on

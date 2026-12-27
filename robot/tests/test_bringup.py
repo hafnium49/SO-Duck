@@ -119,11 +119,15 @@ def test_feedback_stops_unpark_and_park(tmp_path, fault, returning):
     bad = True
     if isinstance(fault, int):
         port.servos[fault].mute = True
-    held = []
+    held, slips = [], 0
     for t in range(t+1, t+15):
         c.lines.append("park" if returning else "unpark")
         c.cycle(now=.02 * t)
         port.step(.02)
+        if fault == "zero" and c.recorder.rows[-1]["feedback_fault"] is None:
+            slips += 1                              # a slip of the wire is bridged, and no longer than this
+            assert slips <= controller.ZERO_READS
+            continue
         held.append(tuple(s.get("Goal_Position") for s in port.servos.values()))
         assert c.machine.mode == "arm" and not c.machine.parking
         assert c.recorder.rows[-1]["feedback_fault"]

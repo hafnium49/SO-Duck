@@ -94,6 +94,16 @@ def test_the_driver_on_the_real_library(plugged):
     assert not bus.read_twice(IDS)[1]
 
 
+def test_a_second_program_does_not_get_the_same_bus(plugged):
+    """Two windows, a walk in each: both programs sent the servos their goals."""
+    cable = plugged(duck(IDS))
+    first = buslib.open_serial(cable.name)
+    with pytest.raises(OSError, match="lock"):
+        buslib.open_serial(cable.name)
+    first.close()
+    buslib.open_serial(cable.name).close()
+
+
 def test_a_cable_pulled_out_is_an_error_of_the_port_and_none_of_the_servos(plugged):
     cable = plugged(duck(IDS))
     bus = buslib.Bus(buslib.open_serial(cable.name))

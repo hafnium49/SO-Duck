@@ -8,8 +8,8 @@
         Read every register of one servo and file it as JSON. Writes nothing to the servo.
     prepare --port P [--dir D]
         The arm's preparation (BRINGUP.md), on the follower arm's own board: all seven servos, two
-        plug-ins. The follower's six in one chain when each answers on its own ID, the new seventh
-        alone; one at a time otherwise. Each servo as setup does it, and it turns so that you see which.
+        plug-ins. The new seventh first, alone, then the follower's six in one chain when each answers on its own
+        ID; one at a time otherwise. Each servo as setup does it, and it turns so that you see which.
     setup --port P --id N --joint J [--dir D] [--write]
         One servo of prepare by itself, for a spare, alone on the follower arm's board. Dumps the servo first, then shows what it would write. With --write: the
         new ID, offsets and limits cleared, the settings table (config.arm_settings, the torque
@@ -164,6 +164,9 @@ def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
         def __getattr__(self, name):
             return getattr(held["bus"], name)
 
+        def __setattr__(self, name, value):
+            setattr(held["bus"], name, value)
+
     def reconnect():                            # the board's serial port may go away with its supply
         if bus is None:
             if held["bus"] is not None:
@@ -171,7 +174,10 @@ def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
             held["bus"] = _bus(args.port)
         return held["bus"]
 
-    return _prepared(lambda: armprep.prepare(Lazy(), args.dir, hands or armprep.Hands(say=say), say, wait, reconnect), say)
+    hands = hands or armprep.Hands(say=say)
+    if args.joint:
+        return _prepared(lambda: armprep.prepare_spare(Lazy(), args.dir, args.joint, hands, say, wait, reconnect), say)
+    return _prepared(lambda: armprep.prepare(Lazy(), args.dir, hands, say, wait, reconnect), say)
 
 
 def cmd_legs(args, bus=None, say=print):
@@ -377,7 +383,7 @@ def cmd_stage(args, say=print):
         if args.fetched:
             folder = rig.record / f"stage{args.stage}"
             handover.to_pc(args.fetched, rig.config, progress)
-            handover.begun(progress, folder)
+            handover.begun(progress, folder, fetched=args.fetched)
 
             def hand_on(progress):
                 handover.pack(rig.config, progress, folder)
@@ -399,7 +405,7 @@ def _end_as_by_hand():
     def end(number, frame):
         signal.signal(number, signal.SIG_IGN)
         raise KeyboardInterrupt
-    for name in ("SIGHUP", "SIGTERM"):
+    for name in ("SIGHUP", "SIGTERM", "SIGQUIT"):              # the last: Ctrl-\, pressed for Ctrl-C
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), end)
 
@@ -413,32 +419,45 @@ def _fine_waits():
 
 # ------------------------------------------------------------------ status, on, off, step (soduck/servotools.py)
 def cmd_status(args, bus=None, say=print):
+    from .bus import BusError
     from . import servotools
-    bus = bus or _bus(args.port)
-    rows, summary = servotools.status(bus, servotools.GROUPS[args.servos])
+    try:
+        bus = bus or _bus(args.port)
+        rows, summary = servotools.status(bus, servotools.GROUPS[args.servos])
+    except (BusError, OSError) as exc:
+        say(f"no answer: {exc}. See that the port is right, the board's USB plug is home and the servos have power")
+        return 1
     for line in servotools.status_lines(rows, summary):
         say(line)
     return 0 if not summary["missing"] and not summary["old_head_ids"] else 1
 
 
 def cmd_on(args, bus=None, say=print, wait=time.sleep):
+    from .bus import BusError
     from . import servotools
-    bus = bus or _bus(args.port)
     try:
+        bus = bus or _bus(args.port)
         servotools.turn_on(bus, servotools.GROUPS[args.servos], wait=wait)
+    except (BusError, OSError) as exc:
+        say(f"{exc}. Some servos may have torque and others not: hold the arm and the robot, and press the stop")
+        return 1
     except RuntimeError as exc:
         say(str(exc))
+        return 1
+    except KeyboardInterrupt:
+        say("broken off: the servos may hold. `off` lets go of them, and so does the stop")
         return 1
     say(f"torque on, {args.servos}: held where they were, own P restored after {servotools.LOW_P_S:.0f} s")
     return 0
 
 
 def cmd_off(args, bus=None, say=print):
+    from .bus import BusError
     from . import servotools
-    bus = bus or _bus(args.port)
     try:
+        bus = bus or _bus(args.port)
         servotools.turn_off(bus, servotools.GROUPS[args.servos], supported=args.supported)
-    except RuntimeError as exc:
+    except (RuntimeError, BusError, OSError) as exc:
         say(str(exc))
         return 1
     say(f"torque off, {args.servos}")
@@ -446,6 +465,7 @@ def cmd_off(args, bus=None, say=print):
 
 
 def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
+    from .bus import BusError
     from . import servotools
     from .hwi import validate_calibration
     try:
@@ -455,8 +475,11 @@ def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
             validate_calibration(saved, bench=True)
         bus = bus or _bus(args.port)
         result = servotools.step_test(bus, args.id, args.deg, args.hold, now=now, wait=wait, calibration=saved)
-    except (ValueError, RuntimeError, OSError) as exc:
+    except (ValueError, RuntimeError, BusError, OSError) as exc:
         say(str(exc))
+        return 1
+    except KeyboardInterrupt:
+        say("broken off: the servo's torque is as it was before")
         return 1
     for leg in ("out", "back"):
         r = result[leg]
@@ -471,6 +494,18 @@ def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
 def cmd_hours(args, say=print):
     from .upkeep import Hours
     hours = Hours(args.file)
+    if args.kept:
+        try:
+            said = hours.take_kept(args.kept)
+        except ValueError as exc:
+            say(f"this PC's copy of the hours walked is not taken: {exc}")
+            return 3
+        except OSError as exc:
+            say(str(exc))
+            return 1
+        if said:
+            say(said)
+        return 0
     due, message = hours.status()
     say(message)
     old, message = hours.parts_status()
@@ -532,6 +567,7 @@ def parser():
     s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s.add_argument("--write", action="store_true")
     s = sub.add_parser("prepare")
+    s.add_argument("joint", nargs="?", help="a spare for this joint of the arm or of a leg; the arm's seven without it")
     s.add_argument("--port", help="the servo board; found by its USB chip without this")
     s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s = sub.add_parser("legs")
@@ -585,6 +621,7 @@ def parser():
     s.add_argument("--no-pad", action="store_true")
     s.add_argument("--record")
     s = sub.add_parser("hours")
+    s.add_argument("--kept", help="take this copy of the count if the Duck's own is gone or older, and say no more")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     s = sub.add_parser("inspected")
     s.add_argument("--interval", type=float, help="hours of walking to the next inspection")

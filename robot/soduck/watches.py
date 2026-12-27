@@ -53,7 +53,9 @@ WARM = 25                            # (call) C below its limit: a leg's servo w
 class TemperatureWatch:
     """Stops new motion when a servo comes within `margin` of its own protection limit, read from it at start."""
 
-    def __init__(self, limits, margin=10):
+    MARGIN = 10                          # C
+
+    def __init__(self, limits, margin=MARGIN):
         self.limits = dict(limits)       # id -> Max_Temperature_Limit read from the servo
         self.margin = margin
 
@@ -181,6 +183,9 @@ def turned(v, before, now):
     return v if c < -0.9 else v * c + cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
 
 
+FALL_DEG = 35.0                      # (ASSUMED) BRINGUP.md, What the arm does when the robot falls
+
+
 class FallWatch:
     """A fall: the trunk turned more than tilt_deg from how it stood (BRINGUP.md's falls rule; spikes/falls).
 
@@ -205,7 +210,7 @@ class FallWatch:
     G = 9.81
     GYRO_MOST = 12.0                     # rad/s about one axis: a robot this high turns at 3 to 5 as it tips over. More is a garbage reading
 
-    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5, over_deg=75.0):
+    def __init__(self, tilt_deg=FALL_DEG, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5, over_deg=75.0):
         self.cos_limit = math.cos(math.radians(tilt_deg))
         self.cos_over = math.cos(math.radians(over_deg))
         self.time_const_s = time_const_s

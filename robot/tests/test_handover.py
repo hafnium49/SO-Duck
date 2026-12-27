@@ -1,6 +1,7 @@
 """What the PC takes from the Pi for stage 2, and the Pi from the PC after it (soduck/handover.py)."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -129,3 +130,58 @@ def test_a_fall_is_over_only_with_a_new_pass_of_stage_2_and_stage_3_follows_it(t
     after_stage_2(pi, pc, fetched, "2026-12-26 09:00:00")
     there = take(pi)[1]
     assert there.fell() is None and there.passed(2) and not there.passed(3) and not there.passed(4)
+
+
+def test_another_pcs_old_pass_does_not_come_back(two):
+    """Stage 2 passed on one PC, later on another, then a stage run from the first: its old zeros came back, and a fall was forgotten with them."""
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    old = (pi / "stage2" / handover.FILE).read_bytes()
+    assert take(pi)[0]
+    after_stage_2(pi, pc, fetched, "2027-02-20 12:00:00")
+    taken, there = take(pi)
+    assert taken and there.data["passed"]["2"]["at"].startswith("2027-02-20")
+    there.set_fell(stage.WALK)
+    (pi / "stage2" / handover.FILE).write_bytes(old)
+    taken, there = take(pi)
+    assert taken is False and there.fell() == stage.WALK and there.data["passed"]["2"]["at"].startswith("2027-02-20")
+    after_stage_2(pi, pc, fetched, "2027-03-01 12:00:00")
+    taken, there = take(pi)
+    assert taken and there.fell() is None
+
+
+def test_a_newer_program_says_what_it_would_end(tmp_path):
+    there = stage.Progress(tmp_path, "old-gate")
+    for n in range(1, 5):
+        there.set_passed(n, "then")
+    there.add_part(5, "a posture")
+    assert stage.undone_by_this(tmp_path, tmp_path) == "passed: 3, 4; begun: 5"
+    assert stage.undone_by_this(tmp_path, Path(stage.__file__).parent) == ""              # it is there already
+    now = stage.Progress(tmp_path, stage.program_digest())
+    now.data = {"steps": {}, "passed": {}}
+    now.set_passed(3, "now")
+    now.set_steps(4, ["a step"])
+    assert stage.undone_by_this(tmp_path, tmp_path) == "" == stage.undone_by_this(tmp_path / "nothing yet", tmp_path)
+
+
+def test_a_stage_2_begun_on_another_pc_before_the_pass_does_not_take_it_back(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched, "2027-02-20 12:00:00")
+    assert take(pi)[0]
+    for when, stays in (("2027-02-19 20:00:00", True), ("2027-02-21 20:00:00", False)):
+        other = pc.parent / f"another PC {stays}"
+        handover.begun(on_pc(other, fetched), other / "stage2", when)
+        (pi / "stage2" / handover.FILE).write_bytes((other / "stage2" / handover.FILE).read_bytes())
+        assert take(pi)[0] is False and take(pi)[1].passed(2) is stays
+
+
+def test_a_pass_that_the_pc_knew_of_ends_whatever_its_clock_says(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched, "2027-02-20 12:00:00")
+    assert take(pi)[0]
+    here = on_pc(pc, fetched)
+    handover.begun(here, pc / "stage2", "2027-02-20 11:30:00")
+    here.withdraw(2)
+    handover.begun(on_pc(pc, fetched), pc / "stage2", "2027-02-20 11:31:00")           # begun, broken off and begun again
+    (pi / "stage2" / handover.FILE).write_bytes((pc / "stage2" / handover.FILE).read_bytes())
+    assert take(pi)[0] is False and not take(pi)[1].passed(2)

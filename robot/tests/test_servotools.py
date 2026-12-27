@@ -118,3 +118,63 @@ def test_calibrated_wrist_and_default_jaw_step():
     clock = Clock(port)
     result = servotools.step_test(Bus(port), 46, now=clock.now, wait=clock.wait)
     assert result["step_deg"] == 5
+
+
+@pytest.mark.parametrize("why", [KeyboardInterrupt, OSError])
+def test_on_that_is_broken_off_leaves_no_servo_soft(why):
+    """The soft P of a start that Ctrl-C ended was read as the servo's own at the next, put back and called restored."""
+    port = SimPort([SimServo(i, P_Coefficient=16 if i >= 40 else 32) for i in config.ALL_IDS.values()])
+
+    def broken(seconds):
+        raise why
+    said = []
+    assert cli.cmd_on(args("on", "--port", "x"), Bus(port), said.append, wait=broken) == 1 and "the stop" in said[-1]
+    assert all(s.get("P_Coefficient") == (16 if i >= 40 else 32) for i, s in port.servos.items())
+    for s in port.servos.values():
+        s.set("P_Coefficient", servotools.LOW_P)                         # as one that lost its cable then
+    assert cli.cmd_on(args("on", "--port", "x"), Bus(port), said.append, wait=port.step) == 0
+    assert all(s.get("P_Coefficient") == (16 if i >= 40 else 32) for i, s in port.servos.items())
+
+
+@pytest.mark.parametrize("was_on", [0, 1])
+def test_a_step_test_that_is_broken_off_leaves_the_torque_as_it_was(was_on):
+    port = duck([42], Torque_Enable=was_on)
+    clock, n = Clock(port), [0]
+
+    def wait(seconds):
+        n[0] += 1
+        if n[0] > 100:
+            raise KeyboardInterrupt
+        clock.wait(seconds)
+    with pytest.raises(KeyboardInterrupt):
+        servotools.step_test(Bus(port), 42, now=clock.now, wait=wait)
+    assert port.servos[42].get("Torque_Enable") == was_on and (not was_on or port.servos[42].get("Goal_Position") == ft.CENTRE)
+
+
+def test_a_bus_that_does_not_answer_is_told_and_no_traceback(monkeypatch):
+    def none(port):
+        raise OSError("could not open port x")
+    monkeypatch.setattr(cli, "_bus", none)
+    for command in (["status"], ["on"], ["off", "--supported"], ["step", "--id", "42"]):
+        said = []
+        assert getattr(cli, f"cmd_{command[0]}")(args(*command, "--port", "x"), say=said.append) == 1 and "could not open port x" in said[0], command
+
+
+def test_off_is_said_only_of_servos_that_say_so():
+    port = duck(config.ALL_IDS.values(), Torque_Enable=1)
+    port.servos[42].mute = True
+    said = []
+    assert cli.cmd_off(args("off", "--port", "x", "--supported"), Bus(port), said.append) == 1
+    assert "servo 42 did not say" in said[0] and len(said) == 1 and all(not s.get("Torque_Enable") for i, s in port.servos.items() if i != 42)
+
+
+def test_a_step_test_whose_servo_went_silent_says_that_it_may_still_hold():
+    port = duck([42], Torque_Enable=0)
+    clock, said, n = Clock(port), [], [0]
+
+    def wait(seconds):
+        n[0] += 1
+        port.servos[42].mute = n[0] > 150
+        clock.wait(seconds)
+    assert cli.cmd_step(args("step", "--port", "x", "--id", "42"), Bus(port), said.append, now=clock.now, wait=wait) == 1
+    assert "it may still hold" in said[-1] and not any("filed" in line for line in said)

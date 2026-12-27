@@ -180,6 +180,16 @@ def not_brought_up(record):
     return None
 
 
+def undone_by_this(record, instead_of):
+    """Asked of a newer program before it takes the place of the one in the folder `instead_of`: the stages whose pass it would end, and the one whose steps so far, or ""."""
+    kept = Progress(record, program_digest())
+    if program_digest(instead_of) == kept.digest:
+        return ""
+    ended = [str(n) for n in range(3, 7) if str(n) in kept.data["passed"] and not kept.passed(n)]
+    begun = [n for n, s in sorted(kept.data["steps"].items()) if n in "3456" and isinstance(s, dict) and (s.get("done") or s.get("parts")) and s.get("digest") != kept.digest]
+    return "; ".join([f"passed: {', '.join(ended)}"] * bool(ended) + [f"begun: {', '.join(begun)}"] * bool(begun))
+
+
 def learned_pad(record):
     """The gamepad whose controls stage 1 learned, by the name that it gives itself, or None."""
     try:
@@ -197,7 +207,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void") if k in data} | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
@@ -548,7 +558,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
         stands = stage > 2 and not again and progress.asks() and progress.passed(stage)
         for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
-            if key in progress.asks() and (key == "arm" or stage > 2):       # an answer before it may have settled it
+            if key in progress.asks() and (key in ("arm", "body") or stage > 2):       # an answer before it may have settled it
                 first, question = TOUCHED[key]
                 try:
                     rig.yes(question, Sheet(say))        # an answer, and no reading of this stage

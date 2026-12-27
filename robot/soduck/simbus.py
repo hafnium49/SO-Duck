@@ -36,11 +36,11 @@ FACTORY = {                                       # register values of a new ser
     "Model_Number": 777,                          # STS3215 (LeRobot tables.py, MODEL_NUMBER_TABLE)
     "Baud_Rate": 0, "Return_Delay_Time": FACTORY_RETURN_DELAY, "Response_Status_Level": 1,
     "Min_Position_Limit": 0, "Max_Position_Limit": 4095,
-    "Max_Temperature_Limit": 70, "Max_Voltage_Limit": 140, "Min_Voltage_Limit": 40,   # ASSUMED
+    "Max_Temperature_Limit": 70, "Max_Voltage_Limit": 80, "Min_Voltage_Limit": 40,   # ASSUMED
     "Max_Torque_Limit": 1000, "P_Coefficient": 32, "D_Coefficient": 32, "I_Coefficient": 0,
     "CW_Dead_Zone": 1, "CCW_Dead_Zone": 1,       # Waveshare ST memory table: one step each
     "Protection_Current": 500, "Overload_Torque": 80, "Protection_Time": 200,          # ASSUMED
-    "Homing_Offset": 0, "Operating_Mode": 0, "Torque_Enable": 0, "Acceleration": 0,
+    "Homing_Offset": 0, "Operating_Mode": 0, "Torque_Enable": 0, "Acceleration": 0, "Maximum_Acceleration": 50,
     "Goal_Position": ft.CENTRE, "Torque_Limit": 1000, "Lock": 1,
     "Present_Position": ft.CENTRE, "Present_Voltage": 74, "Present_Temperature": 30,
 }
@@ -62,6 +62,7 @@ class SimServo:
         self.tremble = None                      # a random.Random: readings that change by a step at rest, as a real servo's do
         self.mute = False                        # answers nothing
         self.overloaded_s = 0.0
+        self.starts_locked = 1                   # after power-on. One table gives 0
 
     # registers
     def get(self, name):
@@ -90,7 +91,7 @@ class SimServo:
         starts at Max_Torque_Limit (address 16), as the ST memory table gives its power-on value."""
         self.mem[:ft.EEPROM_END] = self.saved[:ft.EEPROM_END]
         self.set("Torque_Enable", 0)
-        self.set("Lock", 1)
+        self.set("Lock", self.starts_locked)
         self.set("Torque_Limit", self.get("Max_Torque_Limit"))
 
     def _trembles(self, by):
@@ -132,9 +133,13 @@ class SimServo:
             self.set("Present_Velocity", 0)
         self.set("Present_Position", (int(round(self.true_position)) + self._trembles(1)) % ft.STEPS_PER_TURN)
 
-    def let_go(self, status_bit=5):
-        """Torque off by itself, as overload protection does, with the status bit set."""
-        self.set("Torque_Enable", 0)
+    def let_go(self, status_bit=5, keeps=None):
+        """Torque off by itself, as overload protection does, with the status bit set. keeps: so many thousandths of its torque stay, and the register
+        says on. By the maker's table it is this, a fifth (Protective_Torque), and nobody has seen it here."""
+        if keeps is None:
+            self.set("Torque_Enable", 0)
+        else:
+            self.set("Torque_Limit", keeps)
         self.mem[ft.REGISTERS["Status"][0]] |= 1 << status_bit
 
 

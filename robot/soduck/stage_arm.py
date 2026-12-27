@@ -22,14 +22,16 @@ from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
 from .stage import BUILDER, Step, Stop
 
-LOAD_TARGETS = ("20", "57", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
-NUDGE_DEG = 3.0                         # past the posture and back, so that it is reached from below and from above
+LOAD_TARGETS = ("20", "85", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
+NUDGE_DEG = 6.0                         # past the posture and back, so that it is reached from below and from above. With 3 a gear that sticks a half more than it slides did not come loose on the way back
 SWEEP_DEG_S = 15.0
 STEP_RISE_S, STEP_OVERSHOOT_PCT = 0.6, 25.0      # (call) a joint that is slower, or swings further, has the wrong gains or load
 SUPPLY_V = (7.0, 8.0)                   # the 7.5 V supply within its 5 %, and the servos' own reading
 ON_TARGET_DEG = 1.0                     # (call) with the sag corrected, the arm's own reading against its target
 LOAD_SLACK = 0.02                       # duty: the load register's steps, and what the first moment of a small load hides
 LOAD_SHARE = 0.35                       # (call) motors, magnets and masses differ, and gears take more of a load they lift than they give back
+FRICTION_SHARE = 0.6                    # (call) of the model's friction, upwards alone: gears that stick and break loose do not rest as far off one way as the other. Another motor reads 1.8 times the load at least, and what the arm rests on makes it read less
+CARRIES_GEARS = 1.7                     # (call) times the model's friction: what holds a load by itself, at most, while the motor still carries of it
 LOOSE_GEARS, STIFF_GEARS = 0.3, 2.0      # (call) times the model's friction: well-worn gears; and a new servo's grease, not a joint that binds
 FRICTION = (0.0533560548, 0.4308818992, 0.0109990306)     # N m, and per N m, and per N m squared: tools/saturation.py
 HOLD_S, HOLD_RISE_C = 60.0, 15.0
@@ -55,7 +57,7 @@ def duty_per_nm(volts):
 def carried(torque, volts):
     """(lowest, highest) share of full duty that carries `torque` (N m), the gears' friction taken out."""
     duty = abs(torque) * duty_per_nm(volts)
-    return max(0.0, (1 - LOAD_SHARE) * duty - LOAD_SLACK), (1 + LOAD_SHARE) * duty + LOAD_SLACK
+    return max(0.0, (1 - LOAD_SHARE) * duty - LOAD_SLACK), (1 + LOAD_SHARE) * duty + LOAD_SLACK + FRICTION_SHARE * friction_nm(torque) * duty_per_nm(volts)
 
 
 # ------------------------------------------------------------------ what the arm may do here
@@ -231,7 +233,8 @@ def set_up(rig, sheet):
 
 def settings(rig, sheet):
     bus, limits, wrong = rig.bus(), armprep.torque_limits(), []
-    ranges = ("Min_Position_Limit", "Max_Position_Limit")        # written later in this stage
+    ranges = ("Min_Position_Limit", "Max_Position_Limit",        # written later in this stage
+              "Maximum_Acceleration")                            # and at every start (hwi.no_ramps): it may not outlast the power
     for joint, i in config.ARM_IDS.items():
         now = armprep.dump(bus, i)
         armprep.file_registers(rig.folder, i, now, "settings")
@@ -258,7 +261,7 @@ def own_limits(rig, sheet):
 def loose(rig, sheet):
     arm_drive(rig)
     rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Does every link stay tight "
-            "on its horn, with no click and nothing sliding?", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
+            "on its horn, with no click and nothing sliding? Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 
 # Its horn may have moved for the repair, and the servo does not know it: so the zeros come again.
@@ -317,7 +320,7 @@ def loads(rig, sheet):
     drive = arm_drive(rig)
     joint = config.ARM_IDS["shoulder_pitch"]
     do = "See that nothing touches the arm and that the supply is the 7.5 V one"
-    turns = {}
+    turns, gears = {}, []
     for target in LOAD_TARGETS:
         seen = []
         for side in ("below", "above"):
@@ -331,14 +334,17 @@ def loads(rig, sheet):
         middle, apart = sum(seen) / 2, abs(seen[0] - seen[1]) / 2
         low, high = carried(torque, volts)
         sheet.reading(f"posture {target}, {abs(torque):.3f} N m: shoulder's load", abs(middle), "%", round(100 * low, 1), round(100 * high, 1), digits=1, do=do)
-        # no friction at all is a joint that did not move between the two, or something under it both times
-        sheet.reading(f"posture {target}: the friction in it", apart, "%", low=round(100 * LOOSE_GEARS * friction_nm(torque) * duty_per_nm(volts), 1) if low > 0 else None,
-                      high=round(100 * (STIFF_GEARS * friction_nm(torque) * duty_per_nm(volts) + LOAD_SLACK), 1), digits=1, do=BINDS, redo="offsets")
-        least = abs(torque) - 1.5 * friction_nm(torque)
+        if low > 0:
+            gears.append(apart / (100 * friction_nm(torque) * duty_per_nm(volts)))
+        sheet.reading(f"posture {target}: the friction in it", apart, "%", high=round(100 * (STIFF_GEARS * friction_nm(torque) * duty_per_nm(volts) + LOAD_SLACK), 1), digits=1, do=BINDS, redo="offsets")
+        least = abs(torque) - CARRIES_GEARS * friction_nm(torque)
         if least > 0:                                    # so heavy that friction alone cannot hold it
             sheet.reading(f"posture {target}: the motor carries of it, either way, at least", abs(middle) - apart, "%", low=round(100 * (least * duty_per_nm(volts) - LOAD_SLACK), 1), digits=1, do=do)
         if low > 0:
             turns[target] = middle * torque > 0
+    # no friction in any of them is a joint that did not move between the two, or something under it both times. One alone may show none: gears that stick
+    # and break loose can come to rest on the same side from both ways
+    sheet.reading("the joint's friction, where it shows the most", max(gears, default=math.nan), "times the model's", low=LOOSE_GEARS, do=do, redo="offsets")
     # which way a servo counts its load is not known here. But the model says in which postures the load turns the other way
     sheet.check("the load pulls the way it should in each", len(set(turns.values())) == 1, ", ".join(turns) if len(set(turns.values())) == 1 else "not in all", do)
     drive.back()
