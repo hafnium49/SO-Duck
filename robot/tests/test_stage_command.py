@@ -792,6 +792,11 @@ def test_stage_2_knows_what_happened_since_the_last_stage(brought_up, what):
     (here / "not_fetched").write_text("3\n")
     code, out = brought_up(what, "\n\n\n")
     assert (here / "not_fetched").read_text().strip() == "3" and not list(here.glob("new.*")), out
+    (here / "not_fetched").unlink()
+    write(brought_up.home / "so_duck_record/stages.json", "{}")
+    write(brought_up.pc.parent / "bin/mv", "#!/bin/bash\n[[ $* != *new.* ]] || exit 1\nexec /bin/mv \"$@\"\n")                # a disk that is full, say: the walk ends as it does, and the old copy is not trusted
+    code, out = brought_up(what, "\n\n\n")
+    assert code == 0 and (here / "not_fetched").exists() and "Switch the Duck off now" in out, out
 
 
 def test_stage_2_asks_the_duck_after_a_walk_that_switched_it_off(brought_up):

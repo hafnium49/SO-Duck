@@ -62,6 +62,8 @@ def begun(progress, folder, when=None, fetched=None):
 def pack(config, progress, folder):
     """After a pass of stage 2, on the PC: the file that goes to the Pi."""
     data = armprep.load_config(config)
+    if progress.data.pop("known_asks", None) is not None:    # answered for this pass. After the next one's fall it is asked anew
+        progress.save()
     path = Path(folder) / FILE
     path.write_text(json.dumps({"after": progress.data["passed"]["1"], "passed": progress.data["passed"]["2"],
                                 "config": {k: data[k] for k in FOUND}}, indent=1), encoding="utf-8")

@@ -302,6 +302,10 @@ leg_zeros_back() {  # a card written anew has the zeros from before stage 1: tho
     remote <<<'[[ ! -e ~/so_duck_record/stages.json && -s ~/duck_config.json ]]' || return 0
     if [[ ! -s $rec/duck_config_of_the_card.json ]]; then           # the first stage 1: what the copy of the card has
         copy "$target:duck_config.json" "$rec/duck_config_of_the_card.json"
+        if [[ -s $rec/duck_config.json && -s $rec/stages.json ]] && ! cmp -s "$rec/duck_config.json" "$rec/duck_config_of_the_card.json"; then
+            cp "$rec/duck_config.json" "$rec/duck_config_before_this_card.json"
+            echo "   note: the Duck's own configuration is not the one this PC last saw, which is kept as $rec/duck_config_before_this_card.json. If a leg servo was replaced and its zero went with the old card, stage 3 asks for it again."
+        fi
         return 0
     fi
     [[ -s $rec/duck_config.json && -s $rec/stages.json ]] || return 0
@@ -376,14 +380,15 @@ fetch() {  # the stage's results, and what stage 2 needs on this PC
 
 asks_kept() {  # what the Duck knows after a walk, an inspection or a new part, for stage 2, which runs without it: passes taken back, and what is to be asked
     local to=$HOME/so-duck-record/stages new
-    mkdir -p "$to" && new=$(mktemp -d "$to/new.XXXXXX") || return 0
-    if [[ ${1:-} != lost ]] && copy -p "$target:so_duck_record/stages.json" "$target:duck_config.json" "$new/" 2>/dev/null; then       # both or neither: a card written anew has no passes, and an older configuration
-        mv "$new/stages.json" "$new/duck_config.json" "$to/"
+    mkdir -p "$to" && new=$(mktemp -d "$to/new.XXXXXX") || new=
+    # both or neither: a card written anew has no passes, and an older configuration
+    if [[ -n $new && ${1:-} != lost ]] && copy -p "$target:so_duck_record/stages.json" "$target:duck_config.json" "$new/" 2>/dev/null &&
+        mv "$new/stages.json" "$new/duck_config.json" "$to/"; then
+        :
     elif [[ ! -e $to/not_fetched ]]; then
-        echo 1 > "$to/not_fetched"
+        echo 1 > "$to/not_fetched" || true
     fi
-    rm -f "$new/stages.json" "$new/duck_config.json"
-    rmdir "$new" 2>/dev/null || true
+    [[ -z $new ]] || { rm -f "$new/stages.json" "$new/duck_config.json"; rmdir "$new" 2>/dev/null; } || true
 }
 
 for_a_session() {  # the folder of the stage's results on this PC: names the one file that a session needs, if the stop left one
