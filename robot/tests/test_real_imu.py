@@ -26,6 +26,8 @@ class Chip:
 
     def _reading(self, *values):
         self.reads += 1
+        if self.bus.over:                    # its test has ended: under load the reading thread went on into the next ones, with this one's fault
+            threading.Event().wait()
         if self.bus.fault is not None:
             raise self.bus.fault
         return values if self.bus.awake else (None, None, None)
