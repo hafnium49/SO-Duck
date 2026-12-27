@@ -762,12 +762,12 @@ def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys)
     assert "exceeded by 0.004" in told[0] and "times since the last such line" in told[-1]
 
 
-def test_the_arms_servos_follow_without_a_ramp_of_their_own_from_every_start(tmp_path):
-    """New ones have been seen with a limit on their acceleration, and one of the two registers starts anew with the power."""
+def test_the_servos_follow_without_a_ramp_of_their_own_from_every_start(tmp_path):
+    """New ones have been seen with a limit on their acceleration, and one of the two registers starts anew with the power. The legs' too: the seller's
+    script sets theirs to 0, nobody knows when it last ran, and the policy was cleared on legs that follow at once."""
     c, port, _ = controller(tmp_path, None)
     c.machine.mode, c.powered = "park", False
     for servo in port.servos.values():
         servo.set("Acceleration", 30), servo.set("Maximum_Acceleration", 50)
     c.cycle(now=0.0)
-    assert {(port.servos[i].get("Acceleration"), port.servos[i].get("Maximum_Acceleration")) for i in config.ARM_IDS.values()} == {(0, 0)}
-    assert port.servos[KNEE].get("Acceleration") == 30                        # the legs' stay as the Duck has them
+    assert {(port.servos[i].get("Acceleration"), port.servos[i].get("Maximum_Acceleration")) for i in config.ALL_IDS.values()} == {(0, 0)}

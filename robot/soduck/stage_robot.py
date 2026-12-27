@@ -19,6 +19,7 @@ import statistics
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -48,6 +49,9 @@ TURNED_DEG = 4.0                        # (call) both hips' yaw off the same way
 SIDE_DEG = 2.0                          # (call) the soles against each other sideways, from which on the feet are seated once more
 APART_DEG = modes_at.SOLES_TWIST_DEG - 0.5      # (call) at stage 3: the program walks on no more than its own limit, and reads up to half a degree otherwise
 TRUNK_SHARE = 0.25                      # (call) of what both legs' joints read alike, against the stand's posture: the trunk lies off its place by some 2 degrees, a horn by some 3
+AGAIN_DEG = 2.5                         # (call) a leg joint at two seatings, the robot lifted off in between: a foot turned by a degree in its outline moves its hip yaw by as much
+TRUE_DEG = 0.3                          # the stand by the angle gauge, as STAND_OUT has it
+TURNED_MM = 3.0                         # (call) the trunk against the plate's edge, over the plate's 84 mm: 2 degrees
 SEATED_DEG = 1.0                        # (call) the same twist on the blocks, read a second time: a heel that stood up the first time shows in it
 WORN_DEG = 2.0                          # (call) a leg joint that moves to and fro by this as the robot stands on the policy: 1.4 with 1 degree of play in the gears, 2.6 with 2
 SLIPPED_DEG = 2.0                       # (call) the twist between the soles at a stand on the policy against stage 3's: both feet lie flat each time, so only a zero
@@ -337,7 +341,7 @@ def new_zero(rig, off):
         return False
     both = config.STUDY_LEGS[k].split("_", 1)[1].replace("_", " ")
     question = (f"\n>>> The two {both} joints read {abs(pair[k]):.1f} degrees apart, and the other joints agree. Has one of the two a new servo, or was its horn off or loose? l: the left one, r: the right one, "
-                         "as the robot itself has them. Its zero is stored anew, as the other leg has it. n: neither, and nothing is stored.\n    Type l, r or n, then press Enter.")
+                         "as the robot itself has them. Its zero is stored anew, as the other leg has it. n: neither.\n    Type l, r or n, then press Enter.")
 
     def answer(text):
         for _ in range(4):
@@ -357,7 +361,7 @@ def new_zero(rig, off):
 
 def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
     """moves: a leg joint's place in STUDY_LEGS, and by how many degrees its zero moves. All of them or none.
-    most: how far from its servo's middle a zero may lie (deg), before the horn is on the wrong tooth."""
+    most: how far from its servo's middle a zero may be moved (deg), before the horn is on the wrong tooth."""
     data = armprep.load_config(rig.config)
     table, new = leg_table(data), {}
     for j, by in moves.items():
@@ -368,40 +372,56 @@ def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
     for name, zero in new.items():
         if rig.held is not None:
             rig.held.controller.hwi.joints_offsets[name] = zero
+        rig.zeros_set = {**getattr(rig, "zeros_set", {}), name: (math.degrees(float(table.get(name, 0.0))), math.degrees(zero))}
         rig.say(f"   {name}: its zero is {math.degrees(zero):+.2f} deg now; {math.degrees(float(table.get(name, 0.0))):+.2f} before")
     return True
 
 
 def one_zero(name, table, by, most):
-    zero = float(table.get(name, 0.0)) + math.radians(by)
-    if not abs(math.degrees(zero)) <= most:
-        raise Stop(f"{name}: its zero would be {math.degrees(zero):+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "Its horn is a tooth off. The stop pressed and the Duck "
+    was = math.degrees(float(table.get(name, 0.0)))
+    if not (math.isfinite(by) and (abs(was + by) <= most or abs(was + by) <= abs(was) or abs(by) <= SEATED_DEG)):         # one that hardly moves was let through before
+        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "Its horn is a tooth off. The stop pressed and the Duck "
                    "switched off, take that horn off its shaft and put it on again one tooth further, so that the leg stands nearest to its twin")
-    return round(zero, 5)
+    return round(math.radians(was + by), 5)
 
 
 def trim(rig, off, was):
     """Legs further apart than the stand can make them, read alike at two seatings, and no servo new: a horn goes on by teeth of 14.4 degrees, and a
     Duck whose configuration has a zero of 0 for every leg joint, as the owner's, carries up to half a tooth in each. It walks so, and would end
     here. All ten are set then: of what the two legs read against the stand's posture, a share of what both have alike is the trunk's; the rest is theirs.
-    True if stored."""
-    pair, twist = off[:5] - TWINS * off[5:], twist_of(off)
+    A stand that leans by 1.5 degrees reads as such legs too, and nothing after this would show it, for the robot leans on the floor as it did
+    there: so what the gauge says of it is typed. True if stored."""
+    pair, twist, turned = off[:5] - TWINS * off[5:], twist_of(off), abs(off[0] + off[5]) / 2
     wide = [f"{config.STUDY_LEGS[k].split('_', 1)[1].replace('_', ' ')} {abs(pair[k]):.1f} degrees" for k in range(5) if not abs(pair[k]) <= PAIR_DEG]
     wide += [f"the soles, nose up or down, {abs(twist):.1f} degrees"] if not abs(twist) <= APART_DEG else []
-    if not (wide and np.isfinite(off).all() and np.abs(off - was).max() <= SEATED_DEG and abs(off[0] + off[5]) / 2 <= TURNED_DEG):
+    wide += [f"both feet turned the same way by {turned:.1f} degrees"] if not turned <= TURNED_DEG else []
+    if not (wide and np.isfinite(off).all() and np.abs(off - was).max() <= AGAIN_DEG and abs(twist - twist_of(was)) <= SEATED_DEG):
         return False
     unset = "" if any(leg_table(armprep.load_config(rig.config)).values()) else ", and this Duck's configuration has no zeros against that"
     for _ in range(4):
         typed = armprep.typed(rig.hold_ask(
-            f"\n>>> The two legs read further apart than the stand makes them, twice over: {', '.join(wide)}. A horn goes onto its shaft by teeth of {armprep.TOOTH_DEG:.0f} degrees, so a sound joint may sit up to half of that off{unset}. "
-            "Read the plate and the post within 0.3 degrees by the gauge, lay each sole flat inside its outline, and has each leg every screw tight and no bent part? y: the zeros of all ten leg joints are set from the stand, good to some 2 degrees. "
-            "n: nothing is stored.\n    Type y or n, then press Enter.")).lower()[:1]
-        if typed == "y":
-            common = TRUNK_SHARE * (off[:5] + TWINS * off[5:])
-            return store_zeros(rig, dict(enumerate((off - np.concatenate([common, TWINS * common])).tolist())), armprep.OFFSET_MAX_DEG)
-        if typed == "n":
+            f"\n>>> The legs read otherwise than the stand makes them, twice over: {', '.join(wide)}. A horn goes onto its shaft by teeth of {armprep.TOOTH_DEG:.0f} degrees, so a sound joint may sit up to half of that off{unset}. "
+            "Lay each sole inside its outline both times, and has each leg every screw tight and no bent part? y: the zeros of all ten leg joints are set from the stand, good to some 2 degrees, the sound ones too, "
+            "once you have typed what the gauge says of the stand. n: nothing is stored.\n    Type y or n, then press Enter.")).lower()[:1]
+        if typed in ("y", "n"):
             break
-    return False
+    if typed != "y":
+        return False
+    hands = SimpleNamespace(ask=lambda text: rig.hold_ask(f"\n>>> {text}"))
+    seen = "when the robot was off, the gauge set to zero on the stand's board? If you did not note it, lift the robot off and read it now. "
+    post = armprep._number(hands, f"What did the gauge read against the post's wide side, from side to side, {seen}About 90. Type it, then press Enter.")
+    plate = armprep._number(hands, f"And on the plate, from side to side, {seen}About 0. Type it, then press Enter.")
+    if not (abs(abs(post) - 90.0) <= TRUE_DEG and abs(plate) <= TRUE_DEG):
+        rig.say(f"   the post reads {post:g} and the plate {plate:g}: the stand leans, and the legs with it. Card under the low side first, until both are within {TRUE_DEG:g}")
+        return False
+    if not turned <= TURNED_DEG:
+        over = armprep._number(hands, "Measure on the robot's right side how far the trunk reaches over the plate, at the plate's front end and at its back end. How many mm more is it in front? Less with a minus. Type it, then press Enter.")
+        if not abs(over) <= TURNED_MM:
+            rig.say(f"   {over:g} mm are {math.degrees(math.atan(abs(over) / 84)):.1f} degrees: the trunk sits turned on the plate. Set it straight first")
+            return False
+    mean = (off + was) / 2
+    common = TRUNK_SHARE * (mean[:5] + TWINS * mean[5:])
+    return store_zeros(rig, dict(enumerate((mean - np.concatenate([common, TWINS * common])).tolist())), armprep.TOOTH_DEG / 2 + 2.0)
 
 
 def off_zero(rig, hub):
@@ -448,7 +468,7 @@ def leg_zeros(rig, sheet):
             if not stored and (attempt == 3 or attempt == 2 and np.abs(off - was).max() <= SEATED_DEG):       # it reads the same: a third time changes nothing
                 break
             pitch = math.nan if stored else pitch
-            prompt = "Now with the new zero. " + seat if stored else "Once more. " + SET_DOWN_TIED + seat
+            prompt = ("Now with the new zeros. " if len(getattr(rig, "zeros_set", {})) > 1 else "Now with the new zero. ") + seat if stored else "Once more. " + SET_DOWN_TIED + seat
         elif attempt == 1 and abs(pair[1]) > SIDE_DEG:   # a sole on its edge; no trunk off its place does it. If it stays, stage 4 begins with the easy reaches
             prompt = (f"The soles lean {abs(pair[1]):.1f} degrees against each other sideways. Once more, to be sure: press each sole's inner and outer edge down onto its block" +
                       (", then each heel and each toe" if abs(pitch) > SOLES_DEG else "") + ". Let go.")
@@ -460,6 +480,8 @@ def leg_zeros(rig, sheet):
             break
         else:                                            # a heel that stands up reads as a twist too, and would be stored as one
             prompt = f"The soles read {abs(pitch):.1f} degrees apart, nose up or down. Once more, to be sure: press each heel and each toe down onto its block, one after the other. Let go."
+    for n, (old, new) in getattr(rig, "zeros_set", {}).items():
+        sheet.note(f"{n}: its zero set from the stand, before and now", [round(old, 2), round(new, 2)], f"{old:+.2f} and {new:+.2f} deg")
     for n, d in zip(config.STUDY_LEGS, off):
         sheet.note(n, round(float(d), 2), f"{d:+.2f} deg from the stand's posture")
     # Both blocks are level. What tilt the readings show between the soles is what the held legs would twist them by on a floor;
