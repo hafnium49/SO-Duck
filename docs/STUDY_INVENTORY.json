@@ -1772,8 +1772,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 42149,
-      "sha256": "48f01e3b4190209f9d50dd96e28cfb503ef4a3aa5dee512ad15c14e468daa10e"
+      "bytes": 42581,
+      "sha256": "ee31babfedc8ef3e7f8800ad75148ee5c5766b5986099b4e5fd5da5c4988d76e"
     },
     {
       "path": "robot/README.md",
@@ -2287,8 +2287,8 @@
     },
     {
       "path": "robot/tests/test_walking_report.py",
-      "bytes": 8192,
-      "sha256": "c6b9714ea94214cb31f5e6984bf97dddde6e02b4c86c395bb2db805845b2955d"
+      "bytes": 10659,
+      "sha256": "c61d4b19af4b3cc2f2b0e73f4b2747d334c430557a8598595fac005166e5ddf2"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3292,8 +3292,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 54834,
-      "sha256": "bfc62912e613bde8aeb102c325ec8b63b9752ef18f7c17b5eb22f2e4c48535db"
+      "bytes": 57871,
+      "sha256": "06541ee9a80529ca428c08e79a6a3999b24ec93b0e1e353f328d2b6e9d98eefd"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
@@ -3373,7 +3373,7 @@
     {
       "path": "spikes/walking/mat.txt",
       "bytes": 1839,
-      "sha256": "08fa583e9979428024b72b82ea938fc8f474254ed1ad6970762ad8b93de341ff"
+      "sha256": "cef14b346a61e6cfa98fb772e7fb2a711099971daca9e92cb2236ce01a371b16"
     },
     {
       "path": "spikes/walking/mount_loads.py",
@@ -3381,14 +3381,29 @@
       "sha256": "07656cbee55b4643fa7759178b487846886ad2e4fc3d7898203c026f2ef1d47e"
     },
     {
+      "path": "spikes/walking/play.py",
+      "bytes": 8108,
+      "sha256": "06ef49df5ce5d8aa3aac00b6adaa4406b73d209d05a2d4ad83aa6867fec141bc"
+    },
+    {
+      "path": "spikes/walking/play.txt",
+      "bytes": 2562,
+      "sha256": "625385beaac3affc0153cee924165fed7a42321f988d05a6e849e17d22f8bc28"
+    },
+    {
+      "path": "spikes/walking/play_reach.txt",
+      "bytes": 2218,
+      "sha256": "ad26ef9cb6a47c25446992c3199410472c94b9aa6b1895b03e9914738184c3a1"
+    },
+    {
       "path": "spikes/walking/program.py",
-      "bytes": 40341,
-      "sha256": "55f72b40a168c521d04b75ee7823f394f98c12bc59e325896a6a6144191b03bb"
+      "bytes": 40689,
+      "sha256": "124d4281fe567e3b8a48540d0d42610504831306c56fde43f574a0a1f796b710"
     },
     {
       "path": "spikes/walking/reach.py",
-      "bytes": 9864,
-      "sha256": "cb631eabcaca268f712710aca1876f48be84f8f3ccce2fee1d2d75f41bf2f3c4"
+      "bytes": 10185,
+      "sha256": "22eff694905ba1bbe5e899e7be5b1aa5ace001efa63811e41463623a5bfc17c0"
     },
     {
       "path": "spikes/walking/reach.txt",
@@ -3706,5 +3721,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123794661
+  "total_bytes": 123814154
 }

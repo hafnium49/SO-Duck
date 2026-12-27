@@ -1,13 +1,13 @@
 Falls: the nominal robot; the four with every fault at once. A walk is one of six commands for 8 s at two thirds of the stick or all of it, with its stop.
 hard floor, friction 0.8: standing 0 of 1; 0 of 4. Walking 0 of 12; 0 of 48. The floor reads 0.3 to 1.0 deg off level. Forward 0.98 m in 8 s
-hard floor, friction 0.5: standing 0 of 1; 0 of 4. Walking 0 of 12; 0 of 48. The floor reads 0.2 to 1.0 deg off level. Forward 0.98 m in 8 s
-play mat, 4 cm, friction 0.8: standing 0 of 1; 1 of 4. Walking 3 of 12; 23 of 48. The floor reads 0.4 to 1.1 deg off level
+hard floor, friction 0.5: standing 0 of 1; 0 of 4. Walking 0 of 12; 0 of 48. The floor reads 0.2 to 1.0 deg off level. Forward 1.00 m in 8 s
+play mat, 4 cm, friction 0.8: standing 0 of 1; 1 of 4. Walking 3 of 12; 26 of 48. The floor reads 0.4 to 1.0 deg off level
 play mat, 4 cm, friction 0.5: standing 0 of 1; 1 of 4. Walking 3 of 12; 23 of 48. The floor reads 0.4 to 1.0 deg off level
-two play mats, 8 cm, friction 0.8: standing 0 of 1; 1 of 4. Walking 8 of 12; 38 of 48. The floor reads 1.0 to 1.4 deg off level
-two play mats, 8 cm, friction 0.5: standing 0 of 1; 1 of 4. Walking 7 of 12; 38 of 48. The floor reads 1.0 to 1.8 deg off level
-joint mat, 2 cm, friction 0.8: standing 0 of 1; 0 of 4. Walking 0 of 12; 3 of 48. The floor reads 0.3 to 1.0 deg off level. Forward 0.91 m in 8 s
-joint mat, 2 cm, friction 0.5: standing 0 of 1; 0 of 4. Walking 0 of 12; 2 of 48. The floor reads 0.3 to 1.0 deg off level. Forward 0.93 m in 8 s
+two play mats, 8 cm, friction 0.8: standing 0 of 1; 1 of 4. Walking 7 of 12; 40 of 48. The floor reads 1.0 to 1.4 deg off level
+two play mats, 8 cm, friction 0.5: standing 0 of 1; 1 of 4. Walking 6 of 12; 37 of 48. The floor reads 1.0 to 1.8 deg off level
+joint mat, 2 cm, friction 0.8: standing 0 of 1; 0 of 4. Walking 0 of 12; 2 of 48. The floor reads 0.3 to 1.0 deg off level. Forward 0.95 m in 8 s
+joint mat, 2 cm, friction 0.5: standing 0 of 1; 0 of 4. Walking 0 of 12; 3 of 48. The floor reads 0.3 to 1.0 deg off level. Forward 0.96 m in 8 s
 play mat, 4 cm, twice as stiff, friction 0.8: standing 0 of 1; 0 of 4. Walking 1 of 12; 8 of 48. The floor reads 0.4 to 1.5 deg off level
-play mat, 4 cm, twice as stiff, friction 0.5: standing 0 of 1; 0 of 4. Walking 1 of 12; 7 of 48. The floor reads 0.4 to 1.5 deg off level
-play mat, 4 cm, four times as stiff, friction 0.8: standing 0 of 1; 0 of 4. Walking 0 of 12; 3 of 48. The floor reads 0.4 to 1.3 deg off level. Forward 0.87 m in 8 s
+play mat, 4 cm, twice as stiff, friction 0.5: standing 0 of 1; 0 of 4. Walking 1 of 12; 5 of 48. The floor reads 0.4 to 1.5 deg off level
+play mat, 4 cm, four times as stiff, friction 0.8: standing 0 of 1; 0 of 4. Walking 0 of 12; 3 of 48. The floor reads 0.4 to 1.3 deg off level. Forward 0.90 m in 8 s
 play mat, 4 cm, four times as stiff, friction 0.5: standing 0 of 1; 0 of 4. Walking 0 of 12; 3 of 48. The floor reads 0.4 to 1.3 deg off level. Forward 0.94 m in 8 s
