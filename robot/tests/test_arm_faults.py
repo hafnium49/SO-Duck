@@ -342,6 +342,63 @@ def test_an_arm_on_its_way_back_on_a_critical_battery_is_not_stopped():
     assert "battery critical: the arm parks after this motion" in run.said and "stopped: holding" not in run.said
 
 
+@pytest.mark.parametrize("servo", [41, 13])
+@pytest.mark.parametrize("seconds", [3.0, 25.0])
+def test_a_servo_that_is_too_hot_sends_the_arm_home(servo, seconds):
+    """Held out where it was, the load kept the servo warm, no park was taken, and the stop would have dropped the arm. On its way out, or at its target."""
+    run = begun("go 13", seconds=seconds)
+    run.port.servos[servo].set("Present_Temperature", 61)
+    assert run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park"), run.said[-5:]
+    assert f"servo {servo}: too hot" in run.said and any(t.startswith("a servo is too hot: the arm") or t == "a servo is too hot: parking" for t in run.said), run.said[-8:]
+    assert not any("battery" in t or "parking cancelled" in t for t in run.said)
+    run.c.lines.append("unpark")
+    run.go(seconds=2.0)
+    assert run.c.machine.mode == "park" and "a servo is too hot: the arm stays on its pad. Let it cool" in run.said
+
+
+@pytest.mark.parametrize("off, starts", [({44: 6.0, 45: -6.0}, True), ({43: 7.5}, True), ({44: 10.0}, False), ({41: 3.0}, False)])
+def test_an_arm_that_a_hand_laid_on_its_pad_starts(off, starts):
+    """No hand sets six joints to two degrees. The servos turn the wrist the rest of the way, and what is still too far off is named."""
+    run = Run()
+    for name, angle in zip(config.STUDY_LEGS + config.ARM, STUDY.park):
+        i = (config.LEG_IDS | config.ARM_IDS)[name]
+        run.put(i, angle + math.radians(off.get(i, 0.0)))
+    run.go("start", seconds=3.0)
+    assert (run.c.machine.mode == "park") is starts, run.said
+    if starts:
+        run.go("unpark", seconds=60.0, until=lambda: run.c.machine.mode == "arm")
+        assert run.c.machine.mode == "arm", run.said[-5:]
+    else:
+        name = {44: "wrist flex", 41: "shoulder pitch"}[next(iter(off))]
+        assert any(f"hand first: the {name} is {abs(next(iter(off.values()))):.0f} deg off" in t for t in run.said), run.said
+
+
+@pytest.mark.parametrize("cycles, cancelled", [(2, False), (6, True)])
+def test_a_reading_of_nothing_for_a_moment_is_no_dead_imu(cycles, cancelled):
+    run, n = begun(), [0]
+
+    def plain():
+        n[0] += 1
+        return np.r_[0.001 * math.sin(n[0]), 0.0, 0.0, 0.001 * math.sin(n[0]), 0.0, 9.81]
+    run.c.imu = plain
+    run.go("park", seconds=2.0)
+    assert run.c.machine.mode == "moving", run.said
+    run.c.imu = lambda: np.zeros(6)
+    run.go(seconds=0.02 * cycles)
+    run.c.imu = plain
+    run.go(seconds=0.5)
+    assert ("parking cancelled" in run.said) is cancelled, run.said[-5:]
+
+
+def test_a_hot_servo_with_another_trip_stops_the_arm_as_before():
+    run = begun("go 13", seconds=4.0)
+    run.port.servos[41].set("Present_Temperature", 61)
+    run.port.servos[42].mute = True
+    n = len(run.said)
+    run.go(seconds=1.0)
+    assert run.c.machine.mode == "arm" and run.c.machine.player.motion is None, run.said[n:]
+
+
 def test_a_critical_battery_is_told_while_the_link_is_lost():
     run = begun("go 13", seconds=4.0)
     run.c.pad.on = False
