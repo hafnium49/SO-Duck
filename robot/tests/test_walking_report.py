@@ -104,6 +104,18 @@ def test_the_first_walks_are_as_short_as_the_legs_heat_says():
     assert f"last {sum(c['seconds'] for c in gate['commands'])} seconds together" in report
 
 
+def test_the_walks_with_servos_that_rub_harder_are_the_records():
+    rows = [[c.strip() for c in line.strip("|\n ").split("|")] for line in (WALKING / "friction.txt").read_text(encoding="utf-8").splitlines() if " in " in line and line[0] == "|"]
+    counts = [[[int(v) for v in cell.split(" in ")] for cell in row[1:4]] for row in rows]
+    same, model, hardest, less = counts[0], [[sum(v) for v in zip(*(row[k] for row in counts[1:4]))] for k in range(3)], counts[4], counts[5]
+    report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../robot/OPERATOR.md"))
+    assert len(rows) == 6 and "0.8" in rows[5][0]
+    for row in (same, model, hardest, less):
+        assert "| " + " | ".join(f"{fell} in {walks:,}" for fell, walks in row) + " |" in report
+    said = [" of ".join(str(sum(row[k][n] for k in (0, 1))) for n in (0, 1)) for row in (hardest, less)]
+    assert f"{said[0]} simulated walks fell at the sticks' ends and {said[1]} at 0.8" in page
+
+
 def test_the_bare_floor_is_chosen_by_the_mats_last_figures():
     falls = {}
     for line in (WALKING / "mat.txt").read_text(encoding="utf-8").splitlines():

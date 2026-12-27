@@ -940,6 +940,7 @@ def gate(rig):
 
     delay_ms_max: the delay the trials added to the simulated servos' own lag, goals and readings together.
 
+    walked_at: the full sticks and the steps of those walks, as the policy's clearance gave them. A test holds the two to each other.
     model_sha256, contract_sha256: of the body (hollow/robot.xml) and of the contract file those walks were run with.
     stop_s_max: from the command going to zero until the program sees the robot stand still, its half second of watching included.
     speed: the least share of the stick's full way that counts as that walk, 0.5 where it is not given."""

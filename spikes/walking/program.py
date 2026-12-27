@@ -237,7 +237,7 @@ class Run:
         from soduck.hwi import HWI
         angles = dict(zip(config.STUDY_LEGS, walking.hub[:10])) | dict(zip(config.ARM, walking.park[10:])) | {config.JAW: 0.0}
         self.port = Servos(self.robot, HWI(bus=types.SimpleNamespace(sync_write=lambda *a: None)), angles)
-        for name, attributes in (("rustypot", dict(feetech=Hardware)), ("mini_bdx_runtime.raw_imu", dict(Imu=lambda *a, **k: Imu(self.port))),
+        for name, attributes in (("rustypot", dict(feetech=Hardware)), ("mini_bdx_runtime.raw_imu", dict(Imu=type("Imu", (Imu,), {"__init__": lambda imu, *a, **k: Imu.__init__(imu, self.port)}))),
                                  ("mini_bdx_runtime.feet_contacts", dict(FeetContacts=lambda *a, **k: types.SimpleNamespace(
                                      get=lambda: self.robot.contacts().astype(bool)))),
                                  *((f"mini_bdx_runtime.{n}", {c: Hardware}) for n, c in (
@@ -681,13 +681,14 @@ def limits(seen, spec):
     def up(values, step):
         return round(math.ceil(max(values) / step - 1e-9) * step, 3)
     from soduck import policy as policylib
+    cleared = policylib.load_cleared(spec[2], policylib.load(spec[2]))
     return dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(), contract_sha256=policylib.load(spec[2]).file_sha256,
                 model_sha256=policylib.digest(sim.MODEL),
                 tilt_deg_max=up([s["tilt_deg"] for s in seen], 1.0) + TILT_MORE_DEG,
                 look_ahead_deg_max=up([1.5 * s["look_ahead_deg"] for s in seen], 1.0),
                 arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) + ARM_MORE_DEG for j in config.ARM},
                 seconds_at_limit_max=max(0.1, up([t for s in seen for t in s["at_limit_s"].values()], 0.1)),
-                delay_ms_max=DELAY_MS, stop_s_max=round(up([s["stop_s"] for s in seen], 0.1) + STOP_MORE_S, 3), commands=GATE_WALKS,
+                walked_at={k: getattr(cleared, k) for k in ("x", "y", "yaw", "gait")}, delay_ms_max=DELAY_MS, stop_s_max=round(up([s["stop_s"] for s in seen], 0.1) + STOP_MORE_S, 3), commands=GATE_WALKS,
                 source=f"spikes/walking/program.py --gate: the largest figures of {len(seen)} walks, {TILT_MORE_DEG:g} deg more for the tilt, {ARM_MORE_DEG:g} deg for the arm, {STOP_MORE_S:g} s for the stop and half as much again for the look ahead. Simulation only")
 
 

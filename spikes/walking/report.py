@@ -29,6 +29,7 @@ from soduck.modes import soles_level  # noqa: E402
 
 FAST = "gait 1.3"
 REQUIRED = ("score", "carry", "stop", "command", "pause", "react")
+BACK = 0.8          # the full stick back, of what the trials walked: at all of it 5 of 256 walks of the worst robots fell, at 0.8 none (REPORT.md)
 NOT_COVERED = "an IMU or a servo that dies while walking, a push, ankles set 3 deg off or more, a loaded gripper: REPORT.md"
 
 
@@ -163,7 +164,7 @@ def clearance(data, source, offer_fast=True):
     x, y, yaw = data["limits"]
     count = sum(wanted(f, n) and (fast or FAST not in n) for f in REQUIRED for n in data[f])
     return {"policy_sha256": data["policy_sha256"], "contract_sha256": data["contract_sha256"], "source": source, "simulation_only": True,
-            "x": [-x, x], "y": [-y, y], "yaw": [-yaw, yaw], "fast_gait": fast, "gait": data["gait"], "carry": data["posture"],
+            "x": [-round(BACK * x, 3), x], "y": [-y, y], "yaw": [-yaw, yaw], "fast_gait": fast, "gait": data["gait"], "carry": data["posture"],
             "trials": count, "falls": 0, "not_covered": NOT_COVERED, "mass_kg": data["mass_kg"], "model_sha256": data["model_sha256"],
             "additions_sha256": data["additions_sha256"], "stand": stand(data)}, []
 
