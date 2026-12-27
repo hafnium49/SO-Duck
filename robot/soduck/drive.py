@@ -14,9 +14,10 @@ from .controller import to_a_stand
 from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
-TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB)")
+TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|the .* reads \d+ C: let the legs cool)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
+    (r"let the legs cool", "Hold the robot by its body, support the arm and press the stop. Then ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
     (r"too hot", "Let it cool for ten minutes with the power off"),
     (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
      "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),

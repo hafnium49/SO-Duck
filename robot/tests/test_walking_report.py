@@ -64,6 +64,7 @@ def test_the_record_is_of_the_parts_that_the_policy_is_cleared_for():
     gate = json.loads((DATA / "walk_gate.json").read_text(encoding="utf-8"))
     for key in ("policy_sha256", "contract_sha256", "model_sha256"):
         assert OWNERS[key] == cleared[key] == gate[key], key
+    assert OWNERS["gait"] == cleared["gait"]             # how fast the steps came in the trials is how fast the program lets them come
 
 
 def test_the_legs_current_is_the_one_that_the_budget_and_stage_3_use():
@@ -101,3 +102,14 @@ def test_the_first_walks_are_as_short_as_the_legs_heat_says():
     assert f"after {ends.split()[0]} minutes at the worst" in report and int(three[1]) < 60 and watches.TemperatureWatch({}).margin == 70 - 60
     gate = json.loads((WALKING.parents[1] / "robot/soduck/data/walk_gate.json").read_text(encoding="utf-8"))
     assert f"last {sum(c['seconds'] for c in gate['commands'])} seconds together" in report
+
+
+def test_the_bare_floor_is_chosen_by_the_mats_last_figures():
+    falls = {}
+    for line in (WALKING / "mat.txt").read_text(encoding="utf-8").splitlines():
+        found = re.match(r"(.+), friction [\d.]+: .*Walking (\d+) of 12;", line)
+        if found:
+            falls[found[1]] = falls.get(found[1], 0) + int(found[2])
+    bringup = (WALKING.parents[1] / "BRINGUP.md").read_text(encoding="utf-8")
+    assert falls["hard floor"] == 0
+    assert f"in {falls['play mat, 4 cm']} of 24 walks, and with its foam taken twice as stiff in {falls['play mat, 4 cm, twice as stiff']} of 24" in bringup
