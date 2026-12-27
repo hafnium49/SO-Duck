@@ -664,6 +664,7 @@ def test_legs_a_degree_off_leave_the_correction_room():
     for degrees in (0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 1.0):
         off = np.radians(standing @ rng.uniform(-degrees, degrees, 10) + rng.uniform(-0.2, 0.2, 10))
         q, _ = fix.solve(pose[10:], pose[:10], pose[:10] + off)
+        assert q is not None and np.abs(q - pose[10:]).max() <= settle.SHIFT_MAX + 1e-9, degrees
         fix.crouch, refused = pose[:10].copy(), set()
         for legs, arm, jaw in fix._path(motion, q - pose[10:], off)[::4]:
             fix.arm.set_stance(legs)
@@ -674,6 +675,35 @@ def test_legs_a_degree_off_leave_the_correction_room():
             sent = row[10:] + fix.weight(row[None, :10])[0] * (q - pose[10:])
             assert np.allclose(row[10:] + fix.shift(row), np.clip(sent, np.minimum(fix.arm.low, row[10:]), np.maximum(fix.arm.high, row[10:])))
             fix.crouch, fix.applied = pose[:10].copy(), q - pose[10:]
+
+
+def test_legs_that_do_not_keep_still_end_the_pickup():
+    """After three rounds it said "go", with the gripper up to 8 mm from where the last answer had it."""
+    fix, motion, looks = settle.Correction(ARM), STUDY.library["hub_to_pickup"], []
+    t = settle.rests(motion)[-1]
+    fix._path = lambda *a: []
+    sway = np.zeros(10)
+    sway[[3, 8]] = math.radians(0.7)
+    for _ in range(round(settle.TIMEOUT_S / config.LOOP_S)):
+        rounds = fix.rounds
+        told, detail = fix.at_rest(motion, t, np.r_[motion.at(t)[:10] + sway * (-1) ** rounds, motion.at(t)[10:], 1.0], settled=True)
+        looks.append(rounds)
+        if told != "wait":
+            break
+    assert told == "stop" and "do not keep still" in detail and max(looks) == 3, (told, detail)
+
+
+def test_a_pickup_stopped_in_the_guards_look_begins_anew():
+    """What was still to be looked at, and the correction it was for, waited for the next pickup."""
+    fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
+    t = settle.rests(motion)[-1]
+    legs = motion.at(t)[:10].copy()
+    legs[[3, 8]] += math.radians(1.0)
+    while not fix.queue:
+        assert fix.at_rest(motion, t, np.r_[legs, motion.at(t)[10:], 1.0], settled=True)[0] == "wait"
+    assert fix.wanted is not None and not fix.active
+    fix.shift(motion.postures[0])                                             # back at the hub
+    assert fix.queue is None and fix.wanted is None and fix.waited_s == 0.0
 
 
 def test_the_guards_look_at_the_way_does_not_use_up_the_corrections_time(monkeypatch):
