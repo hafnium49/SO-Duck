@@ -493,6 +493,14 @@ def test_a_gauge_that_lay_badly_moves_no_sound_mark(tmp_path, joint):
     assert code == 0 and any("then the gauge was off before" in t for t in said) and zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.5), (zero, said)
 
 
+def test_a_turn_that_friction_cut_short_is_made_up_by_one_more(tmp_path):
+    """Sent 1 degree it went 0.4, as gears do: the mark was thrown away and begun by hand, three times over, and then the gauge was blamed."""
+    left = [1.0, 0.6, 0.2, 0.2]
+    code, zero, said, person = zeros_with(tmp_path, "forearm_pitch", act=lambda port, own: lambda text: (own(text), f"{armprep.READS['forearm_pitch'] + left.pop(0):.1f}")[1]
+                                          if "Type what it reads" in text else own(text))
+    assert code == 0 and not left and sum("Swing it" in t for t in person.asked) == 1, said
+
+
 def test_a_gauge_that_never_agrees_ends_the_marks(tmp_path):
     code, zero, said, person = zeros_with(tmp_path, "forearm_pitch", act=lambda port, own: lambda text: (own(text), "88.9")[1] if "Type what it reads" in text else own(text))
     assert code == 1 and "three times over" in said[-1] and sum("Swing it" in t for t in person.asked) == 3 and zero == pytest.approx(TRUE_ZERO_DEG["forearm_pitch"])

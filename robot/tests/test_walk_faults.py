@@ -298,6 +298,21 @@ def test_nobody_walks_on_from_a_stand_once_the_battery_reads_critical(walks):
     assert c.machine._critical_s < 0.1 and not any(speed(s) for s in run(60, "pause"))
 
 
+def test_a_robot_started_colder_than_at_stage_3_walks_only_on_more_battery(walks):
+    """The servos of the simulation read 30 C. The walk's own warmth changes nothing afterwards, and one sensor that reads nonsense neither."""
+    c, port, run = walks()
+    c.battery_at_stage_3 = {"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 40}
+    port.servos[41].set("Present_Temperature", 1)
+    run(5)
+    assert c.machine.walks_from_v == pytest.approx(6.2 + 1.5 * 1.3) and c.machine.colder_by == 10 and c.battery_at_stage_3 is None
+    for servo in port.servos.values():
+        servo.set("Present_Temperature", 38)
+        servo.set("Present_Voltage", 79)
+    run(150, "pause")
+    assert not any(speed(s) for s in run(60, "pause"))
+    assert any("needs 8.2 V: charge it. It is 10 degrees colder than at stage 3" in t for t in run.said), run.said[-5:]
+
+
 def test_a_walk_starts_only_on_the_battery_that_stage_3_asks_for(walks):
     """Its sag at a walk's peaks is this battery's own: at 6.7 V a weak one takes the Pi down with it."""
     c, port, run = walks()

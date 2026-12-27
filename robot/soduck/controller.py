@@ -42,7 +42,7 @@ from . import gamepad as gp
 from . import settle as settling
 from .arm import JAW_SPEED
 from .modes import ASKED, STILL_MOVES, ModeMachine, Status, soles_level
-from .watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch, turned
+from .watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch, TemperatureWatch, turned, walks_from
 
 SATURATION = Path(__file__).resolve().parent / "data" / "saturation.json"   # predicted figures (tools/saturation.py)
 FALL_TILT_DEG = 35.0                 # ASSUMED (spikes/falls): the trunk's turn at which the fall watch acts
@@ -301,6 +301,7 @@ class Controller:
         self.silent_s, self.silent_t = 0.0, None     # for how long some servo has not answered, and the last count's time
         self.arm_seen = None             # the arm's and the jaw's last whole reading
         self.battery = BatteryWatch()
+        self.battery_at_stage_3 = None      # stage 3's battery.json, until the first full reading
         self.imu_watch = ImuWatch()
         self.stood = deque(maxlen=STOOD_CYCLES)      # the accelerometer's last readings while standing still
         self.balanced = deque(maxlen=STOOD_CYCLES)   # ... on the policy, which leans the trunk; the held legs stand level
@@ -605,6 +606,12 @@ class Controller:
                         present=present, jaw=jaw)
         status.fixture = self.hwi.fixture
         status.let_go, status.leg_off = tuple(sorted(self.let_go)), self.leg_told
+        if self.battery_at_stage_3 is not None and state and not self.hwi.missing:       # once, before anything has moved: the servos are as cold as the cells. The second coldest: one may read nonsense
+            try:
+                self.machine.walks_from_v, self.machine.colder_by = walks_from(self.battery_at_stage_3, sorted(s["temperature"] for s in state.values())[1])
+            except (KeyError, TypeError, ValueError, IndexError):
+                pass                                     # stage 3's figure stays, or none
+            self.battery_at_stage_3 = None
         warm = self.temperature.warm({i: s["temperature"] for i, s in state.items()}, legs)
         status.warm = None if warm is None else (next(n.replace("_", " ") for n, i in config.LEG_IDS.items() if i == warm[0]), state[warm[0]]["temperature"], warm[1])
         # a second of it, and three degrees less before it is over: readings come in whole degrees, and one of them must not set the arm moving

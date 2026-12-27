@@ -78,7 +78,10 @@ PEAK_A = 6.6                            # spikes/walking/leg_load.txt, the suppl
 TIRED_V = 0.15                           # (call) a minute of the arm takes some hundredths of a volt from a sound battery; what does not come back at once is missing from its sag
 LOADED_A = 0.15                         # (call) with less than this more from the battery than at the hub, the servos' 0.1 V steps say nothing of its sag
 FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
-REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
+MEAN_A = 2.6                            # of the same walks the mean: what the cells give way by over a minute goes with it
+COOL_C = 18                             # (call) colder cells give way much more: a sound pack at 10 C may take twice what it takes at 25
+LEGS_FEED_V = 0.6                       # (call) in a walk the legs' servos read lower than the arm's by the drop in the legs' own feed: some 0.3 V along sound cables, 1.5 with half an ohm in it
+REGULATOR_V = watches.REGULATOR_V
 AMP = 0.0065                            # A per count of Present_Current
 MISSED_SHARE = 1e-3                     # (call) of the loops. The program asks once more in the same cycle, so what is lost in one alone does no harm
 ASKED_ALL = 3e-3                        # (call) of the cycles, in which most of them had to be asked twice: a lost question now and then, or the one plug that carries them all
@@ -312,6 +315,7 @@ def idle_volts(rig, sheet):
         rig.wait(config.LOOP_S)
     idle = {i: statistics.mean(v) for i, v in seen.items()}
     cold = min(state, key=lambda i: state[i]["temperature"])
+    rig.coldest = state[cold]["temperature"]             # no servo has moved yet: the room's, and the cells'
     sheet.reading(f"the coldest servo is {cold}", state[cold]["temperature"], "C", low=COLD_C, do=NO_WARMTH.format(cold))
     arm = statistics.median(idle[i] for i in config.ARM_IDS.values())
     worst = max(idle, key=lambda i: abs(idle[i] - arm))
@@ -587,6 +591,10 @@ def soles_and_level(rig, sheet):
         pressed = twist_of(off)
     sheet.reading("the soles' twist, both feet pressed down, against what was read before", abs(pressed - stage_3s_twist(rig)), "deg", high=SEATED_DEG, do=flat, redo="zeros")
     sheet.reading("the soles' twist, both feet pressed down", abs(pressed), "deg", high=APART_DEG, do=flat, redo="zeros")
+    by = off - stage_3s_legs(rig)                        # a hip that turned on its servo, or a foot in its outline, does not show in the twist, and would be what stage 4 goes by
+    apart = np.abs(by[:5] - TWINS * by[5:])
+    sheet.reading(f"a leg joint, both feet pressed down, against what was read before ({config.STUDY_LEGS[int(np.argmax(np.where(np.isfinite(apart), apart, math.inf)))].split('_', 1)[1].replace('_', ' ')})", float(apart.max()), "deg",
+                  high=AGAIN_DEG, do="See that both soles are inside their outlines, and tighten the horn's screw of that joint in both legs", redo="zeros")
     rig.file("legs.json", off.tolist())                   # of the readings the one with a hand on both feet is kept
     keep_untwist(rig, pressed / 2)
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
@@ -846,14 +854,16 @@ def voltage(rig, sheet):
     sheet.reading("the arm draws from the battery, more than at the hub", more, "A", low=LOADED_A, do=BUILDER)
     # the mean of the ten legs here: each reads in steps of 0.1 V, and the middle one stays on a step
     dip = max(statistics.mean(dips), 0.0) * PEAK_A / more if more >= LOADED_A else math.nan
-    need = max(7.0, REGULATOR_V + dip)
-    rig.file("battery.json", {"dip_v": dip, "walks_from_v": need})
-    sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {need:.1f} V on")
-    sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do="Charge the battery. If it repeats, the battery or its protection board is too weak")
     lower = statistics.mean(volts(first, i) - volts(after, i) for i in config.LEG_IDS.values())
-    sheet.reading("after the load the battery stands lower by", lower, "V", high=TIRED_V, do="Charge the battery. If it repeats, the battery is too weak: it does not recover from the arm alone")
+    dip += share * max(lower, 0.0) * MEAN_A / max(more, LOADED_A)       # what the cells gave way by slowly is not in the dips, and a walk lasts longer than this
+    need = max(7.0, REGULATOR_V + dip)
+    rig.file("battery.json", {"dip_v": dip, "walks_from_v": need, "coldest_c": rig.coldest})
+    warmer = f"The robot is cold, {rig.coldest} C, and cold cells give way more: let it stand in a warm room for an hour first. " if rig.coldest < COOL_C else ""
+    sheet.note("at walking's peaks it would sag by", dip, f"{dip:.1f} V: stage 5 walks from {need:.1f} V on")
+    sheet.reading("the battery sags by", sag, "V", low=-0.15, high=SAG_V, do=warmer + "Charge the battery. If it repeats, the battery or its protection board is too weak")
+    sheet.reading("after the load the battery stands lower by", lower, "V", high=TIRED_V, do=warmer + "Charge the battery. If it repeats, the battery is too weak: it does not recover from the arm alone")
     sheet.reading("so a walk needs a battery of", need, "V", high=FULL_V, digits=1,
-                  do="Charge the battery. If it repeats, the battery, its protection board or a wire to it is too weak for a walk (OWNER_TASKS.md, \"A part of the supply is short\")")
+                  do=warmer + "Charge the battery. If it repeats, the battery, its protection board or a wire to it is too weak for a walk (OWNER_TASKS.md, \"A part of the supply is short\")")
     # a plug can give way wherever the arm stretches the lead: the worst second of the whole way
     # by the arm's servo that loses the most, the gripper as a rule: one that reads the same whatever comes cannot hide the lead from the rest
     lost = lambda r, ids: np.array([rig.idle[i] - r["voltage_by_id"][i] for i in ids])      # noqa: E731
@@ -1264,12 +1274,12 @@ def walk_mode(rig, sheet, board=False):
         jaw_open(drive, 0.85)
         drive.type("walk", lambda: drive.machine.mode == "walk", "Walk", 10.0)
     try:
-        need = float(json.loads((rig.record / "stage3" / "battery.json").read_text(encoding="utf-8"))["walks_from_v"])
+        need, colder = watches.walks_from(json.loads((rig.record / "stage3" / "battery.json").read_text(encoding="utf-8")), rig.coldest)
     except (OSError, ValueError, KeyError, TypeError):
-        need = math.nan
+        need, colder = math.nan, 0.0
     volts = drive.controller.battery.volts
     sheet.reading("the battery, for a walk's peaks", math.nan if volts is None else volts, "V", low=need,
-                  do="Charge the battery" if math.isfinite(need) else "Take stage 3 again: it measures how far the battery sags")
+                  do="Charge the battery" + watches.COLDER.format(colder) * (colder > 0) if math.isfinite(need) else "Take stage 3 again: it measures how far the battery sags")
     return drive
 
 
@@ -1341,7 +1351,16 @@ def judge_walk(rig, sheet, rows, what):
     for joint in config.ARM:
         # the simulation's largest, and what a real joint may be off at rest already: friction and the dead zone, which the simulated servos lack
         sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=data["arm_error_deg_max"][joint] + ON_TARGET_DEG + PLAY_DEG, do=BUILDER)
+        if seen["arm_error_deg"][joint] > data["arm_error_deg_max"][joint] + ON_TARGET_DEG:
+            sheet.note(f"{what}: {joint}, more than in the simulation", None, "as gears with play would be. With the stage over and the stop pressed, rock that joint by hand: one with much more play than the others gets a new servo")
         sheet.reading(f"{what}: {joint} at its torque limit for", seen["at_limit_s"][joint], "s", high=data["seconds_at_limit_max"], do=BUILDER)
+    fed = [r["voltage_by_id"] for r in walked if r.get("voltage_by_id")]
+    if fed:
+        lost = {i: rig.idle[i] - statistics.mean(v[i] for v in fed if i in v) for i in config.ALL_IDS.values() if any(i in v for v in fed)}
+        legs, arm = ([lost[i] for i in some.values() if i in lost] for some in (config.LEG_IDS, config.ARM_IDS))
+        # the arm's lead leaves the supply before the board's two tails: what the legs lose beyond the arm, they lose in their own feed. The hanging legs of stage 3 draw nothing
+        sheet.reading(f"{what}: the legs' servos read lower than the arm's by", statistics.mean(legs) - statistics.mean(arm) if legs and arm else math.nan, "V", high=LEGS_FEED_V,
+                      do="With the battery disconnected, see to the two tails at the servo board, their joints and screws, and press the plugs of both legs' cables home (WIRING.md)")
     # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
     gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])
     sheet.reading(f"{what}: the longest wait for a cycle", float(gaps.max()), "s", high=LONGEST_S, do=PI_BUSY)
