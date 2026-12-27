@@ -1862,8 +1862,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 62606,
-      "sha256": "375973a59e4edf31798fa46ace8422f8f6ed72c673933585b89576ee4b4877f6"
+      "bytes": 62644,
+      "sha256": "dc64ec0c7d524604c9ee72aa969c746f062f4564ceaa2b3c4e01b2cb3eb78cdd"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1947,8 +1947,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 111739,
-      "sha256": "4a4bd730a60879524d726af68312a13fa76fd804eed21a5966f695fbaa003581"
+      "bytes": 112021,
+      "sha256": "72abe777ad6a691f872a0003369d55e064ec4df1065fcc8e21ae72ca00ab3591"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -1967,8 +1967,8 @@
     },
     {
       "path": "robot/soduck/settle.py",
-      "bytes": 22955,
-      "sha256": "8dbf9b0aede17f563cb81c76c528a92144a1fd0f710b6988bb84ee0ef3e8504b"
+      "bytes": 23392,
+      "sha256": "e0fffd134adff5761905d6740365e45d2b1dc6639bc00e320f52c3146ad804ae"
     },
     {
       "path": "robot/soduck/simbus.py",
@@ -2142,8 +2142,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 74735,
-      "sha256": "a4349c509aae3626ccf56919c4414af5a080f9348a42e2f934148c0a01b84335"
+      "bytes": 74753,
+      "sha256": "b8cd313c5f4b3c007d28765945db6a70cea3e613932610cdf9a11215f09aa37c"
     },
     {
       "path": "robot/tests/test_random_faults.py",
@@ -2207,8 +2207,8 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 40341,
-      "sha256": "6e92eb4a226a8942a822ff0ff0abcf6c6b6a1db5890785858565c7f6fb442e99"
+      "bytes": 41722,
+      "sha256": "cda6eaa605fdc6c6a3b76061d4be0f4a74366c8f6349ca537850aa5281b4b9ee"
     },
     {
       "path": "robot/tests/test_soles.py",
@@ -3267,8 +3267,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 53833,
-      "sha256": "4de54d621b3f55882e6d39b62dfa88e2188840b867705c071e5921e7a79a1059"
+      "bytes": 54562,
+      "sha256": "83c39caa24b42471f9e518cc0507621f4d398fbe55093f32bdbc4268143bd86c"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
@@ -3681,5 +3681,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123521371
+  "total_bytes": 123524256
 }

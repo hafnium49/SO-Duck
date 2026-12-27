@@ -497,7 +497,7 @@ class Controller:
             if not self.legs_held:       # the goals in force go on: the policy's last ones, or at power-on the readings
                 self.legs.take_over([self.hwi.goals.get(n, 0.0) for n in config.STUDY_LEGS] if self.hwi.goals else None, now)
             if self.machine.mode != "fallen":
-                goals = self.legs.goals(target, now, trim=self.low_p_until is None)
+                goals = self.legs.goals(target, now, trim=self.low_p_until is None, straightens=self.machine.straightens)
             self.settle.stand(None if lifted else target)
         up = None if lifted or self.arm is None else settling.up_in_trunk(self.arm, target)
         if up is not None and self.told_up is not None:
