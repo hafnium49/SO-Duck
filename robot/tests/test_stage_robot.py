@@ -897,7 +897,7 @@ def test_stage_4_passes(tmp_path):
     rig, port = duck(tmp_path, 4, targets=("20", "27", "43"))           # 27 and 43 lean the trunk by 55 and 36 degrees, as stored
     assert take(rig, 4) == 0, tail(rig)
     assert rig.verdict(4)[0].startswith("PASS: stage 4")
-    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by the upper half of its sides, off the stand", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first. Set it down", *LETS_GO)
+    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by its sides, high up", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first, a foot on the stand's board", "Set it down on the floor", *LETS_GO)
     assert not any(s.get("Torque_Enable") for s in port.servos.values())
 
 

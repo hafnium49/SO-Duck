@@ -40,7 +40,7 @@ From stage 3 on, the program runs your own walking policy file. Save it and its 
 
 Stage 2 runs on your PC with the Duck switched off, the arm's own board at the PC's USB. For it the unpowered legs stand on the [stand's](spikes/stand/REPORT.md) two blocks, each sole in its outline. That puts them in the study hub geometry by itself. The arm goes to its own starting posture, the jaw closed, by itself. If a sole does not lie in its outline, stop there. Only the follower's board powers servos in this stage. Support the arm before cutting its power.
 
-**Why it cannot be removed.** A person has to be there, with a hand on the independent stop. Nothing is read off an instrument except the angle gauge, which levels the stand and sets four of stage 2's zeros, and a ruler, on the A3 sheets' bars and once between the jaw's tips.
+**Why it cannot be removed.** A person has to be there, with a hand on the independent stop. Nothing is read off an instrument except the angle gauge, which levels the stand and sets four of stage 2's zeros, and a ruler, on the A3 sheets' bars, twice along a thread for two more zeros, and once between the jaw's tips.
 
 ## 6. Maintenance
 

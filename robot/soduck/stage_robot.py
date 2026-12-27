@@ -665,7 +665,7 @@ def voltage(rig, sheet):
     drive = hub_at(rig, sheet, "study")
     jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
-    rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
+    rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, so that the weight hangs 15 to 20 cm below it, and wind up what is over: longer, it lies on the table at the end or catches on the robot on the way. A turn of tape over the knot. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
     first = list(drive.run(1.0))                         # just before: the battery's own discharge since the start is not sag
     drive.go("66")
@@ -848,12 +848,13 @@ WALKED = "walked_since_the_look.txt"      # there from the first of stage 5's wa
 TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay the thin board on its middle, and tape the A3 floor template onto the board by its corners. "
 FIRST_STAND = ("The first stand under the policy is on the board on the play mat, as in stage 4: a fall there lands on foam. Open the mat on a level floor with a metre free all round it, and lay the thin board on its middle. Press on each corner of the board: if it rocks on a seam of the mat, move it. ")
 BARE_FLOOR = ("The robot stays on its stand for this. The walks are on a hard, level, bare floor with two metres clear, for on the mat the robot falls as it walks. Choose the place and measure it: lay the thin board on that floor and the angle gauge on the board. "
-              "Set the gauge to zero, then turn it end for end: it shows twice the slope now, and that may be 2 degrees at most, along the walk and across it. Mark the place with tape, clear of where the play mat will lie. A fall there most likely cracks the neck mount, so have the second printed one at hand. ")
+              "Set the gauge to zero, then turn it end for end: it shows twice the slope now, and that may be 2 degrees at most, along the walk and across it. Mark the place with tape, clear of the play mat and 1.5 m from its middle at most: the stop's lead is 2 m long. A fall there most likely cracks the neck mount, so have the second printed one at hand. ")
 BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: stand well back at the start, and step back before it.",
           ("y", 1): "Go along to that side with it, so that you stay behind it.", ("y", -1): "Go along to that side with it, so that you stay behind it.",
           ("yaw", 1): "Go round with it, so that you stay behind it and the cord does not wind round the arm.",
           ("yaw", -1): "Go round with it, so that you stay behind it and the cord does not wind round the arm."}
 ROOM = {"x": "a metre and a half of clear floor that way", "y": "a metre and a half of clear floor that way", "yaw": "a metre of clear floor all round it, for you too"}
+# one grip for every lift: over the centre of mass, 14 mm or more from the legs, which hold still then, and from the arm, on its pad or off it (spikes/handling)
 LOOSE = "one hand on the tether, close behind the robot and no higher than its roof, the cord in a loose bow: a pull of 200 g on it can make the robot fall"
 TETHER = ("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. "
           "Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot. Put the PC on the floor too, behind the robot's place there and to its right: from now on the keyboard, the stop and the robot are "
@@ -873,18 +874,18 @@ def onto_floor(rig, sheet, stance="study", board=False):
         return drive
     if stance == "study":
         rig.progress.set_floor(rig.stage)
-        rig.ask("Lift the robot by the upper half of its sides, off the stand, the tail first, and set it down on the floor template, each sole "
+        rig.ask("Lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, off the stand, the tail first, a foot on the stand's board, or the tape lifts that too, and set it down on the floor template, each sole "
                 "inside its outline. The tether hangs slack over its right rear, the stop is within reach.")
     else:
         # The legs change on the stand, as in stage 3: held in the air by both hands, the robot leaves none for Enter.
         unpark(drive)
         drive.back()
         if where:
-            sheet.check("the robot is on its stand for the change of stance", on_its_stand(rig, drive, "Lift the robot by the tail end of its sides and set it on its stand, the "
+            sheet.check("the robot is on its stand for the change of stance", on_its_stand(rig, drive, "Lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it on its stand, the "
                         "belly on the plate and the feet hanging free. Then hands off: on Enter the legs change their stance."), do="Set it on its stand so that nothing touches the soles")
         rig.progress.set_floor(rig.stage)
         drive = hub_at(rig, sheet, "walking")
-        rig.ask("Lift the robot by the tail end of its sides, off the stand, the tail first. Set it down on the floor, " +
+        rig.ask("Lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, off the stand, the tail first, a foot on the stand's board, or the tape lifts that too. The stop lies on the floor beside you, its lead slack. Set it down on the floor, " +
                 ("on the place that you measured, facing the clear side" if rig.stage == 5 and not board else "on the board on the mat") +
                 ", both soles flat. Then take your hands off, clear of the arm: it moves next.")
     standing(rig, sheet, drive, stance)
@@ -903,7 +904,7 @@ def standing(rig, sheet, drive, stance):
         mm, deg = (math.nan, math.nan) if present is None else armlib.feet_offset(c.arm, present[:10], c.hubs[stance])
         if c.last_feet == [True, True] and mm <= limit_mm and deg <= limit_deg and slope <= modes_at.FLOOR_DEG or tries == 2:
             break
-        rig.ask(f"The feet do not stand as they should. Lift the robot once more by the tail end of its sides and set it down anew{', each sole inside its outline' if stance == 'study' else ''}, "
+        rig.ask(f"The feet do not stand as they should. Lift the robot once more by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down anew{', each sole inside its outline' if stance == 'study' else ''}, "
                 "both soles flat, no cord or cable under them. Then hands off, clear of the arm.")
     again = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
     sheet.check("both foot switches are closed", c.last_feet == [True, True], c.last_feet, again)
@@ -992,8 +993,8 @@ def park_low(rig, sheet):
     begin(rig, sheet)                                    # a stop in this very step, and the robot is on its stand without power
     drive = finish(rig, sheet)
     if getattr(rig, "on_floor", None):
-        sheet.check("the robot is back on its stand", on_its_stand(rig, drive, f"Lift the robot by the {'tail end' if rig.on_floor == 'walking' else 'upper half'} of its sides, back onto its stand, "
-                    "the belly on the plate and the feet hanging free. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
+        sheet.check("the robot is back on its stand", on_its_stand(rig, drive, "Lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, back onto its stand, "
+                    "the belly on the plate and the feet hanging free. If the stand is out of reach, bring it first, a metre beside the robot, the stop between the two. Then hands off."), do="Set it on its stand before the legs let go: standing on the floor, it would fall")
     rig.ask("Push the blocks under its feet, wherever they hang. Then hands clear: on Enter everything lets go.")
     drive.machine.off_asked_s = 180.0                    # asked and answered just now, but a gamepad that sleeps is woken first
     drive.type("shutdown", lambda: drive.halted, "the shutdown", 10.0)
@@ -1312,7 +1313,7 @@ def soles_since(rig, sheet, drive, when, soles):
         soles = stand_anew(rig, drive, (f"The floor reads {modes_at.slope(drive.controller.floor)}. " if not modes_at.floor_level(drive.controller.floor) else
                                         f"The soles read {soles[0]:+.1f} and {soles[1]:+.1f} degrees off level, {abs(changed):.1f} otherwise than in stage 3. "
                                         if math.isfinite(changed) else "The soles could not be read: a foot switch stayed open, or the robot did not stand still. ") +
-                           "Take the robot by the tail end of its sides and set it down " + ("turned the other way round on the board, " if getattr(rig, "on_board", False) else "half a step on and turned the other way round, on clear, level floor, ") +
+                           "Take the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down " + ("turned the other way round on the board, " if getattr(rig, "on_board", False) else "half a step on and turned the other way round, on clear, level floor, ") +
                            "nothing under either foot.")
         changed = np.subtract(*soles) - was
     if math.isfinite(changed):                           # before the limits that say nothing of a slip. Without a reading a foot switch is open, and no horn is loose
@@ -1387,7 +1388,7 @@ def steps_of(rows):
 
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
-    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, lift it by the tail end of its sides to where it has, soles flat. {BEHIND[command['axis'], sign]} "
+    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, first lay the stop beside the place that has it, then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, to where it has, soles flat. {BEHIND[command['axis'], sign]} "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
@@ -1467,17 +1468,17 @@ def walks(rig, sheet):
     """Each cleared command from the gamepad, its stop included."""
     drive, data = walk_mode(rig, sheet), rig.gate or gate(rig)
     if rig.on_board:
-        prompt = ("It stood. Lift it by the tail end of its sides off the board, the cord and the stop's lead with it, and set it down on the place that you measured, clear of the mat, facing the clear side, both soles flat: "
+        prompt = ("It stood. First lay the stop on the floor beside the place that you measured, as far as its lead goes, and the PC behind it. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, off the board, the cord and the stop's lead with it, and set it down on the place that you measured, clear of the mat, facing the clear side, both soles flat: "
                   "its legs hold it there. Leave the gamepad alone, for its A starts the policy.")
         for _ in range(3):
             rig.ask(prompt)
             drive.run(1.0)
             if drive.controller.last_feet == [True, True]:
                 break
-            prompt = "A foot switch is open. Lift the robot once more by the tail end of its sides and set it down on that place anew, both soles flat."
+            prompt = "A foot switch is open. Lift the robot once more by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down on that place anew, both soles flat."
         rig.on_board = False
         sheet.check("on the bare floor both foot switches are closed", drive.controller.last_feet == [True, True], drive.controller.last_feet, "The next time, set it down with both soles flat")
-        rig.ask("Now take up the mat and the board, folding them away from the robot, the stop within reach of your hand all the while. The walks need the floor.")
+        rig.ask("Now take up the mat and the board, folding them away from the robot, and push the empty stand out of the walks' way, the stop within reach of your hand all the while. The walks need the floor.")
     rig.file(WALKED, "")
     walked = rig.progress.parts(rig.stage)               # before this stage last stopped: legs that warm would never get to the last walk
     for n, command in enumerate(data["commands"]):
@@ -1543,7 +1544,7 @@ def after_walk(rig, sheet):
                 continue
             if why.do == FEET_AWAY and tries == 0:       # a foot on the cord stands elsewhere too
                 soles_since(rig, sheet, drive, "before the reach", stand_anew(rig, drive, "The feet stand elsewhere than the held legs would have them. "
-                            "Take the robot by the tail end of its sides and set it down half a step on, on clear floor, nothing under either foot."))
+                            "Take the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down half a step on, on clear floor, nothing under either foot."))
                 continue
             if why.do == FEET_AWAY:
                 rig.progress.withdraw(3, steps_too=True)

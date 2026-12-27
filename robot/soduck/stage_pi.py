@@ -280,7 +280,7 @@ def feet(rig, sheet):
     sheet.check("both foot switches read open", until(rig, lambda: True if read() == (False, False) else None, 20.0) is True, read(),
                 "See that nothing presses a sole")
     for name, want in (("left", (True, False)), ("right", (False, True))):
-        rig.say(f"\n>>> Press the {name} foot's sole with a finger. No Enter needed.")
+        rig.say(f"\n>>> Press the {name} foot's sole with a finger; the other hand lifts that foot a little, for it hangs a finger's width above the board. No Enter needed.")
         seen = until(rig, lambda: next((v for v in [read()] if any(v)), None), 60.0)
         sheet.check(f"the {name} foot switch reads as the {name} one", seen == want, "no switch closed" if seen is None else
                     {(True, False): "left", (False, True): "right"}.get(seen, "both"), "With the power off, check that foot's plug at the Pi")

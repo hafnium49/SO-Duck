@@ -55,7 +55,7 @@ One person can build it:
 6. The tape, in 25 mm strips across, hooks and loops pressed together to about 4 mm. One pair goes on the plate's front end and one on its back end. Their upper sides stick to the belly when the robot is first set down. On the shelf's front edge goes a strip of the loops alone, about 2 mm.
 7. Four 38 mm screws for the hold-down's cord, two on each side of the shelf: 27 and 78 mm behind its front edge, clear of the two on its centreline, 19 mm above its underside. Drill 2.5 mm, since this is end grain, and let them stand out by 12 mm. Cut 1.5 m of the 5 mm cord, and tie one end to the two screws on the left.
 8. Four rubber feet under the board, their middles 15 mm in from both edges at each corner.
-9. Clamp the board to the table at its two back corners whenever the robot is on it, each clamp over a rubber foot.
+9. Clamp the board to the table at its two back corners whenever the robot is on it there (from stage 4 on the stand is on the floor, unclamped, [why](../../BRINGUP.md)), each clamp over a rubber foot.
 
 A length that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear, and before the arm moves at stage 3 the legs go the last degrees by themselves.
 

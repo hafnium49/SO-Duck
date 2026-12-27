@@ -86,7 +86,7 @@ Only if a start or a stage says that the IMU's calibration is missing. It means 
 
 ## Charging
 
-When a stage or the program says "Charge the battery": the arm on its pad, the robot on its stand, the power switch off and the stop pressed. Then the Duck's own charger, at the socket where it always went in. The stand's cord may not lie over that socket or over the charger: loosen it there and lay it beside. If the charger's light stays dark, it sits behind the switch on this Duck: switch on, the stop still pressed. Stay in the room while it charges, and pull the cord tight again before the next stage. **Overnight** the robot stays on its clamped stand, the arm on its pad, the switch off, the stop pressed and its lead plugged in: unplugged, one pole at the robot is the battery's +.
+When a stage or the program says "Charge the battery": the arm on its pad, the robot on its stand, the power switch off and the stop pressed. Then the Duck's own charger, at the socket where it always went in. The stand's cord may not lie over that socket or over the charger: loosen it there and lay it beside. If the charger's light stays dark, it sits behind the switch on this Duck: switch on, the stop still pressed. Stay in the room while it charges, and pull the cord tight again before the next stage. **Overnight** the robot stays on its stand, the arm on its pad, the switch off, the stop pressed and its lead plugged in: unplugged, one pole at the robot is the battery's +.
 
 **When the cells age** they give way more under the same load. If the voltage stops walks again and again on a full charge, they are due: the same kind of cell, both at once (DESIGN, "The original Duck"). Then stage 3 again and those after it, for it measures what a walk needs of the battery.
 
