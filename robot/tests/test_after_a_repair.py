@@ -1,11 +1,13 @@
 """A stop that sends the person to a screw or to a new part: what was measured with the old one counts no more."""
+import json
+
 import pytest
 
-from soduck import stage
-from test_stage_robot import cleared, duck, leg, tail, take
+from soduck import handover, stage
+from test_stage_robot import cleared, duck, leg, servo, tail, take
 
 
-@pytest.mark.parametrize("question, first", [("no crack and no white line", 1), ("stay still under the nail", 1), ("Are both whole", 2)])
+@pytest.mark.parametrize("question, first", [("no crack and no white line", 1), ("stay still under the nail", 1), ("without a knock or a click", 1), ("Are both whole", 2)])
 def test_a_part_that_cracked_takes_the_stages_back_that_its_change_undoes(tmp_path, question, first):
     """The same command, with a yes, gave PASS on the arm just put back on."""
     rig, _ = duck(tmp_path, 5)
@@ -45,12 +47,61 @@ def test_after_a_stop_over_a_legs_joint_the_next_command_asks_for_its_horn(tmp_p
     rig = a_leg_off_its_goal(tmp_path)
     assert rig.progress.passed(3) and rig.progress.horn() == 5
     real, asked = rig.hands.answer, []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Is every horn of the legs" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Are the legs' servos and horns as they were" in text else real(text)
     take(rig, 5)
     assert len(asked) == 1 and rig.progress.horn() is None
     assert rig.progress.passed(3) is passes
     if not passes:
         assert "stage 3 has not passed" in rig.said[-1] and "Run stage 3 first" in rig.said[-1]
+
+
+def test_the_pass_of_stage_2_does_not_come_back_out_of_the_pcs_old_file(tmp_path):
+    """It is looked at before each stage from 3 on, and gave back what the cracked link had taken: stage 3 passed on an arm that nobody had measured."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    kept, data = stage.Progress(rig.record, stage.program_digest()), json.loads(rig.config.read_text())
+    (rig.record / "stage2").mkdir(exist_ok=True)
+    (rig.record / "stage2" / handover.FILE).write_text(json.dumps({"after": kept.data["passed"]["1"], "passed": kept.data["passed"]["2"], "config": {k: data[k] for k in handover.FOUND}}))
+    real = rig.hands.answer
+    rig.hands.answer = lambda text: (real(text), "n")[1] if "Are both whole" in text else real(text)
+    assert take(rig, 5) == 1, tail(rig)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    assert not handover.to_pi(rig.record, rig.config, kept, lambda text: None) and not kept.passed(2)
+    anew = json.loads((rig.record / "stage2" / handover.FILE).read_text())
+    (rig.record / "stage2" / handover.FILE).write_text(json.dumps(anew | {"passed": anew["passed"] | {"at": "later"}}))      # taken again
+    assert handover.to_pi(rig.record, rig.config, kept, lambda text: None) and kept.passed(2)
+
+
+def test_a_silent_leg_servo_may_have_been_replaced(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.on_say["] From Walk to Arm and back"] = lambda r: setattr(leg(r, "left_knee"), "mute", True)
+    assert take(rig, 5) == 1, tail(rig)
+    assert "servo 23" in rig.said[-1] and "Inside the body" in rig.said[-1] and rig.progress.horn() == 5
+
+
+def test_a_silent_arm_servo_asks_nothing_about_the_legs(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.on_say["] From Walk to Arm and back"] = lambda r: setattr(servo(r, 42), "mute", True)
+    assert take(rig, 5) == 1 and rig.progress.horn() is None, tail(rig)
+
+
+def test_another_gamepad_than_stage_1_learned_starts_nothing(tmp_path):
+    """Its left stick may count the other way: pushed forward, the robot was told to walk back."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    (rig.record / "stage1").mkdir(exist_ok=True)
+    (rig.record / "stage1" / "gamepad.json").write_text(json.dumps({"name": "one"}))
+    real = rig.robot
+
+    def robot(drive):
+        real(drive)
+        rig.pad.name = names.pop(0)
+    rig.robot, names = robot, ["another", "one"]
+    assert take(rig, 5) == 1 and "another gamepad than stage 1 learned: another in place of one" in rig.said[-1], tail(rig)
+    rig.held = None
+    assert take(rig, 5) == 0, tail(rig)
 
 
 def test_the_question_for_the_horns_outlives_the_command(tmp_path):
