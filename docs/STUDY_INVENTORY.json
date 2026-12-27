@@ -1732,8 +1732,8 @@
     },
     {
       "path": "robot/soduck/bus.py",
-      "bytes": 12595,
-      "sha256": "1062868a3016600efb98855d31713cc09135e4ed362e163e0e13937482249731"
+      "bytes": 12851,
+      "sha256": "71f1fa90a49047648b175369ca0160e47310bbfe72708aff1ac83aba55b9f96f"
     },
     {
       "path": "robot/soduck/cli.py",
@@ -1858,7 +1858,7 @@
     {
       "path": "robot/soduck/servotools.py",
       "bytes": 12589,
-      "sha256": "06381ec0db77f30d933fa1c6128884afade6d5cfbeebe05081b918d36c54e8c8"
+      "sha256": "f36224f4e0eff9c36514e535236cfff93aab498808350883d58f3946cf7e70b1"
     },
     {
       "path": "robot/soduck/settle.py",
@@ -1877,8 +1877,8 @@
     },
     {
       "path": "robot/soduck/stage_arm.py",
-      "bytes": 25452,
-      "sha256": "91fe17e0c94e944f780ec9441fb18961e0186a0f27ce10e23d1357f7893ca0f1"
+      "bytes": 25447,
+      "sha256": "a8969ca12dcd43c778f7edfed51db488583ad881c88ddf295e782b4ebcf86dc3"
     },
     {
       "path": "robot/soduck/stage_pi.py",
@@ -1887,8 +1887,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 88407,
-      "sha256": "ec2a3613397add51ea6d09423a0dab009c6a8fe5abf2c95e87bb17f0f6d73b0e"
+      "bytes": 88940,
+      "sha256": "f8731a547f64ece37a2cfe33e8e47b70c4b8716d4a24345f2aa575363705bb05"
     },
     {
       "path": "robot/soduck/support.py",
@@ -1982,8 +1982,8 @@
     },
     {
       "path": "robot/tests/test_bus.py",
-      "bytes": 9644,
-      "sha256": "ec39dd571ba2f2658a78683ee7f9f48e1d6c1ac18a5a1f6c48267e6c6a1745e7"
+      "bytes": 10268,
+      "sha256": "fb85a98a637cf5b0488740bfe287c9edb7d1f2ea5e5209679375ad3f12f84eb7"
     },
     {
       "path": "robot/tests/test_control.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/tests/test_late_answers.py",
-      "bytes": 17887,
-      "sha256": "eb7af896770d336cfc846e0fa2bf57ab0da8a81c4b70d907d18532f42c742454"
+      "bytes": 18484,
+      "sha256": "a6b87c67f379b90a7a831c123857052c4863cb1d306daa2517023e5004615ef2"
     },
     {
       "path": "robot/tests/test_motions_file.py",
@@ -2077,8 +2077,8 @@
     },
     {
       "path": "robot/tests/test_same_command_again.py",
-      "bytes": 14938,
-      "sha256": "54e77c468ae039dd1b1dc459674570612c65b0f0dd29a714f9b1a04817d49a40"
+      "bytes": 16343,
+      "sha256": "f9a05f3dd43d4dc076f330c169dbedfc4bf7f23aeb3c1d22cd03de65da35c1cb"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -3481,5 +3481,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117652255
+  "total_bytes": 117655665
 }
