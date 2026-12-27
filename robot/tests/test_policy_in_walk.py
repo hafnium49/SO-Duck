@@ -16,7 +16,7 @@ import pytest
 from soduck import config, library, policy
 from soduck import feetech as ft
 from soduck import gamepad as gp
-from soduck.controller import Controller
+from soduck.controller import ZERO_READS, Controller
 from soduck.modes import HOLD_AFTER_S, ModeMachine, Status
 from soduck.motions import Motion
 from soduck.watches import ImuWatch
@@ -246,7 +246,7 @@ def test_the_policy_is_told_how_the_robot_stood_once_the_imu_is_dead(tmp_path):
             raise OSError("no answer")
         return np.r_[0.01 * np.sin(n[0] + np.arange(3)), lean]
 
-    for how, cycles in (("zero", 1), ("gone", 1), ("frozen", 6)):
+    for how, cycles in (("zero", ZERO_READS + 1), ("gone", 1), ("frozen", 6)):
         n[0], dead[0] = 0, None
         c, port, _ = controller(tmp_path, imu)
         t = 0.0
@@ -260,6 +260,8 @@ def test_the_policy_is_told_how_the_robot_stood_once_the_imu_is_dead(tmp_path):
         for _ in range(cycles):
             steps.append(c.cycle(now=t))
             t += config.LOOP_S
+        if how == "zero":                                            # never the zeros themselves, from the first on: the last reading, then the stance
+            assert all(s.imu is not None and np.allclose(s.imu[3:], lean, atol=0.05) for s in steps)
         assert steps[-1].policy and steps[-1].commands[:3] == [0.0, 0.0, 0.0]
         assert steps[-1].imu is not None and np.allclose(steps[-1].imu[:3], 0) and np.allclose(steps[-1].imu[3:], lean, atol=0.05)
 
@@ -869,11 +871,11 @@ def test_a_dead_imu_gives_the_policy_the_turning_of_the_legs(tmp_path):
         c.cycle(now=k * config.LOOP_S)
     dead[0], c.still.update = True, lambda *a: False
     turned = []
-    for k in range(20, 26):
+    for k in range(20, 26 + ZERO_READS):                             # the first few are taken for a slip of the wire
         servo = port.servos[config.LEG_IDS["left_ankle"]]
         servo.set("Present_Position", servo.get("Present_Position") + 8)                  # 0.7 deg a cycle: 0.61 rad/s
         turned.append(c.cycle(now=k * config.LOOP_S).imu)
-    assert not turned[0][:3].any() and np.linalg.norm(turned[-1][:3]) == pytest.approx(0.3 * 0.61, abs=0.02)
+    assert not turned[ZERO_READS][:3].any() and np.linalg.norm(turned[-1][:3]) == pytest.approx(0.3 * 0.61, abs=0.02)
     assert np.allclose(turned[-1][3:], (0, 0, 9.81), atol=0.1)
 
 

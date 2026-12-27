@@ -486,7 +486,7 @@ if ((code == 0)); then
     read -r answer || answer=n
 else
     ((code == 1)) || exit 1
-    printf '\n>>> Before its power switch is touched, for a repair or for tonight, the Pi has to be switched off; left on, it empties the battery in some five hours. The stop pressed: do it now? y and Enter for yes, Enter alone to leave it on: '
+    printf '\n>>> Before its power switch is touched, for a repair or for tonight, the Pi has to be switched off; left on, it empties the battery in a few hours. The stop pressed: do it now? y and Enter for yes, Enter alone to leave it on: '
     read -r answer && [[ -n $answer ]] || answer=n
 fi
 case $answer in "" | [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on." ;; esac       # the Japanese ones: with that input on
