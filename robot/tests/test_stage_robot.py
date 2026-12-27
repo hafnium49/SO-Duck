@@ -20,7 +20,6 @@ from test_stage_arm import stopped
 from test_walk import needs_upstream, policy_files
 
 LOADED = library.load()
-NO_GEARS = {"gears": None}                       # an arm whose servos carry all of its weight at rest too, as with well-worn gears
 PAD = {"hold Y until": ("Y", {}, 1.3), "Hold B until": ("B", {}, 1.3)}
 SATURATION = {"max_time_s": 0.2, "max_error_deg": {j: v for j, v in zip(config.ARM, (12, 22, 15.5, 11, 9, 6))}}
 
@@ -297,6 +296,16 @@ def test_the_arm_may_trail_its_goal_as_it_arrives_with_the_weight(tmp_path):
     assert take(rig, 3, "voltage") == 0, tail(rig)
 
 
+@pytest.mark.parametrize("ohm, sound", [(0.12, True), (0.2, True), (0.45, False)])
+def test_the_batterys_resistance_is_read_as_the_arm_lifts(tmp_path, ohm, sound):
+    """The arm rests in its heaviest posture on its gears' friction, and draws a third there of what it does as it sets off back. Read at rest,
+    a sound battery stopped the stage: the arm drew too little to say anything."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, ohm, gears=stage_arm.friction_nm)
+    assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
+    assert json.loads((rig.folder / "battery.json").read_text())["walks_from_v"] == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
+
+
 def test_a_gamepad_that_slept_before_the_robot_is_put_away_is_woken(tmp_path):
     rig, _ = duck(tmp_path, 3)
     asleep = []
@@ -357,8 +366,10 @@ def slow_at(call):
     return lambda: calls.append(1) or stage.time.sleep(0.016 if len(calls) == call else 0.0)
 
 
-def battery_of(rig, ohm, seed=0, falls=0.0):
-    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say. falls: V a second, by itself."""
+def battery_of(rig, ohm, seed=0, falls=0.0, gears=None):
+    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say. falls: V a second, by itself.
+    gears: the arm's friction. Without any its servos carry all of its weight at rest too."""
+    rig.sim.world.gears = gears
     step, rnd = rig.sim.step, random.Random(seed)
     off, began = {i: rnd.uniform(-0.05, 0.05) for i in config.ALL_IDS.values()}, rig.now
 
@@ -892,12 +903,10 @@ def test_the_words_after_a_second_fall_at_the_same_reading_are_the_falls_alone(t
         assert "and the robot fell" in last and "same reading" not in last and "goes on from here" not in last, last
 
 
-@pytest.mark.parametrize("ohm, sound, falls, load", [(0.12, True, 0.0, {}), (0.2, True, 0.0, {}), (0.2, True, 0.002, {}), (0.45, False, 0.0, {}),
-                                                     (0.12, True, 0.0, NO_GEARS), (0.2, True, 0.0, NO_GEARS), (0.45, False, 0.0, NO_GEARS), (0.6, False, 0.0, NO_GEARS)])
-def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls, load):
-    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give.
-    The arm rests in its heaviest posture on its gears' friction, and draws a third of what it does as it lifts."""
-    rig, _ = duck(tmp_path, 3, load=load)
+@pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.002), (0.45, False, 0.0), (0.6, False, 0.0)])
+def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls):
+    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give."""
+    rig, _ = duck(tmp_path, 3)
     battery_of(rig, ohm, falls=falls)
     assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
     need = json.loads((rig.folder / "battery.json").read_text())["walks_from_v"]
