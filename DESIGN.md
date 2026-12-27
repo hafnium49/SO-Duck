@@ -53,7 +53,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 - **The Duck's computer is a Raspberry Pi Zero 2W** running [Open_Duck_Mini_Runtime](https://github.com/apirrone/Open_Duck_Mini_Runtime) (read at commit `376de65`): one Feetech bus at 1 Mbaud through `rustypot` on `/dev/ttyACM0`, a BNO055 on I2C, foot switches on GPIO 22 and 27, a 50 Hz control loop.
 - **The walking policy's contract is fixed:** 101 observations in, 14 joint targets out, of which four are head joints (`neck_pitch`, `head_pitch`, `head_yaw`, `head_roll`). The SO-Duck has none of those four joints.
 - **The Open Duck work order stays in force.** It is the hand-off document of the owner's repository for the Duck's walking policy, which also holds the walking benchmark used here (appendix A). The copy of that repository this design was written beside is an old one; see "Related work" in section 5. Its rules that bear on this preparation: no training of a policy; the pinned official policy, its simulation and its benchmark are not edited; nothing the author produces is put onto the robot by the author. Installing `robot/` on the Pi is therefore done in bring-up stage 1 (7.8, [OWNER_TASKS.md](OWNER_TASKS.md#5-bring-up)), not in 7.5.
-- **Repository rules:** each finished item becomes its own pull request, without asking; merging only at the owner's word; `scripts/study_inventory.py` before each commit; CI must stay green.
+- **Repository rules:** each finished item becomes its own pull request, without asking; merging only at the owner's word; `scripts/study_inventory.py` before each commit; the workflows' commands must pass here (`scripts/run_checks.py`), and nothing waits on hosted CI.
 
 ## 5. What is known now
 

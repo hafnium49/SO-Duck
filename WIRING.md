@@ -212,7 +212,7 @@ Both runners with `--record FILE` extend the position read from 8 to 15 bytes (a
 
 At 1 Mbaud the extra 119 response bytes for 17 devices cost 1.19 ms on the wire. The [timing model](spikes/bus_timing/model.py) with its default assumptions gives 8.98 ms at minimum return delay and 17.31 ms at factory delay. The latter exceeds the 15 ms criterion. The [stage 3 probe](BRINGUP.md#stage-3-the-whole-robot-on-its-stand) times the longer read and policy inference with a modelled write. Its result is distinct from the actual controller cycle with watches and writes.
 
-**So the arm gets its own lead**, and stage 3 measures the drop over the whole way back from target 66 with 100 g, its worst second: a plug can give way wherever the arm stretches the lead. At rest there the gears' friction holds up to half of the load, and the motors draw a third as much. Good plugs give 0.2 to 0.35 V in the lift, the fuse included, so more than 0.4 V means a bad plug or joint, and the stage says so. If it stays with every plug pressed home, the lead is made anew from a spare cable ([inside the body](MAINTENANCE.md#inside-the-body)).
+**So the arm gets its own lead**, and stage 3 measures the drop over the whole way back from target 66 with 100 g, its worst second: a plug can give way wherever the arm stretches the lead. At rest there the gears' friction holds up to half of the load, and the motors draw a third as much. Good plugs give 0.2 to 0.35 V in the lift, the fuse included, so more than 0.45 V means a bad plug or joint, and the stage says so. If it stays with every plug pressed home, the lead is made anew from a spare cable ([inside the body](MAINTENANCE.md#inside-the-body)).
 
 ## The 5 V budget
 

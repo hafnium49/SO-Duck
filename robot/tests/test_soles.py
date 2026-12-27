@@ -660,6 +660,15 @@ def test_no_prompt_says_nan(tmp_path):
     assert not any("nan" in t for t in asked + rig.hands.asked)
 
 
+def test_a_foot_not_quite_down_under_the_hand_is_read_once_more(tmp_path, soon):
+    """One time in ten in practice. All ten zeros were taken again for it."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 0.4})
+    rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, {"left_ankle": 2.0}), setattr(r.body, "feet", (True, True)))
+    rig.hands.answers["otherwise than a moment ago"] = lambda p: seat(rig, {"left_ankle": 0.4})
+    assert first_steps(rig) == 0, rig.said[-1]
+    assert sum("otherwise than a moment ago" in t for t in rig.hands.asked) == 1 and abs(stage_robot.stage_3s_twist(rig)) < 0.7
+
+
 def test_a_twist_past_the_limit_with_both_feet_pressed_down(tmp_path, soon):
     """Just inside it at the two readings before, and within a degree of them: no correction is kept that the walks could not use."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.3})

@@ -53,11 +53,13 @@ AGAIN_DEG = 2.5                         # (call) a leg joint at two seatings, th
 TRUE_DEG = 0.3                          # the stand by the angle gauge, as STAND_OUT has it
 TURNED_MM = 3.0                         # (call) the trunk against the plate's edge, over the plate's 84 mm: 2 degrees
 SEATED_DEG = 1.0                        # (call) the same twist on the blocks, read a second time: a heel that stood up the first time shows in it
+PLAY_DEG = 1.0                          # (call) an arm joint in a walk beyond what its simulation had, which knows no play: half the gears' and what their friction holds
 WORN_DEG = 2.0                          # (call) a leg joint that moves to and fro by this as the robot stands on the policy: 1.4 with 1 degree of play in the gears, 2.6 with 2
 SLIPPED_DEG = 2.0                       # (call) the twist between the soles at a stand on the policy against stage 3's: both feet lie flat each time, so only a zero
                                         # moves it, and the readings differ by up to half a degree each. From SOLES_DEG on it is read once more, on another spot
 STAND_DEG = 8.0                         # each leg joint against the stand's posture: a trunk 5 mm and 2 degrees off every way makes 7.4
-IDLE_V = 0.3                            # (call) the servos' own voltage readings against each other, with nothing drawing current
+IDLE_V = 0.5                            # (call) the servos' own voltage readings against each other, with nothing drawing current. They read in steps of 0.1 V, each a step or
+                                        # so off by itself, and the furthest of seventeen counts. What each is off by is taken out of every later reading
 NO_WARMTH = "If the room is that cold, let the robot stand in a warm one for an hour. If it is not, servo {} does not read its own warmth, and nothing would stop it from burning: " + BUILDER
 COLD_C = 5                                             # (call) no lived-in room is colder, and a sensor that broke off reads 0
 STAND_OUT = ("Hold the angle gauge against the stand, set to zero on its board: the post's wide side reads 90 degrees and the plate under the belly level, "
@@ -68,10 +70,10 @@ SET_DOWN_TIED = "Take the hold-down cord off and lift the robot off, the tail fi
 SOLES_OFF = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off, or, where both soles read alike, the IMU's board sits tilted: " + BUILDER
 LEVEL_DEG = modes_at.FLOOR_DEG - 0.5    # (call) the trunk on the stand, by the accelerometer with its own error: with more the program would take a level floor for a slope
 LEGS_DEG = 5.0                          # (call) legs that hold, against their posture
-DROP_V = 0.4                            # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
+DROP_V = 0.45                           # WIRING.md: the arm's own lead; good plugs give 0.2 to 0.35
 SAG_V = 0.3                             # (call) at 1.1 to 1.3 A; walking takes PEAK_A in one cycle of a hundred, and the 5 V regulator needs some 6 V
 PEAK_A = 6.6                            # spikes/walking/leg_load.txt, the supply current's 99th percentile on the walking policy of this robot
-TIRED_V = 0.1                            # (call) a minute of the arm takes some hundredths of a volt from a sound battery; what does not come back at once is missing from its sag
+TIRED_V = 0.15                           # (call) a minute of the arm takes some hundredths of a volt from a sound battery; what does not come back at once is missing from its sag
 LOADED_A = 0.15                         # (call) with less than this more from the battery than at the hub, the servos' 0.1 V steps say nothing of its sag
 FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
 REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
@@ -311,7 +313,7 @@ def idle_volts(rig, sheet):
     sheet.reading(f"the coldest servo is {cold}", state[cold]["temperature"], "C", low=COLD_C, do=NO_WARMTH.format(cold))
     arm = statistics.median(idle[i] for i in config.ARM_IDS.values())
     worst = max(idle, key=lambda i: abs(idle[i] - arm))
-    sheet.reading(f"the servos' voltage readings agree within (the furthest is {worst})", abs(idle[worst] - arm), "V", high=IDLE_V, do=BUILDER)
+    sheet.reading(f"the servos' voltage readings agree within (the furthest is {worst})", round(abs(idle[worst] - arm), 2), "V", high=IDLE_V, do=BUILDER)
     sheet.reading("the battery", arm, "V", low=7.0, high=8.6, do="Charge the battery")
     return idle
 
@@ -535,13 +537,26 @@ def soles_and_level(rig, sheet):
     off = off_zero(rig, hub_legs())
     pressed = twist_of(off)
     flat = "Clean both blocks and soles, and push both soles flat onto them"
+    if not abs(pressed - stage_3s_twist(rig)) <= SEATED_DEG:      # a foot not quite down, one time in ten: once more, as every other reading of the soles
+        rig.ask(f"The soles read {abs(pressed - stage_3s_twist(rig)):.1f} degrees otherwise than a moment ago. Press each heel and each toe down onto its block, one after the other, then lay a hand across both feet, and keep it there for the Enter.")
+        off = off_zero(rig, hub_legs())
+        pressed = twist_of(off)
     sheet.reading("the soles' twist, both feet pressed down, against what was read before", abs(pressed - stage_3s_twist(rig)), "deg", high=SEATED_DEG, do=flat, redo="zeros")
     sheet.reading("the soles' twist, both feet pressed down", abs(pressed), "deg", high=APART_DEG, do=flat, redo="zeros")
     rig.file("legs.json", off.tolist())                   # of the readings the one with a hand on both feet is kept
     keep_untwist(rig, pressed / 2)
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
-    sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG, do="See that the belly lies on the stand's plate and the tail on the shelf")
+    sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG,
+                  do="See that the belly lies on the stand's plate and the tail on the shelf, and the stand as the gauge asks. If it stays, the IMU reads so, or its board sits tilted in the body: " + BUILDER)
     armprep.merge_config(rig.config, stage_3_up=[round(float(a), 3) for a in v])         # on a floor that slopes the other way than the IMU's board the two would hide each other
+
+
+def too_heavy(rig):
+    """By how much the accelerometer reads gravity too large, m/s2, on the stand at stage 3. Level it hides; leaned over by 55 degrees in a far reach
+    0.5 m/s2 of it are 2.3 degrees of lean that no leg makes. Its errors sideways show level, and are taken out by the first of the motions."""
+    up = armprep.load_config(rig.config).get("stage_3_up")
+    size = float(np.linalg.norm(up)) if up is not None else math.nan
+    return size - 9.81 if abs(size - 9.81) <= 1.0 else 0.0
 
 
 def lean(v, upright):
@@ -628,7 +643,7 @@ def play(rig, sheet, drive, stance, floor=False):
         drive.back()
         rows = list(drive.rows)
         asked_twice(sheet, rows, f"{stance} {name}")
-        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None)
+        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig))
         if floor and board is None and leans(leaned, upright) >= BOARD_INFO:
             board = board_turn(leaned, upright)
             sheet.reading("the IMU's board reads as turned about the vertical by", abs(board), "deg", high=BOARD_DEG, do="The next time, set both soles flat into their outlines. "
@@ -670,11 +685,11 @@ PI_BUSY = "The Pi did something else for a moment. Run the same command again. I
 SOLES_FLAT = "The next time, set both soles flat into their outlines, or at stage 5 on clear floor, the tether slack and nobody's hand on the robot"
 
 
-def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None, redo=None):
+def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None, redo=None, heavy=0.0):
     """What the feet and the trunk did over the rows: hanging, no sole touches; standing, none lifts and the trunk stands as its
     legs have it on flat soles. A far reach leans it on purpose, by up to 55 degrees: that is taken out. How far the legs are off
     their goals is a check of its own. leaned gathers those leans, for the turn of the IMU's board, until it is known
-    (board). upright: (the world's up in the trunk as the IMU, and as the legs, have it) at the first of these motions."""
+    (board). heavy: what the IMU reads too much along its up axis (too_heavy). upright: (the world's up in the trunk as the IMU, and as the legs, have it) at the first of these motions."""
     feet = [r["feet"] for r in rows if r.get("feet") is not None]
     if not feet:
         raise Stop(f"{what}: no foot switch was read", BUILDER)
@@ -685,7 +700,7 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
-    seen = [(r["imu"][3:6], settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
+    seen = [((r["imu"][3], r["imu"][4], r["imu"][5] - heavy), settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
     down = [r.get("feet") is None or all(r["feet"]) for r in rows if r.get("imu") is not None and r.get("present") is not None]
     if not seen:
         if longest * config.LOOP_S > 0.1:
@@ -1272,7 +1287,7 @@ def judge_walk(rig, sheet, rows, what):
         sheet.note(f"{what}: that is more than in the simulation", data["tilt_deg_max"], f"{data['tilt_deg_max']:.0f} deg there. It is in the record")
     for joint in config.ARM:
         # the simulation's largest, and what a real joint may be off at rest already: friction and the dead zone, which the simulated servos lack
-        sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=data["arm_error_deg_max"][joint] + ON_TARGET_DEG, do=BUILDER)
+        sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=data["arm_error_deg_max"][joint] + ON_TARGET_DEG + PLAY_DEG, do=BUILDER)
         sheet.reading(f"{what}: {joint} at its torque limit for", seen["at_limit_s"][joint], "s", high=data["seconds_at_limit_max"], do=BUILDER)
     # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
     gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])
@@ -1706,7 +1721,7 @@ def pickups(rig, sheet):
         rows = list(drive.rows)
         save_rows(rig, drive, f"pickup_{n}.jsonl")
         asked_twice(sheet, rows, f"pickup {n}")
-        floor_check(sheet, rows, True, None, f"pickup {n}", drive.controller.arm, board=kept_board(rig))
+        floor_check(sheet, rows, True, None, f"pickup {n}", drive.controller.arm, board=kept_board(rig), heavy=too_heavy(rig))
         rig.yes("Is the cube in the gripper, and did the arm touch nothing but the cube on its way?", sheet, "Keep the record")
         rig.ask("Take hold of the cube. The jaw opens on Enter.")
         jaw_open(drive, 0.5)

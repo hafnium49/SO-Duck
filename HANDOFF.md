@@ -9,7 +9,7 @@
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. **What landed last is #113 to #124.** They belong together, and #115 and #118 to #124 bring this line with them:
+4. **What landed last is #113 to #124,** or, if you read this on one of their branches, what lands next: with `scripts/land.py` in one command, in the order #113, #117, #114, #115, #118, #119, #120, #121, #122, #123, #124 (#116 is inside #115), and #103, the progress report, whenever its word comes. They belong together, and #115 and #118 to #124 bring this line with them:
    - #113 and #117: new shapes of all three printed parts. The forearm and the wrist link carry the structure of the SO-101's own parts, the yaw servo lies on its shelf at all four screws, and the mount is stronger in a fall.
    - #114: the stand has no front post, and a cord holds the robot down while the arm moves.
    - #116: the program's answers to an IMU that dies, a leg servo that goes silent and feet that stand twisted.
@@ -55,7 +55,7 @@
 | A printed part's shape, mass or print settings | Stiffness, strength, screws, support, the guard (`fit_guard.py`, then `near_pairs.py`), torque limits, the mount's mass for the policy (`robot/tools/export_mount.py`), falls, the stand's clearances, the stored motions' replay, the accuracy budget and the blueprint ([BUILD.md](hollow/BUILD.md#printing)). Then the walking trials, the whole program and `walk_gate.json` ([which runs](spikes/walking/REPORT.md#another-policy-file)). A gram or more on the neck also brings the arm's own runs, `reach.py` and `free.py` ([step 4 and 5](spikes/stored_motions/README.md#steps)): a test asks for them |
 | Equipment or wiring aboard | The support replay in every layout (`python spikes/handoff/check_paths.py`), and the walking trials if it moves the balance |
 | The policy file | The [three runs](spikes/walking/REPORT.md#another-policy-file) of the walking report. Where it stops is the walking hub |
-| The robot's program or its stored motions | `python scripts/run_checks.py robot`. After new stored motions, or a change of the model or the guard, the [stand's clearances](spikes/stand/REPORT.md#reproducing) too: those of #112 put a leg into its front post, and nothing said so. `hollow/tests/test_stand.py` stops on that now. On hardware, stage 3 and those after it are passed again |
+| The robot's program or its stored motions | `python scripts/run_checks.py robot`. After new stored motions, or a change of the model or the guard, the [stand's clearances](spikes/stand/REPORT.md#reproducing) too: those of #112 put a leg into its front post, and nothing said so. `hollow/tests/test_stand.py` stops on that now. The [rehearsal](spikes/rehearsal/REPORT.md) of all stages, and from `robot/tests` the chance runs `random_stages.py` and `random_faults.py`. On hardware, stage 3 and those after it are passed again |
 
 ## The seven offline reviews
 
@@ -281,7 +281,7 @@ What the workflows run, and for how long, so that a long wait is not read as a s
 | `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
 | `stock` | `stock/verify.py` | 33 s | not recorded |
 | `checks` | repository, handoff and owner-task checks, Git tooling, stand-in sitting and Jacobian | about 90 s on 2026-12-24, 57 of them the Git tools' test | not recorded |
-| `robot` | `robot/tests` with upstream's runtime cloned | 22 min on 2026-12-24: the tests 17 min, the paths' replay 4 min | not recorded |
+| `robot` | `robot/tests` with upstream's runtime cloned | 22 min on 2026-12-24 with 1,500 tests. On 2026-12-27 there are 2,118: about 45 min in one process, 15 to 17 in three | not recorded |
 | `smoke`, `study-integrity` | the structure check; restoring the assets and the inventory check | under 1 s each | not recorded |
 
 `hollow` is the one to wait for. Its tests and the stiffness check are most of it, and a job that has run 30 minutes there is still within its limit.
