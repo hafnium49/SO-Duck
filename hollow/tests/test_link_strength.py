@@ -57,10 +57,16 @@ def test_zones_lie_in_their_parts(root):
         low, high = mesh.bounds
         assert np.all(zones[:, 1::2] > low) and np.all(zones[:, ::2] < high), name  # no box beside the part
     boxes = np.array(params.link_zones(FOREARM))
-    assert np.allclose(boxes / 2, np.round(boxes / 2)) and len(boxes) == 285  # blocks of 2 mm
-    # they overlap, and what lies in several counts once: blocks of 2 mm
-    blocks = {tuple(b) for z in (boxes / 2).round().astype(int) for b in np.argwhere(np.ones(z[1::2] - z[::2], bool)) + z[::2]}
-    assert len(blocks) == 1196
+    assert np.allclose(boxes / 2, np.round(boxes / 2)) and len(boxes) == 390  # blocks of 2 mm
+    blocks = [tuple(b) for z in (boxes / 2).round().astype(int) for b in np.argwhere(np.ones(z[1::2] - z[::2], bool)) + z[::2]]
+    assert len(blocks) == len(set(blocks)) == 1486  # none overlaps another
+
+
+def test_boxes_that_touch_leave_no_slit():
+    """On 0.4 mm cubes whole rows of centres lie on the faces between boxes: left out, they made slits of infill that cracked within the hour."""
+    points = np.array([(1.0, y, 1.0) for y in np.arange(-0.4, 4.5, 0.4)])
+    inside = link.in_zones(points, [(0.0, 2.0, 0.0, 2.0, 0.0, 2.0), (0.0, 2.0, 2.0, 4.0, 0.0, 2.0)])
+    assert np.any(np.isclose(points[:, 1] / 2, np.round(points[:, 1] / 2))) and inside.tolist() == [0.0 <= y < 4.0 for y in points[:, 1].round(6)]
 
 
 def rows(text, first):

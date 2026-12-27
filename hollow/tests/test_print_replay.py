@@ -91,7 +91,7 @@ def test_the_kept_profile_slices_the_links_solid_zones(monkeypatch):
     monkeypatch.setattr(seat_slices, "slice_part", note)
     replay.estimates("unused", "print", 12, "print")
     forearm = np.array(replay.profiles.params.link_zones("elbow_to_forearm_roll"))
-    assert seen[2, 8] == [pytest.approx(np.prod(forearm[:, 1::2] - forearm[:, ::2], axis=1).sum()), 0]
+    assert seen[2, 6.5] == [pytest.approx(np.prod(forearm[:, 1::2] - forearm[:, ::2], axis=1).sum()), 0]
 
 
 @pytest.mark.parametrize("over, margin, loads, passes", [((), 0.02, (0.9, 1.0), False), ((65,), 0.02, (0.9, 1.0), True), ((65,), 0.0049, (0.9, 1.0), False), ((66,), 0.02, (0.9, 1.0), False), ((), 0.02, (0.8, 1.0), True)])

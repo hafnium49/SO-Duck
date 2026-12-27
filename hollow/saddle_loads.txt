@@ -1,51 +1,51 @@
 The neck screws in the simulated falls. Allowance 151 N of shear a screw. Friction and preload left out.
-Of parts/neck_socket_mount.stl, SHA-256 881a0129b060937d; its print settings, 2056f8d14b6e1206; robot.xml, bc0157fe22488b29; the pushes, caa27fd4f72c0478
+Of parts/neck_socket_mount.stl, SHA-256 881a0129b060937d; its print settings, 2056f8d14b6e1206; robot.xml, 8957cc3955b4e5e8; the pushes, caa27fd4f72c0478
 
 Screw shear as a share of the allowance. The hook first touches with its two ribs. If they press flat by 0.10 mm, its whole face bears.
 | Contacts | Falls | Corner loads | Socket alone | With the saddle, the hook's ribs alone | With the saddle, the hook's whole face |
 | --- | --- | ---: | ---: | ---: | ---: |
-| default | parked or reaching | 50 | 2.70 | 0.31 | 0.31 |
-| default | walking hub | 125 | 1.12 | 0.29 | 0.29 |
-| stiffer | parked or reaching | 54 | 4.39 | 0.58 | 0.58 |
-| stiffer | walking hub | 54 | 2.29 | 0.59 | 0.59 |
+| default | parked or reaching | 55 | 2.69 | 0.30 | 0.30 |
+| default | walking hub | 118 | 1.10 | 0.28 | 0.28 |
+| stiffer | parked or reaching | 52 | 3.00 | 0.64 | 0.64 |
+| stiffer | walking hub | 53 | 2.28 | 0.58 | 0.58 |
 
 A flexible mount, screws that yield at the allowance:
 The last two columns leave out the spots within (2.5, 5.0, 5.0) mm of the middle of a rib of the hook.
 | Model | Gaps | Contacts | Falls | Largest stretch of a screw hole, mm | Hook N | Heel N | Back wall N | Factor along layers | Factor across layers | Place of the lowest (x, y, z mm) | Across, away from the ribs | Place |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| layers apart, 1 mm | no gaps | default | parked or reaching | 0.32 | 490 | 224 | 290 | 1.52 | 1.80 | [-58.5, 15.5, 86.5] | 1.80 | [-58.5, 15.5, 86.5] |
-| layers apart, 1 mm | no gaps | default | walking hub | 0.04 | 86 | 245 | 143 | 2.54 | 1.79 | [10.5, -12.5, 63.5] | 1.79 | [10.5, -12.5, 63.5] |
-| layers apart, 1 mm | no gaps | stiffer | parked or reaching | 0.91 | 959 | 431 | 655 | 0.79 | 0.54 | [10.5, -12.5, 63.5] | 0.54 | [10.5, -12.5, 63.5] |
-| layers apart, 1 mm | no gaps | stiffer | walking hub | 0.30 | 257 | 437 | 253 | 1.56 | 1.12 | [10.5, -12.5, 63.5] | 1.12 | [10.5, -12.5, 63.5] |
-| layers apart, 1 mm | as drawn | default | parked or reaching | 0.85 | 580 | 193 | 64 | 1.41 | 1.84 | [-58.5, 15.5, 86.5] | 1.84 | [-58.5, 15.5, 86.5] |
-| layers apart, 1 mm | as drawn | default | walking hub | 0.60 | 142 | 183 | 0 | 2.43 | 2.38 | [-12.5, 5.5, 82.5] | 2.38 | [-12.5, 5.5, 82.5] |
-| layers apart, 1 mm | as drawn | stiffer | parked or reaching | 1.69 | 1006 | 409 | 481 | 0.78 | 0.57 | [-3.5, -16.5, 69.5] | 0.57 | [-3.5, -16.5, 69.5] |
-| layers apart, 1 mm | as drawn | stiffer | walking hub | 1.32 | 392 | 408 | 128 | 1.28 | 1.05 | [3.5, -16.5, 69.5] | 1.05 | [3.5, -16.5, 69.5] |
-| layers apart, 1 mm | wide | default | parked or reaching | 1.46 | 584 | 172 | 53 | 1.38 | 1.84 | [-58.5, 15.5, 86.5] | 1.84 | [-58.5, 15.5, 86.5] |
-| layers apart, 1 mm | wide | default | walking hub | 1.30 | 144 | 161 | 0 | 2.43 | 2.41 | [-12.5, 5.5, 82.5] | 2.41 | [-12.5, 5.5, 82.5] |
-| layers apart, 1 mm | wide | stiffer | parked or reaching | 2.45 | 1022 | 407 | 437 | 0.76 | 0.51 | [-3.5, -16.5, 69.5] | 0.51 | [-3.5, -16.5, 69.5] |
-| layers apart, 1 mm | wide | stiffer | walking hub | 2.00 | 396 | 397 | 140 | 1.12 | 0.96 | [3.5, -16.5, 69.5] | 0.96 | [3.5, -16.5, 69.5] |
-| layers apart, 0.75 mm | no gaps | default | parked or reaching | 0.31 | 480 | 223 | 302 | 1.68 | 1.47 | [10.4, -12.9, 86.4] | 1.47 | [10.4, -12.9, 86.4] |
-| layers apart, 0.75 mm | no gaps | default | walking hub | 0.04 | 86 | 246 | 142 | 2.17 | 2.03 | [10.4, -12.9, 63.1] | 2.03 | [10.4, -12.9, 63.1] |
-| layers apart, 0.75 mm | no gaps | stiffer | parked or reaching | 0.86 | 938 | 430 | 649 | 0.94 | 0.47 | [-9.9, -15.9, 72.1] | 0.47 | [-9.9, -15.9, 72.1] |
-| layers apart, 0.75 mm | no gaps | stiffer | walking hub | 0.28 | 250 | 436 | 257 | 1.38 | 0.83 | [-9.9, -15.9, 72.1] | 0.83 | [-9.9, -15.9, 72.1] |
-| layers apart, 0.75 mm | as drawn | default | parked or reaching | 0.82 | 564 | 193 | 77 | 1.59 | 1.45 | [10.4, -12.9, 86.4] | 1.45 | [10.4, -12.9, 86.4] |
-| layers apart, 0.75 mm | as drawn | default | walking hub | 0.58 | 139 | 182 | 0 | 2.08 | 1.93 | [-9.9, -15.9, 72.1] | 1.93 | [-9.9, -15.9, 72.1] |
-| layers apart, 0.75 mm | as drawn | stiffer | parked or reaching | 1.64 | 986 | 408 | 469 | 0.93 | 0.45 | [-9.9, -15.9, 66.9] | 0.45 | [-9.9, -15.9, 66.9] |
-| layers apart, 0.75 mm | as drawn | stiffer | walking hub | 1.29 | 386 | 407 | 130 | 1.33 | 0.64 | [-9.9, -15.9, 72.1] | 0.64 | [-9.9, -15.9, 72.1] |
-| layers apart, 0.75 mm | wide | default | parked or reaching | 1.41 | 578 | 172 | 47 | 1.58 | 1.46 | [10.4, -12.9, 86.4] | 1.46 | [10.4, -12.9, 86.4] |
-| layers apart, 0.75 mm | wide | default | walking hub | 1.12 | 141 | 161 | 0 | 2.08 | 1.89 | [-10.6, -15.9, 72.1] | 1.89 | [-10.6, -15.9, 72.1] |
-| layers apart, 0.75 mm | wide | stiffer | parked or reaching | 2.39 | 1002 | 407 | 431 | 0.94 | 0.44 | [-9.9, -15.9, 66.9] | 0.44 | [-9.9, -15.9, 66.9] |
-| layers apart, 0.75 mm | wide | stiffer | walking hub | 1.94 | 391 | 396 | 141 | 1.32 | 0.61 | [-9.9, -15.9, 72.1] | 0.61 | [-9.9, -15.9, 72.1] |
-| uniform skin, 1 mm | no gaps | default | parked or reaching | 0.28 | 491 | 225 | 288 | 1.49 | 1.76 | [-58.5, 15.5, 86.5] | 1.76 | [-58.5, 15.5, 86.5] |
-| uniform skin, 1 mm | no gaps | default | walking hub | 0.03 | 91 | 244 | 139 | 2.87 | 1.74 | [10.5, -12.5, 63.5] | 1.74 | [10.5, -12.5, 63.5] |
-| uniform skin, 1 mm | no gaps | stiffer | parked or reaching | 0.86 | 960 | 434 | 646 | 0.78 | 0.52 | [10.5, -12.5, 63.5] | 0.52 | [10.5, -12.5, 63.5] |
-| uniform skin, 1 mm | no gaps | stiffer | walking hub | 0.29 | 258 | 438 | 257 | 1.56 | 1.07 | [10.5, -12.5, 63.5] | 1.07 | [10.5, -12.5, 63.5] |
-| uniform skin, 1 mm | as drawn | default | parked or reaching | 0.85 | 584 | 192 | 54 | 1.36 | 1.65 | [-58.5, 15.5, 86.5] | 1.65 | [-58.5, 15.5, 86.5] |
-| uniform skin, 1 mm | as drawn | default | walking hub | 0.60 | 142 | 182 | 0 | 2.77 | 2.61 | [-12.5, 5.5, 82.5] | 2.61 | [-12.5, 5.5, 82.5] |
-| uniform skin, 1 mm | as drawn | stiffer | parked or reaching | 1.65 | 1006 | 409 | 481 | 0.77 | 0.57 | [10.5, -12.5, 63.5] | 0.57 | [10.5, -12.5, 63.5] |
-| uniform skin, 1 mm | as drawn | stiffer | walking hub | 1.30 | 411 | 407 | 125 | 1.22 | 1.34 | [-58.5, 15.5, 86.5] | 1.34 | [-58.5, 15.5, 86.5] |
-| uniform skin, 1 mm | wide | default | parked or reaching | 1.47 | 584 | 169 | 53 | 1.36 | 1.65 | [-58.5, 15.5, 86.5] | 1.65 | [-58.5, 15.5, 86.5] |
-| uniform skin, 1 mm | wide | default | walking hub | 1.30 | 144 | 162 | 0 | 2.78 | 2.64 | [-12.5, 5.5, 82.5] | 2.64 | [-12.5, 5.5, 82.5] |
-| uniform skin, 1 mm | wide | stiffer | parked or reaching | 2.40 | 1022 | 407 | 437 | 0.75 | 0.54 | [10.5, -12.5, 63.5] | 0.54 | [10.5, -12.5, 63.5] |
-| uniform skin, 1 mm | wide | stiffer | walking hub | 1.98 | 415 | 397 | 139 | 1.07 | 1.31 | [-58.5, 15.5, 86.5] | 1.31 | [-58.5, 15.5, 86.5] |
+| layers apart, 1 mm | no gaps | default | parked or reaching | 0.32 | 489 | 223 | 289 | 1.52 | 1.82 | [-58.5, 15.5, 86.5] | 1.82 | [-58.5, 15.5, 86.5] |
+| layers apart, 1 mm | no gaps | default | walking hub | 0.05 | 87 | 233 | 129 | 2.51 | 1.76 | [10.5, -12.5, 63.5] | 1.76 | [10.5, -12.5, 63.5] |
+| layers apart, 1 mm | no gaps | stiffer | parked or reaching | 0.85 | 578 | 470 | 357 | 1.08 | 0.56 | [10.5, -12.5, 63.5] | 0.56 | [10.5, -12.5, 63.5] |
+| layers apart, 1 mm | no gaps | stiffer | walking hub | 0.42 | 162 | 446 | 249 | 1.58 | 0.99 | [10.5, -12.5, 63.5] | 0.99 | [10.5, -12.5, 63.5] |
+| layers apart, 1 mm | as drawn | default | parked or reaching | 0.85 | 578 | 192 | 63 | 1.42 | 1.85 | [-58.5, 15.5, 86.5] | 1.85 | [-58.5, 15.5, 86.5] |
+| layers apart, 1 mm | as drawn | default | walking hub | 0.78 | 144 | 179 | 0 | 2.40 | 2.35 | [-12.5, 5.5, 82.5] | 2.35 | [-12.5, 5.5, 82.5] |
+| layers apart, 1 mm | as drawn | stiffer | parked or reaching | 1.64 | 653 | 458 | 283 | 1.08 | 0.60 | [-3.5, -16.5, 69.5] | 0.60 | [-3.5, -16.5, 69.5] |
+| layers apart, 1 mm | as drawn | stiffer | walking hub | 1.41 | 255 | 406 | 134 | 1.57 | 0.87 | [3.5, -16.5, 69.5] | 0.87 | [3.5, -16.5, 69.5] |
+| layers apart, 1 mm | wide | default | parked or reaching | 1.46 | 582 | 171 | 52 | 1.38 | 1.84 | [-58.5, 15.5, 86.5] | 1.84 | [-58.5, 15.5, 86.5] |
+| layers apart, 1 mm | wide | default | walking hub | 1.32 | 146 | 158 | 0 | 2.40 | 2.37 | [-12.5, 5.5, 82.5] | 2.37 | [-12.5, 5.5, 82.5] |
+| layers apart, 1 mm | wide | stiffer | parked or reaching | 2.39 | 696 | 457 | 315 | 1.09 | 0.53 | [-3.5, -16.5, 69.5] | 0.53 | [-3.5, -16.5, 69.5] |
+| layers apart, 1 mm | wide | stiffer | walking hub | 2.05 | 242 | 395 | 139 | 1.47 | 0.79 | [3.5, -16.5, 69.5] | 0.79 | [3.5, -16.5, 69.5] |
+| layers apart, 0.75 mm | no gaps | default | parked or reaching | 0.31 | 479 | 222 | 301 | 1.68 | 1.48 | [10.4, -12.9, 86.4] | 1.48 | [10.4, -12.9, 86.4] |
+| layers apart, 0.75 mm | no gaps | default | walking hub | 0.04 | 87 | 234 | 128 | 2.14 | 2.00 | [10.4, -12.9, 63.1] | 2.00 | [10.4, -12.9, 63.1] |
+| layers apart, 0.75 mm | no gaps | stiffer | parked or reaching | 0.81 | 567 | 469 | 364 | 0.98 | 0.49 | [-9.9, -15.9, 72.1] | 0.49 | [-9.9, -15.9, 72.1] |
+| layers apart, 0.75 mm | no gaps | stiffer | walking hub | 0.39 | 162 | 447 | 254 | 1.42 | 0.71 | [-9.9, -15.9, 72.1] | 0.71 | [-9.9, -15.9, 72.1] |
+| layers apart, 0.75 mm | as drawn | default | parked or reaching | 0.82 | 563 | 192 | 76 | 1.60 | 1.45 | [10.4, -12.9, 86.4] | 1.45 | [10.4, -12.9, 86.4] |
+| layers apart, 0.75 mm | as drawn | default | walking hub | 0.59 | 142 | 179 | 0 | 2.05 | 1.86 | [-9.9, -15.9, 72.1] | 1.86 | [-9.9, -15.9, 72.1] |
+| layers apart, 0.75 mm | as drawn | stiffer | parked or reaching | 1.59 | 644 | 460 | 274 | 0.97 | 0.47 | [-9.9, -15.9, 66.9] | 0.47 | [-9.9, -15.9, 66.9] |
+| layers apart, 0.75 mm | as drawn | stiffer | walking hub | 1.38 | 253 | 405 | 138 | 1.38 | 0.57 | [-9.9, -15.9, 72.1] | 0.57 | [-9.9, -15.9, 72.1] |
+| layers apart, 0.75 mm | wide | default | parked or reaching | 1.41 | 576 | 171 | 46 | 1.58 | 1.46 | [10.4, -12.9, 86.4] | 1.46 | [10.4, -12.9, 86.4] |
+| layers apart, 0.75 mm | wide | default | walking hub | 1.27 | 144 | 158 | 0 | 2.05 | 1.88 | [-10.6, -15.9, 72.1] | 1.88 | [-10.6, -15.9, 72.1] |
+| layers apart, 0.75 mm | wide | stiffer | parked or reaching | 2.33 | 672 | 459 | 295 | 0.98 | 0.46 | [-9.9, -15.9, 66.9] | 0.46 | [-9.9, -15.9, 66.9] |
+| layers apart, 0.75 mm | wide | stiffer | walking hub | 2.02 | 241 | 394 | 146 | 1.37 | 0.56 | [-9.9, -15.9, 72.1] | 0.56 | [-9.9, -15.9, 72.1] |
+| uniform skin, 1 mm | no gaps | default | parked or reaching | 0.28 | 490 | 224 | 287 | 1.50 | 1.79 | [-58.5, 15.5, 86.5] | 1.79 | [-58.5, 15.5, 86.5] |
+| uniform skin, 1 mm | no gaps | default | walking hub | 0.04 | 92 | 231 | 125 | 2.84 | 1.71 | [10.5, -12.5, 63.5] | 1.71 | [10.5, -12.5, 63.5] |
+| uniform skin, 1 mm | no gaps | stiffer | parked or reaching | 0.81 | 579 | 473 | 352 | 1.17 | 0.54 | [10.5, -12.5, 63.5] | 0.54 | [10.5, -12.5, 63.5] |
+| uniform skin, 1 mm | no gaps | stiffer | walking hub | 0.39 | 159 | 443 | 251 | 1.71 | 0.95 | [10.5, -12.5, 63.5] | 0.95 | [10.5, -12.5, 63.5] |
+| uniform skin, 1 mm | as drawn | default | parked or reaching | 0.85 | 582 | 191 | 52 | 1.36 | 1.65 | [-58.5, 15.5, 86.5] | 1.65 | [-58.5, 15.5, 86.5] |
+| uniform skin, 1 mm | as drawn | default | walking hub | 0.78 | 144 | 178 | 0 | 2.74 | 2.58 | [-12.5, 5.5, 82.5] | 2.58 | [-12.5, 5.5, 82.5] |
+| uniform skin, 1 mm | as drawn | stiffer | parked or reaching | 1.60 | 669 | 458 | 295 | 1.17 | 0.60 | [10.5, -12.5, 63.5] | 0.60 | [10.5, -12.5, 63.5] |
+| uniform skin, 1 mm | as drawn | stiffer | walking hub | 1.39 | 261 | 405 | 134 | 1.73 | 1.03 | [10.5, -12.5, 63.5] | 1.03 | [10.5, -12.5, 63.5] |
+| uniform skin, 1 mm | wide | default | parked or reaching | 1.47 | 582 | 168 | 52 | 1.36 | 1.65 | [-58.5, 15.5, 86.5] | 1.65 | [-58.5, 15.5, 86.5] |
+| uniform skin, 1 mm | wide | default | walking hub | 1.32 | 146 | 155 | 0 | 2.74 | 2.60 | [-12.5, 5.5, 82.5] | 2.60 | [-12.5, 5.5, 82.5] |
+| uniform skin, 1 mm | wide | stiffer | parked or reaching | 2.34 | 701 | 457 | 319 | 1.18 | 0.57 | [10.5, -12.5, 63.5] | 0.57 | [10.5, -12.5, 63.5] |
+| uniform skin, 1 mm | wide | stiffer | walking hub | 2.03 | 242 | 395 | 139 | 1.72 | 1.00 | [10.5, -12.5, 63.5] | 1.00 | [10.5, -12.5, 63.5] |

@@ -51,7 +51,7 @@ GIVE_DEG = {
     "upper_mount": (0.157, 0.200, 0.175),
     "shoulder_yaw_linkage": (0.101, 0.077, 0.118),
     "shoulder_pitch_linkage": (0.211, 0.282, 0.397),
-    "forearm_pitch_linkage": (0.280, 0.117, 0.357),
+    "forearm_pitch_linkage": (0.283, 0.118, 0.317),
     "forearm_roll_linkage": (0.216, 0.327, 0.245),
 }
 MOUNT_FOOT_M = (0.0, 0.0, 0.09)
@@ -301,10 +301,11 @@ def seat_turn(body, moves):
 
 
 def in_zones(points, zones):
-    """Which points lie in one of these boxes (x0, x1, y0, y1, z0, z1)."""
-    out = np.zeros(len(points), bool)
+    """Which points lie in one of these boxes (x0, x1, y0, y1, z0, z1). A point on a face belongs to the box above it, so that two boxes that
+    touch leave no slit: on cubes of 0.4 mm whole rows of centres lie on faces."""
+    out, points = np.zeros(len(points), bool), points + 1e-6
     for x0, x1, y0, y1, z0, z1 in zones:
-        out |= np.all((points > (x0, y0, z0)) & (points < (x1, y1, z1)), axis=1)
+        out |= np.all((points >= (x0, y0, z0)) & (points < (x1, y1, z1)), axis=1)
     return out
 
 

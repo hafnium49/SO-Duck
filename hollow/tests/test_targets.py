@@ -63,7 +63,7 @@ def test_gate_tolerates_a_heavier_print(robot):
     grams, covered = covered_when_weighed(robot, *postures.TOLERATED_PRINT)
     assert grams > 3.0 and covered >= GATE  # the slicer settles the three parts' 178 g to within 1 g
     assert np.array_equal(robot.model.body_mass, before)  # the weighing is undone
-    heavier, fewer = covered_when_weighed(robot, 0.95, 0.15)
+    heavier, fewer = covered_when_weighed(robot, 0.96, 0.15)
     assert heavier > grams and fewer < GATE  # and the tolerance has an end
 
 
