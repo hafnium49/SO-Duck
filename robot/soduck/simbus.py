@@ -59,6 +59,7 @@ class SimServo:
         self.friction_nm = 0.0                   # the gears' friction: a smaller push than this does not move it
         self.gears = None                        # or a function of the load (N m), as real gears have it: then Present_Load is the motor's, not the load's
         self.damping = DAMPING_NM_S              # N m s/rad: a servo follows its goal late by this over its stiffness. 0: at once
+        self.tremble = None                      # a random.Random: readings that change by a step at rest, as a real servo's do
         self.mute = False                        # answers nothing
         self.overloaded_s = 0.0
 
@@ -92,6 +93,9 @@ class SimServo:
         self.set("Lock", 1)
         self.set("Torque_Limit", self.get("Max_Torque_Limit"))
 
+    def _trembles(self, by):
+        return 0 if self.tremble is None else self.tremble.randint(-by, by)
+
     # motion
     def step(self, dt):
         load_nm = self.external_nm(self)
@@ -113,8 +117,8 @@ class SimServo:
             if self.gears is not None and abs(load_nm) <= limit:
                 load_nm = -(goal - self.true_position) * 2 * math.pi / ft.STEPS_PER_TURN * STIFFNESS_NM_RAD_PER_P * p_gain
             load_share = min(abs(load_nm) / STALL_NM, 1.0)
-            self.set("Present_Load", int(round(math.copysign(min(load_share * self.load_scale, 1.0) * 1000, -load_nm))))
-            self.set("Present_Current", int(round(abs(load_nm) / NM_PER_A / A_PER_COUNT)))
+            self.set("Present_Load", max(-1000, min(1000, int(round(math.copysign(min(load_share * self.load_scale, 1.0) * 1000, -load_nm))) + self._trembles(8))))
+            self.set("Present_Current", max(0, int(round(abs(load_nm) / NM_PER_A / A_PER_COUNT)) + self._trembles(2)))
             self.set("Present_Velocity", int(round(move / dt)) if dt else 0)
             if load_share * (100 if self.gears is None else 100 * self.load_scale) > self.get("Overload_Torque"):
                 self.overloaded_s += dt
@@ -126,7 +130,7 @@ class SimServo:
             self.set("Present_Load", 0)
             self.set("Present_Current", 0)
             self.set("Present_Velocity", 0)
-        self.set("Present_Position", int(round(self.true_position)) % ft.STEPS_PER_TURN)
+        self.set("Present_Position", (int(round(self.true_position)) + self._trembles(1)) % ft.STEPS_PER_TURN)
 
     def let_go(self, status_bit=5):
         """Torque off by itself, as overload protection does, with the status bit set."""

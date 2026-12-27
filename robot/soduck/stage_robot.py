@@ -80,6 +80,7 @@ BOARD_DEG = 8.0                         # (call) by how much the IMU's board may
                                         # robot by hand. The far reaches can: a trunk that leans by 55 degrees reads 3 degrees to one side for each 3.7 of it
 FIT_DEG, FITTED = 1.0, 3                # (call) a joint's delay counts where the servo that was fitted goes as it went, within so much; of the arm's six, so many
 PICKUPS = 5                             # (call)
+PICKUP_S = 240.0                        # (call) at each rest the correction may come round three times, and the guard looks at the way for some six seconds each time
 CUBE_JAW_DEG = (config.JAW_CLOSED_DEG, 5.0)      # on the 20 mm cube the jaw stands 3.3 degrees open, as far from either end; empty, the squeeze takes it to 0.8
 ON_THE_CUBE = "Set the cube into its square anew, turned as the square is. If it repeats, close the empty jaw: its tips should then stand 16 mm apart. If they do not, take stage 2 again"
 
@@ -301,12 +302,17 @@ def leg_table(data):
 
 
 def off_zero(rig, hub):
-    """Each leg joint's angle beyond the stand's posture (deg), the servos without torque."""
-    state, missing, _ = rig.bus().read_twice(list(config.LEG_IDS.values()))
-    if missing:
-        raise Stop(f"leg servos not answering: {missing}", PLUGS)
+    """Each leg joint's angle beyond the stand's posture (deg), the servos without torque: over a fifth of a second, since a reading
+    trembles by a step, and the soles' twist adds six of them up."""
+    seen = []
+    for _ in range(10):
+        state, missing, _ = rig.bus().read_twice(list(config.LEG_IDS.values()))
+        if missing:
+            raise Stop(f"leg servos not answering: {missing}", PLUGS)
+        seen.append([ft.steps_to_rad(state[config.LEG_IDS[n]]["position"]) for n in config.STUDY_LEGS])
+        rig.wait(config.LOOP_S)
     saved = leg_table(armprep.load_config(rig.config))
-    raw = np.array([ft.steps_to_rad(state[config.LEG_IDS[n]]["position"]) for n in config.STUDY_LEGS])
+    raw = np.mean(seen, axis=0)
     return np.degrees(raw - np.array([float(saved.get(n, 0.0)) for n in config.STUDY_LEGS]) - hub)
 
 
@@ -1294,7 +1300,7 @@ def pickups(rig, sheet):
         drive.rows.clear()
         corrected = []
         drive.lines.append("go pickup")
-        for _ in range(round(90 * config.LOOP_HZ)):
+        for _ in range(round(PICKUP_S * config.LOOP_HZ)):
             drive.cycle()
             corrected += [t for t in drive.heard if t.startswith("pickup corrected")]
             why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low", t)), None)
