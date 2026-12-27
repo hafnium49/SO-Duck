@@ -1117,7 +1117,7 @@ def test_a_part_inside_the_body_means_stages_2_and_3_if_the_arm_came_off(tmp_pat
     rig, _ = duck(tmp_path, 4)
     when(rig, "study 20: the legs", lambda q: setattr(q.body, "imu", lambda: (_ for _ in ()).throw(OSError("no answer"))))
     assert take(rig, 4) == 1
-    assert "Inside the body" in rig.verdict(4)[0] and "If only the arm came off, stages 2 and 3." in rig.verdict(4)[0], rig.verdict(4)[0]
+    assert "Inside the body" in rig.verdict(4)[0] and "take stage 1 before the arm goes back on, and then stages 2 and 3" in rig.verdict(4)[0], rig.verdict(4)[0]
 
 
 def test_reaching_starts_with_the_best_supported_posture(tmp_path):
