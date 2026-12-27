@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from soduck import handover, stage
+from soduck import handover, stage, stage_robot
 from test_stage_arm import bench, only
 from test_stage_robot import cleared, duck, in_a_walk, leg, servo, tail, take
 
@@ -144,9 +144,10 @@ PLUGS = stage.PLUGS
 @pytest.mark.parametrize("what, do, keys", [
     ("all seventeen servos answer: no (silent: [20])", PLUGS, ["arm", "horn"]), ("servo 20: torque off by itself", "Let it cool", ["horn"]), ("servo 42 did not answer for 0.25 s", PLUGS, ["arm"]),
     ("all seventeen servos answer: no (silent: [40, 41, 42, 43, 44, 45, 46])", PLUGS, ["arm", "lead"]), ("no servo answers", stage.ALL_SILENT, []),
-    ("standing: answers that had to be asked for twice: 80 in 500 cycles", PLUGS, ["arm", "horn"]), ("walking 20: servo 42 did not answer", PLUGS, ["arm"]),
+    ("standing: cycles in which an answer had to be asked for twice: 80 of 500", PLUGS, ["arm", "horn"]), ("walking 20: servo 42 did not answer", PLUGS, ["arm"]),
     ("the drop along the arm: 0.50 V", "make the arm's lead anew from a spare cable", ["lead"]), ("the servo board's USB port fails", stage.USB_CABLE, ["arm", "body"]),
     ("both foot switches close on the blocks: no", "If one switch stays open, check its plug at the Pi (MAINTENANCE.md, Inside the body)", ["arm", "body"]),
+    ("forward: stands still after: nan s", stage_robot.TREMBLES, ["horn"]),
     ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "The next time, set both soles flat", []),
     ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):

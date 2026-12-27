@@ -918,7 +918,7 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: up_and_down_again(r)}), ("back on its stand",), id="lifted, and set down on the floor again"),
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("back on its stand",), id="one foot still on the floor"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
-    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: opens(q, (True, False), tilt=2.6)), ("sole off the floor",), id="a sole opens as the robot tips"),
+    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: opens(q, (True, False), cycles=30, tilt=2.6)), ("sole off the floor",), id="a sole opens as the robot tips"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: opens(q, (False, False))), ("sole off the floor",), id="both soles open"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 6.0)), ("trunk leaned",), id="it leans"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "After any fall"), id="it falls")])
@@ -928,6 +928,23 @@ def test_stage_4_stops(tmp_path, change, words):
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
     assert any("Hold the robot by its body, then press the stop" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+
+
+def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_path):
+    """The other foot is up while the trunk leans: fitted to that the board seemed turned, the trunk stood where the legs have it, and the sole pressed lightly. A stage breaker found it."""
+    rig, _ = duck(tmp_path, 4, targets=("20", "27"))
+    soles, plain, reaching = rig.soles_seen, rig.body.imu, []
+    from soduck.arm import load_arm
+    hub = settle.up_in_trunk(load_arm(), np.array(LOADED[0]["study"].hub[:10]))
+    rig.on_say["before study"] = lambda r: reaching.append(r.now)
+    lean = lambda: stage_robot.lean(rig.body.up(), hub) if reaching else 0.0      # noqa: E731
+
+    def imu():
+        rig.body.side = 6.0 * min(1.0, max(0.0, lean() - 3) / 45)
+        return plain()
+    rig.soles_seen, rig.body.imu = lambda: tuple(a and (left or lean() < 3) for a, left in zip(soles(), (True, False))), imu
+    assert take(rig, 4, "template", "set_down", "study") == 1, tail(rig)
+    stopped(rig, 4, "a sole off the floor")
 
 
 def test_a_sole_that_presses_lightly_far_out_is_said_and_not_stopped(tmp_path):
@@ -1583,7 +1600,7 @@ def test_a_plug_that_works_loose_in_the_walks_stops_stage_5(tmp_path):
     stopped(rig, 5, "asked for twice", "Check the plugs")
 
 
-@pytest.mark.parametrize("cycles, stops", [(3, False), (8, True)])
+@pytest.mark.parametrize("cycles, stops", [(2, False), (8, True)])
 def test_a_question_lost_on_the_wire_counts_as_one(tmp_path, cycles, stops):
     """It silences all seventeen at once: one such in a walk was seventeen loose plugs, and the stage stopped."""
     rig, _ = duck(tmp_path, 5)
@@ -1603,7 +1620,7 @@ def test_a_question_lost_on_the_wire_counts_as_one(tmp_path, cycles, stops):
     when(rig, "Let the stick go", lossy)
     assert take(rig, 5) == int(stops), tail(rig)
     if stops:
-        stopped(rig, 5, "cycles in which an answer had to be asked for twice", "Check the plugs")
+        stopped(rig, 5, "cycles in which most had to be asked for twice", "Check the plugs")
 
 
 @pytest.mark.parametrize("deg", [14.0, 26.0])
@@ -1616,7 +1633,7 @@ def test_a_walk_that_sways_more_than_its_simulation_is_told_and_one_half_way_to_
     if deg > 20:
         stopped(rig, 5, "forward, slowly: the trunk tilted", "Run the same command again")
     else:
-        assert any("more than in the simulation: 12 deg there. Nothing to do" in t for t in rig.said)
+        assert any("more than in the simulation: 12 deg there. It is in the record" in t for t in rig.said)
 
 
 def test_a_walk_that_tilts_too_far_stops_the_stage(tmp_path):

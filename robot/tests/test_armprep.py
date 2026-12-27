@@ -174,6 +174,15 @@ def test_prepare_refuses(tmp_path, chain, seventh, why):
         assert bytes(seventh.mem) == new and len(person.asked) == 1
 
 
+def test_one_of_the_followers_six_is_not_taken_for_the_new_one(tmp_path):
+    """It would become the seventh, and the new one too at the next try: two on one ID, and no way out was named. A stage breaker found it."""
+    chain, port = [SimServo(i) for i in range(1, 7)], Recorder([])
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, chain[3]))
+    assert code == 1 and "it is one of its six" in said[-1] and [s.id for s in chain] == [1, 2, 3, 4, 5, 6] and len(person.asked) == 1
+    new = SimServo(1)
+    assert run_prepare(tmp_path, port, plugs(port, chain, new))[0] == 0 and new.id == 43
+
+
 def test_prepare_stops_at_a_servo_that_does_not_keep_a_setting(tmp_path):
     chain = [SimServo(i) for i in range(1, 7)]
     stuck = chain[2]
@@ -607,6 +616,7 @@ def test_figures_refuses(tmp_path, change, why):
 @pytest.mark.parametrize("change, rows, why", [
     ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, (20, 50, 51), None),                    # a gear breaks loose: a reading or two of full duty
     ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, (50, 51, 52), "at its torque limit"),
+    ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, tuple(range(10, 90, 10)), "at its torque limit"),        # twice in a while it is no spike
     ({"missing": [44]}, (20, 50, 80), None), ({"missing": [44]}, (20, 40, 60, 80), "did not answer")])
 def test_figures_live_with_what_a_sound_arm_does_now_and_then(tmp_path, change, rows, why):
     path = recording(tmp_path)
