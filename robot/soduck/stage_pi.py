@@ -56,6 +56,10 @@ class Pad:
         pygame.joystick.init()
         self.pad = None
 
+    @property
+    def name(self):
+        return None if self.pad is None else self.pad.get_name()
+
     def read(self):
         pygame = self.pygame
         if gp.gone(pygame, self.pad):
@@ -311,6 +315,7 @@ def pad_map(rig, sheet):
         rig.say(f"   this gamepad's own numbering is stored in {rig.mapping.name}")
     elif rig.mapping.exists():
         rig.mapping.unlink()
+    rig.file("gamepad.json", {"name": getattr(pad, "name", None)})       # the later stages hold theirs against it
     sheet.note("it can rumble", pad.rumble())
 
 

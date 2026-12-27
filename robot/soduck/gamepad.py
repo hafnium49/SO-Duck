@@ -58,6 +58,7 @@ class Device:
         self.latest = None
         self._stop = threading.Event()
         self._thread = None
+        self.name = None              # as pygame has it, once a pad is open
         self._rumble_s = 0.0
         self._last, self._changed_t = None, None
         self.can_rumble = None        # unknown until tried: pygame 2.0.2+ and a pad and driver that rumble
@@ -93,6 +94,7 @@ class Device:
                 elif pad is None or not pad.get_init():
                     pad = pygame.joystick.Joystick(self.index)
                     pad.init()
+                    self.name = pad.get_name()
             except pygame.error:                 # it is there and does not open yet: at the next look
                 pad = None
             if pad is not None and self._rumble_s:
