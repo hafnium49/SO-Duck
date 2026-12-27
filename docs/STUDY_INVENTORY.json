@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 45291,
-      "sha256": "786aa5f11acbae00447479bd85b7664ac4ede4322ae27c6f5768392b0099da70"
+      "bytes": 45568,
+      "sha256": "41a47eab4d388a2305b7d63200414229768a506ff84d6de4dcaa14e3743eaf5b"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 49220,
-      "sha256": "e2f1d452e4d3cf022b0d741d868f50d9289e8c5d7c5dafc3edd8d4eecec79387"
+      "bytes": 49964,
+      "sha256": "7b21b6275698b174439901a32b277e0c321c22dfe7ecc858d189b95fbee16650"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 47138,
-      "sha256": "b7844c1b09f3c70f0ff2ba8bb9487f8c2cfb53df333a55b05e84f32ecfd8c364"
+      "bytes": 47310,
+      "sha256": "59031af168c6387466b7106c5cea5397e891219c69ae8733e1d1406c8740bb02"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1672,8 +1672,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 37086,
-      "sha256": "54b35e355f81695f28528e8d00c8b556de6140fabd40fdc7ee13e4fb9a39426e"
+      "bytes": 37381,
+      "sha256": "a752fa7117400744312e669fbbbaa314211cb0b089b6af1b82c83381fd23b97a"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1757,8 +1757,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 59193,
-      "sha256": "84792d187399a59bdd481187378843bcbc6e94d3dab4126b37a93c406e8a8e73"
+      "bytes": 59226,
+      "sha256": "c4dcab16f83cdd820e6e3743ac0f5c11c3980d33556507e5d4b3bd596b9cbdc4"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1862,13 +1862,13 @@
     },
     {
       "path": "robot/soduck/settle.py",
-      "bytes": 19726,
-      "sha256": "9aad9f1239014c6a3d5cb9e2aa075ca8dfaba8930a550c88a9e37da008a39803"
+      "bytes": 22364,
+      "sha256": "622abecdffb49bbb9bdd01880a87e1de49395758f11ff31bf739915e22e5b973"
     },
     {
       "path": "robot/soduck/simbus.py",
-      "bytes": 11690,
-      "sha256": "2f56ed4469a6dc9678ef4d95faeba08629793604c063c3e65ead50d08bb3d3d4"
+      "bytes": 12651,
+      "sha256": "7882a1fdd4499914d54f79994f06326ad16e7db24fee083d5566386589079f20"
     },
     {
       "path": "robot/soduck/stage.py",
@@ -1877,8 +1877,8 @@
     },
     {
       "path": "robot/soduck/stage_arm.py",
-      "bytes": 25447,
-      "sha256": "a8969ca12dcd43c778f7edfed51db488583ad881c88ddf295e782b4ebcf86dc3"
+      "bytes": 27574,
+      "sha256": "433849e85ccf3e0dea241334bfbd186756f19d0c430a2141fb0e5441391c94ce"
     },
     {
       "path": "robot/soduck/stage_pi.py",
@@ -1887,8 +1887,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 88940,
-      "sha256": "f8731a547f64ece37a2cfe33e8e47b70c4b8716d4a24345f2aa575363705bb05"
+      "bytes": 91111,
+      "sha256": "f92a92e7a4794d06cb577ef72bbaf544c4f1a3b858dc5fb1046b3aefc61134c2"
     },
     {
       "path": "robot/soduck/support.py",
@@ -1952,8 +1952,8 @@
     },
     {
       "path": "robot/tests/stage_rig.py",
-      "bytes": 12862,
-      "sha256": "33222a353275d1fce9e093877b5c402f5fa22553efeb592a1f3d82c0a70dcb17"
+      "bytes": 13316,
+      "sha256": "6fbd1d06c9df2692cd8f18aedeb57fc08895ebd4a8dbe6dd8a403b534dcaba4f"
     },
     {
       "path": "robot/tests/test_arm.py",
@@ -2062,8 +2062,8 @@
     },
     {
       "path": "robot/tests/test_real_imu.py",
-      "bytes": 6097,
-      "sha256": "c7c1e5256721a23993cc3ee1f2f031ba699cc0f729d30b3342c387944b182690"
+      "bytes": 6497,
+      "sha256": "5ecc42604ddd6a888754432172aec2b184d734b88457e26e0cd4bd5dfdc954dc"
     },
     {
       "path": "robot/tests/test_real_pad.py",
@@ -2102,13 +2102,13 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 32419,
-      "sha256": "46446466d2fd98a1dc873e1ca1f4a54cbd8c071fb457ac4f00995039a113a94e"
+      "bytes": 38785,
+      "sha256": "064cda787a3fc39732b9f4893e843b6e3b3da8b28f0fdb1e0461b2890a0a2dc3"
     },
     {
       "path": "robot/tests/test_soles.py",
-      "bytes": 27013,
-      "sha256": "c76ba0ff3bd6f163924f2834d0750e3526350bc8af2c9bf135751d07ad80df96"
+      "bytes": 27113,
+      "sha256": "f64d8f568625683169fc85ff22c5a40f4d67176d58b00a438dccb36f7102c5ab"
     },
     {
       "path": "robot/tests/test_speed.py",
@@ -2117,8 +2117,8 @@
     },
     {
       "path": "robot/tests/test_stage_arm.py",
-      "bytes": 26997,
-      "sha256": "1741179673227291e15f97da6b59060309e1bd888d68000518c89c181a9b774b"
+      "bytes": 29439,
+      "sha256": "32e794f4dcdbfea6137836d8a862968e0cadfbb5e62547890efbdbee62e08926"
     },
     {
       "path": "robot/tests/test_stage_command.py",
@@ -2127,8 +2127,8 @@
     },
     {
       "path": "robot/tests/test_stage_lines.py",
-      "bytes": 13710,
-      "sha256": "e1ec25200e6211022129429617af6e65bdb1c0e8f857d9bd5613df9819bb3070"
+      "bytes": 13830,
+      "sha256": "0d120d28258b6074c332db01cd8a30b0ad0fb2b403d573d2c42bd4c4bc32c071"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -2137,8 +2137,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 101125,
-      "sha256": "df8dc362265ba8e366e83fc0d4cbc18b5218ed91cba46bd6769c2ab3ef484bea"
+      "bytes": 103908,
+      "sha256": "d344003d7c22501712942386d5401865db94e3d8aefec9a0aef2e13c941c8709"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -3027,8 +3027,8 @@
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
-      "bytes": 15395,
-      "sha256": "dabede95fbb99a5a918cef441ff8e6c1f53d8fd89f90247b3e45e6e42c4d1823"
+      "bytes": 15414,
+      "sha256": "06e7934f5f242266a0798d5e1274b4c1c4e2969dc5cf57585ce91f8f22e9a1b9"
     },
     {
       "path": "spikes/rehearsal/made_up_policy.py",
@@ -3501,5 +3501,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117681830
+  "total_bytes": 117703932
 }
