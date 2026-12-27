@@ -68,6 +68,8 @@ NO_SERVO = "no servo answers"
 LET_GO_PERIOD_S = 1.0
 LET_GO_BITS = 1 << 2 | 1 << 5         # temperature and overload in a servo's status byte: it may have let go
 SILENT = "did not answer"
+ZERO_READS = 3                       # (call) cycles in which a reading of nothing at all is taken for a slip on the wire: a walk goes on for five on a frozen one
+HOT = "too hot"                      # near its own limit (watches.TemperatureWatch)
 HAND_S = 3.0                          # a person beside the robot has it by its body
 SQUEEZE = math.radians(2.5)          # (call) the jaw's goal beyond the cube; an empty jaw still reads inside the way back's range
 UPRIGHT_DEG = 10.0                   # (call) on one foot switch the trunk stands as its legs have it, within this
@@ -323,6 +325,7 @@ class Controller:
         self.messages = deque(maxlen=20)
         self.lasting = {}                # what the machine said in the last cycle, and when each was last told
         self.last_feet = None
+        self.kept_imu, self.zero_reads = None, 0
         self.last_imu = None
         self.feedback_fault = None
 
@@ -577,6 +580,7 @@ class Controller:
         status.let_go, status.leg_off = tuple(sorted(self.let_go)), self.leg_told
         warm = self.temperature.warm({i: s["temperature"] for i, s in state.items()}, legs)
         status.warm = None if warm is None else (next(n.replace("_", " ") for n, i in config.LEG_IDS.items() if i == warm[0]), state[warm[0]]["temperature"], warm[1])
+        status.hot = HOT in self.trips.values() and not self.hwi.fixture
         status.tripped = bool(self.let_go) or any(why != SILENT for why in self.trips.values())
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
@@ -618,6 +622,10 @@ class Controller:
                     reading = None
             except (OSError, RuntimeError, ValueError, TypeError):
                 reading = None
+            if reading is not None and np.any(np.abs(reading[3:]) > 1e-6):
+                self.kept_imu, self.zero_reads = reading, 0
+            elif reading is not None and self.kept_imu is not None and self.zero_reads < ZERO_READS:
+                reading, self.zero_reads = self.kept_imu, self.zero_reads + 1        # a dead one is told a moment later
             self.last_imu = None if reading is None else reading.tolist()
             frozen_s = ImuWatch.WALKING_S if self.machine.mode == "walk" else None
             status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading, frozen_s, steps=self.stepping) is None
@@ -719,7 +727,7 @@ class Controller:
         hot = self.temperature.hot({i: s["temperature"] for i, s in state.items()})
         trips = {}
         for i in hot:
-            trips[i] = "too hot"
+            trips[i] = "too hot"         # HOT
         moving = self.machine.mode == "moving" or (self.machine.mode == "arm" and self.machine.arm_mode == "free")
         if moving and self.arm_targets is not None:
             loads = {config.ARM_IDS[n]: state[config.ARM_IDS[n]]["load"] for n in config.ARM if config.ARM_IDS[n] in state}
@@ -731,7 +739,7 @@ class Controller:
             present = self.hwi.posture16()
             for k in self.settle.held_back(self.arm_targets, None if present is None else present[10:]):
                 trips[config.ARM_IDS[config.ARM[k]]] = "held back from its target"
-            if trips:
+            if set(trips.values()) - {HOT}:
                 self.settle.drop()       # whatever holds the arm is not pushed harder
         self._leg_off(out)
         if self.powered and (t >= self.next_let_go or set(trips) - set(was)):     # a joint far off its target may have no torque at all: that is what to tell
@@ -746,7 +754,8 @@ class Controller:
             self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
         for i in self.hwi.missing:
             trips[i] = "did not answer"          # SILENT
-        if trips and self.machine.mode in ("arm", "moving"):
+        # one that is only warm is taken home by the machine (Status.hot), but on stage 2's stand, where the arm has no pad
+        if (trips if self.hwi.fixture else set(trips.values()) - {HOT}) and self.machine.mode in ("arm", "moving"):
             self.inject.append(gp.Intent("stop", why="watch"))
         again = t >= self.next_told
         if again:

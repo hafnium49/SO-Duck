@@ -156,7 +156,7 @@ def test_stage_1_passes(tmp_path):
     last, record = rig.verdict(1)
     assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"
     found = json.loads(rig.config.read_text())
-    assert found["stage_1"] == {"frozen_s": 0.3, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
+    assert found["stage_1"] == {"frozen_s": 0.6, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
     assert any("not against its rim" in t for t in rig.said)                       # 15 % of the speed is a command that the policy stands still on
     assert found["joints_offsets"] == {} and not rig.mapping.exists()              # the usual numbering: no file of its own
     assert not any("servo" in str(k) for k in rig.sim.log)
@@ -175,7 +175,7 @@ def test_a_steady_thumb_and_a_late_radio_do_not_slow_the_walk_and_a_later_one_st
     stopped(slow, 1, "notices the lost gamepad")
 
 
-@pytest.mark.parametrize("still_s, frozen_s", [(0.1, 0.3), (0.4, 0.8), (0.7, None)])
+@pytest.mark.parametrize("still_s, frozen_s", [(0.1, 0.6), (0.4, 0.8), (0.7, None)])
 def test_a_thumb_that_holds_still_for_a_moment_is_no_lost_link(tmp_path, still_s, frozen_s):
     """Gamepads send only what changes, so a stick held over keeps one value now and then: in a walk that must not read as a gamepad that is gone."""
     rig = pi(tmp_path)
