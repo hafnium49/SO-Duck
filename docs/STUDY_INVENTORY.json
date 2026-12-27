@@ -1597,8 +1597,8 @@
     },
     {
       "path": "hollow/tests/test_stand.py",
-      "bytes": 18276,
-      "sha256": "a1d8dcbca281ab1795b8c591c0744d016ffedef408440d12d1f4a9af6a3234e7"
+      "bytes": 18290,
+      "sha256": "0fe6297ff802f25fadde3f3bf0a1d1bd83e6eea453eca48146e3c24e2f77ae65"
     },
     {
       "path": "hollow/tests/test_stiffness.py",
@@ -3147,8 +3147,8 @@
     },
     {
       "path": "spikes/rehearsal/rehearsal.txt",
-      "bytes": 3045,
-      "sha256": "f80097814ddea801635e443cb08d68eba964da822a993c329012177a00ebc8b2"
+      "bytes": 3151,
+      "sha256": "00bfb6a1a61c4544e1b8c189a59e31f16908387dc56eca92ac8698bc55a1f5b2"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
@@ -3167,8 +3167,8 @@
     },
     {
       "path": "spikes/rehearsal/sound.json",
-      "bytes": 38595,
-      "sha256": "cbb4226de867f39f47b7b3627642ad5b0b526786e523a509a867f99c28eb5d83"
+      "bytes": 45090,
+      "sha256": "2bb139db0013bc5ef8d8ebaf54e4bd2374be8ac3d8fa09d5797b6ee31fdde40a"
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123604777
+  "total_bytes": 123611392
 }
