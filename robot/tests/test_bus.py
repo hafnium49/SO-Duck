@@ -207,6 +207,13 @@ def test_an_answer_that_comes_damaged_twice_is_asked_for_a_third_time(damaged, a
     assert len(seen) == asked
 
 
+def test_a_damaged_answer_and_then_a_late_one_are_no_loose_plug():
+    port = SimPort([SimServo(i) for i in (40, 41)])
+    bus, seen, read = Bus(port), spoilt(port, (0,)), port.read
+    port.read = lambda size: read(size) and b"" if len(seen) == 1 else read(size)
+    assert bus.read_twice([40, 41])[1] == [] and len(seen) == 3
+
+
 def test_a_silent_servo_is_not_asked_a_third_time():
     port = SimPort([SimServo(40), SimServo(41)])
     port.servos[41].mute = True
