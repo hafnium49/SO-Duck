@@ -120,7 +120,7 @@ def test_another_gamepad_taken_up_in_a_walk_ends_the_stage(tmp_path):
         rig.pad.name, rig.pad.stranger = "one", "another"
     in_a_walk(rig, 0.5, swap)
     assert take(rig, 5) == 1, tail(rig)
-    assert "another gamepad, another, and stage 1 learned the controls of one" in rig.said[-1] and "stage 1 again" in rig.said[-1]
+    assert "another gamepad, another, and stage 1 learned the controls of one" in rig.said[-1] and "stage.sh gamepad" in rig.said[-1]
 
 
 def test_the_question_for_the_horns_outlives_the_command(tmp_path):
@@ -296,6 +296,71 @@ def test_an_inspection_asks_for_new_cells_and_a_new_lead_too(tmp_path, monkeypat
     assert cli.cmd_inspected(cli.parser().parse_args([*command, "--interval", "10"]), said.append, hands) == 0
 
 
+@pytest.mark.parametrize("key", ["cells", "lead"])
+def test_new_cells_bring_back_the_step_that_measures_them_and_the_later_stages(tmp_path, key):
+    """All of stage 3 came again, zeros, postures and modes. And with stage 3 half way, nothing asked for them."""
+    keys = [s.key for s in stage_robot.STAGES[3]]
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 7):
+        kept.set_passed(n, "a day")
+    kept.changed(key)
+    assert kept.passed(2) and not any(kept.passed(n) for n in (3, 4, 5, 6)) and kept.steps(3) == [k for k in keys if k != "voltage"]
+    kept.set_steps(3, keys[:-3])
+    kept.changed(key)
+    assert kept.steps(3) == [k for k in keys[:-3] if k != "voltage"]
+    kept.changed("horn")
+    assert kept.steps(3) == []
+
+
+def test_new_cells_do_not_answer_for_the_horns(tmp_path):
+    """"n" to the cells took the horns' question away, and stage 3 passed with its one step on the old zeros."""
+    rig, _ = duck(tmp_path, 3)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    for n in (1, 2, 3):
+        kept.set_passed(n, "a day")
+    kept.ask("horn", "arm", "lead", "cells", "body")
+    ran, asked = [], []
+    rig.hands.answer = lambda text: (asked.append(text), "n" if "same cells" in text or "legs' servos and horns" in text else "y")[1]
+    steps = [stage.Step(s.key, s.title, lambda rig, sheet, k=s.key: ran.append(k)) for s in stage_robot.STAGES[3]]
+    assert stage.run(3, steps, rig) == 0 and ran == [s.key for s in steps] and any("legs' servos and horns" in t for t in asked)
+
+
+def test_new_cells_do_not_shorten_a_stage_3_that_a_stop_ordered(tmp_path):
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, "a day")
+    kept.data["sent"] = {"at": 5, "to": 3}
+    kept.changed("cells")
+    assert kept.steps(3) == []
+
+
+def test_an_inspection_asks_about_a_stage_that_is_half_way_too(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in (1, 2):
+        kept.set_passed(n, "a day")
+    kept.set_steps(3, ["legs", "zeros", "voltage"])
+    hands = SimpleNamespace(ask=lambda text: "n" if "same cells" in text else "y")
+    cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "h.json")]), lambda text: None, hands)
+    assert stage.Progress(tmp_path, stage.program_digest()).steps(3) == ["legs", "zeros"]
+
+
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_stage_2_half_way_asks_whether_the_arm_came_off_meanwhile(tmp_path, answer):
+    """Ended for the evening after the zeros, the arm off and on again: it went on with the old zero, and passed."""
+    rig, _ = duck(tmp_path, 2)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_passed(1, "a day")
+    kept.set_steps(2, ["offsets"])
+    rig.hands.answer = lambda text: answer
+    ran = []
+    steps = [stage.Step("offsets", "The zeros", lambda rig, sheet: ran.append("offsets")), stage.Step("loads", "The loads", lambda rig, sheet: ran.append("loads"))]
+    assert stage.run(2, steps, rig) == 0 and ran == (["loads"] if answer == "y" else ["offsets", "loads"])
+
+
 def test_a_horn_that_slipped_since_the_bring_up_is_asked_for_after_the_walk(tmp_path, monkeypatch):
     from test_walk import START, live_walker
     walker, _ = live_walker(tmp_path, monkeypatch, 340, START)
@@ -378,7 +443,7 @@ def test_an_arm_servo_that_dies_in_stage_2_is_asked_for_in_stage_2(tmp_path, ans
     assert len(asked) == 1 and any("passed before" in t for t in rig.said) is (answer == "y")
 
 
-@pytest.mark.parametrize("silent, blind, keys", [([23], False, ["arm", "horn"]), ([42], False, ["arm"]), ([], True, ["body"]), ([], False, [])])
+@pytest.mark.parametrize("silent, blind, keys", [([23], False, ["arm", "horn"]), ([42], False, ["arm"]), ([], True, ["arm", "body"]), ([], False, [])])
 def test_what_went_silent_in_the_walking_program_is_asked_for(tmp_path, monkeypatch, silent, blind, keys):
     """It said that every servo still held, and walked again on whatever had been put in."""
     import types

@@ -90,6 +90,7 @@ case $* in
     *soduck_walk.py*) echo "$PWD $*" > "$PI/walked"; [[ $FAULT != refused ]] || { echo "not walking: stage 4 has not passed"; exit 2; }
         [[ $FAULT != held-B ]] || { touch "$PI/down"; exit 255; }; echo '{}' > ~/so_duck_record/walk.jsonl; [[ $FAULT != broke ]] || exit 1;;
     *"-m soduck inspected"* | *"-m soduck changed"*) echo "$*";;
+    *"-m soduck gamepad"*) echo learned; [[ $FAULT != stopped ]] || { mkdir -p ~/so_duck_record/gamepad/stage1; echo pack > ~/so_duck_record/gamepad/stage1/for_a_session.zip; exit 1; };;
     *"import serial"*) exit 0;;
     *) exec python3 "$@";;
 esac
@@ -623,6 +624,13 @@ def test_a_walk_is_one_command_and_takes_the_program_that_passed(brought_up):
     assert len(kept) == 1 and str(kept[0].name) in out and not (brought_up.home / "so_duck_record/walk.jsonl").exists()
 
 
+def test_older_recordings_of_walks_are_packed(brought_up):
+    walks = brought_up.pc / "so-duck-record/walks"
+    write(walks / "20260101-000000.jsonl", "{}")
+    code, out = brought_up("walk", "\n\n\n")
+    assert code == 0 and (walks / "20260101-000000.jsonl.gz").exists() and len(list(walks.glob("*.jsonl"))) == 1, out
+
+
 def test_a_recording_that_went_off_with_its_walk_is_fetched_before_the_next(brought_up):
     """B in Park switches the Pi off, before the PC can fetch anything."""
     write(brought_up.home / "so_duck_record/walk.jsonl", "of the walk before")
@@ -848,6 +856,19 @@ def test_an_older_card_answers_no_question_for_the_robot(brought_up, what):
     (here / "not_fetched").write_text("5")
     code, out = brought_up("2", "\n\n\n")
     assert code == 1 and "the Duck's card is an older copy" in out and json.loads((here / "stages.json").read_text()) == {"saved": 80}, out
+
+
+def test_another_gamepad_before_the_first_stage_1_says_what_comes_first(desk):
+    code, out = desk("gamepad", "\n\n")
+    assert code == 1 and "STOP: the program is not on the Duck yet" in out and "bash robot/stage.sh 1" in out, out
+
+
+@pytest.mark.parametrize("fault, ends", [("", 0), ("stopped", 1)])
+def test_another_gamepad_is_learned_by_one_command(brought_up, fault, ends):
+    write(brought_up.home / "so_duck/robot/soduck/stage_pi.py", "")
+    code, out = brought_up("gamepad", "\n\n", fault)
+    assert code == ends and "the robot on its stand, and the arm" in out and "learned" in out and "Switch the Duck off now" in out, out
+    assert ("for_a_session.zip" in out) == bool(fault) and (brought_up.pc / "so-duck-record/gamepad/stage1/for_a_session.zip").exists() == bool(fault)
 
 
 def test_a_walk_takes_stage_2s_findings_to_the_duck(brought_up):

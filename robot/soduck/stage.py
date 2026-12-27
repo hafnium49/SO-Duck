@@ -87,7 +87,7 @@ def sent_to(stop, stage=5):
     return out
 
 
-OTHER_PAD = ("Switch the other gamepad on again, and this one off. Or keep this one and take stage 1 again, which learns its controls, and those after it. "
+OTHER_PAD = ("Switch the other gamepad on again, and this one off. Or keep this one: end here, and bash robot/stage.sh gamepad learns its controls, a few minutes with the robot on its stand. No stage comes again for it. "
              "The same gamepad on its cable and without it may count as two")
 PLUGS = ("Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. "
          "For one inside the body: MAINTENANCE.md, Inside the body. A servo that is replaced has another zero: the next command asks")
@@ -281,6 +281,20 @@ class Progress:
             self.data["steps"].pop(str(stage), None)
         self._forget(stage)
         self.save()
+
+    def changed(self, key):
+        """Something of TOUCHED is not as it was: the stage that measures it comes again, for cells and a lead with the one step that does."""
+        first = TOUCHED[key][0]
+        whole = self.sent().get("to", 9) <= first          # a stop told to take all of it
+        known, only, horn = self.steps(first), key in ("lead", "cells") and not whole, "horn" in self.asks()
+        if only and self.passed(first):
+            from .stage_robot import STAGES
+            known = [s.key for s in STAGES[first]]
+        self.withdraw(first, steps_too=True)
+        if only and known:
+            self.set_steps(first, [k for k in known if k != "voltage"])
+        if only and horn:                                # that step says nothing of the legs' zeros
+            self.ask("horn")
 
     def set_fell(self, stage):
         self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
@@ -520,7 +534,7 @@ def hand_in(rig, drive=None):
         (rig.folder / f"new_{LAST}").replace(last)
     new, left = rig.folder / f"new_{HANDED}", HANDED_MB * 1_000_000
     files = [p for p in sorted(rig.record.rglob("*")) if p.is_file() and not p.name.startswith("new_") and p.name != HANDED]
-    recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: -p.stat().st_mtime)
+    recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: (p != last, -p.stat().st_mtime))         # the stop's own first: a Pi without a network has no clock to sort by
     with zipfile.ZipFile(new, "w", zipfile.ZIP_DEFLATED, compresslevel=1, strict_timestamps=False) as pack:      # a Pi without a network starts in 1970
         for path in [p for p in files if p not in recordings] + recordings:
             size = path.stat().st_size
@@ -548,9 +562,10 @@ def heard_from_none(rig, stage):
 
 
 @steady()
-def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
-    """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts."""
-    say = rig.say
+def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None, name=None):
+    """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts.
+    name: of some steps taken by themselves, with a record of their own (cli.cmd_gamepad)."""
+    say, called = rig.say, name or f"stage {stage}"
     progress = Progress(rig.record, digest or program_digest())
     rig.folder = rig.record / f"stage{stage}"
     rig.progress, rig.stage = progress, stage
@@ -574,6 +589,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                 stands = stage > 2 and not again and not sent and progress.passed(stage)       # a later stage stopped there, and nothing fell: this one's pass is as good as before
         if stage > 2 and progress.fell() is not None:
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
+        if stage == 2 and "offsets" in done:                 # the PC does not know what happened to the arm since: it would go on with the zeros of before
+            progress.ask("arm")
         stands = stands or stage > 2 and not again and not sent and progress.asks() and progress.passed(stage)
         for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
             if key in progress.asks() and (key not in ("horn", "lead", "cells") or stage > 2):       # an answer before it may have settled it
@@ -581,8 +598,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                 try:
                     rig.yes(question, Sheet(say))        # an answer, and no reading of this stage
                 except Stop:
-                    progress.withdraw(first, steps_too=True)
-                    done = done if first > stage else []
+                    progress.changed(key)
+                    done = done if first > stage else [] if again else progress.steps(stage)
                 progress.asked(key)
                 progress.save()
         if stands and progress.passed(stage):
@@ -664,7 +681,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         stop.do += f". It stopped at the same reading the last time. If you had done this then, {BUILDER[0].lower()}{BUILDER[1:]}"
     if stop is None and verdict != "PASS":
         stop = Stop("a step was taken back and not taken again")
-    record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
+    record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "count": progress.data.get("saved", 0),
+              "readings": sheet.rows}
     name = f"stage{stage}_{began.replace(':', '').replace(' ', '_')}.json"
     if stop is None:                        # a pass that is not written down is none: all of it is there before the last name is given
         try:
@@ -679,7 +697,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do}
         kept(say, lambda: rig.file(name, record))
     if stop is None:
-        say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
+        say(f"\nPASS: {called}. Every reading was inside its limit.")
         return 0
     if held or stage == 1:
         say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
@@ -700,10 +718,10 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     elif stage > 2 and "nside the body" in stop.do:
         then = " If the arm came off for it, take stages 2 and 3 first." + goes_on
     else:
-        then = goes_on
+        then = goes_on if name is None else " Then run the same command again."
     if begun and progress.floor() is not None and then:
         then = " If the robot fell, look it over before anything else (MAINTENANCE.md, After any fall)." + then
-    say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}.{then}")
+    say(f"\nSTOP: {called}, {stop.what}\nWhat to do: {stop.do}.{then}")
     if begun and stop.what != BY_HAND:         # a command that did not begin has nothing to add to what the stop before it left. Last: the person has been told by now, and it takes the Pi some seconds
         try:
             hand_in(rig, drive)

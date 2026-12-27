@@ -489,6 +489,177 @@ def test_an_imu_without_a_calibration_makes_its_own_or_stops(tmp_path, works):
         stopped(rig, 1, "the IMU calibrated itself", "3 0 1", "figure of eight")
 
 
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_another_imu_does_not_keep_the_calibration_of_the_old_one(tmp_path, answer):
+    """The file of the old board was written into the new one's chip, and "its calibration is wrong" had no way out."""
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0 and not any("board still the one" in t for t in rig.hands.asked)
+    made, works = Path(rig.scripts) / "imu_calib_data.pkl", []
+
+    def again():
+        """The program is put on the Duck anew each time, with the seller's file."""
+        rig = pi(tmp_path)
+        shell = rig.shell
+
+        def calibrates(*command, **kw):
+            if stage_pi.CALIBRATE not in command:
+                return shell(*command, **kw)
+            if works:
+                made.write_bytes(b"new")
+            return 0, "Calibration status: 3 0 1"
+        rig.shell, rig.hands.answers["board still the one"] = calibrates, answer
+        return stage.run(1, stage_pi.STEPS, rig), sum("board still the one" in t for t in rig.hands.asked), rig
+    code, asked, rig = again()
+    assert (code, asked) == ((0, 1) if answer == "y" else (1, 1)), rig.said[-3:]
+    if answer == "n":
+        works.append(1)
+        code, asked, rig = again()
+        assert (code, asked) == (0, 0) and made.read_bytes() == b"new", rig.said[-3:]
+    assert not (rig.folder / "another_imu").exists()
+
+
+def test_after_a_new_card_the_imu_is_asked_for_too(tmp_path):
+    """The card's copy is from before the first stage 1, with the seller's calibration of the first board."""
+    (tmp_path / "so_duck_sitting").mkdir()
+    (tmp_path / "so_duck_sitting" / "stages_from_pc.json").write_text(json.dumps({"passed": {"1": {"at": "x"}}}))
+    rig = pi(tmp_path)
+    rig.record = tmp_path / "so_duck_record"
+    assert stage.run(1, only("imu"), rig) == 0 and sum("still the one that this Duck came with, never replaced since" in t for t in rig.hands.asked) == 1
+
+
+HEADSET, ONE_PAD = (":".join(["AA"] * 5 + [last]) for last in ("01", "02"))          # written so, for no hardware address stands in this repository
+
+
+def another_pad(rig):
+    from soduck import cli
+    said = rig.say
+    return cli.cmd_gamepad(cli.parser().parse_args(["gamepad"]), said, rig)
+
+
+def bluetooth(rig, finds=True, pairs=True):
+    """A made-up bluetoothctl: a headset that is known, and a gamepad that is not."""
+    asked, shell = [], rig.shell
+
+    def answers(*command, **kw):
+        if command[0] != "bluetoothctl":
+            return shell(*command, **kw)
+        asked.append(command[1:])
+        there = ONE_PAD if finds else None
+        if command[1] == "devices":
+            return 0, f"Device {HEADSET} Headset" + (f"\nDevice {there} Controller" if there else "")
+        joined = pairs and ("connect", there) in asked
+        return 0, "Icon: audio-headset\nPaired: no" if command[-1].endswith("01") else f"Icon: input-gaming\nPaired: {'yes' if joined else 'no'}\nConnected: {'yes' if joined else 'no'}"
+    rig.shell = answers
+    return asked
+
+
+def test_another_gamepad_is_learned_and_no_stage_comes_again(tmp_path):
+    """It cost stage 1 with the arm off, and every stage after it."""
+    rig = pi(tmp_path)
+    record, own = rig.record, rig.config
+    rig.hands.answers["Has the new one worked"] = "n"
+    asked = bluetooth(rig)
+    assert another_pad(rig) == 0 and "bash robot/stage.sh 1" in rig.said[-1] and ("pair", ONE_PAD) in asked       # only made known: stage 1 learns it
+    assert stage.learned_pad(record) is None and not (record / "stages.json").exists()
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    kept = stage.Progress(record, stage.program_digest())
+    for n in range(2, 7):
+        kept.set_passed(n, "a day")
+    free = json.loads(own.read_text())["stage_1"]["free_control"]
+    before, mapping = (record / "stages.json").read_bytes(), rig.mapping
+
+    rig = pi(tmp_path)                                           # broken off: the one of before counts
+    rig.duck.act["Press X"] = lambda d: d.press("Y")
+    rig.duck.act["Press Y"] = lambda d: d.press("X")
+    rig.duck.act["Put the batteries back"] = lambda d: None
+    assert another_pad(rig) == 1 and not mapping.exists() and "the gamepad of before counts" in rig.said[-1]
+
+    rig = pi(tmp_path)
+    rig.duck.act["Press X"] = lambda d: d.press("Y")
+    rig.duck.act["Press Y"] = lambda d: d.press("X")
+    rig.devices["pad"].name = "Another Pad"
+    rig.hands.answers["Has the new one worked"] = "n"
+    asked = bluetooth(rig)
+    assert another_pad(rig) == 0, rig.said[-5:]
+    assert stage.learned_pad(record) == "Another Pad" and gp.Device.load_map(mapping)["buttons"]["X"] == gp.DEFAULT_MAP["buttons"]["Y"]
+    assert (record / "stages.json").read_bytes() == before and json.loads(own.read_text())["stage_1"]["free_control"] == free
+    assert [a[0] for a in asked if a[-1].endswith("02") and a[0] != "info"] == ["pair", "trust", "connect"]
+
+
+def test_a_new_gamepads_controls_half_written_leave_no_gamepad_and_say_so(tmp_path, monkeypatch):
+    from soduck import armprep
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    record, real = rig.record, armprep.merge_config
+
+    def full(path, **keys):
+        if Path(path).parent.name != "gamepad":
+            raise OSError(28, "No space left on device")
+        return real(path, **keys)
+    monkeypatch.setattr(armprep, "merge_config", full)
+    rig = pi(tmp_path)
+    assert another_pad(rig) == 1 and "listens to no gamepad" in rig.said[-1] and "none" in stage.learned_pad(record)
+    monkeypatch.undo()
+    rig = pi(tmp_path)
+    assert another_pad(rig) == 0 and stage.learned_pad(record) != "none: another one was being learned"
+
+
+@pytest.mark.parametrize("case", ["connects late", "its key is gone", "the old one lies there"])
+def test_a_gamepad_that_was_paired_before_joins_too(tmp_path, case):
+    """Paired and not joined, it was passed over at every later try."""
+    rig = pi(tmp_path)
+    pad, state, asked = ONE_PAD, {"paired": case != "connects late", "joined": False, "tries": 0}, []
+
+    def shell(*command, **kw):
+        what = command[1]
+        asked.append(what)
+        if what == "--timeout":
+            return 0, "Discovery started" + ("" if case == "the old one lies there" else f"\n[CHG] Device {pad} RSSI: -50")
+        if what == "devices":
+            return 0, f"Device {pad} Controller"
+        if what == "info":
+            return 0, f"Icon: input-gaming\nPaired: {'yes' if state['paired'] else 'no'}\nConnected: {'yes' if state['joined'] else 'no'}"
+        if what == "pair":
+            state["paired"], state["fresh"] = True, True
+        if what == "remove":
+            state["paired"] = False
+        if what == "connect":
+            state["tries"] += 1
+            state["joined"] = state["tries"] >= 3 if case == "connects late" else state.get("fresh", False)
+        return 0, ""
+    rig.shell, rig.hands.answers["Has the new one worked"] = shell, "n"
+    if case == "the old one lies there":
+        with pytest.raises(stage.Stop, match="no new gamepad was heard"):
+            stage_pi.pad_known(rig, stage.Sheet(rig.say))
+        assert not {"pair", "remove", "connect"} & set(asked)
+    else:
+        stage_pi.pad_known(rig, stage.Sheet(rig.say))
+        assert state["joined"] and ("remove" in asked) == (case == "its key is gone")
+
+
+@pytest.mark.parametrize("paired, joined, words", [("yes", "yes", "a gamepad that the Duck knows is on"), ("no", "yes", "did not join")])
+def test_neither_the_gamepad_of_before_nor_a_link_alone_counts_as_joined(tmp_path, paired, joined, words):
+    """The old one left on passed for the new one; and a link is there for a moment too where the pairing was refused."""
+    rig = pi(tmp_path)
+    asked = []
+    rig.shell = lambda *command, **kw: (asked.append(command[1]), (0, f"Device {ONE_PAD} Controller" if command[1] == "devices" else f"Icon: input-gaming\nPaired: {paired}\nConnected: {joined}"))[1]
+    rig.hands.answers["Has the new one worked"] = "n"
+    with pytest.raises(stage.Stop, match=words):
+        stage_pi.pad_known(rig, stage.Sheet(rig.say))
+    assert ("pair" in asked) == (paired == "no")
+
+
+@pytest.mark.parametrize("finds, pairs, words", [(False, True, "no new gamepad was heard"), (True, False, "did not join")])
+def test_a_gamepad_that_does_not_join_is_a_stop_that_names_the_other_ways(tmp_path, finds, pairs, words):
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    rig = pi(tmp_path)
+    rig.hands.answers["Has the new one worked"] = "n"
+    bluetooth(rig, finds, pairs)
+    assert another_pad(rig) == 1 and any(words in t and "a cable or its own USB receiver" in t for t in rig.said), rig.said[-3:]
+
+
 def only(*keys):
     return [s for s in stage_pi.STEPS if s.key in keys]
 

@@ -1652,7 +1652,7 @@ def on_both_soles(rows, seconds=2.0):
 
 def stood_still(sheet, data, say, stopped, trembles=False):
     sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop. " + (TREMBLES if trembles else "If it stepped on with the sticks let go, a stick rests off its middle: "
-                  "move it to its end and let it spring back a few times, and if it repeats, take another gamepad. Then stage 1 again, which learns its controls, and those after it"))
+                  "move it to its end and let it spring back a few times, and if it repeats, take another gamepad, whose controls bash robot/stage.sh gamepad learns"))
 
 
 def walks(rig, sheet):

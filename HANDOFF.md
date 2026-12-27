@@ -30,7 +30,7 @@
 
 - **Goal, set by the owner on 2026-12-04:** prepare the SO-Duck so that it is ready to build in the real world, as an update of the owner's existing Open Duck Mini v2, covering all bases.
 - **Nothing has been built, printed, wired or run on a robot. The SO-Duck does not exist.** Every figure about it comes from simulation, CAD or reading code, and every result says so.
-- **Finished in simulation and CAD on 2026-12-23 to 26:**
+- **Finished in simulation and CAD on 2026-12-23 to 27:**
   - the parts to print: a 93.6 g mount with a saddle on the trunk, two solid 7.0 g brackets that carry its load round the Duck's neck socket ([why](hollow/TRUNK_BRACKETS.md)), a 56.9 g forearm and a 27.2 g wrist link, with the structure of the SO-101's own parts, and the SO-101's own shoulder part with a solid neck, 38.5 g ([why](hollow/LINK_STRENGTH.md)), on [two plates](hollow/BUILD.md#printing) with their settings and a spare of what walking wears out;
   - the arm's supply, the stand, the independent stop and [one purchase list](WIRING.md#purchase-list);
   - [one command for each bring-up stage](BRINGUP.md#how-a-stage-is-run), which ends in PASS or STOP;
@@ -281,7 +281,7 @@ What the workflows run, and for how long, so that a long wait is not read as a s
 | `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
 | `stock` | `stock/verify.py` | 33 s | not recorded |
 | `checks` | repository, handoff and owner-task checks, Git tooling, stand-in sitting and Jacobian | about 90 s on 2026-12-24, 57 of them the Git tools' test | not recorded |
-| `robot` | `robot/tests` with upstream's runtime cloned | 22 min on 2026-12-24 with 1,500 tests. On 2026-12-27 there are 2,118: about 45 min in one process, 15 to 17 in three | not recorded |
+| `robot` | `robot/tests` with upstream's runtime cloned | 22 min on 2026-12-24 with 1,500 tests. On 2026-12-27 there are about 2,200: about 45 min in one process, 15 to 17 in three | not recorded |
 | `smoke`, `study-integrity` | the structure check; restoring the assets and the inventory check | under 1 s each | not recorded |
 
 `hollow` is the one to wait for. Its tests and the stiffness check are most of it, and a job that has run 30 minutes there is still within its limit.
@@ -308,7 +308,7 @@ One work package, DESIGN 7.6, in #26 and #38. Original search on 2026-12-10, exp
   3. The way back from the pickup is checked with the jaw at 3.3° and without the cube. A cube that holds the jaw more than 3° wider makes the program wait.
   4. The jog's own way back retraces the jaw too, where the pickup's holds it closed.
   5. The study stance's feet tolerance, 2 mm and 1°, is about the size of the leg servos' reading error: legs read within ±0.5° at each joint read inside it only half the time. Bring-up measures it.
-  6. The [support replay](spikes/handoff/REPORT.md) covers every equipment layout, eleven since #104, all at 10.3 mm or more with the final motions and parts. What a heavier print does is in the [print replay](hollow/PRINT_REPLAY.md#the-chosen-profile).
+  6. The [support replay](spikes/handoff/REPORT.md) covers every equipment layout, eleven since #104, all at 10.7 mm or more with the final motions and parts. What a heavier print does is in the [print replay](hollow/PRINT_REPLAY.md#the-chosen-profile).
 - **RB in the middle of a jog** now waits until the arm has braked (2026-12-11).
 - **Three choices have a default and wait on no one:** the arm's torque limits, a park while a servo watch's trip lasts, and which stored targets are offered, item 2 ([OWNER_TASKS.md](OWNER_TASKS.md#decisions-that-wait-on-no-one)).
 - **Before changing the search**, read the README's section of that name. In short: take the quick run to its end, try the file's tests on a quick result, have the change read by someone else, run the full search last, and replay its file.
