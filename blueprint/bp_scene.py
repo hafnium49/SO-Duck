@@ -456,7 +456,9 @@ def build():
                 alone = {"forearm_pitch_link": link["shoulder_pitch_linkage"], "wrist_roll_link": link["wrist_flex_linkage"], "wrist_roll_follower_so101_v1": link["gripper"]}
                 mass = (f"{alone[mesh] - 55:.0f} g: its link in the model, less the 55 g servo" if mesh in alone else f"{link['moving_jaw_so101_v1']:.0f} g in the model" if mesh == "moving_jaw_so101_v1"
                         else f"{link['shoulder_yaw_linkage'] - 55:.0f} g for the shoulder bracket and its holder together, less the servo")
-                add(id, title, "arm", b["name"], [piece(g, files)], number=file, material="Printed, stock SO-101", mass=mass, source="TheRobotStudio/SO-ARM100, " + file)
+                anew = file in params.REPRINT_ADDS  # the kit's own shape, printed solid where a walk works it
+                add(id, title, "arm", b["name"], [piece(g, files)], number=file, material="PLA, printed anew, solid in its neck" if anew else "Printed, stock SO-101", mass=mass,
+                    source=f"hollow/parts/{file}.step and .stl" if anew else "TheRobotStudio/SO-ARM100, " + file, note="Not the kit's own part (hollow/LINK_STRENGTH.md). Settings: hollow/parts/print_second.3mf." if anew else "")
             else:
                 foot = "foot" in mesh
                 add(id, DUCK_NAMES[mesh], "shell" if b["name"] == "trunk_assembly" else "legs", b["name"], [piece(g, files)], number=mesh,

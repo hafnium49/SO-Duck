@@ -1,6 +1,6 @@
 # The SO-Duck blueprint
 
-The whole robot in one drawing: the Duck's body and legs, the three new printed parts, the trunk's two brackets and the parking pad, the SO-101 arm and gripper, all 17 servos, the screws of the new parts, the electronics in the body, the cables, the independent stop and the stand. **Nothing has been built.** Every size and place comes from CAD, simulation or this repository's documents.
+The whole robot in one drawing: the Duck's body and legs, the three new printed parts, the trunk's two brackets and the parking pad, the SO-101 arm and gripper with its shoulder part printed anew, all 17 servos, the screws of the new parts, the electronics in the body, the cables, the independent stop and the stand. **Nothing has been built.** Every size and place comes from CAD, simulation or this repository's documents.
 
 - **[blueprint.html](blueprint.html)** is the 3D page. Download it and open it in a browser. It needs no network. Turn it, take it apart with the slider, choose one of six stored postures, hide groups, look inside the body, and pick a part to see its size, mass, material and source.
 - **[sheets/](sheets)** has six A3 sheets to print or read. A3 at 100 % gives the scale named on each.
