@@ -53,7 +53,9 @@ WARM = 25                            # (call) C below its limit: a leg's servo w
 class TemperatureWatch:
     """Stops new motion when a servo comes within `margin` of its own protection limit, read from it at start."""
 
-    def __init__(self, limits, margin=10):
+    MARGIN = 10                          # C
+
+    def __init__(self, limits, margin=MARGIN):
         self.limits = dict(limits)       # id -> Max_Temperature_Limit read from the servo
         self.margin = margin
 

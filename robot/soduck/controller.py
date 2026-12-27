@@ -75,6 +75,7 @@ SILENT = "did not answer"
 ZERO_READS = 3                       # (call) cycles in which a reading of nothing at all is taken for a slip on the wire: a walk goes on for five on a frozen one
 HOT_S, HOT_LESS_C = 1.0, 3.0         # (call)
 HOT_LAG = math.radians(5.0)          # (call) a hot servo that is so far off its goal is hot because something holds it: it is not driven on (stage 2 moves the arm under the same rule)
+ARM_PLASTIC_C = 55.0                 # (call) the arm's servos sit in printed PLA, which softens from here (hollow/STRENGTH.md) and holds its load while it does
 HOT = "too hot"                      # near its own limit (watches.TemperatureWatch)
 HAND_S = 3.0                          # a person beside the robot has it by its body
 SQUEEZE = math.radians(2.5)          # (call) the jaw's goal beyond the cube; an empty jaw still reads inside the way back's range
@@ -194,6 +195,12 @@ def start_checks(bus, files=(), devices=(), fixture=None):
     return results
 
 
+def beside_plastic(limits):
+    """The arm's servos stop at what the printed parts around them bear, and not at what they bear themselves."""
+    arm = config.ARM_IDS.values()
+    return {i: min(most, ARM_PLASTIC_C + TemperatureWatch.MARGIN) if i in arm else most for i, most in limits.items()}
+
+
 def heard(text):
     """print, on a terminal that may be gone: the loop holds the robot up, and nothing it says may end it."""
     try:
@@ -307,7 +314,7 @@ class Controller:
         self.raw = None                  # ... by the zeros in the configuration, without what _untwist had moved by then
         self.flat = False                # the policy has been on since Walk began: it lays the feet flat, and held legs then stay so
         self.fall = FallWatch(FALL_TILT_DEG)
-        self.temperature = TemperatureWatch(temperature_limits or {})
+        self.temperature = TemperatureWatch(beside_plastic(temperature_limits or {}))
         self.fall_limits = dict.fromkeys(config.ARM_IDS.values(), FALL_TORQUE_LIMIT)
         self.saturation = SaturationWatch(torque_limits or {})
         self.saturation_source = "stage 2's rule"
@@ -378,7 +385,7 @@ class Controller:
                         torque[i] = limit
             except Exception:
                 failed.append(i)
-        self.temperature.limits = temperature
+        self.temperature.limits = beside_plastic(temperature)
         self.saturation.set_limits(torque_limits=torque)
         if failed:
             return ("servo limits", False, f"servo limits: not read from {failed}; their watches are off")

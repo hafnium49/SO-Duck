@@ -429,10 +429,10 @@ def test_an_arm_at_rest_gives_five_seconds_before_it_parks_for_a_warm_servo():
     assert run.c.machine.mode == "arm"
     servo, was = run.port.servos[43], run.joints()
     for k in range(10):
-        servo.set("Present_Temperature", 60 if k % 2 else 59)
+        servo.set("Present_Temperature", 55 if k % 2 else 54)          # the arm's sit in printed PLA, and it softens from there
         run.go(seconds=0.5)
     assert np.degrees(np.abs(run.joints() - was)).max() < 0.5 and not any("parks" in t for t in run.said)
-    servo.set("Present_Temperature", 61)
+    servo.set("Present_Temperature", 56)
     run.go(seconds=5.5)
     assert np.degrees(np.abs(run.joints() - was)).max() < 0.5 and "a servo is too hot: hands away from the arm, it parks in 5 s" in run.said
     assert run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park"), run.said[-3:]
