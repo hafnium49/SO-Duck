@@ -579,6 +579,7 @@ def voltage(rig, sheet):
     before = first = list(drive.run(1.0))                # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
+    drive.linked()                                       # a gamepad that fell asleep over the question: woken before the clock runs
     left = drive.rows[-1]["t"]
     drive.back()
     rows = [r for r in drive.rows if 0.5 <= r["t"] - left <= 2.5]                   # from when it has overcome the friction
