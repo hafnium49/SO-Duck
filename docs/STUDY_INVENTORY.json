@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 57514,
-      "sha256": "5cb8d61be69c6c0f216b965d2b8e7dcf2eff56273e08c923924d313eb0e4b3cb"
+      "bytes": 57546,
+      "sha256": "81dcadc824cc55a0a10d5df388a303fd9aaf8c21385807898bbbd28c72d0cf75"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -1992,8 +1992,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 128572,
-      "sha256": "df3e9dbfa85823e54c9f0b373d48ae7472f92db00f079913bfa224996c8935e5"
+      "bytes": 128603,
+      "sha256": "854a275d8f43440e743769893d08189bcdd79dc5b46f5a93bf0a21139ab467aa"
     },
     {
       "path": "robot/soduck/support.py",
@@ -3197,8 +3197,8 @@
     },
     {
       "path": "spikes/stand/REPORT.md",
-      "bytes": 21735,
-      "sha256": "07d15ec72a1d76e9420c7e9c5af496f493b15c07423a0d708642fa27b30485d9"
+      "bytes": 22021,
+      "sha256": "f0a3cbf9c3a8b87f0568730131686ff05c5a42a198b22ce73144030654b39822"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
@@ -3721,5 +3721,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123872376
+  "total_bytes": 123872725
 }
