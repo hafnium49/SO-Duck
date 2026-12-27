@@ -130,8 +130,10 @@ def quiet(imu_class):
     of the IMU off that is two thousand lines a second, over the one that says to take hold of the robot. Here a failure is said once in ten
     seconds, and tried again in the next cycle. What it last read stays, as upstream's does, and the IMU watch sees that."""
     class QuietImu(imu_class):
+        dropped = 0                                      # readings that no robot can make, which stage 1 counts; there before the thread runs
+
         def imu_worker(self):
-            self.dropped, said = 0, -10.0                # dropped: readings that no robot can make, which stage 1 counts
+            said = -10.0
             while True:
                 t = monotonic()
                 try:
