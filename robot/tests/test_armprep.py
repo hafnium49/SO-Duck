@@ -604,6 +604,21 @@ def test_figures_refuses(tmp_path, change, why):
     assert config_path.read_bytes() == before
 
 
+@pytest.mark.parametrize("change, rows, why", [
+    ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, (20, 50, 51), None),                    # a gear breaks loose: a reading or two of full duty
+    ({"load": {str(i): 1000 for i in config.ARM_IDS.values()}}, (50, 51, 52), "at its torque limit"),
+    ({"missing": [44]}, (20, 50, 80), None), ({"missing": [44]}, (20, 40, 60, 80), "did not answer")])
+def test_figures_live_with_what_a_sound_arm_does_now_and_then(tmp_path, change, rows, why):
+    path = recording(tmp_path)
+    lines = [json.loads(line) for line in path.read_text().splitlines()]
+    path.write_text("\n".join(json.dumps(r | (change if k in rows else {})) for k, r in enumerate(lines)))
+    if why is None:
+        assert armprep.figures([path], PREDICTED, FULL, PAYLOAD)[0]
+    else:
+        with pytest.raises(armprep.Refused, match=why):
+            armprep.figures([path], PREDICTED, FULL, PAYLOAD)
+
+
 def test_figures_from_a_stage_2_run(tmp_path):
     record = tmp_path / "run.jsonl"
     code, said, _ = stage_2(tmp_path, 75, record=record, cycles=900)

@@ -502,6 +502,19 @@ def last_try(rig, act):
     return {"set it down on the floor template": lambda p: None, "Lift the robot once more": lambda p: (n.append(1), act() if len(n) == 2 else None)[1] and None}
 
 
+def opens(rig, feet, cycles=10, tilt=None):
+    """These foot switches for so many cycles of the next motion, the trunk leaning so meanwhile."""
+    step, left, was = rig.sim.step, [cycles], rig.body.tilt
+    tilt = was if tilt is None else tilt
+
+    def stepped(dt):
+        if left[0] >= 0:
+            rig.body.feet, rig.body.tilt = (feet, tilt) if left[0] else ((True, True), was)
+            left[0] -= 1
+        step(dt)
+    rig.sim.step = stepped
+
+
 def up_and_down_again(rig):
     for feet, cycles in (((False, False), 50), ((True, True), 50)):
         rig.body.feet = feet
@@ -905,6 +918,8 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: up_and_down_again(r)}), ("back on its stand",), id="lifted, and set down on the floor again"),
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("back on its stand",), id="one foot still on the floor"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
+    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: opens(q, (True, False), tilt=2.6)), ("sole off the floor",), id="a sole opens as the robot tips"),
+    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: opens(q, (False, False))), ("sole off the floor",), id="both soles open"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 6.0)), ("trunk leaned",), id="it leans"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0)), ("fallen", "After any fall"), id="it falls")])
 def test_stage_4_stops(tmp_path, change, words):
@@ -913,6 +928,14 @@ def test_stage_4_stops(tmp_path, change, words):
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
     assert any("Hold the robot by its body, then press the stop" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+
+
+def test_a_sole_that_presses_lightly_far_out_is_said_and_not_stopped(tmp_path):
+    """All the weight on the other foot, or on the toes: a switch opens, and the trunk stands where its legs have it on flat soles."""
+    rig, _ = duck(tmp_path, 4)
+    when(rig, "study 20: the legs", lambda q: opens(q, (True, False), cycles=40))
+    assert take(rig, 4) == 0, tail(rig)
+    assert any("a sole pressed lightly for: 0.80 s" in t for t in rig.said), [t for t in rig.said if "sole" in t][-5:]
 
 
 def test_after_a_fall_nothing_goes_on_before_stage_2_has_passed_anew(tmp_path):
@@ -1385,7 +1408,13 @@ def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
     rig.robot = lambda drive: (robot(drive), setattr(drive.controller, "still", Late()))
     rig.on_say["Let the stick go"] = lambda r: let_go.append(r.now)
     assert take(rig, 5) == 1
-    stopped(rig, 5, "stands still after", "nan")
+    stopped(rig, 5, "stands still after", "nan", "its legs swing to and fro")          # its sticks at rest and its soles down: no stick rests off its middle
+
+
+@pytest.mark.parametrize("walk, feet, trembles", [([0, 0, 0], [True, True], True), ([0.1, 0, 0], [True, True], False), ([0, 0, 0], [True, False], False)])
+def test_what_does_not_stand_still_is_told_by_its_sticks_and_its_soles(walk, feet, trembles):
+    rows = [{"t": 0.02 * k, "walk": walk if k > 60 else [0, 0, 0], "feet": feet if 80 < k < 90 else [True, True]} for k in range(150)]
+    assert stage_robot.on_both_soles(rows) is trembles
 
 
 def filed(path):
@@ -1427,7 +1456,7 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("loop's delay", "nan"), id="no measured delay"),
     pytest.param(lambda r: (cleared(r), when(r, "forward, slowly for", lambda q: None), r.hands.answers.update(
         {"press A on the gamepad and let it go": lambda p: None})), ("walked",), id="never walked"),
-    pytest.param(lambda r: (cleared(r), setattr(r, "steps", lambda commands: (setattr(r.body, "tilt", 15.0 * any(commands[:3])), any(commands[:3]))[1])),
+    pytest.param(lambda r: (cleared(r), setattr(r, "steps", lambda commands: (setattr(r.body, "tilt", 24.0 * any(commands[:3])), any(commands[:3]))[1])),
                  ("forward, slowly: the trunk tilted",), id="it tilts as it walks"),
     pytest.param(lambda r: (cleared(r), r.hands.answers.update({"after Enter the policy runs": lambda p: setattr(r.body, "tilt", 15.0)})), ("off level",), id="it stands tilted"),
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".contract.json").unlink()), ("no contract for the policy file",), id="a contract that is not there"),
@@ -1465,7 +1494,7 @@ def strained(rig):
 
 
 @pytest.mark.parametrize("change, words", [
-    pytest.param(slow_loop, ("standing: the loop's period, 99th percentile: 30",), id="a slow loop"),
+    pytest.param(slow_loop, ("standing: the loop's period, 95th percentile: 30", "Run the same command again"), id="a slow loop"),
     pytest.param(lambda r: r.hands.answers.update({"after Enter the policy runs": lambda p: strained(r)}), ("standing: shoulder_yaw at its torque limit for",), id="a joint at its limit"),
     pytest.param(lambda r: when(r, "From Walk to Arm and back", lambda q: when(q, "   . Arm mode", walks_at_once)), ("Walk again, paused",), id="Walk begins to walk")])
 def test_stage_5_stops_on_what_only_the_walk_shows(tmp_path, change, words):
@@ -1554,11 +1583,47 @@ def test_a_plug_that_works_loose_in_the_walks_stops_stage_5(tmp_path):
     stopped(rig, 5, "asked for twice", "Check the plugs")
 
 
+@pytest.mark.parametrize("cycles, stops", [(3, False), (8, True)])
+def test_a_question_lost_on_the_wire_counts_as_one(tmp_path, cycles, stops):
+    """It silences all seventeen at once: one such in a walk was seventeen loose plugs, and the stage stopped."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+
+    def lossy(r):
+        bus = r.held.controller.hwi.bus
+        read, n = bus.read_state, [0, 0]
+
+        def deaf(ids, electrical=False):                 # to a question for all of them, now and then
+            n[0] += len(ids) == 17
+            if len(ids) == 17 and n[1] < cycles and n[0] % 5 == 0:
+                n[0], n[1] = n[0] + 1, n[1] + 1
+                return {}, list(ids), {}
+            return read(ids, electrical)
+        bus.read_state = deaf
+    when(rig, "Let the stick go", lossy)
+    assert take(rig, 5) == int(stops), tail(rig)
+    if stops:
+        stopped(rig, 5, "cycles in which an answer had to be asked for twice", "Check the plugs")
+
+
+@pytest.mark.parametrize("deg", [14.0, 26.0])
+def test_a_walk_that_sways_more_than_its_simulation_is_told_and_one_half_way_to_a_fall_stops(tmp_path, deg):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", deg))
+    when(rig, "forward, slowly: that is more than in the simulation", lambda r: setattr(r.body, "tilt", 0.0))
+    assert take(rig, 5) == int(deg > 20), tail(rig)
+    if deg > 20:
+        stopped(rig, 5, "forward, slowly: the trunk tilted", "Run the same command again")
+    else:
+        assert any("more than in the simulation: 12 deg there. Nothing to do" in t for t in rig.said)
+
+
 def test_a_walk_that_tilts_too_far_stops_the_stage(tmp_path):
     """No sound walk of the simulation comes to the limit since the gyro is in the figure, so none is walked again for it."""
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
-    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", 14.0))
+    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", 24.0))
     assert take(rig, 5) == 1
     stopped(rig, 5, "forward, slowly: the trunk tilted")
 

@@ -45,6 +45,26 @@ TIP_MS2 = 1.7                           # 10 degrees of tilt
 NO_THROTTLE = 0xE | 0xE0000             # vcgencmd get_throttled: slowed now, or since the start (the under-voltage bits do not work here)
 
 
+# upstream's calibrate_imu.py, but for the compass: it waits for all four parts of the IMU, and beside the servos' magnets that one may never be
+# content. The program reads the gyro and the accelerometer alone, so after a minute those two are enough
+CALIBRATE = """
+import time
+import adafruit_bno055
+from mini_bdx_runtime.raw_imu import Imu
+
+begun = time.monotonic()
+
+
+def content(imu):
+    whole, gyro, accelerometer, compass = imu.calibration_status
+    return gyro == accelerometer == 3 and (whole == compass == 3 or time.monotonic() - begun > 60.0)
+
+
+adafruit_bno055.BNO055.calibrated = property(content)
+Imu(50, calibrate=True, upside_down=False)
+"""
+
+
 # ------------------------------------------------------------------ the devices
 class Pad:
     """The gamepad's raw controls by index. read(): (axes, buttons, hats), or None without a pad."""
@@ -154,7 +174,7 @@ def imu_state(rig, sheet):
     if not calibration.exists():
         rig.say("   the seller left no calibration of the IMU: it is made now")
         rig.ask("After Enter lift the robot by its body, with both hands, the tail first, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
-        code, text = rig.shell(*rig.python, "calibrate_imu.py", timeout=300, cwd=str(rig.scripts))
+        code, text = rig.shell(*rig.python, "-c", CALIBRATE, timeout=300, cwd=str(rig.scripts))
         sheet.check("the IMU calibrated itself", calibration.exists(), text.strip().splitlines()[-1] if text.strip() else code,
                     "Turn it slower, and once in a figure of eight")
         rig.ask("Set it back on its stand.")
@@ -339,7 +359,8 @@ def pad_link(rig, sheet):
     rig.wait(0.5)
     longest = changes(rig, pad, 5.0, lambda now: 0.2 < max(abs(now[0][i]) for i in left) < 0.95)
     sheet.note("a stick held still keeps one value for at most", longest, f"{longest:.2f} s")
-    frozen_s = LOST_S if longest < LOST_S / 1.5 else None
+    # twice as long as this thumb held still: gamepads send only what changes, and a walk is longer than these five seconds
+    frozen_s = round(max(LOST_S, 2.0 * longest), 2) if 2.0 * longest <= LATEST_S else None
     rig.say("\n>>> Move the left stick round in circles without stopping, and meanwhile take the gamepad's batteries out. A gamepad with a "
             "built-in battery: hold its middle button until it is off. No Enter needed.")
     last, seen = [rig.clock()], [pad.read()]

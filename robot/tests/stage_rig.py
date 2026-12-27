@@ -138,7 +138,7 @@ class Body:
         self.n += 1
         self.carried = max(0, self.carried - 1)
         a = math.radians(self.tilt)
-        x, y, z = self.up() if all(self.feet) else (0.0, 0.0, 1.0)            # standing, the legs say how the trunk is; else the stand or a hand
+        x, y, z = self.up() if any(self.feet) else (0.0, 0.0, 1.0)            # standing, on one sole too, the legs say how the trunk is; else the stand or a hand
         x, z = x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)
         s, b = math.radians(self.side), math.radians(self.board)
         y, z = y * math.cos(s) + z * math.sin(s), z * math.cos(s) - y * math.sin(s)
