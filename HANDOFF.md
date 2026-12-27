@@ -139,7 +139,7 @@ These came up over many sessions and are easy to break without knowing them.
 
 **The design**
 - **The joint configuration is fixed.** Joint frames and `params.RANGES_DEG` stay as merged. Geometry is cut and joined within them.
-- **Three custom printed parts, no fourth** without asking. Their servo seats are the stock SO-101 seats with all four screws. Two small brackets came in during the owner's holiday, because walking would crack the Duck's neck socket without them; that is one of the [decisions that wait on no one](OWNER_TASKS.md#decisions-that-wait-on-no-one). `Rotation_Pitch_SO101` is a stock part printed stronger.
+- **Three custom printed parts, no fourth** without asking. Their servo seats are the stock SO-101 seats with all four screws. Two small brackets came in later, because walking would crack the Duck's neck socket without them; that is one of the [decisions that wait on no one](OWNER_TASKS.md#decisions-that-wait-on-no-one). `Rotation_Pitch_SO101` is a stock part printed stronger.
 - **Custom and stock parts are weighed by the same rule.** Any change of weight is stated plainly, with the count of covered targets run again. Added plastic counts most on the two links: the count of 85 holds until they weigh about 3 g more together, or the mount about 39 g more (`hollow/BUILD.md`, last worked out on 2026-12-27). With all equipment aboard 82 pass with each part 1 g off; the other three load the shoulder up to about 1 % beyond its limit. Check targets and paths together in every equipment layout and [vary the three masses independently](hollow/PRINT_VARIATION.md).
 - **Learn from the stock parts first:** measure how the stock SO-101 parts carry a load before proposing a shape of one's own.
 

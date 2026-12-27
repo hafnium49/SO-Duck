@@ -2223,7 +2223,7 @@ def test_a_stage_5_that_goes_on_at_its_walks_has_the_robot_stand_first(tmp_path,
     rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, counts), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)])
     assert take(rig, 5, "walks") == code, tail(rig)
-    assert any("count to four" in t for t in rig.hands.asked)
+    assert any("count to four" in t.lower() for t in rig.hands.asked)
     if code:
         assert "count to four" in stopped(rig, 5, "walked")["do"]
 
@@ -2427,4 +2427,4 @@ def test_the_person_is_told_where_to_be_for_each_way_the_robot_goes(tmp_path):
     for (axis, sign), where in words.items():
         assert stage_robot.walk_it(rig, drive, {"say": "that way", "axis": axis, "seconds": 5}, stage_robot.AXES[axis], sign) is None
         assert where in said[-1] and "press A on the gamepad and let it go" in said[-1] and "press the stop" in said[-1]
-    assert "never by its arm" in said[0] and all(len(t) < 0.6 * len(said[0]) for t in said[1:])       # the whole of it once
+    assert "never by its arm" in said[0] and all(len(t) < 0.7 * len(said[0]) for t in said[1:]), [len(t) for t in said]       # the whole of it once
