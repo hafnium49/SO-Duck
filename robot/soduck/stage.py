@@ -48,21 +48,22 @@ BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
 HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
 # No "it goes on from here" after this one (run): the look takes the arm off its horn, and what the fall did to a joint shows in stages 2 and 3
 FELL = ("Press the stop. The robot goes back onto its stand and is looked over before anything else, the neck mount first, then the forearm link: MAINTENANCE.md, \"After any fall\". "
-        "The arm comes off for that, so stage 2 comes next, then stage 3 and the stages after it")
-AND_THE_BODY = ". But stage 1 comes first, while the arm is off, if the Pi, its board, the IMU or a foot switch's plug was touched, or the mount changed"
+        "The arm comes off for that, so stage 2 comes next, then stage 3 and the stages after it. But stage 1 comes first, while the arm is off, if the Pi, its board, "
+        "the IMU or a foot switch's plug was touched, or the mount taken out")
 WALK = "walk"                               # where it fell: a stage's number, or the walking program
 # Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
-UPRIGHT = ("Stage {} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
-           "then and since? The arm that goes limp at the stop does not count.")
+UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
+           "then and since? The arm that goes limp at the stop does not count. y: it did not fall. n: it fell or was dropped, or nobody knows.")
 # What a repair may have changed: the question that the next command asks, and the stage that measures it, with all after it
+SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
 TOUCHED = {
-    "horn": (3, "Are the legs' servos and horns as they were: no servo replaced or taken out since, no horn loose, and no screw in one tightened?"),
-    "arm": (2, "Has the arm stayed on its horn since, and are its servos and horns as they were: none replaced or taken out, none loose or turned?"),
-    "lead": (3, "Is the arm's lead as it was: no wire, plug or fuse holder of it made anew since?"),
-    "body": (1, "Has the inside of the body been left as it was: the Pi and its board, the IMU and the foot switches' plugs untouched since?"),
-    "mount": (1, "A new neck mount was recorded. Have stages 1, 2 and 3 been taken since it went on?"),
-    "forearm": (2, "A new forearm link was recorded. Have stages 2 and 3 been taken since the arm went back on?"),
-    "shoulder": (2, "A new shoulder part was recorded. Have stages 2 and 3 been taken since the arm went back on?"),
+    "horn": (3, "Since the last stop, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "arm": (2, "Since the last stop, has the arm not been taken off the robot, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "lead": (3, "Since the last stop, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
+    "body": (1, "Since the last stop, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? A board or a plug pressed home does not count." + SAME),
+    "mount": (1, "Has stage 1 been taken since the new neck mount went on? n: it comes now, and those after it."),
+    "forearm": (2, "Has stage 2 been taken since the arm went back on with the new forearm link? n: it comes now, and those after it."),
+    "shoulder": (2, "Has stage 2 been taken since the arm went back on with the new shoulder part? n: it comes now, and those after it."),
 }
 SENT_TO = (("horn", re.compile("horn slips on the servo|horn that turns on its servo")), ("lead", re.compile("lead anew")),
            ("body", re.compile("expansion board|plug at the Pi|USB cable from the Pi")),
@@ -159,13 +160,17 @@ def program_digest(folder=None):
     return f"{program.hexdigest()[:16]}-{gate.hexdigest()[:8]}"
 
 
+def place(where):
+    return "The walking program" if where == WALK else f"Stage {where}"
+
+
 def not_brought_up(record):
     """Why the walking program may not walk yet, or None: stage 5 has not passed, or something has happened since that takes it back."""
     kept = Progress(record, program_digest())
     if kept.fell() is not None:
         return f"{kept.where_it_fell()}, and stage 2 has not been passed since. {FELL}"
     if kept.floor() is not None:
-        return f"stage {kept.floor()} stopped with the robot on the floor, and its next command asks whether it fell. Run that first"
+        return f"{place(kept.floor()).lower()} stopped with the robot on the floor. Run stage 5: it asks whether the robot fell, and says what comes next"
     missing = [n for n in range(1, 6) if not kept.passed(n)]
     if missing:
         return (f"stage {missing[0]} passed with another version of the program or its motions. Run it again, and those after it to stage 5 (BRINGUP.md)" if str(missing[0]) in kept.data["passed"] else
@@ -257,6 +262,7 @@ class Progress:
 
     def set_fell(self, stage):
         self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.data["asks"] = sorted({*self.asks(), "body"})      # the look after it may take the mount out, and the foot switches' plugs with it
         self.data.pop("floor", None)             # answered
         self.save()
 
@@ -528,16 +534,16 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     stands = stage > 2 and not again and progress.asks() and progress.passed(stage) and progress.fell() is None and progress.floor() is None
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
-        if stage > 2 and progress.fell() is None and progress.floor() is not None:
+        if stage != 2 and progress.fell() is None and progress.floor() is not None:
             on_floor = progress.floor()
             try:
-                rig.yes(UPRIGHT.format(on_floor), sheet)
+                rig.yes(UPRIGHT.format(place(on_floor)), sheet)
             except Stop:
                 progress.set_fell(on_floor)
             else:
                 progress.off_floor()
         if stage > 2 and progress.fell() is not None:
-            raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL + AND_THE_BODY * bool({"body", "mount"} & set(progress.asks())))
+            raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
         for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
             if key in progress.asks() and (key == "arm" or stage > 2):       # an answer before it may have settled it
                 first, question = TOUCHED[key]
@@ -652,6 +658,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         then = ""
     elif stage > 2 and "take stage 2 again" in stop.do:
         then = " After a new stage 2 come stage 3 and those after it. Without one, run the same command again: it goes on from here."
+    elif not begun and re.match(r"Run stage \d", stop.do):
+        then = f" Then the stages after it, up to stage {stage}."
     elif begun and first < stage:
         then = f" Then take stage {first} again, and those after it."
     elif stage > 2 and "expansion board" in stop.do:
@@ -660,6 +668,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         then = " If the arm came off for it, take stages 2 and 3 first." + goes_on
     else:
         then = goes_on
+    if begun and progress.floor() is not None and then:
+        then = " If the robot fell, look it over before anything else (MAINTENANCE.md, After any fall)." + then
     say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}.{then}")
     if begun and stop.what != BY_HAND:         # a command that did not begin has nothing to add to what the stop before it left. Last: the person has been told by now, and it takes the Pi some seconds
         try:

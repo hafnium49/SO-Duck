@@ -48,7 +48,7 @@ def test_after_a_stop_over_a_legs_joint_the_next_command_asks_for_its_horn(tmp_p
     rig = a_leg_off_its_goal(tmp_path)
     assert rig.progress.passed(3) and rig.progress.asks() == ["horn"]
     real, asked = rig.hands.answer, []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Are the legs' servos and horns as they were" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "are the legs' servos and horns as they were" in text else real(text)
     take(rig, 5)
     assert len(asked) == 1 and not rig.progress.asks()
     assert rig.progress.passed(3) is passes
@@ -244,6 +244,49 @@ def test_an_arm_servo_that_dies_in_stage_2_is_asked_for_in_stage_2(tmp_path, ans
     kept.set_steps(2, ["set_up", "settings"])
     kept.ask("arm")
     real, asked = rig.hands.answer, []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Has the arm stayed on its horn" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "has the arm not been taken off the robot" in text else real(text)
     stage.run(2, only("set_up", "settings"), rig)
     assert len(asked) == 1 and any("passed before" in t for t in rig.said) is (answer == "y")
+
+
+@pytest.mark.parametrize("silent, blind, keys", [([23], False, ["arm", "horn"]), ([42], False, ["arm"]), ([], True, ["body"]), ([], False, [])])
+def test_what_went_silent_in_the_walking_program_is_asked_for(tmp_path, monkeypatch, silent, blind, keys):
+    """It said that every servo still held, and walked again on whatever had been put in."""
+    import types
+
+    import numpy as np
+    from test_walk import START, FakeImu, live_walker
+
+    class Dies(FakeImu):
+        def get_data(self):
+            data = super().get_data()
+            if blind and self.n > 200:                       # its wire is off: what it read last comes for ever
+                data = {"gyro": np.zeros(3), "accelero": np.array([0.0, 0.0, 9.81])}
+            return data
+    walker, said = live_walker(tmp_path, monkeypatch, 340, START, imu=Dies)
+    walker.brought_up = stage.Progress(tmp_path, "a digest")
+    once, turns = walker.once, []
+
+    def later(self):
+        turns.append(1)
+        if len(turns) == 300:
+            for i in silent:
+                walker.hwi.bus.port.servos[i].mute = True
+        return once()
+    walker.once = types.MethodType(later, walker)
+    walker.run()
+    kept = stage.Progress(tmp_path, "a digest")
+    assert kept.asks() == keys and kept.floor() == (stage.WALK if blind else None), said[-5:]
+
+
+def test_whether_the_robot_fell_is_asked_before_stage_1_too(tmp_path):
+    """Else the arm went back on after stages 1 and 2, and stage 3 sent it off again."""
+    rig, _ = duck(tmp_path, 5)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_floor(5)
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), "n")[1] if "without a fall" in text else ""
+    stage.run(1, (), rig)
+    assert len(asked) == 1 and "Stage 5 stopped with the robot on the floor" in asked[0]
+    kept = stage.Progress(rig.record, stage.program_digest())
+    assert kept.floor() is None and not kept.passed(2) and "body" not in kept.asks()       # stage 1 looks at that itself

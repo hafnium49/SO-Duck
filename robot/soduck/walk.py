@@ -490,12 +490,26 @@ def subclass(upstream):
                 raise
             self.finish()
             c = self.controller
+            gone = [] if c is None else sorted({*c.hwi.missing, *c.let_go})
+            if self.brought_up is not None and c.powered:
+                self.file_faults(gone, c.last_imu is None or "IMU" in str(c.feedback_fault))
             if c is None or not c.powered:
                 heard("TURNING OFF")
-            elif c.let_go or c.fall.fallen:
+            elif gone or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
             else:
                 heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
+
+        def file_faults(self, gone, blind):
+            """What a person may now repair, for the next command to ask (stage.TOUCHED). A robot without its IMU may have fallen and nobody saw it."""
+            legs = set(config.LEG_IDS.values())
+            keys = ({"horn", "arm"} if legs & set(gone) else set()) | ({"arm"} if set(gone) - legs else set()) | ({"body"} if blind else set())
+            try:
+                self.brought_up.ask(*keys)
+                if blind:
+                    self.brought_up.set_floor(WALK)
+            except OSError as exc:
+                self.controller.say(f"not written down ({exc}): after a repair, stages 2 to 5 again")
 
         def stand(self):
             if self.controller is not None:
