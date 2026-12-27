@@ -458,7 +458,7 @@ def subclass(upstream):
                     self.tell_hours()
                     if self.hours.walked and not self.hours.quiet:
                         self.controller.say(f"It has walked. Set it on its stand, press the stop, and {upkeep.LOOK}. "
-                                            "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part, at its neck (MAINTENANCE.md)")
+                                            "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
                 if self.controller is not None and self.record:
                     self.controller.recorder.save(self.record)
                     heard(f"recorded: {self.record}")

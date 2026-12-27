@@ -56,7 +56,8 @@ LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half 
                                 # the other outputs are hardly longer: 5.8 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 5.5 for the worst screw's hole
                                 # (walk_foot.txt). A bar that has cracked through still holds the arm for longer than this, and a worn hole only knocks (hollow/STRENGTH.md)
 # The printed parts that walking tires, by the name that is typed: what it is, and (call) the hours of walking until it is changed even if nothing shows. They are
-# those of its design life as designed, or fewer (hollow/STRENGTH.md, hollow/LINK_STRENGTH.md). The other two go with every second mount.
+# those of its design life as designed, or fewer (hollow/STRENGTH.md, hollow/LINK_STRENGTH.md). On the worst robot tried the mount's and the shoulder part's design lives are
+# shorter than this: there the looks find what the clock does not.
 PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 4.0), "shoulder": ("shoulder part", 4.0)}
 CHANGING = "hollow/BUILD.md, from Changing the mount on"
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
