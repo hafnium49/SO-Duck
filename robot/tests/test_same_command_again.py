@@ -7,7 +7,8 @@ import pytest
 from soduck import gamepad as gp
 from soduck import stage, stage_arm, stage_pi, stage_robot
 from test_soles import stage_5
-from test_stage_arm import Swing, at, config, stopped, stops_short
+from stage_rig import switch
+from test_stage_arm import Swing, at, bench, config, stopped, stops_short
 from test_stage_pi import pi
 from test_stage_robot import STAGE_3, duck, take, when
 
@@ -195,3 +196,19 @@ def test_a_pi_too_slow_for_the_guard_passes_without_free_jogging(tmp_path, numbe
     assert take(rig, number, *keys) == 0, "\n".join(rig.said[-12:])
     if number == 3:
         assert any("nothing to test" in t for t in rig.said)
+
+
+@pytest.mark.parametrize("number, question", [(2, 1), (2, 8), (2, 28), (2, 1491), (2, 1526), (2, 1750), (2, 2039), (4, 20), (4, 125), (4, 140), (4, 150), (4, 156)])
+def test_the_stop_pressed_at_an_unlucky_moment_is_told_as_the_stop(tmp_path, number, question):
+    """Before any question to the servos. The one that happened to be asked was named, and its plug, where all were silent."""
+    rig, port = bench(tmp_path) if number == 2 else duck(tmp_path, number)
+    write, asked = port.write, []
+
+    def pressed(data):
+        asked.append(1)
+        if len(asked) == question:
+            switch(port, False)
+        return write(data)
+    port.write = pressed
+    assert (stage.run(2, stage_arm.STEPS, rig) if number == 2 else take(rig, number)) == 1
+    assert "If the stop is pressed" in stopped(rig, number, "no servo answers")["do"]

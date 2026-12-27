@@ -22,6 +22,7 @@ import errno
 import hashlib
 import json
 import math
+import re
 import sys
 import time
 import traceback
@@ -31,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import config
 from .armprep import Hands, Refused
 from .bus import BusError, PortError
 from .controller import steady
@@ -51,6 +53,9 @@ FELL = ("Press the stop. The robot goes back onto its stand and is looked over b
 UPRIGHT = ("Stage {} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
            "then and since? The arm that goes limp at the stop does not count.")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
+
+
+SILENCE = re.compile(r"answer|silent|acknowledge|not read from|no voltage|start check failed")          # what a stop says where a servo is not there
 
 
 class Stop(Exception):
@@ -416,6 +421,14 @@ def hand_in(rig, drive=None):
 
 
 @steady()
+def none_answers(rig, stage):
+    """The stop is pressed, or the supply is gone. At stage 2 there are the arm's servos alone. The first that answers ends it."""
+    try:
+        return not any(rig.bus().ping(i, wait=False) for i in (config.ARM_IDS if stage == 2 else config.ALL_IDS).values())
+    except (BusError, Stop, OSError):
+        return False
+
+
 def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
     """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts."""
     say = rig.say
@@ -477,6 +490,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
         stop = Stop(*unwritten(exc)) if full else Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
         kept(say, lambda: rig.file("error.txt", text))
+    if stop is not None and stage > 1 and SILENCE.search(stop.what) and not stop.what.startswith("fallen") and none_answers(rig, stage):
+        stop = Stop("no servo answers", ALL_SILENT, stop.redo)          # not the plugs of the one that happened to be asked
     if stop is not None and stop.redo is not None:
         keys = [s.key for s in steps]
         again = keys.index(stop.redo) if stop.redo in keys else 0

@@ -1,10 +1,11 @@
 """A stage of the bring-up on the real serial library and by the real clock, with the simulated servos at the far end of a made-up cable:
-`python robot/tests/by_the_clock.py 5 [--slow] [--spoil 100]`, stages 2 to 6, one to thirteen minutes each. Not on Windows.
+`python robot/tests/by_the_clock.py 5 [--slow] [--spoil 100] [--late 300]`, stages 2 to 6, one to thirteen minutes each. Not on Windows.
 
 In the tests time stands still while the program works something out or saves a file, and the person presses Enter at once or never. Here the
 loop rests for as long as that takes. Stage 5 blamed a sound hip for it, and a servo's late answer was read as that of the next register.
 --slow: every line of the program takes eight times as long or so, about as on the Pi, and each packet its time on the wire.
 --spoil 100: one answer in a hundred comes with a wrong bit, as on a real cable.
+--late 300: one in three hundred comes 5 to 15 ms after its time, as when the serial driver or the servo was busy.
 """
 
 import argparse
@@ -36,7 +37,7 @@ WIRE_S = 0.002                                           # with --slow: two hund
 class ByTheClock:
     """In front of a simulated rig: its bus is a device, its time is the time."""
     now = property(lambda self: time.monotonic() - BEGAN, lambda self, value: None)
-    cable, last, wire, spoil = None, 0.0, 0.0, 0
+    cable, last, wire, spoil, late = None, 0.0, 0.0, 0, 0
 
     def pass_time(self, seconds):
         if seconds == config.LOOP_S and time.monotonic() - self.last < 0.1:             # the loop's wait: what is left of the cycle
@@ -57,6 +58,8 @@ class ByTheClock:
         if self.cable is None:
             if self.spoil:
                 self.sim.read = spoilt(self.sim.read, self.spoil)
+            if self.late:
+                self.sim.read = held_back(self.sim.read, self.late)
             self.cable = Cable(self.sim, self.held_by_hand)
             self.cable.late_s = self.wire
         return self.cable
@@ -89,6 +92,15 @@ def spoilt(read, one_in, dice=random.Random(1)):
     return some
 
 
+def held_back(read, one_in, dice=random.Random(2)):
+    def some(size):
+        data = read(size)
+        if data and dice.random() * one_in < 1:
+            time.sleep(dice.uniform(0.005, 0.015))       # in the cable's own thread
+        return data
+    return some
+
+
 def slowly():
     """From here on. The servos answer from a thread of this process, and a real servo does not wait for the program's lines."""
     global spin
@@ -114,6 +126,7 @@ def main():
     parser.add_argument("stage", type=int, choices=range(2, 7))
     parser.add_argument("--slow", action="store_true")
     parser.add_argument("--spoil", type=int, default=0, metavar="N")
+    parser.add_argument("--late", type=int, default=0, metavar="N")
     args = parser.parse_args()
     os.chdir(Path(__file__).resolve().parents[1])
     test_stage_arm.SimRig, test_stage_robot.RobotRig = TheArm, TheRobot
@@ -121,7 +134,7 @@ def main():
     rig = (test_stage_arm.bench(folder, sweeps=config.ARM) if args.stage == 2 else test_stage_robot.duck(folder, args.stage))[0]
     if args.stage > 3:
         test_stage_robot.cleared(rig)
-    rig.wire, rig.spoil = WIRE_S if args.slow else 0.0, args.spoil
+    rig.wire, rig.spoil, rig.late = WIRE_S if args.slow else 0.0, args.spoil, args.late
     say = rig.say
     rig.say = lambda text: (print(f"{rig.now:7.1f} {text}", flush=True), say(text)) and None
     turn, turns, began = controller.Controller.cycle, [], []
