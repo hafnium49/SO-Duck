@@ -1872,8 +1872,8 @@
     },
     {
       "path": "robot/soduck/stage.py",
-      "bytes": 27933,
-      "sha256": "6620cba8ff35a0df00d1d10e5041970e4f25e1a24737cf1da6b1b2cdb1b3f76b"
+      "bytes": 28037,
+      "sha256": "de4c8142cd741cedbdb7f0a48e421840036a303e30dd74f79906463bd244412d"
     },
     {
       "path": "robot/soduck/stage_arm.py",
@@ -1917,8 +1917,8 @@
     },
     {
       "path": "robot/tests/by_the_clock.py",
-      "bytes": 4652,
-      "sha256": "d87523d2f23da52fb9a0b931659171f398603a7f9f2c2310851988817369a1de"
+      "bytes": 4844,
+      "sha256": "f7d38da04766daab6d5107c0b9265a82c082a9a7310c755ae0af29b14cd18b4e"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -2057,8 +2057,8 @@
     },
     {
       "path": "robot/tests/test_read_record.py",
-      "bytes": 10208,
-      "sha256": "4fe3e1ca3026322600e0a8f55dee4c083df78baa460a7d8ea7b062dd9f99601c"
+      "bytes": 10847,
+      "sha256": "067106fe562905fcb8664026a4ae255eea12ee13276ef5507470fe1068507148"
     },
     {
       "path": "robot/tests/test_real_pad.py",
@@ -2087,8 +2087,8 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 28900,
-      "sha256": "16dd6880948771241db7d30be0c7e28135a0f90c523a6cd3fac39f63fd98f00d"
+      "bytes": 31293,
+      "sha256": "3b99122cb4dffe83865fb09d9326a86750789390c2f4798e45c000cf7ff61aee"
     },
     {
       "path": "robot/tests/test_soles.py",
@@ -3007,8 +3007,8 @@
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
-      "bytes": 15407,
-      "sha256": "a4b13d7241ef494b2fcc7f6dff962eac869924c7d4534ecb85bc86ec9a657cc7"
+      "bytes": 15395,
+      "sha256": "dabede95fbb99a5a918cef441ff8e6c1f53d8fd89f90247b3e45e6e42c4d1823"
     },
     {
       "path": "spikes/rehearsal/made_up_policy.py",
@@ -3022,8 +3022,8 @@
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
-      "bytes": 12244,
-      "sha256": "e26df535dac69bdddd69531a5747c876ed5d2d5f95cfe4f1483f575591b86399"
+      "bytes": 12246,
+      "sha256": "18cf00e11a66812cca670eb9cea2bbefa09fbc54f448d31eaed4094331dc7b8e"
     },
     {
       "path": "spikes/rehearsal/slips.py",
@@ -3481,5 +3481,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117621883
+  "total_bytes": 117625201
 }
