@@ -73,6 +73,7 @@ PITCHES = ("shoulder_pitch", "forearm_pitch", "wrist_flex")      # one above the
 # rim, a line judged by eye. A zero up to half a tooth off would be stored, and nothing would say so before the pickup misses.
 READS = {"shoulder_pitch": 90.0, "forearm_pitch": 90.0, "wrist_flex": 0.0, "wrist_roll": 2.8}      # what the gauge shows on the mark
 GIVES_DEG = 4.0                             # (call) more than a sound joint gives under the arm's own weight here, 1.6 at the forearm
+STEERS_DEG = 2.5                            # (call) so far a joint turns itself to its mark at the second look: more is another face, or a gauge set to zero elsewhere
 AGAIN_DEG = 0.5                             # (call) as near as the gauge, 0.2, and a hand are
 YAW_MM, YAW_MIDDLE_MM, FOREARM_MM = 2.1, -0.8, 65.0       # over the board's front edge: a degree, where the forearm's middle is (left +), its width
 ROLL_MM = 3.5                               # at the jaw's tips: a degree, to the robot's right
@@ -559,21 +560,37 @@ def _second_look(bus, joint, sign, zero, stood, hands, wait, say):
     if joint in READS:
         goals = {n: bus.read_register(n, "Goal_Position") for n in stood}
         _as_held(bus, stood, wait)
-        read = _number(hands, f"Hands off: {joint} holds itself. Lay the gauge on that face once more, no cable or tie under it and its display to the side it faced when it was set to zero. "
-                              "Type what it reads, then press Enter.")
-        off = abs(abs(read) - READS[joint])
-        higher = joint != "wrist_roll" or _yes(hands, "Is the robot's right side of that face the higher one? Type y or n, then press Enter.")
+        way, last, found = 1, None, None
+        for turns in range(4):
+            read = _number(hands, f"Hands off: {joint} holds itself. Lay the gauge on that face once more, no cable or tie under it and its display to the side it faced when it was set to zero. "
+                                  "Type what it reads, then press Enter.")
+            off = abs(abs(read) - READS[joint])
+            if joint == "wrist_roll" and not _yes(hands, "Is the robot's right side of that face the higher one? Type y or n, then press Enter."):
+                say("then it leans the wrong way: once more")
+                break
+            if off <= AGAIN_DEG:
+                found = zero if turns == 0 else int(np.median([bus.read_register(i, "Present_Position") for _ in range(10)]))
+                break
+            # A hand that holds a joint on its mark and presses Enter too is off by a degree now and then. The joint goes there by itself, and as the gauge
+            # does not say to which side it leans, the first turn may be the wrong one: then it reads twice as much. Anything else is no turn that the gauge saw
+            if off > STEERS_DEG * (1 if last is None else 2) or turns == 3 or last is not None and AGAIN_DEG < abs(off - 2 * last) and off > last / 2:
+                say(f"that is {off:.1f} deg from {READS[joint]:g}: once more")
+                break
+            way = -way if last is not None and off > last else way
+            here = bus.read_register(i, "Goal_Position")
+            goal, last = here + way * round(off * ft.STEPS_PER_TURN / 360), off
+            hands.ask(f"That is {off:.1f} deg from {READS[joint]:g}. Gauge and hands away: on Enter {joint} turns itself by so much. If the gauge then reads twice as far off, that was the wrong way, and it goes back.")
+            _glide(bus, i, here, goal, wait)
         now = {n: bus.read_register(n, "Goal_Position") for n in goals}
+        if found is not None and turns:
+            goals[i] = found
         if now != goals:                                 # as before: the next joint is marked against them
             hands.ask("Gauge and hands away: on Enter the arm settles back by a degree or two.")
             for k in range(1, 26):
                 for n, at in goals.items():
                     bus.write_register(n, "Goal_Position", round(now[n] + (at - now[n]) * k / 25))
                 wait(config.LOOP_S)
-        if off <= AGAIN_DEG and higher:
-            return zero
-        say(f"that is {off:.1f} deg from {READS[joint]:g}: once more" if off > AGAIN_DEG else "then it leans the wrong way: once more")
-        return None
+        return found
     say(f"Hands off: {joint} holds itself.")
     for turns in range(4):
         off = _thread(joint, hands, say)

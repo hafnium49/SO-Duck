@@ -9,7 +9,8 @@ commit is made here, by the owner's no-reply identity, in a scratch copy of the 
 exactly that commit, and that commit is what is pushed. It stops, and pushes nothing, if:
   - the word is a question or holds something back, or it and the question together do not speak of merging each of these
     pull requests by its number. That is a guard against a slip. Whether the owner meant it is for the caller to know;
-  - a pull request is not open, is a draft, is not based on main, or has an open demand or question of a review;
+  - a pull request is not open, is a draft, is based on something that is neither main nor the branch of one named before it, or has an
+    open demand or question of a review. One that builds on another is set onto main just before the push, or GitHub would not call it merged;
   - GitHub does not answer, anything check_merge.py looks for is wrong, or a commit would carry an address that is not a no-reply one;
   - push_branch.py's private-details checks find anything in what would land, the merge's own message with the pull request's title included;
   - main or one of the branches moved meanwhile.
@@ -51,14 +52,16 @@ def main(args):
     git("fetch", "-q", "origin")
     url = re.search(r"([^/:]+)/([^/]+?)(?:\.git)?/?$", git("config", "--get", "remote.origin.url").stdout.strip())
     owner, base = url[1], f"repos/{url[1]}/{url[2]}"
-    refs, messages, heads = [], [], {"origin/main": git("rev-parse", "origin/main").stdout.strip()}
+    built_on, refs, messages, heads = {}, [], [], {"origin/main": git("rev-parse", "origin/main").stdout.strip()}
     for number in numbers:
         pr = github(f"{base}/pulls/{number}")
         if pr is None:
             raise SystemExit(f"STOP: GitHub does not say what #{number} is")
         ref = "origin/" + pr["head"]["ref"]
-        if pr["state"] != "open" or pr["base"]["ref"] != "main":
-            raise SystemExit(f"STOP: #{number} is {pr['state']}, into {pr['base']['ref']}: only an open one into main lands")
+        if pr["state"] != "open" or pr["base"]["ref"] != "main" and "origin/" + pr["base"]["ref"] not in refs:
+            raise SystemExit(f"STOP: #{number} is {pr['state']}, into {pr['base']['ref']}: only an open one lands, into main or into the branch of one that is named before it")
+        if pr["base"]["ref"] != "main":
+            built_on[number] = pr["base"]["ref"]
         if git("rev-parse", "-q", "--verify", ref, ok=False).stdout.strip() != pr["head"]["sha"]:
             raise SystemExit(f"STOP: {ref} here is not the head that GitHub gives #{number}")
         refs.append(ref)
@@ -94,6 +97,9 @@ def main(args):
             git("fetch", "-q", "origin")
             if moved := [r for r, sha in heads.items() if git("rev-parse", r).stdout.strip() != sha]:
                 raise SystemExit(f"STOP: {', '.join(moved)} moved while the checks ran. Nothing was pushed. Run it again")
+            for number, below in built_on.items():      # after the push GitHub marks as merged only what goes into main
+                if ((github(f"{base}/pulls/{number}", "-X", "PATCH", "-f", "base=main") or {}).get("base") or {}).get("ref") != "main":
+                    raise SystemExit(f"STOP: GitHub does not set #{number}, which builds on {below}, onto main. Nothing was pushed. Set its base to main on its page, and run it again")
             options, env = owners_login()
             send(*options, "push", "-q", "origin", f"{landed}:refs/heads/main", env=env)
         finally:

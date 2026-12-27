@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from soduck import config, library, policy, settle, simbus, stage, stage_arm, stage_robot
+from soduck import armprep, config, library, policy, settle, simbus, stage, stage_arm, stage_robot
 from soduck.simbus import DUTY_LOAD
 from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, looked_over, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
@@ -570,7 +570,7 @@ STAGE_3 = [
     ("stop does not cut", ("stop",), lambda r: r.hands.answers.update({"Press the stop.": lambda p: None}), ("stop cuts all",)),
     ("a silent servo", ("stop",), lambda r: r.hands.answers.update({"Release the stop": lambda p: (switch(p, True), setattr(p.servos[13], "mute", True))}), ("all seventeen", "13")),
     ("an old head servo", ("stop",), lambda r: r.sim.servos.update({31: __import__("soduck.simbus").simbus.SimServo(31)}), ("old head",)),
-    ("a servo that reads another voltage", ("stop",), lambda r: servo(r, 22).set("Present_Voltage", 83), ("voltage readings agree", "22")),
+    ("a servo that reads another voltage", ("stop",), lambda r: servo(r, 22).set("Present_Voltage", 85), ("voltage readings agree", "22")),
     ("a battery not charged", ("stop",), lambda r: sag(r, 68, config.ALL_IDS.values()), ("the battery",)),
     ("a foot switch that closes for a moment only", ("soles",), lambda r: r.on_say.update({"Press down lightly on both feet": flickers}), ("foot switch",)),
     ("a foot switch open", ("soles",), lambda r: r.on_say.pop("Press down lightly on both feet"), ("foot switch",)),
@@ -745,6 +745,28 @@ def test_a_turned_imu_board_is_told_from_a_trunk_that_leans(tmp_path, board, sid
         return
     assert code == 1
     stopped(rig, 4, "trunk leaned" if side else "the IMU's board reads as turned", "soles flat")
+
+
+@pytest.mark.parametrize("told", [True, False])
+def test_an_accelerometer_that_reads_gravity_too_large_is_no_lean(tmp_path, told):
+    """0.9 m/s2 too much along its up axis passes stage 1. At posture 27, which leans the trunk by some 50 degrees, that read as four degrees of lean, and
+    the stop named soles and leg servos."""
+    rig, _ = duck(tmp_path, 4, targets=("20", "27"))
+    plain = rig.body.imu
+    rig.body.imu = lambda: [a + 0.9 * (k == 5) for k, a in enumerate(plain())]
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 10.71 if told else 9.81])
+    assert take(rig, 4, "template", "set_down", "study") == (0 if told else 1), tail(rig)
+    assert told or "the trunk leaned by" in rig.said[-1]
+
+
+def test_what_real_servos_scatter_by_stops_nothing(tmp_path):
+    """Three steps between the furthest of seventeen and the arm's: 7.4 V beside 7.1 is no fault, and whether it passed hung on how the computer rounds."""
+    for arm, leg in ((74, 71), (79, 76), (83, 80), (84, 81), (75, 79)):
+        (tmp_path / str(arm)).mkdir()
+        rig, _ = duck(tmp_path / str(arm), 3)
+        for i in config.ALL_IDS.values():
+            servo(rig, i).set("Present_Voltage", leg if i == 22 else arm)
+        assert take(rig, 3, "legs") == 0, (arm, leg, tail(rig))
 
 
 def test_a_robot_that_tips_in_a_far_reach_is_no_turned_board(tmp_path):

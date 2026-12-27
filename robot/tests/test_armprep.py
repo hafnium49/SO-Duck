@@ -404,8 +404,8 @@ def test_a_joint_that_sank_before_the_enter_is_found_by_the_second_look(tmp_path
     """The gauge is laid aside for the Enter. Up to half a tooth of it would be stored, and no other check says so."""
     inward = -2.0 * TRUE_SIGNS[joint] * (1 if TRUE_ZERO_DEG[joint] > 0 else -1)                # away from the tooth's limit
     code, zero, said, person = zeros_with(tmp_path, joint, swing=set_off(joint, inward))
-    assert code == 0 and [t for t in said if "2.0 deg from" in t], said
-    assert zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.1) and sum("Swing it" in t for t in person.asked) == 2
+    assert code == 0 and [t for t in person.asked if "That is 2.0 deg from" in t], said
+    assert zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.1) and sum("Swing it" in t for t in person.asked) == 1            # it turns there by itself
 
 
 @pytest.mark.parametrize("joint, tolerance", [("shoulder_yaw", 0.5), ("forearm_roll", 0.5)])
@@ -445,10 +445,10 @@ def test_the_arm_settles_back_from_the_second_look_only_when_told(tmp_path):
     assert [s.get("Goal_Position") for s in bus["port"].servos.values()] != read[0]
 
 
-@pytest.mark.parametrize("off, looks", [(0.0, 1), (1.7, 2), (-1.2, 2), (3.0, 2)])
+@pytest.mark.parametrize("off, looks", [(0.0, 1), (1.7, 1), (-1.2, 1), (0.7, 1), (3.0, 2)])
 @pytest.mark.parametrize("joint", ["shoulder_pitch", "forearm_pitch", "wrist_flex"])
 def test_what_a_joint_gives_under_its_load_hides_no_wrong_mark_and_makes_none(tmp_path, joint, off, looks):
-    """The hand carried it when it was read; then the servos do, one to two degrees lower, and the lower joints with it. A face is set upright, and a
+    """Off by a hand's degree or two it turns itself to the mark, to either side. The hand carried it when it was read; then the servos do, one to two degrees lower, and the lower joints with it. A face is set upright, and a
     gauge read, against the world: what the shoulder gives is not the forearm's zero."""
     from soduck.simbus import World
     chain = armprep.PITCHES[:armprep.PITCHES.index(joint) + 1]
@@ -471,7 +471,7 @@ def test_what_a_joint_gives_under_its_load_hides_no_wrong_mark_and_makes_none(tm
         return by_hand
     code, zero, said, person = zeros_with(tmp_path, joint, act=heavy, swing=upright)
     assert code == 0 and sum("Swing it" in t for t in person.asked) == looks, (zero, said)
-    assert zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.25)
+    assert zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.55 if 0 < abs(off) < 3 else 0.25)       # as near as the second look asks
 
 
 def test_a_gauge_that_never_agrees_ends_the_marks(tmp_path):
