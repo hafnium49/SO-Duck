@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 49871,
-      "sha256": "a37762eabf4db51fb5e27233be4206fadd75054762d0336fbd18a6c61de07ae8"
+      "bytes": 49866,
+      "sha256": "5076adafa9674f95db30ac9e189cb267a52f08b765062b27013290ff0e99192d"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -917,8 +917,8 @@
     },
     {
       "path": "hollow/README.md",
-      "bytes": 37989,
-      "sha256": "eb190ab1f2a6093caedbd3308dc50913c13960297a3f78f330f4a3dec5ecc4bf"
+      "bytes": 38040,
+      "sha256": "4f07cba8c17b2414ae363952b35a1fe63e69232b7c8646c56d31bfe64d669ac2"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -1772,8 +1772,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 36536,
-      "sha256": "06f1104ce026c7aa56ffe65d17a74026a608e61c2bc4bf8bf1a619dcf5ba2204"
+      "bytes": 36607,
+      "sha256": "70e9fe3a7ee655be8ad30503121c452ff5183d2312d163b29bbe020e0808ea0c"
     },
     {
       "path": "robot/README.md",
@@ -1912,8 +1912,8 @@
     },
     {
       "path": "robot/soduck/drive.py",
-      "bytes": 14869,
-      "sha256": "7676afaf92819c22fb7ce87bfb2189273c8dd08fb5b00efcfc9d8c056fbcaec4"
+      "bytes": 15097,
+      "sha256": "51aaa72cd7224908b52bfb7a87b087bc993fb41653ed71f1f69533e758b2dc0b"
     },
     {
       "path": "robot/soduck/feetech.py",
@@ -2242,8 +2242,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 111137,
-      "sha256": "c89a658a37e6e0b23053e28581b0e80d4cf4a0aeca4badbe95ba7e61596196c1"
+      "bytes": 111894,
+      "sha256": "69a322375d0862328a3f520954392d2de2293cfc578409f7ac97e8455c157a43"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -2282,8 +2282,8 @@
     },
     {
       "path": "robot/tests/test_walking_report.py",
-      "bytes": 6472,
-      "sha256": "3ea9dd74b59c3e5c8530441f5424dc30445a6ed6afd76a8f2232d2aa0a2c479d"
+      "bytes": 7206,
+      "sha256": "2defcfae4d52acf024f32dadda8048c3021c71eddd045094e3995200c88611c7"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3222,8 +3222,8 @@
     },
     {
       "path": "spikes/stored_motions/REPORT.md",
-      "bytes": 13579,
-      "sha256": "359774d5720d970e2a4c498818e68097ab631e8c8664913137109a136ffd546a"
+      "bytes": 13689,
+      "sha256": "639074d801f3bbc8007cc23c3585b0815f641bbf5871ec19eaa750dfa0f87139"
     },
     {
       "path": "spikes/stored_motions/firmer.py",
@@ -3671,5 +3671,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123477360
+  "total_bytes": 123479306
 }
