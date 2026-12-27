@@ -33,7 +33,7 @@ from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
 from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
-from .stage_arm import ON_TARGET_DEG, drop_rows, jog_all_ways, save_rows
+from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
 SLOW_LINK = "See that no other program runs on the Duck's computer, and that the USB cable from the Pi sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
@@ -568,7 +568,9 @@ def walking_postures(rig, sheet):
 
 def voltage(rig, sheet):
     """The arm's lead and the battery, by the servos' own voltage readings against those without load (idle_volts). The legs
-    hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's."""
+    hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's.
+    It is read as the arm sets off back and lifts the weight. In the posture itself, which it was lowered into, the gears' friction
+    holds up to half of the load, and the motors may draw next to nothing."""
     drive = hub_at(rig, sheet, "study")
     jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
@@ -577,8 +579,9 @@ def voltage(rig, sheet):
     before = first = list(drive.run(1.0))                # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
-    rows = drive.run(4.0)[-3 * config.LOOP_HZ:]
+    left = drive.rows[-1]["t"]
     drive.back()
+    rows = [r for r in drive.rows if 0.5 <= r["t"] - left <= 2.5]                   # from when it has overcome the friction
     after = list(drive.run(1.0))                         # and just after, for what the battery falls by itself meanwhile
     before = first + after
     save_rows(rig, drive, "voltage.jsonl")
@@ -590,7 +593,7 @@ def voltage(rig, sheet):
     sag = statistics.median(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values())
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
     # what the battery gives is each motor's current times its duty, which the load reading is
-    from_battery = lambda some: AMP * statistics.median(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in some)      # noqa: E731
+    from_battery = lambda some: AMP * statistics.mean(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in some)      # noqa: E731
     more = from_battery(rows) - from_battery(before)     # the sag is of this: at the hub the arm draws a share already
     sheet.reading("the arm draws from the battery, more than at the hub", more, "A", low=LOADED_A, do=BUILDER)
     # the mean of the ten legs here: each reads in steps of 0.1 V, and the middle one stays on a step
@@ -1005,9 +1008,10 @@ def judge_walk(rig, sheet, rows, what, tilt=True):
     sheet.reading(f"{what}: without an IMU reading for", seen["blind_s"], "s", high=0.1, do="Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)")
     if tilt:
         sheet.reading(f"{what}: the trunk tilted by at most", seen["tilt_deg"], "deg", high=data["tilt_deg_max"], do="Hold the tether, and keep the record")
-    for joint in config.ARM:
-        # the simulation's largest, and what a real joint may be off at rest already: friction and the dead zone, which the simulated servos lack
-        sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=data["arm_error_deg_max"][joint] + ON_TARGET_DEG, do=BUILDER)
+    # the simulation's largest, and what a real joint may be off besides: gears whose friction grows with their load, which the walking simulation's lack
+    held = held_deg(settling.gravity(rig.held.controller.arm, rig.held.machine.hub[10:]))
+    for joint, more in zip(config.ARM, held):
+        sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=round(data["arm_error_deg_max"][joint] + max(ON_TARGET_DEG, more), 1), do=BUILDER)
         sheet.reading(f"{what}: {joint} at its torque limit for", seen["at_limit_s"][joint], "s", high=data["seconds_at_limit_max"], do=BUILDER)
     # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
     gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])

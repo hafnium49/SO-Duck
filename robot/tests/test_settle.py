@@ -478,6 +478,39 @@ def test_an_arm_that_is_held_back_is_stopped_not_pushed():
     assert np.abs(run.c.settle.trim).max() == 0
 
 
+@pytest.mark.parametrize("stiff", [1.0, 1.5])
+def test_the_arm_comes_down_to_its_pad_through_the_gears_friction_and_leaves_it_again(stiff):
+    """Up to half of a load rests on a real servo's gears. Without a trim there the elbow stayed up to three degrees above the pad, and from
+    more than two no motion starts: the arm could not be fetched back."""
+    from soduck.stage_arm import friction_nm
+    run = Run(scale=1.05)
+    run.world.gears = lambda load: stiff * friction_nm(load)
+    run.go("start", seconds=2.0)
+    for _ in range(2):
+        assert run.go("park", seconds=30.0, until=lambda: run.c.machine.mode == "park"), run.said
+        run.go(seconds=3.0)
+        off = np.degrees(np.abs(run.joints() - run.c.machine.park)[10:])
+        assert off.max() < 1.3, off
+        assert run.go("unpark", seconds=30.0, until=lambda: run.c.machine.mode == "arm"), run.said
+
+
+def test_what_lies_under_the_parked_arm_is_not_pressed_harder_and_harder():
+    run = Run(scale=1.0)
+    run.go("start", seconds=2.0)
+    assert run.go("park", seconds=30.0, until=lambda: run.c.machine.mode == "park"), run.said
+    run.go(seconds=1.0)
+    k, servo = config.ARM.index("shoulder_pitch"), run.port.servos[config.ARM_IDS["shoulder_pitch"]]
+    landed, step, at = run.c.settle.trim[k], servo.step, servo.true_position + math.copysign(ft.rad_to_steps(math.radians(1.8)) - ft.CENTRE, 1.0)
+
+    def lifted(dt):                                                  # a tool under the arm keeps the joint 1.8 degrees up
+        step(dt)
+        servo.true_position = at
+        servo.set("Present_Position", int(at))
+    servo.step = lifted
+    run.go(seconds=20.0)
+    assert run.c.machine.mode == "park" and abs(run.c.settle.trim[k] - landed) == pytest.approx(settle.PAD_PUSH, abs=1e-6), run.said
+
+
 def test_nothing_is_added_in_walk():
     keeper = settle.Settle.predicted(ARM, PREDICTED)
     q = STUDY.library["hub_to_34"].postures[-1][10:]

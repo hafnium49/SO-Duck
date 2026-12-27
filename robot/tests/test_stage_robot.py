@@ -20,6 +20,7 @@ from test_stage_arm import stopped
 from test_walk import needs_upstream, policy_files
 
 LOADED = library.load()
+NO_GEARS = {"gears": None}                       # an arm whose servos carry all of its weight at rest too, as with well-worn gears
 PAD = {"hold Y until": ("Y", {}, 1.3), "Hold B until": ("B", {}, 1.3)}
 SATURATION = {"max_time_s": 0.2, "max_error_deg": {j: v for j, v in zip(config.ARM, (12, 22, 15.5, 11, 9, 6))}}
 
@@ -891,10 +892,12 @@ def test_the_words_after_a_second_fall_at_the_same_reading_are_the_falls_alone(t
         assert "and the robot fell" in last and "same reading" not in last and "goes on from here" not in last, last
 
 
-@pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.002), (0.45, False, 0.0), (0.6, False, 0.0)])
-def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls):
-    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give."""
-    rig, _ = duck(tmp_path, 3)
+@pytest.mark.parametrize("ohm, sound, falls, load", [(0.12, True, 0.0, {}), (0.2, True, 0.0, {}), (0.2, True, 0.002, {}), (0.45, False, 0.0, {}),
+                                                     (0.12, True, 0.0, NO_GEARS), (0.2, True, 0.0, NO_GEARS), (0.45, False, 0.0, NO_GEARS), (0.6, False, 0.0, NO_GEARS)])
+def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls, load):
+    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give.
+    The arm rests in its heaviest posture on its gears' friction, and draws a third of what it does as it lifts."""
+    rig, _ = duck(tmp_path, 3, load=load)
     battery_of(rig, ohm, falls=falls)
     assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
     need = json.loads((rig.folder / "battery.json").read_text())["walks_from_v"]
@@ -1227,7 +1230,7 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".cleared.json").unlink()), ("has not been cleared",), id="a policy without a clearance"),
     pytest.param(lambda r: (cleared(r), walking(r, {"left_y": -0.3})), ("walked",), id="a stick barely over"),
     pytest.param(lambda r: (cleared(r), walking(r, {"left_y": -0.8, "left_x": -0.8})), ("walked",), id="a slanted stick"),
-    pytest.param(lambda r: cleared(r, arm_error_deg_max=dict.fromkeys(config.ARM, 0.5)), ("behind by",), id="the arm lags")])
+    pytest.param(lambda r: (cleared(r, arm_error_deg_max=dict.fromkeys(config.ARM, 0.5)), setattr(r.sim.world, "gears", None), setattr(r.sim.world, "scale", 1.6)), ("behind by",), id="the arm lags")])
 def test_stage_5_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 5)
     change(rig)
