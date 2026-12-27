@@ -3,6 +3,7 @@
 #
 #   bash robot/stage.sh prepare      the arm's seven servos, off the robot, on their own board at this PC's USB
 #   bash robot/stage.sh 1            stage 1; then 2, 3, 4, 5 and 6. Stage 2 runs on this PC, the others on the Duck
+#   bash robot/stage.sh walk         every walk after stage 5: the walking program on the Duck, with the gamepad (robot/OPERATOR.md)
 #   bash robot/stage.sh inspection   what the robot's runs since the last inspection showed (MAINTENANCE.md)
 #   bash robot/stage.sh inspected    the inspection is done; with a number, the hours of walking to the next one
 #   bash robot/stage.sh changed all      the printed parts that walking tires are new (or one: mount, forearm, shoulder); with a number after it, the hours that the mount, or that one, may walk
@@ -18,8 +19,8 @@
 set -euo pipefail
 what=${1:-}
 case $what in
-    prepare | inspection | inspected | changed | [1-6]) ;;
-    *) sed -n '2,16p' "$0"; exit 2 ;;
+    prepare | walk | inspection | inspected | changed | [1-6]) ;;
+    *) sed -n '2,17p' "$0"; exit 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
 unset SODUCK_DRY                # sitting.sh's: here every command is a real one
@@ -133,24 +134,28 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
             "Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
 }
 
-send_program() {
-    local make=$own/upstream part f
-    policy_files
+end_what_runs() {
     remote <<'EOF'
 # A stage whose connection was lost can still be running there, on the same servos. It ends as by Ctrl-C.
 stages() {
     local p
     for p in /proc/[0-9]*; do
-        if [[ $(readlink "$p/cwd" 2>/dev/null) == "$(cd && pwd -P)"/so_duck* ]] && grep -qzx soduck "$p/cmdline" 2>/dev/null; then echo "${p#/proc/}"; fi
+        if [[ $(readlink "$p/cwd" 2>/dev/null) == "$(cd && pwd -P)"/so_duck* ]] && grep -qzxE 'soduck|soduck_walk\.py' "$p/cmdline" 2>/dev/null; then echo "${p#/proc/}"; fi
     done
 }
 end=$((SECONDS + 20))
-for p in $(stages); do echo "   ending the stage that still ran on the Duck"; kill -INT "$p" 2>/dev/null || true; done
+for p in $(stages); do echo "   ending what still ran on the Duck"; kill -INT "$p" 2>/dev/null || true; done
 while [[ -n $(stages) ]]; do
-    ((SECONDS < end)) || { echo "STOP: an earlier stage is still running on the Duck. Switch the Duck off and on again."; exit 1; }
+    ((SECONDS < end)) || { echo "STOP: an earlier stage or walk is still running on the Duck. Switch the Duck off and on again."; exit 1; }
     sleep 1
 done
 EOF
+}
+
+send_program() {
+    local make=$own/upstream part f
+    policy_files
+    end_what_runs
     if [[ ! -d $make ]]; then
         rm -rf "$make.part"
         git clone --quiet "${SODUCK_UPSTREAM:-$UPSTREAM}" "$make.part" || stop "upstream's runtime could not be fetched" "Check this PC's internet connection, then run it again."
@@ -183,8 +188,8 @@ mkdir -p ~/so_duck_record/stage1
 EOF
 }
 
-on_pi() {  # the program, with this terminal as its own
-    ssh -t "${opts[@]}" "$target" "cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib SDL_VIDEODRIVER=dummy ~/.virtualenvs/open-duck-mini-runtime/bin/python -u -m $*"
+on_pi() {  # folder below ~/so_duck, the program: with this terminal as its own
+    ssh -t "${opts[@]}" "$target" "cd ~/so_duck/$1 && PYTHONPATH=~/so_duck/robot:~/so_duck_lib SDL_VIDEODRIVER=dummy ~/.virtualenvs/open-duck-mini-runtime/bin/python -u ${*:2}"
 }
 
 # ------------------------------------------------------------------ stage 1's half on the PC: the card, the boot, the network
@@ -339,6 +344,36 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     exit 0
 }
 
+sellers_program() {
+    # Two programs on one servo bus. Stage 1 looked after a restart; what starts later, or was switched on since, shows here.
+    echo "== seeing that the seller's program does not start, up to a minute"
+    found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot look || { rm -f ~/so_duck_record/stage1/boot_checked; exit 1; }') || {
+        [[ $found == *"seller's program runs"* ]] || stop "the Duck could not be asked whether the seller's program runs"
+        stop "$found" "First take the arm off, for stage 1 tips the robot (MAINTENANCE.md, Inside the body; the shell stays on). Then: bash robot/stage.sh 1. It restarts the Duck and finds what starts by itself. The stages after it follow."
+    }
+}
+
+walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer one would have to be brought up first
+    local code=0 kept=$HOME/so-duck-record/walks
+    remote <<<'[[ -f ~/so_duck/runtime/scripts/soduck_walk.py && -f ~/so_duck/policy.onnx ]]' ||
+        stop "the walking program is not on the Duck, or the Duck does not answer" "The stages come first, from bash robot/stage.sh 1 on (BRINGUP.md). If they have passed, see that the Duck is on, and run it again."
+    end_what_runs
+    sellers_program
+    pause "Release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
+    printf '\nNext, hold A. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
+    on_pi runtime/scripts soduck_walk.py --onnx_model_path '~/so_duck/policy.onnx' --record '~/so_duck_record/walk.jsonl' || code=$?
+    ended=yes
+    if ((code == 255)); then
+        printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off.\nIf not: hold the robot by its body, support the arm and press the stop. Then run the same command again.\n' >&2
+        exit 1
+    elif ((code > 2)) || ((code == 1)); then
+        printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body, support the arm and press the stop. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
+    fi
+    mkdir -p "$kept"
+    if ((code != 2)) && copy "$target:so_duck_record/walk.jsonl" "$kept/last.jsonl" 2>/dev/null; then echo "The last two minutes of it: $kept/last.jsonl"; fi
+    ((code == 0)) || exit 1
+}
+
 ON_STAND="clamp the stand to the table at both back corners and set the robot on it, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
 HELD="see that the stand's cord holds it down round the foot of the arm's mount, pulled tight again (spikes/stand/REPORT.md)"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
@@ -346,7 +381,7 @@ case $what in  # what is done by hand before the power comes on; no plug is touc
     1) before="This stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
     2) before="$OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. The cable is short: put the board on a box about 15 cm high beside the stand. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
     3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
-    [4-6]) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
+    [4-6] | walk) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
 esac
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == 2 ]] || pause "$before"
@@ -365,9 +400,16 @@ if [[ $what == inspect* || $what == changed ]]; then
     fi
     reach
     code=0
-    on_pi "$asked" || code=$?
+    on_pi robot -m "$asked" || code=$?
     ((code != 255)) || stop "the connection to the Duck was lost"
     exit "$code"
+fi
+if [[ $what == walk ]]; then
+    ended=yes
+    reach
+    room
+    walk
+    exit 0
 fi
 record_folder "$HOME/so-duck-record/stages"
 ended=
@@ -381,12 +423,7 @@ else
     room
     echo "== bringing the program on the Duck up to date"
     send_program
-    # Two programs on one servo bus. Stage 1 looked after a restart; what starts later, or was switched on since, shows here.
-    echo "== seeing that the seller's program does not start, up to a minute"
-    found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot look || { rm -f ~/so_duck_record/stage1/boot_checked; exit 1; }') || {
-        [[ $found == *"seller's program runs"* ]] || stop "the Duck could not be asked whether the seller's program runs"
-        stop "$found" "First take the arm off, for stage 1 tips the robot (MAINTENANCE.md, Inside the body; the shell stays on). Then: bash robot/stage.sh 1. It restarts the Duck and finds what starts by itself. The stages after it follow."
-    }
+    sellers_program
     mine=$HOME/so-duck-record/arm/stage2
     if [[ -s $mine/for_the_duck.json ]]; then
         remote <<<'mkdir -p ~/so_duck_record/stage2'
@@ -397,7 +434,7 @@ fi
 options="--record ~/so_duck_record"
 [[ ! -f $own/policy.onnx ]] || options+=" --policy ~/so_duck/policy.onnx"
 code=0
-on_pi soduck stage "$what" "$options" || code=$?
+on_pi robot -m soduck stage "$what" "$options" || code=$?
 if ((code == 255)); then
     printf '\nSTOP: the connection to the Duck was lost.\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' >&2
 elif ((code > 1)); then

@@ -391,3 +391,31 @@ def test_a_dead_imu_that_was_only_a_plug_costs_no_stage(tmp_path):
     rig.hands.answer = lambda text: "y"
     assert stage.run(5, (), rig) == 0 and stage.Progress(rig.record, stage.program_digest()).passed(5)
     assert stage.not_brought_up(rig.record) is None
+
+
+@pytest.mark.parametrize("sudo, off", [(0, 1), (1, 2)])
+def test_b_held_switches_the_pi_off_without_asking_for_a_password(monkeypatch, sudo, off):
+    import subprocess
+    from types import SimpleNamespace
+
+    from soduck import walk
+    ran = []
+    monkeypatch.setattr(subprocess, "run", lambda command, **more: (ran.append(command), SimpleNamespace(returncode=sudo if command[0] == "sudo" else 0))[1])
+    walk._halt()
+    assert len(ran) == off and ran[0][:2] == ["sudo", "-n"]
+
+
+def test_a_walk_without_a_servo_board_says_so(tmp_path, monkeypatch, capsys):
+    from soduck import bus, policy, walk
+    from test_walk import live_upstream
+    upstream = live_upstream(tmp_path, monkeypatch)
+    rlwalk = walk.upstream_rlwalk(upstream / "scripts")
+    monkeypatch.chdir(upstream / "scripts")
+    monkeypatch.setattr(policy, "load", lambda *a: None)
+    monkeypatch.setattr(policy, "load_cleared", lambda *a: None)
+    monkeypatch.setattr(walk, "not_brought_up", lambda record: None)
+
+    def none():
+        raise ValueError("no servo board is plugged into this computer")
+    monkeypatch.setattr(bus, "find_port", none)
+    assert walk.main(rlwalk, ["--onnx_model_path", "x.onnx"]) == 2 and "not walking: no servo board" in capsys.readouterr().out

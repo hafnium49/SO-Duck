@@ -1,4 +1,4 @@
-"""`python -m soduck prepare` or `stage N`, as robot/stage.sh starts it, with a simulated robot on the bus and a simulated person.
+"""`python -m soduck prepare` or `stage N`, or `soduck_walk.py`, as robot/stage.sh starts it, with a simulated robot on the bus and a simulated person.
 
 rehearse.py puts this in place of the Python on the owner's PC and on the Duck. The program that runs is the one stage.sh
 has put there. What is made up is only what it touches: the servos, the IMU, the soles, the gamepad, the clock and the hands.
@@ -303,7 +303,88 @@ def prepare(args):
     return code
 
 
+def the_person_walks_it(rig, port):
+    """Generator: what the hands do in a walk after stage 5 (robot/OPERATOR.md, A walk), one turn a cycle. It waits for what the page says comes next."""
+    machine, body = rig.controller.machine, rig.body
+
+    def until(what, seconds):
+        end = rig.now + seconds
+        while not what():
+            assert rig.now < end, f"the walk hangs in {machine.mode} at {rig.now:.0f} s: {rig.told_last}"
+            yield
+
+    def press(*presses):
+        body.presses.extend(presses)
+        yield from until(lambda: not body.presses, 200)
+    yield from until(lambda: rig.now > 2, 5)
+    yield from press(("A", {}, 1.3))
+    yield from until(lambda: machine.mode == "park", 10)
+    body.feet, body.carried = (False, False), 25                             # the blocks pulled out
+    yield from press((None, {}, 1.0), ("Y", {}, 1.3))
+    yield from until(lambda: "hold Y again" in str(rig.told_last), 30)
+    yield from press((None, {}, 1.0), ("Y", {}, 1.3))
+    yield from until(lambda: machine.mode == "arm", 60)
+    yield from press((None, {}, 3.0))
+    rig.controller.lines.append("stance walking")                            # typed
+    yield from until(lambda: "at the other stance's hub" in str(rig.told_last), 90)
+    yield from press((None, {}, 1.0), ("X", {}, 0.1), (None, {}, 3.0), ("Y", {}, 0.1))
+    yield from until(lambda: machine.mode == "walk", 60)
+    for seconds in (20.0, 15.0):
+        body.feet, body.carried = (True, True), 25                           # on the floor
+        yield from press((None, {}, 3.0), ("A", {}, 0.1), (None, {}, 4.0), (None, {"left_y": -0.8}, seconds), (None, {}, 3.0), ("A", {}, 0.1), (None, {}, 2.0), ("Y", {}, 0.1))
+        yield from until(lambda: machine.mode == "arm", 30)
+        yield from press((None, {}, 3.0), ("Y", {}, 1.3))
+        yield from until(lambda: machine.mode == "park", 90)
+        if seconds == 20.0:                                                  # a rest on the stand, held, and another walk
+            body.feet, body.carried = (False, False), 25
+            yield from press((None, {}, 5.0), ("Y", {}, 1.3))
+            yield from until(lambda: machine.mode == "arm", 60)
+            yield from press((None, {}, 3.0), ("X", {}, 0.1), (None, {}, 3.0), ("Y", {}, 0.1))
+            yield from until(lambda: machine.mode == "walk", 60)
+    body.feet, body.carried = (True, True), 25                               # on its stand, the blocks under its feet
+    for _ in range(2):                                                       # with a sole on something it asks first
+        yield from press((None, {}, 2.0), ("B", {}, 1.3))
+
+
+def a_walk(args):
+    """The walking program itself, as the owner starts it: `args` go to its own main()."""
+    patch = pytest.MonkeyPatch()
+    rig = the_robot(patch, {"scripts": os.getcwd()}, None)
+    port = rig.sim
+    powered(port, True)                                                      # stage.sh has had the stop released
+    rig.told_last = None
+
+    class Walked(walk.upstream_rlwalk(Path.cwd())):
+        def run(self):
+            rig.pad, rig.controller, once, hands = Pad.made, self.controller, self.once, []
+            rig.body.up = lambda: settle.up_in_trunk(self.controller.arm, rig.legs())
+            say = self.controller.say
+            self.controller.say = lambda text: (setattr(rig, "told_last", text), say(text))
+
+            def pressed():
+                if not hands:
+                    hands.append(the_person_walks_it(rig, port))
+                next(hands[0], None)
+                rig.press()
+                goes_on, row = once(), (self.controller.recorder.rows or [{}])[-1]
+                rig.told = list(row["command"]) if row.get("policy") and row.get("command") else [0.0, 0.0, 0.0]
+                assert rig.now < 600, f"the walk does not end: {self.controller.machine.mode}, {rig.told_last}"
+                return goes_on
+            self.once = pressed
+            super().run()
+    began, count = time.time(), Path.home() / "soduck_hours.json"
+    before = json.loads(count.read_text())["walked_s"]
+    code = walk.main(Walked, args)
+    keep(port.servos.values())
+    with open(ROOM / "seen.jsonl", "a") as f:
+        f.write(json.dumps({"stage": "walk", "code": code, "simulated_s": round(rig.now, 1), "took_s": round(time.time() - began, 1), "walked_s": round(json.loads(count.read_text())["walked_s"] - before, 1), "acts": {},
+                            "torque_left": [i for i, s in port.servos.items() if s.get("Torque_Enable")]}) + "\n")
+    return code
+
+
 def main():
+    if "soduck_walk.py" in sys.argv:
+        return a_walk(sys.argv[sys.argv.index("soduck_walk.py") + 1:])
     args = sys.argv[sys.argv.index("soduck") + 1:]
     if args[0] == "prepare":
         return prepare(args)

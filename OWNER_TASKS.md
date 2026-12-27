@@ -37,6 +37,8 @@ At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md
 
 The rest is [BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stage is one command on your PC, `bash robot/stage.sh 1` to `6`: do what it says and press Enter. The PC needs a copy of this repository and Python 3.10 or later; on Windows also Git for Windows, whose Git Bash window takes these commands. Stage 1 asks once for the Duck's user name and address, and if your PC has no key for the Duck yet, it names the two commands that make one. WSL does not see the arm's board at the USB. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
 
+After stage 5 you walk it with `bash robot/stage.sh walk`, whenever you like ([a walk](robot/OPERATOR.md#a-walk)).
+
 Stage 1's command first copies the Pi's card to your PC, before it changes anything. That takes up to an hour with nothing to do.
 
 From stage 3 on, the program runs your own walking policy file. Save it and its contract file anywhere in your home folder on the PC. The contract comes from the builder in private, since both are yours and this repository is public. The command finds them by the policy's checksum and sends them to the Duck.

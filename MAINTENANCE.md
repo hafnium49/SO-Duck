@@ -20,14 +20,14 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 | 12 × M3 × 6: the two printed links onto horns and idlers | The horn and the idler | The plastic-safe one |
 | Each horn's centre screw | The servo's output shaft | The plastic-safe one |
 | The stock SO-101 joints | As the SO-101 guide gives them | The plastic-safe one, where a screw goes into a servo or a horn |
-| The legs | As upstream's guide gives them | As upstream asks |
+| The legs | As upstream's guide gives them | On the screws where upstream's guide puts its thread-locker, this one in place of the one it names, which is not made for plastics |
 
 **Paint marks.** After tightening, draw a paint line across each screw head and the part beside it. Eight heads lie too deep in their bores for a line: the four of the mount into its servo and the four of the wrist link onto the roll horn. For those, rocking the link shows it. A broken line shows a screw that has turned, without a tool.
 
 ## Inspection
 
 **When:**
-- **The neck mount, much oftener:** before each walk, after a new mount's first three minutes of walking, then after every five, and when the walk is over. The walking script asks for each. The robot on its stand first, since the stop lets go of the legs, then everything off. One minute, nothing taken apart ([picture](hollow/mount_look.png)):
+- **The neck mount, much oftener:** before each walk, after a new mount's first three minutes of walking, then after every five, and when the walk is over. The walking program (`bash robot/stage.sh walk`, [a walk](robot/OPERATOR.md#a-walk)) asks for each. The robot on its stand first, since the stop lets go of the legs, then everything off. One minute, nothing taken apart ([picture](hollow/mount_look.png)):
   1. **Look** from behind, with a lamp, at the two upper corners of the opening that the shoulder servo went in through, the two smaller corners at its very top, and the edge above the servo. No crack, no white line, and the paint lines whole.
   2. **Press.** Lay a fingernail across one upper corner, half on the bar over the opening and half on the wall beside it. With the other thumb press the bar forward right beside that corner, with about 1 kg (try it once on a kitchen scale), three times. Then the other corner. Nothing may move under the nail.
   3. **Rock.** One hand on the body, the other at the servo in the mount: push it gently from side to side. It may give a little, like a spring, but not knock or click.
