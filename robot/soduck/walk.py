@@ -55,6 +55,7 @@ from time import monotonic, sleep
 
 import numpy as np
 
+from . import bus
 from . import config
 from . import policy
 from . import upkeep
@@ -559,7 +560,7 @@ def parser():
     p.add_argument("--save_obs", type=str, default=False, help="save the run's observations")
     p.add_argument("--replay_obs", type=str, default=None, help="replay recorded observations; no controller")
     p.add_argument("--cutoff_frequency", type=float, default=None)
-    p.add_argument("--serial_port", default="/dev/ttyACM0")
+    p.add_argument("--serial_port", help="the servo board; without one, the one that is plugged in")
     p.add_argument("--contract", help="the policy's contract file (soduck/policy.py); without one, <policy>.contract.json "
                                       "beside the policy file, or the program's own for the public policy")
     p.add_argument("--motions", default=str(DATA / "motions.json"))
@@ -589,6 +590,12 @@ def main(rlwalk=None, argv=None, halt=None):
         if why is not None:
             print(f"not walking: {why}")
             return 2
+        if args.serial_port is None:
+            try:
+                args.serial_port = bus.find_port()
+            except (ValueError, ImportError) as exc:
+                print(f"not walking: {exc}")
+                return 2
     with steady():
         return _walk(rlwalk, args, halt)
 
@@ -597,7 +604,7 @@ def _walk(rlwalk, args, halt):
     walker = rlwalk(args.onnx_model_path, duck_config_path=args.duck_config_path, action_scale=args.action_scale,
                     pid=[args.p, args.i, args.d], control_freq=args.control_freq, pitch_bias=args.pitch_bias,
                     save_obs=args.save_obs, replay_obs=args.replay_obs, cutoff_frequency=args.cutoff_frequency,
-                    serial_port=args.serial_port, contract=args.contract,
+                    serial_port=args.serial_port or "/dev/ttyACM0", contract=args.contract,
                     soduck={"motions": args.motions, "no_pad": args.no_pad,
                             "record": args.record, "hours": args.hours})
     if args.replay_obs is None:
@@ -613,7 +620,13 @@ def _walk(rlwalk, args, halt):
 def _halt():
     """B held in Park: torque is off with the finger on the pad; halt the Pi (BUILD_PLAN section 9)."""
     import subprocess
-    subprocess.run(["sudo", "shutdown", "-h", "now"], check=False)
+    for command in (["sudo", "-n", "shutdown", "-h", "now"], ["systemctl", "poweroff"]):      # -n: a password asked for here would wait unseen
+        try:
+            if subprocess.run(command, check=False).returncode == 0:
+                return
+        except OSError:
+            pass
+    heard("the Pi does not switch itself off: wait a minute, then switch the power off")
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ Three things differ from the tests of the stages:
 
 ## What it found
 
-**The whole way passes,** on the parts and the program of 2026-12-26: `prepare` and the six stages, each stage also ended by hand half way and started again. The program finds the arm's directions and zeros that were hidden in the servos, reaches every offered posture at both stances, walks every cleared command and picks the cube up five times. No servo keeps its torque at the end of a stage.
+**The whole way passes,** on the parts and the program of 2026-12-26: `prepare` and the six stages, each stage also ended by hand half way and started again. The program finds the arm's directions and zeros that were hidden in the servos, reaches every offered posture at both stances, walks every cleared command and picks the cube up five times. After stage 6 comes an everyday walk (`stage.sh walk`): from the stand to the floor, two walks with a rest between them, back, and off. No servo keeps its torque at the end of a stage or of the walk.
 
 What came out, here and as three independent readers went through the stages after it, is corrected:
 
@@ -38,6 +38,7 @@ What came out, here and as three independent readers went through the stages aft
 | A servo that goes silent just as the arm or the robot takes hold, or lets go | A stop without the line on what to support | The line is there |
 | An arm that a stop left limp outside its limits in stage 2 | The same stop at each new try | It asks for the arm to be stood up |
 | The 100 g forgotten or fallen off | A PASS for the arm's lead that had carried nothing | It asks whether the weight hangs free |
+| A walk after stage 5: no page gave its command; started with the stop still pressed it refused to start and said so only in a list; and no page said that the legs have to be told to change their stance first | The robot passes stage 5 and then does not walk, or walks only inside stage 5 | `stage.sh walk`, which has the stop released first; [a walk](../../robot/OPERATOR.md#a-walk) in nine steps, rehearsed in that order |
 | Stage 5, stopped in its very last step, could not be finished: the next start asked an unpowered robot to park | Stage 5 could never pass, and stage 6 never start | It takes hold on the stand, parks and lets go |
 | The change of stance in stages 4 and 5 asked for the robot in both hands, and then for Enter; the first stand of stage 5 for one hand at the tether, one at the stop, and Enter | A second person | The legs change while the robot hangs on its stand, as in stage 3. The policy runs three seconds after Enter |
 | The servos' own limits in stage 2 were written with the whole arm limp, held "with both hands", and then Enter | The same, or a dropped arm | One joint goes free at a time for a moment, the others hold, and one hand is enough |

@@ -55,7 +55,7 @@ class Room:
         for name, text in desk.PI.items():
             write(self.pi / "bin" / name, text)
         write(self.home / ".virtualenvs/open-duck-mini-runtime/bin/python",
-              f'#!/bin/bash\ncase $* in *"-m soduck stage"*) {python};; *"import serial"*) exit 0;; *) exec {sys.executable} "$@";; esac\n')
+              f'#!/bin/bash\ncase $* in *"-m soduck stage"* | *"soduck_walk.py"*) {python};; *"import serial"*) exit 0;; *) exec {sys.executable} "$@";; esac\n')
         write(self.pc / ".so-duck/venv/bin/python",
               f'#!/bin/bash\ncase $* in *"-m soduck stage"* | *"-m soduck prepare"*) {python};; *"import "*) exit 0;; *) exec {sys.executable} "$@";; esac\n')
         write(self.home / ".bashrc", desk.BASHRC)
@@ -111,7 +111,7 @@ class Room:
         return code, log.read_text()
 
 
-TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n"}         # the Enter after stage.sh's own prompts
+TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n", "walk": "\n\n"}         # the Enter after stage.sh's own prompts
 
 
 # with --slips: where the person ends each stage by hand, before starting the same command again
@@ -144,10 +144,19 @@ def plain(rows):
     return {r["name"]: float(f"{r['value']:.3g}") for r in rows if isinstance(r.get("value"), (int, float)) and "ok" in r}
 
 
+def walked(folder, code, before):
+    """The walk after the stages (robot/OPERATOR.md, A walk): the Duck has walked, was parked and switched itself off."""
+    seen = [json.loads(t) for t in (folder / "seen.jsonl").read_text().splitlines()][before:]
+    walk_s = seen[-1]["walked_s"] if seen else 0
+    off = "shutdown -h now" in (folder / "pi/sudo.log").read_text()
+    ok = code == 0 and seen and walk_s > 40 and off and not seen[-1]["torque_left"] and (folder / "pc/so-duck-record/walks/last.jsonl").exists()
+    return (0 if ok else code or 1), f"walk: {'it walked twice, parked and switched itself off' if ok else 'NOT to its end'}, {seen[-1]['simulated_s'] / 60 if seen else 0:.0f} minutes on the robot's clock."
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--upstream", required=True)
-    p.add_argument("--stages", default="prepare,1,2,3,4,5,6")
+    p.add_argument("--stages", default="prepare,1,2,3,4,5,6,walk")
     p.add_argument("--room")
     p.add_argument("--slips", action="store_true", help="each stage is ended by hand half way, with Ctrl-C, and started again")
     p.add_argument("--write", action="store_true")
@@ -170,6 +179,12 @@ def main():
             slipped = f", after an end by hand at \"{SLIPS[what]}\"" if code else ", though it was to be ended by hand"
             before += 1
         code, said = room.run(what, TYPED[what])
+        if what == "walk":
+            code, line = walked(folder, code, before)
+            lines.append(line)
+            print(line, f"({time.time() - began:.0f} s)", flush=True)
+            if code == 0:
+                continue
         verdict = [t.strip() for t in said.splitlines() if re.match(r"\s*(PASS|STOP): ", t)][-1:] or ["no verdict"]
         lines.append(f"{what if what == 'prepare' else 'stage ' + what}: {verdict[0].rstrip('.')}{slipped}.")
         print(lines[-1], f"({time.time() - began:.0f} s)", flush=True)
