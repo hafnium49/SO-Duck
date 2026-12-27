@@ -210,6 +210,7 @@ def test_an_answer_that_comes_damaged_twice_is_asked_for_a_third_time(damaged, a
 def test_a_damaged_answer_and_then_a_late_one_are_no_loose_plug():
     port = SimPort([SimServo(i) for i in (40, 41)])
     bus, seen, read = Bus(port), spoilt(port, (0,)), port.read
+    bus.patient = False                                  # as in the loop
     port.read = lambda size: read(size) and b"" if len(seen) == 1 else read(size)
     assert bus.read_twice([40, 41])[1] == [] and len(seen) == 3
 
@@ -218,9 +219,26 @@ def test_a_silent_servo_is_not_asked_a_third_time():
     port = SimPort([SimServo(40), SimServo(41)])
     port.servos[41].mute = True
     bus, seen = Bus(port), spoilt(port, ())
+    bus.patient = False                                  # as in the loop
     assert bus.read_twice([40, 41])[1] == [41] and len(seen) == 2
-    bus.patient = False
     seen.clear()
     with pytest.raises(BusError):
         bus.read_register(41, "Lock")
     assert len(seen) == 2
+
+
+def test_a_damaged_answer_is_no_reason_not_to_take_hold():
+    """One spoilt answer in the only look before the torque ended stage 2 with an error of the program's own."""
+    from soduck import servotools
+    port = duck([40, 41])
+    bus, read, first = Bus(port), port.read, []
+
+    def once(size):
+        data = read(size)
+        if data and not first:
+            first.append(1)
+            data = data[:5] + bytes([data[5] ^ 4]) + data[6:]
+        return data
+    port.read = once
+    servotools.turn_on(bus, [40, 41], wait=port.step)
+    assert first and all(s.get("Torque_Enable") for s in port.servos.values())

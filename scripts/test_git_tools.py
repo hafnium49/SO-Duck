@@ -337,6 +337,13 @@ def new_work(c, name="work"):
     commit(c.repo, {"w.txt": "w\n"}, "work")
 
 
+def test_a_push_that_is_asked_for_help_pushes_nothing():
+    with Case() as c:
+        new_work(c)
+        code, out = tool("push_branch.py", c.repo, "--help")
+        assert code and "takes no arguments" in out and not pushed(c, "work"), out
+
+
 def test_a_checked_branch_is_pushed():
     with Case() as c:
         new_work(c)

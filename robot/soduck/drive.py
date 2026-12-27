@@ -25,7 +25,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body, support the arm and press the stop. Then clear what blocked that servo and let it cool for ten minutes"),
     (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body. Support the arm, press the stop, then clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", ALL_SILENT),
-    (r"d(id|oes) not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
+    (r"d(id|oes) not answer|servos not answering|not read from", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
     (r"battery critical|the battery reads", "Charge the battery"),
@@ -239,16 +239,13 @@ class Drive:
             return float("nan")
         return float(np.degrees(np.abs(self.controller.arm_targets - present[10:]).max()))
 
-    def loads(self):
-        """{arm joint: its load reading as a share of its own torque limit}."""
-        state, limits = self.controller.hwi.state, self.controller.saturation.torque_limits
-        return {n: abs(state[config.ARM_IDS[n]]["load"]) / limits[config.ARM_IDS[n]] for n in config.ARM}
-
     def close(self):
         if self.finish is not None:
             self.finish()
         if self.record is not None and self.controller is not None:
             self.controller.recorder.save(self.record)
+        if hasattr(getattr(self.controller, "pad", None), "stop"):
+            self.controller.pad.stop()                   # the stage's next drive has a reader of its own, and two take the news of a pad that went from each other
 
 
 class Unheard:

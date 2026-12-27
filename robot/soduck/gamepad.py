@@ -78,6 +78,8 @@ class Device:
 
     def stop(self):
         self._stop.set()
+        if self._thread is not None:
+            self._thread.join(1.0)
 
     def _run(self):
         import pygame
