@@ -168,6 +168,17 @@ class Bus:
             raise BusError(f"servo {servo_id} did not answer a read of {name}", [servo_id])
         return ft.decode(name, found[servo_id][1])
 
+    def read_each(self, ids, name):
+        """{id: value} of one register for the servos that answered, all of them asked in one question: one by one eight answers take the Pi more than
+        a whole turn of the loop. Whoever did not answer is asked once more."""
+        (address, size), out = ft.REGISTERS[name], {}
+        for _ in range(2):
+            missing = [i for i in ids if i not in out]
+            if missing:
+                found = self.sync_read(missing, address, size)[0]
+                out.update({i: ft.decode(name, data) for i, data in found.items()})
+        return out
+
     def read_registers(self, servo_id, names):
         return {name: self.read_register(servo_id, name) for name in names}
 
