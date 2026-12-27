@@ -1,4 +1,4 @@
-"""Write the three printable parts, the stock meshes and the model.
+"""Write the three printable parts, the trunk's two brackets, the stock meshes and the model.
 
     python hollow/cad/build_parts.py           # write hollow/parts/ and hollow/robot.xml
     python hollow/cad/build_parts.py --stock   # write only hollow/parts/stock/, the meshes the model needs besides the three parts
@@ -33,6 +33,8 @@ OUT = HERE.parent / "parts"
 # Relative linear deflection and angular tolerance for the original stock meshes.
 MESH_TOLERANCE = (0.05, 0.2)
 PRINT_DEFLECTION_MM = 0.016
+# The two printed parts that go onto the Duck's own trunk, by mesh and file name.
+BRACKETS = {name: lambda side=side: parts.trunk_bracket(side) for name, side in zip(assemble.BRACKETS, (1, -1))}
 # Geom name of each custom part: the function that draws it, its model body, its servo.
 CUSTOM = {
     "shoulder_mount": (parts.neck_mount, "upper_mount", "shoulder_yaw_case"),
@@ -123,9 +125,9 @@ def print_mesh(solid):
 
 def write(out=OUT, model=True):
     solids = {geom: draw() for geom, (draw, _, _) in CUSTOM.items()}
+    brackets = {name: draw() for name, draw in BRACKETS.items()}
     out.mkdir(parents=True, exist_ok=True)
-    for geom, solid in solids.items():
-        name = assemble.CUSTOM[geom]
+    for name, solid in {**{assemble.CUSTOM[geom]: solid for geom, solid in solids.items()}, **brackets}.items():
         step = out / f"{name}.step"
         # A STEP file carries the time it was written. One that already holds this solid is kept.
         if not (step.exists() and _holds(step, solid)):
@@ -134,7 +136,8 @@ def write(out=OUT, model=True):
     write_stock(out)
     if model:
         frames = params.joint_frames(params.FOREARM_SHORTEN, params.WRIST_SIDE_SHORTEN, params.WRIST_AXIAL_SHORTEN)
-        assemble.write_model(HERE.parent / "robot.xml", frames, masses(solids), assemble.built_meshes(), params.RANGES_DEG, neck_servo=False)
+        assemble.write_model(HERE.parent / "robot.xml", frames, masses(solids), assemble.built_meshes(), params.RANGES_DEG, neck_servo=False,
+                             on_trunk=[(params.bracket_grams(solid) / 1000, np.array(solid.Center().toTuple()) / 1000, name) for name, solid in brackets.items()])
     return solids
 
 
@@ -176,8 +179,7 @@ def check():
     import trimesh
 
     good = True
-    for geom, (draw, _, _) in CUSTOM.items():
-        name = assemble.CUSTOM[geom]
+    for name, draw in {**{assemble.CUSTOM[geom]: draw for geom, (draw, _, _) in CUSTOM.items()}, **BRACKETS}.items():
         solid = draw()
         step = cq.importers.importStep(str(OUT / f"{name}.step")).val()
         sizes = measure(solid), measure(step)  # before any mesh exists: a meshed shape reports the mesh's box

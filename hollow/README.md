@@ -6,11 +6,12 @@ Three printed parts put a six-axis SO-101 arm on the neck socket of an Open Duck
 
 | Part | What it is | Print files |
 | --- | --- | --- |
-| Neck socket mount, 91.2 g, printed with three walls | A plug fills the Duck's neck socket and takes its four screws. Behind it a saddle lies on the solid block of the trunk and hooks down behind it, to carry a fall. A shaped hollow upright leans back to the whole SO-101 base motor holder, which holds the shoulder yaw servo with four screws. The servo slides in from behind. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
+| Neck socket mount, 93.6 g, printed with three walls | A plug fills the Duck's neck socket and takes its four screws. Behind it a saddle lies on the solid block of the trunk and hooks down behind it, to carry a fall. A shaped hollow upright leans back to the whole SO-101 base motor holder, which holds the shoulder yaw servo with four screws. The servo slides in from behind. | [STL](parts/neck_socket_mount.stl) · [STEP](parts/neck_socket_mount.step) |
 | Elbow-to-forearm-roll link, 47.6 g | The SO-101 under arm's fork: its two round ends sit on the elbow servo, two thick hollow arms run outside the upper arm, a web joins them, and the full SO-101 seat holds the forearm roll servo. | [STL](parts/elbow_to_forearm_roll.stl) · [STEP](parts/elbow_to_forearm_roll.step) |
 | Forearm-roll-to-wrist link, 27.2 g | One round end of the SO-101 under arm sits on the roll servo's horn. A shaped hollow arm with one rounded hole flares into the SO-101 wrist flex seat. | [STL](parts/forearm_roll_to_wrist.stl) · [STEP](parts/forearm_roll_to_wrist.step) |
+| The trunk's two brackets, 7.0 g each, solid | One a side of the mount, under the Duck's roof: from the saddle's flat side to the screws of the hip yaw servo below. They carry the arm's load round the neck socket, which cannot bear it ([TRUNK_BRACKETS.md](TRUNK_BRACKETS.md)). | [left](parts/trunk_bracket_left.stl), [right](parts/trunk_bracket_right.stl) · [STEP left](parts/trunk_bracket_left.step), [right](parts/trunk_bracket_right.step) |
 
-All three, with the parking pad and their print settings, are in one PrusaSlicer project, [`parts/print_project.3mf`](parts/print_project.3mf). Masses are estimates from the wall and infill model, held to what the slicer lays down (see [BUILD.md](BUILD.md)). The files use millimetres in the frame of the model body that carries the part. [`robot.xml`](robot.xml) is the model built from them.
+They all, with the parking pad and their print settings, are in one PrusaSlicer project, [`parts/print_project.3mf`](parts/print_project.3mf). Masses are estimates from the wall and infill model, held to what the slicer lays down (see [BUILD.md](BUILD.md)). The files use millimetres in the frame of the model body that carries the part. [`robot.xml`](robot.xml) is the model built from them.
 
 ## The original's structure, carried over
 
@@ -28,7 +29,7 @@ Until 2026-12-25 the parts reused the SO-101's servo seats and round ends, but j
 
 **What could not be carried over as it is:**
 
-- **The triangle.** The original's arms close to a point 41 mm from the elbow. The stock arm's elbow never folds far enough to reach it. This arm's elbow turns 95° either way, and over that range the upper arm fills the whole square between the arms, out to 45 mm from the axis, on both sides. 68 of the 91 reached targets need that space. So the arms get their depth outward and the web stands right behind the swing. Only a smaller elbow range would allow the triangle, and it would give up those targets.
+- **The triangle.** The original's arms close to a point 41 mm from the elbow. The stock arm's elbow never folds far enough to reach it. This arm's elbow turns 95° either way, and over that range the upper arm fills the whole square between the arms, out to 45 mm from the axis, on both sides. 67 of the 90 reached targets need that space. So the arms get their depth outward and the web stands right behind the swing. Only a smaller elbow range would allow the triangle, and it would give up those targets.
 - **The holder's rear wall** has an opening. The bridge that carries the two upper screws closes the way in from above, so the servo slides in from behind, before its horn is fitted. The slot in that wall for the base's electronics cover is filled, because the Duck has no such cover.
 - **The holder's sides** stay trimmed at 24 mm from the middle, up to 1.3 mm on the left, so that the Duck's shell passes over them.
 
@@ -57,7 +58,7 @@ The [neck and wrist print review](NECK_WRIST_REVIEW.md) shows the printed sectio
 | `Under_arm_SO101` with `Motor_holder_SO101_Wrist`, stock | 48.6 g | 0.195° | |
 | `Upper_arm_SO101`, stock | 48.3 g | 0.242° | |
 | `Wrist_Roll_Pitch_SO101`, stock | 23.1 g | 0.257° | |
-| `neck_socket_mount` | 91.2 g | 0.247° | 3.51 mm |
+| `neck_socket_mount` | 93.6 g | 0.247° | 3.50 mm |
 | `elbow_to_forearm_roll` | 47.6 g | 0.403° | 0.63 mm |
 | `forearm_roll_to_wrist` | 27.2 g | 0.276° | 0.37 mm |
 
@@ -104,14 +105,14 @@ The load is the gravity torque on the shoulder pitch servo in a held posture. Th
 
 | 96 planted-feet targets | Forward | Broad | Total |
 | --- | ---: | ---: | ---: |
-| Reached with every check passed | 64/64 | 27/32 | 91/96 |
+| Reached with every check passed | 63/64 | 27/32 | 90/96 |
 | Of those, within the load limit | 58/64 | 27/32 | 85/96 |
 
-**85 of the 96 targets are reached within the load limit.** The worst of the 85 asks 0.846 N m empty and 1.151 N m with 100 g. For each target [`targets.csv`](targets.csv) holds the passing posture with the lowest loaded shoulder torque that the search found. For targets 2, 6, 66, 70, 82, 83 and 90 it holds instead the posture that tolerates the most extra plastic in the printed parts, and for target 75, since 2026-12-25, a steadier one: with all electronics at the rear the heavier mount left the earlier posture 4.87 mm of support.
+**85 of the 96 targets are reached within the load limit.** The worst of the 85 asks 0.846 N m empty and 1.151 N m with 100 g. For each target [`targets.csv`](targets.csv) holds a passing posture (its `pass` and margin columns are those of the day the posture was found, and [`postures.py`](postures.py) judges it with today's weights), the one with the lowest loaded shoulder torque that the search found. For targets 2, 6, 66, 70, 82, 83 and 90 it holds instead the posture that tolerates the most extra plastic in the printed parts, and for target 75, since 2026-12-25, a steadier one: with all electronics at the rear the heavier mount left the earlier posture 4.87 mm of support.
 
-**The count holds until the two links together weigh about 10 g more** than the model gives them, however the extra is split between them, and the mount about 110 g more. The links hang from the shoulder servo: 10 g more in the wrist link alone takes target 65 out of the load limit, and 12 g more in the forearm link alone takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance; target 75 loses its margin first. With all cables and electronics aboard the room is much smaller (every target passes with each part 1 g off). Spread over the three parts as a heavier print spreads it, the count holds until they weigh about 24 g more than the 166 g the model gives them: target 65 then leaves the load limit, and at about 32 g target 75 does too. All of these are estimates from two weighings. Replayed with thicker walls, the count holds at 1.05 mm (18 g more) and falls to 84 at 1.1 mm (24 g more). The count is 85 under every weighing rule that fits the stock masses; the heaviest of those adds 10 g.
+**The count holds until the two links together weigh about 10 g more** than the model gives them, however the extra is split between them, and the mount about 96 g more. The links hang from the shoulder servo: 10 g more in the wrist link alone takes target 65 out of the load limit, and 12 g more in the forearm link alone takes target 65 out of the load limit. The mount sits below the servo and only shifts the balance; target 75 loses its margin first. With all cables and electronics aboard the room is much smaller (every target passes with each part 1 g off). Spread over the three parts as a heavier print spreads it, the count holds until they weigh about 24 g more than the 168 g the model gives them: target 65 then leaves the load limit, and at about 32 g target 75 does too. All of these are estimates from two weighings. Replayed with thicker walls, the count holds at 1.05 mm (18 g more) and falls to 84 at 1.1 mm (24 g more). The count is 85 under every weighing rule that fits the stock masses; the heaviest of those adds 10 g.
 
-Six targets are reached but stay over the limit:
+Five targets are reached but stay over the limit:
 
 | Target | Empty | With 100 g |
 | ---: | ---: | ---: |
@@ -120,10 +121,10 @@ Six targets are reached but stay over the limit:
 | 21 | 0.882 N m | 1.231 N m |
 | 50 | 0.920 N m | 1.287 N m |
 | 53 | 0.919 N m | 1.267 N m |
-| 60 | 0.892 N m | 1.210 N m |
 
-Five targets have no passing posture. Their rows in `targets.csv` hold a posture of the earlier design that no longer reaches the target.
+Six targets have no passing posture. Their rows in `targets.csv` hold a posture of an earlier design that no longer passes.
 
+- **Target 60.** Since 2026-12-27: the trunk's two brackets shift the balance. The support margin is 5.02 mm with the jaw closed and falls below 5 mm as the jaw opens. It was over the load limit before that, so it never counted among the 85.
 - **Target 74.** The shorter arm does not reach it inside the joint ranges.
 - **Targets 64 and 89.** Every posture that reaches them lacks the 5 mm support margin or goes below the floor.
 - **Target 93.** No posture with the support margin keeps the gap between the legs and the trunk.
@@ -153,7 +154,7 @@ The overhead, parked and waypoint postures are in [`overhead.csv`](overhead.csv)
 - **Joints.** The frames of the first design with the chosen lengths applied ([`cad/params.py`](cad/params.py)).
 - **Joint ranges.** Shoulder yaw ±108°, shoulder pitch −81° to 100°, elbow ±95°, forearm roll ±155°, wrist flex ±95°, wrist roll −143° to 162°. The three joints next to a printed part stay inside the sweep that its part test covers. Inside these ranges some stock meshes still cross near the ends; such postures are refused one by one. See the mesh pairs under Checks.
 - **Meshes.** The three parts from `parts/`. The stock SO-101 links and the servos from the SO-101 solids, placed by a fit to the first design's display meshes within 0.11 mm. They are written to `parts/stock/` by `build_parts.py --stock` and are not committed.
-- **Masses.** Each printed part as printed (`params.part_grams`, PLA at 1.24 g/cm³), with its centre where the slicer's plastic has it (`params.part_centre_mm`); 55 g per servo; and the SO-101 link inertials. The robot comes to 2.183 kg. Screws, horns, wiring and any payload are not counted.
+- **Masses.** Each printed part as printed (`params.part_grams`, PLA at 1.24 g/cm³), with its centre where the slicer's plastic has it (`params.part_centre_mm`); 55 g per servo; and the SO-101 link inertials. The two brackets count into the trunk. The robot comes to 2.201 kg. Screws, horns, wiring and any payload are not counted.
 - **Trunk.** The meshes of the six-part model with the original roof and without the neck servo. Its mass and centre of mass are the Duck's with that servo's 55 g taken out.
 
 ## Checks
@@ -184,7 +185,7 @@ These need PrusaSlicer or more time and are run by hand after a change to a part
 - **Moving clearance.** Each part keeps 1.5 mm to the parts that move against it: the mount over ±108° of yaw, the forearm link over ±95° of the elbow, the wrist link over ±155° of roll. Only the 13 mm around each horn is left out.
 - **Build.** The [print mesh check](PRINT_MESHES.md) compares the drawing, STEP and STL surfaces in both directions with a sampled 0.05 mm limit. The model's masses are the parts as printed, the print rule reproduces the stock SO-101 masses, and the zero pose has no intersection.
 
-[`postures.py`](postures.py) replays the CSV postures on the model with the checks of the [six-part replay](../coverage/README.md). It fails unless exactly targets 64, 74, 78, 89 and 93 fail and exactly targets 5, 18, 21, 50, 53 and 60 are over the load limit.
+[`postures.py`](postures.py) replays the CSV postures on the model with the checks of the [six-part replay](../coverage/README.md). It fails unless exactly targets 60, 64, 74, 78, 89 and 93 fail and exactly targets 5, 18, 21, 50 and 53 are over the load limit.
 
 - **Targets.** Joint ranges with a 2° reserve, tool within 1.5 mm and 1°, soles within 0.2 mm and 0.15°, support margin of at least 5 mm, nothing below the floor, a gap of 0.3 mm from each hip link and 1 mm from each thigh, shin and foot to the trunk, no mesh intersection, and all of that again at ten jaw openings up to 20°. The 91 passing endpoints are within 0.558 mm and 0.309° of their targets. The smallest support margin is 5.87 mm at target 60, and 6.22 mm at target 90 among the 85. The smallest gaps are 0.30 mm at a hip link and 1.01 mm at a thigh.
 - **Clips.** The pickup, overhead, fold and parked postures with the same checks at fixed legs.
@@ -198,14 +199,14 @@ These need PrusaSlicer or more time and are run by hand after a change to a part
 [`inspect_viewer.py`](inspect_viewer.py) works from the viewer alone. Without options it needs only NumPy.
 
 - **Files.** Frame counts, triangle indices, and each part mesh holding the same triangles as its print file on the viewer's 0.1 mm grid. It fails if either jaw overlaps the cube in the pickup clip.
-- **Mesh screen.** `--screen` intersects the display meshes of every pair of separately moving bodies in 404 stored frames. The five targets without a passing posture are left out. It fails if a printed part meets a body other than the servo it sits on, or if any other pair intersects in some frames only.
+- **Mesh screen.** `--screen` intersects the display meshes of every pair of separately moving bodies in 404 stored frames. The six targets without a passing posture are left out. It fails if a printed part meets a body other than the servo it sits on, or if any other pair intersects in some frames only.
 - **Legs.** `--legs` fails if a leg link intersects the trunk in any endpoint, pickup frame or folding frame.
 - **Targets and margin.** `--replay` compares the stored tool poses and soles with the targets and anchors and computes the support margin with the masses of `robot.xml`.
 
 ## Limits
 
 - **Not printed.** No part has been printed, fitted on a servo or loaded. Hole sizes, the spring of the round ends over the elbow servo and the screw lengths in BUILD.md come from the CAD alone.
-- **Weight of the printed parts.** The masses, and with them the load and the count, assume the three parts come out at 166 g together. That is what PrusaSlicer 2.7.2 gives for the project file with PLA of 1.24 g/cm³. The stock parts they are compared with are weighed by a rule fitted to the masses in the SO-101 model, which other rules fit as well. Printed heavier, the parts load the shoulder more and shift the balance: the count holds until the two links together weigh about 10 g more, or the mount about 110 g more, and no further. Walls of 1.05 mm on every part still keep the count, and walls of 1.1 mm cost a target. The heavier setting the guides warn about is three walls and 20 % infill on every part. With three walls (1.35 mm) and 20 % infill the robot is 36 g heavier, the stored postures keep 74 targets within the limit instead of 85, and targets 34, 54, 82, 86 and 90 lose their 5 mm support margin. [`tests/`](tests/) replays all of this. The parts are not weighed: a link heavier than the margin shows at stage 2 as a reach that stops on its position error ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)).
+- **Weight of the printed parts.** The masses, and with them the load and the count, assume the three parts come out at 168 g together. That is what PrusaSlicer 2.7.2 gives for the project file with PLA of 1.24 g/cm³. The stock parts they are compared with are weighed by a rule fitted to the masses in the SO-101 model, which other rules fit as well. Printed heavier, the parts load the shoulder more and shift the balance: the count holds until the two links together weigh about 10 g more, or the mount about 96 g more, and no further. Walls of 1.05 mm on every part still keep the count, and walls of 1.1 mm cost a target. The heavier setting the guides warn about is three walls and 20 % infill on every part. With three walls (1.35 mm) and 20 % infill the robot is 34 g heavier, the stored postures keep 75 targets within the limit instead of 85, and targets 34, 54, 82 and 90 lose their 5 mm support margin. [`tests/`](tests/) replays all of this. The parts are not weighed: a link heavier than the margin shows at stage 2 as a reach that stops on its position error ([OWNER_TASKS.md](../OWNER_TASKS.md#taken-off-on-2026-12-10)).
 - **Strength is computed.** [STRENGTH.md](STRENGTH.md) checks the mount's stress in simulation: it holds in use with margin and against a full-torque push, and in an ordinary fall. In simulation the mount keeps a factor of at least 1.17 in all 215 ordinary falls from standing, onto a floor that gives 5 to 25 mm. In 30 of 213 harder falls, onto one that gives 2 to 14 mm, it goes under 1, and nothing is claimed for wood or tile. In the falls of the study the four neck screws stay within their computed allowance because [the saddle](SOCKET_LOADS.md) takes the load, and the yaw servo's four screws may not. No part has been printed or tested.
 - **Stiffness is computed.** The figures under Stiffness come from a coarse finite-element model of the plastic alone. It leaves out the servos, horns, screws and the play of the gears. It makes thin walls up to 30 % too stiff, so the thin-walled stock links look stiffer in it than they are. Nothing has been bent or measured.
 - **Servo seats.** Each seat of the two links is the stock under-arm end and the stock wrist motor holder fused into one closed band. The stock holder overlaps the servo by up to 0.40 mm in the model and can flex as a separate clip; the band cannot. So it is opened there to 0.15 mm clear, and in the model the servo slides all the way in without touching. The printer's own tolerance is not in the model. If the servo does not slide in, ease the band with a file.

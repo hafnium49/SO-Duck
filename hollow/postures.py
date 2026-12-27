@@ -36,10 +36,10 @@ import params
 LEGS = [f"{side}_{joint}" for side in screen.legs.SIDES for joint in screen.legs.NAMES]
 COLUMNS = [name + "_rad" for name in LEGS + list(JOINTS)]
 # Targets with no posture that passes every check. Their rows hold the best posture found.
-UNREACHED = (64, 74, 78, 89, 93)
+UNREACHED = (60, 64, 74, 78, 89, 93)
 # Targets whose best passing posture loads the shoulder servo beyond the stock SO-101's
 # worst case. They are reached, and not counted as covered.
-OVER_LIMIT = (5, 18, 21, 50, 53, 60)
+OVER_LIMIT = (5, 18, 21, 50, 53)
 MARGIN = resolve.MARGIN
 # A heavier way to print the three parts: walls of 1.35 mm (three of 0.45 mm) and 20 % infill.
 # The two weighings, as built and this one, give how much extra plastic a posture tolerates.

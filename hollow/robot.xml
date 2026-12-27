@@ -38,6 +38,8 @@
     <mesh name="wrist_roll_follower_so101_v1" file="../collision/inputs/arm_meshes/wrist_roll_follower_so101_v1.stl" />
     <mesh name="moving_jaw_so101_v1" file="../collision/inputs/arm_meshes/moving_jaw_so101_v1.stl" />
     <mesh name="park_pad" file="../crosswise/park_pad.stl" scale=".001 .001 .001" />
+    <mesh name="trunk_bracket_left" file="parts/trunk_bracket_left.stl" scale=".001 .001 .001" inertia="shell" />
+    <mesh name="trunk_bracket_right" file="parts/trunk_bracket_right.stl" scale=".001 .001 .001" inertia="shell" />
     <mesh name="shoulder_yaw_case" file="parts/stock/shoulder_yaw_case.stl" scale=".001 .001 .001" inertia="shell" />
     <mesh name="shoulder_mount" file="parts/neck_socket_mount.stl" scale=".001 .001 .001" inertia="shell" />
     <mesh name="shoulder_pitch_case" file="parts/stock/shoulder_pitch_case.stl" scale=".001 .001 .001" inertia="shell" />
@@ -68,7 +70,7 @@
     <body name="base" pos="0 0 0.17">
       <freejoint />
       <body name="trunk_assembly">
-        <inertial pos="-0.05254161856 -0.0001339503468 0.03516365349" quat="0.505499 0.490695 0.496207 0.507413" mass="0.643526" diaginertia="0.00344489 0.00292719 0.00167606" />
+        <inertial pos="-0.05233475751 -0.0001310945909 0.0363511232" quat="0.505499 0.490695 0.496207 0.507413" mass="0.657544528" diaginertia="0.00344489 0.00292719 0.00167606" />
         <geom pos="-0.019 0 0.0648909" type="mesh" rgba="0.917647 0.917647 0.917647 1" mesh="body_front" />
         <geom pos="-0.019 0 0.0648909" type="mesh" rgba="0.917647 0.917647 0.917647 1" mesh="body_back" />
         <geom pos="-0.019 0 0.0648909" type="mesh" rgba="0.917647 0.917647 0.917647 1" mesh="body_middle_bottom" />
@@ -208,8 +210,10 @@
         <body name="park_pad" pos="-0.104 0.023 0.1078909">
           <geom type="mesh" mesh="park_pad" density="1200" rgba=".64 .17 .23 1" />
         </body>
+        <geom type="mesh" mesh="trunk_bracket_left" name="trunk_bracket_left" rgba=".12 .57 .55 1" />
+        <geom type="mesh" mesh="trunk_bracket_right" name="trunk_bracket_right" rgba=".12 .57 .55 1" />
         <body name="upper_mount">
-          <inertial pos="-0.02223961437 1.076360739e-05 0.1356189425" mass="0.146178296" diaginertia="1e-5 1e-5 1e-5" />
+          <inertial pos="-0.02262837923 1.587503297e-05 0.1350773368" mass="0.148628017" diaginertia="1e-5 1e-5 1e-5" />
           <geom type="mesh" mesh="shoulder_yaw_case" name="shoulder_yaw_case" rgba=".24 .26 .29 1" />
           <geom type="mesh" mesh="shoulder_mount" name="shoulder_mount" rgba=".12 .57 .55 1" />
           <body name="shoulder_yaw_linkage" pos="0.001000000011 9.999971545e-05 0.177000007" quat="1 -6.177711678e-10 2.242059479e-10 2.750608807e-06">
