@@ -78,7 +78,7 @@ class Bus:
         return out + answers + n_answers * ANSWER_ALLOWANCE_S + FIXED_ALLOWANCE_S
 
     def _exchange(self, request, expect_bytes, timeout):
-        if self.patient and self.owed:
+        if self.patient and self.owed and expect_bytes:          # not before a write, which the walk makes in the middle of its loop
             self.owed = False
             self._late(512)
         start = time.perf_counter()
