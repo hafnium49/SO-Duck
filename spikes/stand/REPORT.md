@@ -40,7 +40,9 @@ Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and 
 | Feet's blocks | four of 120 mm, in two pairs | 2×4 |
 | Beam | 308 mm | 2×2 timber (38 × 38 mm) |
 
-Wood glue goes in every joint, and every screw head below the surface. Drill 4 mm holes where a screw passes through, and 2.5 mm ones where it bites, so that nothing splits. A 2.5 mm bit is too short to go through the beam into the wood under it: mark through the hole with a nail, take the piece off, and drill there.
+**For the home centre:** one sheet of 12 mm plywood or MDF, 910 × 300 mm, cut into 390, 420 and 84 mm (the last one then to 70 mm wide): the 420 mm piece is the board under the feet at stages 4 to 6, not a part of the stand. One 2×4 of 910 mm: 150, 60 and four of 120 mm; the rest becomes the stop's handle. One 2×2 of 910 mm: 308 mm.
+
+Wood glue goes in every joint, and every screw head below the surface. Drill 4 mm holes where a screw passes through, and 2.5 mm ones where it bites, so that nothing splits. A 2.5 mm bit is too short to go through the beam into the wood under it: mark through the hole with a nail, take the piece off, and drill there. **Glasses on, and every piece clamped to the table while you drill it, never held by hand:** the small plate would spin with the bit.
 
 One person can build it:
 

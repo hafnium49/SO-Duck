@@ -859,7 +859,7 @@ TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay th
 FIRST_STAND = ("The first stand under the policy is on the board on the play mat, as in stage 4: a fall there lands on foam. Open the mat on a level floor with a metre free all round it, and lay the thin board on its middle. Press on each corner of the board: if it rocks on a seam of the mat, move it. ")
 BARE_FLOOR = ("The robot stays on its stand for this. The walks are on a hard, level, bare floor with two metres clear, for on the mat the robot falls as it walks. Choose the place and measure it: lay the thin board on that floor and the angle gauge on the board. "
               "Set the gauge to zero, then turn it end for end: it shows twice the slope now, and that may be 2 degrees at most, along the walk and across it. Mark the place with tape, clear of the play mat and 1.5 m from its middle at most: the stop's lead is 2 m long. A fall there most likely cracks the neck mount, so have the second printed one at hand. ")
-BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: stand well back at the start, and step back before it.",
+BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: first move the PC and the leads aside, two metres behind you are clear too. Stand well back at the start, and step back before it.",
           ("y", 1): "Go along to that side with it, so that you stay behind it.", ("y", -1): "Go along to that side with it, so that you stay behind it.",
           ("yaw", 1): "Go round with it, so that you stay behind it and the cord does not wind round the arm.",
           ("yaw", -1): "Go round with it, so that you stay behind it and the cord does not wind round the arm."}
@@ -1416,7 +1416,9 @@ def steps_of(rows):
 
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
-    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, first lay the stop beside the place that has it, then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, to where it has, soles flat. {BEHIND[command['axis'], sign]} "
+    where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, " + (
+        "the stop goes to the place that has it first, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
+        "first lay the stop beside the place that has it, then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, to where it has, soles flat. ") + BEHIND[command['axis'], sign] + " "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")

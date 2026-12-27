@@ -281,7 +281,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 12670650 1
 61453300 1
 57555759 1
-01410908 1
+23755436 1
 41718047 1
 41718056 1
 41718031 1
@@ -293,7 +293,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 21371525 1
 37152315 1
 17078687 1
-57789245 1
+59134857 1
 02989926 1
 70813645 1
 88627262 1
@@ -304,18 +304,18 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 35844882 1
 ```
 
-Without a code, any will do, there or from a drawer: crimping pliers for insulated terminals, 18 AWG and 16 AWG wire in red and black, wood glue and a glue stick, a paint marker, red insulating tape, a cap for the XT60, two M4 washers, two clamps, an AAA cell for the angle gauge, and the tools of the last row. What each has to be:
+Without a code, any will do, there or from a drawer: crimping pliers for insulated terminals, 18 AWG and 16 AWG wire in red and black, wood glue and a glue stick, a paint marker, red insulating tape, a cap for the XT60, two M4 washers, two clamps, sewing thread, an AAA cell for the angle gauge, and the tools of the last row. What each has to be:
 
 | Item | Count | Order code, or what it must be |
 | --- | --- | --- |
-| Power cord for that supply | 1 | 01410908 (2 m, with an earth wire at its two-pin plug) or 72054947 (1.8 m, with an earth wire too): Japanese plug to IEC C13. The earth wire is left insulated where the socket has no screw for it |
+| Power cord for that supply | 1 | 23755436 (Sanwa KB-D3315A, 2 m, with an earth wire at its two-pin plug) or 72054947 (1.8 m, with an earth wire too): Japanese plug to IEC C13. The earth wire is left insulated where the socket has no screw for it |
 | Silicone wire, 12 AWG, a red and black pair | 3 m | 61453300, 3 m, about ¥5,700: 2 m for the stop's lead, the rest to lengthen the pigtail. The page names neither the colours nor the number of cores. In one colour, the ends of the + wire get red tape. **As a single wire of 3 m it is half of what is needed:** the stop's lead is two wires of 2 m, so a second one is bought |
 | The independent stop *(decision 9)* | 1 | 12670650: Blue Sea Systems 7182, 40 A, 48 V DC, surface mount, 3,000 A interrupting capacity, red button opens it, lever sets it again, M6 studs, 81 × 48 mm. ¥16,980 without tax, sent within 5 days, on 2026-12-25. The shop writes 24 V at most, the maker 48 V: it switches 8.4 V here. No mounting screws are with it. Cheaper, if DigiKey's checkout sends it to Japan (*not confirmed*): Mechanical Products 175-S0-040-2R, about $26, [3,000 A at 14 V and 1,500 A at 48 V](https://www.mechprod.com/hubfs/_2017/Data%20Sheets/MP%20Series%2017%20Datasheet%20QC-4000-C.pdf). **Not a replacement as it stands:** Marintec CB1-40A (64059924, ¥3,198 in a copy of the page saved on 2026-10-20). No interrupting capacity for it was found, on the shop's page or the maker's, and the shop calls its current rating inexact |
 | Ring terminals for the breaker | 1 pack | 57555759: for 5.5 mm², M6, insulated, 50 in a pack. The barrel takes 12 AWG, which is 3.3 mm² |
 | Crimping pliers for them, unless at hand | 1 | Any for **insulated** ring terminals (絶縁被覆付圧着端子) that include 5.5 mm². Those for bare ones cut through the sleeve. Pull hard at each crimp: it must not move |
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |
 | Wire, 16 AWG, red and black, for the tails into the servo board | 0.3 m each | Any stranded hook-up wire of 1.25 to 1.5 mm² |
-| Screws for the printed parts: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 | 1 pack of each length of M2, **2 packs of the M3** | 41718047, 41718056, 41718031 and 41718022 (all four thread-forming with a flat end, 50 in a pack at ¥593, the M2 × 12 34 at ¥539; heads 3.5 mm wide, and a wider one does not go into the seats' recesses) and 49279413 (low socket heads: **two packs of 10**, ¥1,798 each). [Assembly breakdown](hollow/BUILD.md#screws-for-the-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
+| Screws for the printed parts: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 | 1 pack of each length of M2, **2 packs of the M3** | 41718047, 41718056, 41718031 and 41718022 (all four thread-forming with a flat end, ¥593 a pack with tax: 50 in it, of the M2 × 12 34; heads 3.5 mm wide, and a wider one does not go into the seats' recesses) and 49279413 (low socket heads: **two packs of 10**, ¥1,798 each). [Assembly breakdown](hollow/BUILD.md#screws-for-the-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
 | Screwdriver, cross No. 1, shaft 3.0 to 3.5 mm thick and 70 to 150 mm long | 1 | 64543378: Esco EA552AM-6, +1 × 80, shaft 3.5 mm, ¥1,573. A No. 1 usually has a shaft of 4 or 5 mm, which jams: the M2 seat screws of the printed and the stock parts lie in recesses 3.7 to 4.0 mm wide in the model, and the mount's bores to the yaw servo's rear screws are 4.5 mm wide. It turns the SO-101 kit's M3 screws too |
 | Hexagon driver, 1.5 mm, straight shaft of at least 75 mm | 1 | 05236217: Engineer DH-15, shaft 90 mm, about ¥200. For the low M3 screws above, four of them 67 mm down the wrist link's bores, where a bent key does not reach |
 | Flat ratchet with a short cross No. 1 bit, at most 25 mm high with the bit in it | 1 | 67366434: SK11 SRD-210, 13 mm head and 12 mm bits No. 1 and 2, about ¥1,650. Buy it early: another shop lists it as discontinued. For four screws only: those that go up into the shoulder yaw servo's idler, the horn on its back that turns freely, between the mount and the arm's first part ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 10). The shell's roof leaves 29 mm under them |
@@ -345,7 +345,7 @@ Without a code, any will do, there or from a drawer: crimping pliers for insulat
 | STS3215, 7.4 V, 1/345 *(decision 6)* | 1 | 116312 (STS3215-C001). The arm's seventh servo, forearm roll. The page does not say that a horn is with it. If none is, the neck's old servo gives its own once the head is off ([step 1](hollow/BUILD.md#assembly) of the assembly), and step 7 there waits for that. One of the four freed head servos is the same kind and is the fallback; using it makes the conversion harder to undo |
 | Heatsink for the Pi | 1 | 131489 |
 
-**ArmDojo** (ships to Japan from $14.99)
+**ArmDojo** (ships to Japan from $14.99, **and takes longest:** by its page one to three business days until it leaves Singapore and 5 to 14 more on the way, so up to three weeks. Order it first, with the XT60 plugs)
 
 | Item | Count | What it must be |
 | --- | --- | --- |
@@ -386,11 +386,11 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **Nothing has to wait for the last parcel:**
 - **With nothing from the shops:** both plates, the two A3 pages, the room measured, the follower arm taken apart, and one of its bare servos tried in each printed seat.
-- **The stand** needs the home centre's wood, and from MonotaRO its screws, the rubber, the tapes and the cord.
+- **The stand** needs the home centre's wood, and from MonotaRO its screws, the rubber and the superglue that holds it, the tapes, the cord, wood glue and a glue stick, **the angle gauge with its AAA cell,** which levels the post while the glue is wet, and page 2 of the A3 print.
 - **The servos' preparation** needs the seventh servo, the supply with its cord, the XT60 halves, the breaker with its ring terminals, the 12 and the 18 AWG wire, the 221-612 connectors, and the barrel jack and plug.
 - **The arm on the table** (steps 4 to 9 of the [assembly](hollow/BUILD.md#assembly)) then needs the servo cables, the screws, the thread-locker, the paint marker and the drivers.
 - **The head comes off only when all of the [conversion](CONVERSION.md) is there:** the lever connectors, the 16 AWG wire, the fuse holder, the servo cables, the screws, the Pi's spacers and heatsink, and the stand. From then on the Duck does not walk until stage 5.
-- **Later still:** the flat ratchet for the arm's way onto the Duck, the angle gauge and the 100 g weight for stage 2, the mat for stage 4, the cube for stage 6.
+- **Later still:** the flat ratchet for the arm's way onto the Duck, the 100 g weight and its thread for stage 2, the mat for stage 4, the cube for stage 6.
 
 The spares that are worth keeping are in [MAINTENANCE.md](MAINTENANCE.md#spares-worth-keeping), and are not needed to start. The [roadmap's gate](ROADMAP.md#gates) for buying is open: nothing on this list waits for anything. What to do about a supply that turns out short is in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
 

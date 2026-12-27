@@ -238,7 +238,7 @@ card() {  # sets copied: the first complete copy of the card on this PC, made no
         echo "   it is damaged and not counted"
     done
     [[ -z ${1:-} ]] || return 1
-    echo "== copying the Pi's card to this PC, up to an hour; nothing to do meanwhile"
+    echo "== copying the Pi's card to this PC, up to an hour; nothing to do but to stay in the room, for the battery feeds the Pi"
     local stages=$rec
     record_folder "$HOME/so-duck-record/card-$(date +%Y%m%d-%H%M%S)"
     backup_card || { rec=$stages; return 1; }
