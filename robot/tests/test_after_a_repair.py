@@ -532,11 +532,11 @@ def test_stage_2_asks_whether_stage_1_saw_the_new_mount(tmp_path, answer, goes_o
     assert (stage.run(2, (), rig) == 0) == goes_on and len(asked) == 1
     handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))       # the same command again
     assert stage.Progress(rig.record, stage.program_digest()).asks() == ([] if goes_on else ["mount"])
-    pi.asked("mount")
-    handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))
-    pi.ask("mount")                                      # another new one
-    handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))
-    assert stage.Progress(rig.record, stage.program_digest()).asks() == ["mount"]
+    if goes_on:                                          # passed and handed over. The next new one, or fall, comes without a stage 2 in between
+        (tmp_path / "c.json").write_text(json.dumps({k: {} for k in handover.FOUND}))
+        handover.pack(tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()), tmp_path)
+        handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))
+        assert stage.Progress(rig.record, stage.program_digest()).asks() == ["mount"]
 
 
 @pytest.mark.parametrize("typed, words, walks", [("y\nｙ\nY\n", "every pass stands", True), ("y\n", "still to be answered", False), ("", "still to be answered", False)])
@@ -559,10 +559,22 @@ def test_an_inspection_during_the_bring_up_blames_nothing(tmp_path, monkeypatch)
     stage.Progress(tmp_path, stage.program_digest()).set_passed(1, "day 1")
     said = []
     cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, SimpleNamespace(ask=lambda text: "y"))
-    assert said[-1] == "Nothing was changed, so every pass stands"
+    assert said[-1].startswith("It does not walk yet: stage 2 has not passed")
 
 
-@pytest.mark.parametrize("answers, passes, words", [("yyy", 5, "every pass stands"), ("nyy", 2, "stage 3 comes next"), ("yn?y", 1, "stage 2 comes next"), ("yyn", 0, "The arm comes off for stage 1")])
+def test_an_inspection_after_a_fall_does_not_call_the_robot_ready(tmp_path, monkeypatch):
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    kept.set_fell(stage.WALK)
+    said = []
+    cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, SimpleNamespace(ask=lambda text: "y"))
+    assert "the robot fell in a walk, and stage 2 has not been passed since" in said[-1], said
+
+
+@pytest.mark.parametrize("answers, passes, words", [("yyy", 5, "every pass stands"), ("nyy", 2, "stage 3 has not passed, or has been taken back"), ("yn?y", 1, "stage 2 has not passed, or has been taken back"), ("yyn", 0, "The arm comes off for stage 1")])
 def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tmp_path, monkeypatch, answers, passes, words):
     """The zero had moved, and it walked on: a hip's shows in nothing that is read later."""
     from soduck import cli

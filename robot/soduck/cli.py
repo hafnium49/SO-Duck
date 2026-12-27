@@ -532,23 +532,20 @@ def cmd_inspected(args, say=print, hands=None):
     if keys:
         progress.ask(*keys)
         hands = hands or armprep.Hands(say=say)
-        first = 9
         try:
             for key in keys:
                 line = ""
                 while line not in ("y", "yes", "n", "no"):
                     line = hands.ask(f"\n>>> {stage.TOUCHED[key][1]}\n    Type y or n, then press Enter.").strip().lower()
                 if line[0] == "n":
-                    first = min(first, stage.TOUCHED[key][0])
                     progress.withdraw(stage.TOUCHED[key][0], steps_too=True)
                 progress.asked(key)
                 progress.save()
         except (armprep.Refused, KeyboardInterrupt, EOFError):
             say("The inspection is recorded, and what it changed is still to be answered: it does not walk before. The same command asks again")
             return 1
-        say("Nothing was changed, so every pass stands" if first == 9 else
-            f"It does not walk until that is measured again: stage {first} comes next, and those after it." +
-            (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if first == 1 else ""))
+        why = stage.not_brought_up(stage.RECORD)
+        say("Nothing was changed, so every pass stands" if why is None else f"It does not walk yet: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else ""))
     return 0
 
 
