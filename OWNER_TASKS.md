@@ -1,21 +1,16 @@
 # What the owner does
 
-This is the whole list of what a person must do for the SO-Duck. Everything else is the builder's: computing, CAD, the program, and preparing every command the robot runs.
+This is the whole list of what a person must do for the SO-Duck. Everything else is the builder's, which is Claude in its sessions on this repository: computing, CAD, the program, and preparing every command the robot runs.
 
-**The rule** (the owner's, 2026-12-09): no silent human tasks, and as few as possible.
-- No other document may give the owner a task, a question or a decision that is not here. Each line that does links the item here. [`scripts/check_owner_tasks.py`](scripts/check_owner_tasks.py) fails CI otherwise.
-- Before a task is added, it is designed away if it can be: computed, taken at its worst case, replaced by an option that works either way, measured by the robot anyway, or folded into a step the owner takes anyway. Nothing is weighed, read off a label or measured by hand for the builder.
-- What is left is told to the owner, not only written down.
-
-**Nothing here comes before building.** Every task is a part of the build itself, and none is needed for the design, the program or the print files to go on. Each item says why it cannot be removed. The ones taken off, and how, are at the end: [on 2026-12-24](#taken-off-on-2026-12-24), [on 2026-12-23](#taken-off-on-2026-12-23) and [on 2026-12-10](#taken-off-on-2026-12-10). The numbers stay as they were, because other documents link to them; 1 and 2 are off the list.
+**Where to begin:** [print and buy](#3-print-and-buy). Both can start today, in either order. How this list is kept is [at its end](#how-this-list-is-kept).
 
 ## 3. Print and buy
 
-One print job, one list to buy, a wooden stand, and the stop's lead. The builder says when the files and the list are final ([the roadmap](ROADMAP.md)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
+One print job, one list to buy, a wooden stand, and the stop's lead. The files and the list are final. **First bring this repository up to date on your PC (`git pull`)** and look at one servo of the follower arm: it has to be a 7.4 V one ([why](WIRING.md#when-the-parcels-come)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
 1. **Print two plates,** about a day each: open the [two project files](hollow/BUILD.md#printing) one after the other in PrusaSlicer 2.7 or later, choose the printer and PLA, and print. The settings are in them. Another slicer or a printing service has to be given the files and that page.
    - **The first plate:** `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist`, the two small brackets `trunk_bracket_left` and `trunk_bracket_right`, and the parking pad.
    - **The second plate:** the arm's shoulder part `Rotation_Pitch_SO101`, which takes the place of the follower arm's own, and the spares: the mount, its two brackets and the forearm link once more. The shoulder part is needed to build the arm. The spares are there because walking tires these parts within hours, and because stage 5 walks on a bare hard floor, where in the simulation a fall most likely cracks the mount and about one in seven of even the softer falls the forearm link. With spares at hand that costs [the change](hollow/BUILD.md#changing-the-mount) and not a print as well.
-2. **Buy** the [purchase list](WIRING.md#purchase-list): one list: five orders, the XT60 plugs first, a play mat to fall on, a trip to a home centre and a print on A3, since no shop has it all. The two A3 sheets are on it. As the parcels come, [one look at each](WIRING.md#when-the-parcels-come), on the day: a wrong servo or supply found a week later costs that week. The same page says what can be done before the last one is there.
+2. **Buy** the [purchase list](WIRING.md#purchase-list): one list: five orders, the XT60 plugs first, a play mat to fall on (the room measured before, and not needed until stage 4), a trip to a home centre and a print on A3, since no shop has it all. The two A3 sheets are on it. As the parcels come, [one look at each](WIRING.md#when-the-parcels-come), on the day: a wrong servo or supply found a week later costs that week. The same page says what can be done before the last one is there.
 3. **Make the [stand](spikes/stand/REPORT.md#to-make-it):** a board, a post, a beam with a plate and a shelf on it, and two loose blocks. Seven cuts besides the board and its plate, which a home centre makes, sixteen screws, and a cord that holds the robot down. A strip of paper levels it if a cut is not square. The conversion's Duck is set down on it, and stages 1 to 3 run there. Stages 4 to 6 start and end on it, so it stays together.
 4. **Make the stop's lead** and its short adapter for stage 2: wire, plugs and lever connectors, a crimp on the breaker's two studs, no soldering ([WIRING.md](WIRING.md#the-independent-stop)). The arm's servos are prepared through it, so it comes first.
 
@@ -43,7 +38,7 @@ Stage 1's command first copies the Pi's card to your PC, before it changes anyth
 
 From stage 3 on, the program runs your own walking policy file. Save it and its contract file anywhere in your home folder on the PC. The contract comes from the builder in private, since both are yours and this repository is public. The command finds them by the policy's checksum and sends them to the Duck.
 
-Stage 2 runs on your PC with the Duck switched off, the arm's own board at the PC's USB. For it the unpowered legs stand on the [stand's](spikes/stand/REPORT.md) two blocks, each sole in its outline. That puts them in the study hub geometry by itself. In degrees, left then right in hip yaw, roll, pitch, knee, ankle order, the model gives (10, 0, −22.92, 71.62, −48.70) and (−10, 0, 22.92, 71.62, −48.70). The arm goes to its study hub (−42.11, 13.09, −30.21, −8.68, −4.60, 30.78), the jaw closed, by itself. If a sole does not lie in its outline, stop there. Only the follower's board powers servos in this stage. Support the arm before cutting its power.
+Stage 2 runs on your PC with the Duck switched off, the arm's own board at the PC's USB. For it the unpowered legs stand on the [stand's](spikes/stand/REPORT.md) two blocks, each sole in its outline. That puts them in the study hub geometry by itself. The arm goes to its own starting posture, the jaw closed, by itself. If a sole does not lie in its outline, stop there. Only the follower's board powers servos in this stage. Support the arm before cutting its power.
 
 **Why it cannot be removed.** A person has to be there, with a hand on the independent stop. Nothing is read off an instrument except the angle gauge, which levels the stand and sets four of stage 2's zeros, and a ruler, on the A3 sheets' bars and once between the jaw's tips.
 
@@ -92,6 +87,15 @@ The work goes on with these as they stand. Say if you want one changed.
 - **Who runs commands on the Duck:** you, always. Settled on 2026-12-11: the builder gets no access to the Duck.
 - **Where heavy computing runs:** yours alone to choose, and no place is recommended here. Until you say otherwise, nothing moves: the search of the stored motions runs where it ran on 2026-12-10 (1 hour 21 minutes on one thread, 2.8 GB, no GPU; work order in [spikes/stored_motions](spikes/stored_motions/README.md)), and the walking repository's runs stay where that repository already runs them.
 - **Which policy walks first:** your own, by the checksum in the [walking report](spikes/walking/REPORT.md). It is decision 1's recommendation, and in simulation it fell in none of the 871 trials that clear it, at the one gait that the program offers. In walks at the sticks' ends on robots with every fault at once it did fall now and then, 1 in 2,400, and 1 in 221 in a longer trial of walking back ([which](robot/OPERATOR.md)). Another file can take its place: the report says what is run again.
+
+## How this list is kept
+
+**The rule** (the owner's, 2026-12-09): no silent human tasks, and as few as possible.
+- No other document may give the owner a task, a question or a decision that is not here. Each line that does links the item here. [`scripts/check_owner_tasks.py`](scripts/check_owner_tasks.py) fails CI otherwise.
+- Before a task is added, it is designed away if it can be: computed, taken at its worst case, replaced by an option that works either way, measured by the robot anyway, or folded into a step the owner takes anyway. Nothing is weighed, read off a label or measured by hand for the builder.
+- What is left is told to the owner, not only written down.
+
+**Nothing here comes before building.** Every task is a part of the build itself, and none is needed for the design, the program or the print files to go on. Each item says why it cannot be removed. The ones taken off, and how, are below: [on 2026-12-24](#taken-off-on-2026-12-24), [on 2026-12-23](#taken-off-on-2026-12-23) and [on 2026-12-10](#taken-off-on-2026-12-10). The numbers stay as they were, because other documents link to them; 1 and 2 are off the list.
 
 ## Taken off on 2026-12-24
 
