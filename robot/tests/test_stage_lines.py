@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from soduck import arm as armlib
 from soduck import config, stage, stage_robot
 from test_soles import patient, stage_5
 from test_stage_robot import LOADED, duck, servo, tail, take
@@ -40,7 +41,8 @@ def a_walk(imu):
 
 def judge(rows):
     limits = dict.fromkeys(config.ALL_IDS.values(), 500)
-    rig = SimpleNamespace(gate=GATE, held=SimpleNamespace(controller=SimpleNamespace(saturation=SimpleNamespace(torque_limits=limits))))
+    rig = SimpleNamespace(gate=GATE, held=SimpleNamespace(machine=SimpleNamespace(hub=LOADED[0]["walking"].hub), controller=SimpleNamespace(
+        arm=armlib.load_arm(), saturation=SimpleNamespace(torque_limits=limits))))
     stage_robot.judge_walk(rig, stage.Sheet(lambda text: None), rows, "forward")
 
 

@@ -115,7 +115,8 @@ def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)
     before = json.loads(rig.config.read_text())
     assert take(rig, 3, "zeros") == (0 if passes else 1), tail(rig)
-    assert json.loads(rig.config.read_text()) == before | ({"soles_untwist_deg": 0.0} if passes else {})          # test_soles.py: when it is another
+    now = json.loads(rig.config.read_text())
+    assert abs(now.pop("soles_untwist_deg", 0.0)) < 0.12 and now == before        # test_soles.py: when it is another
     if not passes:
         stopped(rig, 3, *words)
         assert sum("into its outline" in t for t in rig.hands.asked) == 2       # set in anew once before it counts
@@ -297,6 +298,53 @@ def test_the_arm_may_trail_its_goal_as_it_arrives_with_the_weight(tmp_path):
     assert take(rig, 3, "voltage") == 0, tail(rig)
 
 
+@pytest.mark.parametrize("ohm, sound", [(0.12, True), (0.2, True), (0.45, False)])
+def test_the_batterys_resistance_is_read_as_the_arm_lifts(tmp_path, ohm, sound):
+    """The arm rests in its heaviest posture on its gears' friction, and draws a third there of what it does as it sets off back. Read at rest,
+    a sound battery stopped the stage: the arm drew too little to say anything."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, ohm, gears=stage_arm.friction_nm)
+    assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
+    assert json.loads((rig.folder / "battery.json").read_text())["walks_from_v"] == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
+
+
+def test_a_foot_switch_that_reads_closed_for_one_cycle_is_no_foot(tmp_path):
+    """118 motions are 150,000 cycles. The stage stopped at the first of them in which the wire picked something up."""
+    rig, _ = duck(tmp_path, 3)
+    step, left = rig.sim.step, [40]
+
+    def picks_up(dt):
+        step(dt)
+        if rig.held is not None and rig.held.machine.mode == "moving" and left[0] >= 0:
+            left[0] -= 1
+            rig.body.feet = (left[0] == 0, False)
+    rig.sim.step = picks_up
+    assert take(rig, 3, "study") == 0, tail(rig)
+    assert left[0] < 0
+
+
+def test_a_gamepad_that_falls_asleep_over_the_weights_question_costs_nothing(tmp_path):
+    """The battery is read from the moment the arm sets off back, and it sets off when the gamepad is there again."""
+    rig, _ = duck(tmp_path, 3)
+    asleep, step = [], rig.sim.step
+
+    def sleeps(p):
+        rig.pad_gone = True
+        rig.held.run(3.0)
+        return "y"
+
+    def wakes(dt):
+        step(dt)
+        if asleep and rig.pad_gone and rig.now - asleep[0] > 105:
+            rig.pad_gone = False
+            rig.body.presses += [(None, {}, 1.0), ("A", {}, 0.2)]
+    rig.sim.step = wakes
+    rig.hands.answers = {"Does the weight hang free": sleeps} | rig.hands.answers
+    rig.on_say["The gamepad's link is lost"] = lambda r: asleep.append(r.now)
+    assert take(rig, 3, "voltage") == 0, tail(rig)
+    assert asleep
+
+
 def test_a_gamepad_that_slept_before_the_robot_is_put_away_is_woken(tmp_path):
     rig, _ = duck(tmp_path, 3)
     asleep = []
@@ -357,8 +405,10 @@ def slow_at(call):
     return lambda: calls.append(1) or stage.time.sleep(0.016 if len(calls) == call else 0.0)
 
 
-def battery_of(rig, ohm, seed=0, falls=0.0):
-    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say. falls: V a second, by itself."""
+def battery_of(rig, ohm, seed=0, falls=0.0, gears=None):
+    """What each servo reads of a battery with this resistance: its own few hundredths off, in steps of 0.1 V, while the arm draws what its currents and loads say. falls: V a second, by itself.
+    gears: the arm's friction. Without any its servos carry all of its weight at rest too."""
+    rig.sim.world.gears = gears
     step, rnd = rig.sim.step, random.Random(seed)
     off, began = {i: rnd.uniform(-0.05, 0.05) for i in config.ALL_IDS.values()}, rig.now
 
@@ -392,6 +442,21 @@ def when(rig, words, act):
             done.append(1)
             act(r)
     rig.on_say[words] = once
+
+
+def once_parked(rig, act):
+    """Do `act` a moment after the arm has come to lie on its pad from its hub."""
+    step, seen = rig.sim.step, [0, 0]
+
+    def watching(dt):
+        step(dt)
+        m = rig.held.machine if rig.held is not None else None
+        seen[0] = max(seen[0], int(m is not None and m.mode == "walk"))
+        if seen[0] and m is not None and m.mode == "park" and seen[1] < 5 and rig.held.at_pad():
+            seen[1] += 1
+            if seen[1] == 5:
+                act()
+    rig.sim.step = watching
 
 
 def sag(rig, volts=72, ids=tuple(config.ARM_IDS.values())):
@@ -481,7 +546,7 @@ STAGE_3 = [
     ("a closed jaw is an open one", ("modes",), lambda r: when(r, "Walk is refused in the study's stance: yes", takes_any_jaw), ("Walk is refused with the jaw closed",)),
     ("Walk begins to walk", ("modes",), lambda r: when(r, "   . Walk mode, paused", lambda q: q.body.presses.append(("A", {}, 0.1))), ("Walk starts paused",)),
     ("the arm held short of its hub after Walk", ("modes",), lambda r: when(r, "Walk starts paused", lambda q: gives_way(servo(q, 40), 1.5)), ("Arm after Walk: the arm off its hub",)),
-    ("the arm slides off its pad", ("modes",), lambda r: when(r, "   . parked", lambda q: gives_way(servo(q, 40), 3.0)), ("parked on the pad",)),
+    ("the arm slides off its pad", ("modes",), lambda r: once_parked(r, lambda: gives_way(servo(r, 40), 3.0)), ("parked on the pad",)),
     ("a leg sags while the arm is parked", ("modes",), lambda r: when(r, "parked on the pad: yes", lambda q: gives_way(leg(q, "left_knee"), 3.0)), ("back at the hub",)),
     ("B never held", ("off",), lambda r: r.on_say.pop("Hold B until"), ("holding B switches the robot off",)),
     ("stop does not cut", ("stop",), lambda r: r.hands.answers.update({"Press the stop.": lambda p: None}), ("stop cuts all",)),
@@ -1288,7 +1353,7 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".cleared.json").unlink()), ("has not been cleared",), id="a policy without a clearance"),
     pytest.param(lambda r: (cleared(r), walking(r, {"left_y": -0.3})), ("walked",), id="a stick barely over"),
     pytest.param(lambda r: (cleared(r), walking(r, {"left_y": -0.8, "left_x": -0.8})), ("walked",), id="a slanted stick"),
-    pytest.param(lambda r: cleared(r, arm_error_deg_max=dict.fromkeys(config.ARM, 0.5)), ("behind by",), id="the arm lags")])
+    pytest.param(lambda r: (cleared(r, arm_error_deg_max=dict.fromkeys(config.ARM, 0.5)), setattr(r.sim.world, "gears", None), setattr(r.sim.world, "scale", 1.6)), ("behind by",), id="the arm lags")])
 def test_stage_5_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 5)
     change(rig)

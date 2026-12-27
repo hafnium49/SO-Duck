@@ -10,7 +10,7 @@ Writes below EEPROM_END take effect at once but are saved through a power cycle 
 with Lock = 0 (power_cycle() shows the difference).
 
 Present_Load is modelled as the share of the datasheet's stall torque the load takes. On a real
-servo it is the duty cycle driving the motor, which also carries the back-EMF and friction; robot/tools/
+servo it is the duty cycle driving the motor, which also carries the back-EMF and friction (SimServo.gears); robot/tools/
 saturation.py converts between the two.
 
 Faults a test can inject: a servo that does not answer, a servo that lets go (torque off by
@@ -57,7 +57,9 @@ class SimServo:
         self.external_nm = lambda servo: 0.0     # a test's load on the output, N m, signed
         self.load_scale = 1.0                    # Present_Load for the same torque: DUTY_LOAD reads as a real servo at rest does
         self.friction_nm = 0.0                   # the gears' friction: a smaller push than this does not move it
+        self.gears = None                        # or a function of the load (N m), as real gears have it: then Present_Load is the motor's, not the load's
         self.damping = DAMPING_NM_S              # N m s/rad: a servo follows its goal late by this over its stiffness. 0: at once
+        self.tremble = None                      # a random.Random: readings that change by a step at rest, as a real servo's do
         self.mute = False                        # answers nothing
         self.overloaded_s = 0.0
 
@@ -91,6 +93,9 @@ class SimServo:
         self.set("Lock", 1)
         self.set("Torque_Limit", self.get("Max_Torque_Limit"))
 
+    def _trembles(self, by):
+        return 0 if self.tremble is None else self.tremble.randint(-by, by)
+
     # motion
     def step(self, dt):
         load_nm = self.external_nm(self)
@@ -99,7 +104,8 @@ class SimServo:
             p_gain = max(self.get("P_Coefficient"), 1)
             sag = load_nm / (STIFFNESS_NM_RAD_PER_P * p_gain) * ft.STEPS_PER_TURN / (2 * math.pi)
             target = goal + sag
-            band = self.friction_nm / (STIFFNESS_NM_RAD_PER_P * p_gain) * ft.STEPS_PER_TURN / (2 * math.pi)
+            friction = self.friction_nm if self.gears is None else max(self.friction_nm, self.gears(load_nm))
+            band = friction / (STIFFNESS_NM_RAD_PER_P * p_gain) * ft.STEPS_PER_TURN / (2 * math.pi)
             off = target - self.true_position
             target = self.true_position if abs(off) <= band else target - math.copysign(band, off)
             limit = self.get("Torque_Limit") / 1000 * STALL_NM
@@ -108,11 +114,13 @@ class SimServo:
             follows = 1 - math.exp(-dt * STIFFNESS_NM_RAD_PER_P * p_gain / self.damping) if self.damping else 1.0
             move = max(-NO_LOAD_STEPS_S * dt, min(NO_LOAD_STEPS_S * dt, follows * (target - self.true_position)))
             self.true_position += move
+            if self.gears is not None and abs(load_nm) <= limit:
+                load_nm = -(goal - self.true_position) * 2 * math.pi / ft.STEPS_PER_TURN * STIFFNESS_NM_RAD_PER_P * p_gain
             load_share = min(abs(load_nm) / STALL_NM, 1.0)
-            self.set("Present_Load", int(round(math.copysign(min(load_share * self.load_scale, 1.0) * 1000, -load_nm))))
-            self.set("Present_Current", int(round(abs(load_nm) / NM_PER_A / A_PER_COUNT)))
+            self.set("Present_Load", max(-1000, min(1000, int(round(math.copysign(min(load_share * self.load_scale, 1.0) * 1000, -load_nm))) + self._trembles(8))))
+            self.set("Present_Current", max(0, int(round(abs(load_nm) / NM_PER_A / A_PER_COUNT)) + self._trembles(2)))
             self.set("Present_Velocity", int(round(move / dt)) if dt else 0)
-            if load_share * 100 > self.get("Overload_Torque"):
+            if load_share * (100 if self.gears is None else 100 * self.load_scale) > self.get("Overload_Torque"):
                 self.overloaded_s += dt
                 if self.overloaded_s > self.get("Protection_Time") * 0.01:  # ASSUMED: units of 10 ms
                     self.let_go(status_bit=5)
@@ -122,7 +130,7 @@ class SimServo:
             self.set("Present_Load", 0)
             self.set("Present_Current", 0)
             self.set("Present_Velocity", 0)
-        self.set("Present_Position", int(round(self.true_position)) % ft.STEPS_PER_TURN)
+        self.set("Present_Position", (int(round(self.true_position)) + self._trembles(1)) % ft.STEPS_PER_TURN)
 
     def let_go(self, status_bit=5):
         """Torque off by itself, as overload protection does, with the status bit set."""
@@ -199,12 +207,12 @@ class SimPort:
 
 class World:
     """Gravity on the simulated arm, from the guard's masses: each arm servo carries its joint's torque where the arm
-    truly stands. scale: how much heavier the arm is than the model says. friction_nm: at every arm joint."""
+    truly stands. scale: how much heavier the arm is than the model says. friction_nm: at every arm joint. gears: friction that grows with the load, as a function of it."""
 
-    def __init__(self, arm, scale=1.0, friction_nm=0.0, payload=0.0, signs=None, offsets=None, load_scale=1.0):
+    def __init__(self, arm, scale=1.0, friction_nm=0.0, payload=0.0, signs=None, offsets=None, load_scale=1.0, gears=None):
         self.arm, self.scale, self.friction_nm, self.payload = arm, scale, friction_nm, payload
         self.signs, self.offsets = signs or {}, offsets or {}
-        self.load_scale = load_scale
+        self.load_scale, self.gears = load_scale, gears
 
     def angles(self, port):
         from . import config
@@ -217,7 +225,7 @@ class World:
         q = self.angles(port)
         for name, torque in zip(config.ARM, self.scale * gravity(self.arm, q[:6], q[6], self.payload)):
             servo = port.servos[config.ARM_IDS[name]]
-            servo.friction_nm, servo.load_scale = self.friction_nm, self.load_scale
+            servo.friction_nm, servo.load_scale, servo.gears = self.friction_nm, self.load_scale, self.gears
             servo.external_nm = lambda _, load=self.signs.get(name, 1) * float(torque): load
 
 

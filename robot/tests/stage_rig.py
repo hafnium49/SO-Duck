@@ -2,6 +2,7 @@
 
 import json
 import math
+import random
 
 import numpy as np
 
@@ -10,6 +11,7 @@ from soduck import armprep, config, library, stage
 from soduck import feetech as ft
 from soduck.bus import Bus
 from soduck.simbus import DUTY_LOAD, SimPort, SimServo, World
+from soduck.stage_arm import friction_nm
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, steps_at
 
 
@@ -90,13 +92,20 @@ def arm_servos(volts=75, model_deg=None, signs=TRUE_SIGNS, zeros=TRUE_ZERO_DEG):
         _, registers = armprep.plan(joint, armprep.torque_limits())
         angle = (model_deg or {}).get(joint, 0.0)
         steps = ft.rad_to_steps(math.radians(signs[joint] * angle + zeros[joint]))
-        out.append(SimServo(i, position=steps, Present_Voltage=volts, **registers))
+        out.append(as_real(SimServo(i, position=steps, Present_Voltage=volts, **registers)))
     return out
 
 
-def world(scale=1.05, friction=0.04, load_scale=DUTY_LOAD * 7.4 / 7.5, signs=TRUE_SIGNS, zeros=TRUE_ZERO_DEG, **more):
+def as_real(servo):
+    """Its readings tremble by a step, and its gears rub."""
+    servo.tremble, servo.gears, servo.load_scale = random.Random(servo.id), friction_nm, DUTY_LOAD
+    return servo
+
+
+def world(scale=1.05, friction=0.04, load_scale=DUTY_LOAD * 7.4 / 7.5, signs=TRUE_SIGNS, zeros=TRUE_ZERO_DEG, gears=friction_nm, **more):
+    """The arm's weight on its servos, with a real servo's gears: their friction holds up to half of a load (BAM m6). gears None: without."""
     return World(armlib.load_arm(), scale, friction, signs=signs, offsets={j: math.radians(d) for j, d in zeros.items()},
-                 load_scale=load_scale, **more)
+                 load_scale=load_scale, gears=gears, **more)
 
 
 def passed(rig, number):
@@ -145,8 +154,8 @@ def robot_servos(sets, volts=78, legs_off=None, **registers):
     study = sets["study"]
     out = []
     for name, a in zip(config.STUDY_LEGS, study.hub[:10]):
-        out.append(SimServo(config.LEG_IDS[name], position=ft.rad_to_steps(a + math.radians((legs_off or {}).get(name, 0.0))), Present_Voltage=volts,
-                            P_Coefficient=32, **registers))
+        out.append(as_real(SimServo(config.LEG_IDS[name], position=ft.rad_to_steps(a + math.radians((legs_off or {}).get(name, 0.0))), Present_Voltage=volts,
+                                    P_Coefficient=32, **registers)))
     pose = {n: math.degrees(a) for n, a in zip(config.ARM, study.park[10:])}
     return out + arm_servos(volts, pose, dict.fromkeys(config.ARM_IDS, 1), dict.fromkeys(config.ARM_IDS, 0.0))
 

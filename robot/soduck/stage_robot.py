@@ -33,7 +33,7 @@ from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
 from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
-from .stage_arm import ON_TARGET_DEG, drop_rows, jog_all_ways, save_rows
+from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
 SLOW_LINK = "See that no other program runs on the Duck's computer, and that the USB cable from the Pi sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
@@ -79,6 +79,7 @@ BOARD_DEG = 8.0                         # (call) by how much the IMU's board may
                                         # robot by hand. The far reaches can: a trunk that leans by 55 degrees reads 3 degrees to one side for each 3.7 of it
 FIT_DEG, FITTED = 1.0, 3                # (call) a joint's delay counts where the servo that was fitted goes as it went, within so much; of the arm's six, so many
 PICKUPS = 5                             # (call)
+PICKUP_S = 240.0                        # (call) at each rest the correction may come round three times, and the guard looks at the way for some six seconds each time
 CUBE_JAW_DEG = (config.JAW_CLOSED_DEG, 5.0)      # on the 20 mm cube the jaw stands 3.3 degrees open, as far from either end; empty, the squeeze takes it to 0.8
 ON_THE_CUBE = "Set the cube into its square anew, turned as the square is. If it repeats, close the empty jaw: its tips should then stand 16 mm apart. If they do not, take stage 2 again"
 
@@ -301,12 +302,17 @@ def leg_table(data):
 
 
 def off_zero(rig, hub):
-    """Each leg joint's angle beyond the stand's posture (deg), the servos without torque."""
-    state, missing, _ = rig.bus().read_twice(list(config.LEG_IDS.values()))
-    if missing:
-        raise Stop(f"leg servos not answering: {missing}", PLUGS)
+    """Each leg joint's angle beyond the stand's posture (deg), the servos without torque: over a fifth of a second, since a reading
+    trembles by a step, and the soles' twist adds six of them up."""
+    seen = []
+    for _ in range(10):
+        state, missing, _ = rig.bus().read_twice(list(config.LEG_IDS.values()))
+        if missing:
+            raise Stop(f"leg servos not answering: {missing}", PLUGS)
+        seen.append([ft.steps_to_rad(state[config.LEG_IDS[n]]["position"]) for n in config.STUDY_LEGS])
+        rig.wait(config.LOOP_S)
     saved = leg_table(armprep.load_config(rig.config))
-    raw = np.array([ft.steps_to_rad(state[config.LEG_IDS[n]]["position"]) for n in config.STUDY_LEGS])
+    raw = np.mean(seen, axis=0)
     return np.degrees(raw - np.array([float(saved.get(n, 0.0)) for n in config.STUDY_LEGS]) - hub)
 
 
@@ -521,7 +527,9 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
     if not feet:
         raise Stop(f"{what}: no foot switch was read", BUILDER)
     if not floor:
-        sheet.check(f"{what}: the feet touched nothing", not any(any(f) for f in feet), do="See that the blocks are away and nothing is under the feet")
+        longest = longest_run(any(f) for f in feet)      # one closed cycle in a hundred thousand is the wire's, not a foot's
+        sheet.check(f"{what}: the feet touched nothing", longest * config.LOOP_S <= 0.1, f"for {longest * config.LOOP_S:.2f} s at the longest",
+                    do="See that the blocks are away and nothing is under the feet")
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
@@ -569,7 +577,9 @@ def walking_postures(rig, sheet):
 
 def voltage(rig, sheet):
     """The arm's lead and the battery, by the servos' own voltage readings against those without load (idle_volts). The legs
-    hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's."""
+    hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's.
+    It is read as the arm sets off back and lifts the weight. In the posture itself, which it was lowered into, the gears' friction
+    holds up to half of the load, and the motors may draw next to nothing."""
     drive = hub_at(rig, sheet, "study")
     jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
@@ -578,8 +588,10 @@ def voltage(rig, sheet):
     before = first = list(drive.run(1.0))                # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
-    rows = drive.run(4.0)[-3 * config.LOOP_HZ:]
+    drive.linked()                                       # a gamepad that fell asleep over the question: woken before the clock runs
+    left = drive.rows[-1]["t"]
     drive.back()
+    rows = [r for r in drive.rows if 0.5 <= r["t"] - left <= 2.5]                   # from when it has overcome the friction
     after = list(drive.run(1.0))                         # and just after, for what the battery falls by itself meanwhile
     before = first + after
     save_rows(rig, drive, "voltage.jsonl")
@@ -591,7 +603,7 @@ def voltage(rig, sheet):
     sag = statistics.median(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values())
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
     # what the battery gives is each motor's current times its duty, which the load reading is
-    from_battery = lambda some: AMP * statistics.median(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in some)      # noqa: E731
+    from_battery = lambda some: AMP * statistics.mean(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in some)      # noqa: E731
     more = from_battery(rows) - from_battery(before)     # the sag is of this: at the hub the arm draws a share already
     sheet.reading("the arm draws from the battery, more than at the hub", more, "A", low=LOADED_A, do=BUILDER)
     # the mean of the ten legs here: each reads in steps of 0.1 V, and the middle one stays on a step
@@ -1024,6 +1036,9 @@ def judge_walk(rig, sheet, rows, what):
     walked = [r for r in rows if r.get("policy")]
     if not walked:
         raise Stop(f"{what}: the policy did not run", BUILDER)
+    # the gears' friction grows with their load, and the walking simulation's does not: what they may hold beyond ON_TARGET_DEG comes on top of its largest
+    held = held_deg(settling.gravity(rig.held.controller.arm, rig.held.machine.hub[10:]))
+    data = {**data, "arm_error_deg_max": {j: data["arm_error_deg_max"][j] + round(max(0.0, more - ON_TARGET_DEG), 1) for j, more in zip(config.ARM, held)}}
     seen = walk_figures(walked, rig.held.controller.saturation.torque_limits)
     if not math.isfinite(seen["tilt_deg"]):
         raise Stop(f"{what}: no IMU reading", BUILDER)
@@ -1371,7 +1386,7 @@ def pickups(rig, sheet):
         drive.rows.clear()
         corrected = []
         drive.lines.append("go pickup")
-        for _ in range(round(90 * config.LOOP_HZ)):
+        for _ in range(round(PICKUP_S * config.LOOP_HZ)):
             drive.cycle()
             corrected += [t for t in drive.heard if t.startswith("pickup corrected")]
             why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low", t)), None)

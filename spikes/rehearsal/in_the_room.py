@@ -57,7 +57,7 @@ def keep(servos):
 
 def servo(i, steps, volts):
     """Servo i as it is after its power comes on: its lasting memory, no torque, standing at `steps`."""
-    s, memory = SimServo(i, position=int(round(steps)), Present_Voltage=volts), kept().get(str(i))
+    s, memory = stage_rig.as_real(SimServo(i, position=int(round(steps)), Present_Voltage=volts)), kept().get(str(i))
     if memory is not None:
         s.saved = bytearray.fromhex(memory)
         s.power_cycle()
