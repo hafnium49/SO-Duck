@@ -1,6 +1,6 @@
 """Walks with servos whose friction grows with their load. Simulation only: no SO-Duck has been built.
 
-    python spikes/walking/friction.py <Open_Duck_Playground at b9be205> <BEST_WALK_ONNX_2.onnx> <the SO-Duck's policy.onnx> [--seeds N] [--jobs N] [--sticks 0.8]
+    python spikes/walking/friction.py <Open_Duck_Playground at b9be205> <BEST_WALK_ONNX_2.onnx> <the SO-Duck's policy.onnx> [--seeds N] [--jobs N] [--sticks 0.8] [--along 0.12]
 
 In sim.py a servo's friction is one figure at every load: 0.068 N m in a leg, 0.083 in the arm. A real servo's gears are pressed together harder by a
 load. Rhoban's identification of the STS3215 (BAM, model m6, the figures of spikes/accuracy/budget.py) has 0.29 N m more for each N m of load, and 0.14
@@ -80,6 +80,7 @@ def main():
     p.add_argument("official", type=Path)
     p.add_argument("policy", type=Path)
     p.add_argument("--sticks", type=float, default=1.0, help="how far the sticks are over, of their full way; under 1 only the hardest friction is walked")
+    p.add_argument("--along", type=float, default=0.15, help="m/s: what the SO-Duck's stick asks for at the most, ahead and back; the program holds it to 0.12")
     p.add_argument("--seeds", type=int, default=8)
     p.add_argument("--jobs", type=int, default=4)
     args = p.parse_args()
@@ -90,11 +91,12 @@ def main():
           f"{0.068 + LOAD + SQUARE:.2f} N m moving, {0.068 + LOAD + AT_REST + SQUARE:.2f} at rest; elsewhere here 0.07.\n")
     print("| A servo's friction | SO-Duck, nominal | SO-Duck, every fault at once | Stock Duck, nominal | Where the SO-Duck fell |\n"
           "| --- | ---: | ---: | ---: | --- |")
-    for kind, gone in KINDS.items() if args.sticks == 1 else [list(KINDS.items())[-1]]:
+    for kind, gone in KINDS.items() if args.sticks == 1 and args.along == 0.15 else [list(KINDS.items())[-1]]:
         cells, where = [], Counter()
         for duck, robots in (("so", {"nominal": sim.Robot()}), ("so", trials.WORST), ("stock", {"nominal": sim.Robot()})):
             so = duck == "so"
-            trials.set_limits(*(args.sticks * v for v in (stock.HELD if so else stock.FULL)))
+            x, y, yaw = (args.sticks * v for v in (stock.HELD if so else stock.FULL))
+            trials.set_limits(min(x, args.along) if so else x, y, yaw)
             make = trials.so_duck if so and gone is None else stock.stock_duck if gone is None else partial(so_duck if so else stock_duck, gone)
             policy = args.policy if so else args.official
             spec, gait = (args.playground, str(policy.resolve()), None), trials.cleared_gait(policy)

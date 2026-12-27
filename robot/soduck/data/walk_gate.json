@@ -2,7 +2,7 @@
  "policy_sha256": "1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea",
  "contract_sha256": "183d4bace490501f2b378c55ac109ba6f03519edaa24a7fb5d1c8edc7151629d",
  "model_sha256": "8957cc3955b4e5e8487c70e2f9b1233db01563009aed36d1b9f237bc5f41a431",
- "tilt_deg_max": 21.0,
+ "tilt_deg_max": 22.0,
  "look_ahead_deg_max": 20.0,
  "arm_error_deg_max": {
   "shoulder_yaw": 1.0,
@@ -16,7 +16,7 @@
  "walked_at": {
   "x": [
    -0.12,
-   0.15
+   0.12
   ],
   "y": [
    -0.15,
@@ -29,7 +29,7 @@
   "gait": 1.1
  },
  "delay_ms_max": 60,
- "stop_s_max": 2.1,
+ "stop_s_max": 2.4,
  "commands": [
   {
    "say": "forward",

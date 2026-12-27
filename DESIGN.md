@@ -340,7 +340,7 @@ Done when the figures are reported. If the pass criterion is not met, this packa
 
 - The runs are more than appendix A's: fourteen robots, twenty directions, both gaits, stops and pauses at different moments of the stride. A gait is cleared only if the policy falls in none of these at it. Larger faults of the sensors and the body are tried and reported, not required.
 - A dead IMU is not in the pass criterion any more. No policy can balance on a dead reading, so the program stops the walk (7.5), and the falls that remain are stated.
-- The stock Duck's figures in the same simulation came on 2026-12-25 ([beside the SO-Duck's](spikes/walking/REPORT.md#beside-the-stock-duck)): the SO-Duck walks 124 % of the stock Duck's distance, and drifts less.
+- The stock Duck's figures in the same simulation came on 2026-12-25 ([beside the SO-Duck's](spikes/walking/REPORT.md#beside-the-stock-duck)): the SO-Duck walks 124 % of the stock Duck's distance at the same command, and drifts less. At the 0.12 m/s that its program gives at the most it walks 101 % of it.
 - The stop has a small spread, but the policy stands with its trunk leaning 15° to the left, so the hub of the walking set is that stance with the trunk level (7.6).
 
 ### 7.8 Safety and bring-up
@@ -538,7 +538,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 - **No room for the Pi in the body.** The model shows one pocket, and the Duck's own electronics may be in it. If so, another place is given from the conversion's photograph. Only a part that needs a printed holder goes to the owner ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **The radio link from inside the body** may be weaker than from the head. The link watch makes a lost gamepad safe, not rare.
 - **A cut of power drops the arm** from wherever it is: the switch, an empty battery, or the protection board tripping. Parking first and the voltage watch reduce this; nothing removes it.
-- **Sideways walking, turning and the faster gait** were tried with the arm in simulation, last on the parts of 2026-12-27, at steps 1.1 times as quick as upstream's. Turning is cleared for the owner's policy up to 0.8 rad/s and sideways walking up to 0.15 m/s; the faster gait is not ([spikes/walking](spikes/walking/REPORT.md)).
+- **Sideways walking, turning and the faster gait** were tried with the arm in simulation, last on the parts of 2026-12-27, at steps 1.1 times as quick as upstream's. Turning is cleared for the owner's policy up to 0.8 rad/s, sideways walking up to 0.15 m/s, and walking ahead and back up to 0.12 m/s; the faster gait is not ([spikes/walking](spikes/walking/REPORT.md)).
 - **Accuracy.** The mount's flex alone is three times the tolerance the targets are solved to. The budget of 7.6 may show that some stored motions do not do on a real arm what they do in the model.
 - **A servo that protects itself** may let go without the program having asked. 7.4 finds out what the firmware does.
 
