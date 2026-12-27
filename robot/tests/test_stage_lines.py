@@ -243,3 +243,21 @@ def test_who_set_the_robot_down_again_is_told_to_stay_clear_before_the_arm_sets_
     assert take(rig, 5) == 0, tail(rig)
     asked = [t for t in rig.hands.asked if "set it down half a step on" in t or "Now the arm reaches" in t]
     assert len(asked) >= 3 and all("Stay clear" in b for a, b in zip(asked, asked[1:]) if "half a step" in a), asked
+
+
+# ------------------------------------------------------------------ the servo board, as the stage itself opens it
+@pytest.mark.parametrize("fault, why, do", [("none plugged in", "no servo board", "Check the servo board's USB plug"),
+                                            ("taken", "the servo board does not open at /dev/x (busy)", "no other program uses it")])
+def test_a_servo_board_that_does_not_open_is_a_stop_that_says_so(tmp_path, monkeypatch, fault, why, do):
+    from soduck import bus, stage
+
+    def broken(error):
+        def run(*_):
+            raise error
+        return run
+    rig = stage.Rig(record=tmp_path)
+    monkeypatch.setattr(bus, "find_port", broken(ValueError("no servo board")) if fault == "none plugged in" else lambda: "/dev/x")
+    monkeypatch.setattr(bus, "open_serial", broken(OSError("busy")))
+    with pytest.raises(stage.Stop) as told:
+        rig.bus()
+    assert why in str(told.value) and do in told.value.do and rig._bus is None
