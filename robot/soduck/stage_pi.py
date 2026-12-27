@@ -17,6 +17,7 @@ import re
 import statistics
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -196,8 +197,16 @@ def imu_frame(rig, sheet):
     tilt(rig, "left side down", 1, -1, "Lift it off again and tip it onto its left side", sheet)
     rig.ask("Back to level, on its stand.")
     rig.say("\n>>> Lift it off again and turn it to its left, a quarter turn in about a second. No Enter needed.")
-    turned = until(rig, lambda: next((v for v in [imu()[2]] if abs(v) > 0.5), None), 60.0)
-    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{turned:+.1f} rad/s",
+    rates = deque(maxlen=round(2.0 / config.LOOP_S))
+
+    def round_far_enough():
+        """The angle it went through in the last two seconds: a lift wobbles faster than half a radian a second, but not far."""
+        rates.append(imu()[2])
+        angle = sum(rates) * config.LOOP_S
+        return angle if abs(angle) > 0.5 else None
+
+    turned = until(rig, round_far_enough, 60.0)
+    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{math.degrees(turned):+.0f} degrees",
                 "Turn it to its own left. If it repeats, keep the record")
     rig.ask("Set it back on its stand, the belly on the plate.")
 
