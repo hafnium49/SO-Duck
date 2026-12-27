@@ -475,7 +475,11 @@ def cmd_hours(args, say=print):
     from .upkeep import Hours
     hours = Hours(args.file)
     if args.kept:
-        said = hours.take_kept(args.kept)
+        try:
+            said = hours.take_kept(args.kept)
+        except ValueError as exc:
+            say(f"this PC's copy of the hours walked is not taken: {exc}")
+            return 3
         if said:
             say(said)
         return 0

@@ -721,3 +721,18 @@ def test_what_is_not_a_spare_for_that_joint_is_left_as_it_is(tmp_path, servos, j
     port = Recorder([SimServo(i) for i in servos])
     code, said, _ = run_prepare(tmp_path, port, lambda text: None, joint)
     assert code == 1 and re.search(why, said[-1]) and sorted(port.servos) == servos, said
+
+
+@pytest.mark.parametrize("who", ["seventh", "chain"])
+def test_a_servo_of_the_12_v_kind_is_asked_about_before_its_reading_is_written_over(tmp_path, who):
+    """It turns at 7.5 V too, only weaker, and `prepare` said PASS to it (a reader who opened the parcels, 2026-12-27)."""
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    odd = seventh if who == "seventh" else chain[2]
+    odd.set("Max_Voltage_Limit", 140)
+    port = Recorder([])
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    asked = [t for t in person.asked if "14.0 V, as the 12 V kind" in t]
+    assert code == 0 and len(asked) == 1 and "ends here" not in asked[0] and "end here with Ctrl-C" in asked[0], said
+    assert ("ID 1 allows" if who == "seventh" else "ID 3 allows") in asked[0]
+    person = run_prepare(tmp_path, port, plugs(port, chain, seventh))[2]                # prepared, it has the arm's own limit
+    assert not any("12 V kind" in t for t in person.asked)

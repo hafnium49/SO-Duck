@@ -283,3 +283,44 @@ def test_a_summary_that_cannot_be_trusted_makes_the_inspection_due(tmp_path, sin
     path = tmp_path / "h.json"
     path.write_text('{"walked_s": 1.0, "fall": false, "inspections": [], "since": %s}' % since)
     assert Hours(path).status()[0]
+
+
+def test_two_counts_of_one_robot_are_added_up(tmp_path):
+    """A new card that walked beside another PC has its own hours: the higher count alone would drop them, and a fall with them."""
+    pc = Hours(tmp_path / "pc.json")
+    pc.data["walked_s"] = 3600.0
+    pc.changed("mount", 2.0)
+    pc.data["walked_s"] = 7200.0
+    pc.save()
+    duck = Hours(tmp_path / "duck.json")
+    duck.data["walked_s"] = 600.0
+    duck.changed("forearm")
+    duck.data.update(walked_s=1800.0, fall=True)
+    duck.save()
+    assert "0.5 h, which are added" in duck.take_kept(tmp_path / "pc.json") and duck.data["walked_s"] == 9000.0 and duck.data["fall"]
+    kept = Hours(tmp_path / "duck.json")
+    assert kept.problem is None and kept.part_h("mount") == pytest.approx(1.5) and kept.part_h("forearm") == pytest.approx(1200 / 3600)
+    assert kept.take_kept(tmp_path / "pc.json") is None                                 # once
+
+    old = Hours(tmp_path / "old.json")                                                  # an old copy of the PC's own count: a part changed since is the PC's to know
+    old.data = json.loads((tmp_path / "pc.json").read_text()) | {"walked_s": 1800.0, "parts": {"mount": {"walked_s": 900.0, "limit_h": 1.0}}}
+    old.save()
+    assert "added" in old.take_kept(tmp_path / "pc.json") and old.part_h("mount") == pytest.approx(1.5)
+
+
+def test_an_inspection_on_a_new_card_ends_the_fall_that_the_copy_knows(tmp_path):
+    pc, duck = Hours(tmp_path / "pc.json"), Hours(tmp_path / "duck.json")
+    pc.data.update(walked_s=3600.0, fall=True)
+    pc.save()
+    duck.data["walked_s"] = 60.0
+    duck.inspected()
+    duck.take_kept(tmp_path / "pc.json")
+    assert not duck.data["fall"] and not duck.status()[0] and Hours(tmp_path / "duck.json").problem is None
+
+
+def test_a_copy_that_cannot_be_used_is_said(tmp_path):
+    (tmp_path / "pc.json").write_text("half a fi")
+    for path in ("pc.json", "none.json"):
+        with pytest.raises(ValueError):
+            Hours(tmp_path / "duck.json").take_kept(tmp_path / path)
+    assert not (tmp_path / "duck.json").exists()

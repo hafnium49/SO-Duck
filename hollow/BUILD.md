@@ -16,7 +16,7 @@
 | `neck_socket_mount` | 93.6 g | 82 × 48 × 128 mm |
 | `elbow_to_forearm_roll` | 56.9 g | 120 × 82 × 87 mm |
 | `forearm_roll_to_wrist` | 27.2 g | 36 × 56 × 72 mm |
-| `trunk_bracket_left`, `trunk_bracket_right` | 7.0 g each | 34 × 30 × 14 mm |
+| `trunk_bracket_left`, `trunk_bracket_right` | 7.0 g each | 35 × 30 × 14 mm |
 | `Rotation_Pitch_SO101`, the SO-101's own shoulder part, solid in its neck | 38.5 g | 60 × 46 × 84 mm |
 
 Two project files hold them, each laid out on a 180 mm bed with their settings ([Printing](#printing)): [`parts/print_project.3mf`](parts/print_project.3mf) the first plate, and [`parts/print_second.3mf`](parts/print_second.3mf) the shoulder part with the spares. Each part also has a STEP and an STL file in millimetres. The [fabrication review](FABRICATION.md) records the export checks and their limits.
@@ -144,7 +144,7 @@ The orientations below put the layers along the direction in which each part ben
 | `neck_socket_mount` | +y up, on its side, 48 mm tall | 72.4 cm² of overhang. The collar behind the servo is the widest place and lies on the bed. The upright, the saddle and the plug are narrower, so their lower side hangs 2 mm to 8 mm above the bed; the rest is inside the holder. The project gives it a brim: 14.7 cm² touch the bed. |
 | `elbow_to_forearm_roll` | +y up, the back of the servo seat on the bed, 82 mm tall | 24.6 cm² of overhang: under the two arms and the web, inside the seat and under the round ends. |
 | `Rotation_Pitch_SO101` | +y up, 46 mm tall | 21.7 cm² of overhang, 2.6 cm² on the bed: on its side, so that no walk pulls its layers apart across the neck. |
-| `trunk_bracket_left`, `trunk_bracket_right` | +x up, standing on their rear ends, 34 mm tall | Next to none. Only so the arm's pull runs along the layers: laid flat, a bracket lasts a tenth to a third as long. |
+| `trunk_bracket_left`, `trunk_bracket_right` | +x up, standing on their rear ends, 35 mm tall | Next to none. Only so the arm's pull runs along the layers: laid flat, a bracket lasts a tenth to a third as long. |
 | `forearm_roll_to_wrist` | +x up, the rim of the servo seat on the bed, 36 mm tall | 18.0 cm² of overhang, under the arm, the seat and the round end. 6.0 cm² touch the bed. |
 
 The mount would need less support on its front (−x up, 33.7 cm² of overhang), but then the layers lie across the leaning upright, which carries the whole arm. The project keeps supports out of the long screw passages. If a shred is left in a hole, a 2 mm or 3 mm drill clears it.

@@ -1,6 +1,7 @@
 """What the PC takes from the Pi for stage 2, and the Pi from the PC after it (soduck/handover.py)."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -154,9 +155,19 @@ def test_a_newer_program_says_what_it_would_end(tmp_path):
     for n in range(1, 5):
         there.set_passed(n, "then")
     there.add_part(5, "a posture")
-    assert stage.undone_by_this(tmp_path) == "passed: 3, 4; begun: 5"
+    assert stage.undone_by_this(tmp_path, tmp_path) == "passed: 3, 4; begun: 5"
+    assert stage.undone_by_this(tmp_path, Path(stage.__file__).parent) == ""              # it is there already
     now = stage.Progress(tmp_path, stage.program_digest())
     now.data = {"steps": {}, "passed": {}}
     now.set_passed(3, "now")
     now.set_steps(4, ["a step"])
-    assert stage.undone_by_this(tmp_path) == "" == stage.undone_by_this(tmp_path / "nothing yet")
+    assert stage.undone_by_this(tmp_path, tmp_path) == "" == stage.undone_by_this(tmp_path / "nothing yet", tmp_path)
+
+
+def test_a_stage_2_begun_on_another_pc_before_the_pass_does_not_take_it_back(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched, "2027-02-20 12:00:00")
+    assert take(pi)[0]
+    for when, stays in (("2027-02-19 20:00:00", True), ("2027-02-21 20:00:00", False)):
+        handover.begun(on_pc(pc, fetched), pi / "stage2", when)
+        assert take(pi)[0] is False and take(pi)[1].passed(2) is stays

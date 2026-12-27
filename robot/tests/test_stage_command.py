@@ -690,22 +690,28 @@ def test_the_parts_hours_outlive_the_ducks_card(brought_up):
     """A card written anew began the neck mount's two hours again, without a word (a reader's eight weeks, 2026-12-27)."""
     on_duck, on_pc = brought_up.home / "soduck_hours.json", brought_up.pc / "so-duck-record/hours.json"
     shutil.copytree(ROBOT / "soduck", brought_up.home / "so_duck/robot/soduck", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    count = {"walked_s": 6840.0, "fall": False, "inspections": []}
+    count = {"walked_s": 6840.0, "fall": False, "inspections": [], "count": "one"}
     on_duck.write_text(json.dumps(count))
     code, out = brought_up("walk", "\n\n\n")
     assert code == 0 and json.loads(on_pc.read_text())["walked_s"] == 6840.0 and "put back" not in out and "another version" not in out, out
     on_duck.unlink()
     code, out = brought_up("walk", "\n\n\n")
     assert code == 0 and "had no count of the hours walked: this PC's copy is put back, 1.9 h" in out and json.loads(on_duck.read_text())["walked_s"] == 6840.0, out
-    on_duck.write_text(json.dumps(count | {"walked_s": 60.0}))                          # the card's copy of long ago
+    on_duck.write_text(json.dumps(count | {"walked_s": 360.0, "fall": True, "count": "another"}))      # a new card that walked beside another PC, and fell
     code, out = brought_up("inspection", "\n")
-    assert "had only 0.0 h: this PC's copy is put back, 1.9 h" in out and json.loads(on_duck.read_text())["walked_s"] == 6840.0, out
+    assert "had only 0.1 h, which are added: this PC's copy is put back, 2.0 h" in out, out
+    got = json.loads(on_duck.read_text())
+    assert got == json.loads(on_pc.read_text()) and got["walked_s"] == 7200.0 and got["fall"]
     on_duck.write_text("half a fi")
     code, out = brought_up("inspection", "\n")
     assert "could not be read: this PC's copy is put back" in out and on_duck.with_name("soduck_hours.json.unreadable").read_text() == "half a fi", out
-    on_duck.write_text(json.dumps(count | {"walked_s": 7200.0}))                        # the Duck has walked since: its own stays
+    on_duck.write_text(json.dumps(count | {"walked_s": 7560.0}))                        # the Duck has walked since: its own stays
     code, out = brought_up("inspection", "\n")
-    assert "put back" not in out and json.loads(on_pc.read_text())["walked_s"] == 7200.0, out
+    assert "put back" not in out and json.loads(on_pc.read_text())["walked_s"] == 7560.0, out
+    on_pc.write_text("half a fi")                                                       # never replaced unseen
+    code, out = brought_up("inspection", "\n")
+    assert "is not taken: the count of hours walked" in out and on_pc.with_name("hours.json.not-taken").read_text() == "half a fi", out
+    assert json.loads(on_pc.read_text())["walked_s"] == 7560.0
 
 
 def test_a_walk_says_that_this_pc_has_another_version(brought_up):
@@ -725,6 +731,10 @@ def test_a_newer_program_is_not_put_on_the_duck_before_the_stages_that_it_ends_a
     there = (brought_up.home / "so_duck/robot/soduck/stage.py").read_text(encoding="utf-8")
     assert (there != "the version of stages 3 to 5") == taken and not (brought_up.home / "so_duck.new").exists()
     assert (brought_up.pi / "asked").exists()                                           # either way the stage goes on
+    (brought_up.home / "so_duck_record/stages.json").write_text(json.dumps({"steps": {}, "passed": {str(n): old for n in range(1, 6)}}))
+    if taken:
+        code, out = brought_up("3", "\nn\n")
+        assert "come again" not in out, out                                             # it is there already, and stage 3 not yet begun
     (brought_up.home / "so_duck_record/stages.json").write_text(json.dumps({"steps": {}, "passed": {"1": old, "2": old}}))
     code, out = brought_up("3", "\nn\n")
     assert "come again" not in out, out                                                 # nothing is ended: no question
@@ -739,12 +749,19 @@ def test_another_pc_fetches_stage_1_before_stage_2(desk):
     assert "results are still on the Duck" in out and json.loads((desk.pc / "so-duck-record/stages/stages.json").read_text())["passed"] == {"1": "then"}, out
 
 
+def test_stage_2_without_any_stage_1_says_so(desk):
+    write(desk.pc / ".so-duck/venv/bin/python", "#!/bin/bash\ntrue\n")
+    for _ in range(2):
+        code, out = desk("2", "\nn\n\n")
+        assert code == 1 and "STOP: stage 1 has not passed on this Duck" in out and "bash robot/stage.sh 1" in out, out
+
+
 NEW = "Host key verification failed."
 CHANGED = "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\nHost key verification failed."
 
 
 @pytest.mark.parametrize("says, typed, code, words", [
-    (NEW, "yes", 0, "has not met the Duck at test@pi yet"), (NEW, "no", 1, "does not answer at any address"),
+    (NEW, "yes", 0, "has not met the Duck at test@pi yet"), (NEW, "no", 1, "is not the Duck that this PC knows"),
     (CHANGED, "", 1, "ssh-keygen -R pi "), ("test@pi: Permission denied (publickey,password).", "", 1, "ssh-copy-id test@pi ")])
 def test_a_duck_that_answers_and_is_not_let_in_says_why(brought_up, says, typed, code, words):
     """Each of them said "does not answer. Is it switched on?", and no answer to that helped."""
