@@ -526,7 +526,9 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
     if not feet:
         raise Stop(f"{what}: no foot switch was read", BUILDER)
     if not floor:
-        sheet.check(f"{what}: the feet touched nothing", not any(any(f) for f in feet), do="See that the blocks are away and nothing is under the feet")
+        longest = longest_run(any(f) for f in feet)      # one closed cycle in a hundred thousand is the wire's, not a foot's
+        sheet.check(f"{what}: the feet touched nothing", longest * config.LOOP_S <= 0.1, f"for {longest * config.LOOP_S:.2f} s at the longest",
+                    do="See that the blocks are away and nothing is under the feet")
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
