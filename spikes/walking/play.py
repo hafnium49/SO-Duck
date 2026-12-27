@@ -1,6 +1,6 @@
 """Walks with servos whose gears have play. Simulation only: no SO-Duck has been built.
 
-    python spikes/walking/play.py <Open_Duck_Playground at b9be205> <BEST_WALK_ONNX_2.onnx> <the SO-Duck's policy.onnx> [--seeds N] [--jobs N] [--sticks 0.8]
+    python spikes/walking/play.py <Open_Duck_Playground at b9be205> <BEST_WALK_ONNX_2.onnx> <the SO-Duck's policy.onnx> [--seeds N] [--jobs N] [--sticks 0.8] [--along 0.12]
 
 In sim.py a servo's motor turns its joint without play. A real STS3215 has some between its motor and its output, and its encoder sits on the output. So each
 joint of legs and arm gets a second hinge behind the servo's own, free over the play and stiff at its ends. The servo's loop and the program both read the two
@@ -132,6 +132,7 @@ def main():
     p.add_argument("official", type=Path)
     p.add_argument("policy", type=Path)
     p.add_argument("--sticks", type=float, default=1.0, help="how far the sticks are over, of their full way")
+    p.add_argument("--along", type=float, default=0.15, help="m/s: what the SO-Duck's stick asks for at the most, ahead and back; the program holds it to 0.12")
     p.add_argument("--seeds", type=int, default=8)
     p.add_argument("--jobs", type=int, default=4)
     args = p.parse_args()
@@ -144,7 +145,8 @@ def main():
         cells, where, moving, stood = [], Counter(), 0, 0
         for duck, robots in (("so", {"nominal": sim.Robot()}), ("so", trials.WORST), ("stock", {"nominal": sim.Robot()})):
             so = duck == "so"
-            trials.set_limits(*(args.sticks * v for v in (stock.HELD if so else stock.FULL)))
+            x, y, yaw = (args.sticks * v for v in (stock.HELD if so else stock.FULL))
+            trials.set_limits(min(x, args.along) if so else x, y, yaw)
             policy = args.policy if so else args.official
             spec, gait = (args.playground, str(policy.resolve()), None), trials.cleared_gait(policy)
             jobs = [((c, name), dict(spec=spec, robot=replace(robot, seed=seed), arm=trials.CARRY, command=v, gait=gait, duck=partial(so_duck if so else stock_duck, deg),
