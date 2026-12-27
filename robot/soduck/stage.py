@@ -35,7 +35,7 @@ import numpy as np
 from . import config
 from .armprep import Hands, Refused
 from .bus import BusError, PortError
-from .controller import steady
+from .controller import deaf, steady
 
 HOME = Path.home()
 RECORD = HOME / "so_duck_record"
@@ -425,7 +425,7 @@ def heard_from_none(rig, stage):
     the servo that happened to be asked. None where one answers. At stage 2 there are the arm's alone."""
     try:
         bus = rig.bus()
-        if any(bus.ping(i, wait=False) for i in (config.ARM_IDS if stage == 2 else config.ALL_IDS).values()):
+        if bus.read_each(list((config.ARM_IDS if stage == 2 else config.ALL_IDS).values()), "ID"):         # late answers count: it is there
             return None
         broken = getattr(bus, "port_error", None)
         return Stop(f"the servo board's USB port fails: {broken}", USB_CABLE) if broken else Stop("no servo answers", ALL_SILENT)
@@ -497,8 +497,9 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
         stop = Stop(*unwritten(exc)) if full else Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
         kept(say, lambda: rig.file("error.txt", text))
-    if stop is not None and stage > 1 and SILENCE.search(stop.what) and not stop.what.startswith("fallen"):
-        none = heard_from_none(rig, stage)
+    if stop is not None and stage > 1 and SILENCE.search(stop.what) and not re.search("^fallen|still answering", stop.what):
+        with deaf():                                     # a second Ctrl-C here would leave the servos holding, and nobody told
+            none = heard_from_none(rig, stage)
         if none is not None:
             none.redo = stop.redo
             stop = none

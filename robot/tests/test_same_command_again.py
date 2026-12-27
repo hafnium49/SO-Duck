@@ -1,5 +1,6 @@
 """The same command again after a stop: with the fault put right it passes, and it looks anew at what the repair touched."""
 import json
+import signal
 from pathlib import Path
 
 import pytest
@@ -221,3 +222,59 @@ def test_a_leg_servo_that_starts_anew_as_the_feet_hang_is_told_as_one_without_to
     assert take(rig, 4) == 1
     do = stopped(rig, 4, "hanging, the legs hold their stance within")["do"]
     assert "no torque in servo 12 (right_hip_pitch)" in do and "let it cool" in do and "whether something holds" not in do
+
+
+def test_an_answer_that_comes_late_is_a_missed_one_in_stage_3s_look_at_the_bus(tmp_path):
+    """The loop does not wait for it. The look did, and passed a servo that answered late every two seconds."""
+    rig, port = duck(tmp_path, 3)
+    rig.probe_s, read, late, asked = 0.6, port.read, [], []
+
+    def slow(size):
+        if late:
+            return late.pop()
+        data = read(size)
+        if len(data) > 200:                              # the question for all
+            asked.append(1)
+            if len(asked) % 5 == 0:
+                late.append(data[-21:])
+                return data[:-21]
+        return data
+    port.reset_input_buffer = late.clear                 # what came too late goes before the next question
+    rig.on_say["two minutes, nothing to do"] = lambda r: setattr(port, "read", slow)
+    assert take(rig, 3, "bus") == 1
+    stopped(rig, 3, "loops with a missed answer, from [46]")
+
+
+def test_a_ctrl_c_while_all_are_asked_after_a_stop_leaves_nobody_untold(tmp_path, monkeypatch):
+    """It ended the command there, the servos holding, with no word on the robot that will drop."""
+    rig, port = duck(tmp_path, 4)
+    real = stage.heard_from_none
+
+    def again(*args):
+        signal.raise_signal(signal.SIGINT)
+        return real(*args)
+    monkeypatch.setattr(stage, "heard_from_none", again)
+    when(rig, "both feet hang free: yes", lambda r: setattr(port.servos[22], "mute", True))
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)            # a suite in the background ignores it
+    try:
+        assert take(rig, 4) == 1
+    finally:
+        signal.signal(signal.SIGINT, before)
+    stopped(rig, 4, "22")
+    assert rig.held is None and any("Hold the robot" in t or "hold the robot" in t for t in rig.said[-3:]), rig.said[-3:]
+
+
+def test_a_stop_that_comes_in_while_the_servos_are_asked_is_told_as_one_that_does_not_cut(tmp_path):
+    """The stop has to cut all at once: five still answered. That none did a moment later is no reason to ask whether it is pressed."""
+    rig, port = duck(tmp_path, 3, answers={"Press the stop.": lambda p: ""})
+    write, asked = port.write, []
+
+    def pressed(data):
+        if rig.hands.asked and "Press the stop." in rig.hands.asked[-1]:
+            asked.append(1)
+            if len(asked) == 6:
+                switch(port, False)
+        return write(data)
+    port.write = pressed
+    assert take(rig, 3, "stop") == 1
+    assert "not in the servos' supply" in stopped(rig, 3, "the stop cuts all seventeen", "still answering")["do"]

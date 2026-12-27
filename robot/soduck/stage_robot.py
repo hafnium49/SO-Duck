@@ -31,6 +31,7 @@ from . import library as stored_motions
 from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
+from .bus import hurried
 from .drive import Drive, Unheard, what_to_do
 from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
 from .stage_arm import ON_TARGET_DEG, drop_rows, jog_all_ways, save_rows
@@ -405,7 +406,8 @@ def bus(rig, sheet):
     rig.say("   two minutes, nothing to do")
     while time.perf_counter() < end:
         t0 = time.perf_counter()
-        _, missing, _ = link.read_state(ids, electrical=True)
+        with hurried(link):                              # as the loop reads: what comes late is missed
+            _, missing, _ = link.read_state(ids, electrical=True)
         missed, twice, before, short = missed + missing, twice | set(missing) & set(before), missing, short + bool(missing)
         infer()
         took.append(1e3 * (time.perf_counter() - t0) + write_ms)

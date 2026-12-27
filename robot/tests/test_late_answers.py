@@ -7,7 +7,7 @@ import types
 import numpy as np
 import pytest
 
-from soduck import cli, config, library, settle
+from soduck import cli, config, library, settle, stage
 from soduck import bus as buslib
 from soduck import feetech as ft
 from soduck.arm import load_arm
@@ -349,3 +349,43 @@ def test_the_arm_alone_on_its_stand_is_asked_once_more_too():
         return b"" if len([n for n in asked if n < 512]) <= 2 else data
     port.read = deaf
     assert hwi.read() and len(asked) == 4
+
+
+def test_a_bus_that_flickers_does_not_get_one_long_turn_after_the_other(walks):  # noqa: F811
+    """Each third question was heard, so no servo ever counted as silent, and the walk went on at 58 ms a turn."""
+    c, port, _ = walks()
+    assert c.hwi.read()
+    asked, seen, read = [0], [], port.read
+
+    def flickers(size):
+        data = read(size)
+        if size >= 512:
+            return b""
+        asked[0] += 1
+        return b"" if asked[0] <= 2 else data
+    port.read = flickers
+    for _ in range(100):
+        asked[0] = 0
+        c.hwi.read()
+        seen.append((asked[0], len(c.hwi.missing)))
+    assert sum(n >= 3 for n, _ in seen) <= 2 and sum(m == 17 for _, m in seen) >= 49, seen
+
+
+def test_an_answer_to_the_loops_second_question_is_waited_out_too():
+    """The second question was served by the first one's late answer, and its own came after what had been waited for."""
+    sim = duck([41, 42, 43])
+    bus = buslib.Bus(Slow(sim, lambda k: {0: 0.006, 1: 0.011}.get(k, 0.0012)))
+    with buslib.hurried(bus):
+        assert bus.read_twice([41, 42, 43])[1] == []
+    want = {n: sim.servos[41].get(n) for n in NAMES}
+    assert bus.read_registers(41, NAMES) == want
+
+
+def test_servos_that_answer_late_are_there():
+    """A stop that spoke of the one that is missing was told as the stop button, for the others were not waited for."""
+    sim = duck(list(config.ARM_IDS.values()))
+    sim.servos[46].mute = True
+    assert stage.heard_from_none(types.SimpleNamespace(bus=lambda: buslib.Bus(Slow(sim, lambda k: 0.014))), 2) is None
+    for servo in sim.servos.values():
+        servo.mute = True
+    assert stage.heard_from_none(types.SimpleNamespace(bus=lambda: buslib.Bus(Slow(sim, lambda k: 0.014))), 2).what == "no servo answers"
