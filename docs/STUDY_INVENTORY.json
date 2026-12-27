@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 48593,
-      "sha256": "bea042989d12c2e63ef87e959d9b0a69b877ae5e1a34648467b6571bce90d9b3"
+      "bytes": 48685,
+      "sha256": "432fb88f0efc50fac8b6bfb14056076977e0ec9384619daaa5c215c8c4c0da58"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1757,8 +1757,8 @@
     },
     {
       "path": "robot/soduck/bus.py",
-      "bytes": 10705,
-      "sha256": "15e37165c3df30707b60f125770aa6b1a0fab4e715901be820e600b4e29b3a63"
+      "bytes": 11466,
+      "sha256": "c2b0c690dafab589c27ae9f46f213b32aa814e252aa606f8ad2884b34f6dd6dc"
     },
     {
       "path": "robot/soduck/cli.py",
@@ -1942,8 +1942,8 @@
     },
     {
       "path": "robot/tests/by_the_clock.py",
-      "bytes": 4844,
-      "sha256": "f7d38da04766daab6d5107c0b9265a82c082a9a7310c755ae0af29b14cd18b4e"
+      "bytes": 5417,
+      "sha256": "9149e8c624afa70fccd9bbe564bcb5a7866a7713372461d335ab14451175f535"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/tests/test_bus.py",
-      "bytes": 7594,
-      "sha256": "e3756921b311da10510b43be9a303fd5784fcd111c81d42a33e3eff25ad54161"
+      "bytes": 9520,
+      "sha256": "8bec6c56cce2133f04a6f410c12cd958e8efa1c81018d5f2d3067c82762f474e"
     },
     {
       "path": "robot/tests/test_control.py",
@@ -2033,7 +2033,7 @@
     {
       "path": "robot/tests/test_late_answers.py",
       "bytes": 11376,
-      "sha256": "2b095c5fec517678c338fb26fcc200d0a97053a0c5abbda79363e7232f879951"
+      "sha256": "d8a320d261547c1472434c5b152c943f2667ba5a1accf8a8f8ce341a1d2460ed"
     },
     {
       "path": "robot/tests/test_motions_file.py",
@@ -2087,8 +2087,8 @@
     },
     {
       "path": "robot/tests/test_real_pad.py",
-      "bytes": 7215,
-      "sha256": "4b2137a553e0b209f660f73cc9ee1f3ecaff3a215927ace2b7dc5220c4781511"
+      "bytes": 7285,
+      "sha256": "f581f2b31345ed536d2c4b65e35072ed50fecb0d819e8d5bf2fcf9aa5792040d"
     },
     {
       "path": "robot/tests/test_real_port.py",
@@ -3027,8 +3027,8 @@
     },
     {
       "path": "spikes/rehearsal/REPORT.md",
-      "bytes": 15949,
-      "sha256": "cd895e46a9dc28d3017b4ae6eb6818b908f86cb90c774406a0c44459b55689f6"
+      "bytes": 16174,
+      "sha256": "a5aee68935ceccc323988df9ba3e7fe3d03828794fc242356ab80b9a675d8e8a"
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
@@ -3571,5 +3571,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117845504
+  "total_bytes": 117849151
 }
