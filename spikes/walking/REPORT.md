@@ -245,14 +245,14 @@ What no earlier trial had, at the held ranges. Five robots of each: the nominal 
 
 | | Stock Duck | SO-Duck |
 | --- | ---: | ---: |
-| A floor that slopes by 2°; 4°; 6° | 0; 11; 52 in 120 | 0; 28; 106 in 120 |
-| A steady pull on the trunk of 0.5 N; 1 N; 2 N | 0; 2; 41 in 120 | 0; 1; 31 in 120 |
-| A hard floor uneven by 3 mm; 6 mm; 10 mm, a bump or a dip every 50 mm | 0; 0; 12 in 180 | 0; 3; 17 in 180 |
-| A push on the trunk for 0.1 s while it walks, 5 N; 10 N; 15 N; 20 N | 0; 16; 63; 123 in 160 | 0; 0; 14; 57 in 160 |
-| The same while it stands | 0; 24; 72; 123 in 160 | 0; 27; 47; 71 in 160 |
+| A floor that slopes by 2°; 4°; 6° | 0; 11; 52 in 120 | 0; 35; 104 in 120 |
+| A steady pull on the trunk of 0.5 N; 1 N; 2 N | 0; 2; 41 in 120 | 0; 0; 24 in 120 |
+| A hard floor uneven by 3 mm; 6 mm; 10 mm, a bump or a dip every 50 mm | 0; 0; 12 in 180 | 0; 3; 16 in 180 |
+| A push on the trunk for 0.1 s while it walks, 5 N; 10 N; 15 N; 20 N | 0; 16; 63; 123 in 160 | 0; 0; 11; 55 in 160 |
+| The same while it stands | 0; 24; 72; 123 in 160 | 0; 26; 47; 67 in 160 |
 
-- **The floor for a walk is level to about 1°,** which is 17 mm over a metre. At 2° the SO-Duck fell in none of 120 walks, at 3° in 6. With the arm's softer hold and the mount's give, which this comparison leaves out, it was 3 at 2° and 12 at 3° ([`floor.txt`](floor.txt)). Falling away behind the robot is the worst direction. The program [looks at the floor](#what-the-program-does-differently-now) before it walks.
-- **The tether has to hang slack.** 1 N, the weight of 100 g, felled it once in 120 walks. 2 N, pulling back, is the worst case, and that is the side the cord is held on.
+- **The floor for a walk is level to about 1°,** which is 17 mm over a metre. At 2° the SO-Duck fell in none of 120 walks, at 3° in 3. With the arm's softer hold and the mount's give, which this comparison leaves out, it was 3 at 2° and 12 at 3° ([`floor.txt`](floor.txt)). Falling away behind the robot is the worst direction. The program [looks at the floor](#what-the-program-does-differently-now) before it walks.
+- **The tether has to hang slack.** 1 N, the weight of 100 g, felled it in none of 120 walks here and in one on the parts before. 2 N felled it in 24 of 120, and pulling back is the worst case, and that is the side the cord is held on.
 - **A hard floor may be uneven by a few millimetres.** A door sill or the edge of a mat is more than that. Carpet gives way, and was not tried. Foam mats [were](#on-foam-mats).
 - **Pushes:** the SO-Duck takes them better than the stock Duck, in a walk and, from 15 N on, standing.
 
