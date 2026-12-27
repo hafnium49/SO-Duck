@@ -48,7 +48,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 - **Hardware is the owner's.** The author of the preparation cannot print, wire, power or measure anything. What the owner does is [OWNER_TASKS.md](OWNER_TASKS.md), and why is section 9.
 - **No silent human tasks, and as few as possible** (the owner's rule, 2026-12-09). Before a person is given a task, it is designed away if it can be: computed, taken at its worst case, replaced by an option that works either way, measured by the robot anyway, or folded into a step the person takes anyway. What is left goes into [OWNER_TASKS.md](OWNER_TASKS.md) only, and is told to the owner.
 - **Servo seats are the stock SO-101 seats**, with all four screws. Custom and stock parts are weighed by the same rule.
-- **Weight margin.** Worked out part by part on 2026-12-07 and again on 2026-12-25 ([hollow/BUILD.md](hollow/BUILD.md), printing): the count of 85 holds until the two links together weigh about 10 g more than modelled, however the extra is split between them, or the mount about 110 g more. With the cables and electronics counted as well, every target passes with each part 1 g off, the most that was tried ([hollow/PRINT_REPLAY.md](hollow/PRINT_REPLAY.md#the-chosen-profile)). The figures first written here, about 2 g on the links and 16 g over the three parts, came before that. Cables and connectors on the arm are weight on the arm and count against this.
+- **Weight margin.** Worked out part by part on 2026-12-07 and again on 2026-12-27 ([hollow/BUILD.md](hollow/BUILD.md), printing): the count of 85 holds until the two links together weigh about 2 g more than modelled, or the mount about 40 g more. It was 10 g and 110 g until the forearm link was made 9 g heavier, so that walking does not crack it. With the cables and electronics counted as well, 82 pass with each part 1 g off, the most that was tried ([hollow/PRINT_REPLAY.md](hollow/PRINT_REPLAY.md#the-chosen-profile)). Cables and connectors on the arm are weight on the arm and count against this.
 - **Like is compared with like.** The load limit is the stock SO-101 arm's own worst shoulder torque, and both arms are modelled today without cables, screws and horns. The owner's rule is that custom and stock parts are weighed alike. **(call, applying that rule)** When cables, screws and horns are added to the SO-Duck's model, the same kinds of items are added to the stock arm's model and the limit is recomputed. Both counts are reported: like for like, and with the additions on the SO-Duck alone. The support margin is not a comparison and takes the additions as they are.
 - **The Duck's computer is a Raspberry Pi Zero 2W** running [Open_Duck_Mini_Runtime](https://github.com/apirrone/Open_Duck_Mini_Runtime) (read at commit `376de65`): one Feetech bus at 1 Mbaud through `rustypot` on `/dev/ttyACM0`, a BNO055 on I2C, foot switches on GPIO 22 and 27, a 50 Hz control loop.
 - **The walking policy's contract is fixed:** 101 observations in, 14 joint targets out, of which four are head joints (`neck_pitch`, `head_pitch`, `head_yaw`, `head_roll`). The SO-Duck has none of those four joints.
@@ -61,7 +61,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 
 - Three printable parts, a fastener list, eleven assembly steps, a horn-indexing check and print orientations are in `hollow/BUILD.md`. Nothing has been printed.
 - The servo seats were expected to be tight: in the model the servo sat up to 0.40 mm inside the seat band. Since 2026-12-23 both links' bands are opened by that much.
-- The model weighs 2.201 kg. The stock Duck model weighs 2.107 kg. Arm, mount and the trunk's two brackets weigh 0.730 kg; the head they replace weighs 0.582 kg.
+- The model weighs 2.215 kg. The stock Duck model weighs 2.107 kg. Arm, mount and the trunk's two brackets weigh 0.745 kg; the head they replace weighs 0.582 kg.
 - `hollow/BUILD.md` numbered the arm's servos 31 to 37 and said the bus runs from the trunk to the gripper. Cable lengths and routes were not worked out. Since 2026-12-09 it has the IDs 40 to 46, the cable lengths and routes of BUILD_PLAN section 4, and a print and fit checklist (7.9).
 - The study checks end postures only. Motion between them is unchecked.
 
@@ -488,7 +488,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 
 | Task | What it is for | Why it needs a person |
 | --- | --- | --- |
-| [3. Print and buy](OWNER_TASKS.md#3-print-and-buy) | One print job (three parts, two small brackets and the parking pad) and one order | A printer and a payment |
+| [3. Print and buy](OWNER_TASKS.md#3-print-and-buy) | One print job on two plates (three parts, two small brackets, the shoulder part, the parking pad and the spares) and one order | A printer and a payment |
 | [4. Convert the body](OWNER_TASKS.md#4-convert-the-body) | The build | Hands |
 | [5. Bring-up](OWNER_TASKS.md#5-bring-up) | Each stage's first power-on, from the Pi alone to walking with the arm, with the program installed at stage 1 | A person who can cut the power by hand. The independent stop exists because software cannot be trusted to stop itself |
 | [6. Maintenance](OWNER_TASKS.md#6-maintenance) | Screws loosen and printed parts crack as the robot walks | Eyes and a screwdriver |
