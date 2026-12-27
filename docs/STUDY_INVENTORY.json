@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 46363,
-      "sha256": "98870e4ef3a76af958bda064227bab36936df3cde67adb0118fd02ba6335ee5a"
+      "bytes": 46389,
+      "sha256": "e9760ebe9c141de544d47cb07dd0705fec221670eff7055104cebdb6608943e7"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -3591,5 +3591,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123210042
+  "total_bytes": 123210068
 }
