@@ -2077,7 +2077,7 @@ def test_a_usb_port_that_fails_before_a_drive_runs_is_told_as_the_cable(tmp_path
 @pytest.mark.parametrize("breaks, words, do", [
     pytest.param(lambda port: setattr(port, "write", lambda *_: (_ for _ in ()).throw(OSError("gone"))), "USB port fails", "USB cable", id="the port"),
     pytest.param(lambda port: switch(port, False), "no servo answers", "If the stop is pressed", id="the stop"),
-    pytest.param(lambda port: setattr(port.servos[22], "mute", True), "servos not answering: [22]", "that servo's plugs", id="one servo")])
+    pytest.param(lambda port: setattr(port.servos[22], "mute", True), "servos not answering: [22]", "plugs of that servo", id="one servo")])
 def test_servos_that_fall_silent_under_a_drive_are_told_by_their_cause(tmp_path, breaks, words, do):
     rig, port = duck(tmp_path, 4)
     when(rig, "study 20:", lambda r: breaks(port))
