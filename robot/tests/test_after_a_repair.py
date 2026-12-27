@@ -1,12 +1,14 @@
 """A stop that sends the person to a screw or to a new part: what was measured with the old one counts no more."""
+import itertools
 import json
 import math
 import time
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
-from soduck import handover, stage, stage_robot
+from soduck import config, handover, stage, stage_robot
 from test_stage_arm import bench, only
 from test_stage_robot import cleared, duck, in_a_walk, leg, servo, tail, take
 
@@ -443,7 +445,7 @@ def test_a_new_leg_servos_zero_is_stored_as_its_twins(tmp_path, deg, answer, pas
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": deg})
     real = rig.hands.answer
     asked = []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "a new servo" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "a new servo" in text else "n" if "than the stand makes them" in text else real(text)
     assert (take(rig, 3, "zeros") == 0) == passes, tail(rig)
     assert len(asked) == 1 and "The two knee joints" in asked[0] and any(words in t for t in rig.said), rig.said[-6:]
     zero = json.loads(rig.config.read_text())["joints_offsets"]["left_knee"]
@@ -486,15 +488,48 @@ def test_the_wrong_leg_typed_is_asked_about_once_more(tmp_path, then, stored):
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0})
     real, typed = rig.hands.answer, iter(["", "ｒ", then])
     asked = []
-    rig.hands.answer = lambda text: (asked.append(text), next(typed))[1] if "Type l, r or n" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), next(typed))[1] if "Type l, r or n" in text else "n" if "than the stand makes them" in text else real(text)
     assert (take(rig, 3, "zeros") == 0) == bool(stored), rig.said[-4:]
     assert len(asked) == 3 and "looks like the other leg" in asked[2] and "left knee reads +6" in asked[2]
     zeros = json.loads(rig.config.read_text())["joints_offsets"]
     assert all(abs(math.degrees(z) - stored.get(n, 0.0)) < 0.3 for n, z in zeros.items()), zeros
 
 
+@pytest.mark.parametrize("seed", range(6))
+def test_a_duck_whose_legs_were_never_trimmed_gets_its_zeros_from_the_stand(tmp_path, seed):
+    """All 14 zeros in the owner's configuration are 0, and a horn goes on by teeth of 14.4 degrees. It walked so. Stage 3 sent it to a session, the head off."""
+    off = np.random.default_rng(seed).uniform(-6.0, 6.0, 10).round(1)
+    off[[0, 5]] -= off[[0, 5]].mean()                    # both feet turned alike is the trunk's place (TURNED_DEG)
+    names = config.STUDY_LEGS
+    rig, _ = duck(tmp_path, 3, legs_off=dict(zip(names, off.tolist())))
+    rig.hands.answers["a new servo"] = lambda p: "n"
+    code = take(rig, 3, "zeros")
+    asked = [t for t in rig.hands.asked if "further apart than the stand makes them, twice over" in t]
+    zeros = json.loads(rig.config.read_text())["joints_offsets"]
+    left = off - np.degrees([zeros.get(n, 0.0) for n in names])
+    assert code == 0, (off, rig.said[-3:])
+    assert len(asked) == 1 and "no zeros against that" in asked[0]
+    for k in range(5):                                   # what is left is alike in both legs, and a quarter of what was
+        assert abs(left[k] - stage_robot.TWINS[k] * left[k + 5]) < 0.5 and abs(left[k]) <= 0.25 * abs(off[k] + stage_robot.TWINS[k] * off[k + 5]) + 0.4, (names[k], off, left)
+
+
+@pytest.mark.parametrize("case, answer", [("it reads otherwise the second time", "y"), ("a tooth off", "y"), ("no", "n")])
+def test_what_no_horn_does_is_not_stored(tmp_path, monkeypatch, case, answer):
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 13.5, "left_ankle": 7.0} if case == "a tooth off" else {"left_knee": 6.0, "left_ankle": 5.0})
+    before = json.loads(rig.config.read_text())["joints_offsets"]
+    if case.startswith("it reads"):
+        read, n = stage_robot.off_zero, itertools.count()
+        monkeypatch.setattr(stage_robot, "off_zero", lambda *a: read(*a) + np.eye(10)[3] * 2.5 * (next(n) % 2))
+    rig.hands.answers["further apart than the stand makes them"] = lambda p: answer
+    assert take(rig, 3, "zeros") == 1
+    assert json.loads(rig.config.read_text())["joints_offsets"] == before, rig.said[-3:]
+    assert any("further apart than the stand makes them" in t for t in rig.hands.asked) == (not case.startswith("it reads"))
+    assert not case == "a tooth off" or "a tooth off" in rig.said[-1], rig.said[-1]
+
+
 def test_two_joints_off_are_the_stands_or_the_feets_and_store_nothing(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0, "right_ankle": -6.0})
+    rig.hands.answers["further apart than the stand makes them"] = lambda p: "n"
     assert take(rig, 3, "zeros") == 1 and not any("a new servo" in t for t in rig.hands.asked)
 
 

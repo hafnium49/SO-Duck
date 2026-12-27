@@ -199,6 +199,8 @@ def project(plate=FIRST):
         'Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>\n',
         "3D/3dmodel.model": head + '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
         'xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06">\n<metadata name="slic3rpe:Version3mf">1</metadata>\n'
+        # Bambu Studio and OrcaSlicer read the zones as zones only in a file that names PrusaSlicer here; otherwise each part and its boxes are one lump
+        '<metadata name="Application">PrusaSlicer-2.7.2</metadata>\n'
         f'<metadata name="Title">SO-Duck printed parts</metadata>\n<resources>\n{"".join(objects)}</resources>\n<build>\n{"".join(items)}</build>\n</model>\n',
         "Metadata/Slic3r_PE_model.config": f'{head}<config>\n{"".join(configs)}</config>\n',
     }
