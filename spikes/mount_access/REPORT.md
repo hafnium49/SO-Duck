@@ -97,6 +97,10 @@ Distances are measured along the screw axis, outward from the wall's outer face.
 - The front result does not depend on the head either, because the shaft is what meets the shell.
 - The front screws can be driven with the arm built. So screw access alone does not force the mount to go on before the arm. The shell does force it (see "What the design should do next").
 
+### 2b. The way out for the legs and the hip yaw servos (`leg_out.txt`)
+
+Added 2026-12-27 (`leg_out.py`, on upstream's CAD, not tried on the Duck). The pages had said that a leg comes out downward with its hip yaw servo. It cannot: `roll_motor_bottom` has a stub in the roll bearing of `trunk_bottom`, and the servo above it has no room to rise. The way that is free: the leg's fork off the hip roll servo's two horns, outward; the two screws between that servo and `roll_motor_bottom`; the upper servo's four screws; then both servos straight to the front, out of the pocket of `trunk_top`. The mount stays 4.5 mm clear of that way or more. CONVERSION.md step 4 says it.
+
 ### 3. The cable way into the trunk (`voxels.txt`, `route.txt`, `route.csv`, `sections.png`)
 
 **Candidates**
