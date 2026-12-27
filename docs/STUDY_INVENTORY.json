@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 58022,
-      "sha256": "7eb635e515921cf9108070c14b68d9629504e764dcfa2894e6646d67baef396b"
+      "bytes": 58082,
+      "sha256": "d2551ad910897d0762cfb5e2de309bd3a9047067008e3d486354b7b36ef499f6"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/duck_ssh.sh",
-      "bytes": 9953,
-      "sha256": "7473207faa95f973d7c35ae9fe8ab24f457c20ac9434c62dba1ce7d7068012b8"
+      "bytes": 9996,
+      "sha256": "82a05e41d03c99a120ed537f9d5e72920cd31dc1cf94e272e577deddeeb52bcf"
     },
     {
       "path": "robot/fork/soduck_walk.py",
@@ -1822,8 +1822,8 @@
     },
     {
       "path": "robot/soduck/armprep.py",
-      "bytes": 50987,
-      "sha256": "3dd4a8294428b6cb7419d4a16ffed2727853a7d732bcf8ec2ecb4f97f7f49d59"
+      "bytes": 51602,
+      "sha256": "bcb6ffae775b0a06ac1da6f93db2787395346d197d48259eef9b88628c8bcb16"
     },
     {
       "path": "robot/soduck/bench.py",
@@ -1862,8 +1862,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 69058,
-      "sha256": "438898339f4bbfd12ab8d78a27685634af6d0c5500470f264e55eae5f2afb4d6"
+      "bytes": 69133,
+      "sha256": "56efdafd3d4568d55d7028cc4ade2733919b6991bfcb14967a80904bb16a58d5"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1932,8 +1932,8 @@
     },
     {
       "path": "robot/soduck/handover.py",
-      "bytes": 5763,
-      "sha256": "4ad44f5f94c037af106efe333fc5f12c0e75a7e6a90d42b57077cca6ab549c07"
+      "bytes": 6041,
+      "sha256": "1519b143e0593faa2ba912ada74f38239b40d51ac554caabdc2466fa2f70bb9e"
     },
     {
       "path": "robot/soduck/hwi.py",
@@ -1977,8 +1977,8 @@
     },
     {
       "path": "robot/soduck/stage.py",
-      "bytes": 38718,
-      "sha256": "82ae4b4fc800965a812f4f3e178218c962d497c6c817725e210b81ace6813f3a"
+      "bytes": 38733,
+      "sha256": "c18258dd982bf5afeb73b288bf1e64640a52190fa0f21c79bd2c6d596e78f468"
     },
     {
       "path": "robot/soduck/stage_arm.py",
@@ -1992,8 +1992,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 130504,
-      "sha256": "731c0684df0f426f1cabf22d7043eab424ef44157da5ff41d04759b7c7502b1c"
+      "bytes": 131296,
+      "sha256": "01de3a674248e4657230929c7e37708254f9c9edccf924c042823196e11a60c9"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 39853,
-      "sha256": "e85784e39c648d4d94b4238640f72ecad1148c227bcf3e253fcee0f7a7cd795d"
+      "bytes": 39975,
+      "sha256": "b010c5999779b5a2b22bd27f1652a69b50eefddb29c7b2b83ad3faf6bdb0fba9"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2077,8 +2077,8 @@
     },
     {
       "path": "robot/tests/test_armprep.py",
-      "bytes": 49662,
-      "sha256": "e56912aff65bcf1b224651c5c0fa65ce72e00214d33f3273ad2c3c7a47ae8079"
+      "bytes": 50515,
+      "sha256": "ec013d12ee962910e0b8b3ecd625bc211fa5371ae31971304eac62ff0150baec"
     },
     {
       "path": "robot/tests/test_boot.py",
@@ -2112,8 +2112,8 @@
     },
     {
       "path": "robot/tests/test_handover.py",
-      "bytes": 9660,
-      "sha256": "a81649103b07b052fc7f5c03356d7e35b2e0a678884cbc0a8592ea4bc635c8da"
+      "bytes": 10400,
+      "sha256": "ac887f3573a889e299011acf493a38fe8d1fdff3861cad72b7047ed02c64787a"
     },
     {
       "path": "robot/tests/test_late_answers.py",
@@ -2247,8 +2247,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 131555,
-      "sha256": "c66867aedb7549410d6fc219766e5efacce3038aadbce9d5f8cb43e82a32c32e"
+      "bytes": 132337,
+      "sha256": "5cd019a79e7ba4ec5005167d2195155c854667f22ec1c3db69f17b3aaa3cf983"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -3721,5 +3721,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123893417
+  "total_bytes": 123897792
 }
