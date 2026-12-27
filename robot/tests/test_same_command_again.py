@@ -1,6 +1,7 @@
 """The same command again after a stop: with the fault put right it passes, and it looks anew at what the repair touched."""
 import json
 import signal
+import time
 from pathlib import Path
 
 import pytest
@@ -278,3 +279,38 @@ def test_a_stop_that_comes_in_while_the_servos_are_asked_is_told_as_one_that_doe
     port.write = pressed
     assert take(rig, 3, "stop") == 1
     assert "not in the servos' supply" in stopped(rig, 3, "the stop cuts all seventeen", "still answering")["do"]
+
+
+@pytest.mark.parametrize("ms", [14, 18, 22, 28])
+def test_a_bus_that_always_answers_late_does_not_pass_as_one_that_is_quick(tmp_path, ms):
+    """From 20 ms on each question was served by the answer to the one before: all there, at once, and a turn old."""
+    rig, port = duck(tmp_path, 3)
+    write, read, on_its_way, here = port.write, port.read, [], [b""]
+    rig.probe_s = 0.6
+
+    def asked(data):
+        write(data)
+        answer = read(4096)
+        if answer:
+            on_its_way.append((time.perf_counter() + ms / 1000, answer))
+        return len(data)
+
+    def arrive():
+        while on_its_way and on_its_way[0][0] <= time.perf_counter():
+            here[0] += on_its_way.pop(0)[1]
+
+    def reset():
+        arrive()
+        here[0] = b""
+
+    def heard(size):
+        end = time.perf_counter() + port.timeout
+        arrive()
+        while len(here[0]) < size and time.perf_counter() < end:
+            time.sleep(0.0003)
+            arrive()
+        out, here[0] = here[0][:size], here[0][size:]
+        return out
+    rig.on_say["two minutes, nothing to do"] = lambda r: port.__dict__.update(write=asked, read=heard, reset_input_buffer=reset)
+    assert take(rig, 3, "bus") == 1
+    stopped(rig, 3, "the loop, 99th percentile" if ms == 14 else "loops with a missed answer" if ms < 28 else "no servo missed two answers running")
