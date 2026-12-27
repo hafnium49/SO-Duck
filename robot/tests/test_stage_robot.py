@@ -1895,6 +1895,22 @@ def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):
     stopped(rig, 5, "the soles' twist has changed since stage 3 by")
 
 
+def test_a_new_run_reads_the_soles_again_before_the_reach_after_the_walks(tmp_path):
+    """The walks passed in an earlier run, and an ankle's horn has slipped since: the legs held since the hub read their own goals and say nothing of it."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    set_down = [part for part in rig.hands.answers if "et it down on" in part]
+
+    def slipped(p, was=None):
+        for name, nm in (("left_ankle", 0.65), ("right_ankle", -0.65)):
+            servo(rig, config.LEG_IDS[name]).external_nm = lambda _, nm=nm: nm
+        return was(p) if callable(was) else was
+    for part in set_down:
+        rig.hands.answers[part] = lambda p, was=rig.hands.answers[part]: slipped(p, was)
+    assert take(rig, 5, "after") == 1, tail(rig)
+    stopped(rig, 5, "before the reach: the soles' twist has changed since stage 3 by")
+
+
 def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):
     """A foot switch that opens just after the policy starts: nothing is read then, however long the person waited before."""
     rig, port = duck(tmp_path, 5)
