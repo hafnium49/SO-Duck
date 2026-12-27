@@ -225,3 +225,20 @@ def test_a_silent_servo_is_not_asked_a_third_time():
     with pytest.raises(BusError):
         bus.read_register(41, "Lock")
     assert len(seen) == 2
+
+
+def test_a_damaged_answer_is_no_reason_not_to_take_hold():
+    """One spoilt answer in the only look before the torque ended stage 2 with an error of the program's own."""
+    from soduck import servotools
+    port = duck([40, 41])
+    bus, read, first = Bus(port), port.read, []
+
+    def once(size):
+        data = read(size)
+        if data and not first:
+            first.append(1)
+            data = data[:5] + bytes([data[5] ^ 4]) + data[6:]
+        return data
+    port.read = once
+    servotools.turn_on(bus, [40, 41], wait=port.step)
+    assert first and all(s.get("Torque_Enable") for s in port.servos.values())
