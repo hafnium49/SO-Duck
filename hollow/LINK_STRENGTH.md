@@ -13,30 +13,30 @@ The forearm link is still the under arm's Y fork, hollow, with the web behind th
 
 ## How long they walk
 
-Hours at full stick with all commands together, at the steps of now, 1.1 times as quick as upstream's ([why](../spikes/walking/REPORT.md#why-the-steps-are-quicker)), the arm at the carry posture, until the design life is used up, a limit that nine in ten parts outlast. "As designed" is the robot with every printed part giving as it does; the other is the worst robot of the walking study. The figures of today's parts are on cubes of 0.5 and 0.4 mm, those of the parts before on 0.5 mm cubes, by the same program and the same walks; that run's output is not kept.
+Hours at full stick with all commands together, at the speeds that the program holds, 0.12 m/s ahead and back, and at the steps of now, 1.1 times as quick as upstream's ([why](../spikes/walking/REPORT.md#why-the-steps-are-quicker)), the arm at the carry posture, until the design life is used up, a limit that nine in ten parts outlast. "As designed" is the robot with every printed part giving as it does; the other is the worst robot of the walking study. The figures of today's parts are on cubes of 0.5 and 0.4 mm, those of the parts before on 0.5 mm cubes, by the same program and the walks of a day before, 0.15 m/s ahead and back; that run's output is not kept.
 
 | Part | Robot | Nine in ten last longer, hours | Half last longer, hours |
 | --- | --- | ---: | ---: |
 | `elbow_to_forearm_roll`, before | the mount gives way | 0.12 | 2.3 |
 | `elbow_to_forearm_roll`, before | all together 3 | 0.094 | 1.8 |
-| `elbow_to_forearm_roll`, now | nominal | 50 / 32 | 610 / 400 |
-| `elbow_to_forearm_roll`, now | the mount gives way | 15 / 8.7 | 200 / 120 |
-| `elbow_to_forearm_roll`, now | all together 1 | 17 / 11 | 230 / 150 |
-| `elbow_to_forearm_roll`, now | all together 2 | 21 / 13 | 250 / 170 |
-| `elbow_to_forearm_roll`, now | all together 3 | 9.7 / 6.3 | 130 / 86 |
+| `elbow_to_forearm_roll`, now | nominal | 59 / 37 | 710 / 470 |
+| `elbow_to_forearm_roll`, now | the mount gives way | 21 / 12 | 270 / 170 |
+| `elbow_to_forearm_roll`, now | all together 1 | 22 / 14 | 280 / 180 |
+| `elbow_to_forearm_roll`, now | all together 2 | 21 / 14 | 260 / 180 |
+| `elbow_to_forearm_roll`, now | all together 3 | 11 / 7.3 | 150 / 99 |
 | `elbow_to_forearm_roll`, now | all together 4 | 27 / 17 | 330 / 220 |
 | `Rotation_Pitch_SO101`, before | the mount gives way | 0.16 | 2.9 |
 | `Rotation_Pitch_SO101`, before | all together 3 | 0.026 | 0.57 |
-| `Rotation_Pitch_SO101`, now | nominal | 130 / 51 | 1400 / 630 |
-| `Rotation_Pitch_SO101`, now | the mount gives way | 7.7 / 4.8 | 110 / 70 |
-| `Rotation_Pitch_SO101`, now | all together 1 | 1.2 / 0.83 | 20 / 14 |
-| `Rotation_Pitch_SO101`, now | all together 2 | 2.2 / 1.5 | 34 / 23 |
-| `Rotation_Pitch_SO101`, now | all together 3 | 1.2 / 0.83 | 20 / 14 |
+| `Rotation_Pitch_SO101`, now | nominal | 140 / 62 | 1600 / 770 |
+| `Rotation_Pitch_SO101`, now | the mount gives way | 10 / 7.1 | 130 / 98 |
+| `Rotation_Pitch_SO101`, now | all together 1 | 1.4 / 0.95 | 22 / 16 |
+| `Rotation_Pitch_SO101`, now | all together 2 | 2.6 / 1.7 | 39 / 26 |
+| `Rotation_Pitch_SO101`, now | all together 3 | 1.8 / 1.1 | 28 / 18 |
 | `Rotation_Pitch_SO101`, now | all together 4 | 1.7 / 1.2 | 27 / 20 |
 
 **Where walking cracks the forearm link first now:** no place stands out any more. The lowest hours lie at four of them, by robot and by cube size: the short front wall of the round end on the elbow servo's horn, between the fork's two arms, at (12, 3, -7) mm; the wall of a screw hole behind it at (3, -7, -15); the root of the lower arm, on its inner side, at (16, -18, -11); and the foot of the cable clip on that arm at (46, -2, -10). With the arm in its walking posture the first is in view from the front and above, the second from the right, into the holes, the third from behind and below, and the fourth from the front and below. A crack runs along the arm, so the [paint lines](BUILD.md#assembly) across the wall and across the arm show it. Such a crack drops nothing yet.
 
-**The shoulder part goes first at the tip of a screw's well** on the flat top of its upper round end, at (5, -2, 9) mm on every robot whose mount gives way. In the model that place can be seen from above and behind, the arm in its walking posture. The crack runs forward from there, between two layers, towards the neck, so a paint line goes across the top in front of the wells. When that end is through, the yaw servo no longer holds the arm. **On the worst robot the part's design life is about an hour, a quarter of the four that it is given:** by the two curves of the table some three in ten such parts have a crack by then, against one in twelve on the robot as designed. So it is looked at after every walk.
+**The shoulder part goes first at the tip of a screw's well** on the flat top of its upper round end, at (5, -2, 9) mm on every robot whose mount gives way. In the model that place can be seen from above and behind, the arm in its walking posture. The crack runs forward from there, between two layers, towards the neck, so a paint line goes across the top in front of the wells. When that end is through, the yaw servo no longer holds the arm. **On the worst robot the part's design life is about an hour, a quarter of the four that it is given:** by the two curves of the table about one in four such parts has a crack by then, against one in seventeen on the robot as designed. So it is looked at after every walk.
 
 **The hours on 0.4 mm cubes were too low until this version.** Where two solid boxes touch, `link_strength.py` left out the cubes whose centre lies exactly on their common face: on 0.4 mm a quarter of the forearm's solid plastic, on 0.5 mm none. A [test](tests/test_link_strength.py) holds it now.
 
