@@ -47,7 +47,7 @@ Stage 2 runs on your PC with the Duck switched off, the arm's own board at the P
 
 ## 6. Maintenance
 
-[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. `bash robot/stage.sh inspection` sums up the runs since the last one. The neck mount gets a look of a minute before each walk, after every five minutes of one and at its end, and is changed after two hours of walking ([in eight steps](hollow/BUILD.md#changing-the-mount)): walking tires it. With every second mount, or one that was in for four hours, the forearm link and the shoulder part are changed too ([how](hollow/BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
+[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. `bash robot/stage.sh inspection` sums up the runs since the last one. The neck mount gets a look of a minute before each walk, after every five minutes of one and at its end, and is changed after two hours of walking ([in eight steps](hollow/BUILD.md#changing-the-mount)): walking tires it. The forearm link and the shoulder part have four hours each, and the program names each part as it comes due ([how](hollow/BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
 
 **Why it cannot be removed.** It is a look, a thumb and a screwdriver.
 
@@ -89,7 +89,7 @@ The work goes on with these as they stand. Say if you want one changed.
 - **Who prints the parts and the parking pad:** you. Ordering them from a printing service with the purchase list takes the printing off. The service must print PLA at the settings the builder names or the weight margin no longer holds, and a tight seat shows only at assembly.
 - **Who runs commands on the Duck:** you, always. Settled on 2026-12-11: the builder gets no access to the Duck.
 - **Where heavy computing runs:** yours alone to choose, and no place is recommended here. Until you say otherwise, nothing moves: the search of the stored motions runs where it ran on 2026-12-10 (1 hour 21 minutes on one thread, 2.8 GB, no GPU; work order in [spikes/stored_motions](spikes/stored_motions/README.md)), and the walking repository's runs stay where that repository already runs them.
-- **Which policy walks first:** your own, by the checksum in the [walking report](spikes/walking/REPORT.md). It is decision 1's recommendation, and in simulation it did not fall in any walk, stop or pause at the normal gait, the only one the program offers. Another file can take its place: the report says what is run again.
+- **Which policy walks first:** your own, by the checksum in the [walking report](spikes/walking/REPORT.md). It is decision 1's recommendation, and in simulation it fell in none of the 871 trials that clear it, at the one gait that the program offers. In walks at the sticks' ends on robots with every fault at once it did fall now and then, 1 in 2,400 and 5 in 256 walking back ([which](robot/OPERATOR.md)). Another file can take its place: the report says what is run again.
 
 ## Taken off on 2026-12-24
 
@@ -102,7 +102,7 @@ The work goes on with these as they stand. Say if you want one changed.
 | Was the owner's | Now |
 | --- | --- |
 | The check of the Duck before the conversion ("the sitting"): switch it on, paste a command, walk it for two minutes, switch it off | Not needed. Each thing it collected comes from a build step that you take anyway ([the table](BRINGUP.md#before-the-conversion-the-duck-as-it-is)). What is lost is under [decisions](#decisions-that-wait-on-no-one) |
-| Print `forearm_roll_to_wrist` first, try it on a servo, report, then print the rest | One print job. The first print would have been thrown away: the print profile of all three parts was still open, and it changed. Both seats are opened in CAD by the up to 0.40 mm that the servo overlapped them in the model. What remains is the printer's own tolerance. A seat that is still tight is filed. At worst the two links are printed a second time, 75 g together |
+| Print `forearm_roll_to_wrist` first, try it on a servo, report, then print the rest | One print job. The first print would have been thrown away: the print profile of all three parts was still open, and it changed. Both seats are opened in CAD by the up to 0.40 mm that the servo overlapped them in the model. What remains is the printer's own tolerance. A seat that is still tight is filed. At worst the two links are printed a second time, 84 g together |
 | Say where heavy computing runs | A [default](#decisions-that-wait-on-no-one) that you can change. Nothing waits on it |
 | Run the commands of each bring-up stage one by one and note the readings | One command for each stage, which asks for each step by hand and files the readings |
 | Prepare the arm's servos one at a time, plugging in seven in turn | One command and two connections: the six of the follower arm in one chain, if each answers on its own ID, and the new seventh alone. All of it is done once, before the conversion |
