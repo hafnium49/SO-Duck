@@ -107,24 +107,24 @@ def test_the_first_walks_are_as_short_as_the_legs_heat_says():
 def test_the_walks_with_servos_that_rub_harder_are_the_records():
     rows = [[c.strip() for c in line.strip("|\n ").split("|")] for line in (WALKING / "friction.txt").read_text(encoding="utf-8").splitlines() if " in " in line and line[0] == "|"]
     counts = [[[int(v) for v in cell.split(" in ")] for cell in row[1:4]] for row in rows]
-    same, model, hardest, less = counts[0], [[sum(v) for v in zip(*(row[k] for row in counts[1:4]))] for k in range(3)], counts[4], counts[5]
+    same, model, hardest, less, held = counts[0], [[sum(v) for v in zip(*(row[k] for row in counts[1:4]))] for k in range(3)], *counts[4:]
     report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../robot/OPERATOR.md"))
-    assert len(rows) == 6 and "0.8" in rows[5][0]
-    for row in (same, model, hardest, less):
+    assert len(rows) == 7 and "0.8" in rows[5][0] and "0.12 m/s" in rows[6][0]
+    for row in (same, model, hardest, less, held):
         assert "| " + " | ".join(f"{fell} in {walks:,}" for fell, walks in row) + " |" in report
-    said = [" of ".join(str(sum(row[k][n] for k in (0, 1))) for n in (0, 1)) for row in (hardest, less)]
-    assert f"{said[0]} simulated walks fell at the sticks' ends and {said[1]} at 0.8" in page
+    said = [" of ".join(str(sum(row[k][n] for k in (0, 1))) for n in (0, 1)) for row in (less, held)]
+    assert f"With the sticks at 0.8 of their way it is {said[0]}, and with the walk ahead and back held to 0.12 m/s {said[1]}" in report and "held to 0.12 m/s by the program" in page
 
 
 def test_the_walks_with_play_in_the_gears_are_the_records():
     rows = [[c.strip() for c in line.strip("|\n ").split("|")] for line in (WALKING / "play.txt").read_text(encoding="utf-8").splitlines() if " in " in line and re.match(r"\| [\d.]+ deg", line)]
     report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../robot/OPERATOR.md"))
     part = report.split("### Servos with play in their gears")[1].split("\n## ")[0]
-    told = [[c.strip() for c in line.strip("| ").split("|")] for line in part.splitlines() if line.startswith("| ") and "° |" in line or line.startswith("| 0.5°")]
-    assert len(rows) == 6 and [row[1:4] for row in rows] == [row[1:4] for row in told]
-    assert [row[0].split("°")[0] for row in told] == [row[0].split(" deg")[0] for row in rows] and all(("0.8" in row[0]) == (k > 2) for k, row in enumerate(rows))
-    full, less = ([sum(int(cell.split(" in ")[n]) for cell in rows[k][1:3]) for n in (0, 1)] for k in (1, 4))
-    assert f"With 1° of play in the gears it was {full[0]} of {full[1]} and {less[0]} of {less[1]}" in page
+    told = [[c.strip() for c in line.strip("| ").split("|")] for line in part.splitlines() if re.match(r"\| \**[\d.]+°", line)]
+    assert len(rows) == 9 and [row[1:4] for row in rows] == [row[1:4] for row in told]
+    assert [row[0].strip("*").split("°")[0] for row in told] == [row[0].split(" deg")[0] for row in rows]
+    assert all((("0.8" in row[0]), ("0.12 m/s" in row[0])) == (k // 3 == 1, k // 3 == 2) for k, row in enumerate(rows))
+    full, less = ([sum(int(cell.split(" in ")[n]) for cell in rows[k][1:3]) for n in (0, 1)] for k in (1, 7))
     assert f"{less[0]} of {less[1]} in place of {full[0]} with 1° of play" in part and rows[2][5].replace(" in ", " of ") in part
 
 
