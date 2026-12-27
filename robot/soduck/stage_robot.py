@@ -47,6 +47,7 @@ SOLES_DEG = 1.0                         # the soles against each other: what the
 SIDE_DEG = 2.0                          # (call) the soles against each other sideways, from which on the feet are seated once more
 APART_DEG = modes_at.SOLES_TWIST_DEG - 0.5      # (call) at stage 3: the program walks on no more than its own limit, and reads up to half a degree otherwise
 SEATED_DEG = 1.0                        # (call) the same twist on the blocks, read a second time: a heel that stood up the first time shows in it
+WORN_DEG = 2.0                          # (call) a leg joint that moves to and fro by this as the robot stands on the policy: 1.4 with 1 degree of play in the gears, 2.6 with 2
 SLIPPED_DEG = 2.0                       # (call) the twist between the soles at a stand on the policy against stage 3's: both feet lie flat each time, so only a zero
                                         # moves it, and the readings differ by up to half a degree each. From SOLES_DEG on it is read once more, on another spot
 STAND_DEG = 8.0                         # each leg joint against the stand's posture: a trunk 5 mm and 2 degrees off every way makes 7.4
@@ -1277,7 +1278,25 @@ def supported_stand(rig, sheet):
     # The program reads this too and walks nowhere beyond it. Under the policy the feet lie flat, so what the legs read here is their zeros'.
     # Before the walk's own figures: a trunk that tilts with the floor under it is the floor's doing.
     soles_since(rig, sheet, drive, "standing", drive.controller.raw or (math.nan, math.nan))
+    joint, by = hunting(rows)
+    sheet.note("a leg joint moves to and fro as it stands by, at most", round(by, 2), f"{by:.1f} deg ({joint}). " + (
+        "About as much as gears with little play" if by < WORN_DEG else "The robot stood on the policy for less than a second" if not by >= WORN_DEG else
+        f"In simulation that is a servo with some {by * 0.75:.0f} degrees of play in its gears: with the stage over, rock that joint by hand against its twin. "
+        "One that has more play gets a new servo before the long walks; until then keep the stick a little short of its end"))
     judge_walk(rig, sheet, rows, "standing")
+
+
+def hunting(rows, last_s=5.0):
+    """The leg joint that moves to and fro the most as the robot stands on the policy, and by how much (deg): the middle of its one-second swings
+    over the last seconds of the stand. A leaning trunk that comes to rest moves the joints too, but one way and early."""
+    q = [r["present"][:10] for r in rows if r.get("policy") and r.get("present") is not None][-round(last_s * config.LOOP_HZ):]
+    n = round(config.LOOP_HZ)
+    if len(q) < n:
+        return "not read", math.nan
+    q = np.degrees(np.array(q, float)[len(q) % n:].reshape(-1, n, 10))
+    swings = np.median(np.subtract(*np.percentile(q, (95, 5), axis=1)), axis=0)
+    k = int(np.argmax(swings))
+    return config.STUDY_LEGS[k].replace("_", " "), float(swings[k])
 
 
 SAME_SLOPE = ("Two places read the same slope, so it is not the floor: the IMU's board sits tilted in the body, or both legs' zeros are off alike. " + BUILDER)
