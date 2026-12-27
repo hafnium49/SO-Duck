@@ -31,6 +31,7 @@ What the subclass changes, each one stated:
   - while the IMU is dead the policy gets the reading of the last time the robot stood (Step.imu);
   - the four head-command inputs are inputs only. Upstream adds them to the four head goals, which
     come back in the next observation; there is no head here, and the policy was cleared without that.
+- The IMU's reading thread (quiet()): upstream's prints every failed reading and tries again at once.
 - The policy's contract (soduck/policy.py): when the gait phase is advanced, how fast a goal may move
   and what the four head inputs carry. A live run is refused for a policy file without its contract
   or without a clearance from the walking simulation, and walks no faster than that clearance: the d-pad's trim and LB together stay
@@ -50,6 +51,7 @@ import pickle
 import sys
 import time
 from pathlib import Path
+from time import monotonic, sleep
 
 import numpy as np
 
@@ -96,7 +98,8 @@ def load_upstream(scripts_dir, expect=UPSTREAM_SHA256):
     sys.modules["soduck_upstream_walk"] = module
     spec.loader.exec_module(module)
     from .hwi import HWI
-    module.HWI = HWI                          # the name upstream's RLWalk creates its hardware layer from
+    module.HWI = HWI                          # the names upstream's RLWalk creates its hardware layer and its IMU from
+    module.Imu = quiet(module.Imu)
     return module
 
 
@@ -117,6 +120,30 @@ def imu_status(imu):
         return False, f"IMU status: not readable ({type(exc).__name__}: {exc})"
     ok = status == BNO055_FUSION_RUNNING and error == 0
     return ok, f"IMU status: system status {status}, system error {error}" + ("" if ok else " (fusion running and no error wanted)")
+
+
+def quiet(imu_class):
+    """Upstream's Imu with a reading thread of our own. Upstream's tries a failed reading again at once and prints each failure: with a wire
+    of the IMU off that is two thousand lines a second, over the one that says to take hold of the robot. Here a failure is said once until
+    the IMU answers again, and tried again in the next cycle. What it last read stays, as upstream's does, and the IMU watch sees that."""
+    class QuietImu(imu_class):
+        def imu_worker(self):
+            told = False
+            while True:
+                t = monotonic()
+                try:
+                    gyro, accelero = np.array(self.imu.gyro, float), np.array(self.imu.acceleration, float)
+                    if not np.isfinite([gyro, accelero]).all():              # the driver's None, before the IMU has one
+                        raise ValueError("no reading yet")
+                    accelero[0] -= self.x_offset
+                    self.imu_queue.put({"gyro": gyro, "accelero": accelero})
+                    told = False
+                except Exception as exc:                 # the bus's, the driver's: the thread must outlive each
+                    if not told:
+                        heard(f"[IMU]: {exc}")
+                    told = True
+                sleep(max(0.0, 1 / self.sampling_freq - (monotonic() - t)))          # upstream's own pace
+    return QuietImu
 
 
 class StandInImu:
@@ -253,7 +280,7 @@ def subclass(upstream):
             from . import library
             sets, _, data = library.load(self.motions)
             results.append(stop_check(sets, data, self.cleared))
-            self.controller.start_checks_ok = all(r[1] for r in results)
+            self.controller.start_checked(results)
             for _, _, line in results:
                 say(line)
             return results

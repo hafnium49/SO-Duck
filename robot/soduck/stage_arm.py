@@ -209,7 +209,7 @@ def set_up(rig, sheet):
     rig.ask("Release the stop (its lever back in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
     bus = rig.bus()
     arm = [i for i in config.ARM_IDS.values() if bus.ping(i)]
-    sheet.check("the seven arm servos answer", arm == list(config.ARM_IDS.values()), f"{len(arm)} of 7: {arm}",
+    sheet.check("the seven arm servos answer", arm == list(config.ARM_IDS.values()), f"silent: {[i for i in config.ARM_IDS.values() if i not in arm] or 'none'}",
                 "Check the plugs along the arm with the power off")
     legs = [i for i in config.LEG_IDS.values() if bus.ping(i)]
     sheet.check("no leg servo answers on this board", not legs, legs or "none", "Only the arm's chain belongs on the follower's board")
@@ -385,7 +385,7 @@ def bus_cost(rig, ids, repeats=50):
         took = []
         for _ in range(repeats):
             t0 = time.perf_counter()
-            _, missing, _ = bus.read_twice(ids[:k], electrical=True)
+            _, missing, _ = bus.read_twice(ids[:k], electrical=True)         # a slow USB answers late, and is told as slow
             took.append(1e3 * (time.perf_counter() - t0))       # the median does not see the one that was asked for twice
             if missing:
                 raise Stop(f"missed answers from {missing}", "Check those servos' plugs with the power off")

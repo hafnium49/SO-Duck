@@ -22,6 +22,7 @@ import errno
 import hashlib
 import json
 import math
+import re
 import sys
 import time
 import traceback
@@ -31,9 +32,10 @@ from pathlib import Path
 
 import numpy as np
 
+from . import config
 from .armprep import Hands, Refused
 from .bus import BusError, PortError
-from .controller import steady
+from .controller import deaf, steady
 
 HOME = Path.home()
 RECORD = HOME / "so_duck_record"
@@ -51,6 +53,9 @@ FELL = ("Press the stop. The robot goes back onto its stand and is looked over b
 UPRIGHT = ("Stage {} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
            "then and since? The arm that goes limp at the stop does not count.")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
+
+
+SILENCE = re.compile(r"answer|silent|acknowledge|not read from|no voltage|start check failed")          # what a stop says where a servo is not there
 
 
 class Stop(Exception):
@@ -415,6 +420,21 @@ def hand_in(rig, drive=None):
     new.replace(pack_of)
 
 
+def heard_from_none(rig, stage):
+    """Where not one servo answers, the stop that says why: the stop button, the supply or the servo board's cable, and not the plugs of
+    the servo that happened to be asked. None where one answers. At stage 2 there are the arm's alone."""
+    try:
+        bus = rig.bus()
+        if bus.read_each(list((config.ARM_IDS if stage == 2 else config.ALL_IDS).values()), "ID"):         # late answers count: it is there
+            return None
+        broken = getattr(bus, "port_error", None)
+        return Stop(f"the servo board's USB port fails: {broken}", USB_CABLE) if broken else Stop("no servo answers", ALL_SILENT)
+    except PortError as exc:
+        return Stop(str(exc), USB_CABLE)
+    except (BusError, Stop, OSError):
+        return None
+
+
 @steady()
 def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
     """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts."""
@@ -477,6 +497,12 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
         stop = Stop(*unwritten(exc)) if full else Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
         kept(say, lambda: rig.file("error.txt", text))
+    if stop is not None and stage > 1 and SILENCE.search(stop.what) and not re.search("^fallen|still answering", stop.what):
+        with deaf():                                     # a second Ctrl-C here would leave the servos holding, and nobody told
+            none = heard_from_none(rig, stage)
+        if none is not None:
+            none.redo = stop.redo
+            stop = none
     if stop is not None and stop.redo is not None:
         keys = [s.key for s in steps]
         again = keys.index(stop.redo) if stop.redo in keys else 0

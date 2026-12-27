@@ -36,6 +36,7 @@ from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
 from .stage_arm import ON_TARGET_DEG, drop_rows, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
+SLOW_LINK = "See that no other program runs on the Duck's computer, and that the USB cable from the Pi sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 PLUGS = "Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. For one inside the body: MAINTENANCE.md, Inside the body"
 POLICY_FILES = "Put the cleared policy file (its SHA-256 begins {}) and its .contract.json anywhere in this PC's home folder, and see that ~/.so-duck holds no other policy.onnx. Then run the same command again: it finds both"
 TOUCH = "See that nothing touches the robot"
@@ -91,7 +92,8 @@ def robot(rig):
     rig.robot(drive)
     rig.held = drive
     if not drive.controller.start_checks_ok:
-        raise Stop("a start check failed: see above", "Do what the failed line names; with a servo missing, check its plugs with the battery disconnected")
+        failed, do = drive.controller.start_failed, "Do what the failed check names"          # a file, a device or the runtime
+        raise Stop(f"a start check failed: {failed}", what_to_do(failed, do) if re.search("not answering|not read from|IMU status", failed) else do)
     return drive
 
 
@@ -173,7 +175,12 @@ def legs_reading(sheet, drive, what):
     """How far the leg joint is off that is furthest from where it is held, and which it is."""
     present, hold = drive.controller.hwi.posture16(), drive.machine.hold
     off = np.full(10, math.nan) if present is None or hold is None else np.degrees(np.abs(present[:10] - hold[:10]))
-    sheet.reading(what, float(off.max()), "deg", high=LEGS_DEG, do=f"The furthest off is {config.STUDY_LEGS[int(off.argmax())]}. {LEG_HELD}")
+    joint = config.STUDY_LEGS[int(off.argmax())]
+    do = f"The furthest off is {joint}. {LEG_HELD}"
+    if off.max() > LEGS_DEG and drive.controller.hwi.bus.read_each([config.LEG_IDS[joint]], "Torque_Enable") == {config.LEG_IDS[joint]: 0}:
+        without = f"no torque in servo {config.LEG_IDS[joint]}"          # it let go or started anew; the program's own look comes to each leg every ten seconds
+        do = f"There is {without} ({joint}). {what_to_do(without)}"
+    sheet.reading(what, float(off.max()), "deg", high=LEGS_DEG, do=do)
 
 
 def finish(rig, sheet):
@@ -397,11 +404,16 @@ def bus(rig, sheet):
     link, ids, infer = rig.bus(), list(config.ALL_IDS.values()), rig.infer()
     write_ms = (3 * len(ids) + 8) * 0.010 + 0.2          # spikes/bus_timing: the wire at 1 Mbaud, and the call
     took, missed, twice, before, short, end = [], [], set(), (), 0, time.perf_counter() + getattr(rig, "probe_s", PROBE_S)
+    silent = False                                       # some answer did not come at all
     rig.say("   two minutes, nothing to do")
     while time.perf_counter() < end:
         t0 = time.perf_counter()
         _, missing, _ = link.read_state(ids, electrical=True)
-        missed, twice, before, short = missed + missing, twice | set(missing) & set(before), missing, short + bool(missing)
+        late = link.came_late                            # the loop does not wait for these
+        missed, twice, before, short = missed + missing + late, twice | set(missing) & set(before), missing, short + bool(missing or late)
+        silent |= bool(missing)
+        if missing:
+            link.wait_out()                              # or each question is served by the answer to the one before, and all looks well
         infer()
         took.append(1e3 * (time.perf_counter() - t0) + write_ms)
         time.sleep(max(0.0, config.LOOP_S - (time.perf_counter() - t0)))
@@ -409,7 +421,8 @@ def bus(rig, sheet):
     p99, median = took[int(0.99 * len(took))], statistics.median(took)
     rig.file("bus.json", {"loops": len(took), "median_ms": median, "p99_ms": p99, "largest_ms": took[-1], "missed": missed})
     sheet.check("no servo missed two answers running", not twice, sorted(twice) or "none", PLUGS)
-    sheet.reading("loops with a missed answer" + (f", from {sorted(set(missed))}" if missed else ""), short, f"in {len(took)}", high=max(1, round(MISSED_SHARE * len(took))), digits=0, do=PLUGS)
+    sheet.reading("loops with a missed answer" + (f", from {sorted(set(missed))}" if missed else ""), short, f"in {len(took)}", high=max(1, round(MISSED_SHARE * len(took))), digits=0,
+                  do=PLUGS if silent else "Every answer came, some too late for the loop. " + SLOW_LINK)
     sheet.reading("the loop, 99th percentile", p99, "ms", high=LOOP_MS)
     sheet.note("its median", median, f"{median:.1f} ms")
     try:

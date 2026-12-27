@@ -4,13 +4,14 @@ import io
 import math
 import types
 
+import numpy as np
 import pytest
 
-from soduck import cli, config, library, settle
+from soduck import cli, config, library, settle, stage, stage_arm
 from soduck import bus as buslib
 from soduck import feetech as ft
 from soduck.arm import load_arm
-from soduck.bench import ArmBus
+from soduck.bench import ArmBus, ArmOnly
 from soduck.cli import saturation_data
 from soduck.simbus import duck
 from test_armprep import calibrated
@@ -242,3 +243,160 @@ def test_a_shutdown_leaves_no_stiffness_to_be_sent(tmp_path):
     c.low_p_until, c.low_p_sent, c.powered = 1.0, True, True
     c._let_go(types.SimpleNamespace(messages=[], torque_off=True, halt=True))
     assert c.low_p_until is None and not c.low_p_sent
+
+
+@pytest.mark.parametrize("ms", [6, 12])
+def test_a_servo_that_answers_late_is_there_and_one_that_is_not_is_not(ms):
+    """Stage 3 began with "silent: [46]" on a busy computer, and sent the builder to the gripper's plug."""
+    bus = buslib.Bus(Slow(duck([41, 42]), lambda k: ms / 1000))
+    assert bus.ping(41) and not bus.ping(43) and bus.ping(42)
+
+
+class OneByOne(Slow):
+    """Each servo's answer comes after the one before it, as on the wire."""
+    def write(self, data):
+        super().write(data)
+        if self.on_its_way:
+            comes, answer = self.on_its_way.pop()
+            size = answer[3] + 4
+            for at in range(0, len(answer), size):
+                comes = max(comes, self.on_its_way[-1][0] if self.on_its_way else 0.0) + 0.0005
+                self.on_its_way.append((comes, answer[at:at + size]))
+        return len(data)
+
+
+@pytest.mark.parametrize("ms", [0.8, 6.0, 10.0])
+def test_an_answer_from_before_start_does_not_say_that_a_servo_has_let_go(tmp_path, ms):
+    """Start asks which legs have no torque and gives it to them. What was still on its way then says that they have none."""
+    c, port, _ = controller(tmp_path, None)
+    late, said, write, asked = [0.0008], [], port.write, []
+    slow = OneByOne(port, lambda k: late[0])
+    slow.servos, c.hwi.bus.port, c.say = port.servos, slow, said.append
+
+    def written(data):                                   # the first question for Torque_Enable alone is answered late
+        if data[4] == ft.SYNC_READ and data[5] == ft.REGISTERS["Torque_Enable"][0]:
+            asked.append(data)
+            late[0] = ms / 1000 if len(asked) == 1 else 0.0008
+        else:
+            late[0] = 0.0008
+        write(data)
+    port.write = written
+    c.hwi.set_kps([30] * 14)
+    c.machine.mode, c.powered = "park", False
+    for i in config.ALL_IDS.values():
+        port.servos[i].set("Torque_Enable", 0)
+    for k in range(60):
+        start = slow.clock
+        c.cycle(now=k * config.LOOP_S)
+        slow.clock = max(slow.clock, start + config.LOOP_S)
+    assert len(asked) > 2 and all(port.servos[i].get("Torque_Enable") for i in config.ALL_IDS.values())
+    assert not c.let_go and not any("torque off" in str(line) for line in said), said
+
+
+@pytest.mark.parametrize("in_the_loop", [False, True])
+@pytest.mark.parametrize("ms", [0.9, 1.2, 1.7])
+def test_a_late_state_answer_does_not_push_the_registers_answers_one_place_on(ms, in_the_loop):
+    """Its first bytes were taken for a damaged answer to the next question, and from then on each register read as the one before it."""
+    sim = duck([41, 42, 43])
+    bus = buslib.Bus(Slow(sim, lambda k: {0: 0.006, 1: ms / 1000}.get(k, 0.0012)))
+    bus.patient = not in_the_loop
+    assert bus.read_twice([41, 42, 43])[1] == []
+    bus.patient = True
+    want = {n: sim.servos[41].get(n) for n in NAMES}
+    assert bus.read_registers(41, NAMES) == want
+
+
+def test_the_walks_write_does_not_wait_for_what_the_loops_question_still_owes():
+    sim = duck([41, 42])
+    sim.servos[42].mute = True
+    bus = buslib.Bus(Slow(sim, lambda k: 0.0008))
+    bus.patient = False
+    assert bus.read_twice([41, 42])[1] == [42]
+    bus.patient, before = True, bus.port.clock
+    bus.sync_write("Goal_Position", {41: 2000})
+    assert bus.port.clock == before and sim.servos[41].get("Goal_Position") == 2000
+
+
+@pytest.mark.parametrize("lost, heard", [(2, True), (3, False)])
+def test_where_none_is_heard_that_was_heard_a_moment_ago_all_are_asked_once_more(walks, lost, heard):  # noqa: F811
+    """A computer or a servo board that is busy for a hundredth of a second stopped the arm, and the stop button was asked about.
+    One that is off costs one long turn, and no more."""
+    c, port, _ = walks()
+    assert c.hwi.read()
+    asked, read = [], port.read
+
+    def deaf(size):
+        data = read(size)
+        asked.append(size)
+        return b"" if len([n for n in asked if n < 512]) <= lost else data         # 512: what is waited out
+    port.read = deaf
+    assert c.hwi.read() is heard and len(asked) == 4 and len(c.hwi.missing) == (0 if heard else 17), (asked, c.hwi.missing)
+    if not heard:
+        port.read = lambda size: asked.append(size) or read(size) and b""
+        c.hwi.read()
+        assert len(asked) == 5
+
+
+def test_the_arm_alone_on_its_stand_is_asked_once_more_too():
+    port = duck(list(config.ARM_IDS.values()))
+    hwi = ArmOnly(buslib.Bus(port), types.SimpleNamespace(json_config=None), np.zeros(10))
+    assert hwi.read()
+    asked, read = [], port.read
+
+    def deaf(size):
+        data = read(size)
+        asked.append(size)
+        return b"" if len([n for n in asked if n < 512]) <= 2 else data
+    port.read = deaf
+    assert hwi.read() and len(asked) == 4
+
+
+def test_a_bus_that_flickers_does_not_get_one_long_turn_after_the_other(walks):  # noqa: F811
+    """Each third question was heard, so no servo ever counted as silent, and the walk went on at 58 ms a turn."""
+    c, port, _ = walks()
+    assert c.hwi.read()
+    asked, seen, read = [0], [], port.read
+
+    def flickers(size):
+        data = read(size)
+        if size >= 512:
+            return b""
+        asked[0] += 1
+        return b"" if asked[0] <= 2 else data
+    port.read = flickers
+    for _ in range(100):
+        asked[0] = 0
+        c.hwi.read()
+        seen.append((asked[0], len(c.hwi.missing)))
+    assert sum(n >= 3 for n, _ in seen) <= 2 and sum(m == 17 for _, m in seen) >= 49, seen
+
+
+def test_an_answer_to_the_loops_second_question_is_waited_out_too():
+    """The second question was served by the first one's late answer, and its own came after what had been waited for."""
+    sim = duck([41, 42, 43])
+    bus = buslib.Bus(Slow(sim, lambda k: {0: 0.006, 1: 0.011}.get(k, 0.0012)))
+    with buslib.hurried(bus):
+        assert bus.read_twice([41, 42, 43])[1] == []
+    want = {n: sim.servos[41].get(n) for n in NAMES}
+    assert bus.read_registers(41, NAMES) == want
+
+
+def test_servos_that_answer_late_are_there():
+    """A stop that spoke of the one that is missing was told as the stop button, for the others were not waited for."""
+    sim = duck(list(config.ARM_IDS.values()))
+    sim.servos[46].mute = True
+    assert stage.heard_from_none(types.SimpleNamespace(bus=lambda: buslib.Bus(Slow(sim, lambda k: 0.014))), 2) is None
+    for servo in sim.servos.values():
+        servo.mute = True
+    assert stage.heard_from_none(types.SimpleNamespace(bus=lambda: buslib.Bus(Slow(sim, lambda k: 0.014))), 2).what == "no servo answers"
+
+
+@pytest.mark.parametrize("ms", [6, 10])
+def test_a_usb_that_answers_late_does_not_stop_the_arm_that_is_timed(ms):
+    """The question to one servo has a shorter time than the loop's to all, and the late answer was taken for that to the next."""
+    sim = duck(list(config.ARM_IDS.values()))
+    rig = types.SimpleNamespace(bus=lambda bus=buslib.Bus(Slow(sim, lambda k: ms / 1000)): bus)
+    stage_arm.bus_cost(rig, list(sim.servos), repeats=5)
+    sim.servos[44].mute = True
+    with pytest.raises(stage.Stop, match="44"):
+        stage_arm.bus_cost(rig, list(sim.servos), repeats=5)

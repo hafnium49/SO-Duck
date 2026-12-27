@@ -50,7 +50,7 @@ def deg(steps):
 # ------------------------------------------------------------------ status
 def status(bus, ids=GROUPS["all"]):
     """(rows, summary). Reads only."""
-    state, missing, errors = bus.read_state(ids)
+    state, missing, errors = bus.read_twice(ids)
     rows = []
     for i in ids:
         row = {"id": i, "joint": NAMES.get(i, "?"), "answered": i in state}
@@ -98,7 +98,7 @@ def status_lines(rows, summary):
 # ------------------------------------------------------------------ on and off
 def turn_on(bus, ids, wait=time.sleep):
     """Torque on where each servo is: goal = present, low P, torque on, then each servo's own P back."""
-    state, missing, _ = bus.read_state(ids)
+    state, missing, _ = bus.read_twice(ids)
     if missing:
         raise RuntimeError(f"servos not answering: {missing}; nothing switched on")
     own_p = {i: bus.read_register(i, "P_Coefficient") for i in ids}
@@ -198,7 +198,7 @@ def step_test(bus, servo_id, step_deg=None, hold_s=1.0, now=time.monotonic, wait
     joint = NAMES.get(servo_id)
     if joint not in config.ARM_IDS:
         raise ValueError(f"servo {servo_id} is not an arm servo (40 to 46): the step test is for the arm on the bench")
-    state, missing, _ = bus.read_state([servo_id])
+    state, missing, _ = bus.read_twice([servo_id])
     if missing:
         raise RuntimeError(f"servo {servo_id} does not answer")
     problem = config.supply_problem([state[servo_id]["voltage"]])

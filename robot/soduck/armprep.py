@@ -133,7 +133,7 @@ class Hands:
 
 # ------------------------------------------------------------------ prepare
 def scan(bus):
-    return [i for i in range(0, 253) if bus.ping(i)]
+    return [i for i in range(0, 253) if bus.ping(i, wait=False)]        # with a wait for late answers it would take ten seconds
 
 
 def file_registers(directory, servo_id, registers, what="dump"):
@@ -352,6 +352,15 @@ def merge_config(path, **keys):
 
 
 # ------------------------------------------------------------------ offsets
+def _all_hold(bus):
+    """A servo that let go or started anew leaves its joint to the hand, and the next marks are set on an arm that has moved."""
+    ids = list(config.ARM_IDS.values())
+    on = bus.read_each(ids, "Torque_Enable")
+    loose = [i for i in ids if not on.get(i)]
+    if loose:
+        raise Refused(f"no torque in servo {loose[0]}" if loose[0] in on else f"arm servos not answering: {[i for i in ids if i not in on]}")
+
+
 def _all_seven(bus):
     ids = list(config.ARM_IDS.values())
     state, missing, _ = bus.read_twice(ids)
@@ -454,6 +463,7 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             zero = int(np.median(held[-10:]))
             bus.write_register(i, "Goal_Position", zero)
             bus.write_register(i, "Torque_Enable", 1)
+            _all_hold(bus)                           # the mark was set against the other joints
             shake, moved = ((max(held[-10:]) - min(held[-10:])) * 360 / ft.STEPS_PER_TURN, abs(zero - held[0]) * 360 / ft.STEPS_PER_TURN)
             sign = direction(path_steps, zero)
             offset = ft.steps_to_rad(zero) - (sign or 0) * math.radians(MARK_DEG.get(joint, 0.0))

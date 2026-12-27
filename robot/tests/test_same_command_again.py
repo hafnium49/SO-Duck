@@ -1,5 +1,7 @@
 """The same command again after a stop: with the fault put right it passes, and it looks anew at what the repair touched."""
 import json
+import signal
+import time
 from pathlib import Path
 
 import pytest
@@ -7,7 +9,8 @@ import pytest
 from soduck import gamepad as gp
 from soduck import stage, stage_arm, stage_pi, stage_robot
 from test_soles import stage_5
-from test_stage_arm import Swing, at, config, stopped, stops_short
+from stage_rig import switch
+from test_stage_arm import Swing, at, bench, config, stopped, stops_short
 from test_stage_pi import pi
 from test_stage_robot import STAGE_3, duck, take, when
 
@@ -167,7 +170,7 @@ def test_a_start_check_that_fails_ends_the_stage_before_anything_takes_hold(tmp_
         real(drive)
     rig.robot = robot
     assert take(rig, 4) == 1
-    stopped(rig, 4, "a start check failed: see above", "check its plugs")
+    stopped(rig, 4, "a start check failed: ", "44")
     assert not any("the servos take hold now" in q for q in rig.hands.asked) and any("44" in t and "limits" in t for t in rig.said), rig.said[-8:]
 
 
@@ -195,3 +198,119 @@ def test_a_pi_too_slow_for_the_guard_passes_without_free_jogging(tmp_path, numbe
     assert take(rig, number, *keys) == 0, "\n".join(rig.said[-12:])
     if number == 3:
         assert any("nothing to test" in t for t in rig.said)
+
+
+@pytest.mark.parametrize("number, question", [(2, 1), (2, 8), (2, 28), (2, 1491), (2, 1526), (2, 1750), (2, 2039), (4, 20), (4, 125), (4, 140), (4, 150), (4, 156)])
+def test_the_stop_pressed_at_an_unlucky_moment_is_told_as_the_stop(tmp_path, number, question):
+    """Before any question to the servos. The one that happened to be asked was named, and its plug, where all were silent."""
+    rig, port = bench(tmp_path) if number == 2 else duck(tmp_path, number)
+    write, asked = port.write, []
+
+    def pressed(data):
+        asked.append(1)
+        if len(asked) == question:
+            switch(port, False)
+        return write(data)
+    port.write = pressed
+    assert (stage.run(2, stage_arm.STEPS, rig) if number == 2 else take(rig, number)) == 1
+    assert "If the stop is pressed" in stopped(rig, number, "no servo answers")["do"]
+
+
+def test_a_leg_servo_that_starts_anew_as_the_feet_hang_is_told_as_one_without_torque(tmp_path):
+    """The person was sent to look for something that holds the leg."""
+    rig, port = duck(tmp_path, 4)
+    when(rig, "both feet hang free: yes", lambda r: port.servos[config.LEG_IDS["right_hip_pitch"]].power_cycle())
+    assert take(rig, 4) == 1
+    do = stopped(rig, 4, "hanging, the legs hold their stance within")["do"]
+    assert "no torque in servo 12 (right_hip_pitch)" in do and "let it cool" in do and "whether something holds" not in do
+
+
+def test_an_answer_that_comes_late_is_a_missed_one_in_stage_3s_look_at_the_bus(tmp_path):
+    """The loop does not wait for it. The look did, and passed a servo that answered late every two seconds."""
+    rig, port = duck(tmp_path, 3)
+    rig.probe_s, read, late, asked = 0.6, port.read, [], []
+
+    def slow(size):
+        if late:
+            return late.pop()
+        data = read(size)
+        if len(data) > 200:                              # the question for all
+            asked.append(1)
+            if len(asked) % 5 == 0:
+                late.append(data[-21:])
+                return data[:-21]
+        return data
+    port.reset_input_buffer = late.clear                 # what came too late goes before the next question
+    rig.on_say["two minutes, nothing to do"] = lambda r: setattr(port, "read", slow)
+    assert take(rig, 3, "bus") == 1
+    assert "too late for the loop" in stopped(rig, 3, "loops with a missed answer, from [46]")["do"]
+
+
+def test_a_ctrl_c_while_all_are_asked_after_a_stop_leaves_nobody_untold(tmp_path, monkeypatch):
+    """It ended the command there, the servos holding, with no word on the robot that will drop."""
+    rig, port = duck(tmp_path, 4)
+    real = stage.heard_from_none
+
+    def again(*args):
+        signal.raise_signal(signal.SIGINT)
+        return real(*args)
+    monkeypatch.setattr(stage, "heard_from_none", again)
+    when(rig, "both feet hang free: yes", lambda r: setattr(port.servos[22], "mute", True))
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)            # a suite in the background ignores it
+    try:
+        assert take(rig, 4) == 1
+    finally:
+        signal.signal(signal.SIGINT, before)
+    stopped(rig, 4, "22")
+    assert rig.held is None and any("Hold the robot" in t or "hold the robot" in t for t in rig.said[-3:]), rig.said[-3:]
+
+
+def test_a_stop_that_comes_in_while_the_servos_are_asked_is_told_as_one_that_does_not_cut(tmp_path):
+    """The stop has to cut all at once: five still answered. That none did a moment later is no reason to ask whether it is pressed."""
+    rig, port = duck(tmp_path, 3, answers={"Press the stop.": lambda p: ""})
+    write, asked = port.write, []
+
+    def pressed(data):
+        if rig.hands.asked and "Press the stop." in rig.hands.asked[-1]:
+            asked.append(1)
+            if len(asked) == 6:
+                switch(port, False)
+        return write(data)
+    port.write = pressed
+    assert take(rig, 3, "stop") == 1
+    assert "not in the servos' supply" in stopped(rig, 3, "the stop cuts all seventeen", "still answering")["do"]
+
+
+@pytest.mark.parametrize("ms", [14, 18, 22, 28])
+def test_a_bus_that_always_answers_late_does_not_pass_as_one_that_is_quick(tmp_path, ms):
+    """From 20 ms on each question was served by the answer to the one before: all there, at once, and a turn old."""
+    rig, port = duck(tmp_path, 3)
+    write, read, on_its_way, here = port.write, port.read, [], [b""]
+    rig.probe_s = 0.6
+
+    def asked(data):
+        write(data)
+        answer = read(4096)
+        if answer:
+            on_its_way.append((time.perf_counter() + ms / 1000, answer))
+        return len(data)
+
+    def arrive():
+        while on_its_way and on_its_way[0][0] <= time.perf_counter():
+            here[0] += on_its_way.pop(0)[1]
+
+    def reset():
+        arrive()
+        here[0] = b""
+
+    def heard(size):
+        end = time.perf_counter() + port.timeout
+        arrive()
+        while len(here[0]) < size and time.perf_counter() < end:
+            time.sleep(0.0003)
+            arrive()
+        out, here[0] = here[0][:size], here[0][size:]
+        return out
+    rig.on_say["two minutes, nothing to do"] = lambda r: port.__dict__.update(write=asked, read=heard, reset_input_buffer=reset)
+    assert take(rig, 3, "bus") == 1
+    stopped(rig, 3, "the loop, 99th percentile" if ms == 14 else "loops with a missed answer" if ms < 28 else "no servo missed two answers running")
