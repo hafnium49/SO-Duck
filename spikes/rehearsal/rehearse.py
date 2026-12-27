@@ -111,7 +111,7 @@ class Room:
         return code, log.read_text()
 
 
-TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n", "walk": "\n\n"}         # the Enter after stage.sh's own prompts
+TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n", "walk": "\n\n\n"}         # the Enter after stage.sh's own prompts
 
 
 # with --slips: where the person ends each stage by hand, before starting the same command again

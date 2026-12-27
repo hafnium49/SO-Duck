@@ -152,7 +152,9 @@ def torque_limits():
 
 
 def plan(joint, limits):
-    """(new ID, registers in the order they are written) for one arm servo's preparation."""
+    """(new ID, registers in the order they are written) for one servo's preparation: an arm's, or a leg's spare."""
+    if joint in config.LEG_IDS:
+        return config.LEG_IDS[joint], dict(config.NEW_LEG_SERVO)
     limit = (limits["gripper"] if joint == config.JAW else limits["joints"][joint])["torque_limit"]
     table = config.arm_settings(joint, limit, 0, (0, 4095))
     ordered = {"Homing_Offset": 0, "Min_Position_Limit": 0, "Max_Position_Limit": 4095}
@@ -223,6 +225,30 @@ def _supply(bus, ids):
         raise Refused(problem)
 
 
+def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reconnect=None):
+    """One servo in place of a dead one, of the arm or of a leg: its ID, its settings and its middle. True when read back so."""
+    ids = config.ARM_IDS | config.LEG_IDS
+    if joint not in ids:
+        raise Refused(f"no joint {joint!r}; one of: {', '.join(ids)}")
+    hands.ask(f"The stop pressed, it and the 7.5 V supply on the arm's own board, as for the seven. Plug in only the servo that will be {joint}, nothing on its shaft. "
+              "Then put the supply's mains plug in and release the stop, then press Enter.")
+    if reconnect is not None:
+        reconnect()
+    servo_id = _alone(bus, joint, scan(bus))
+    if joint in config.LEG_IDS and servo_id in config.ARM_IDS.values():
+        raise Refused(f"this servo was prepared for the arm (ID {servo_id}), with the arm's limits: a leg takes one of the head's old ones, or a new one")
+    _supply(bus, [servo_id])
+    say(f"\n{joint}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
+    before = dump(bus, servo_id)
+    say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
+    if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
+        raise Refused(f"{joint} is not as the table: see above. Run the same command again")
+    say(f"Write {ids[joint]} on it. The stop pressed, the supply's mains plug pulled. No shaft is turned by hand until its horn is on. " + (
+        "The horn goes on the tooth that brings the leg nearest to its twin. Then stage 3, which stores the rest as its zero, and those after it."
+        if joint in config.LEG_IDS else "Its horn as hollow/BUILD.md, Indexing the horns, says. Then stage 2, which finds its zero, stage 3 and those after it."))
+    return True
+
+
 def _alone(bus, joint, found):
     """The one servo on the bus, if it may become `joint`."""
     if not found:
@@ -231,7 +257,7 @@ def _alone(bus, joint, found):
     if len(found) != 1:
         raise Refused(f"one servo wanted, {len(found)} IDs answer: {found}. Two servos on one ID also look like none or "
                       "a wrong one: leave only one plugged in")
-    taken = {i: n for n, i in config.ARM_IDS.items() if n != joint}
+    taken = {i: n for n, i in (config.ARM_IDS | config.LEG_IDS).items() if n != joint}
     if found[0] in taken:
         raise Refused(f"this servo is already prepared as {taken[found[0]]} (ID {found[0]}): plug in the one for {joint}")
     return found[0]

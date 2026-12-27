@@ -171,7 +171,10 @@ def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
             held["bus"] = _bus(args.port)
         return held["bus"]
 
-    return _prepared(lambda: armprep.prepare(Lazy(), args.dir, hands or armprep.Hands(say=say), say, wait, reconnect), say)
+    hands = hands or armprep.Hands(say=say)
+    if args.joint:
+        return _prepared(lambda: armprep.prepare_spare(Lazy(), args.dir, args.joint, hands, say, wait, reconnect), say)
+    return _prepared(lambda: armprep.prepare(Lazy(), args.dir, hands, say, wait, reconnect), say)
 
 
 def cmd_legs(args, bus=None, say=print):
@@ -532,6 +535,7 @@ def parser():
     s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s.add_argument("--write", action="store_true")
     s = sub.add_parser("prepare")
+    s.add_argument("joint", nargs="?", help="a spare for this joint of the arm or of a leg; the arm's seven without it")
     s.add_argument("--port", help="the servo board; found by its USB chip without this")
     s.add_argument("--dir", default=str(HOME / "soduck_servos"))
     s = sub.add_parser("legs")

@@ -2,8 +2,10 @@
 # The SO-Duck's bring-up, one command for each stage, run on the owner's PC (BRINGUP.md, robot/INSTALL.md):
 #
 #   bash robot/stage.sh prepare      the arm's seven servos, off the robot, on their own board at this PC's USB
+#                                    with a joint's name, one spare servo for that joint, of the arm or of a leg (MAINTENANCE.md)
 #   bash robot/stage.sh 1            stage 1; then 2, 3, 4, 5 and 6. Stage 2 runs on this PC, the others on the Duck
 #   bash robot/stage.sh walk         every walk after stage 5: the walking program on the Duck, with the gamepad (robot/OPERATOR.md)
+#   bash robot/stage.sh off          switches the Duck's Pi off, so that its power can go off
 #   bash robot/stage.sh inspection   what the robot's runs since the last inspection showed (MAINTENANCE.md)
 #   bash robot/stage.sh inspected    the inspection is done; with a number, the hours of walking to the next one
 #   bash robot/stage.sh changed all      the printed parts that walking tires are new (or one: mount, forearm, shoulder); with a number after it, the hours that the mount, or that one, may walk
@@ -19,8 +21,8 @@
 set -euo pipefail
 what=${1:-}
 case $what in
-    prepare | walk | inspection | inspected | changed | [1-6]) ;;
-    *) sed -n '2,17p' "$0"; exit 2 ;;
+    prepare | walk | off | inspection | inspected | changed | [1-6]) ;;
+    *) sed -n '2,19p' "$0"; exit 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
 unset SODUCK_DRY                # sitting.sh's: here every command is a real one
@@ -53,13 +55,16 @@ pc_python() {  # sets py: a Python of this program's own, with pyserial and nump
 }
 
 prepare() {
+    local not="the servos are not all"
+    [[ -z ${1:-} ]] || not="the servo for $1 is not"
     pc_python
     (umask 077 && mkdir -p "$HOME/so-duck-record/servos")
     cd "$here"
-    "$py" -u -m soduck prepare --dir "$HOME/so-duck-record/servos" || stop "the servos are not all prepared (see above)" "Do what the line above says, then run it again."
+    "$py" -u -m soduck prepare ${1:+"$1"} --dir "$HOME/so-duck-record/servos" || stop "$not prepared (see above)" "Do what the line above says, then run it again."
+    [[ -z ${1:-} ]] || { printf '\nPASS: the servo for %s is prepared.\n' "$1"; return; }
     printf '\nPASS: the seven servos are prepared. Next: CONVERSION.md.\n'
 }
-if [[ $what == prepare ]]; then prepare; exit 0; fi
+if [[ $what == prepare ]]; then prepare "${2:-}"; exit 0; fi
 
 first_contact() {  # on a PC that does not know the Duck: asks for its address once and keeps it. It changes no login, on the PC or the Duck
     local at name new
@@ -353,6 +358,14 @@ sellers_program() {
     }
 }
 
+offer_off() {  # after a command that leaves the Duck on. One that is switching itself off already is not asked about
+    local answer
+    remote <<<'[[ $(systemctl is-system-running 2>/dev/null) != stopping ]]' 2>/dev/null || return 0
+    printf '\n>>> Switch the Duck off now, the stop pressed? y and Enter for yes, Enter alone to leave it on: '
+    read -r answer && [[ -n $answer ]] || answer=n
+    case $answer in [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on. Before its power goes off: bash robot/stage.sh off" ;; esac
+}
+
 walk_record() {  # the last walk's recording, from the Duck; one that went off with its walk is fetched before the next
     local at kept=$HOME/so-duck-record/walks
     at=$(remote <<<'cd ~/so_duck_record && [[ -s walk.jsonl ]] && date -r walk.jsonl +%Y%m%d-%H%M%S' 2>/dev/null) && [[ $at =~ ^[0-9-]+$ ]] || return 0
@@ -371,7 +384,9 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     end_what_runs
     walk_record "the walk before"
     sellers_program
-    pause "Release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
+    on_pi robot -m soduck hours || true
+    pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows or the lines above ask for an inspection or new parts, end here with Ctrl-C.
+    Then release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
     printf '\nNext, hold A. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
     on_pi runtime/scripts soduck_walk.py --onnx_model_path '~/so_duck/policy.onnx' --record '~/so_duck_record/walk.jsonl' || code=$?
     ended=yes
@@ -382,6 +397,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
         printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body, support the arm and press the stop. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
     fi
     walk_record it
+    ((code == 2)) || offer_off
     ((code == 0)) || exit 1
 }
 
@@ -395,7 +411,7 @@ case $what in  # what is done by hand before the power comes on; no plug is touc
     [4-6] | walk) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
 esac
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
-[[ $what == inspect* || $what == changed || $what == 2 ]] || pause "$before"
+[[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
 if [[ $what == inspect* || $what == changed ]]; then
     asked="soduck hours"
     if [[ $what != inspection ]]; then
@@ -413,7 +429,13 @@ if [[ $what == inspect* || $what == changed ]]; then
     code=0
     on_pi robot -m "$asked" || code=$?
     ((code != 255)) || stop "the connection to the Duck was lost"
+    offer_off
     exit "$code"
+fi
+if [[ $what == off ]]; then
+    reach
+    switch_off
+    exit 0
 fi
 if [[ $what == walk ]]; then
     ended=yes
