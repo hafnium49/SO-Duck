@@ -42,9 +42,10 @@ class ArmBus:
         self._bus = bus
         self.ping = bus.ping
         self.read_register, self.read_each = bus.read_register, bus.read_each
-        self.read_state, self.read_twice, self.stats = bus.read_state, bus.read_twice, bus.stats
+        self.read_state, self.read_twice, self.stats, self.wait_out = bus.read_state, bus.read_twice, bus.stats, bus.wait_out
 
     patient = property(lambda self: self._bus.patient, lambda self, value: setattr(self._bus, "patient", value))
+    port_error = property(lambda self: self._bus.port_error)
 
     def sync_write(self, name, values):
         if not set(values) <= set(config.ARM_IDS.values()):
