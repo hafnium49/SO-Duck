@@ -2,6 +2,8 @@
 import json
 import math
 import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -12,6 +14,7 @@ from soduck import config, stage, stage_robot
 from test_soles import patient, stage_5
 from test_stage_robot import LOADED, duck, servo, tail, take
 
+ROOT = Path(__file__).resolve().parents[2]
 GATE = json.loads(stage_robot.GATE.read_text(encoding="utf-8"))
 
 
@@ -76,6 +79,12 @@ def test_a_leg_joint_is_held_against_its_goal_second_by_second():
     spike = np.zeros((250, 10))
     spike[120, 0] = 12.0                                 # for one cycle: no servo gets there
     assert stage_robot.swing_shares(spike, np.zeros((250, 10)))[0] == math.inf
+    for end in (0.0, 1.0, 2.0, 3.0):                     # the left knee as the policy has it: its goal swings beyond its own end
+        beyond = 78.0 + np.maximum(0.0, 4.0 + 5.0 * np.sin(2 * math.pi * t / 0.54))[:, None] * np.eye(10)[3]
+        assert stage_robot.swing_shares(beyond, np.minimum(beyond, 78.0 + end))[3] > stage_robot.LEG_MOVES_SHARE, end
+    assert stage_robot.swing_shares(goal + 80.0 * np.eye(10)[0], seized * 0.0 + 80.0 * np.eye(10)[0])[0] == 0.0       # stuck near its end, with the goal to both sides
+    model = {j.get("name"): np.degrees([float(v) for v in j.get("range").split()]) for j in ET.parse(ROOT / "legs/duck.xml").iter("joint") if j.get("range")}
+    assert np.allclose(stage_robot.LEG_ENDS_DEG.T, [model[n] for n in config.STUDY_LEGS], atol=0.1)
     step = np.zeros((250, 10))
     step[180:, 3] = 20.0                                 # the last second's one move, seen later
     assert stage_robot.swing_shares(step, np.roll(step, 15, axis=0) * (np.arange(250)[:, None] > 14))[3] > 0.9

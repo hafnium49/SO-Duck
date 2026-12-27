@@ -991,6 +991,28 @@ def test_a_stop_with_the_cube_in_the_jaw_says_to_take_it_out(tmp_path):
     assert "Take the cube out of the jaw" in " ".join(rig.said[-6:]), tail(rig)
 
 
+def test_with_the_cube_away_a_stop_does_not_ask_for_it(tmp_path):
+    rig, _ = duck(tmp_path, 6)
+    rig.pickups = 2
+    real = rig.hands.answer
+
+    def answer(text):
+        if "Pickup 2 of 2" in text:
+            raise KeyboardInterrupt
+        return real(text)
+    rig.hands.answer = answer
+    assert take(rig, 6) == 1, tail(rig)
+    assert "Take the cube out of the jaw" not in " ".join(rig.said[-6:]), tail(rig)
+
+
+def test_a_robot_set_down_on_the_cord_once_is_set_down_again_and_goes_on(tmp_path):
+    rig, _ = duck(tmp_path, 4, targets=("20",))
+    down = rig.hands.answers["set it down on the floor template"]
+    rig.hands.answers["set it down on the floor template"] = lambda p: (down(p) if callable(down) else down, setattr(rig.body, "tilt", 6.0))[0]
+    rig.hands.answers = {"no cord or cable under them": lambda p: setattr(rig.body, "tilt", 0.0) or ""} | rig.hands.answers
+    assert take(rig, 4, "template", "set_down", "study") == 0, tail(rig)
+
+
 def test_a_plug_that_gives_way_only_where_the_lead_is_stretched_is_found(tmp_path):
     """The lead was looked at only in the two seconds in which the arm draws the most, and it is not stretched then."""
     rig, _ = duck(tmp_path, 3)
@@ -1934,7 +1956,8 @@ def test_a_leg_joint_that_stands_still_in_a_walk_is_found(tmp_path):
             servo_.set("Present_Position", int(at))
     servo_.step = held
     assert take(rig, 5) == 1, [r for r in rig.verdict(5)[1]["readings"] if "moves with" in r["name"]]
-    stopped(rig, 5, "every leg joint moves with its goal", "left_hip_yaw")
+    stopped(rig, 5, "every leg joint moves with its goal", "left_hip_yaw", "run stage 3 again")
+    assert not rig.progress.passed(3)                    # a hip's zero that has moved shows nowhere in stage 5
 
 
 def test_stage_5_does_not_walk_on_soles_that_read_apart(tmp_path):

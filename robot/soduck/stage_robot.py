@@ -821,34 +821,43 @@ def onto_floor(rig, sheet, stance="study", board=False):
 def standing(rig, sheet, drive, stance):
     c = drive.controller
     limit_mm, limit_deg = c.feet_tolerance[stance]
+    walks = rig.stage == 5                               # before a walk the program looks at the floor itself, sole by sole
     for tries in range(3):
-        drive.run(1.0)
+        drive.run(0.5)
+        slope = 0.0 if walks else floor_slope(drive)
         present = c.hwi.posture16()
         mm, deg = (math.nan, math.nan) if present is None else armlib.feet_offset(c.arm, present[:10], c.hubs[stance])
-        if c.last_feet == [True, True] and mm <= limit_mm and deg <= limit_deg or tries == 2:
+        if c.last_feet == [True, True] and mm <= limit_mm and deg <= limit_deg and slope <= modes_at.FLOOR_DEG or tries == 2:
             break
         rig.ask(f"The feet do not stand as they should. Lift the robot once more by the tail end of its sides and set it down anew{', each sole inside its outline' if stance == 'study' else ''}, "
-                "both soles flat. Then hands off, clear of the arm.")
+                "both soles flat, no cord or cable under them. Then hands off, clear of the arm.")
     again = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
     sheet.check("both foot switches are closed", c.last_feet == [True, True], c.last_feet, again)
     sheet.reading("the feet from their stored places", mm, "mm", high=limit_mm, do=again)
     sheet.reading("and turned by", deg, "deg", high=limit_deg, do=again)
-    if rig.stage != 5:                                   # before a walk the program looks at it itself, sole by sole
-        level_floor(sheet, drive, "set down")
+    if not walks:
+        sheet.reading("the floor under it slopes by", slope, "deg", high=modes_at.FLOOR_DEG, do=SLOPES)
+
+
+SLOPES = ("See that no cord, cable or fold lies under a foot and that the board lies level, then set it down with both soles flat. "
+          "If it repeats, hold the angle gauge to the stand too: it may not have stood level in stage 3. If it did, the IMU's board sits tilted in the body, or both legs' zeros are off alike. " + BUILDER)
+
+
+def floor_slope(drive):
+    """deg: how far the floor under both soles falls away, by the legs and the IMU, over half a second of standing still."""
+    c = drive.controller
+    ups = [r["imu"][3:6] for r in drive.run(0.5) if r.get("imu") is not None]
+    present = c.hwi.posture16()
+    if not ups or present is None:
+        return math.nan
+    up = np.mean(ups, axis=0)
+    return math.hypot(*armlib.floor_off(c.arm, present[:10], up if c.level is None else watches.turned(up, c.level, (0.0, 0.0, 1.0))))
 
 
 def level_floor(sheet, drive, what):
-    """The reaches are held against how the trunk stands before them, so that is held against upright first, by a robot that stands still:
-    one set down on a cord leaned by 20 degrees and passed, and so did one that tipped while the cube was set."""
-    c = drive.controller
-    ups = [r["imu"][3:6] for r in drive.run(0.5) if r.get("imu") is not None]
-    present, off = c.hwi.posture16(), (math.nan, math.nan)
-    if ups and present is not None:
-        up = np.mean(ups, axis=0)
-        off = armlib.floor_off(c.arm, present[:10], up if c.level is None else watches.turned(up, c.level, (0.0, 0.0, 1.0)))
-    sheet.reading(f"{what}: the floor under it slopes by", math.hypot(*off), "deg", high=modes_at.FLOOR_DEG,
-                  do="See that no cord, cable or fold lies under a foot and that the board lies level, then set it down with both soles flat. "
-                     "If it repeats, hold the angle gauge to the stand too: it may not have stood level in stage 3. If it did, the IMU's board sits tilted in the body, or both legs' zeros are off alike. " + BUILDER)
+    """The reaches are held against how the trunk stands before them, so that is held against upright first: a robot set down on a cord
+    leaned by 20 degrees and passed, and so did one that tipped while the cube was set."""
+    sheet.reading(f"{what}: the floor under it slopes by", floor_slope(drive), "deg", high=modes_at.FLOOR_DEG, do=SLOPES)
 
 
 def template(rig, sheet):
@@ -1109,21 +1118,27 @@ def judge_walk(rig, sheet, rows, what):
     both = [(r["legs"], r["present"][:10]) for r in walked if r.get("legs") is not None and r.get("present") is not None]
     share = swing_shares(*(np.degrees([b[k] for b in both]).reshape(-1, 10) for k in (0, 1)))
     stuck = [n for n, s in zip(config.STUDY_LEGS, share) if s < LEG_MOVES_SHARE]
-    sheet.check(f"{what}: every leg joint moves with its goal", bool(both) and not stuck, ", ".join(stuck) or f"{int(np.sum(np.isfinite(share)))} of ten swing", LEG_HELD)
+    if stuck:                                            # what turned on its servo, or was tightened there, has another zero now, and a hip's does not show in the soles
+        rig.progress.withdraw(3, steps_too=True)
+    sheet.check(f"{what}: every leg joint moves with its goal", bool(both) and not stuck, ", ".join(stuck) or f"{int(np.sum(np.isfinite(share)))} of ten swing", SLIPPED)
 
 
 def swing_shares(goal, seen):
     """For each leg joint, the smallest share of its goal's swing that it followed in any second of the walk, or inf where no goal swung. By the
     second, for a joint that seizes halfway has swung before. It is given a third of a second more, for it comes after its goal. Both are
-    smoothed over a tenth of a second: a goal that jumps and comes back at once moves no joint."""
+    smoothed over a tenth of a second: a goal that jumps and comes back at once moves no joint. Near an end of its
+    range a joint counts only where the goal swings to both sides of it: the policy leans on the left knee's end, and a goal beyond an end moves no joint."""
     span, late, share = config.LOOP_HZ, config.LOOP_HZ // 3, np.full(10, math.inf)
     goal, seen = (np.array([some[k:k + 5].mean(axis=0) for k in range(len(some) - 4)]).reshape(-1, 10) for some in (goal, seen))
     for k in range(0, len(goal) - span - late + 1, span // 5):
-        asked, went = np.ptp(goal[k:k + span], axis=0), np.ptp(seen[k:k + span + late], axis=0)
-        share = np.minimum(share, np.where(asked >= GOAL_SWINGS_DEG, went / np.maximum(asked, 1e-9), math.inf))
+        g, s = goal[k:k + span], seen[k:k + span + late]
+        asked, stands = np.ptp(g, axis=0), s.mean(axis=0)
+        at_end = (np.minimum(stands - LEG_ENDS_DEG[0], LEG_ENDS_DEG[1] - stands) < 15.0) & (np.minimum(g.max(axis=0) - stands, stands - g.min(axis=0)) < asked / 3)
+        share = np.minimum(share, np.where((asked >= GOAL_SWINGS_DEG) & ~at_end, np.ptp(s, axis=0) / np.maximum(asked, 1e-9), math.inf))
     return share
 
 
+LEG_ENDS_DEG = np.array([(-30, -25, -70, -90, -90, -30, -25, -30, -90, -90), (30, 25, 30, 90, 90, 30, 25, 70, 90, 90)])      # the model's (legs/duck.xml); a real joint may end a little before
 GOAL_SWINGS_DEG, LEG_MOVES_SHARE = 6.0, 0.25                 # (call) a joint whose goal swings by so much in a second and that itself moves by less than this share does not follow: a horn or a servo that stands still
 LOOK_S = 3.0
 
