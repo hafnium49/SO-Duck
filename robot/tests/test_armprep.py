@@ -349,6 +349,32 @@ def test_a_joint_is_read_once_the_hand_is_still_and_not_off_its_mark(tmp_path, s
     assert math.degrees(json.loads(path.read_text())["arm_offsets"]["shoulder_pitch"]) == pytest.approx(TRUE_ZERO_DEG["shoulder_pitch"], abs=0.25)
 
 
+@pytest.mark.parametrize("when", ["take hold of", "Swing it about"])
+def test_a_servo_that_lets_go_meanwhile_ends_the_marks(tmp_path, when):
+    """Its link hangs in the hand, and the next joints would be marked against it."""
+    port, said, asked = arm_port(), [], []
+    act, swing = swinger(port, 20.0)
+
+    def lets_go(text):
+        if when in text and "shoulder_pitch" == act.state.get("joint"):
+            port.servos[43].power_cycle()
+
+    def swung(text):
+        path = swing(text)
+        lets_go(text)
+        return path
+
+    def acted(text):
+        asked.append(text)
+        act(text)
+        if when == "take hold of":
+            lets_go(text)
+    path = tmp_path / "c.json"
+    person = Person(port, acted, swung if when != "take hold of" else lambda text: [(41, steps_at("shoulder_pitch", d)) for d in (0, 10, 20, 10, 0)])
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path), "--joint", "shoulder_pitch"), Bus(port), said.append, person, waiter(port))
+    assert code == 1 and "no torque in servo 43" in said[-1] and not path.exists() and len([t for t in asked if "take hold of" in t]) == 1, said
+
+
 def test_offsets_asks_again_when_the_swing_says_nothing(tmp_path):
     port = arm_port()
     act, swing = swinger(port, 20.0)
