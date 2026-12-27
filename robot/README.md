@@ -110,6 +110,7 @@ Written by `prepare` (or `setup`), after every register has been read and filed,
 | P, I, D | 16, 0, 32 | LeRobot's SO follower |
 | Return delay | 0 | [spikes/bus_timing](../spikes/bus_timing/REPORT.md): at 500 µs seventeen servos do not fit 20 ms |
 | `Torque_Limit`, `Max_Torque_Limit` | Per joint | `tools/torque_limits.py` |
+| `Maximum_Acceleration` | 0: none | As the Duck's legs. New servos have been seen with 50, which follows late. Written at each start too, with `Acceleration` |
 | `Max_Temperature_Limit` | 70 °C | Waveshare's ST servo memory table, its standard value |
 | `Max_Voltage_Limit` | 9.0 V | This project's: above a full pack's 8.4 V, below a 12 V supply |
 | `Min_Voltage_Limit` | 4.0 V | Waveshare's standard value. The program's own limit, 6.6 V, acts first |

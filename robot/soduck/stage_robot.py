@@ -313,6 +313,9 @@ def leg_registers(rig, sheet):
     for name, i in config.LEG_IDS.items():
         now = {n: rig.bus().read_register(i, n) for n in ("Homing_Offset", "Min_Position_Limit", "Max_Position_Limit")}
         sheet.note(f"{i} {name}", now, f"offset {now['Homing_Offset']}, limits {now['Min_Position_Limit']} to {now['Max_Position_Limit']}")
+    volts = {i: rig.bus().read_register(i, "Max_Voltage_Limit") / 10 for i in config.LEG_IDS.values()}
+    low = {i: v for i, v in volts.items() if v < 8.4}      # the Duck has walked with them so: nothing to do unless a leg lets go
+    sheet.note("the legs' own voltage limits", volts, f"{min(volts.values()):.1f} V at the least" + (". A full battery has 8.4: if a leg ever goes limp on a full one, show this line to a session" if low else ""))
 
 
 def leg_table(data):
@@ -406,9 +409,9 @@ def leg_zeros(rig, sheet):
         "In simulation the reaches stay up with 1" if twist <= SOLES_DEG else
         f"Mostly sideways, which the stand shows only to some 2 deg: stage 4 begins with the reaches that need the least of it"))
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
-    odd = config.STUDY_LEGS[k].split("_", 1)[1]          # in which of the two legs the readings do not say (new_zero)
+    odd = config.STUDY_LEGS[k].split("_", 1)[1].replace("_", " ")          # in which of the two legs the readings do not say (new_zero)
     again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound leg 2 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
-    sheet.reading(f"a joint against its twin in the other leg, at most ({odd})", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
+    sheet.reading(f"a joint against its twin in the other leg, at most ({odd}, the left one or the right one)", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
     sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=APART_DEG, do=again)
     if not abs(pitch) <= SOLES_DEG:
@@ -1185,7 +1188,7 @@ def judge_walk(rig, sheet, rows, what):
     asked_twice(sheet, walked, what)
     # the program's own look comes to each leg every ten seconds, and a walk is over in five: one that let go in it was filed as walked
     bus, legs = rig.held.controller.hwi.bus, config.LEG_IDS.values()
-    limp = watches.LetGoWatch.check(bus.read_each(list(legs), "Torque_Enable"), legs, {})
+    limp = watches.LetGoWatch.check(bus.read_each(list(legs), "Torque_Enable"), legs, {}) | {i: why for i, why in rig.held.controller._gives_way().items() if i in legs}
     without = f"no torque in servo {min(limp, default=0)}"
     sheet.check(f"{what}: every leg servo has its torque still", not limp, sorted(limp) or "all ten", what_to_do(without))
     both = [(r["legs"], r["present"][:10]) for r in walked if r.get("legs") is not None and r.get("present") is not None]

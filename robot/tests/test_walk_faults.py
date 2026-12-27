@@ -148,6 +148,52 @@ def test_a_servo_that_lets_go_ends_the_walk(walks, name, silent_bits):
     assert any("torque off by itself" in t for t in run.said) and any("Hold the robot by its body" in t for t in run.said)
 
 
+@pytest.mark.parametrize("name", ["left_knee", "shoulder_pitch"])
+@pytest.mark.parametrize("bit", [2, 5])
+def test_an_overloaded_servo_that_holds_on_with_a_fifth_of_its_torque_ends_the_walk_too(walks, name, bit):
+    """The maker's table has it so, and the program waited for a register that then may never read off."""
+    c, port, run = walks()
+    servo = port.servos[config.ALL_IDS[name]]
+    servo.let_go(bit, keeps=200)
+    steps = run(100)
+    assert servo.get("Torque_Enable") == 1
+    assert next(k for k, s in enumerate(steps) if speed(s) == 0.0) * config.LOOP_S < 0.5
+    assert any("torque off by itself" in t for t in run.said)
+    run(100, "pause")                                    # nor does anybody walk on with it
+    assert speed(run(60)[-1]) == 0.0
+
+
+def test_one_garbled_status_byte_ends_no_walk(walks):
+    c, port, run = walks()
+    read = c.hwi.bus.read_twice
+    n = [0]
+
+    def garbled(*args, **more):
+        found, missing, errors = read(*args, **more)
+        n[0] += 1
+        return found, missing, errors | ({13: 1 << 5} if n[0] % 20 == 0 else {}) | {i: 1 | 1 << 4 for i in found if i != 13}      # a full battery, and "torque on" by some tables
+    c.hwi.bus.read_twice = garbled
+    assert speed(run(150)[-1]) > 0.05 and not any("torque off" in t for t in run.said)
+
+
+@pytest.mark.parametrize("locked", [0, 1])
+def test_the_soft_start_is_never_saved(tmp_path, locked):
+    """One table has a servo's lock open after power-on: then each start would write the low stiffness to its store, and a cut there leaves soft legs."""
+    c, port, _ = controller(tmp_path, None)
+    c.machine.mode, c.powered = "park", False
+    for servo in port.servos.values():
+        servo.starts_locked = locked
+        servo.power_cycle()
+        servo.set("P_Coefficient", 32)
+        servo.saved[:] = servo.mem[:len(servo.saved)]
+    c.cycle(now=0.0)
+    legs = [port.servos[i] for i in config.LEG_IDS.values()]
+    assert any(s.get("P_Coefficient") < 32 for s in legs)
+    for s in legs:
+        s.power_cycle()
+        assert s.get("P_Coefficient") == 32
+
+
 @pytest.mark.parametrize("name", ["left_knee", "right_hip_yaw", "shoulder_pitch"])
 def test_nobody_walks_on_a_servo_that_has_let_go_until_it_reads_with_its_torque(walks, name):
     """It is looked for once a second, a leg's once in ten: between two looks A used to walk the robot on it."""
@@ -692,3 +738,14 @@ def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys)
     told = [line for line in capsys.readouterr().out.splitlines() if "budget exceeded" in line]
     assert 2 <= len(told) <= (walk.time.now - began) / 5 + 1, told
     assert "exceeded by 0.004" in told[0] and "times since the last such line" in told[-1]
+
+
+def test_the_arms_servos_follow_without_a_ramp_of_their_own_from_every_start(tmp_path):
+    """New ones have been seen with a limit on their acceleration, and one of the two registers starts anew with the power."""
+    c, port, _ = controller(tmp_path, None)
+    c.machine.mode, c.powered = "park", False
+    for servo in port.servos.values():
+        servo.set("Acceleration", 30), servo.set("Maximum_Acceleration", 50)
+    c.cycle(now=0.0)
+    assert {(port.servos[i].get("Acceleration"), port.servos[i].get("Maximum_Acceleration")) for i in config.ARM_IDS.values()} == {(0, 0)}
+    assert port.servos[KNEE].get("Acceleration") == 30                        # the legs' stay as the Duck has them

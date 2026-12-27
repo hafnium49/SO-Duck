@@ -233,7 +233,8 @@ def set_up(rig, sheet):
 
 def settings(rig, sheet):
     bus, limits, wrong = rig.bus(), armprep.torque_limits(), []
-    ranges = ("Min_Position_Limit", "Max_Position_Limit")        # written later in this stage
+    ranges = ("Min_Position_Limit", "Max_Position_Limit",        # written later in this stage
+              "Maximum_Acceleration")                            # and at every start (hwi.no_ramps): it may not outlast the power
     for joint, i in config.ARM_IDS.items():
         now = armprep.dump(bus, i)
         armprep.file_registers(rig.folder, i, now, "settings")

@@ -37,6 +37,8 @@ FOLLOWER_IDS = dict(zip(("shoulder_yaw", "shoulder_pitch", "forearm_pitch", "wri
 NEW_JOINT = "forearm_roll"                  # the joint a follower does not have
 WIGGLE_DEG = 15.0                           # what a prepared servo does to show which one it is
 TOOTH_DEG = 360 / 25                        # the output shaft's 25 teeth
+FAULT_BITS = 1 << 1 | 1 << 2 | 1 << 3 | 1 << 5   # of a servo's status byte: sensor, heat, current, overload. Not the voltage, which a leg's own limit of
+                                            # 8.0 V sets on a full battery, nor bit 4, which some tables give as "torque on". What was written is read back anyway
 OFFSET_MAX_DEG = TOOTH_DEG / 2 + 1.0        # more than half a tooth from zero: the horn is a tooth off
 STILL_DEG = 0.3                             # a joint held on its mark moves less than this over the samples
 OFF_MARK_DEG = 1.0                          # (call) since the Enter: further, and the hand has taken it off its mark
@@ -172,7 +174,7 @@ def write_checked(bus, servo_id, registers):
     finally:
         bus.lock(servo_id)
     after = bus.read_registers(servo_id, registers)
-    return {n: (v, after[n]) for n, v in registers.items() if after[n] != v or status[n]}
+    return {n: (v, after[n]) for n, v in registers.items() if after[n] != v or status[n] & FAULT_BITS}
 
 
 def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, settle_s=2.0, before=None, wiggle=True):
@@ -253,8 +255,8 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
 
 def _kind(bus, ids, hands):
     """A servo of the 12 V kind turns at 7.5 V too, only weaker, and nothing before stage 2 would show it. Two of them read 14.0 V as
-    their own highest supply (github.com/commanderfun/STS3215, REGISTER_REFERENCE.md); what the 7.4 V kind leaves the factory with is
-    not confirmed. So the label decides, before the table is written over the reading."""
+    their own highest supply (github.com/commanderfun/STS3215, REGISTER_REFERENCE.md); one builder
+    found 8.0 V in the 7.4 V kind. So the label decides, before the table is written over the reading."""
     high = {i: bus.read_register(i, "Max_Voltage_Limit") / 10 for i in ids}
     if max(high.values()) >= 12.0:
         typed = hands.ask(f"The servo with ID {', '.join(str(i) for i, v in high.items() if v >= 12.0)} allows itself {max(high.values()):.1f} V, as the 12 V kind does, which is too weak at this robot's voltage. "
@@ -263,8 +265,29 @@ def _kind(bus, ids, hands):
             raise Refused("a servo of the 12 V kind is too weak here: press the stop, take it off and send it back, and run the same command again with one of the 7.4 V kind")
 
 
+OTHER_RATES = (500_000, 250_000, 128_000, 115_200, 76_800, 57_600, 38_400)       # the servo's own, besides 1,000,000
+
+
+def _another_rate(bus):
+    """The rate at which a servo answers that is silent at ours, or None: one that was set up for something else."""
+    port, usual = bus.port, getattr(bus.port, "baudrate", None)
+    if usual is None:
+        return None
+    try:
+        for rate in OTHER_RATES:
+            port.baudrate = rate
+            if any(bus.ping(i, wait=False) for i in range(21)):       # new ones have 1, and a robot counts its own from there
+                return rate
+    finally:
+        port.baudrate = usual
+    return None
+
+
 def _alone(bus, joint, found):
     """The one servo on the bus, if it may become `joint`."""
+    rate = None if found else _another_rate(bus)
+    if rate is not None:
+        raise Refused(f"a servo answers at {rate} baud, and this robot's bus runs at 1000000: it was set up for something else. Start a session on this repository, and show it this line")
     if not found:
         raise Refused("no servo answers. See that the stop is released, the supply is on and the one servo's plug is home at both ends, "
                       "then run the same command again. Two servos on one ID look like none too: leave only one plugged in")
@@ -281,11 +304,12 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     """All seven. Returns the joints prepared, in order. Raises Refused at the first that is not as the table.
 
     reconnect: called after each change of plugs, for a board whose serial port went away with its supply."""
-    done = []
+    done, firmware = [], {}
 
     def one(joint, servo_id, last):
         say(f"\n{joint}: ID {servo_id} -> {config.ARM_IDS[joint]}. One servo turns now, to its middle and a little both ways.")
         before = dump(bus, servo_id)
+        firmware[joint] = before["Firmware_Major_Version"], before["Firmware_Minor_Version"]
         say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
         if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
             raise Refused(f"{joint} is not as the table: see above. Push every servo's plug home at both ends, then run the same command again; what was done stays done. Twice at the same servo: it does not keep its settings, and another one takes its place")
@@ -334,6 +358,9 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         _supply(bus, [servo_id])
         _kind(bus, [servo_id], hands)
         one(joint, servo_id, last=k == len(rest) - 1)
+    kinds = {joint: firmware[joint] for joint in done}
+    if len(set(kinds.values())) > 1:             # LeRobot refuses to run such a chain: some of their versions have not understood each other
+        say("the servos' own programs differ: " + ", ".join(f"{j} {a}.{b}" for j, (a, b) in kinds.items()) + ". That may be harmless. If stage 2 finds answers missing with every plug home, show these lines to a session")
     say(f"\nall {len(done)} arm servos are ready: press the stop, and pull the supply's mains plug")
     return done
 

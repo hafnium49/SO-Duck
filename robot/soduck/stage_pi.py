@@ -42,6 +42,7 @@ LOST_S = 0.3                            # DESIGN 7.10
 STILL_S = 0.6                           # (call) and a stick that keeps one value: a radio has gaps of 0.3 to 0.4 s with nothing wrong, and 0.3 s more are 5 cm of walking
 LATEST_S = 4 * LOST_S                    # (call) a link that is noticed later than this: some 15 cm of walking, at the robot's full speed, before it stops
 REST_RAD_S = 0.1                         # (call) six degrees a second. The IMU's data sheet allows itself half of it; the policy is given it as it is
+MISREAD_RAD_S, MISREAD_MS2 = 0.1, 1.0        # (call) at rest, a single reading so far from the median is no motion
 TIP_MS2 = 1.7                           # 10 degrees of tilt
 NO_THROTTLE = 0xE | 0xE0000             # vcgencmd get_throttled: slowed now, or since the start (the under-voltage bits do not work here)
 
@@ -225,7 +226,11 @@ def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
     rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
-    level = at_rest(rig, imu, 25)
+    level = at_rest(rig, imu, 250)
+    odd = np.abs(level - np.median(level, axis=0)).reshape(-1, 2, 3).max(axis=2) > (MISREAD_RAD_S, MISREAD_MS2)
+    share = float(odd.any(axis=1).mean())                # a median hides them, and the policy acts on each. The Duck walks as it is, so it stops nothing
+    sheet.note("at rest, readings that jump", round(share, 3), f"{100 * share:.0f} % of 250" + ("" if share <= 0.01 else
+               ". The Pi misreads the IMU so often. If the robot walks badly, show this line to a session: another builder's went away with I2C by software (dtoverlay=i2c-gpio)"))
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
     sheet.reading("at rest, the gyro's largest axis", float(np.abs(np.median(level[:, :3], axis=0)).max()), "rad/s", high=REST_RAD_S,
                   do="Take the hands off and let it stand still. If it repeats, its calibration is wrong: " + IMU_DO)

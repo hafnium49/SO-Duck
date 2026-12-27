@@ -151,6 +151,17 @@ class HWI:
     def _leg_values(self, values):
         return [v for (name, i), v in zip(self.joints.items(), values) if i is not None]
 
+    def keep_off_the_store(self):
+        """Lock on, so that a gain written from now on is gone with the power: sources differ on what a servo starts with, and saved at every start
+        the low one of the first second would wear the store out, and a cut of the power in that second would leave the legs soft."""
+        self.bus.sync_write("Lock", dict.fromkeys(self.ids, 1))
+
+    def no_ramps(self):
+        """The arm's servos take each goal at once, as the legs' do: the program plans each motion itself. One of the two registers starts anew with
+        each power-on, and whether the other keeps what `prepare` wrote, no table says."""
+        for register in ("Maximum_Acceleration", "Acceleration"):
+            self.bus.sync_write(register, dict.fromkeys(config.ARM_IDS.values(), 0))
+
     def set_kps(self, kps):
         self.kps = np.asarray(kps)
         self._write_gain("P_Coefficient", self._leg_values(self.kps))
