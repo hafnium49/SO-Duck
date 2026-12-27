@@ -183,7 +183,7 @@ class Hours:
         walked, limit = self.mount_h(), (self.data.get("mount") or {"limit_h": MOUNT_H})["limit_h"]
         if self.problem or walked < limit:
             return False, f"this mount has walked {walked:.1f} h of its {limit:.1f} h"
-        return True, (f"MOUNT DUE: this mount has walked {walked:.1f} h. Change it, and the forearm link with it, even if they look whole (hollow/BUILD.md, Changing the mount), "
+        return True, (f"MOUNT DUE: this mount has walked {walked:.1f} h. Change it even if it looks whole, and with every second mount the forearm link and the shoulder part (hollow/BUILD.md, Changing the mount), "
                       "then type on the PC: bash robot/stage.sh mount-changed")
 
     def mount_changed(self, limit_h=None):

@@ -97,7 +97,7 @@ LINE_MM = 0.45
 LAYER_MM = 0.2
 PRINT_PROFILE = {
     "neck_socket_mount": {"walls": 3, "caps": 4, "infill": 0.12, "up": "+y"},
-    "elbow_to_forearm_roll": {"walls": 2, "caps": 3, "infill": 0.08, "up": "+y"},
+    "elbow_to_forearm_roll": {"walls": 2, "caps": 3, "infill": 0.065, "up": "+y"},
     "forearm_roll_to_wrist": {"walls": 2, "caps": 3, "infill": 0.13, "up": "+x"},
     "Rotation_Pitch_SO101": {"walls": 2, "caps": 3, "infill": 0.15, "up": "+y"},
 }
@@ -105,14 +105,14 @@ PRINT_PROFILE = {
 BRACKET_PROFILE = {f"trunk_bracket_{side}": {"walls": 3, "caps": 4, "infill": 1.0, "up": "+x"} for side in ("left", "right")}
 # The rule above does not weigh end layers, solid zones or the plastic the slicer adds under
 # sloping faces. These multiples of its walls and of its infill make it give what the slicer
-# lays down for each part: 93.7, 56.7, 27.2 and 38.5 g (print_project.py --slice holds them to it
-# within 0.3 g).
+# lays down for each part: 93.7, 56.9, 27.2 and 38.5 g (print_project.py --slice holds them to it
+# within 0.5 g).
 # They weigh the parts only; stiffness.py and strength.py use the infill above. The multiples
 # also apply to FITTING_RULES.
-PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.38), "elbow_to_forearm_roll": (1.0, 0.976), "forearm_roll_to_wrist": (1.0, 1.08), "Rotation_Pitch_SO101": (1.0, 1.870)}
+PRINT_FACTOR = {"neck_socket_mount": (1.5, 1.38), "elbow_to_forearm_roll": (1.0, 0.987), "forearm_roll_to_wrist": (1.0, 1.08), "Rotation_Pitch_SO101": (1.0, 1.870)}
 # Where the slicer's plastic has its centre of mass, from the centre of the part's solid volume,
 # mm in the part's frame: walls and solid zones weigh more than infill. Held by --slice as well.
-PRINT_SHIFT_MM = {"neck_socket_mount": (1.10, -0.03, 3.43), "elbow_to_forearm_roll": (1.46, -2.14, -0.77), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22), "Rotation_Pitch_SO101": (-4.88, 0.03, 4.18)}
+PRINT_SHIFT_MM = {"neck_socket_mount": (1.10, -0.03, 3.43), "elbow_to_forearm_roll": (0.10, -1.24, -1.27), "forearm_roll_to_wrist": (-0.30, -0.73, 0.22), "Rotation_Pitch_SO101": (-4.88, 0.03, 4.18)}
 # What the solid zones of a reprinted stock part add to the same print without them, by the slicer: g, and where, mm in its body's frame.
 REPRINT_ADDS = {"Rotation_Pitch_SO101": (6.99, (17.8, -0.1, 6.1))}
 # Solid zones inside the mount, (x0, x1, y0, y1, z0, z1) in mm in the trunk frame, each on both

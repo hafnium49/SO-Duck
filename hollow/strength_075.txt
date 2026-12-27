@@ -9,17 +9,17 @@ Strength: 50.8 MPa along the layers, 27.0 MPa across them. Factor = strength / s
 | gravity | targets 95, 100 g | 2.9 (1.8) | 15.23 | 8.60 | [-30.9, 12.6, 142.6] |
 | gravity x 2 (motion) | targets 95, 100 g | 5.9 (3.6) | 7.62 | 4.30 | [-30.9, 12.6, 142.6] |
 | gravity + stalled push at the tool | target 32 | 16.3 (8.9) | 3.12 | 2.38 | [-30.9, 12.6, 142.6] |
-| falls, default contacts | walking forward limp, t 1.452 s | 28.4 (16.8) | 1.79167 | 1.40762 | [11.9, 12.6, 84.1] |
-| falls, carry default contacts | carry left hold_low, t 1.668 s | 18.1 (10.5) | 2.67779 | 1.65965 | [-64.6, -3.9, 179.4] |
-| falls, stiffer contacts | walking forward hold_low, t 1.452 s | 32.6 (23.0) | 1.11274 | 0.79666 | [-30.9, 12.6, 142.6] |
-| falls, carry stiffer contacts | carry right hold_low, t 1.838 s | 32.0 (19.0) | 1.30069 | 0.90463 | [-30.9, 12.6, 142.6] |
+| falls, default contacts | walking forward limp, t 1.452 s | 28.3 (16.7) | 1.79594 | 1.41071 | [11.9, 12.6, 84.1] |
+| falls, carry default contacts | carry left hold_low, t 1.668 s | 18.3 (10.6) | 2.71815 | 1.64392 | [-64.6, -3.9, 179.4] |
+| falls, stiffer contacts | walking forward hold_low, t 1.452 s | 32.2 (22.7) | 1.20132 | 0.80651 | [-30.9, 12.6, 142.6] |
+| falls, carry stiffer contacts | carry backward hold_low, t 1.356 s | 38.9 (23.1) | 1.30722 | 1.03905 | [11.9, 12.6, 84.1] |
 
-default: 49 of 12032 loads evaluated for peak stress
-carry default: 120 of 6016 loads evaluated for peak stress
-stiffer: 53 of 12032 loads evaluated for peak stress
-carry stiffer: 54 of 6016 loads evaluated for peak stress
+default: 54 of 12032 loads evaluated for peak stress
+carry default: 112 of 6016 loads evaluated for peak stress
+stiffer: 51 of 12032 loads evaluated for peak stress
+carry stiffer: 53 of 6016 loads evaluated for peak stress
 
-Of parts/neck_socket_mount.stl, SHA-256 881a0129b060937d; its print settings, 2056f8d14b6e1206; robot.xml, bc0157fe22488b29; the pushes, caa27fd4f72c0478
+Of parts/neck_socket_mount.stl, SHA-256 881a0129b060937d; its print settings, 2056f8d14b6e1206; robot.xml, 8957cc3955b4e5e8; the pushes, caa27fd4f72c0478
 
 Parked, the sustained load: von Mises at most 1.14 MPa (99.9th pct 0.56).
 Walking at park: a vertical bounce of +-2.7 g along the layers, +-3.0 g across them, on top of the arm's weight, reaches the fatigue design stress (4.3 and 2.3 MPa at two million cycles).
@@ -29,7 +29,7 @@ Screws, the whole load on them alone, and on each pair of the yaw servo's alone 
 | --- | --- | --- | --- | --- |
 | gravity x 2 | 25 | 89 | 111 | 118 |
 | gravity + stalled push | 36 | 243 | 285 | 263 |
-| falls, default contacts | 169 | 465 | 493 | 479 |
-| falls, carry default contacts | 163 | 327 | 400 | 361 |
-| falls, stiffer contacts | 322 | 751 | 1277 | 1136 |
-| falls, carry stiffer contacts | 297 | 663 | 506 | 478 |
+| falls, default contacts | 230 | 464 | 496 | 461 |
+| falls, carry default contacts | 153 | 334 | 406 | 367 |
+| falls, stiffer contacts | 317 | 666 | 1261 | 1121 |
+| falls, carry stiffer contacts | 291 | 660 | 574 | 501 |

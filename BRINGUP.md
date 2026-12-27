@@ -146,7 +146,7 @@ The Duck is switched off and on its stand, the soles in their outlines on the bl
 
 Guarded motion uses [the stage 2 fixture conditions](OWNER_TASKS.md#5-bring-up) and [the seven-servo runner](robot/INSTALL.md#5-running). The study trajectories are rechecked with the legs fixed. In simulation 21 paths pass, including overhead. Target 66 fails the shoulder load check in this fixture and is left to stage 3. The load comparison here uses the lowest, middle and highest available shoulder loads for the fixed stance. The pad, Walk and stance changes are unavailable here.
 
-For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.002 N m), 85 (0.280 N m) and 77 (0.754 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
+For the shipped fixture paths, the predicted empty shoulder pitch torques at the lowest, median and highest endpoints are respectively 20 (0.003 N m), 85 (0.279 N m) and 77 (0.753 N m). These are target IDs and simulated magnitudes with the jaw closed. They describe endpoints only. The paths do not certify either approach direction outside the checked motion.
 
 | Step | Reading | Pass |
 | --- | --- | --- |
