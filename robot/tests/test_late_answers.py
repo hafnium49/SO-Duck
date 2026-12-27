@@ -87,7 +87,7 @@ def test_a_damaged_answer_is_not_waited_for_a_second_time():
     assert port.clock < 0.002
 
 
-@pytest.mark.parametrize("silent, most_ms", [(list(config.ARM_IDS), 65), (["left_knee"], 20), (list(config.ALL_IDS), 75)])
+@pytest.mark.parametrize("silent, most_ms", [(list(config.ARM_IDS), 22), (["left_knee"], 18), (list(config.ALL_IDS), 23)])
 def test_servos_that_fall_silent_before_the_look_at_their_torque_do_not_hold_the_loop_up(walks, silent, most_ms):  # noqa: F811
     """An arm whose branch comes loose between the cycle's reading and that look: with a wait for a late answer of each, the legs got no
     new goal for a fifth of a second, in the middle of a step."""
@@ -108,7 +108,7 @@ def test_servos_that_fall_silent_before_the_look_at_their_torque_do_not_hold_the
     c._watches, c.next_let_go, c.leg_turn = then_silent, 0.0, list(config.LEG_IDS).index("left_knee") - 1
     ms[0], asked = 0.0, c.hwi.bus.stats["asked_again"]
     run(1)
-    assert c.hwi.bus.stats["asked_again"] - asked >= 2 * len(set(silent) & {*config.ARM_IDS, "left_knee"}) and ms[0] < most_ms, ms
+    assert c.hwi.bus.stats["asked_again"] - asked >= len(set(silent) & {*config.ARM_IDS, "left_knee"}) and ms[0] < most_ms, ms
     assert c.hwi.bus.patient                             # and outside the loop it waits
 
 

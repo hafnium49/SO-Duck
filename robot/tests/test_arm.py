@@ -669,6 +669,23 @@ def test_only_a_person_makes_the_park_of_a_critical_battery_wait(arm):
         assert r.m.mode == "park"
 
 
+def test_a_on_the_way_back_does_not_pause_the_arm_of_a_critical_battery_and_says_what_does(arm):
+    """It is on its way to its pad already. Paused there it would hold itself up on the last of the pack."""
+    for asked in ("pause", "go"):
+        r = Standing(arm)
+        r.go("13")
+        r.cycle(intent("go"), n=40)
+        assert r.m.mode == "moving" and not r.m.outward
+        r.st.battery = "critical"
+        said = r.cycle(n=5)
+        assert said.count("battery critical: the arm parks after this motion") == 1
+        said = r.cycle(intent(asked)) + r.cycle(n=5)
+        assert said.count("battery critical: the arm goes on, for it parks after this motion. B stops it") == 1, said
+        assert r.m.mode == "moving" and not r.m.player.paused
+        r.cycle(n=2500)
+        assert r.m.mode == "park"
+
+
 def test_one_better_reading_does_not_shorten_the_time_that_b_gives(arm):
     """The pack reads 6.6 V once and 6.5 again: one step of the reading, with a hand at the open jaw."""
     r = Standing(arm)
@@ -1265,6 +1282,55 @@ def test_the_way_back_retraces_the_jog_and_keeps_the_limits(arm, stored):
     for pose, jaw in fc.trail:                                         # each point was accepted
         Rs, ps = arm.fk(pose[10:], jaw)
         assert arm.check(pose[10:], jaw, Rs, ps, armlib.CLEARANCE)[0]
+
+
+def test_a_long_jogs_way_back_keeps_to_where_the_arm_was(arm, stored):
+    """Twenty minutes of the stick held over, in ever new places: no two points of the way back stand further apart than a degree."""
+    fc, start = free_from(arm, stored)
+    wide = np.array([1.0, 0.8, 0.6, 0.9, 0.7, 0.5])
+    was = [start]
+    for n in range(1, 60000):
+        t = n * 0.004                                                  # as if jogged: up to 0.3 degrees a cycle
+        here = start.copy()
+        here[10:] += np.sin(t * (1 + 0.1 * np.arange(6))) * wide * min(1.0, n / 2000) + 0.002
+        fc._keep(here, 0.3 * math.sin(0.7 * t))
+        was.append(here)
+    points = np.array([p for p, _ in fc.trail])
+    apart = np.degrees(np.abs(np.diff(points, axis=0)).max(axis=1))
+    assert apart.max() < 1.0 and np.degrees(np.abs(np.diff([j for _, j in fc.trail]))).max() < 1.0
+    assert np.allclose(points[0], start) and np.degrees(np.abs(points[-1] - was[-1])).max() < 0.3
+    assert len(points) < len(was) * 0.7                                # and every other one is gone
+    fc.legs, fc.jogger.q = was[-1][:10], was[-1][10:]
+    back = fc.way_back()
+    assert np.allclose(back.postures[0], was[-1]) and np.allclose(back.postures[-1], start)
+    assert fc.way_back() is back                                       # on the Pi it takes a while: made once, and not in every cycle of a wait
+    fc._keep(was[-2000], 0.0)
+    assert fc.way_back() is not back
+    fc.jogger.q = was[-2000][10:]
+    assert np.allclose(fc.way_back().postures[0], was[-2000])
+
+
+@pytest.mark.parametrize("stuck", [False, True])
+def test_a_jog_ends_where_its_way_back_gets_too_long_but_not_out_of_a_dead_end(arm, stored, stuck, monkeypatch):
+    """Without an end the way back took half an hour after twenty minutes, and the Pi seconds to work out, with the loop at rest."""
+    monkeypatch.setattr(armlib, "TRAIL_FULL", 60)
+    fc, start = free_from(arm, stored)
+    fc.take_over(start, 0.0, stuck=stuck)
+    told, longest = [], 0
+    for n in range(600):
+        way = 1.0 if n % 200 < 100 else -1.0                           # to and fro, never quite through where it began
+        here, jaw, refused = fc.step({"move": (0.0, 0.5 * way, 0.5 * way + 0.05), "turn": (0.0, 0.0, 0.0)}, 0.0)
+        told.append(refused)
+        longest = max(longest, len(fc.trail))
+    assert longest <= 60 + 10
+    if stuck:
+        assert armlib.TOO_LONG not in told
+        return
+    assert told[-1] == armlib.TOO_LONG and not fc.moving and np.allclose(fc.posture(), here)
+    assert np.allclose(fc.way_back().postures[-1], start)
+    assert fc.step({"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}, 0.2)[2] is None         # said for a push of the stick, not for the jaw
+    from conftest import ROBOT
+    assert armlib.TOO_LONG in (ROBOT / "OPERATOR.md").read_text(encoding="utf-8")
 
 
 def test_the_trail_restarts_back_where_the_jog_began(arm, stored):

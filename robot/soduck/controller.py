@@ -219,8 +219,9 @@ def deaf():
             signal.signal(number, signal.default_int_handler if handler is None else handler)
 
 
-def to_a_stand(c, cycle, say, seconds=3.0):
-    """However the program ends while the policy walks (an exception in it too): stopped, and cycled on until it holds the legs (modes.py: once they stand).
+def to_a_stand(c, cycle, say, seconds=5.0):
+    """However the program ends while the policy walks (an exception in it too): stopped, and cycled on until it holds the legs (modes.py: once they stand. In
+    the simulation that is up to 3.4 s after the stop where the soles are read first, and an earlier end would leave them in the middle of its balancing).
     With a leg's servo silent a stop is when the robot falls (spikes/walking), so it steps on first until a hand can have it."""
     m = c.machine
     if not c.powered or m.mode != "walk" or m.held:
@@ -731,12 +732,7 @@ class Controller:
             legs = [] if self.hwi.fixture else list(config.LEG_IDS.values())
             self.leg_turn += 1
             asked = arm_ids + [i for i in legs if i not in self.hwi.missing and (i == legs[self.leg_turn % len(legs)] or i in self.let_go or self.hwi.errors.get(i, 0) & LET_GO_BITS)]
-            enabled = {}
-            for i in asked:
-                try:
-                    enabled[i] = self.hwi.bus.read_register(i, "Torque_Enable")
-                except Exception:
-                    pass
+            enabled = self.hwi.bus.read_each(asked, "Torque_Enable")
             off = LetGoWatch.check(enabled, asked, self.hwi.errors)
             trips.update(off)
             self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
@@ -804,12 +800,8 @@ class Controller:
 
     def _ask_legs(self):
         """Whether each leg servo still has its torque: one that let go without a word is otherwise found within ten seconds only."""
-        for i in config.LEG_IDS.values():
-            if i not in self.hwi.missing:
-                try:
-                    (self.let_go.discard if self.hwi.bus.read_register(i, "Torque_Enable") else self.let_go.add)(i)
-                except Exception:
-                    pass
+        for i, on in self.hwi.bus.read_each([i for i in config.LEG_IDS.values() if i not in self.hwi.missing], "Torque_Enable").items():
+            (self.let_go.discard if on else self.let_go.add)(i)
 
     def _jaw_goal_kept(self):
         """The goal that the gripper still holds to from the run before, rad; None if it holds nothing or does not answer."""
@@ -823,15 +815,8 @@ class Controller:
 
     def _limp_legs(self):
         """The leg servos whose torque is not on already."""
-        limp = []
-        for i in config.LEG_IDS.values():
-            try:
-                if self.hwi.bus.read_register(i, "Torque_Enable"):
-                    continue
-            except Exception:
-                pass
-            limp.append(i)
-        return limp
+        on = self.hwi.bus.read_each(config.LEG_IDS.values(), "Torque_Enable")
+        return [i for i in config.LEG_IDS.values() if not on.get(i)]
 
     def _let_go(self, out):
         """The shutdown's torque off, before it is said: written twice, for nothing answers it. A port that fails has not passed it on."""

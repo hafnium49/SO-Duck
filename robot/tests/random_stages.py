@@ -130,6 +130,7 @@ class Story:
         self.rig.volts, self.start = 75 if self.number == 2 else 78, {i: s.true_position for i, s in self.port.servos.items()}
         if self.number == 5:
             robot.cleared(self.rig)
+            self.rig.on_say["The robot does not walk yet"] = lambda r: r.hands.answers["press A on the gamepad and let it go"](None)
         self.todo, self.broke_at, self.mended = [(self.at, self.breaks)], None, False
         self.rig.later = lambda s, act: self.todo.append((self.rig.now + s, act))
         moves = self.rig.pass_time

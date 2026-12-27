@@ -69,11 +69,12 @@ What came out, here and as three independent readers went through the stages aft
 
 **When the person slips** ([`slips.txt`](slips.txt)): Enter at a prompt without doing what it asks ends in a stop that names the step, or changes nothing that matters. What passes undone: releasing a stop that already is released, setting the blocks back under a robot that lies on its stand, and pressing the feet by hand where the blocks press them already. After each of the 86 stops that the stages' tests can bring about, the same command goes on from there and passes once the fault is put right, but for one: with the jaw's zero off, stage 6 sends the person back to stage 2.
 
-**By the real clock** (2026-12-26). Here and in the tests time stands still while the program works something out or saves a file. [`by_the_clock.py`](../../robot/tests/by_the_clock.py) runs stages 2 to 6 in real time, on the real serial library over a made-up cable, and with `--slow` each line of the program takes about as long as on the Pi: one turn 14 ms, of the 20 it has. Two faults showed that no other run had:
+**By the real clock** (2026-12-26). Here and in the tests time stands still while the program works something out or saves a file. [`by_the_clock.py`](../../robot/tests/by_the_clock.py) runs stages 2 to 6 in real time, on the real serial library over a made-up cable, and with `--slow` each line of the program takes about as long as on the Pi: one turn 14 ms, of the 20 it has. Three faults showed that no other run had:
 - after a walk's recording was saved, the reach of stage 5 was asked for before half a second of readings had shown a stand. It was refused three times, a sound hip was blamed, and stage 3's pass was taken back;
-- a servo's answer that came 6 ms late was read as that of the next register, and stage 3 stopped for two settings that nobody had changed.
+- a servo's answer that came 6 ms late was read as that of the next register, and stage 3 stopped for two settings that nobody had changed;
+- at the Pi's pace one turn in fifty took 45 ms of its 20: once a second eight servos were asked one by one whether they still have torque. Stage 5 holds the 99th percentile of the loop's period against 25 ms and stopped a sound robot at 45.9. They are asked in one question now, and it reads 20.4 ms (2026-12-27).
 
-With both mended, `prepare` and all five stages pass, and at the Pi's pace too.
+With them mended, `prepare` and all five stages pass. The whole bring-up, typed as the owner types it (`rehearse.py --by-the-clock`), passed from `prepare` to stage 6: 98 s, 25, 70, 62, 4 and 4 minutes for stages 1 to 6, nearly all of it the arm's own motions.
 
 **The person of the rehearsal hears the prompts' own words,** and does what each asks. When a prompt was reworded, the 100 g once stayed on the arm unnoticed until a servo lagged under them. The rehearsal now fails if there is something the person can do and was never asked for.
 

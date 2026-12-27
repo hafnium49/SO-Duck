@@ -152,6 +152,29 @@ def test_a_foot_that_touches_while_the_legs_move_is_asked_free(tmp_path):
     assert asked.index("cord off first") < asked.index("the tail lifted") < asked.index("the cord on again")
 
 
+def test_legs_that_stand_far_from_any_stance_are_not_moved(tmp_path):
+    """Pushed off the blocks after their zeros were read, say. No way from there was checked."""
+    rig, port = duck(tmp_path, 3, legs_off={"left_knee": 12.0})
+    knee = servo(rig, config.LEG_IDS["left_knee"])
+    before = knee.true_position
+    assert take(rig, 3, "hold") == 1 and abs(knee.true_position - before) < 12, tail(rig)
+    assert "Set both feet into their outlines" in stopped(rig, 3, "the legs stand too far from their stance")["do"]
+
+
+@pytest.mark.parametrize("number", [3, 4])
+def test_a_servo_that_does_not_answer_as_the_voltages_are_read(tmp_path, monkeypatch, number):
+    """Its plug came off since the start's own checks: named, before a missing voltage becomes a wrong one."""
+    rig, port = duck(tmp_path, number)
+    real = stage_robot.idle_volts
+
+    def off(rig, sheet):
+        servo(rig, 13).mute = True
+        return real(rig, sheet)
+    monkeypatch.setattr(stage_robot, "idle_volts", off)
+    assert take(rig, number, "stop") == 1
+    assert "plug" in stopped(rig, number, "servos not answering: [13]")["do"]
+
+
 def test_a_robot_is_set_down_anew_without_its_hold_down_cord(tmp_path):
     """At stage 3 the cord holds it on the stand: nobody can lift it off so."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0})
@@ -959,6 +982,20 @@ def test_reaching_starts_with_the_best_supported_posture(tmp_path):
 
 
 # ------------------------------------------------------------------ stage 5
+@pytest.mark.parametrize("change, named", [
+    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": 2.0}]}, "commands' speed"),
+    ({"commands": [{"say": "forward", "axis": "x", "sign": 1, "seconds": 2, "speed": "half"}]}, "commands' speed"),
+    ({"commands": [{"say": "forward", "axis": "up", "sign": 1, "seconds": 2}]}, "commands"),
+    ({"arm_error_deg_max": {"shoulder_yaw": 4.0}}, "arm_error_deg_max"), ({"tilt_deg_max": -3}, "tilt_deg_max"),
+    ({"look_ahead_deg_max": "9"}, "look_ahead_deg_max"), ({"model_sha256": "abc"}, "model_sha256")])
+def test_a_file_of_limits_that_is_not_whole_is_refused_by_name(tmp_path, change, named):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, **change)
+    with pytest.raises(stage.Stop) as why:
+        stage_robot.gate(rig)
+    assert named in why.value.what, why.value.what
+
+
 def cleared(rig, **change):
     """What the walking simulation cleared, made up."""
     import hashlib
@@ -996,6 +1033,39 @@ def test_stage_5_walks_every_cleared_command_the_policy_paused_in_between(tmp_pa
 def walking(rig, axes, seconds=2.2):
     rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, 3.0), (None, axes, seconds), (None, {}, 60.0)])
+
+
+def test_a_press_of_a_that_was_lost_is_asked_for_again_and_the_stage_goes_on(tmp_path):
+    """It came while the loop rested, say. Without a word the robot would only stand there, and after a minute and a half stage 5 would end.
+    A is a switch: a second press that crosses with the line would end the walk, so the first is answered as it comes."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    go, told = rig.hands.answers["press A on the gamepad and let it go"], []
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: None
+    rig.on_say["The robot does not walk yet"] = lambda r: (told.append(r.clock()), go(None) if len(told) == 2 else None)
+    assert take(rig, 5) == 0, tail(rig)
+    assert len(told) == 2 and told[1] - told[0] == pytest.approx(15, abs=0.1)
+    assert sum("The A was heard. Do not press it again" in t for t in rig.said) == 1
+
+
+def test_no_a_is_asked_for_once_a_person_has_stopped_the_walk(tmp_path):
+    """The robot may be in a hand by then. And after a lost link one press brings back the link only."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
+        [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 0.5), ("A", {}, 0.1), (None, {}, 100.0)])
+    assert take(rig, 5) == 1
+    said = "\n".join(rig.said)
+    assert "does not walk yet" not in said and said.count("The walk was stopped before its time") == 1
+    stopped(rig, 5, "walked")
+
+
+def test_an_a_that_only_brings_the_link_back_is_said_to(tmp_path):
+    said, link = [], types.SimpleNamespace(lost=True)
+    unheard = stage_robot.Unheard(types.SimpleNamespace(say=said.append), types.SimpleNamespace(controller=types.SimpleNamespace(link=link)))
+    for _ in range(90 * config.LOOP_HZ):
+        unheard.look(False)
+    assert len(said) == 4 and all("a second time for the walk" in t for t in said)
 
 
 @pytest.mark.parametrize("push, passes", [(-0.9, True), (-0.6, False)])

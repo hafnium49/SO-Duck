@@ -500,6 +500,16 @@ def test_the_bias_grows_smoothly_and_stays_bounded():
         last = goals
     assert (np.abs(keeper.trim) <= keeper.bounds + 1e-12).all() and keeper.held_back(q, q + 0.3)
     assert not keeper.held_back(q, q + 0.01)
+    keeper.still_s = 0.5 * settle.STILL_S
+    assert not keeper.held_back(q, q + 0.3)                  # an arm that has just come has had no time to settle
+
+
+def test_the_pickups_correction_ends_half_a_degree_before_each_joints_own_end():
+    fix = settle.Correction(ARM)
+    ends = {j: list(config.ARM_RANGES_DEG[j]) for j in config.ARM}
+    ends["shoulder_yaw"], ends["shoulder_pitch"][1] = [-105.0, 104.5], 98.75        # hollow/BUILD.md's, tighter than the servo's
+    assert np.degrees(fix.arm.low) == pytest.approx([ends[j][0] + 0.5 for j in config.ARM])
+    assert np.degrees(fix.arm.high) == pytest.approx([ends[j][1] - 0.5 for j in config.ARM])
 
 
 def test_solve_puts_the_gripper_back_seen_from_the_soles():
@@ -517,6 +527,68 @@ def test_solve_puts_the_gripper_back_seen_from_the_soles():
         assert np.linalg.norm(want - got) < 0.001
     same, zero = fix.solve(pose[10:], pose[:10], pose[:10])
     assert zero < 1e-9 and np.allclose(same, pose[10:])
+
+
+def test_solve_says_so_where_no_posture_puts_the_gripper_back(monkeypatch):
+    """Joints at their ends bring it near at best. An answer is held against where the gripper then is, 1.5 mm and 4 degrees off at most."""
+    fix, rng, seen = settle.Correction(ARM), np.random.default_rng(4), []
+    pose = STUDY.library["hub_to_pickup"].postures[-1]
+    for degrees in (2.0, 6.0, 12.0, 20.0) * 6:
+        legs = pose[:10] + np.radians(rng.uniform(-degrees, degrees, 10))
+        q, moved = fix.solve(pose[10:], pose[:10], legs)
+        seen.append(q is None)
+        if q is None:
+            assert moved is None
+            continue
+        places = [now @ np.linalg.inv(stored) @ np.r_[ARM.fk(pose[10:])[1][7], 1.0]
+                  for stored, now in zip(armlib.sole_frames(ARM, pose[:10]), armlib.sole_frames(ARM, legs))]
+        assert np.linalg.norm(ARM.fk(q)[1][7] - np.mean(places, axis=0)[:3]) <= settle.POINT_LEFT + 1e-9
+    assert any(seen) and not all(seen)
+    turned = pose[:10] + np.radians(np.random.default_rng(1).uniform(-10.0, 10.0, 10))       # there, but turned too far
+    assert fix.solve(pose[10:], pose[:10], turned) == (None, None)
+    monkeypatch.setattr(settle, "TURN_LEFT", math.inf)
+    assert fix.solve(pose[10:], pose[:10], turned)[0] is not None
+
+
+def test_a_correction_that_swings_a_joint_far_is_refused_though_the_gripper_hardly_moves(monkeypatch):
+    fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
+    t = settle.rests(motion)[-1]
+    there = np.r_[motion.at(t), 1.0]
+    far = motion.at(t)[10:] + np.r_[np.zeros(5), settle.SHIFT_MAX + 1e-3]
+    monkeypatch.setattr(fix, "solve", lambda *a: (far, 0.0))
+    told = [fix.at_rest(motion, t, there, settled=True) for _ in range(15)]
+    assert told[-1][0] == "stop" and "more than sag explains" in told[-1][1] and fix.wanted is None and not fix.applied.any()
+
+
+def test_a_correction_that_never_repeats_itself_is_taken_after_three_rounds(monkeypatch):
+    fix, motion, asked = settle.Correction(ARM), STUDY.library["hub_to_pickup"], []
+    t = settle.rests(motion)[-1]
+    there = np.r_[motion.at(t), 1.0]
+
+    def solve(*_):
+        asked.append(1)
+        return motion.at(t)[10:] + np.r_[np.zeros(5), math.radians(0.6) * (-1) ** len(asked)], 0.001
+    monkeypatch.setattr(fix, "solve", solve)
+    monkeypatch.setattr(fix, "_path", lambda *a: [])                          # the guard's part has its own test
+    told = "wait"
+    for _ in range(round(settle.TIMEOUT_S / config.LOOP_S)):
+        told, detail = fix.at_rest(motion, t, there, settled=True)
+        if told != "wait":
+            break
+    assert (told, len(asked)) == ("go", 4), detail
+
+
+def test_the_pickups_correction_waits_for_an_arm_that_has_settled():
+    fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
+    t = settle.rests(motion)[-1]
+    there = np.r_[motion.at(t), 1.0]
+    for _ in range(40):
+        assert fix.at_rest(motion, t, there, settled=False) == ("wait", None) and fix.legs == []
+    for _ in range(14):
+        assert fix.at_rest(motion, t, there, settled=True) == ("wait", None)
+    assert fix.at_rest(motion, t, None, settled=True) == ("wait", None) and fix.legs == []      # a reading that is missing begins it anew
+    told = [fix.at_rest(motion, t, there, settled=True)[0] for _ in range(15)]
+    assert told == ["wait"] * 14 + ["go"]
 
 
 def test_the_pickups_rests_are_with_the_legs_in_place_and_the_jaw_open():

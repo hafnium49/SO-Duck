@@ -13,7 +13,9 @@ import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import cli, controller, library, settle, stage, stage_pi, stage_robot, watches
+from soduck import cli, config, controller, library, settle, stage, stage_pi, stage_robot, watches
+from soduck import feetech as ft
+from soduck.hwi import HWI
 
 import random_faults
 
@@ -31,7 +33,7 @@ def loops_ms():
 def test_one_turn_of_the_program_stays_cheap():
     """1.0 to 1.3 of these pieces when it was written, and 2.3 to 3 before that day: seventeen calls of np.cross took a third."""
     pieces = lambda: statistics.median(stage_pi.turn_ms(8.0)) / loops_ms()  # noqa: E731
-    assert any(pieces() < 2.0 for _ in range(4)), "every turn of the loop has become dearer: python robot/tests/test_speed.py says where"
+    assert any(pieces() < 2.0 for _ in range(4)), "every turn of the loop has become dearer: PYTHONPATH=robot python robot/tests/test_speed.py says where"
 
 
 def test_one_step_of_free_control_stays_cheap():
@@ -55,6 +57,29 @@ def test_a_motion_made_in_mid_loop_is_timed_at_once():
     for k, (a, b, T) in enumerate(zip(back._stops[:-1], back._stops[1:], back.durations)):
         t = np.linspace(-0.05, T + 0.05, 40)
         assert np.array_equal(back._run_through(a, b, T, t), [back._run_at(a, b, T, x) for x in t]), k
+
+
+def test_no_turn_of_the_loop_asks_the_bus_more_than_a_few_questions():
+    """Once a second eight servos were asked one by one whether they still have torque: 45 ms at the Pi's pace, in one turn of 20 (2026-12-27)."""
+    _, bus = cli.sim_bus({"study": library.load()[0]["study"]})
+    asked, port = [], bus.port
+    hwi = HWI(bus=bus)
+    c = controller.Controller(hwi, *library.load()[:2], say=lambda text: None)
+    c.start_checks()
+    hub = library.load()[0]["study"].hub
+    for i, steps in [(config.LEG_IDS[n], ft.rad_to_steps(a)) for n, a in zip(config.STUDY_LEGS, hub)] + [(config.ARM_IDS[n], hwi._arm_steps(n, a)) for n, a in zip(config.ARM, hub[10:])]:
+        port.servos[i].true_position = steps
+        port.servos[i].set("Present_Position", int(steps))
+    c.lines.append("start")
+    write = port.write
+    port.write = lambda data: (asked.__setitem__(-1, asked[-1] + 1), write(data))[1]
+    for k in range(400):
+        asked.append(0)
+        c.cycle(now=k * config.LOOP_S)
+        port.step(config.LOOP_S)
+    assert c.machine.mode == "arm" and c.powered
+    later = asked[200:]
+    assert max(later) <= 5 and later.count(max(later)) >= 3, sorted(later)[-8:]         # the state, the goals, and once a second the torque
 
 
 def test_no_search_for_memory_interrupts_the_loop():

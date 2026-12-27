@@ -263,9 +263,9 @@ def test_a_hot_arm_does_not_end_the_steps_on_a_silent_leg(walks):
 def test_no_silent_leg_is_asked_whether_it_let_go(walks):
     """The answer that does not come would cost the loop its time, twice."""
     c, port, run = walks()
-    gone, asked, read = list(config.LEG_IDS)[:3], [], c.hwi.bus.read_register
+    gone, asked, read = list(config.LEG_IDS)[:3], [], c.hwi.bus.read_each
     run(20, mute=gone)
-    c.hwi.bus.read_register = lambda i, name: asked.append(i) or read(i, name)
+    c.hwi.bus.read_each = lambda ids, name: asked.extend(ids) or read(ids, name)
     run(1100, mute=gone)
     assert len(set(asked)) == 14 and not set(asked) & {config.LEG_IDS[n] for n in gone}
 
@@ -486,6 +486,21 @@ def test_ctrl_c_brings_the_robot_to_a_stand(tmp_path, monkeypatch, again):
     assert held_up(walker, c) and n[0] > 20
     after = signal.signal(signal.SIGINT, before)
     assert after is signal.default_int_handler
+
+
+@needs_upstream
+def test_the_program_does_not_end_before_a_slow_stand_is_held(tmp_path, monkeypatch):
+    """In the simulation the policy balances for up to 3.4 s after a stop, until the soles are read."""
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    since = [0]
+
+    def slowly(status):
+        since[0] += c.machine.paused
+        c.machine.held = since[0] > 3.5 * config.LOOP_HZ
+        return c.machine.held
+    c.machine._policy_off = slowly
+    controlled.to_a_stand(c, walker.once, controlled.heard)
+    assert held_up(walker, c)
 
 
 @needs_upstream

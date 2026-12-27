@@ -4,6 +4,7 @@ machine, and the controller's cycle on the simulated bus."""
 import io
 import json
 import math
+import re
 
 import numpy as np
 import pytest
@@ -40,9 +41,24 @@ def test_commands_give_the_gamepads_intents():
     move = p("move 0 25 -10 20")
     assert move.repeat == 20 and move.intents[0].value["move"] == pytest.approx((0.0, 0.5, -0.2))
     assert p("status").query == "status" and p("help").query == "help"
-    for bad in ("", "go", "jaw", "stance sideways", "move 0 0 60", "fly"):
+    for bad in ("", "go", "jaw", "stance sideways", "move 0 0 60", "fly", "jaw nan", "jaw inf", "jaw 30deg", "move nan 0 0", "move 0 -inf 0",
+                "move 0 0 10 0", "move 0 0 10 -5", "move 0 0 10 2.5"):
         with pytest.raises(ValueError):
             p(bad)
+
+
+def test_help_lists_every_command_and_each_as_it_is_typed():
+    typed = []
+    for line in cmd.HELP.splitlines():
+        first, *others = re.split(r"\s{3,}", line.strip().replace(" [cycles]", ""))[0].split(" | ")
+        after = first.split()[0] + " " if first.startswith(("jaw", "stance")) else ""        # "jaw open | close | <degrees>"
+        typed += [first, *(after + o for o in others)]
+    for blank, word in (("<target>", "12"), ("<degrees>", "30"), ("<x> <y> <z>", "1 2 3")):
+        typed = [t.replace(blank, word) for t in typed]
+    assert sorted(typed) == sorted(["start", "stop", "park", "unpark", "legs", "shutdown", "walk", "arm", "pause", "free", "stored", "go 12", "jaw open", "jaw close",
+                                    "jaw 30", "stance walking", "stance study", "move 1 2 3", "status", "help"])
+    for one in typed:
+        cmd.parse(one, 0.9, 0.0)
 
 
 def test_terminal_hands_over_typed_lines():
@@ -1098,6 +1114,24 @@ def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
     assert c.machine.mode == "walk" and step.paused and not step.policy
     step = cycle("pause")
     assert step.policy and step.commands == [0.0] * 7
+
+
+def test_what_is_typed_wrong_is_answered_and_the_loop_goes_on():
+    from soduck import arm as armlib
+    port, lines, said = duck(config.ALL_IDS.values()), Lines(), []
+    c = Controller(HWI(bus=Bus(port)), {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}, arm=armlib.load_arm(), terminal=lines, say=said.append)
+    for n, (typed, answer) in enumerate([("start", "started in Arm at the hub"), ("help", cmd.HELP), ("jaw nan", "not a number: 'nan'"), ("flap", "not a command: 'flap' (type help)"),
+                                         ("go nowhere", "no stored target nowhere in the walking set")]):
+        lines.queue.append(typed)
+        c.cycle(now=n * config.LOOP_S)
+        assert said[-1] == answer
+    assert c.machine.mode == "arm" and np.allclose(c.machine.hold, HUB) and c.machine.jaw == 0.0
+
+
+def test_before_the_arm_was_ever_read_the_policy_is_told_that_it_is_at_the_hub():
+    c = Controller(HWI(bus=Bus(duck(config.ALL_IDS.values()))), {"walking": StoredSet({}, HUB + 0.1, PARK)})
+    pose, jaw = c._arm_seen(None, None)
+    assert np.allclose(pose, 0.1) and jaw == c.machine.jaw_open
 
 
 def test_the_controller_reads_the_stance_with_the_tolerance_it_was_given(monkeypatch):

@@ -186,3 +186,15 @@ def test_a_stop_before_anything_moved_does_not_pass_on_an_earlier_ones_minutes(t
     (rig.folder / stage.LAST).write_bytes(b"an earlier stop's")
     stage.hand_in(rig, drive)
     assert zipfile.ZipFile(rig.folder / stage.HANDED).namelist() == [] and not (rig.folder / stage.LAST).exists()
+
+
+def test_a_settings_file_that_lies_in_the_record_is_packed_once(tmp_path):
+    """Stage 2 keeps it there. Twice in one zip, some programs unpack the one and some the other."""
+    rig = SimpleNamespace(folder=tmp_path / "record" / "stage2", record=tmp_path / "record", config=tmp_path / "record" / "duck_config.json", controller=None)
+    rig.folder.mkdir(parents=True)
+    for config in (rig.config, tmp_path / "duck_config.json"):
+        rig.config = config
+        config.write_text("{}")
+        stage.hand_in(rig)
+        assert zipfile.ZipFile(rig.folder / stage.HANDED).namelist() == ["duck_config.json"]
+        config.unlink()
