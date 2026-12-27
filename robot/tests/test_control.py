@@ -327,6 +327,28 @@ def test_out_of_walk_the_arm_comes_up_for_three_seconds_and_the_legs_do_not_wait
     assert lean == 0.0 or straight <= 5
 
 
+def test_a_stop_while_the_legs_straighten_up_keeps_the_gentle_way_and_a_later_park_does_not_wait():
+    m = machine()
+    m.mode = "walk"
+    st = Status(present=np.r_[HUB[:10] + 0.3, HUB[10:]], jaw=m.jaw_closed, standing_still=True)
+    run(m, st, [gp.Intent("park")])
+    for _ in range(20):
+        run(m, st)
+    assert m.straightens
+    run(m, st, [gp.Intent("stop")])
+    for _ in range(60):
+        run(m, st)
+    assert not m.straightens
+    run(m, st, [gp.Intent("park")])
+    on = 0
+    for _ in range(600):
+        run(m, st)
+        on += m.straightens
+        if m.mode == "park" or not np.allclose(st.present[10:], HUB[10:], atol=0.02):
+            break
+    assert on > 20 and m._rise == 0                                 # the rest of the way is as gentle, and with the park's start nothing is left to wait for
+
+
 @pytest.mark.parametrize("end", ["a pause", "a dead IMU", "a lost link", "a flat battery", "a flat battery on the way to Arm"])
 def test_every_end_of_a_walk_parks_by_the_hub(end):
     """The robot stands upright before the arm leaves the carry posture, whatever ended the walk."""

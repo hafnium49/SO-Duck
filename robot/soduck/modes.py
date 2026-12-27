@@ -337,7 +337,7 @@ class ModeMachine:
         self.free = free
         self.free_ready = False
         self._last_refusal = None
-        self._rise = 0                   # cycles left for the arm to come up to the hub after Walk
+        self._rise, self._rise_told = 0, False      # cycles left for the arm to come up to the hub after Walk
         self.wrist_goal = None           # on the pad, laid there by hand: the pad's own wrist, on the way there
         self.leg_goal = None             # on the pad, the feet in the air: the hub's legs, on the way there
         self.half_way = False            # a move between the stances stopped before its end
@@ -538,6 +538,8 @@ class ModeMachine:
             self._say(out, str(e), True)
             return False
         self.pending = None
+        if not str(motion.name).startswith("settle at the hub"):
+            self._rise = 0                       # it is off its place in Walk: a later park has not to wait for it
         self.mode, self.after = "moving", after
         self.free_ready = False
         self._tripped = False                    # the arm moves again: a new trip holds where it then reads
@@ -1392,7 +1394,7 @@ class ModeMachine:
     @property
     def straightens(self):
         """On the way from where a walk ended to the hub: the legs move with the robot's weight on them."""
-        return self.mode == "moving" and getattr(self.player.motion, "name", "") == "settle at the hub"
+        return self.mode == "moving" and str(getattr(self.player.motion, "name", "")).startswith("settle at the hub")       # also the rest of it, after a stop
 
     @property
     def heading(self):
@@ -1760,7 +1762,7 @@ class ModeMachine:
             elif status.standing_still and not status.reading:       # a twist of the soles is read first, and goes out before the arm moves
                 out.walk, out.arm = None, None
                 self.hold = np.r_[self._here(status)[LEGS], self.hub[ARM]]    # the arm's target stays: in Walk it sags below it
-                self.mode, self._rise = "arm", RISE_CYCLES
+                self.mode, self._rise, self._rise_told = "arm", RISE_CYCLES, False
                 motion = self._park_motion(self.hold)
                 out.jaw = self.jaw = clamp_jaw(self.jaw_closed, motion.jaw if motion is not None else None)
                 out.pose = self.hold
@@ -1802,6 +1804,9 @@ class ModeMachine:
                     out.pose = self.hold
                     if not shut and not self._hand_s:
                         self._say(out, "parking: waiting for the jaw to close (empty the gripper)")
+                    elif shut and not self._rise_told and self._rise > 25:
+                        self._rise_told = True
+                        self._say(out, "parking: the arm comes up first, up to three seconds")
                     return out
                 started = self._start_park(status, out)
             elif self.library.get("hub_to_park") is None or _near(self.hold, self.hub):

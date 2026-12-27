@@ -229,6 +229,8 @@ def test_standing_still_is_read_from_the_legs_through_noise_and_missed_readings(
     assert not any(stands(lambda t: 0.1 * math.sin(2 * math.pi * t / 0.54)))          # a stride
     assert not any(stands(lambda t: 0.1 * math.sin(2 * math.pi * t * 10)))            # shaking
     assert not any(stands(lambda t: 0.15 * t))                                        # sinking
+    for hz in (0.5, 1.0, 2.0, 4.0):
+        assert stands(lambda t: math.radians(1.3) * math.sin(2 * math.pi * t * hz), noise=0.002).count(True) >= 25, hz      # worn gears hunt
     assert not any(stands(lambda t: 0.0, misses=1))                                   # no legs read
 
 
