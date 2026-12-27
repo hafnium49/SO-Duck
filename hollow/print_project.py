@@ -201,7 +201,9 @@ def project(plate=FIRST):
         'xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06">\n<metadata name="slic3rpe:Version3mf">1</metadata>\n'
         # Bambu Studio and OrcaSlicer read the zones as zones only in a file that names PrusaSlicer here; otherwise each part and its boxes are one lump
         '<metadata name="Application">PrusaSlicer-2.7.2</metadata>\n'
-        f'<metadata name="Title">SO-Duck printed parts</metadata>\n<resources>\n{"".join(objects)}</resources>\n<build>\n{"".join(items)}</build>\n</model>\n',
+        f'<metadata name="Title">SO-Duck printed parts</metadata>\n'
+        '<metadata name="LicenseTerms">Parts of the SO-101 arm by TheRobotStudio (SO-ARM100, Apache-2.0) are in these; see docs/PROVENANCE.md of the SO-Duck repository</metadata>\n'
+        f'<resources>\n{"".join(objects)}</resources>\n<build>\n{"".join(items)}</build>\n</model>\n',
         "Metadata/Slic3r_PE_model.config": f'{head}<config>\n{"".join(configs)}</config>\n',
     }
     out = io.BytesIO()
