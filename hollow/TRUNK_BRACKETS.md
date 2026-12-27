@@ -43,7 +43,7 @@ The mount itself is good for about 2.8 hours as designed and 0.7 on the worst ro
 | default | mount's foot | 213 | 0 | 2.65 |
 | stiffer | mount's foot | 215 | 0 | 1.53 |
 
-No ordinary fall cracks the trunk or a bracket. Of the harder ones, onto the floor that gives 2 to 14 mm, six crack the socket at a front corner low down and one just cracks a bracket beside its outer rear screw. So after such a fall both are [looked at](../MAINTENANCE.md#inside-the-body).
+No ordinary fall cracks the trunk or a bracket. Of the harder ones, onto the floor that gives 2 to 13 mm, six crack the socket at a front corner low down and one just cracks a bracket beside its outer rear screw. So after such a fall both are [looked at](../MAINTENANCE.md#inside-the-body).
 
 **The mount's own hours stay.** The walks behind them took the trunk as rigid. With the brackets it nearly is: under a sideways or forward moment the seat gives 0.01 to 0.02° per N m more than on a rigid trunk, and the mount itself 0.1 to 0.3°.
 
