@@ -249,6 +249,8 @@ class Drive:
             self.finish()
         if self.record is not None and self.controller is not None:
             self.controller.recorder.save(self.record)
+        if hasattr(getattr(self.controller, "pad", None), "stop"):
+            self.controller.pad.stop()                   # the stage's next drive has a reader of its own, and two take the news of a pad that went from each other
 
 
 class Unheard:
