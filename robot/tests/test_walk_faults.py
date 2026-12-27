@@ -548,6 +548,9 @@ def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(walk.policy, "load", lambda *a: None)
     monkeypatch.setattr(walk.policy, "load_cleared", lambda *a: None)
+    monkeypatch.setattr(walk, "not_brought_up", lambda record: "stage 5 has not passed")
+    assert walk.main(Walker, ["--onnx_model_path", "x.onnx"]) == 2 and not seen
+    monkeypatch.setattr(walk, "not_brought_up", lambda record: None)
     try:
         assert walk.main(Walker, ["--onnx_model_path", "x.onnx"]) == 0
     finally:

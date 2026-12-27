@@ -4,7 +4,7 @@ import json
 import pytest
 
 from soduck import handover, stage
-from test_stage_robot import cleared, duck, leg, servo, tail, take
+from test_stage_robot import cleared, duck, in_a_walk, leg, servo, tail, take
 
 
 @pytest.mark.parametrize("question, first", [("no crack and no white line", 1), ("stay still under the nail", 1), ("without a knock or a click", 1), ("Are both whole", 2)])
@@ -45,11 +45,11 @@ def a_leg_off_its_goal(tmp_path):
 def test_after_a_stop_over_a_legs_joint_the_next_command_asks_for_its_horn(tmp_path, answer, passes):
     """A hip's zero that has moved in yaw shows in nothing that is read later: 3.5 degrees passed."""
     rig = a_leg_off_its_goal(tmp_path)
-    assert rig.progress.passed(3) and rig.progress.horn() == 5
+    assert rig.progress.passed(3) and rig.progress.asks() == ["horn"]
     real, asked = rig.hands.answer, []
     rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Are the legs' servos and horns as they were" in text else real(text)
     take(rig, 5)
-    assert len(asked) == 1 and rig.progress.horn() is None
+    assert len(asked) == 1 and not rig.progress.asks()
     assert rig.progress.passed(3) is passes
     if not passes:
         assert "stage 3 has not passed" in rig.said[-1] and "Run stage 3 first" in rig.said[-1]
@@ -77,14 +77,14 @@ def test_a_silent_leg_servo_may_have_been_replaced(tmp_path):
     cleared(rig)
     rig.on_say["] From Walk to Arm and back"] = lambda r: setattr(leg(r, "left_knee"), "mute", True)
     assert take(rig, 5) == 1, tail(rig)
-    assert "servo 23" in rig.said[-1] and "Inside the body" in rig.said[-1] and rig.progress.horn() == 5
+    assert "servo 23" in rig.said[-1] and "Inside the body" in rig.said[-1] and rig.progress.asks() == ["horn"]
 
 
-def test_a_silent_arm_servo_asks_nothing_about_the_legs(tmp_path):
+def test_a_silent_arm_servo_asks_for_the_arm_and_not_for_the_legs(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
     rig.on_say["] From Walk to Arm and back"] = lambda r: setattr(servo(r, 42), "mute", True)
-    assert take(rig, 5) == 1 and rig.progress.horn() is None, tail(rig)
+    assert take(rig, 5) == 1 and rig.progress.asks() == ["arm"], tail(rig)
 
 
 def test_another_gamepad_than_stage_1_learned_starts_nothing(tmp_path):
@@ -104,10 +104,21 @@ def test_another_gamepad_than_stage_1_learned_starts_nothing(tmp_path):
     assert take(rig, 5) == 0, tail(rig)
 
 
+def test_another_gamepad_taken_up_in_a_walk_ends_the_stage(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+
+    def swap():
+        rig.pad.name, rig.pad.stranger = "one", "another"
+    in_a_walk(rig, 0.5, swap)
+    assert take(rig, 5) == 1, tail(rig)
+    assert "another gamepad, another, and stage 1 learned the controls of one" in rig.said[-1] and "stage 1 again" in rig.said[-1]
+
+
 def test_the_question_for_the_horns_outlives_the_command(tmp_path):
     kept = stage.Progress(tmp_path, "a digest")
-    kept.set_horn(4)
-    assert stage.Progress(tmp_path, "a digest").horn() == 4
+    kept.ask("horn")
+    assert stage.Progress(tmp_path, "a digest").asks() == ["horn"]
 
 
 def test_a_gamepad_that_sleeps_as_the_arm_is_steered_to_the_guard_is_asked_for(tmp_path):
@@ -121,3 +132,59 @@ def test_a_gamepad_that_sleeps_as_the_arm_is_steered_to_the_guard_is_asked_for(t
     rig.on_say["] The guard near the body"] = lambda r: setattr(r, "pad_gone", True)
     assert take(rig, 3, "refusals") == 0, tail(rig)
     assert any("The gamepad's link is lost" in t for t in rig.said)
+
+
+@pytest.mark.parametrize("what, do, keys", [
+    ("all seventeen servos answer: no (silent: [20])", "", ["horn"]), ("servo 20: torque off by itself", "", ["horn"]), ("servo 42 did not answer", "", ["arm"]),
+    ("all seventeen servos answer: no (silent: [40, 41, 42, 43, 44, 45, 46])", "", ["lead"]), ("no servo answers", "", []),
+    ("servos not answering: [10, 11, 12, 13, 14, 20, 21, 22, 23, 24, 40, 41, 42, 43, 44, 45, 46]", "", []),
+    ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "", []), ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
+def test_what_a_stop_sends_the_person_to(what, do, keys):
+    assert sorted(stage.sent_to(stage.Stop(what, do))) == keys
+
+
+@pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items()])
+def test_what_was_touched_takes_its_stages_back_and_what_was_not_takes_none(tmp_path, key, first):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    question, real = stage.TOUCHED[key][1], rig.hands.answer
+    for answer in ("y", "n"):
+        stage.Progress(rig.record, stage.program_digest()).ask(key)
+        rig.hands.answer = lambda text, answer=answer: answer if question in text else real(text)
+        assert take(rig, 5) == (answer == "n"), tail(rig)
+        kept = stage.Progress(rig.record, stage.program_digest())
+        assert not kept.asks() and [n for n in (1, 2, 3, 4) if kept.passed(n)] == [n for n in (1, 2, 3, 4) if answer == "y" or n < first]
+    assert f"Run stage {first} first" in rig.said[-1]
+
+
+def test_a_new_part_is_asked_for_until_the_stages_were_taken(tmp_path, monkeypatch):
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    said = []
+    args = cli.parser().parse_args(["changed", "all", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_changed(args, said.append) == 0 and "Now stage 1, with the arm still off" in said[-1]
+    assert stage.Progress(tmp_path, stage.program_digest()).asks() == ["mount"]
+    args = cli.parser().parse_args(["changed", "forearm", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_changed(args, said.append) == 0 and "stages 2 and 3" in said[-1]
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    assert kept.asks() == ["forearm", "mount"]
+    kept.withdraw(2)
+    assert kept.asks() == ["mount"]
+    kept.withdraw(1)
+    assert not kept.asks()
+
+
+def test_the_walking_program_walks_only_a_robot_that_was_brought_up(tmp_path):
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    why = lambda: stage.not_brought_up(tmp_path) or ""      # noqa: E731
+    assert "stage 5 has not passed" in why()
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    assert not why()
+    kept.ask("horn")
+    assert "Run stage 5: it asks" in why()
+    kept.asked("horn")
+    kept.set_floor(5)
+    assert "on the floor" in why()
+    kept.set_fell(5)
+    assert "the robot fell in stage 5" in why()

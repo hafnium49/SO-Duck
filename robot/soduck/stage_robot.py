@@ -33,7 +33,7 @@ from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
-from .stage import ALL_SILENT, BUILDER, LEG_HELD, PLUGS, Step, Stop
+from .stage import ALL_SILENT, BUILDER, LEG_HELD, OTHER_PAD, PLUGS, Step, Stop, learned_pad
 from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
@@ -122,13 +122,9 @@ def live(rig, drive):
 
 def known_pad(rig, drive):
     """Stage 1 learned where this gamepad has its controls. Another one may count its sticks the other way: pushed forward, the robot was told to walk back."""
-    now = getattr(drive.controller.pad, "name", None)
-    try:
-        learned = json.loads((rig.record / "stage1" / "gamepad.json").read_text(encoding="utf-8"))["name"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return
+    now, learned = getattr(drive.controller.pad, "stranger", None) or getattr(drive.controller.pad, "name", None), learned_pad(rig.record)
     if now and learned and now != learned:
-        raise Stop(f"another gamepad than stage 1 learned: {now} in place of {learned}", "Switch the other one on again. Or keep this one and take stage 1 again, which learns its controls, and those after it")
+        raise Stop(f"another gamepad than stage 1 learned: {now} in place of {learned}", OTHER_PAD)
 
 
 def begin(rig, sheet):

@@ -245,6 +245,7 @@ class Controller:
                  temperature_limits=None, torque_limits=None, feet_tolerance=FEET_TOLERANCE, recorder=None,
                  settle=None, frozen_s=None, walk_share=1.0, rim_share=1.0, stands=None, limits=None, level=None):
         self.hwi, self.pad, self.terminal = hwi, pad, terminal
+        self.stranger = None                 # another gamepad than the one learned, said once
         self.arm = arm if arm is not None else armlib.load_arm()
         self.free = free
         self.machine = ModeMachine(sets=sets, restance=restance, free=free, jaw_open=jaw_open, jaw_closed=jaw_closed)
@@ -401,7 +402,11 @@ class Controller:
     def _gamepad(self, t):
         if self.pad is None:
             return [], gp.Controls(t=t), False
-        sample = self.pad.latest
+        sample, other = self.pad.latest, getattr(self.pad, "stranger", None)
+        if other != self.stranger:
+            self.stranger = other
+            if other is not None:
+                self._tell(f"another gamepad, {other}, and stage 1 learned the controls of {self.pad.name}: it is not listened to")
         if sample is not None and sample.connected:
             self.pad_seen = True
         if not self.pad_seen:            # no gamepad yet: it waits, idle (DESIGN 7.5); the terminal still works
