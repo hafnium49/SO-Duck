@@ -515,7 +515,7 @@ class Controller:
             goals = self.arm_targets = self.arm_targets + self.shift
             volts = self.battery.volts
             goals = self.settle.goals(goals, None if present is None else present[10:], jaw, volts,
-                                      on=self.machine.mode != "walk", trim=self.machine.mode in ("arm", "moving"))
+                                      on=self.machine.mode != "walk", trim=self.machine.mode in ("arm", "moving"), pad=self.machine.mode == "park")
         self.goals = goals
         self.hwi.set_arm(goals, None if jaw is None else self._eased(jaw - self._squeeze(jaw)))
 

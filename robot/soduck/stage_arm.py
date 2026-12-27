@@ -28,7 +28,9 @@ SWEEP_DEG_S = 15.0
 STEP_RISE_S, STEP_OVERSHOOT_PCT = 0.6, 25.0      # (call) a joint that is slower, or swings further, has the wrong gains or load
 SUPPLY_V = (7.0, 8.0)                   # the 7.5 V supply within its 5 %, and the servos' own reading
 ON_TARGET_DEG = 1.0                     # (call) with the sag corrected, the arm's own reading against its target
-LOAD_SLACK = 0.02                       # duty: the load register's steps, and the masses' error of a few per cent
+LOAD_SLACK = 0.02                       # duty: the load register's steps, and what the first moment of a small load hides
+LOAD_SHARE = 0.35                       # (call) motors, magnets and masses differ, and gears take more of a load they lift than they give back
+LOOSE_GEARS, STIFF_GEARS = 0.3, 2.0      # (call) times the model's friction: well-worn gears; and a new servo's grease, not a joint that binds
 FRICTION = (0.0533560548, 0.4308818992, 0.0109990306)     # N m, and per N m, and per N m squared: tools/saturation.py
 HOLD_S, HOLD_RISE_C = 60.0, 15.0
 TOOTH = "Support the arm, press the stop, and index that horn again (hollow/BUILD.md)"
@@ -40,11 +42,20 @@ def friction_nm(torque):
     return FRICTION[0] + FRICTION[1] * t + FRICTION[2] * t * t
 
 
-def duty_band(torque, volts):
-    """(lowest, highest) share of full duty that holds `torque` (N m) at rest, reached from either side."""
-    per_nm = R_OHM / (KT * volts)
-    f = friction_nm(torque)
-    return max(0.0, (abs(torque) - f) * per_nm - LOAD_SLACK), (abs(torque) + f) * per_nm + LOAD_SLACK
+def held_deg(torque, volts=7.4):
+    """How far the gears' friction can hold a plain servo from where its load alone would leave it, with stiff new gears."""
+    return np.degrees(1.5 * friction_nm(np.abs(torque)) / stiffness(volts))
+
+
+def duty_per_nm(volts):
+    """The share of full duty that gives one N m at rest."""
+    return R_OHM / (KT * volts)
+
+
+def carried(torque, volts):
+    """(lowest, highest) share of full duty that carries `torque` (N m), the gears' friction taken out."""
+    duty = abs(torque) * duty_per_nm(volts)
+    return max(0.0, (1 - LOAD_SHARE) * duty - LOAD_SLACK), (1 + LOAD_SHARE) * duty + LOAD_SLACK
 
 
 # ------------------------------------------------------------------ what the arm may do here
@@ -259,7 +270,9 @@ def step_tests(rig, sheet):
     drive = arm_drive(rig)
     saved, bus = calibration(rig), rig.bus()
     arm, hub = drive.controller.arm, drive.machine.hub[10:]
-    sag = np.degrees(np.abs(gravity(arm, hub)) / stiffness(drive.controller.settle.volts))
+    load = np.abs(gravity(arm, hub))                     # what the plain servo rests short by: the load, and the friction it stops against
+    volts = drive.controller.settle.volts
+    short = np.degrees(1.1 * load / stiffness(volts)) + held_deg(load, volts)
     for joint, i in config.ARM_IDS.items():
         drive.settle("the hub")
         try:
@@ -271,7 +284,7 @@ def step_tests(rig, sheet):
             what = f"servo {i} ({joint}): torque off by itself"
             raise Stop(what, what_to_do("no torque in servo"))
         rise, over, rest = shape(result)
-        allowed = 1.0 + (sag[config.ARM.index(joint)] if joint in config.ARM else 0.0) * 1.5
+        allowed = 1.0 + (short[config.ARM.index(joint)] if joint in config.ARM else 0.0)
         sheet.reading(f"{joint}: time to rise", rise, "s", high=STEP_RISE_S, do=BINDS, redo="offsets")
         sheet.reading(f"{joint}: overshoot", over, "%", high=STEP_OVERSHOOT_PCT, digits=0, do=BINDS, redo="offsets")
         sheet.reading(f"{joint}: rests off its goal by", rest, "deg", high=allowed, do=BINDS, redo="offsets")
@@ -298,22 +311,36 @@ def shape(result):
 def loads(rig, sheet):
     """The motor model against the shoulder pitch's load, in three postures, each reached from below and from above.
 
-    At rest friction may hold a part of the load either way, so each reading has a band. All of them outside is another motor,
-    another supply, or an arm heavier than the model's: the torque limits and the sag's correction rest on that model."""
+    At rest the gears' friction holds a part of the load, one way after a lift and the other way after a descent. So the middle of
+    the two readings is the load, and half of what is between them the friction. A load outside its band is another motor, another
+    supply, or an arm heavier than the model's: the torque limits and the sag's correction rest on that model."""
     drive = arm_drive(rig)
     joint = config.ARM_IDS["shoulder_pitch"]
+    do = "See that nothing touches the arm and that the supply is the 7.5 V one"
+    turns = {}
     for target in LOAD_TARGETS:
+        seen = []
         for side in ("below", "above"):
             drive.back()
             drive.go(f"load_{target}_{side}")
             rows = drive.run(0.5)
-            reading = float(np.median([abs(r["load"][joint]) for r in rows])) / 10
+            seen.append(float(np.median([r["load"][joint] for r in rows])) / 10)
             volts = float(np.median([r["voltage"] for r in rows]))
             torque = float(gravity(drive.controller.arm, drive.controller.arm_targets)[config.ARM.index("shoulder_pitch")])
             save_rows(rig, drive, f"load_{target}_{side}.jsonl")
-            low, high = duty_band(torque, volts)
-            sheet.reading(f"posture {target} from {side}, {abs(torque):.3f} N m: shoulder's load", reading, "%", round(100 * low, 1), round(100 * high, 1), digits=1,
-                          do="See that nothing touches the arm and that the supply is the 7.5 V one")
+        middle, apart = sum(seen) / 2, abs(seen[0] - seen[1]) / 2
+        low, high = carried(torque, volts)
+        sheet.reading(f"posture {target}, {abs(torque):.3f} N m: shoulder's load", abs(middle), "%", round(100 * low, 1), round(100 * high, 1), digits=1, do=do)
+        # no friction at all is a joint that did not move between the two, or something under it both times
+        sheet.reading(f"posture {target}: the friction in it", apart, "%", low=round(100 * LOOSE_GEARS * friction_nm(torque) * duty_per_nm(volts), 1) if low > 0 else None,
+                      high=round(100 * (STIFF_GEARS * friction_nm(torque) * duty_per_nm(volts) + LOAD_SLACK), 1), digits=1, do=BINDS, redo="offsets")
+        least = abs(torque) - 1.5 * friction_nm(torque)
+        if least > 0:                                    # so heavy that friction alone cannot hold it
+            sheet.reading(f"posture {target}: the motor carries of it, either way, at least", abs(middle) - apart, "%", low=round(100 * (least * duty_per_nm(volts) - LOAD_SLACK), 1), digits=1, do=do)
+        if low > 0:
+            turns[target] = middle * torque > 0
+    # which way a servo counts its load is not known here. But the model says in which postures the load turns the other way
+    sheet.check("the load pulls the way it should in each", len(set(turns.values())) == 1, ", ".join(turns) if len(set(turns.values())) == 1 else "not in all", do)
     drive.back()
 
 

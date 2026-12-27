@@ -187,11 +187,16 @@ def test_the_arm_keeps_near_its_checked_path_while_it_moves():
     assert off < 1.5 < 3.0 < alone                                     # gravity alone would take it this far off
 
 
-@pytest.mark.parametrize("scale, friction", [(1.15, 0.03), (0.85, 0.06)])
-def test_the_pickup_is_corrected_for_the_arms_and_the_legs_sag(scale, friction):
+@pytest.mark.parametrize("scale, friction, gears", [(1.15, 0.03, 0.0), (0.85, 0.06, 0.0), (1.15, 0.0, 1.0), (0.85, 0.0, 1.5)])
+def test_the_pickup_is_corrected_for_the_arms_and_the_legs_sag(scale, friction, gears):
+    """gears: times a real servo's friction, which grows with its load."""
+    from soduck.simbus import DUTY_LOAD
+    from soduck.stage_arm import friction_nm
     motion = STUDY.library["hub_to_pickup"]
     grasp = settle.rests(motion)[-1]                                   # the last rest before the jaw closes
     run = Run(True, scale, friction, SAG)
+    if gears:
+        run.world.gears, run.world.load_scale = lambda load: gears * friction_nm(load), DUTY_LOAD
     run.go("start", seconds=2)
     run.c.lines.append("go pickup")
     player = run.c.machine.player
@@ -478,6 +483,72 @@ def test_an_arm_that_is_held_back_is_stopped_not_pushed():
     assert np.abs(run.c.settle.trim).max() == 0
 
 
+@pytest.mark.parametrize("stiff", [1.0, 1.5])
+def test_the_arm_comes_down_to_its_pad_through_the_gears_friction_and_leaves_it_again(stiff):
+    """Up to half of a load rests on a real servo's gears. Without a trim there the elbow stayed up to three degrees above the pad, and from
+    more than two no motion starts: the arm could not be fetched back."""
+    from soduck.simbus import DUTY_LOAD
+    from soduck.stage_arm import friction_nm
+    run = Run(scale=1.05)
+    run.world.gears, run.world.load_scale = lambda load: stiff * friction_nm(load), DUTY_LOAD
+    run.go("start", seconds=2.0)
+    for _ in range(2):
+        assert run.go("park", seconds=30.0, until=lambda: run.c.machine.mode == "park"), run.said
+        run.go(seconds=3.0)
+        off = np.degrees(np.abs(run.joints() - run.c.machine.park)[10:])
+        assert off.max() < 1.3, off
+        assert run.go("unpark", seconds=30.0, until=lambda: run.c.machine.mode == "arm"), run.said
+
+
+def parked_on(run, off_deg):
+    """The run parked, with something under the arm that keeps these joints so far off. Returns how to take it away."""
+    run.go("start", seconds=2.0)
+    assert run.go("park", seconds=30.0, until=lambda: run.c.machine.mode == "park"), run.said
+    freed = []
+    for joint, degrees in off_deg.items():
+        servo = run.port.servos[config.ARM_IDS[joint]]
+        step = servo.step
+        at = ft.rad_to_steps(run.c.machine.park[10 + config.ARM.index(joint)] + math.radians(degrees))
+
+        def held(dt, servo=servo, step=step, at=at):
+            step(dt)
+            servo.true_position = at
+            servo.set("Present_Position", int(at))
+        servo.step = held
+        freed.append((servo, step))
+    return lambda: [setattr(servo, "step", step) for servo, step in freed]
+
+
+def test_what_lies_under_the_parked_arm_is_not_pressed():
+    run = Run(scale=1.0)
+    parked_on(run, {"shoulder_pitch": 1.8, "wrist_flex": -1.6})
+    landed = run.c.settle.trim.copy()
+    pushed = []
+    for _ in range(10):
+        run.go(seconds=1.0)
+        pushed.append(np.abs(run.c.settle.trim - landed).max())
+    assert 0 < max(pushed) <= settle.PAD_PUSH + 1e-9 and max(pushed[4:]) == 0 and run.c.machine.mode == "park", np.degrees(pushed)
+
+
+def test_the_arm_leaves_its_pad_with_the_trim_it_came_with():
+    """What the pad's trim had wound up for a thing under the arm took it 55 mm below its checked path as it left, in place of 24."""
+    lowest = []
+    for off in ({}, {"shoulder_pitch": 1.5, "forearm_pitch": 1.5}):
+        run = Run(scale=1.05)
+        free = parked_on(run, off)
+        run.go(seconds=2.5)                                          # while it still pushes
+        free()
+        run.c.lines.append("unpark")
+        low = 0.0
+        while run.c.machine.mode != "arm" and run.t < 60:
+            run.go(seconds=config.LOOP_S)
+            if run.c.arm_targets is not None and run.c.machine.mode == "moving":
+                low = min(low, ARM.fk(run.joints()[10:])[1][7][2] - ARM.fk(run.c.arm_targets)[1][7][2])
+        assert run.c.machine.mode == "arm", run.said
+        lowest.append(low)
+    assert lowest[1] > lowest[0] - 0.005, lowest
+
+
 def test_nothing_is_added_in_walk():
     keeper = settle.Settle.predicted(ARM, PREDICTED)
     q = STUDY.library["hub_to_34"].postures[-1][10:]
@@ -576,6 +647,53 @@ def test_a_correction_that_never_repeats_itself_is_taken_after_three_rounds(monk
         if told != "wait":
             break
     assert (told, len(asked)) == ("go", 4), detail
+
+
+def test_legs_a_degree_off_leave_the_correction_room():
+    """The stored pickup comes within 0.2 % of the shoulder's load limit and 0.3 degrees of a joint's end. With legs held by their gears
+    0.3 degrees off, a third of all corrections were refused for the one or the other, and the pickup stopped."""
+    fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
+    pose, rng = motion.at(settle.rests(motion)[-1]), np.random.default_rng(1)
+
+    def feet(legs):
+        a, b = armlib.sole_frames(ARM, legs)
+        between = np.linalg.inv(a) @ b
+        return np.r_[between[:3, 3] / 0.1, guard.matrix_to_rotvec(between[:3, :3])]
+    turn = np.array([(feet(pose[:10] + 1e-5 * e) - feet(pose[:10])) / 1e-5 for e in np.eye(10)]).T
+    standing = np.eye(10) - np.linalg.pinv(turn) @ turn          # what the legs can give way while both feet stand
+    for degrees in (0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 1.0):
+        off = np.radians(standing @ rng.uniform(-degrees, degrees, 10) + rng.uniform(-0.2, 0.2, 10))
+        q, _ = fix.solve(pose[10:], pose[:10], pose[:10] + off)
+        fix.crouch, refused = pose[:10].copy(), set()
+        for legs, arm, jaw in fix._path(motion, q - pose[10:], off)[::4]:
+            fix.arm.set_stance(legs)
+            refused |= set(fix.arm.check(arm, jaw, *fix.arm.fk(arm, jaw), clearance=settle.CLEARANCE)[1])
+        assert not refused, (degrees, refused)
+        fix.applied = q - pose[10:]                              # and what is sent is what was looked at
+        for row in motion.postures[::40]:
+            sent = row[10:] + fix.weight(row[None, :10])[0] * (q - pose[10:])
+            assert np.allclose(row[10:] + fix.shift(row), np.clip(sent, np.minimum(fix.arm.low, row[10:]), np.maximum(fix.arm.high, row[10:])))
+            fix.crouch, fix.applied = pose[:10].copy(), q - pose[10:]
+
+
+def test_the_guards_look_at_the_way_does_not_use_up_the_corrections_time(monkeypatch):
+    """270 postures, one a cycle, each round. With readings that tremble a second round comes as a rule, and a sound robot's first pickup
+    ended in "the arm did not settle on it"."""
+    fix, motion, asked = settle.Correction(ARM), STUDY.library["hub_to_pickup"], []
+    t = settle.rests(motion)[-1]
+    there = np.r_[motion.at(t), 1.0]
+
+    def solve(*_):
+        asked.append(1)
+        return motion.at(t)[10:] + np.r_[np.zeros(5), math.radians(0.6) * (-1) ** len(asked)], 0.001
+    monkeypatch.setattr(fix, "solve", solve)
+    monkeypatch.setattr(fix, "_path", lambda *a: [(motion.at(t)[:10], motion.at(t)[10:], 0.0)] * 270)
+    monkeypatch.setattr(fix.arm, "check", lambda *a, **k: (True, []))
+    told, cycles = "wait", 0
+    while told == "wait":
+        told, detail = fix.at_rest(motion, t, there, settled=True)
+        cycles += 1
+    assert (told, len(asked)) == ("go", 4) and cycles * config.LOOP_S > settle.TIMEOUT_S, detail
 
 
 def test_the_pickups_correction_waits_for_an_arm_that_has_settled():

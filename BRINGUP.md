@@ -168,7 +168,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 | Each servo's own angle limits, worked out from its offset | Read-back | As written; every stored posture stays 2° inside |
 | Nothing loose: each link rocked by hand against its horn | A yes or no | No link moves against its horn. The first of [MAINTENANCE.md](MAINTENANCE.md)'s inspections |
 | One small step of each joint | Rise, overshoot, where it rests | 0.6 s, 25 % (call), and off its goal by no more than gravity and friction explain |
-| **The load reading against the motor model**: three stored postures, from above and from below | The shoulder's load | Inside the band that the model's friction gives |
+| **The load reading against the motor model**: three stored postures, from above and from below | The shoulder's load, the middle of the two; and the gears' friction, half of what is between them | The model's load by 35 % either way (call); between a third of the model's friction and twice that (call); in the heaviest posture no reading so low that something else must carry the arm; and the load turning the other way where the model's does |
 | A slow sweep of each joint, 15°/s, inside its clear range | Load; distance from the target | At most 1° off at rest with the sag corrected (call); the program's own watches do not trip, among them 0.2 s at the torque limit |
 | The stored postures, each and back | The same | The same; a reach that the program refuses, for a low supply or anything else, stops the stage |
 | The heaviest held for a minute | The warmest servo | 10 °C below its own limit; at most 15 °C warmer (call) |
