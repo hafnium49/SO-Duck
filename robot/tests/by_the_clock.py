@@ -28,7 +28,7 @@ import test_stage_robot
 from test_real_port import Cable
 
 BEGAN = time.monotonic()
-SPIN = 80                                                # turns of an empty loop with each line: one turn of the program then takes 13 ms on a cloud computer that needs 1.5
+LINE_S, spin = 1.5e-6, 0                                 # with --slow, for each line of the program: one turn of the loop then takes some 13 ms, and 1.5 ms without
 
 WIRE_S = 0.002                                           # with --slow: two hundred bytes at 1 Mbit/s
 
@@ -91,12 +91,20 @@ def spoilt(read, one_in, dice=random.Random(1)):
 
 def slowly():
     """From here on. The servos answer from a thread of this process, and a real servo does not wait for the program's lines."""
+    global spin
+    took = []
+    for _ in range(50):                                  # cloud computers differ by a factor of two; the quickest is the one that nothing came between
+        start = time.perf_counter()
+        for _ in range(10_000):
+            pass
+        took.append((time.perf_counter() - start) / 10_000)
+    spin = round(LINE_S / min(took))
     sys.setswitchinterval(0.0002)
     sys.settrace(slowed)
 
 
 def slowed(frame, event, argument):
-    for _ in range(SPIN):
+    for _ in range(spin):
         pass
     return slowed
 
