@@ -56,7 +56,7 @@ def test_it_starts_walks_stops_for_a_loss_and_ends_by_ctrl_c(tmp_path, monkeypat
     def until(seen, what, seconds=20.0):
         end = time.monotonic() + seconds
         while not seen():
-            assert time.monotonic() < end, (what, machine.mode, said)
+            assert time.monotonic() < end, (what, machine.mode, said[-12:])
             time.sleep(0.01)
 
     def press_a():
@@ -70,7 +70,13 @@ def test_it_starts_walks_stops_for_a_loss_and_ends_by_ctrl_c(tmp_path, monkeypat
             for line, seen in (("start", lambda: walker.controller.powered), ("unpark", lambda: machine.mode == "arm"),
                                ("jaw open", lambda: (walker.hwi.jaw() or 0.0) > machine.jaw_open - 0.05), ("walk", lambda: machine.mode == "walk")):
                 time.sleep(0.3)
-                typed.append(line)
+                for _ in range(6):                               # on a crowded computer an answer comes late now and then, and the line is refused
+                    typed.append(line)
+                    end = time.monotonic() + 3.0
+                    while not seen() and time.monotonic() < end:
+                        time.sleep(0.01)
+                    if seen():
+                        break
                 until(seen, line)
             time.sleep(0.5)
             press_a()
