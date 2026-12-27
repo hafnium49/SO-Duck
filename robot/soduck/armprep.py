@@ -284,13 +284,15 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
 
     # the new one first, alone: a supply lead with + and - turned round then ends one servo, not seven
     hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed: plug in only the new "
-              "seventh servo, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
+              "seventh servo, the one that was in no arm, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
               "and release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     if not found:                               # mostly the stop, still pressed: that is no reason to begin again
         hands.ask("The servo does not answer. Release the stop, see that the supply is on and that the plug is home at both ends, then press Enter.")
         found = scan(bus) if reconnect is None else scan(reconnect())
     servo_id = _alone(bus, NEW_JOINT, found)
+    if servo_id in FOLLOWER_IDS.values() and servo_id != 1:      # a new one answers on 1. Taken here, two would end as the seventh
+        raise Refused(f"this servo has the follower's ID {servo_id}: it is one of its six. Press the stop, plug in the new one, that was in no arm, and run the same command again")
     _supply(bus, [servo_id])
     one(NEW_JOINT, servo_id, last=True)
     hands.ask("Press the stop, take that servo off, and plug the follower's six servos in one chain into the board. Release the stop, then press Enter.")
@@ -614,13 +616,16 @@ def payload_sag(arm, sets):
     return dict(zip(config.ARM, np.degrees(most / stiffness(STOP_V)).tolist()))
 
 
+FULL_SHARE = 0.05                       # (call) of a recording's readings that may be full duty: gears that break loose, one or two together
+
+
 def figures(paths, predicted, torque_limit, payload):
     """The saturation stop's figures from recordings of stage 2. predicted: data/saturation.json.
     torque_limit: {arm joint: its Torque_Limit}. payload: payload_sag(). Returns ({"max_time_s", "max_error_deg"}, lines to say)."""
     margin, floor = predicted["margin"], predicted["floor_deg"]
     goals, worst, share = [], np.zeros(6), np.zeros(6)
     for path in paths:
-        silent, running = [], deque(maxlen=5)
+        silent, running, full_duty, rows = [], deque(maxlen=5), np.zeros(6), 0
         with (gzip.open if str(path).endswith(".gz") else open)(path, "rt", encoding="utf-8") as stream:
             for number, line in enumerate(stream, 1):
                 row = json.loads(line)
@@ -641,7 +646,12 @@ def figures(paths, predicted, torque_limit, payload):
                     raise Refused(f"{path}, line {number}: a reading is not a number")
                 goals.append(arm)
                 running.append(loads)                    # the middle one of five: a gear that breaks loose is one reading of full duty, and no limit
-                worst, share = np.maximum(worst, error), np.maximum(share, np.median(running, axis=0) if len(running) == running.maxlen else 0.0)
+                full_duty, rows, worst = full_duty + (loads >= 0.95), rows + 1, np.maximum(worst, error)
+                if rows >= running.maxlen:
+                    share = np.maximum(share, np.median(running, axis=0))
+        if 0 < rows < running.maxlen:                    # too few to tell a spike
+            share = np.maximum(share, np.max(running, axis=0))
+        share = np.where(full_duty > FULL_SHARE * rows, 1.0, share) if rows else share
     if not goals:
         raise Refused("no moving arm in these recordings: run stored motions with --record first")
     travel = np.degrees(np.ptp(np.array(goals), axis=0))
