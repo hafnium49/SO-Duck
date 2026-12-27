@@ -421,12 +421,19 @@ def hand_in(rig, drive=None):
 
 
 @steady()
-def none_answers(rig, stage):
-    """The stop is pressed, or the supply is gone. At stage 2 there are the arm's servos alone. The first that answers ends it."""
+def heard_from_none(rig, stage):
+    """Where not one servo answers, the stop that says why: the stop button, the supply or the servo board's cable, and not the plugs of
+    the servo that happened to be asked. None where one answers. At stage 2 there are the arm's alone."""
     try:
-        return not any(rig.bus().ping(i, wait=False) for i in (config.ARM_IDS if stage == 2 else config.ALL_IDS).values())
+        bus = rig.bus()
+        if any(bus.ping(i, wait=False) for i in (config.ARM_IDS if stage == 2 else config.ALL_IDS).values()):
+            return None
+        broken = getattr(bus, "port_error", None)
+        return Stop(f"the servo board's USB port fails: {broken}", USB_CABLE) if broken else Stop("no servo answers", ALL_SILENT)
+    except PortError as exc:
+        return Stop(str(exc), USB_CABLE)
     except (BusError, Stop, OSError):
-        return False
+        return None
 
 
 def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
@@ -490,8 +497,11 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
         stop = Stop(*unwritten(exc)) if full else Stop(f"the stage's command failed ({type(exc).__name__}: {exc})")
         kept(say, lambda: rig.file("error.txt", text))
-    if stop is not None and stage > 1 and SILENCE.search(stop.what) and not stop.what.startswith("fallen") and none_answers(rig, stage):
-        stop = Stop("no servo answers", ALL_SILENT, stop.redo)          # not the plugs of the one that happened to be asked
+    if stop is not None and stage > 1 and SILENCE.search(stop.what) and not stop.what.startswith("fallen"):
+        none = heard_from_none(rig, stage)
+        if none is not None:
+            none.redo = stop.redo
+            stop = none
     if stop is not None and stop.redo is not None:
         keys = [s.key for s in steps]
         again = keys.index(stop.redo) if stop.redo in keys else 0

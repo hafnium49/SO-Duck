@@ -253,7 +253,7 @@ def subclass(upstream):
             from . import library
             sets, _, data = library.load(self.motions)
             results.append(stop_check(sets, data, self.cleared))
-            self.controller.start_checks_ok = all(r[1] for r in results)
+            self.controller.start_checked(results)
             for _, _, line in results:
                 say(line)
             return results

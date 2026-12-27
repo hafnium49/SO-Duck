@@ -323,8 +323,11 @@ class Controller:
             results.append(self.read_supply())
         results.append(self.read_limits())
         results.append(self.load_saturation())
-        self.start_checks_ok = all(ok for _, ok, _ in results)
+        self.start_checked(results)
         return results
+
+    def start_checked(self, results):
+        self.start_checks_ok, self.start_failed = all(ok for _, ok, _ in results), "; ".join(text for _, ok, text in results if not ok)
 
     def read_supply(self):
         """Stage 2: the arm's own supply, read at its servos, against config.SUPPLY_RANGE_V."""
