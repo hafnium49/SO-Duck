@@ -3137,8 +3137,8 @@
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
-      "bytes": 15682,
-      "sha256": "eca934a7ca27b7de98b873ff19756d65e9334c14b2e0d3205c95b7ed810e6ff9"
+      "bytes": 15710,
+      "sha256": "e7a09aaebd2e149aa29caaa356cf64956ccb782a07a0fcc105eeef7b35bbff18"
     },
     {
       "path": "spikes/rehearsal/made_up_policy.py",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123566732
+  "total_bytes": 123566760
 }
