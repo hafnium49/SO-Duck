@@ -53,7 +53,7 @@ A hold is 1 s.
 
 After stage 5 every walk is one command on the PC: `bash robot/stage.sh walk`. It walks with the program that stage 5 passed with, and says what is missing if something has happened to the robot since. It rehearses in simulation in this order ([rehearsal](../spikes/rehearsal/REPORT.md)):
 
-1. **Before:** the look at the neck mount, which the command asks for before the stop is released, and the floor: hard, level and bare, two metres clear, as for [stage 5](../BRINGUP.md#stage-5-walking-on-a-tether). The robot on its clamped stand, both soles on the blocks, the arm on its pad. The command says when to switch the Duck on and when to release the stop.
+1. **Before:** the look at the neck mount, which the command asks for before the stop is released, and the floor: hard, level and bare, two metres clear, as for [stage 5](../BRINGUP.md#stage-5-walking-on-a-tether). [Never leave the room](../BRINGUP.md#rules-for-every-stage) while the servos have power. The robot on its clamped stand, both soles on the blocks, the arm on its pad. The command says when to switch the Duck on and when to release the stop.
 2. **Hold A.** The servos take hold. Pull both blocks out, then hands clear: the feet hang free.
 3. **Hold Y.** The legs go the last degrees to their stance. **Hold Y once more:** the arm comes off its pad.
 4. **Type `stance walking`** and Enter, hands clear: the legs change their stance. Then **X** opens the jaw (if it stands open already, leave X), and **Y** goes to Walk, paused.

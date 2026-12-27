@@ -10,6 +10,8 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 - **The stop.**
   - It is one push button on a lead, the independent switch of decision 9 ([WIRING.md](WIRING.md#the-independent-stop)). In the arm's preparation and stage 2 it is in the arm's own supply, at stage 1 and from stage 3 on in the servos' supply. It does not depend on the Pi. To release it, its lever is pushed back in.
   - Cutting the power drops the arm from wherever it is. Whenever the stop may be used, hands stay clear of the arm and the robot is held by its stand or tether.
+  - **While the servos have power you stay with the robot.** They go on holding when the Pi, the PC or the link stops answering, and then nothing watches their temperature: hold the arm, or the robot if it hangs or stands, and press the stop.
+- **Smoke, a sharp smell, or something too hot to touch.** The stop pressed, the 7.5 V supply's mains plug pulled, the power switch off. If it goes on, or comes from the tail, it is a cell: do not open the tail and do not carry the robot. Out of the room with everybody, the door shut and a window open if that can be done on the way, and 119. A cell burns on without air; only much water cools it, so a full bucket stands by at every powered stage, and it is for the cells alone, never for the supply in its socket. A cell that is dented, swollen or was hot is not used again.
 - **Hands.** No wiring is changed and no connector is pulled while anything is powered, on the robot or on the bench. Inside the body, that means the battery disconnected. The few plugs outside it that a stage's command asks to move are moved with the stop pressed, the Duck's switch off and the 7.5 V supply's mains plug pulled. Only the preparation of the servos, on the bench, changes them one by one with the stop pressed alone: it cuts the supply's + wire. What a lost servo does is tested against the simulated bus (`robot/tests`), not by unplugging one.
 - **Lifting the robot.** Lift it by the body with both hands, never by the arm: the arm is not a handle and the head is gone. The places come from the model ([spike](spikes/handling/REPORT.md)) and are tried whenever the robot is put on its stand:
   - **To lift and carry it**, with the arm parked and the legs still: both hands on the upper half of the sides, 20 to 60 mm behind the arm's mount, over the centre of mass. That keeps them 53 mm from the parked arm. The hip assemblies sit just inside the sides there, so the legs must not move while the hands are there. Never lift from above on the left, where the parked arm overhangs by up to 97 mm.
@@ -113,7 +115,7 @@ On the follower arm's own bus board and its [7.5 V supply](WIRING.md#power-for-s
 bash robot/stage.sh prepare
 ```
 
-It finds the board. The six of the follower arm are done in one chain when each answers on its own ID, and the new seventh alone; otherwise one at a time. Only one servo moves at once.
+It finds the board. The new seventh servo goes first, alone: should the [adapter](WIRING.md#the-independent-stop) that you made have + and − turned round, that ends one servo and not seven. Then the six of the follower arm in one chain when each answers on its own ID, otherwise one at a time. Only one servo moves at once.
 
 | Step | Reading | Pass |
 | --- | --- | --- |

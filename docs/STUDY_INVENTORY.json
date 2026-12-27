@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 53138,
-      "sha256": "ec3f86bc169535f60e96de92c8ca23f3ba4df242bdb5a66c7fc8d3a9c43c5249"
+      "bytes": 54100,
+      "sha256": "dc813ed0205126d3c5803054546e1de0cfeb93591269f2aa34f4143d0a6c962e"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 15190,
-      "sha256": "1b090c525ae2534bb41d5999b5ff76cec6a0e5d6a5f69e507c9bec107f57040b"
+      "bytes": 15984,
+      "sha256": "92a402eff18f45bc7577f15b3d20defe67a378bac27d9081164e74c9059bee04"
     },
     {
       "path": "DESIGN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 20454,
-      "sha256": "2aa94b9b17e53bba1835ea6600d9ac4ddedd6247b87b51c6cb0e274f673dd930"
+      "bytes": 20701,
+      "sha256": "8307b1abcf38cb8e0d251a6c03d9bf36dd815163d10dbeab8fd77de3155ec9f2"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 48251,
-      "sha256": "d6c003344fbee911ff2667ef9e60d2e5e67b04fe3cf6c90dc9d1774de4d419dd"
+      "bytes": 48816,
+      "sha256": "8aaabcdc4292bd0750501e3ab643d05e4126fda00109b7ebdf5b6aa8471bda7c"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 49385,
-      "sha256": "9c260e51090fe7b66efcd5c30d64f077a4363450b94d627e2504aa99cb78f0e1"
+      "bytes": 49397,
+      "sha256": "e0ae2b44ee4a10c5aa3402a9d581294a861973ace34a745e3ca5f7c6891104e0"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1772,8 +1772,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 40304,
-      "sha256": "b76218ab9692c800da56d1f02d0d79ce7a335b7f8bfdeeb368f97145af1ebd83"
+      "bytes": 40393,
+      "sha256": "df64fe31a7a1df6d11bfb3bb41fbaf9bd167656fcfbc75a8b475a644e734c0b9"
     },
     {
       "path": "robot/README.md",
@@ -1822,8 +1822,8 @@
     },
     {
       "path": "robot/soduck/armprep.py",
-      "bytes": 35065,
-      "sha256": "63b7daabbd74213d2e4b05dd992e6c9df1d6d4030d3e63b9b81652f4471d2af1"
+      "bytes": 36001,
+      "sha256": "6936dc6becda3f3120fcda2849fec12b03982be633014acc925b21e5d333e62b"
     },
     {
       "path": "robot/soduck/bench.py",
@@ -1842,8 +1842,8 @@
     },
     {
       "path": "robot/soduck/cli.py",
-      "bytes": 28911,
-      "sha256": "540251c1ee9274e269e70a6447b1915ec7d810c55f2668407cf8eaf598debc12"
+      "bytes": 28923,
+      "sha256": "1331136c98d7a20b987235a3ed4ac64588c7881646deef8946f851b5bc74fbf0"
     },
     {
       "path": "robot/soduck/com.py",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 31516,
-      "sha256": "a5488444308f814e69a5e2b927b8c42b37db96c87ae75b280a4d1ec3a35b83db"
+      "bytes": 31568,
+      "sha256": "49a891037b5de1d9b8cbaa1f4beb40b9076cb278ba665940c5088a970a4d8b6e"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2077,8 +2077,8 @@
     },
     {
       "path": "robot/tests/test_armprep.py",
-      "bytes": 35202,
-      "sha256": "5aeccd2bba4864d484d7453771ad600d5db963199a3702cb14a7673974f6a410"
+      "bytes": 35612,
+      "sha256": "eacae6d4722e5994e053df1c308b68939e68080a3d6df4396f6a251aeb8dda3c"
     },
     {
       "path": "robot/tests/test_boot.py",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123620869
+  "total_bytes": 123624948
 }

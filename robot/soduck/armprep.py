@@ -1,7 +1,7 @@
 """The arm's servos made ready: prepare, legs, offsets, limits and figures (BRINGUP.md).
 
     prepare   All seven arm servos, out of any arm, on the follower arm's board: identity, settings table, centre.
-              The follower's six in one chain when each answers on its own ID, and the new seventh alone.
+              The new seventh first, alone; then the follower's six in one chain when each answers on its own ID.
     legs      The ten legs' return delay to its minimum. Nothing else of theirs is changed.
     offsets   Stage 2: each joint's zero and direction, set by hand on its mark, into duck_config.json.
     limits    Stage 2: each arm servo's own angle limits, from those offsets.
@@ -274,33 +274,42 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         before = dump(bus, servo_id)
         say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
         if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
-            raise Refused(f"{joint} is not as the table: see above. Start prepare again; what is done stays done")
+            raise Refused(f"{joint} is not as the table: see above. Push every servo's plug home at both ends, then run the same command again; what was done stays done. Twice at the same servo: it does not keep its settings, and another one takes its place")
         done.append(joint)
         if not last:
             hands.ask(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}). Then press Enter.")
         else:
             say(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}).")
 
-    hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed. Plug the follower's "
-              "six servos in one chain into the board. Then put the supply's mains plug in and release the stop, then press Enter.")
+    # the new one first, alone: a supply lead with + and - turned round then ends one servo, not seven
+    hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed: plug in only the new "
+              "seventh servo, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
+              "and release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
-    if not found:                               # mostly the stop, still pressed: seven servos one by one would be a poor way to find that out
+    if not found:                               # mostly the stop, still pressed: that is no reason to begin again
+        hands.ask("The servo does not answer. Release the stop, see that the supply is on and that the plug is home at both ends, then press Enter.")
+        found = scan(bus) if reconnect is None else scan(reconnect())
+    servo_id = _alone(bus, NEW_JOINT, found)
+    _supply(bus, [servo_id])
+    one(NEW_JOINT, servo_id, last=True)
+    hands.ask("Press the stop, take that servo off, and plug the follower's six servos in one chain into the board. Release the stop, then press Enter.")
+    found = scan(bus) if reconnect is None else scan(reconnect())
+    if not found:                               # seven servos one by one would be a poor way to find the stop still pressed
         hands.ask("No servo answers. Release the stop, see that the supply is on and that each plug of the chain is home, then press Enter.")
         found = scan(bus) if reconnect is None else scan(reconnect())
     chain = chain_of(found)
     if chain:
         _supply(bus, chain.values())
         say("the follower's six answer, each on its own ID")
-        for joint, servo_id in chain.items():
-            one(joint, servo_id, last=False)
-        rest = [NEW_JOINT]
+        for k, (joint, servo_id) in enumerate(chain.items()):
+            one(joint, servo_id, last=k == len(chain) - 1)
+        rest = []
     else:
         say(f"answering: {found or 'none'}. The follower's six should answer on 1 to 6, each on its own: two servos with one "
             "ID hide each other. So one at a time.")
-        rest = list(config.ARM_IDS)
+        rest = [j for j in config.ARM_IDS if j != NEW_JOINT]
     for k, joint in enumerate(rest):
-        which = "the new seventh servo" if joint == NEW_JOINT else f"the servo that will be {joint}"
-        hands.ask(f"Press the stop, plug in only {which}, release the stop, then press Enter.")
+        hands.ask(f"Press the stop, plug in only the servo that will be {joint}, release the stop, then press Enter.")
         if reconnect is not None:
             reconnect()
         servo_id = _alone(bus, joint, scan(bus))

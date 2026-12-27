@@ -80,14 +80,14 @@ def run_prepare(tmp_path, port, act, *more):
     return code, said, person
 
 
-def test_prepare_takes_the_followers_six_in_one_chain_and_the_seventh_alone(tmp_path):
+def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain(tmp_path):
     chain = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Overload_Torque=25, Unloading_Condition=0,
                       Homing_Offset=5 * i) for i in range(1, 7)]
     seventh = SimServo(1, position=700)
     port = Recorder([])
     code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
     assert code == 0, said
-    assert sum("plug" in t.lower() for t in person.asked) == 2                     # two plug-ins for seven servos
+    assert ["seventh" in t for t in person.asked if "plug" in t.lower()] == [True, False]   # two plug-ins for seven servos, a supply lead turned round meets one
     got = {s.id: s for s in chain + [seventh]}
     assert set(got) == set(config.ARM_IDS.values()) and chain[0].id == 40 and chain[3].id == 44 and seventh.id == 43
     limits = armprep.torque_limits()
@@ -161,14 +161,17 @@ def test_prepare_takes_them_one_at_a_time_when_the_chain_hides_one(tmp_path):
     ([SimServo(i) for i in range(1, 7)], SimServo(41), "already prepared as shoulder_pitch"),
     ([SimServo(i, Present_Voltage=50) for i in range(1, 7)], SimServo(1), "5.0 V at the servos, below 6.6 V"),
     ([SimServo(i, Present_Voltage=121) for i in range(1, 7)], SimServo(1), "a 12 V supply harms"),
+    ([SimServo(i, Present_Voltage=121) for i in range(1, 7)], SimServo(1, Present_Voltage=121), "a 12 V supply harms"),
 ])
 def test_prepare_refuses(tmp_path, chain, seventh, why):
     port = Recorder([])
-    before = [bytes(s.mem) for s in chain]
-    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    before, new = [bytes(s.mem) for s in chain], bytes(seventh.mem)
+    code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
     assert code == 1 and why in said[-1], said
     if "supply" in why or "5.0" in why:
         assert [bytes(s.mem) for s in chain] == before                             # nothing written
+    if seventh.get("Present_Voltage") == 121:                                      # and with the wrong supply the six are never plugged in
+        assert bytes(seventh.mem) == new and len(person.asked) == 1
 
 
 def test_prepare_stops_at_a_servo_that_does_not_keep_a_setting(tmp_path):
