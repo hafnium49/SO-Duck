@@ -1,0 +1,9 @@
+Spike: how a leg and its hip yaw servo come out of the trunk, for CONVERSION.md step 4 and the way back.
+
+the leg off the hip roll servo's two horns, outward: free, looked at up to 40 mm
+then the two hip servos with roll_motor_top, forward; roll_motor_bottom stays in its bearing: free, looked at up to 40 mm
+the whole leg with both hip servos, down (as these pages said until 2026-12-27): blocked at 3 mm, 2.8 mm deep: roll_motor_bottom in roll_bearing
+the same, forward: blocked at 3 mm, 2.9 mm deep: roll_motor_bottom in roll_bearing
+the same, outward: blocked at 3 mm, 2.3 mm deep: roll_motor_bottom in roll_bearing
+
+The hip yaw servo stands in a pocket of trunk_top, z 44.8 to 85.8, open to the front: it rests on the pocket's floor, and nothing falls when its upper screws are out.

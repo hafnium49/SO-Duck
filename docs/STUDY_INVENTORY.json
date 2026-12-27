@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 16863,
-      "sha256": "3f2a538b9255d65a844fc5ddcd57a0337feb2a2bcc54b9e246b25b7e09c1c787"
+      "bytes": 18208,
+      "sha256": "c809f066e65a0a0cb26a32e64165059028e5973b6a92b5b7fe241644fb3e0cfb"
     },
     {
       "path": "DESIGN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 22857,
-      "sha256": "4da5cabd46a0c6cc908c687aba2dc05c129ce46151cf3754f4c93033c607d201"
+      "bytes": 22860,
+      "sha256": "f3d28b021a5cb71bd6056223051d6f892227fb947433bbdfb14bad9eed665f57"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 54764,
-      "sha256": "ca39fe03ac89063fb32011cd5c44b54c853f419a9f07d688a062c2e8b8d03cce"
+      "bytes": 54882,
+      "sha256": "d0af828396e72e21f3589edf04b3abc0ea2c551a60dba3aea5dc1005b52b8770"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 49545,
-      "sha256": "3d1779f22e1bc85a1f65cce38a2fdffc309cfd4da3053e96d1fe07ddd0d75d69"
+      "bytes": 50094,
+      "sha256": "4c4b0ed0d684c2a18686cc06826e1fa082bf0b063536d281282dd242fe94b69f"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -2932,8 +2932,8 @@
     },
     {
       "path": "spikes/mount_access/REPORT.md",
-      "bytes": 22739,
-      "sha256": "9179b0c9246e9fa002c4f8c9c937c19f20802062ae81152afa4884391787ecaa"
+      "bytes": 23412,
+      "sha256": "7139314d0a34b4dc4bbb870f9d1e3d16584565633a8398ce83cc66e6dab97d51"
     },
     {
       "path": "spikes/mount_access/common.py",
@@ -2974,6 +2974,16 @@
       "path": "spikes/mount_access/installation.py",
       "bytes": 1631,
       "sha256": "8dcd66f11ddc176632138cad7a5a98969227828179a77b67599f1e70088568e2"
+    },
+    {
+      "path": "spikes/mount_access/leg_out.py",
+      "bytes": 4143,
+      "sha256": "ae5df8e9b55e76801b78dfc78cf21724d5da980696f4ecbaf78c0e93fb5b1f80"
+    },
+    {
+      "path": "spikes/mount_access/leg_out.txt",
+      "bytes": 788,
+      "sha256": "57d044ac0112e88c63023436fcc646096138bbfe5cb9fb828fe2eb90f8be02c9"
     },
     {
       "path": "spikes/mount_access/plugs.csv",
@@ -3686,5 +3696,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123754910
+  "total_bytes": 123762529
 }
