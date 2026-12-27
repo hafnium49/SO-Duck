@@ -198,6 +198,13 @@ def test_a_gamepad_that_slept_is_woken_and_its_press_starts_nothing(tmp_path):
     assert sum("link lost" in t for t in rig.said) <= 2                       # said once, not at every cycle
 
 
+def test_a_gamepad_that_stays_away_ends_the_stage_with_what_to_do(tmp_path):
+    rig, _ = duck(tmp_path, 3)
+    rig.hands.answers["Tie the thread"] = lambda p: setattr(rig, "pad_gone", True)
+    assert take(rig, 3, "voltage") == 1
+    assert "fresh batteries" in stopped(rig, 3, "the gamepad's link did not come back")["do"]
+
+
 def test_a_jaw_shut_by_hand_is_closed(tmp_path):
     """"The jaw closed", says the prompt, and a hand brings its tips together. The program calls 0 closed, where they are 16 mm apart."""
     rig, port = duck(tmp_path, 3)
@@ -1831,10 +1838,3 @@ def test_a_stage_5_that_stopped_after_its_walks_begins_with_the_look_at_the_moun
     for asked in (1, 1):                                         # and once it was looked at, not again
         assert stage.run(5, again, rig) in (0, 1)
         assert sum(look in t for t in rig.hands.asked) == asked
-
-
-def test_a_gamepad_that_stays_away_ends_the_stage_with_what_to_do(tmp_path):
-    rig, _ = duck(tmp_path, 3)
-    rig.hands.answers["Tie the thread"] = lambda p: setattr(rig, "pad_gone", True)
-    assert take(rig, 3, "voltage") == 1
-    assert "fresh batteries" in stopped(rig, 3, "the gamepad's link did not come back")["do"]
