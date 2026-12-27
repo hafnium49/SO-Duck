@@ -164,3 +164,16 @@ def test_a_port_that_works_again_is_no_longer_told_as_failed():
     assert bus.read_state([40])[1] == [40] and "the cable is out" in bus.port_error
     port.write = writes
     assert not bus.read_state([40])[1] and bus.port_error is None
+
+
+def test_one_register_of_several_servos_is_one_question_and_one_more_for_those_who_were_not_heard():
+    port = SimPort([SimServo(i, Torque_Enable=i % 2) for i in (40, 41, 42)])
+    bus, asked, write = Bus(port), [], port.write
+
+    def once(data):
+        asked.append(data)
+        port.servos[41].mute = len(asked) == 1
+        write(data)
+    port.write = once
+    assert bus.read_each([40, 41, 42], "Torque_Enable") == {40: 0, 41: 1, 42: 0} and len(asked) == 2
+    assert bus.read_each([40, 43], "Torque_Enable") == {40: 0} and bus.read_each([], "Torque_Enable") == {}
