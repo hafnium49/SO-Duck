@@ -7,14 +7,15 @@ loads.npz is what walk_strength.py reads: spikes/walking/mount_loads.py makes it
 in this repository. The falls are fine_strength.py's, all round.
 
 Three bodies are solved for unit loads on cubes: the mount's foot, held at the yaw servo; upstream's `trunk_top` with both brackets on it,
-the hip yaw servos screwed under them and held in their middle; and one bracket alone, held under its three servo screws. Mount and trunk
+the hip yaw servos screwed under them and held in their middle; and one bracket alone, held under its four servo screws. Mount and trunk
 press on each other only where they touch (saddle_loads.py's patches, and the saddle's sides against the brackets) and are joined by the
 four neck screws and the brackets' four. For every load the forces there are solved with both sides giving, contacts that only push, and
 screws that yield at saddle_loads.ALLOWANCE_N. Stress is judged as fine_strength.py and walk_strength.py judge the mount's: averaged
 within 0.45 mm, weaker across the layers, each step of a foot one cycle.
 
 What is assumed of the trunk: printed flat, two walls of 0.45 mm, 15 % infill and three end layers, upstream's "standard PLA with 15 %
-infill". What is left out: friction, the screws' preload, and the plastic within CLAMPED_MM of a servo screw's axis, which its head clamps.
+infill". What is left out: friction, the screws' preload, the plastic within CLAMPED_MM of a servo screw's axis, which its head clamps, and under
+the heads the pull across the plate's layers that a screwed joint cannot pass on (Pressed).
 """
 
 import argparse
@@ -42,6 +43,7 @@ TRUNK_PRINT = {"wall": 0.9, "infill": 0.15, "caps": 0.6}
 BRACKET_WALL_MM = 9.0  # solid
 CLAMP_FADE_MM = (1.9, 4.3)  # a screw's head presses bracket, plate and servo into one under itself, and less and less out to here: 30 degrees through the seat
 CLAMPED_MM = 2.5
+STACK_MM = (4.5, 80.0, 86.5)  # how far from a servo screw's axis, and between which heights, the plate lies pressed between bracket and servo
 HEAD_MM = 1.9
 STEEL = 60.0  # stiffness of a screw, in solid PLA's: 200 GPa, on the four cubes that stand for its core
 CASE = 0.83  # of a servo's case
@@ -338,11 +340,41 @@ def between(loads, mount, trunk_gives, gaps, allowance):
         saddle.PLACES = usual
 
 
+class Pressed(fine.Judge):
+    """The plate under a servo screw's head. Bracket, plate and servo lie on each other there, held together by the screw and glued nowhere:
+    where the bracket lifts, the steel pulls and the plate is only pressed less. The solver joins the three, so it shows a pull across the
+    plate's layers that no screwed joint can pass on. Here that pull is left out, and all else that the plate bears stays."""
+
+    def use(self, stress, loads):
+        borne = np.einsum("lk,nik->lni", loads, stress)
+        borne[..., 1] = np.minimum(borne[..., 1], 0)
+        return fine.indices(borne, False)
+
+
 def judge_of(units, stress="stress", squeeze_parts=True):
     return fine.Judge(units[stress], units["centres"], units["skin"], float(units["h"]), squeeze_parts, units["leave"])
 
 
-def hours(judge, forces, turn=np.eye(3), squeeze_parts=True):
+def judges_of_trunk(units, stress="stress"):
+    """The trunk away from the servos' screws, and what lies pressed under them."""
+    where = units["centres"] @ UP["z"]
+    off = np.min([np.hypot(where[:, 0] - x, np.abs(where[:, 1]) - y) for x in parts.HIP_SERVO_HOLES_MM[0] for y in parts.HIP_SERVO_HOLES_MM[1]], axis=0)
+    under = (off < STACK_MM[0]) & (where[:, 2] > STACK_MM[1]) & (where[:, 2] < STACK_MM[2])
+    given = units[stress], units["centres"], units["skin"], float(units["h"])
+    return fine.Judge(*given, leave=units["leave"] | under), Pressed(*given, leave=units["leave"] | ~under)
+
+
+def wear(judge, rows, stress, curve, step):
+    """walk_strength.wear() as this judge reads the stresses."""
+    limit, slope = walk.CURVES[curve]
+    out = np.zeros(len(stress))
+    for start in range(0, len(rows), 8 * step):
+        used = np.maximum(*judge.use(stress, rows[start : start + 8 * step]))
+        out += ((used.reshape(-1, step, len(stress)).max(axis=1) * strength.YIELD_XY_MPA / limit) ** slope).sum(axis=0)
+    return out / walk.CYCLES
+
+
+def hours(judge, forces, turn=np.eye(3)):
     """(design hours, hours half would last, where) for forces (steps, rows of a step, contacts)."""
     rows = forces.reshape(-1, forces.shape[2])
     top = rows[np.r_[np.argsort(-np.abs(rows).max(axis=1))[:150], np.linspace(0, len(rows) - 1, 200).astype(int)]]
@@ -353,7 +385,7 @@ def hours(judge, forces, turn=np.eye(3), squeeze_parts=True):
     points = np.vstack([middles, (middles[:, None] + judge.h * (np.array(list(np.ndindex(2, 2, 2))) - 0.5)).reshape(-1, 3)])
     stress, filled = judge.average(points)
     stress, points = stress[filled >= fine.LEAST_WALL], points[filled >= fine.LEAST_WALL]
-    shares = [walk.wear(rows, stress, curve, forces.shape[1], squeeze_parts) for curve in ("design", "half")]
+    shares = [wear(judge, rows, stress, curve, forces.shape[1]) for curve in ("design", "half")]
     lasted = len(forces) * walk.STEP * walk.ROW_S / 3600
     return lasted / shares[0].max(), lasted / shares[1].max(), points[int(np.argmax(shares[0]))] @ turn
 
@@ -405,14 +437,14 @@ def main():
         data = np.load(path)
         for key in data.files:
             if key.startswith("walk; ") and key.endswith("|walk"):
-                robot, command = key.split("|")[0][6:].split(", ")
+                robot, command = key.split("|")[0][6:].split(", ", 1)
                 if not args.robots or robot in args.robots.split(","):
                     walks.setdefault(robot, []).append(walk.worst_of_each_step(data[key]))
     units = units_of(args.units)
     mount, trunk, bracket = units["mount"], units["trunk"], units["bracket"]
     places, pushes = mount["places"], mount["pushes"]
     pairs = np.flatnonzero(places == "screw").reshape(-1, 2)
-    judges = {"trunk": judge_of(trunk), "trunk on one leg": judge_of(trunk, "one_leg"), "mount's foot": judge_of(mount, squeeze_parts=False), "bracket": judge_of(bracket)}
+    judges = {"trunk": judges_of_trunk(trunk), "trunk on one leg": judges_of_trunk(trunk, "one_leg"), "mount's foot": judge_of(mount, squeeze_parts=False), "bracket": judge_of(bracket)}
     loose = np.r_[np.full(NECK_SCREWS, 1e-3), np.full(len(SCREWS) - NECK_SCREWS, saddle.ALLOWANCE_N)]
     apart = tuple(9.0 if place in ("back", "floor", "side") else gap for place, gap in zip(PLACES, GAPS_MM["gaps as drawn"]))
     say("The Duck's trunk_top under the arm with the two brackets, the brackets, and the mount's foot between them. Simulation only.")
@@ -420,8 +452,8 @@ def main():
     say(f"trunk_top as {TRUNK_PRINT['wall']:g} mm of wall, {100 * TRUNK_PRINT['infill']:.0f} % infill and {TRUNK_PRINT['caps']:g} mm of end layers, printed flat. Cubes of {CUBE_MM['trunk']:g} mm, the others of {CUBE_MM['mount']:g} mm.")
     say()
     say("Walking at full stick, all commands together: design hours, which nine in ten outlast, then those that half outlast")
-    say("| Robot | How it is held | The trunk's plate and socket | at | The brackets | The mount's foot | A neck screw's mean and largest shear N | A bracket screw's into the mount |")
-    say("| --- | --- | --- | --- | --- | --- | ---: | ---: |")
+    say(f"| Robot | How it is held | The trunk's plate and socket | at | Its plate under the servo screws' heads | at | The brackets | The mount's foot | A neck screw's mean and largest shear N | A bracket screw's into the mount |")
+    say("| --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: |")
     two = lambda read: f"{walk.two_digits(read[0])}, {walk.two_digits(read[1])}"  # noqa: E731
     at = lambda point: "[" + ", ".join(f"{v:.0f}" for v in point) + "]"  # noqa: E731
     for robot, its in walks.items():
@@ -431,11 +463,11 @@ def main():
         cases += [("both legs, the socket cracked: neither it nor the neck screws hold", "trunk", trunk["gives"], apart, loose)]
         for title, which, gives, gaps, allowance in cases:
             forces = between(steps.reshape(-1, 6), mount, gives, gaps, allowance).reshape(*steps.shape[:2], -1)
-            plate = hours(judges[which], forces, UP["z"])
+            plate, under = (hours(judge, forces, UP["z"]) for judge in judges[which])
             each = min((hours(judges["bracket"], on_bracket(forces, places, pushes, side), UP["x"]) for side in (1, -1)), key=lambda read: read[0])
-            foot = hours(judges["mount's foot"], forces, squeeze_parts=False)
+            foot = hours(judges["mount's foot"], forces)
             shear = np.linalg.norm(forces[:, :, pairs], axis=3).reshape(-1, len(pairs))
-            say(f"| {robot} | {title} | {two(plate)} | {at(plate[2])} | {two(each)} | {two(foot)} | {shear[:, :NECK_SCREWS].mean(axis=0).max():.0f}, {shear[:, :NECK_SCREWS].max():.0f} "
+            say(f"| {robot} | {title} | {two(plate)} | {at(plate[2])} | {two(under)} | {at(under[2])} | {two(each)} | {two(foot)} | {shear[:, :NECK_SCREWS].mean(axis=0).max():.0f}, {shear[:, :NECK_SCREWS].max():.0f} "
                 f"| {shear[:, NECK_SCREWS:].mean(axis=0).max():.0f}, {shear[:, NECK_SCREWS:].max():.0f} |")
     if args.no_falls:
         return
@@ -452,7 +484,8 @@ def main():
     say("| Contacts | Part | Falls | Under 1 | Lowest factor | at | One in ten under | Half under | Largest shear on a neck screw N, on a bracket's |")
     say("| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- |")
     for part, turn, seen in (("trunk", UP["z"], (forces,)), ("bracket", UP["x"], tuple(on_bracket(forces, places, pushes, side) for side in (1, -1))), ("mount's foot", np.eye(3), (forces,))):
-        found = [fine.one_by_one(judges[part], dict(zip(few, np.split(rows, ends)))) for rows in seen]
+        judging = judges[part] if part == "trunk" else (judges[part],)
+        found = [fine.one_by_one(judge, dict(zip(few, np.split(rows, ends)))) for rows in seen for judge in judging]
         for contact in ("default", "stiffer"):
             names = [k for k, fall in enumerate(few) if fall[0] == contact]
             lowest = [min((reads[fall] for reads in found), key=lambda read: read[0]) for fall in few if fall[0] == contact]

@@ -42,25 +42,37 @@ ROOT_HALF_MM = 10.5
 # elbow. Here the elbow turns 95 degrees either way, and over that swing the upper arm fills the
 # whole square between the arms out to 45 mm from the axis, on both sides. So the arms get their
 # depth, 16 mm as in the stock arm, outward, and the web stands right behind the swing.
-FORK_SQUARE_MM = (46.0, 4.0)  # the web's front face, x, and the radius of its two inside corners
-FORK_LOW_MM = ((-6.0, -11.7), (34.0, -26.6), (58.0, -13.8))  # (x, z) of the outer face, from the donor's round end to the seat
-FORK_HIGH_MM = ((-2.0, 44.0), (32.0, 64.8), (52.0, 48.0))
+FORK_SQUARE_MM = (46.0, 7.0)  # the web's front face, x, and the radius of its two inside corners
+FORK_LOW_MM = ((-6.0, -11.7), (34.0, -26.6), (58.0, -15.2))  # (x, z) of the outer face, from the donor's round end to the seat
+FORK_HIGH_MM = ((-2.0, 44.0), (32.0, 64.8), (52.0, 50.0))
 FORK_BEND_MM = 16.0  # radius of the outer faces' bends
 FORK_START_MM = (10.8, 5.5)  # inside this x the donor's own round end takes over, and near the idler's screws from the second on
 # Seen along the elbow axis: round the joint, then across to the near side of the seat.
-FORK_PLAN_MM = [(-12, -12), (-12, 12), (20, 12), (48, 4.5), (96, -43), (96, -51), (52, -51), (46, -40), (34, -26), (8, -12)]
+FORK_PLAN_MM = [(-12, -12), (-12, 12), (20, 12), (48, 4.5), (96, -43), (96, -51), (52, -51), (45, -46), (31, -29.5), (8, -12)]
 FORK_PLAN_RADII_MM = [11.9, 11.9, 30, 14, 5, 4, 4, 8, 14, 20]
 # Seen along the forearm: the two arms close in on the seat's two faces, y falling toward the seat.
-FORK_SEAT_MM = ((-26.5, 9.0), (-42.0, 6.0), (-52.0, 0.0))  # (y, radius) of the bends
-FORK_SEAT_Z_MM = (-7.0, 40.0)  # where the arms' outer faces end, at the last of these y
+# Each arm runs out on the seat's side in one slope. Where it ended there in a sharp corner, a fall split it first (LINK_STRENGTH.md).
+FORK_FOOT_MM = ((-31.0, -22.0, 54.8), (-66.0, -1.9, 34.75))  # (y, z on the horn's side, z on the idler's) where the slope starts and ends
+FORK_FOOT_BEND_MM = 14.0
+FORK_FOOT_FROM_MM = -43.5  # the y from which it is a piece of its own, over the seat
+FORK_FOOT_X_MM = (47.5, 60.5, 95.0)  # from here at its root, from here at its end, and to here
+FORK_ROOT_MM = ((-42.4, -8.9, 41.6), 4.0, (46.5, 95.0))  # where the arms' inner faces meet the seat, (y, z, z): the radius there, and from which x to which
 SEAT_FROM_MM = 60.2  # x where the seat's two side walls begin
 # The seat's plates end at z = -2.0 and 33.6. The one at 33.6 lies 1.3 mm lower than the rim of the
 # wall in front of it, so an arm that stops at the rim holds the seat by 4 mm of its 35 mm only.
 SEAT_LAP_Z_MM = (-1.0, 33.35)
 # The upper arm's corners reach further out below the web: there the arms' inner faces lean outward.
-SWING_LOW_MM = ((-18.0, -8.8), (-36.0, -13.6), (-50.0, -15.6))  # (y, z)
-SWING_HIGH_MM = ((-18.0, 45.0), (-36.0, 49.8), (-50.0, 51.8))
-SWING_END_MM = -30.5  # beyond this y nothing of the arms is left in front of the web's face
+SWING_LOW_MM = ((-18.0, -8.8), (-36.0, -12.7), (-50.0, -15.6))  # (y, z)
+SWING_HIGH_MM = ((-18.0, 45.0), (-36.0, 48.9), (-50.0, 51.8))
+SWING_CORNER_MM = 10.0  # radius of the corner between that y and the web's face, and
+SWING_EDGE_MM = 5.0  # between the arms and that face: sharp ones split first in a fall
+SWING_END_MM = -34.0  # beyond this y nothing of the arms is left in front of the web's face
+FORK_HUB_MM = (12.0, 4.0, 10.4)  # the round ends' radius, the radius of the corner between them and the arms' inner faces, and its half-width
+FORK_NECK_MM = (2.0, 9.5)  # from this x on and beyond this y the horn-side arm keeps its full height beside the round end
+# With the wrist folded back the gripper passes over the forward corner of the web, on both sides. There the outer faces lie
+# lower, so that every stored motion keeps its 5 mm: (z there, x and y from which the full depth is reached), and the slopes' run.
+FORK_DIPS_MM = ((48.3, 67.0, -33.0), (-14.25, 70.0, -34.0))
+FORK_DIP_RUN_MM = 5.0
 FORK_RIM_LOW_MM = (-20.0, -5.5)  # the donor's round ends have rounded rims, which the fork fills between these heights
 FORK_RIM_HIGH_MM = (38.5, 60.0)
 # The hole behind the web, over the roll servo and its two plugs.
@@ -277,7 +289,7 @@ def _fork_line(points, x):
 
 
 def _fork_body():
-    """The two arms and the web as one solid with rounded edges, before the seat's and the screws' passages are cut."""
+    """The two arms and the web as one solid with rounded edges, before the seat's and the screws' passages are cut, and the plastic that rounds the arms' corners with the web."""
     (inner_low, inner_high), (square, corner) = (PLATE_LOW_MM[1], PLATE_HIGH_MM[0]), FORK_SQUARE_MM
     behind, far, start = -14.0, 112.0, FORK_START_MM[0]  # behind the round end, beyond the seat
     low, high = _fork_line(FORK_LOW_MM, behind), _fork_line(FORK_HIGH_MM, behind)
@@ -291,10 +303,9 @@ def _fork_body():
     points, radii = zip(*side)
     body = _rounded("XZ", points, radii, 90, origin=(0, 14, 0))
     body = body.intersect(_rounded("XY", FORK_PLAN_MM, FORK_PLAN_RADII_MM, 120, origin=(0, 0, -40)))
-    (y0, r0), (y1, r1), (y2, _) = FORK_SEAT_MM
-    z0, z1 = FORK_LOW_MM[2][1] + 0.5, FORK_HIGH_MM[2][1] - 0.5  # not flush with the faces above, where a fillet would taper to nothing
-    seen = [(14, -60), (14, 90), (-10, 90), (y0, z1), (y1, z1), (y2, FORK_SEAT_Z_MM[1]), (y2, FORK_SEAT_Z_MM[0]), (y1, z0), (y0, z0), (-10, -60)]
-    body = body.intersect(_rounded("YZ", seen, [0, 0, 0, r0, r1, 0, 0, r1, r0, 0], 130, origin=(-20, 0, 0))).clean()
+    (y0, low, high), (y1, _, _) = FORK_FOOT_MM
+    seen = [(14, -60), (14, 90), (-10, 90), (y0, high), (y1, FORK_FOOT_MM[1][2]), (y1, FORK_FOOT_MM[1][1]), (y0, low), (-10, -60)]
+    body = body.intersect(_rounded("YZ", seen, [0, 0, 0, FORK_FOOT_BEND_MM, 0, 0, FORK_FOOT_BEND_MM, 0], 130, origin=(-20, 0, 0))).clean()
 
     def on_square(p):
         if not (p.x < square + 0.01 and inner_low - 0.02 < p.z < inner_high + 0.02):
@@ -325,7 +336,14 @@ def _fork_body():
     ):
         body = _round_edges(name, body, radius, where)
     swing = [(14, SWING_LOW_MM[0][1]), *SWING_LOW_MM, *reversed(SWING_HIGH_MM), (14, SWING_HIGH_MM[0][1])]
-    return body.cut(_rounded("YZ", swing, [0, 8, 20, 0, 0, 20, 8, 0], square - start - 1, origin=(start + 1, 0, 0)))
+    swept = _rounded("YZ", swing, [0, 8, 20, 0, 0, 20, 8, 0], square - start - 1, origin=(start + 1, 0, 0))
+    rounded = _round_edges("swing", swept, SWING_EDGE_MM, lambda e: all(abs(p.x - square) < 0.01 and not 0 < p.z < 40 for p in e))
+    # beside the web's own rounded edges, which come later, the two would meet in a point
+    corners = [
+        body.intersect(swept.cut(rounded)).intersect(_box(0, square + 1, -100, -19, *ends)).fuse(_box(square - 0.4, square + FORK_EDGE_MM + 0.5, SWING_END_MM - SWING_CORNER_MM, -19, *full))
+        for ends, full in (((-100, inner_low), (inner_low - 3, inner_low)), ((inner_high - 3.5, 100), (inner_high - 3.5, inner_high)))
+    ]
+    return body.cut(swept), corners
 
 
 def _fork_ends(fork):
@@ -335,8 +353,32 @@ def _fork_ends(fork):
     for x, z0, z1, rim in (
         (start, FORK_LOW_MM[0][1] + 1, 20, FORK_RIM_LOW_MM), (near, 20, FORK_HIGH_MM[0][1] - 1, FORK_RIM_HIGH_MM), (start, 20, inner_high, FORK_RIM_HIGH_MM)
     ):
-        fork = fork.cut(_box(-20, x, -30, 30, z0, z1).cut(disc.intersect(_box(-20, 20, -20, 20, *rim))))
+        away = _box(-20, x, -30, 30, z0, z1).cut(disc.intersect(_box(-20, 20, -20, 20, *rim)))
+        if z0 < 0:
+            for side in (-1, 1):
+                away = away.cut(_box(FORK_NECK_MM[0], x + 1, *sorted((side * FORK_NECK_MM[1], side * 40)), z0 - 1, PLATE_LOW_MM[1]))
+        fork = fork.cut(away)
     return fork
+
+
+def _fork_hubs():
+    """Rounded corners between the two round ends and the arms' inner faces."""
+    hub, radius, half = FORK_HUB_MM
+    for z, side in ((PLATE_LOW_MM[1], 1), (PLATE_HIGH_MM[0], -1)):
+        ring = cq.Solid.makeCylinder(hub + radius, radius + 0.5, cq.Vector(0, 0, z - 0.5 * side), cq.Vector(0, 0, side))
+        ring = ring.cut(cq.Solid.makeCylinder(hub - 0.5, 20, cq.Vector(0, 0, z - 10)))
+        ring = ring.cut(cq.Solid.makeTorus(hub + radius, radius, cq.Vector(0, 0, z + side * radius), cq.Vector(0, 0, 1)))
+        yield ring.intersect(_box(0, 30, -half, half, z - 10, z + 10))
+
+
+def _fork_dips():
+    """What the gripper's way takes off the web's forward corner, above and below."""
+    for z, x, y in FORK_DIPS_MM:
+        out = 1 if z > 20 else -1
+        full = out * 1.75 + z
+        far = z + 20 * out
+        along = _rounded("XZ", [(x - FORK_DIP_RUN_MM, full), (x, z), (130, z), (130, far), (x - FORK_DIP_RUN_MM, far)], [0] * 5, 100, origin=(0, 30, 0))
+        yield along.intersect(_rounded("YZ", [(y - FORK_DIP_RUN_MM, full), (y, z), (30, z), (30, far), (y - FORK_DIP_RUN_MM, far)], [0] * 5, 200))
 
 
 def _fork_hole():
@@ -345,6 +387,19 @@ def _fork_hole():
     yield _rounded("YZ", [(y, z0), (y, z1), (-42.4, z1), (-42.4, z0)], [below, below, 0, 0], 100, origin=(30, 0, 0))
     z0, z1 = z0 - 0.2, z1 + 0.2  # its floor not flush with the other's: two bends that end in one point leave a crack in the mesh
     yield _rounded("XZ", [(x, z0), (130, z0), (130, z1), (x, z1)], [beside, 0, 0, beside], 70, origin=(0, 27.6, 0))
+
+
+def _fork_feet():
+    """The slopes in which the two arms run out on the seat's sides, and the rounded corners inside the arms where they reach it."""
+    ((y, low, high), (y1, low1, high1)), (x0, x_end, x1), y0 = FORK_FOOT_MM, FORK_FOOT_X_MM, FORK_FOOT_FROM_MM
+    plan = _rounded("XY", [(x0, y0), (x1, y0), (x1, y1), (x_end, y1)], [0] * 4, 200, origin=(0, 0, -100))
+    for start, end, inside in ((low, low1, 1.0), (high, high1, -1.5)):
+        start += (end - start) * (y0 - y) / (y1 - y)
+        yield _rounded("YZ", [(y0, start), (y1, end), (y1, end + inside), (y0, end + inside)], [0] * 4, x1 - x0, origin=(x0, 0, 0)).intersect(plan)
+    (y, *faces), radius, (x0, x1) = FORK_ROOT_MM
+    for z, side in zip(faces, (1, -1)):
+        block = _box(x0, x1, y - 0.5, y + radius, min(z - 0.5 * side, z + radius * side), max(z - 0.5 * side, z + radius * side))
+        yield block.cut(cq.Solid.makeCylinder(radius, 200, cq.Vector(0, y + radius, z + radius * side), cq.Vector(1, 0, 0)))
 
 
 def _cable_clip():
@@ -361,7 +416,7 @@ def forearm_link():
     """Elbow-to-forearm-roll link: the SO-101 round ends on the elbow horns, the under arm's fork and web, the SO-101 seat for the roll servo."""
     frame = roll_servo_frame()
     pocket = _servo_seat(frame)
-    fork = _fork_body()
+    fork, corners = _fork_body()
     for space in _fork_hole():
         fork = fork.cut(space)
     x, y, radius = FORK_HOLE_X_MM, FORK_HOLE_Y_MM, FORK_HOLE_RADII_MM[1]
@@ -369,9 +424,14 @@ def forearm_link():
         "web", fork, HOLE_EDGE_MM,
         lambda e: all(abs(p.y - y) < 0.02 or (y - radius - 0.1 < p.y < y and abs(p.x - x) < 8) for p in e),
     )
-    fork = _fork_ends(fork)
+    fork = _join("fork", _fork_ends(fork), *corners)
     # Where the leaning inner faces meet the outer ones, no feather edge is left.
-    fork = fork.cut(_box(-20, FORK_SQUARE_MM[0], -100, SWING_END_MM, -100, 200))
+    face = FORK_SQUARE_MM[0]
+    fork = fork.cut(_rounded("XY", [(-20, -100), (face, -100), (face, SWING_END_MM), (-20, SWING_END_MM)], [0, 0, SWING_CORNER_MM, 0], 300, origin=(0, 0, -100)))
+    for piece in (*_fork_feet(), *_fork_hubs()):
+        fork = fork.fuse(piece).clean()
+    for dip in _fork_dips():
+        fork = fork.cut(dip)
     for x, y in HORN_HOLES_MM:
         fork = fork.cut(cq.Solid.makeCylinder(HORN_BORE_RADIUS_MM, 65, cq.Vector(x, y, -60))).cut(cq.Solid.makeCylinder(HORN_BORE_RADIUS_MM, 85, cq.Vector(x, y, 35)))
     fork = fork.cut(cq.Solid.makeCylinder(CENTRE_BORE_RADIUS_MM, 65, cq.Vector(0, 0, -60)))

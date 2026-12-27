@@ -11,22 +11,35 @@ import params
 import print_project as project
 
 
-def config():
-    with zipfile.ZipFile(project.OUT) as archive:
+PLATES = pytest.mark.parametrize("plate", project.LAYOUT)
+
+
+def config(plate):
+    with zipfile.ZipFile(project.file(plate)) as archive:
         root = ET.fromstring(archive.read("Metadata/Slic3r_PE_model.config"))
     read = lambda node, kind: {m.get("key"): m.get("value") for m in node.findall("metadata") if m.get("type") == kind}
     return {read(o, "object")["name"]: (read(o, "object"), [read(v, "volume") for v in o.findall("volume")]) for o in root.findall("object")}
 
 
-def test_committed_project_is_what_the_parts_and_settings_give():
-    assert project.contents(project.OUT.read_bytes()) == project.contents(project.project())
+def test_the_two_plates_hold_what_the_build_needs():
+    first, second = project.LAYOUT[project.FIRST], project.LAYOUT[project.SECOND]
+    brackets = set(params.BRACKET_PROFILE)
+    assert set(first) == {"neck_socket_mount", "elbow_to_forearm_roll", "forearm_roll_to_wrist", project.PAD, *brackets}
+    assert set(second) == {"neck_socket_mount", "elbow_to_forearm_roll", "Rotation_Pitch_SO101", *brackets}  # the third to build with, the others as spares
+    assert set(project.PROFILES) == {*first, *second} - {project.PAD}
 
 
-def test_every_part_carries_its_own_settings():
-    objects = config()
-    assert set(objects) == {*project.PROFILES, "park_pad"}
-    for name, profile in project.PROFILES.items():
-        stored, volumes = objects[name]
+@PLATES
+def test_committed_project_is_what_the_parts_and_settings_give(plate):
+    assert project.contents(project.file(plate).read_bytes()) == project.contents(project.project(plate))
+
+
+@PLATES
+def test_every_part_carries_its_own_settings(plate):
+    objects = config(plate)
+    assert set(objects) == set(project.LAYOUT[plate])
+    for name in set(objects) - {project.PAD}:
+        profile, (stored, volumes) = project.PROFILES[name], objects[name]
         assert int(stored["perimeters"]) == profile["walls"]
         assert int(stored["top_solid_layers"]) == int(stored["bottom_solid_layers"]) == profile["caps"]
         assert stored["fill_density"] == f"{100 * profile['infill']:g}%" and stored["fill_pattern"] == ("gyroid" if name in params.PRINT_PROFILE else "rectilinear")  # gyroid cannot fill to 100 %
@@ -34,12 +47,64 @@ def test_every_part_carries_its_own_settings():
         if name in params.PRINT_PROFILE:
             assert params.part_wall_mm(name) == pytest.approx(profile["walls"] * params.LINE_MM)
         solid = [v for v in volumes if v["volume_type"] == "ParameterModifier"]
-        assert len(solid) == (2 * len(params.MOUNT_ZONES_MM) if name == "neck_socket_mount" else 0)
+        assert len(solid) == len(list(project.zones(name))) and bool(solid) == (name not in {"forearm_roll_to_wrist", *params.BRACKET_PROFILE})
         assert all(v["fill_density"] == "100%" for v in solid)
 
 
-def test_no_support_is_printed_in_the_long_screw_passages():
-    for name, _, meshes in project.bodies():
+SOLID = {"neck_socket_mount", "elbow_to_forearm_roll", "Rotation_Pitch_SO101"}  # what walking cracks when it is printed without its solid zones
+
+
+def solid_volumes(data, plate):
+    """{part: its solid zones as the file holds them, one mesh in the part's own frame}, read from the file's bytes alone but for where the part lies."""
+    import trimesh
+
+    files = project.contents(data)
+    model, config = ET.fromstring(files["3D/3dmodel.model"]), ET.fromstring(files["Metadata/Slic3r_PE_model.config"])
+    space = {"m": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+    shift = {i.get("objectid"): np.array(i.get("transform").split()[9:], float) for i in model.findall(".//m:item", space)}
+    back = {name: np.linalg.inv(matrix) for name, _, matrix in project.placed(plate)}
+    out = {}
+    for meshed, told in zip(model.findall(".//m:object", space), config.findall("object"), strict=True):
+        points = np.array([[v.get(axis) for axis in "xyz"] for v in meshed.iterfind(".//m:vertex", space)], float) + shift[meshed.get("id")]
+        faces = np.array([[t.get(corner) for corner in ("v1", "v2", "v3")] for t in meshed.iterfind(".//m:triangle", space)], int)
+        name = next(m.get("value") for m in told.findall("metadata") if m.get("key") == "name")
+        kept = [faces[int(v.get("firstid")) : int(v.get("lastid")) + 1] for v in told.findall("volume")
+                if {m.get("key"): m.get("value") for m in v.findall("metadata")}.items() >= {"volume_type": "ParameterModifier", "modifier": "1", "fill_density": "100%"}.items()]
+        if kept:
+            out[name] = trimesh.Trimesh(points, np.vstack(kept), process=False).apply_transform(back[name])
+    return out
+
+
+def check_solid_zones(data, plate):
+    found = solid_volumes(data, plate)
+    assert set(found) == SOLID & set(project.LAYOUT[plate])
+    for name, mesh in found.items():
+        boxes = np.array(params.link_zones(name) if name != "neck_socket_mount" else [z for x0, x1, y0, y1, z0, z1 in params.MOUNT_ZONES_MM for z in ((x0, x1, y0, y1, z0, z1), (x0, x1, -y1, -y0, z0, z1))])
+        corners = mesh.triangles[np.arange(0, len(mesh.faces)).reshape(len(boxes), 12)].reshape(len(boxes), 36, 3)  # a box is twelve triangles
+        np.testing.assert_allclose(corners.min(axis=1), boxes[:, ::2], atol=1e-4, err_msg=name)
+        np.testing.assert_allclose(corners.max(axis=1), boxes[:, 1::2], atol=1e-4, err_msg=name)
+
+
+@PLATES
+def test_the_committed_file_holds_every_solid_zone_at_its_place(plate):
+    check_solid_zones(project.file(plate).read_bytes(), plate)
+
+
+@pytest.mark.parametrize("part", ["elbow_to_forearm_roll", "Rotation_Pitch_SO101"])
+@pytest.mark.parametrize("fault", ["none", "one fewer", "shifted"])
+def test_a_file_without_a_parts_solid_zones_is_caught(part, fault, monkeypatch):
+    whole = params.link_zones(part)
+    broken = {"none": [], "one fewer": whole[:-1], "shifted": [(x0 + 1, x1 + 1, *rest) for x0, x1, *rest in whole]}[fault]
+    with monkeypatch.context() as patch:
+        patch.setitem(params.LINK_ZONES_MM, part, broken)
+        data = project.project(project.SECOND)
+    with pytest.raises((AssertionError, ValueError)):
+        check_solid_zones(data, project.SECOND)
+
+
+@PLATES
+def test_no_support_is_printed_in_the_long_screw_passages(plate):
+    for name, _, meshes in project.bodies(plate):
         part, blockers = meshes[0][1], [mesh for about, mesh in meshes if about["volume_type"] == "SupportBlocker"]
         assert len(blockers) == len(project.OPEN_BORES.get(name, ()))
         for (x, y, low, high, radius), blocker in zip(project.OPEN_BORES.get(name, ()), blockers, strict=True):
@@ -49,12 +114,13 @@ def test_no_support_is_printed_in_the_long_screw_passages():
             assert part.contains(np.column_stack([np.full(40, x), np.full(40, y + radius + 1.2), along])).any(), name  # and has a wall
 
 
-def test_layout_fits_the_bed_and_keeps_the_parts_apart():
+@PLATES
+def test_layout_fits_the_bed_and_keeps_the_parts_apart(plate):
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
 
     shadows = {}
-    for name, meshes, matrix in project.placed():
+    for name, meshes, matrix in project.placed(plate):
         part = meshes[0][1]
         assert part.bounds[0, 2] == pytest.approx(0, abs=1e-9)
         up = project.PROFILES.get(name, {"up": "+z"})["up"]
@@ -89,14 +155,16 @@ G1 X30 Y0 E3""".splitlines()
 
 @pytest.mark.skipif(shutil.which("prusa-slicer") is None, reason="needs PrusaSlicer")
 @pytest.mark.parametrize("profile", [None, project.OTHER_PROFILE])
-def test_the_slicer_gives_the_masses_of_the_model(profile):
-    assert project.compare(profile=profile)
+@PLATES
+def test_the_slicer_gives_the_masses_of_the_model(plate, profile):
+    assert project.compare(plate, profile=profile)
 
 
-def test_every_object_carries_the_settings_that_a_printer_profile_would_change():
-    config = project.contents(project.OUT.read_bytes())["Metadata/Slic3r_PE_model.config"].decode()
+@PLATES
+def test_every_object_carries_the_settings_that_a_printer_profile_would_change(plate):
+    config = project.contents(project.file(plate).read_bytes())["Metadata/Slic3r_PE_model.config"].decode()
     objects = re.findall(r"<object .*?</object>", config, re.S)
-    assert len(objects) == len(project.LAYOUT)
+    assert len(objects) == len(project.LAYOUT[plate])
     for text in objects:
         own = dict(re.findall(r'<metadata type="object" key="(\w+)" value="([^"]*)"', text))
         missing = {key for key, value in project.OTHER_PROFILE.items() if own.get(key) in (None, str(value))}
@@ -105,7 +173,7 @@ def test_every_object_carries_the_settings_that_a_printer_profile_would_change()
 
 def test_build_guide_names_the_settings(root):
     build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
-    assert "parts/print_project.3mf" in build
+    assert "parts/print_project.3mf" in build and "parts/print_second.3mf" in build
     for name, profile in params.PRINT_PROFILE.items():
         row = next(line for line in build.splitlines() if re.match(rf"\| `{name}` \| {profile['walls']} \|", line))
         assert f"| {profile['caps']} | {100 * profile['infill']:g} % |" in row and f"| {profile['up']} |" in row

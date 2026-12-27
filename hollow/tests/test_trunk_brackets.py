@@ -142,13 +142,28 @@ def table(record, title):
 
 
 def test_the_page_gives_the_records_figures(page, record):
-    for robot, held, plate, _, bracket, foot, *_ in table(record, "Walking at full stick"):
+    for robot, held, plate, _, farther, _, bracket, foot, *_ in table(record, "Walking at full stick"):
         if "cracked" in held:
             continue
         first = lambda cell: cell.split(",")[0]  # noqa: E731
-        assert f"| {robot} | {held} | {first(plate)} | {first(bracket)} | {first(foot)} |" in page, (robot, held)
+        assert f"| {robot} | {held} | {first(plate)} | {first(farther)} | {first(bracket)} | {first(foot)} |" in page, (robot, held)
     for contact, part, falls, under, lowest, *_ in table(record, "Falls all round"):
         assert f"| {contact} | {part} | {falls} | {under} | {lowest} |" in page, (contact, part)
+
+
+def test_a_screwed_joint_passes_on_no_pull():
+    """Under a servo screw's head a pull across the plate's layers counts for nothing, and all else for what it is. Away from it every pull counts."""
+    turn = study.UP["z"]
+    at = np.array([[-51.75 + 3.3, 24.8, 85.0], [-51.75 + 3.3, -24.8, 85.0], [-51.75, 34.0, 85.0], [15.0, 16.0, 55.0]])  # two beside screws, two not
+    pull, shear, along = np.eye(6)[1], np.eye(6)[3], np.eye(6)[0]
+    units = dict(stress=np.repeat(np.stack([pull, shear, along], axis=1)[None], 4, axis=0).astype(np.float32), centres=at @ turn.T, skin=np.ones(4), leave=np.zeros(4, bool), h=0.75)
+    away, pressed = study.judges_of_trunk(units)
+    assert set(away.judged) == {2, 3} and set(pressed.judged) == {0, 1}
+    loads = 5 * np.array([[1.0, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    glued, screwed = (np.maximum(*judge.use(units["stress"], loads))[:, 0] for judge in (away, pressed))
+    assert glued[0] == pytest.approx(5 / study.strength.YIELD_Z_MPA) and screwed[0] == 0  # pulled apart
+    assert screwed[1] == pytest.approx(5 / study.strength.YIELD_XY_MPA)  # pressed: as solid plastic, which does not part
+    assert screwed[2:] == pytest.approx(glued[2:]) and (screwed[2:] > 0).all()  # sheared, and pulled along the layers
 
 
 def test_the_study_uses_the_places_of_the_drawing():
