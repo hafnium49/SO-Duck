@@ -458,6 +458,26 @@ def test_a_trunk_off_its_place_does_not_put_the_new_zero_into_the_sound_leg(tmp_
     assert abs(zeros["left_ankle"] - math.radians(-6.0)) < math.radians(0.3) and zeros["right_ankle"] == 0, rig.said[-6:]
 
 
+@pytest.mark.parametrize("roll, again", [(2.5, True), (1.5, False)])
+def test_soles_that_lean_against_each_other_sideways_are_seated_once_more(tmp_path, roll, again):
+    rig, _ = duck(tmp_path, 3, legs_off={"left_hip_roll": roll / 2, "right_hip_roll": -roll / 2})
+    asked, real = [], rig.hands.answer
+    rig.hands.ask = (lambda text, ask=rig.hands.ask: (asked.append(text), ask(text))[1])
+    assert take(rig, 3, "zeros") == 0, rig.said[-4:]
+    assert any("inner and outer edge" in t and "lean 2.5 degrees" in t for t in rig.said + asked) == again
+
+
+@pytest.mark.parametrize("joint", ["hip_roll", "hip_yaw"])
+def test_a_trunk_that_leans_or_is_turned_does_not_go_into_a_new_hip_s_zero(tmp_path, joint):
+    """Both hips read it alike. Held as mirrored it was stored twice over: 8.5 degrees for 5, and the second reading agreed with itself."""
+    rig, _ = duck(tmp_path, 3, legs_off={f"left_{joint}": 5.0 + 1.75, f"right_{joint}": 1.75})
+    real = rig.hands.answer
+    rig.hands.answer = lambda text: "l" if "Type l, r or n" in text else real(text)
+    assert take(rig, 3, "zeros") == 0, rig.said[-4:]
+    zeros = json.loads(rig.config.read_text())["joints_offsets"]
+    assert abs(zeros[f"left_{joint}"] - math.radians(5.0)) < math.radians(0.3) and zeros[f"right_{joint}"] == 0, zeros
+
+
 @pytest.mark.parametrize("then, stored", [("l", {"left_knee": 6.0}), ("n", {})])
 def test_the_wrong_leg_typed_is_asked_about_once_more(tmp_path, then, stored):
     """Seen from the front the sides are swapped: the sound knee took the zero, and stage 3 passed with both 6 degrees off."""

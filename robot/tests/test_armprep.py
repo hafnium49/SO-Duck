@@ -376,6 +376,9 @@ def test_a_joint_is_read_once_the_hand_is_still_and_not_off_its_mark(tmp_path, s
 def zeros_with(tmp_path, joint, act=None, swing=None, **registers):
     """offsets for one joint with a person of one's own; the forearm's zero is known already."""
     port, said = arm_port(**registers), []
+    for j, i in config.ARM_IDS.items():                  # the arm stands in its zero pose, as the first prompt asks
+        port.servos[i].true_position = steps_at(j, 0.0)
+        port.servos[i].set("Present_Position", steps_at(j, 0.0))
     own_act, own_swing = swinger(port)
     path = tmp_path / "c.json"
     path.write_text(json.dumps({"arm_signs": TRUE_SIGNS, "arm_offsets": {j: math.radians(d) for j, d in TRUE_ZERO_DEG.items()}}))
@@ -413,17 +416,52 @@ def test_a_joint_set_by_eye_goes_to_its_line_by_itself(tmp_path, joint, toleranc
     assert sum("Swing it" in t for t in person.asked) == 1 and sum("turns itself there" in t for t in person.asked) == 1
 
 
-def test_a_joint_that_gives_under_its_load_is_not_taken_for_a_wrong_mark(tmp_path):
-    """The hand carried it when it was read; now the servo does, a degree lower."""
+@pytest.mark.parametrize("off, looks", [(0.0, 1), (1.7, 2), (-1.2, 2), (3.0, 2)])
+@pytest.mark.parametrize("joint", ["shoulder_pitch", "forearm_pitch", "wrist_flex"])
+def test_what_a_joint_gives_under_its_load_hides_no_wrong_mark_and_makes_none(tmp_path, joint, off, looks):
+    """The hand carried it when it was read; then the servos do, one to two degrees lower, and the lower joints with it. A face is set upright, and a
+    gauge read, against the world: what the shoulder gives is not the forearm's zero."""
+    from soduck.simbus import World
+    chain = armprep.PITCHES[:armprep.PITCHES.index(joint) + 1]
+    bus = {}
+
+    def lean(joints):
+        return sum(TRUE_SIGNS[j] * ((bus["port"].servos[config.ARM_IDS[j]].true_position - ft.CENTRE) * 360 / ft.STEPS_PER_TURN - TRUE_ZERO_DEG[j]) for j in joints)
+
+    def heavy(port, own):
+        bus["port"] = port
+        port.world = World(armlib.load_arm(), 1.0, 0.02, signs=TRUE_SIGNS, offsets={j: math.radians(d) for j, d in TRUE_ZERO_DEG.items()})
+        return lambda text: f"{armprep.READS[joint] + lean(chain):.1f}" if "Lay the gauge on that face once more" in text else own(text)
+    away = off * (-1 if TRUE_ZERO_DEG[joint] * TRUE_SIGNS[joint] > 0 else 1)
+    left = [away]
+
+    def upright(own):
+        def by_hand(text):
+            turn = (left.pop(0) if left else 0.0) - lean(chain[:-1])
+            return [(i, at + round(TRUE_SIGNS[joint] * turn * ft.STEPS_PER_TURN / 360)) for i, at in own(text)]
+        return by_hand
+    code, zero, said, person = zeros_with(tmp_path, joint, act=heavy, swing=upright)
+    assert code == 0 and sum("Swing it" in t for t in person.asked) == looks, (zero, said)
+    assert zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.25)
+
+
+def test_a_gauge_that_never_agrees_ends_the_marks(tmp_path):
+    code, zero, said, person = zeros_with(tmp_path, "forearm_pitch", act=lambda port, own: lambda text: (own(text), "88.9")[1] if "Type what it reads" in text else own(text))
+    assert code == 1 and "three times over" in said[-1] and sum("Swing it" in t for t in person.asked) == 3 and zero == pytest.approx(TRUE_ZERO_DEG["forearm_pitch"])
+
+
+def test_a_wrist_that_leans_the_wrong_way_is_not_stored(tmp_path):
+    """2.8 to the left reads as 2.8 to the right does."""
+    lean = iter(["n", "y"])
+    code, zero, said, person = zeros_with(tmp_path, "wrist_roll", act=lambda port, own: lambda text: (own(text), next(lean))[1] if "the higher one" in text else own(text))
+    assert code == 0 and "then it leans the wrong way: once more" in said and sum("Swing it" in t for t in person.asked) == 2, said
+
+
+def test_the_yaw_turns_itself_nowhere_beyond_half_a_tooth(tmp_path):
     def act(port, own):
-        def told(text):
-            if "Type what it reads" in text:
-                port.servos[41].true_position += TRUE_SIGNS["shoulder_pitch"] * 1.0 * ft.STEPS_PER_TURN / 360
-                port.servos[41].set("Present_Position", round(port.servos[41].true_position))
-            return own(text)
-        return told
-    code, zero, said, _ = zeros_with(tmp_path, "shoulder_pitch", act=act)
-    assert code == 0 and not [t for t in said if "once more" in t] and zero == pytest.approx(TRUE_ZERO_DEG["shoulder_pitch"], abs=0.1), said
+        return lambda text: (own(text), "60" if "left side" in text else "5")[1] if "sheet's centre line does it hang" in text else own(text)
+    code, zero, said, person = zeros_with(tmp_path, "shoulder_yaw", act=act)
+    assert code == 1 and "a tooth off" in said[-1] and not [t for t in person.asked if "turns itself there" in t]
 
 
 @pytest.mark.parametrize("typed, why", [("", "no number was typed"), ("ninety", "no number was typed"), ("nan", "no number was typed"), ("20", "do not make 65 mm")])
@@ -435,7 +473,7 @@ def test_what_is_no_measure_ends_and_says_so(tmp_path, typed, why):
 
 
 def test_numbers_as_a_japanese_keyboard_types_them():
-    for line, value in (("８９．７", 89.7), ("89,7", 89.7), ("−3", -3.0), ("ー３", -3.0), ("-0.2", -0.2)):
+    for line, value in (("８９．７", 89.7), ("89,7", 89.7), ("−3", -3.0), ("ー３", -3.0), ("-0.2", -0.2), ("89。8", 89.8), ("89｡8", 89.8), ("‐2", -2.0), ("89.8°", 89.8), ("2mm", 2.0), ("2 mm", 2.0)):
         assert armprep._number(type("One", (), {"ask": lambda self, text, line=line: armprep.typed(line)})(), "?") == value
 
 

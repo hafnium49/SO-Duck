@@ -41,9 +41,10 @@ SLOW_LINK = "See that no other program runs on the Duck's computer, and that the
 POLICY_FILES = "Put the cleared policy file (its SHA-256 begins {}) and its .contract.json anywhere in this PC's home folder, and see that ~/.so-duck holds no other policy.onnx. Then run the same command again: it finds both"
 TOUCH = "See that nothing touches the robot"
 PAIR_DEG = 4.0                          # a leg joint against the other leg's: height, place fore and aft and nose up or down do not show in it, and
-                                        # 3 mm to one side with 1 degree of lean makes up to 3.5 (spikes/stand/REPORT.md)
+                                        # in the hips' yaw and roll nothing of it does. 3 mm to one side with 1 degree of lean makes up to 3.5 at a knee (spikes/stand/REPORT.md)
 LOOK_DEG = 90.0                         # (call) unless the walking simulation gives a closer one (walk_gate.json, look_ahead_deg_max)
 SOLES_DEG = 1.0                         # the soles against each other: what the reaches were tried with in simulation
+SIDE_DEG = 2.0                          # (call) the soles against each other sideways, from which on the feet are seated once more
 APART_DEG = modes_at.SOLES_TWIST_DEG - 0.5      # (call) at stage 3: the program walks on no more than its own limit, and reads up to half a degree otherwise
 SEATED_DEG = 1.0                        # (call) the same twist on the blocks, read a second time: a heel that stood up the first time shows in it
 SLIPPED_DEG = 2.0                       # (call) the twist between the soles at a stand on the policy against stage 3's: both feet lie flat each time, so only a zero
@@ -252,7 +253,7 @@ def still_as_read(rig, sheet):
         """How far the soles' twist, and the worst pair of joints, are from stage 3's: held against the limits of a reading, a leg could
         slip from one side of them to the other."""
         by = off_zero(rig, hub_legs()) - was
-        pair = np.abs(by[:5] - MIRROR * by[5:])
+        pair = np.abs(by[:5] - TWINS * by[5:])
         k = int(pair.argmax())
         return float(twist_of(by + was) - twist_of(was)), config.STUDY_LEGS[k].split("_", 1)[1], float(pair[k])
     twist, joint, pair = read()
@@ -327,7 +328,7 @@ def new_zero(rig, off):
     person says that this is what it was, and in which leg. The readings do not say which: a trunk that lies a little off its place moves both
     legs alike, and by it the sound one may read further from the stand's posture. The horn goes on in steps of a tooth, so half a tooth is what
     a horn on the right one leaves. True if it was stored."""
-    pair = off[:5] - MIRROR * off[5:]
+    pair = off[:5] - TWINS * off[5:]
     k = int(np.abs(pair).argmax())
     if not (np.abs(np.delete(pair, k)).max() <= PAIR_DEG and np.isfinite(off).all() and abs(pair[k]) > PAIR_DEG):
         return False
@@ -349,7 +350,7 @@ def new_zero(rig, off):
         return False
     j, twin = (k, k + 5) if which == "l" else (k + 5, k)
     name, data = config.STUDY_LEGS[j], armprep.load_config(rig.config)
-    by, table = float(off[j] - MIRROR[k] * off[twin]), leg_table(data)
+    by, table = float(off[j] - TWINS[k] * off[twin]), leg_table(data)
     zero = float(table.get(name, 0.0)) + math.radians(by)
     if not abs(math.degrees(zero)) <= armprep.TOOTH_DEG / 2 + PAIR_DEG:
         raise Stop(f"{name}: its zero would be {math.degrees(zero):+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {armprep.TOOTH_DEG / 2 + PAIR_DEG:.0f}", "Its horn is a tooth off. The stop pressed and the Duck "
@@ -381,7 +382,10 @@ def hub_legs():
     return stored_motions.load()[0]["study"].hub[:10]
 
 
-MIRROR = np.array([-1.0, -1.0, -1.0, 1.0, 1.0])          # the right leg's angles as the left's: the study's hub shows the signs
+# The right leg's angle that goes with the left's, for legs whose soles lie flat in their outlines under a trunk that leans, turns or stands a
+# little off its place. Yaw and roll turn both legs about the same axes, so both read the same; the pitches are mirrored servos. Yaw and roll
+# held as mirrored too would double the trunk's lean, and two hips off in opposite ways, 7 degrees between the soles, would read as twins.
+TWINS = np.array([1.0, 1.0, -1.0, 1.0, 1.0])
 
 
 def leg_zeros(rig, sheet):
@@ -395,12 +399,14 @@ def leg_zeros(rig, sheet):
     for attempt in (1, 2, 3):
         rig.ask(prompt)
         off = off_zero(rig, hub)
-        pair, before, pitch = off[:5] - MIRROR * off[5:], pitch, twist_of(off)
+        pair, before, pitch = off[:5] - TWINS * off[5:], pitch, twist_of(off)
         if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG):
             stored = attempt == 2 and new_zero(rig, off)
             if attempt >= 2 and not stored:
                 break
             prompt = "Now with its new zero. " + seat if stored else "Once more. " + SET_DOWN_TIED + seat
+        elif attempt == 1 and abs(pair[1]) > SIDE_DEG:   # a sole on its edge; no trunk off its place does it. If it stays, stage 4 begins with the easy reaches
+            prompt = f"The soles lean {abs(pair[1]):.1f} degrees against each other sideways. Once more, to be sure: press each sole's inner and outer edge down onto its block. Let go."
         elif abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG:
             break
         else:                                            # a heel that stands up reads as a twist too, and would be stored as one
@@ -421,7 +427,7 @@ def leg_zeros(rig, sheet):
         f"Mostly sideways, which the stand shows only to some 2 deg: stage 4 begins with the reaches that need the least of it"))
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
     odd = config.STUDY_LEGS[k].split("_", 1)[1].replace("_", " ")          # in which of the two legs the readings do not say (new_zero)
-    again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound leg 2 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
+    again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound knee 1.4 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd}, the left one or the right one)", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
     sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=APART_DEG, do=again)
@@ -943,7 +949,7 @@ def template(rig, sheet):
 
 def set_down(rig, sheet):
     drive = onto_floor(rig, sheet)
-    rig.yes("Is each sole inside its outline on the template, flat, with no gap at heel or toe?", sheet, "The next time, set each sole into its outline before you take your hands off")
+    rig.yes("Is each sole inside its outline on the template, flat, with no gap at heel, toe or either side?", sheet, "The next time, set each sole into its outline before you take your hands off")
     unpark(drive)
 
 
