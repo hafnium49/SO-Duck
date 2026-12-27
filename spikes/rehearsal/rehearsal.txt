@@ -1,4 +1,4 @@
-The bring-up rehearsed on the simulated bus, program b7d8dfa. Nothing here is hardware.
+The bring-up rehearsed on the simulated bus, program 6407872. Nothing here is hardware.
 
 prepare: PASS: the seven servos are prepared. Next: CONVERSION.md.
 stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand at "Back to level".

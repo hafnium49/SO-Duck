@@ -3143,7 +3143,7 @@
     {
       "path": "spikes/rehearsal/rehearsal.txt",
       "bytes": 3045,
-      "sha256": "081b11dd8f21d10b1dc3752e53086af11bd376bf2bf0d218b34c72fd1637f4db"
+      "sha256": "f80097814ddea801635e443cb08d68eba964da822a993c329012177a00ebc8b2"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
