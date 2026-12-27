@@ -286,7 +286,108 @@ def test_whether_the_robot_fell_is_asked_before_stage_1_too(tmp_path):
     kept.set_floor(5)
     asked = []
     rig.hands.answer = lambda text: (asked.append(text), "n")[1] if "without a fall" in text else ""
-    stage.run(1, (), rig)
+    assert stage.run(1, (), rig) == 1                       # for the look at the robot, which comes before it
     assert len(asked) == 1 and "Stage 5 stopped with the robot on the floor" in asked[0]
+    stage.run(1, (), rig)
     kept = stage.Progress(rig.record, stage.program_digest())
-    assert kept.floor() is None and not kept.passed(2) and "body" not in kept.asks()       # stage 1 looks at that itself
+    assert len(asked) == 1 and kept.floor() is None and not kept.passed(2) and "body" not in kept.asks()       # stage 1 looks at that itself
+
+
+def ended(tmp_path, monkeypatch, cycles, typed, fault=None, at=300, **kwargs):
+    """A run of the walking program with a fault put in at a cycle: what it left for the next command, and what it said."""
+    import types
+
+    from test_walk import live_walker
+    walker, said = live_walker(tmp_path, monkeypatch, cycles, typed, **kwargs)
+    walker.brought_up = stage.Progress(tmp_path, "a digest")
+    once, turns = walker.once, []
+
+    def later(self):
+        turns.append(1)
+        if len(turns) == at and fault is not None:
+            fault(walker)
+        return once()
+    walker.once = types.MethodType(later, walker)
+    return walker, said, lambda: stage.Progress(tmp_path, "a digest")
+
+
+def silent(*ids):
+    def fault(walker):
+        for i in ids:
+            walker.hwi.bus.port.servos[i].mute = True
+    return fault
+
+
+def test_a_servo_that_died_is_asked_for_after_a_shutdown_too(tmp_path, monkeypatch):
+    """The usual way out, holding B, halts the Pi and said nothing."""
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 420, {2: START[2], 340: "shutdown", 345: "shutdown"}, silent(23), at=200)
+    walker.run()
+    assert walker.halted and kept().asks() == ["arm", "horn"], said[-5:]
+
+
+def test_a_servo_that_died_is_asked_for_when_the_recording_cannot_be_saved(tmp_path, monkeypatch, capsys):
+    from test_walk import START
+
+    def full(path):
+        raise OSError(28, "No space left on device")
+    walker, said, kept = ended(tmp_path, monkeypatch, 340, START, silent(42))
+    walker.record = tmp_path / "a.jsonl"
+    monkeypatch.setattr(walker.controller.recorder, "save", full)
+    walker.run()
+    out = capsys.readouterr().out
+    assert kept().asks() == ["arm"] and "the recording was not saved" in out and "not every servo holds" in out
+
+
+def test_a_servo_that_died_is_asked_for_after_an_error_of_the_program(tmp_path, monkeypatch, capsys):
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 400, START, silent(23))
+    seen = walker.see_faults
+
+    def breaks():
+        seen()
+        if walker.faults:
+            walker.see_faults = seen
+            raise ValueError("an error of the program")
+    walker.see_faults = breaks
+    with pytest.raises(ValueError):
+        walker.run()
+    assert kept().asks() == ["arm", "horn"] and "not every servo holds" in capsys.readouterr().out
+
+
+def test_the_stop_pressed_in_the_walking_program_asks_nothing(tmp_path, monkeypatch):
+    """With the stop pressed every servo is silent, and none of them is broken."""
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 400, START, lambda w: silent(*w.hwi.ids)(w))
+    walker.run()
+    assert kept().asks() == [] and kept().floor() is None and stage.not_brought_up(tmp_path) != ""
+
+
+def test_a_leg_that_the_controller_told_of_is_asked_for(tmp_path, monkeypatch):
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 340, START, lambda w: setattr(w.controller, "leg_told", True))
+    walker.run()
+    assert "horn" in kept().asks()
+
+
+def test_after_a_fall_in_a_walk_stage_1_stops_once_for_the_look(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_floor(stage.WALK)
+    rig.hands.answer = lambda text: "n" if "without a fall" in text else ""
+    said = []
+    rig.say = said.append
+    step = [stage.Step("a", "A step", lambda rig, sheet: None)]
+    assert stage.run(1, step, rig) == 1 and "After any fall" in "\n".join(said)
+    assert stage.run(1, step, rig) == 0
+
+
+def test_a_dead_imu_that_was_only_a_plug_costs_no_stage(tmp_path):
+    """Stage 5 lost its pass and began from its first step, although nothing had fallen and nothing was changed."""
+    rig, _ = duck(tmp_path, 6)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.ask("body")
+    kept.set_floor(stage.WALK)
+    rig.hands.answer = lambda text: "y"
+    assert stage.run(5, (), rig) == 0 and stage.Progress(rig.record, stage.program_digest()).passed(5)
+    assert stage.not_brought_up(rig.record) is None

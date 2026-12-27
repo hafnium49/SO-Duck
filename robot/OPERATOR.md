@@ -168,6 +168,8 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | Take hold of the robot by its body, now. It steps on for three seconds, and then it stops | Ctrl-C in a walk with a leg's servo silent: a stop at once would fell it | As it says |
 | ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop | The program has ended, and a servo has no torque | As it says |
 | ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop | The program has ended with the servos still on | Hold its body, support the arm, then the stop |
+| the recording was not saved (…) | The card is full or cannot be written; the reason stands in the brackets. The robot holds, and the last line says what to do with it | Set the robot down as that line says. Then make room on the card (`df -h`), before the next walk |
+| … not written down (…): … | The next command cannot ask for what went wrong here, a fall or a silent servo | Before the next walk, take the stages that the line names |
 | Policy control budget exceeded by … | A turn of the loop took longer than its 20 ms, by so many seconds. A single line does no harm | If it comes again and again, stop walking, and start a session on this repository with the record |
 
 **The servos** (the arm stops and holds):

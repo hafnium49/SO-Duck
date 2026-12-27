@@ -58,7 +58,7 @@ import numpy as np
 from . import config
 from . import policy
 from . import upkeep
-from .controller import Controller, deaf, heard, steady, to_a_stand
+from .controller import SILENT_S, Controller, deaf, heard, steady, to_a_stand
 from .policy import FAST_GAIT
 from .stage import RECORD, WALK, Progress, learned_pad, not_brought_up, program_digest
 
@@ -238,6 +238,7 @@ def subclass(upstream):
             self.record = None
             self.hours = None
             self.brought_up = None              # stage.Progress, where a fall in the walking program is written
+            self.faults, self.filed = {}, {}    # what a person may now repair (stage.TOUCHED), and what of it is written
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
             super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
@@ -360,6 +361,9 @@ def subclass(upstream):
                             self.controller.say(f"the fall is not written down ({exc}): before the next walk, stages 2 to 5 again")
                     self.hours.fell()
                     self.tell_hours()
+                self.see_faults()
+                if not step.policy:                      # a card may take its time, and a walk has none
+                    self.file_faults()
                 if step.halt:
                     self.halted = True
                     return False
@@ -460,6 +464,7 @@ def subclass(upstream):
         def finish(self):
             """After the last cycle: the hours, the recording and what upstream's script saves."""
             with deaf():
+                self.file_faults()
                 if self.hours is not None:
                     self.hours.save()
                     self.tell_hours()
@@ -467,8 +472,12 @@ def subclass(upstream):
                         self.controller.say(f"It has walked. Set it on its stand, press the stop, and {upkeep.LOOK}. "
                                             "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
                 if self.controller is not None and self.record:
-                    self.controller.recorder.save(self.record)
-                    heard(f"recorded: {self.record}")
+                    try:
+                        self.controller.recorder.save(self.record)
+                        heard(f"recorded: {self.record}")
+                    except OSError as exc:
+                        heard(f"the recording was not saved ({exc})")
+                self.tell_the_end()
                 if self.save_obs:
                     pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
 
@@ -489,27 +498,38 @@ def subclass(upstream):
                     self.finish()
                 raise
             self.finish()
+
+        def tell_the_end(self):
             c = self.controller
-            gone = [] if c is None else sorted({*c.hwi.missing, *c.let_go})
-            if self.brought_up is not None and c.powered:
-                self.file_faults(gone, c.last_imu is None or "IMU" in str(c.feedback_fault))
             if c is None or not c.powered:
                 heard("TURNING OFF")
-            elif gone or c.fall.fallen:
+            elif c.hwi.missing or c.let_go or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
             else:
                 heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
 
-        def file_faults(self, gone, blind):
-            """What a person may now repair, for the next command to ask (stage.TOUCHED). A robot without its IMU may have fallen and nobody saw it."""
-            legs = set(config.LEG_IDS.values())
-            keys = ({"horn", "arm"} if legs & set(gone) else set()) | ({"arm"} if set(gone) - legs else set()) | ({"body"} if blind else set())
+        def see_faults(self):
+            """Keep what this cycle shows that a person may repair before the next command."""
+            c = self.controller
+            quiet = {i for i, s in c.missed.items() if s >= SILENT_S - 1e-9}      # all of them: the stop or the supply, and no servo by itself
+            gone = (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
+            legs, blind = set(config.LEG_IDS.values()), "IMU fault" in str(c.feedback_fault)
+            self.faults.update(dict.fromkeys(({"horn", "arm"} if legs & gone else set()) | ({"arm"} if gone - legs else set()) |
+                                             ({"horn"} if c.leg_told else set()) | ({"body"} if blind else set()), True))
+            if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
+                self.faults["floor"] = blind
+
+        def file_faults(self):
+            """Write that down, for the next command to ask."""
+            if self.brought_up is None or self.faults == self.filed:
+                return
+            new, self.filed = dict(self.faults), dict(self.faults)
             try:
-                self.brought_up.ask(*keys)
-                if blind:
-                    self.brought_up.set_floor(WALK)
+                self.brought_up.ask(*(k for k in new if k != "floor"))
+                if "floor" in new:
+                    self.brought_up.set_floor(WALK) if new["floor"] else self.brought_up.off_floor()
             except OSError as exc:
-                self.controller.say(f"not written down ({exc}): after a repair, stages 2 to 5 again")
+                self.controller.say(f"not written down ({exc}): after a repair, stages {1 if 'body' in new else 2} to 5 again")
 
         def stand(self):
             if self.controller is not None:

@@ -57,10 +57,10 @@ UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it 
 # What a repair may have changed: the question that the next command asks, and the stage that measures it, with all after it
 SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
 TOUCHED = {
-    "horn": (3, "Since the last stop, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
-    "arm": (2, "Since the last stop, has the arm not been taken off the robot, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
-    "lead": (3, "Since the last stop, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
-    "body": (1, "Since the last stop, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? A board or a plug pressed home does not count." + SAME),
+    "horn": (3, "Since stage 3 measured them, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "arm": (2, "Since stage 2 measured it, has the arm not been taken off the robot, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "lead": (3, "Since stage 3 measured it, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
+    "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? A board or a plug pressed home does not count." + SAME),
     "mount": (1, "Has stage 1 been taken since the new neck mount went on? n: it comes now, and those after it."),
     "forearm": (2, "Has stage 2 been taken since the arm went back on with the new forearm link? n: it comes now, and those after it."),
     "shoulder": (2, "Has stage 2 been taken since the arm went back on with the new shoulder part? n: it comes now, and those after it."),
@@ -531,7 +531,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
     began = now()
     verdict, stop, begun = "STOP", None, False
-    stands = stage > 2 and not again and progress.asks() and progress.passed(stage) and progress.fell() is None and progress.floor() is None
+    stands = False
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
         if stage != 2 and progress.fell() is None and progress.floor() is not None:
@@ -540,10 +540,13 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                 rig.yes(UPRIGHT.format(place(on_floor)), sheet)
             except Stop:
                 progress.set_fell(on_floor)
+                if stage == 1:                           # the look comes before it, and it goes on at the next run
+                    raise Stop(progress.where_it_fell(), FELL) from None
             else:
                 progress.off_floor()
         if stage > 2 and progress.fell() is not None:
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
+        stands = stage > 2 and not again and progress.asks() and progress.passed(stage)
         for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
             if key in progress.asks() and (key == "arm" or stage > 2):       # an answer before it may have settled it
                 first, question = TOUCHED[key]
