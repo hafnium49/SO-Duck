@@ -99,7 +99,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | It has walked. … | At the end of a run that walked | The same look, and then one at the forearm link and the shoulder part ([maintenance](../MAINTENANCE.md#inspection)) |
 | start refused: a start check failed | A start line above it says which: files (the policy's, the gait's, the IMU's calibration), servo board, I2C, IMU, runtime, servos (all seventeen: the stop was still pressed), old head IDs, servo limits, saturation figures | Fix that, or release the stop, then restart the program |
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
-| a servo is too hot: hands away from the arm, it parks in … s | A servo within 10 °C of its limit while the arm rests | Hands away. B holds it ten seconds more, Y held parks at once. Then hold B, and ten minutes with the power off |
+| a servo is too hot: hands away from the arm, it parks in … s | A servo within 10 °C of its limit, or one of the arm's at 55 °C, while the arm rests | Hands away. B holds it ten seconds more, Y held parks at once. Then hold B, and ten minutes with the power off |
 | the … does not come to its place on the pad: … deg off. Hold B to switch off, and see what holds it | Y on the pad, and the wrist did not turn as far as it should | As it says |
 | the wrist turns to its place on the pad: Y again in two seconds | Y just after the start, with an arm that a hand laid down | As it says |
 | start refused: put the arm on its pad by hand first: the … is … deg off | The arm is neither on its pad nor at a hub | Turn that joint back by so much, start again. If it stands right to the eye and reads more than some 5° off, its zero has moved: stage 2 again. Is it stiff? The servos still hold from the last run: support the arm and the robot, and press the stop first |
@@ -197,7 +197,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 
 | Message | Means |
 | --- | --- |
-| servo N: too hot | Within 10 °C of its own protection limit. In Arm the arm goes home and parks by itself, told as with a flat battery: "a servo is too hot: …" and the rest as at "battery critical: …". Then hold B, and ten minutes with the power off. If the arm does not park, support it and press the stop |
+| servo N: too hot | Within 10 °C of its own protection limit, and an arm's at 55 °C, from where the printed plastic softens. In Arm the arm goes home and parks by itself, told as with a flat battery: "a servo is too hot: …" and the rest as at "battery critical: …". Then hold B, and ten minutes with the power off. If the arm does not park, support it and press the stop |
 | servo N: at its torque limit for … s | Saturated longer than the stop rule allows |
 | servo N: … deg behind its target | Position error above its figure |
 | servo N: held back from its target | Its goal, with the correction for its sag, reached the bound of what a correction may add |

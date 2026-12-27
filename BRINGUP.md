@@ -44,7 +44,7 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 
     The program offers none of these in Walk yet (decision 3): it holds `fold_waypoint`.
 - **Stop rules for every powered stage.** Any one of these stops the stage and is recorded:
-  - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo at start (the program's temperature watch, [WIRING.md](WIRING.md));
+  - a servo's temperature within **10 °C of its own protection limit**, the limit read from each servo at start (the program's temperature watch, [WIRING.md](WIRING.md)); an arm servo's at 55 °C at the latest, from where the printed plastic around it softens;
   - battery voltage below **6.6 V at the bus**, 3.3 V a cell, as the median of the servos' readings ([WIRING.md](WIRING.md)'s second threshold);
   - an arm joint's position error above **its figure**. Stage 2's measurements set it. Until then the program uses the predicted figures (above, "The saturation stop's figures"): 12.5°, 22°, 15.5°, 11°, 9° and 6°, from the shoulder yaw to the wrist roll;
   - an arm servo at its torque limit for longer than **0.2 s**: any sustained time at the limit, since no stored motion is predicted to reach it. "At its limit" is a load reading of 95 % of the servo's own `Torque_Limit`, as the program reads it from the servo at start;
@@ -179,7 +179,7 @@ For the shipped fixture paths, the predicted empty shoulder pitch torques at the
 | **The load reading against the motor model**: three stored postures, from above and from below | The shoulder's load, the middle of the two; and the gears' friction, half of what is between them | The load is the model's, by 35 % either way. Upwards a little more than half of the model's friction comes on top (call), because gears that stick and break loose do not rest as far off one way as the other. The friction is at most twice the model's, and at least a third of it in one posture (call). In the heaviest posture no reading is so low that something else must carry the arm. Where the model's load turns the other way, so does the reading |
 | A slow sweep of each joint, 15°/s, inside its clear range | Load; distance from the target | At most 1° off at rest with the sag corrected (call); the program's own watches do not trip, among them 0.2 s at the torque limit |
 | The stored postures, each and back | The same | The same; a reach that the program refuses, for a low supply or anything else, stops the stage |
-| The heaviest held for a minute | The warmest servo | 10 °C below its own limit; at most 15 °C warmer (call) |
+| The heaviest held for a minute | The warmest servo | 55 °C, or 10 °C below its own limit if that is less; at most 15 °C warmer (call) |
 | **The saturation stop's figures**, from the sweeps and postures just run | Per joint, with an allowance for a 100 g payload | Stored in `~/duck_config.json` as `"saturation"`, replacing the predicted figures |
 | The bus | Time of one read; each servo's share | Filed, no limit: the servos' return delay is held against the table above, and what is slow here is the PC's own USB. Stage 3 times the Duck's |
 | The guard at its limits: jogging in six directions, and down in front | Refusals | Refused before any contact; to the right and up because the arm comes near itself, and down in front because it comes near the body or the legs |
