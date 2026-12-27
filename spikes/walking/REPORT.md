@@ -5,7 +5,7 @@ Written 2026-12-23 for package 7.7 of [DESIGN.md](../../DESIGN.md). **Simulation
 **These are the figures of the last parts and of quicker steps, 2026-12-27.** The owner's policy went through all of it again: the trials, the clearance, the whole program and the walks for stage 5. Two things changed since the runs of 2026-12-26:
 
 - **The steps come 1.1 times as quick,** for the sake of the printed parts ([why](#why-the-steps-are-quicker)). *The normal gait* below is that one.
-- **The arm and its foot are heavier,** by @HEAVIER@ g: a stronger [forearm link and shoulder part](../../hollow/LINK_STRENGTH.md) and [two brackets](../../hollow/TRUNK_BRACKETS.md) beside the neck socket. The robot weighs @KG@ kg here, on the [`robot.xml`](../../hollow/robot.xml) whose SHA-256 begins with `@XML@`.
+- **The arm and its foot are heavier,** by @HEAVIER@ g: a stronger [forearm link and shoulder part](../../hollow/LINK_STRENGTH.md) and [two brackets](../../hollow/TRUNK_BRACKETS.md) beside the neck socket. The robot weighs 2.30 kg kg here, on the [`robot.xml`](../../hollow/robot.xml) whose SHA-256 begins with `@XML@`.
 
 The trials, the clearance, the walks for stage 5, the reaches and free control ran on just those parts. The longer runs were already under way when the forearm and the brackets got their last @LAST@ g, and were not begun again for it: the walks over and over, the program's runs on the worst robots, the floors, the mats, the legs' current and the comparison with the stock Duck. The public policy's column is still of the parts of 2026-12-23.
 
@@ -26,7 +26,7 @@ The stick asks for at most 0.15 m/s sideways and not upstream's 0.2, and for at 
 
 ## The robot in the simulation
 
-[`sim.py`](sim.py) puts it together from public files at every start, so a changed part shows by itself: upstream's legs, feet and servos; the trunk, mount and arm of [`hollow/robot.xml`](../../hollow/robot.xml); and the 117.1 g of cables, electronics and connectors of [`handoff.json`](../handoff/handoff.json). The owner's policy was tried on the last parts, the public one on those of 2026-12-23. It weighs @KG@ kg, of which the arm, the mount and the brackets are @ARM@ kg. The policy gets its inputs through the program's own code.
+[`sim.py`](sim.py) puts it together from public files at every start, so a changed part shows by itself: upstream's legs, feet and servos; the trunk, mount and arm of [`hollow/robot.xml`](../../hollow/robot.xml); and the 117.1 g of cables, electronics and connectors of [`handoff.json`](../handoff/handoff.json). The owner's policy was tried on the last parts, the public one on those of 2026-12-23. It weighs 2.30 kg kg, of which the arm, the mount and the brackets are @ARM@ kg. The policy gets its inputs through the program's own code.
 
 One of the fourteen robots is the nominal one. Nine differ from it in one thing each: the floor, a mass, or goals that arrive one step late. The other four have every fault at once: a soft arm on a flexing mount, a low battery, 1° wrong ankle zeros, noise, and goals and readings that are each one step late.
 
@@ -235,11 +235,11 @@ Each of these came out of the trials or of the review of this work. The program 
 | --- | ---: | ---: |
 | Weight | 2.11 kg | 2.33 kg |
 | 20 s forward at full stick, nominal; all eleven | 1.84 m; 1.48 to 2.04 m | 2.29 m; 1.80 to 2.31 m |
-| Falls in twenty commands at both gaits, the gamepad's full ranges | 0 in 440 | 1 in 440 |
+| Falls in twenty commands at both gaits, the gamepad's full ranges | 0 in 440 | 0 in 440 |
 | The same at the ranges the program holds the SO-Duck to | 0 in 440 | 0 in 440 |
 | Falls when the IMU dies and nothing is done about it | 0 in 36 | 8 in 36, and 6 in 36 at the held ranges |
 
-**The SO-Duck walks 124 % of the stock Duck's distance,** so the criterion is met. It is the less forgiving robot all the same: only it falls with a dead IMU, which is why the program [does something about it](#what-the-program-does-differently-now). At the full ranges it fell once here and [more often in other trials](#why-sideways-and-turning-are-slower), which is why its stick is held narrower. The stock Duck's clean sheet has a reason besides its balance. The official policy hardly moves for some commands: it does not go to its right at all, nor to its left at 0.15 m/s, and it goes back 0.29 m in eight seconds where the SO-Duck goes 1.0 m.
+**The SO-Duck walks 124 % of the stock Duck's distance,** so the criterion is met. It is the less forgiving robot all the same: only it falls with a dead IMU, which is why the program [does something about it](#what-the-program-does-differently-now). At the full ranges it fell in none of these, but [in other trials](#why-sideways-and-turning-are-slower) it did, which is why its stick is held narrower. The stock Duck's clean sheet has a reason besides its balance. The official policy hardly moves for some commands: it does not go to its right at all, nor to its left at 0.15 m/s, and it goes back 0.29 m in eight seconds where the SO-Duck goes 1.0 m.
 
 What no earlier trial had, at the held ranges. Five robots of each: the nominal one and the four with every fault at once.
 
@@ -252,7 +252,7 @@ What no earlier trial had, at the held ranges. Five robots of each: the nominal 
 | The same while it stands | 0; 24; 72; 123 in 160 | 0; 26; 47; 67 in 160 |
 
 - **The floor for a walk is level to about 1°,** which is 17 mm over a metre. At 2° the SO-Duck fell in none of 120 walks, at 3° in 3. With the arm's softer hold and the mount's give, which this comparison leaves out, it was 3 at 2° and 12 at 3° ([`floor.txt`](floor.txt)). Falling away behind the robot is the worst direction. The program [looks at the floor](#what-the-program-does-differently-now) before it walks.
-- **The tether has to hang slack.** 1 N, the weight of 100 g, felled it in none of 120 walks here and in one on the parts before. 2 N felled it in 24 of 120, and pulling back is the worst case, and that is the side the cord is held on.
+- **The tether has to hang slack.** 1 N, the weight of 100 g, felled it in none of 120 walks here and in one on the parts before. 2 N felled it in 24 of 120. Pulling back is the worst case, and that is the side the cord is held on.
 - **A hard floor may be uneven by a few millimetres.** A door sill or the edge of a mat is more than that. Carpet gives way, and was not tried. Foam mats [were](#on-foam-mats).
 - **Pushes:** the SO-Duck takes them better than the stock Duck, in a walk and, from 15 N on, standing.
 

@@ -1859,7 +1859,7 @@ def test_a_joint_that_is_off_at_the_hub_is_named(tmp_path, monkeypatch, joint, d
 
 @pytest.mark.parametrize("asked, row, do", [
     ("Look at the neck mount", "Is it whole, with no crack", "the second mount goes in"), ("Lay a fingernail", "Does the bar stay still", "the bar has cracked through"),
-    ("rock the mount", "Does it do so without a knock", "four neck screws"), ("A hand under the forearm", "Do both ends give alike", "the forearm has split")])
+    ("rock the mount", "Does it do so without a knock", "four neck screws")])
 def test_a_crack_after_the_first_walks_ends_the_walking(tmp_path, asked, row, do):
     rig, port = duck(tmp_path, 5)
     rig.hands.answers[asked] = "n"

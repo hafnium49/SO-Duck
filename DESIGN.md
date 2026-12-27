@@ -340,7 +340,7 @@ Done when the figures are reported. If the pass criterion is not met, this packa
 
 - The runs are more than appendix A's: fourteen robots, twenty directions, both gaits, stops and pauses at different moments of the stride. A gait is cleared only if the policy falls in none of these at it. Larger faults of the sensors and the body are tried and reported, not required.
 - A dead IMU is not in the pass criterion any more. No policy can balance on a dead reading, so the program stops the walk (7.5), and the falls that remain are stated.
-- The stock Duck's figures in the same simulation came on 2026-12-25 ([beside the SO-Duck's](spikes/walking/REPORT.md#beside-the-stock-duck)): the SO-Duck walks 118 % of the stock Duck's distance, and drifts less.
+- The stock Duck's figures in the same simulation came on 2026-12-25 ([beside the SO-Duck's](spikes/walking/REPORT.md#beside-the-stock-duck)): the SO-Duck walks 124 % of the stock Duck's distance, and drifts less.
 - The stop has a small spread, but the policy stands with its trunk leaning 15° to the left, so the hub of the walking set is that stance with the trunk level (7.6).
 
 ### 7.8 Safety and bring-up
