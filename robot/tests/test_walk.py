@@ -460,6 +460,8 @@ def test_the_gait_stays_between_the_two_that_were_tried(tmp_path, monkeypatch):
 
 @needs_upstream
 def test_a_fall_in_a_walk_is_written_down_for_the_mount_and_the_end_says_what_to_hold(tmp_path, monkeypatch, capsys):
+    from soduck import stage
+
     class Falling(FakeImu):
         def get_data(self):
             data = super().get_data()
@@ -470,7 +472,9 @@ def test_a_fall_in_a_walk_is_written_down_for_the_mount_and_the_end_says_what_to
         folder = tmp_path / str(fell)
         folder.mkdir()
         walker, said = live_walker(folder, monkeypatch, 420, START, imu=imu)
+        walker.brought_up = stage.Progress(folder, "a digest")               # as the walking program itself has it: stage 2 comes again
         walker.run()
+        assert stage.Progress(folder, "a digest").fell() == (stage.WALK if fell else None)
         assert (walker.controller.machine.mode == "fallen") == fell, said[-15:]
         assert json.loads((folder / "hours.json").read_text())["fall"] is fell
         assert last in capsys.readouterr().out.splitlines()[-1]

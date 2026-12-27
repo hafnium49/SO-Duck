@@ -85,6 +85,8 @@ case $* in
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
         echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
+    *soduck_walk.py*) echo "$PWD $*" > "$PI/walked"; [[ $FAULT != refused ]] || { echo "not walking: stage 4 has not passed"; exit 2; }
+        [[ $FAULT != held-B ]] || { touch "$PI/down"; exit 255; }; echo '{}' > ~/so_duck_record/walk.jsonl; [[ $FAULT != broke ]] || exit 1;;
     *"-m soduck inspected"* | *"-m soduck changed"*) echo "$*";;
     *"import serial"*) exit 0;;
     *) exec python3 "$@";;
@@ -509,19 +511,19 @@ def test_the_servos_are_prepared_on_this_pc(desk, tmp_path):
 
 
 @pytest.mark.skipif(not Path("/proc/self/cwd").exists(), reason="reads /proc")
-@pytest.mark.parametrize("obeys", [True, False])
-def test_a_stage_that_still_runs_on_the_duck_is_ended_before_its_program_is_replaced(desk, obeys):
-    folder = desk.home / "so_duck/robot"
+@pytest.mark.parametrize("obeys, what", [(True, ["soduck", "stage", "5"]), (False, ["soduck", "stage", "5"]), (True, ["soduck_walk.py", "--record", "x"])])
+def test_what_still_runs_on_the_duck_is_ended_before_its_program_is_replaced(desk, obeys, what):
+    folder = desk.home / "so_duck" / ("robot" if what[0] == "soduck" else "runtime/scripts")
     folder.mkdir(parents=True)
     (desk.pi / "walking").unlink()
     wait = "import signal, sys, time; " + f"signal.signal(signal.SIGINT, signal.{'default_int_handler' if obeys else 'SIG_IGN'}); " + "print('here', flush=True); time.sleep(60)"
     # set either way: a suite started with & hands an ignored SIGINT down to it
-    old = subprocess.Popen([sys.executable, "-c", wait, "soduck", "stage", "5"], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    old = subprocess.Popen([sys.executable, "-c", wait, *what], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:
         assert "here" in old.stdout.readline()
         code, out = desk("4", "\nn\n")
         if obeys:
-            assert old.wait(5) != 0 and "ending the stage that still ran" in out and (desk.pi / "asked").exists(), out
+            assert old.wait(5) != 0 and "ending what still ran" in out and (desk.pi / "asked").exists(), out
         else:
             assert old.poll() is None and code == 1 and "still running on the Duck" in out and not (desk.pi / "asked").exists(), out
     finally:
@@ -593,3 +595,51 @@ def test_the_copy_of_the_card_shows_that_it_goes_on(desk, fault):
     code, out = desk("1", "\n\n\n", fault)
     end = out.find("incomplete card backup") if fault == "card" else out.index("copied as an image")
     assert code == int(fault == "card") and end > 0 and bool(re.search(r"   [23] MB so far", out)) == (fault == "slow") and " MB so far" not in out[end:], out
+
+
+@pytest.fixture
+def brought_up(desk):
+    """The Duck as stage 5 leaves it."""
+    (desk.pi / "walking").unlink()
+    (desk.home / "so_duck_record/stage1").mkdir(parents=True)
+    for name in ("runtime/scripts/soduck_walk.py", "policy.onnx"):
+        write(desk.home / "so_duck" / name, "as stage 5 passed with it")
+    write(desk.home / "so_duck/robot/soduck/boot.py", (ROBOT / "soduck/boot.py").read_text(encoding="utf-8"))
+    write(desk.home / "so_duck/robot/soduck/__init__.py", "")
+    return desk
+
+
+def test_a_walk_is_one_command_and_takes_the_program_that_passed(brought_up):
+    code, out = brought_up("walk", "\n\n")
+    assert code == 0 and "Release the stop." in out and "STOP" not in out, out
+    where, ran = (brought_up.pi / "walked").read_text().strip().split(" ", 1)
+    assert where.endswith("so_duck/runtime/scripts") and "soduck_walk.py --onnx_model_path" in ran and "so_duck/policy.onnx --record" in ran
+    assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it"         # a newer program would first have to be brought up
+    kept = list((brought_up.pc / "so-duck-record/walks").glob("*.jsonl"))
+    assert len(kept) == 1 and str(kept[0].name) in out and not (brought_up.home / "so_duck_record/walk.jsonl").exists()
+
+
+def test_a_recording_that_went_off_with_its_walk_is_fetched_before_the_next(brought_up):
+    """B in Park switches the Pi off, before the PC can fetch anything."""
+    write(brought_up.home / "so_duck_record/walk.jsonl", "of the walk before")
+    code, out = brought_up("walk", "\n\n", "refused")
+    kept = list((brought_up.pc / "so-duck-record/walks").glob("*.jsonl"))
+    assert code == 1 and len(kept) == 1 and kept[0].read_text() == "of the walk before" and "the walk before" in out, out
+
+
+@pytest.mark.parametrize("fault, words, not_said", [
+    ("refused", "not walking: stage 4 has not passed", "press the stop"), ("held-B", "If you held B in Park, that is it switching off", "STOP: "),
+    ("broke", "STOP: the walking program ended by itself (1)", "not walking")])
+def test_how_a_walk_ends_is_said(brought_up, fault, words, not_said):
+    code, out = brought_up("walk", "\n\n", fault)
+    assert code == 1 and words in out and not_said not in out, out
+
+
+def test_no_walk_without_the_stages_or_beside_the_sellers_program(desk, brought_up):
+    (desk.pi / "walking").touch()
+    code, out = desk("walk", "\n\n")
+    assert code == 1 and "STOP: the seller's program runs on the Duck" in out and not (desk.pi / "walked").exists(), out
+    (desk.pi / "walking").unlink()
+    (desk.home / "so_duck/policy.onnx").unlink()
+    code, out = desk("walk", "\n\n")
+    assert code == 1 and "The stages come first" in out and not (desk.pi / "walked").exists(), out

@@ -55,12 +55,13 @@ from time import monotonic, sleep
 
 import numpy as np
 
+from . import bus
 from . import config
 from . import policy
 from . import upkeep
-from .controller import Controller, deaf, heard, steady, to_a_stand
+from .controller import SILENT_S, Controller, deaf, heard, steady, to_a_stand
 from .policy import FAST_GAIT
-from .stage import RECORD, learned_pad, not_brought_up
+from .stage import RECORD, WALK, Progress, learned_pad, not_brought_up, program_digest
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
@@ -237,6 +238,8 @@ def subclass(upstream):
             self.ahead = None                   # a list: look() fills it while the policy is off
             self.record = None
             self.hours = None
+            self.brought_up = None              # stage.Progress, where a fall in the walking program is written
+            self.faults, self.filed = {}, {}    # what a person may now repair (stage.TOUCHED), and what of it is written
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
             super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
@@ -351,8 +354,17 @@ def subclass(upstream):
                 self.hours.saw({i: s["temperature"] for i, s in self.hwi.state.items() if i not in self.hwi.missing},
                                self.controller.trips, self.controller.battery.level == "critical")
                 if self.controller.machine.mode == "fallen":
+                    if self.brought_up is not None:      # the walking program's own: a stage files its falls itself
+                        kept, self.brought_up = self.brought_up, None
+                        try:
+                            kept.set_fell(WALK)
+                        except OSError as exc:           # a full card ends no loop
+                            self.controller.say(f"the fall is not written down ({exc}): before the next walk, stages 2 to 5 again")
                     self.hours.fell()
                     self.tell_hours()
+                self.see_faults()
+                if not step.policy:                      # a card may take its time, and a walk has none
+                    self.file_faults()
                 if step.halt:
                     self.halted = True
                     return False
@@ -453,6 +465,7 @@ def subclass(upstream):
         def finish(self):
             """After the last cycle: the hours, the recording and what upstream's script saves."""
             with deaf():
+                self.file_faults()
                 if self.hours is not None:
                     self.hours.save()
                     self.tell_hours()
@@ -460,8 +473,12 @@ def subclass(upstream):
                         self.controller.say(f"It has walked. Set it on its stand, press the stop, and {upkeep.LOOK}. "
                                             "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
                 if self.controller is not None and self.record:
-                    self.controller.recorder.save(self.record)
-                    heard(f"recorded: {self.record}")
+                    try:
+                        self.controller.recorder.save(self.record)
+                        heard(f"recorded: {self.record}")
+                    except OSError as exc:
+                        heard(f"the recording was not saved ({exc})")
+                self.tell_the_end()
                 if self.save_obs:
                     pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
 
@@ -482,13 +499,43 @@ def subclass(upstream):
                     self.finish()
                 raise
             self.finish()
-            c = self.controller
-            if c is None or not c.powered:
+
+        def tell_the_end(self):
+            c, hold = self.controller, False
+            if c is not None and not c.powered:          # not switched on in this run, or switched off: what an earlier one left holding shows only here
+                on = c.hwi.bus.read_each(c.hwi.ids, "Torque_Enable")
+                hold = any(on.values()) or getattr(c.hwi.bus, "port_error", None) is not None
+            if hold:
+                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop")
+            elif c is None or not c.powered:
                 heard("TURNING OFF")
-            elif c.let_go or c.fall.fallen:
+            elif c.hwi.missing or c.let_go or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
             else:
                 heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
+
+        def see_faults(self):
+            """Keep what this cycle shows that a person may repair before the next command."""
+            c = self.controller
+            quiet = {i for i, s in c.missed.items() if s >= SILENT_S - 1e-9}      # all of them: the stop or the supply, and no servo by itself
+            gone = (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
+            legs, blind = set(config.LEG_IDS.values()), "IMU fault" in str(c.feedback_fault)
+            self.faults.update(dict.fromkeys(({"horn", "arm"} if legs & gone else set()) | ({"arm"} if gone - legs else set()) |
+                                             ({"horn"} if c.leg_told else set()) | ({"body"} if blind else set()), True))
+            if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
+                self.faults["floor"] = blind
+
+        def file_faults(self):
+            """Write that down, for the next command to ask."""
+            if self.brought_up is None or self.faults == self.filed:
+                return
+            new, self.filed = dict(self.faults), dict(self.faults)
+            try:
+                self.brought_up.ask(*(k for k in new if k != "floor"))
+                if "floor" in new:
+                    self.brought_up.set_floor(WALK) if new["floor"] else self.brought_up.off_floor()
+            except OSError as exc:
+                self.controller.say(f"not written down ({exc}): after a repair, stages {1 if 'body' in new else 2} to 5 again")
 
         def stand(self):
             if self.controller is not None:
@@ -518,7 +565,7 @@ def parser():
     p.add_argument("--save_obs", type=str, default=False, help="save the run's observations")
     p.add_argument("--replay_obs", type=str, default=None, help="replay recorded observations; no controller")
     p.add_argument("--cutoff_frequency", type=float, default=None)
-    p.add_argument("--serial_port", default="/dev/ttyACM0")
+    p.add_argument("--serial_port", help="the servo board; without one, the one that is plugged in")
     p.add_argument("--contract", help="the policy's contract file (soduck/policy.py); without one, <policy>.contract.json "
                                       "beside the policy file, or the program's own for the public policy")
     p.add_argument("--motions", default=str(DATA / "motions.json"))
@@ -548,6 +595,12 @@ def main(rlwalk=None, argv=None, halt=None):
         if why is not None:
             print(f"not walking: {why}")
             return 2
+        if args.serial_port is None:
+            try:
+                args.serial_port = bus.find_port()
+            except (ValueError, ImportError) as exc:
+                print(f"not walking: {exc}")
+                return 2
     with steady():
         return _walk(rlwalk, args, halt)
 
@@ -556,9 +609,11 @@ def _walk(rlwalk, args, halt):
     walker = rlwalk(args.onnx_model_path, duck_config_path=args.duck_config_path, action_scale=args.action_scale,
                     pid=[args.p, args.i, args.d], control_freq=args.control_freq, pitch_bias=args.pitch_bias,
                     save_obs=args.save_obs, replay_obs=args.replay_obs, cutoff_frequency=args.cutoff_frequency,
-                    serial_port=args.serial_port, contract=args.contract,
+                    serial_port=args.serial_port or "/dev/ttyACM0", contract=args.contract,
                     soduck={"motions": args.motions, "no_pad": args.no_pad,
                             "record": args.record, "hours": args.hours})
+    if args.replay_obs is None:
+        walker.brought_up = Progress(RECORD, program_digest())
     from .cli import _end_as_by_hand
     _end_as_by_hand()                                    # a lost ssh ends it as Ctrl-C does
     walker.run()
@@ -570,7 +625,13 @@ def _walk(rlwalk, args, halt):
 def _halt():
     """B held in Park: torque is off with the finger on the pad; halt the Pi (BUILD_PLAN section 9)."""
     import subprocess
-    subprocess.run(["sudo", "shutdown", "-h", "now"], check=False)
+    for command in (["sudo", "-n", "shutdown", "-h", "now"], ["systemctl", "poweroff"]):      # -n: a password asked for here would wait unseen
+        try:
+            if subprocess.run(command, check=False).returncode == 0:
+                return
+        except OSError:
+            pass
+    heard("the Pi does not switch itself off: wait a minute, then switch the power off")
 
 
 if __name__ == "__main__":

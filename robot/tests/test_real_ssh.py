@@ -213,7 +213,7 @@ def test_a_link_that_goes_silent_is_noticed_and_the_next_command_ends_what_ran_o
         assert terminal.ended() == 1
         write(desk.home / "waits.py", "print('the next one')")
         code, out = desk("4", "\nn\n")
-        assert "ending the stage that still ran on the Duck" in out and "the next one" in out and code == 0, out
+        assert "ending what still ran on the Duck" in out and "the next one" in out and code == 0, out
         assert record_on_the_duck(desk)["what"] == "ended by hand"
     finally:
         for pid in behind:

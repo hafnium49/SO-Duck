@@ -4,6 +4,7 @@ import json
 import pytest
 
 from soduck import handover, stage
+from test_stage_arm import bench, only
 from test_stage_robot import cleared, duck, in_a_walk, leg, servo, tail, take
 
 
@@ -47,7 +48,7 @@ def test_after_a_stop_over_a_legs_joint_the_next_command_asks_for_its_horn(tmp_p
     rig = a_leg_off_its_goal(tmp_path)
     assert rig.progress.passed(3) and rig.progress.asks() == ["horn"]
     real, asked = rig.hands.answer, []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Are the legs' servos and horns as they were" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "are the legs' servos and horns as they were" in text else real(text)
     take(rig, 5)
     assert len(asked) == 1 and not rig.progress.asks()
     assert rig.progress.passed(3) is passes
@@ -69,7 +70,9 @@ def test_the_pass_of_stage_2_does_not_come_back_out_of_the_pcs_old_file(tmp_path
     assert not handover.to_pi(rig.record, rig.config, kept, lambda text: None) and not kept.passed(2)
     anew = json.loads((rig.record / "stage2" / handover.FILE).read_text())
     (rig.record / "stage2" / handover.FILE).write_text(json.dumps(anew | {"passed": anew["passed"] | {"at": "later"}}))      # taken again
+    kept.ask("arm", "forearm", "shoulder", "body")
     assert handover.to_pi(rig.record, rig.config, kept, lambda text: None) and kept.passed(2)
+    assert kept.asks() == ["body"]                        # the rest is measured: asked again after each new stage 2, it would never end
 
 
 def test_a_silent_leg_servo_may_have_been_replaced(tmp_path):
@@ -77,7 +80,7 @@ def test_a_silent_leg_servo_may_have_been_replaced(tmp_path):
     cleared(rig)
     rig.on_say["] From Walk to Arm and back"] = lambda r: setattr(leg(r, "left_knee"), "mute", True)
     assert take(rig, 5) == 1, tail(rig)
-    assert "servo 23" in rig.said[-1] and "Inside the body" in rig.said[-1] and rig.progress.asks() == ["horn"]
+    assert "servo 23" in rig.said[-1] and "Inside the body" in rig.said[-1] and rig.progress.asks() == ["arm", "horn"]
 
 
 def test_a_silent_arm_servo_asks_for_the_arm_and_not_for_the_legs(tmp_path):
@@ -134,13 +137,20 @@ def test_a_gamepad_that_sleeps_as_the_arm_is_steered_to_the_guard_is_asked_for(t
     assert any("The gamepad's link is lost" in t for t in rig.said)
 
 
+PLUGS = stage.PLUGS
+
+
 @pytest.mark.parametrize("what, do, keys", [
-    ("all seventeen servos answer: no (silent: [20])", "", ["horn"]), ("servo 20: torque off by itself", "", ["horn"]), ("servo 42 did not answer", "", ["arm"]),
-    ("all seventeen servos answer: no (silent: [40, 41, 42, 43, 44, 45, 46])", "", ["lead"]), ("no servo answers", "", []),
-    ("servos not answering: [10, 11, 12, 13, 14, 20, 21, 22, 23, 24, 40, 41, 42, 43, 44, 45, 46]", "", []),
-    ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "", []), ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
+    ("all seventeen servos answer: no (silent: [20])", PLUGS, ["arm", "horn"]), ("servo 20: torque off by itself", "Let it cool", ["horn"]), ("servo 42 did not answer for 0.25 s", PLUGS, ["arm"]),
+    ("all seventeen servos answer: no (silent: [40, 41, 42, 43, 44, 45, 46])", PLUGS, ["arm", "lead"]), ("no servo answers", stage.ALL_SILENT, []),
+    ("standing: answers that had to be asked for twice: 80 in 500 cycles", PLUGS, ["arm", "horn"]), ("walking 20: servo 42 did not answer", PLUGS, ["arm"]),
+    ("the drop along the arm: 0.50 V", "make the arm's lead anew from a spare cable", ["lead"]), ("the servo board's USB port fails", stage.USB_CABLE, ["arm", "body"]),
+    ("both foot switches close on the blocks: no", "If one switch stays open, check its plug at the Pi (MAINTENANCE.md, Inside the body)", ["arm", "body"]),
+    ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "The next time, set both soles flat", []),
+    ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert sorted(stage.sent_to(stage.Stop(what, do))) == keys
+    assert stage.sent_to(stage.Stop(what, do), 2) <= {"arm"}
 
 
 @pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items()])
@@ -177,10 +187,16 @@ def test_a_new_part_is_asked_for_until_the_stages_were_taken(tmp_path, monkeypat
 def test_the_walking_program_walks_only_a_robot_that_was_brought_up(tmp_path):
     kept = stage.Progress(tmp_path, stage.program_digest())
     why = lambda: stage.not_brought_up(tmp_path) or ""      # noqa: E731
-    assert "stage 5 has not passed" in why()
+    assert "stage 1 has not passed" in why()
     for n in range(1, 6):
         kept.set_passed(n, f"day {n}")
     assert not why()
+    kept.digest = "another"                              # an update of the program
+    kept.set_passed(3, "day 3")
+    assert "stage 3 passed with another version" in why()
+    kept.digest = stage.program_digest()
+    for n in range(3, 6):
+        kept.set_passed(n, f"day {n}")
     kept.ask("horn")
     assert "Run stage 5: it asks" in why()
     kept.asked("horn")
@@ -188,3 +204,230 @@ def test_the_walking_program_walks_only_a_robot_that_was_brought_up(tmp_path):
     assert "on the floor" in why()
     kept.set_fell(5)
     assert "the robot fell in stage 5" in why()
+
+
+def test_a_fall_in_the_walking_program_takes_stage_2_back(tmp_path):
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    kept.ask("body")
+    kept.set_fell(stage.WALK)
+    assert "the robot fell in a walk" in stage.not_brought_up(tmp_path)
+    (tmp_path / "robot").mkdir()
+    rig, _ = duck(tmp_path / "robot", 5)
+    progress = stage.Progress(rig.record, stage.program_digest())
+    progress.ask("body")
+    progress.set_fell(stage.WALK)
+    assert take(rig, 5) == 1 and "the robot fell in a walk" in rig.said[-1] and "But stage 1 comes first, while the arm is off" in rig.said[-1]
+
+
+def test_where_nothing_was_touched_the_pass_stands(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_passed(5, "a day")
+    kept.ask("horn")
+    real, rig.hands.answer = rig.hands.answer, lambda text: "y"
+    assert take(rig, 5) == 0 and "pass stands" in rig.said[-1] and stage.not_brought_up(rig.record) is None
+    assert not (rig.folder / "battery.json").exists()
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.ask("horn")
+    rig.hands.answer = lambda text: "n"
+    assert take(rig, 5) == 1 and "stage 3 has not passed" in rig.said[-1]
+
+
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_an_arm_servo_that_dies_in_stage_2_is_asked_for_in_stage_2(tmp_path, answer):
+    """A new one there kept the zero and the settings of the old one: "passed before"."""
+    rig, port = bench(tmp_path)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_steps(2, ["set_up", "settings"])
+    kept.ask("arm")
+    real, asked = rig.hands.answer, []
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "has the arm not been taken off the robot" in text else real(text)
+    stage.run(2, only("set_up", "settings"), rig)
+    assert len(asked) == 1 and any("passed before" in t for t in rig.said) is (answer == "y")
+
+
+@pytest.mark.parametrize("silent, blind, keys", [([23], False, ["arm", "horn"]), ([42], False, ["arm"]), ([], True, ["body"]), ([], False, [])])
+def test_what_went_silent_in_the_walking_program_is_asked_for(tmp_path, monkeypatch, silent, blind, keys):
+    """It said that every servo still held, and walked again on whatever had been put in."""
+    import types
+
+    import numpy as np
+    from test_walk import START, FakeImu, live_walker
+
+    class Dies(FakeImu):
+        def get_data(self):
+            data = super().get_data()
+            if blind and self.n > 200:                       # its wire is off: what it read last comes for ever
+                data = {"gyro": np.zeros(3), "accelero": np.array([0.0, 0.0, 9.81])}
+            return data
+    walker, said = live_walker(tmp_path, monkeypatch, 340, START, imu=Dies)
+    walker.brought_up = stage.Progress(tmp_path, "a digest")
+    once, turns = walker.once, []
+
+    def later(self):
+        turns.append(1)
+        if len(turns) == 300:
+            for i in silent:
+                walker.hwi.bus.port.servos[i].mute = True
+        return once()
+    walker.once = types.MethodType(later, walker)
+    walker.run()
+    kept = stage.Progress(tmp_path, "a digest")
+    assert kept.asks() == keys and kept.floor() == (stage.WALK if blind else None), said[-5:]
+
+
+def test_whether_the_robot_fell_is_asked_before_stage_1_too(tmp_path):
+    """Else the arm went back on after stages 1 and 2, and stage 3 sent it off again."""
+    rig, _ = duck(tmp_path, 5)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_floor(5)
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), "n")[1] if "without a fall" in text else ""
+    assert stage.run(1, (), rig) == 1                       # for the look at the robot, which comes before it
+    assert len(asked) == 1 and "Stage 5 stopped with the robot on the floor" in asked[0]
+    stage.run(1, (), rig)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    assert len(asked) == 1 and kept.floor() is None and not kept.passed(2) and "body" not in kept.asks()       # stage 1 looks at that itself
+
+
+def ended(tmp_path, monkeypatch, cycles, typed, fault=None, at=300, **kwargs):
+    """A run of the walking program with a fault put in at a cycle: what it left for the next command, and what it said."""
+    import types
+
+    from test_walk import live_walker
+    walker, said = live_walker(tmp_path, monkeypatch, cycles, typed, **kwargs)
+    walker.brought_up = stage.Progress(tmp_path, "a digest")
+    once, turns = walker.once, []
+
+    def later(self):
+        turns.append(1)
+        if len(turns) == at and fault is not None:
+            fault(walker)
+        return once()
+    walker.once = types.MethodType(later, walker)
+    return walker, said, lambda: stage.Progress(tmp_path, "a digest")
+
+
+def silent(*ids):
+    def fault(walker):
+        for i in ids:
+            walker.hwi.bus.port.servos[i].mute = True
+    return fault
+
+
+def test_a_servo_that_died_is_asked_for_after_a_shutdown_too(tmp_path, monkeypatch):
+    """The usual way out, holding B, halts the Pi and said nothing."""
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 420, {2: START[2], 340: "shutdown", 345: "shutdown"}, silent(23), at=200)
+    walker.run()
+    assert walker.halted and kept().asks() == ["arm", "horn"], said[-5:]
+
+
+def test_a_servo_that_died_is_asked_for_when_the_recording_cannot_be_saved(tmp_path, monkeypatch, capsys):
+    from test_walk import START
+
+    def full(path):
+        raise OSError(28, "No space left on device")
+    walker, said, kept = ended(tmp_path, monkeypatch, 340, START, silent(42))
+    walker.record = tmp_path / "a.jsonl"
+    monkeypatch.setattr(walker.controller.recorder, "save", full)
+    walker.run()
+    out = capsys.readouterr().out
+    assert kept().asks() == ["arm"] and "the recording was not saved" in out and "not every servo holds" in out
+
+
+def test_a_servo_that_died_is_asked_for_after_an_error_of_the_program(tmp_path, monkeypatch, capsys):
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 400, START, silent(23))
+    seen = walker.see_faults
+
+    def breaks():
+        seen()
+        if walker.faults:
+            walker.see_faults = seen
+            raise ValueError("an error of the program")
+    walker.see_faults = breaks
+    with pytest.raises(ValueError):
+        walker.run()
+    assert kept().asks() == ["arm", "horn"] and "not every servo holds" in capsys.readouterr().out
+
+
+def test_the_stop_pressed_in_the_walking_program_asks_nothing(tmp_path, monkeypatch):
+    """With the stop pressed every servo is silent, and none of them is broken."""
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 400, START, lambda w: silent(*w.hwi.ids)(w))
+    walker.run()
+    assert kept().asks() == [] and kept().floor() is None and stage.not_brought_up(tmp_path) != ""
+
+
+def test_a_leg_that_the_controller_told_of_is_asked_for(tmp_path, monkeypatch):
+    from test_walk import START
+    walker, said, kept = ended(tmp_path, monkeypatch, 340, START, lambda w: setattr(w.controller, "leg_told", True))
+    walker.run()
+    assert "horn" in kept().asks()
+
+
+def test_after_a_fall_in_a_walk_stage_1_stops_once_for_the_look(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_floor(stage.WALK)
+    rig.hands.answer = lambda text: "n" if "without a fall" in text else ""
+    said = []
+    rig.say = said.append
+    step = [stage.Step("a", "A step", lambda rig, sheet: None)]
+    assert stage.run(1, step, rig) == 1 and "After any fall" in "\n".join(said)
+    assert stage.run(1, step, rig) == 0
+
+
+def test_a_dead_imu_that_was_only_a_plug_costs_no_stage(tmp_path):
+    """Stage 5 lost its pass and began from its first step, although nothing had fallen and nothing was changed."""
+    rig, _ = duck(tmp_path, 6)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.ask("body")
+    kept.set_floor(stage.WALK)
+    rig.hands.answer = lambda text: "y"
+    assert stage.run(5, (), rig) == 0 and stage.Progress(rig.record, stage.program_digest()).passed(5)
+    assert stage.not_brought_up(rig.record) is None
+
+
+@pytest.mark.parametrize("sudo, off", [(0, 1), (1, 2)])
+def test_b_held_switches_the_pi_off_without_asking_for_a_password(monkeypatch, sudo, off):
+    import subprocess
+    from types import SimpleNamespace
+
+    from soduck import walk
+    ran = []
+    monkeypatch.setattr(subprocess, "run", lambda command, **more: (ran.append(command), SimpleNamespace(returncode=sudo if command[0] == "sudo" else 0))[1])
+    walk._halt()
+    assert len(ran) == off and ran[0][:2] == ["sudo", "-n"]
+
+
+def test_a_walk_without_a_servo_board_says_so(tmp_path, monkeypatch, capsys):
+    from soduck import bus, policy, walk
+    from test_walk import live_upstream
+    upstream = live_upstream(tmp_path, monkeypatch)
+    rlwalk = walk.upstream_rlwalk(upstream / "scripts")
+    monkeypatch.chdir(upstream / "scripts")
+    monkeypatch.setattr(policy, "load", lambda *a: None)
+    monkeypatch.setattr(policy, "load_cleared", lambda *a: None)
+    monkeypatch.setattr(walk, "not_brought_up", lambda record: None)
+
+    def none():
+        raise ValueError("no servo board is plugged into this computer")
+    monkeypatch.setattr(bus, "find_port", none)
+    assert walk.main(rlwalk, ["--onnx_model_path", "x.onnx"]) == 2 and "not walking: no servo board" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("held", [True, False])
+def test_the_walking_program_says_what_an_earlier_run_left_holding(tmp_path, monkeypatch, capsys, held):
+    """Ctrl-C, then the same command and another Ctrl-C: it said that it was turning off, and all seventeen servos held."""
+    def left(walker):
+        for servo in walker.hwi.bus.port.servos.values():
+            servo.set("Torque_Enable", int(held))
+    walker, said, kept = ended(tmp_path, monkeypatch, 60, {}, left, at=5)
+    walker.run()
+    out = capsys.readouterr().out
+    assert ("the servos hold, from before this start" in out) == held and ("TURNING OFF" in out) != held
