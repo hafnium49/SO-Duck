@@ -416,19 +416,28 @@ def _fine_waits():
 
 # ------------------------------------------------------------------ status, on, off, step (soduck/servotools.py)
 def cmd_status(args, bus=None, say=print):
+    from .bus import BusError
     from . import servotools
-    bus = bus or _bus(args.port)
-    rows, summary = servotools.status(bus, servotools.GROUPS[args.servos])
+    try:
+        bus = bus or _bus(args.port)
+        rows, summary = servotools.status(bus, servotools.GROUPS[args.servos])
+    except (BusError, OSError) as exc:
+        say(f"no answer: {exc}. See that the port is right, the board's USB plug is home and the servos have power")
+        return 1
     for line in servotools.status_lines(rows, summary):
         say(line)
     return 0 if not summary["missing"] and not summary["old_head_ids"] else 1
 
 
 def cmd_on(args, bus=None, say=print, wait=time.sleep):
+    from .bus import BusError
     from . import servotools
-    bus = bus or _bus(args.port)
     try:
+        bus = bus or _bus(args.port)
         servotools.turn_on(bus, servotools.GROUPS[args.servos], wait=wait)
+    except (BusError, OSError) as exc:
+        say(f"{exc}. Some servos may have torque and others not: hold the arm and the robot, and press the stop")
+        return 1
     except RuntimeError as exc:
         say(str(exc))
         return 1
@@ -437,11 +446,12 @@ def cmd_on(args, bus=None, say=print, wait=time.sleep):
 
 
 def cmd_off(args, bus=None, say=print):
+    from .bus import BusError
     from . import servotools
-    bus = bus or _bus(args.port)
     try:
+        bus = bus or _bus(args.port)
         servotools.turn_off(bus, servotools.GROUPS[args.servos], supported=args.supported)
-    except RuntimeError as exc:
+    except (RuntimeError, BusError, OSError) as exc:
         say(str(exc))
         return 1
     say(f"torque off, {args.servos}")
@@ -449,6 +459,7 @@ def cmd_off(args, bus=None, say=print):
 
 
 def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
+    from .bus import BusError
     from . import servotools
     from .hwi import validate_calibration
     try:
@@ -458,7 +469,7 @@ def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
             validate_calibration(saved, bench=True)
         bus = bus or _bus(args.port)
         result = servotools.step_test(bus, args.id, args.deg, args.hold, now=now, wait=wait, calibration=saved)
-    except (ValueError, RuntimeError, OSError) as exc:
+    except (ValueError, RuntimeError, BusError, OSError) as exc:
         say(str(exc))
         return 1
     for leg in ("out", "back"):
