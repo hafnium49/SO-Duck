@@ -808,7 +808,7 @@ def test_held_legs_that_give_way_after_a_pause_are_not_read_as_a_twist(tmp_path)
     c, port, _ = controller(tmp_path, imu)
     up, c.feet = gravity(c.arm, HUB[:10]), lambda: (True, True)
     said = []
-    for k in range(700):
+    for k in range(850):
         if k == 200:
             assert c.raw is not None and not c.was_held
             c.inject.append(gp.Intent("pause"))

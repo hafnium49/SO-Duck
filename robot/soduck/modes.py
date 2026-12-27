@@ -1390,6 +1390,11 @@ class ModeMachine:
             not any(_near(motion.postures[-1], s.hub) for s in self.sets.values())
 
     @property
+    def straightens(self):
+        """On the way from where a walk ended to the hub: the legs move with the robot's weight on them."""
+        return self.mode == "moving" and getattr(self.player.motion, "name", "") == "settle at the hub"
+
+    @property
     def heading(self):
         """Where a motion that runs on by itself ends: "pad", "hub", or None: out at a target, off the pad, between the stances, at rest."""
         motion = self.player.motion
@@ -1786,12 +1791,16 @@ class ModeMachine:
                 (_near(status.at, self.hub) or _arm_near(status.at, self.hub)):
             motion = self._park_motion(status.at)
             if motion is not None and not _near(status.at, self.hub) and callable(self._way_to_hub(status)):
-                started = self._back_to_hub(status, out, after="park_from_hub")      # by the hub: from the policy's lean the arm's way to the pad can tip it over
+                started = self._back_to_hub(status, out, after="park_from_hub")      # by the hub, and at once: from the policy's lean the arm's way to the pad can tip it over, and so can three seconds more of standing in it
+                if started:                      # the arm comes up meanwhile
+                    self._rise = max(0, self._rise - round(self.player.motion.duration / LOOP_S))
             elif motion is not None:
                 out.jaw = self.jaw = clamp_jaw(clamp_jaw(self.jaw_closed, motion.start_jaw), motion.jaw)
-                if not self._jaw_there(motion, status, out):
+                shut, rising = self._jaw_there(motion, status, out), self._rise > 0 and _near(status.at, self.hub)
+                self._rise = max(0, self._rise - 1)          # just out of Walk: the sag's correction brings the arm up to the hub before the park moves it
+                if not shut or rising:
                     out.pose = self.hold
-                    if not self._hand_s:
+                    if not shut and not self._hand_s:
                         self._say(out, "parking: waiting for the jaw to close (empty the gripper)")
                     return out
                 started = self._start_park(status, out)
