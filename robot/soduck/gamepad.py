@@ -52,13 +52,15 @@ def gone(pygame, pad):
 class Device:
     """Reads the controller through pygame on its own thread and keeps the latest Sample."""
 
-    def __init__(self, mapping=None, index=0):
+    def __init__(self, mapping=None, index=0, name=None):
+        """name: the pad that the mapping is of, if that is known (stage 1). Another one may count its sticks the other way, so it is not listened to."""
         self.mapping = mapping or DEFAULT_MAP
+        self.stranger = None          # the name of such another one, while it is there
         self.index = index
         self.latest = None
         self._stop = threading.Event()
         self._thread = None
-        self.name = None              # as pygame has it, once a pad is open
+        self.name, self.learned = name, name                 # without a learned one, that of the pad that is open
         self._rumble_s = 0.0
         self._last, self._changed_t = None, None
         self.can_rumble = None        # unknown until tried: pygame 2.0.2+ and a pad and driver that rumble
@@ -94,7 +96,11 @@ class Device:
                 elif pad is None or not pad.get_init():
                     pad = pygame.joystick.Joystick(self.index)
                     pad.init()
-                    self.name = pad.get_name()
+                    now = pad.get_name()
+                    self.name = self.learned or now
+                    self.stranger = None if now == self.name else now
+                    if self.stranger is not None:
+                        pad = None
             except pygame.error:                 # it is there and does not open yet: at the next look
                 pad = None
             if pad is not None and self._rumble_s:

@@ -204,6 +204,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | already in the … stance | Nothing to do |
 | stopping, stopped: holding | B or a watch: slowing, then holding |
 | link lost: holding; centre both sticks and press A | The gamepad link is lost. Recovery requires a fresh centred A press and release. In Park the terminal still accepts `shutdown` while disconnected. A `stop` typed meanwhile is carried out once the link is back: the arm then does not go on to its target. |
+| another gamepad, …, and stage 1 learned the controls of …: it is not listened to | Another gamepad than the one of stage 1 is on. It may count its sticks the other way, so it moves nothing. Switch the learned one on and this one off. To keep the new one, take stage 1 again |
 | link lost: centre both sticks and press A, then start | Before the start. Nothing moves |
 | link lost: nothing typed starts a motion either; centre both sticks and press A first | A command typed while the link is lost. Only `stop`, and `shutdown` in Park, are taken |
 | link lost: what was waiting is cancelled, and nothing goes on by itself | A motion or a park that waited for the jaw, or the legs on their way to a stance, is dropped. Ask for it again once the link is back. |
