@@ -82,7 +82,7 @@ VENV = """#!/bin/bash
 case $* in
     *"-m soduck stage"*) echo "$*" > "$PI/asked"; n=$(sed 's/.*soduck stage \\([0-9]\\).*/\\1/' <<<"$*")
         cp "$HOME/so_duck_record/stage1/pc.json" "$PI/pc.json" 2>/dev/null
-        mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
+        mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; grep -q saved ~/so_duck_record/stages.json 2>/dev/null || echo '{}' > ~/so_duck_record/stages.json
         echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours --kept"*) exec python3 "$@";;
     *"-m soduck hours"*) echo "walked 0.0 h";;
@@ -618,6 +618,7 @@ def test_a_walk_is_one_command_and_takes_the_program_that_passed(brought_up):
     where, ran = (brought_up.pi / "walked").read_text().strip().split(" ", 1)
     assert where.endswith("so_duck/runtime/scripts") and "soduck_walk.py --onnx_model_path" in ran and "so_duck/policy.onnx --record" in ran
     assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it"         # a newer program would first have to be brought up
+    assert "systemctl stop apt-daily.timer" in (brought_up.pi / "sudo.log").read_text()              # not as it walks
     kept = list((brought_up.pc / "so-duck-record/walks").glob("*.jsonl"))
     assert len(kept) == 1 and str(kept[0].name) in out and not (brought_up.home / "so_duck_record/walk.jsonl").exists()
 
@@ -825,14 +826,14 @@ def test_stage_2_asks_the_duck_after_a_walk_that_switched_it_off(brought_up):
 def test_an_older_copy_of_the_card_does_not_walk(brought_up, what):
     """A copy of the card made after stage 5 has all the passes, and knows nothing of the fall or the new hip servo since: it walked, on the old zero."""
     here, own = brought_up.pc / "so-duck-record/stages", brought_up.home / "so_duck_record/stages.json"
-    for kept, theirs, walks in (({"saved": 12}, {"saved": 12}, True), ({"saved": 12}, {"saved": 30}, True), ({}, {"saved": 3}, True), ({"saved": 12}, {"saved": 11, "passed": {}}, False), ({"saved": 12}, {}, False)):
+    for kept, theirs, walks in (({"saved": 12}, {"saved": 12}, True), ({"saved": 12}, {"saved": 30}, True), ({}, {"saved": 3}, True), ({"saved": 12}, {"saved": 10, "passed": {}}, True), ({"saved": 12}, {"saved": 9, "passed": {}}, False), ({"saved": 12}, {}, False)):
         write(here / "stages.json", json.dumps(kept))
         write(own, json.dumps(theirs))
         (brought_up.pi / "down").unlink(missing_ok=True)
         code, out = brought_up(what, "\n\n\n\n")
         assert ("the Duck's card is an older copy" in out) != walks, (kept, theirs, out)
         if not walks:
-            assert code == 1 and "bash robot/stage.sh 1" in out and not own.exists() and json.loads((here / "stages.json").read_text()) == kept      # nothing passes with it, and this PC's stays
+            assert code == 1 and "bash robot/stage.sh 1" in out and json.loads(own.read_text()) == theirs and json.loads((here / "stages.json").read_text()) == kept      # it is left alone until stage 1, and so is this PC's
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
@@ -844,7 +845,24 @@ def test_the_zeros_come_back_onto_an_older_card_with_passes_too(desk):
     write(desk.pc / "so-duck-record/stages/duck_config_of_the_card.json", card)
     write(desk.home / "so_duck_record/stages.json", '{"saved": 5}')
     code, out = desk("1", "\n\nn\n")
-    assert code == 0 and "the zeros of left_knee, stored since, are put back" in out, out
+    assert code == 0 and "the zeros of left_knee, stored since, are put back" in out and "the passes on it are put aside" in out, out
+    assert len(list((desk.home / "so_duck_record").glob("stages_of_an_older_card_*.json"))) == 1
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_stage_1_on_a_new_card_keeps_its_steps_when_the_connection_was_lost(desk):
+    """Its count began at 1 while the PC had seen 80: after a lost connection the new card looked like an old copy, and the steps were gone."""
+    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80}')
+    code, out = desk("1", "\n\nn\n")
+    own = desk.home / "so_duck_record/stages.json"
+    assert code == 0 and json.loads(own.read_text())["saved"] >= 80 and "older copy" not in out, out
+    kept = stage.Progress(own.parent, stage.program_digest())
+    kept.save()
+    assert json.loads(own.read_text())["saved"] == 81
+    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80}')               # what the lost connection leaves here
+    write(own, '{"saved": 83, "steps": {"1": {"done": ["a"]}}}')
+    code, out = desk("1", "\n\nn\n")
+    assert "older copy" not in out and json.loads(own.read_text())["steps"], out
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")

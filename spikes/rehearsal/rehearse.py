@@ -158,7 +158,7 @@ def upkeep(room):
     for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "Nothing was changed, so every pass stands"), ("changed mount 4", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
         log = room.folder / f"{what.replace(' ', '_')}.log"
         before = len(log.read_text()) if log.exists() else 0
-        code, said = room.run(what, "\n\n", answers=("y\n",) * 3 if what == "inspected" else ())
+        code, said = room.run(what, "\n\n", answers=("y\n",) * 5 if what == "inspected" else ())
         if code != wanted or words not in said[before:]:
             print(what, code, said[before:][-1500:])
             return 1
