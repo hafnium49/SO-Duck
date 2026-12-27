@@ -193,8 +193,8 @@ class Bus:
     def read_registers(self, servo_id, names):
         return {name: self.read_register(servo_id, name) for name in names}
 
-    def ping(self, servo_id):
-        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0, wait=False)      # a scan asks 253
+    def ping(self, servo_id, wait=True):
+        return servo_id in self._ask(servo_id, ft.packet(servo_id, ft.PING), 0, wait)
 
     # ---------------------------------------------------------------- writes
     def sync_write(self, name, values):
