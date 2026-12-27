@@ -348,7 +348,7 @@ def pad_known(rig, sheet):
                 if what != "connect" or not info(pad)[2]:
                     rig.shell("bluetoothctl", what, pad, timeout=40)
             if all(info(pad)):           # a link alone is not enough: it is there for a moment too where the pairing is refused
-                sheet.check("the gamepad and the Duck know each other", True, "over Bluetooth")
+                sheet.note("the gamepad and the Duck know each other", True, "over Bluetooth")
                 return
             if known:                    # it has joined another one since, and its key is gone: as a new one in the next turn
                 rig.shell("bluetoothctl", "remove", pad, timeout=10)
