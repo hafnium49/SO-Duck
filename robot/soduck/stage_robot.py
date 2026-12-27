@@ -11,6 +11,7 @@ in every live run (soduck/policy.py).
 """
 
 import hashlib
+import itertools
 import json
 import math
 import re
@@ -577,21 +578,30 @@ def walking_postures(rig, sheet):
 def voltage(rig, sheet):
     """The arm's lead and the battery, by the servos' own voltage readings against those without load (idle_volts). The legs
     hang free and draw next to nothing, so what they lose is the battery's sag; what the gripper loses beyond it is the lead's.
-    It is read as the arm sets off back and lifts the weight. In the posture itself, which it was lowered into, the gears' friction
-    holds up to half of the load, and the motors may draw next to nothing."""
+    It is read over the two seconds of the way back in which the arm draws the most: it lifts the weight then. In the posture itself,
+    which it was lowered into, the gears' friction holds up to half of the load, and the motors may draw next to nothing."""
     drive = hub_at(rig, sheet, "study")
     jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, with a turn of tape over it. The arm stands still meanwhile. Then hold the weight up in one hand.")
     rig.ask("Let the weight hang. The arm now goes to its heaviest posture; hands clear.")
-    before = first = list(drive.run(1.0))                # just before: the battery's own discharge since the start is not sag
+    every = set(config.ALL_IDS.values())
+    whole = lambda some: [r for r in some if every <= set(r["voltage_by_id"]) and every <= set(r["current_raw"])]      # noqa: E731, not one with a missed answer
+    first = whole(drive.run(1.0))                        # just before: the battery's own discharge since the start is not sag
     drive.go("66")
     rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
     drive.linked()                                       # a gamepad that fell asleep over the question: woken before the clock runs
     left = drive.rows[-1]["t"]
     drive.back()
-    rows = [r for r in drive.rows if 0.5 <= r["t"] - left <= 2.5]                   # from when it has overcome the friction
-    after = list(drive.run(1.0))                         # and just after, for what the battery falls by itself meanwhile
+    # what the battery gives is each motor's current times its duty, which the load reading is
+    drawn = lambda r: AMP * sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values())      # noqa: E731
+    from_battery = lambda some: statistics.mean(map(drawn, some))      # noqa: E731
+    way = whole(r for r in drive.rows if r["t"] > left)
+    so_far = [0.0, *itertools.accumulate(map(drawn, way))]
+    window = min(round(2.0 * config.LOOP_HZ), len(way))
+    most = max(range(len(way) - window + 1), key=lambda k: so_far[k + window] - so_far[k])
+    rows = way[most:most + window]
+    after = whole(drive.run(1.0))                        # and just after, for what the battery falls by itself meanwhile
     before = first + after
     save_rows(rig, drive, "voltage.jsonl")
     volts = lambda some, i: statistics.mean(r["voltage_by_id"][i] for r in some)                            # noqa: E731
@@ -601,8 +611,6 @@ def voltage(rig, sheet):
     legs = statistics.median(lost[i] for i in config.LEG_IDS.values())
     sag = statistics.median(volts(before, i) - volts(rows, i) for i in config.LEG_IDS.values())
     sheet.note("the arm takes", amps, f"{amps:.2f} A")
-    # what the battery gives is each motor's current times its duty, which the load reading is
-    from_battery = lambda some: AMP * statistics.mean(sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values()) for r in some)      # noqa: E731
     more = from_battery(rows) - from_battery(before)     # the sag is of this: at the hub the arm draws a share already
     sheet.reading("the arm draws from the battery, more than at the hub", more, "A", low=LOADED_A, do=BUILDER)
     # the mean of the ten legs here: each reads in steps of 0.1 V, and the middle one stays on a step
