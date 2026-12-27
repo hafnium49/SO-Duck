@@ -36,13 +36,14 @@ def test_a_limit_of_the_walks_that_is_missing_or_no_number_stops_stage_5(tmp_pat
 
 def a_walk(imu):
     present, load = [0.0] * 17, dict.fromkeys(config.ALL_IDS.values(), 0)
-    return [{"t": 0.02 * n, "policy": True, "imu": imu, "arm": [0.0] * 7, "present": present, "load": load} for n in range(60)]
+    return [{"t": 0.02 * n, "policy": True, "imu": imu, "legs": [0.0] * 10, "arm": [0.0] * 7, "present": present, "load": load} for n in range(60)]
 
 
-def judge(rows):
+def judge(rows, limp=()):
     limits = dict.fromkeys(config.ALL_IDS.values(), 500)
     rig = SimpleNamespace(gate=GATE, held=SimpleNamespace(machine=SimpleNamespace(hub=LOADED[0]["walking"].hub), controller=SimpleNamespace(
-        arm=armlib.load_arm(), saturation=SimpleNamespace(torque_limits=limits))))
+        arm=armlib.load_arm(), saturation=SimpleNamespace(torque_limits=limits),
+        hwi=SimpleNamespace(bus=SimpleNamespace(read_each=lambda ids, name: {i: int(i not in limp) for i in ids})))))
     stage_robot.judge_walk(rig, stage.Sheet(lambda text: None), rows, "forward")
 
 
@@ -52,6 +53,13 @@ def test_a_walk_without_one_imu_reading_is_no_level_walk():
         judge(a_walk(None))
     with pytest.raises(stage.Stop, match="forward: the policy did not run"):
         judge([r | {"policy": False} for r in a_walk(None)])
+
+
+def test_a_walk_is_no_walk_with_a_limp_leg_or_without_its_legs_goals():
+    with pytest.raises(stage.Stop, match="every leg servo has its torque still.*24"):
+        judge(a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81]), limp=(24,))
+    with pytest.raises(stage.Stop, match="every leg joint moves with its goal"):
+        judge([r | {"legs": None} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])])
 
 
 def test_a_silent_leg_is_named_where_the_zeros_are_read(tmp_path):
