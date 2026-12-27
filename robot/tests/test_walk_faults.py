@@ -703,6 +703,23 @@ def test_an_error_in_the_program_is_told_after_the_stand(tmp_path, monkeypatch):
     assert held_up(walker, c) and (tmp_path / "hours.json").exists()
 
 
+@pytest.mark.parametrize("fault, words", [("a leg lets go", "torque off by itself"), ("all silent", controlled.NO_SERVO), ("the port", "USB port fails")])
+def test_what_needs_a_persons_hands_shakes_the_gamepad(walks, fault, words):
+    """Whoever walks beside the robot looks at it. These stood on the PC's screen only."""
+    c, port, run = walks()
+    shook, knee = [], port.servos[KNEE]
+    c.shake = lambda: shook.append(run.said[-1])
+    run(30)
+    assert not shook
+    if fault == "a leg lets go":
+        knee.let_go(5)
+    if fault == "the port":
+        unplugged(port, OSError("gone"))
+    for _ in range(60):
+        run(2, mute=tuple(config.ALL_IDS) if fault == "all silent" else ())
+    assert any(words in t for t in shook), (shook, run.said)
+
+
 def test_a_shutdown_that_no_servo_can_hear_is_not_called_done(tmp_path):
     c, port, _ = controller(tmp_path, None)
     said = []

@@ -802,10 +802,12 @@ def test_a_second_slip_of_the_leg_is_told_again():
     run = begun(seconds=0.5)
     knee = run.port.servos[config.LEG_IDS["left_knee"]]
     step = knee.step
+    shook = []
+    run.c.shake = lambda: shook.append(run.said[-1])         # it asks for a person's hands
     for times in (1, 2):
         slips(run, "left_knee", 20.0)
         run.go(seconds=2.0)
-        assert sum("left_knee stands" in t for t in run.said) == times
+        assert sum("left_knee stands" in t for t in run.said) == times == sum("left_knee stands" in t for t in shook)
         knee.step = step
         run.go(seconds=1.0)
 

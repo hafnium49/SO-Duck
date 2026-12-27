@@ -247,7 +247,10 @@ def test_a_sound_leg_on_a_post_that_leans_under_a_level_plate(tmp_path):
     """The post 1.5 deg to one side, the plate packed level as the stage asks, the trunk set down 1 mm off: spikes/stand's legs_for."""
     off = dict(zip(config.STUDY_LEGS, [0.13, -1.49, 1.41, -2.11, 0.7, 0.11, -1.5, 1.38, 2.04, -0.67]))
     rig, _ = duck(tmp_path, 3, legs_off=off)
+    before = json.loads(rig.config.read_text())["joints_offsets"]
+    rig.hands.answers |= {"the gauge read against the post's wide side": lambda p: "88.5", "on the plate, from side to side": lambda p: "0"}       # and no zeros are made of it
     assert take(rig, 3, "zeros") == 0 or "post" in rig.said[-1], rig.said[-1]
+    assert json.loads(rig.config.read_text())["joints_offsets"] == before
 
 
 def test_no_step_names_the_front_bar(tmp_path):

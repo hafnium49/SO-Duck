@@ -458,6 +458,7 @@ def test_a_pc_that_does_not_know_the_duck_asks_for_it_once(desk, name, stored):
     # the first time ssh may ask whether it is the Duck, and takes no password; ssh goes by the first of two like options
     assert asked[0].startswith("BatchMode=no PreferredAuthentications=publickey ") and asked[0].endswith("| hostname") and as_bash_has_it(key) in asked[0], asked
     assert all(a.startswith("BatchMode=yes ConnectTimeout=") and as_bash_has_it(key) in a for a in asked if not a.endswith(("| hostname", "| true")) and "|" in a), asked
+    assert any(0 < a.find("ServerAliveCountMax=24") < a.find("ServerAliveCountMax=3 ") for a in asked), asked           # the copy of the card waits longer
     assert not (desk.home / ".ssh").exists() and not (desk.pc / ".ssh").exists()           # no login is changed, on either side
     code, out = desk("1", "\n\n")
     assert code == 0 and "does not know the Duck" not in out, out
