@@ -198,3 +198,21 @@ def test_a_settings_file_that_lies_in_the_record_is_packed_once(tmp_path):
         stage.hand_in(rig)
         assert zipfile.ZipFile(rig.folder / stage.HANDED).namelist() == ["duck_config.json"]
         config.unlink()
+
+
+@pytest.mark.parametrize("how", ["cut", "flipped"])
+def test_a_recording_that_ends_in_the_middle_is_read_up_to_there(tmp_path, how):
+    """The power goes, or the card spoils a block: the first half was thrown away with the second, or the tool ended in a traceback."""
+    import gzip
+    import json
+    rows = [json.dumps({"t": 0.02 * k, "mode": "arm", "missing": [], "noise": str(k * 7919 % 10007)}) for k in range(4000)]
+    data = bytearray(gzip.compress(("\n".join(rows) + "\n").encode()))
+    data = data[:len(data) // 2] if how == "cut" else data[:len(data) // 2] + bytes([data[len(data) // 2] ^ 0xFF]) * 40 + data[len(data) // 2 + 40:]
+    (tmp_path / "walk_1.jsonl.gz").write_bytes(bytes(data))
+    told = read_record.motion(tmp_path / "walk_1.jsonl.gz")
+    assert "damaged after its first" in told[0] and "cycles" in told[1], told
+
+
+def test_a_reading_that_was_no_number_keeps_its_limits():
+    told = read_record.told({"step": "a", "name": "the lag", "value": None, "ok": False, "high": 40.0, "unit": "ms"}, {})
+    assert told == "a: the lag: no number, at most 40 wanted"

@@ -102,11 +102,16 @@ def turn_on(bus, ids, wait=time.sleep):
     if missing:
         raise RuntimeError(f"servos not answering: {missing}; nothing switched on")
     own_p = {i: bus.read_register(i, "P_Coefficient") for i in ids}
+    for i, p in own_p.items():
+        if p <= LOW_P:                       # left so by a start that was broken off: that is not its own
+            own_p[i] = (config.NEW_LEG_SERVO if i in config.LEG_IDS.values() else config.ARM_GAINS)["P_Coefficient"]
     bus.sync_write("Goal_Position", {i: state[i]["position"] for i in ids})
-    bus.sync_write("P_Coefficient", {i: LOW_P for i in ids})
-    bus.sync_write("Torque_Enable", {i: 1 for i in ids})
-    wait(LOW_P_S)
-    bus.sync_write("P_Coefficient", own_p)
+    try:
+        bus.sync_write("P_Coefficient", {i: LOW_P for i in ids})
+        bus.sync_write("Torque_Enable", {i: 1 for i in ids})
+        wait(LOW_P_S)
+    finally:
+        bus.sync_write("P_Coefficient", own_p)
     # a write to all is never answered: each is asked whether it holds, before a hand lets go of it
     for i in ids:
         for name, want in (("P_Coefficient", own_p[i]), ("Torque_Enable", 1)):
@@ -215,15 +220,19 @@ def step_test(bus, servo_id, step_deg=None, hold_s=1.0, now=time.monotonic, wait
     was_on = bus.read_register(servo_id, "Torque_Enable")
     gains = bus.read_registers(servo_id, ("P_Coefficient", "D_Coefficient", "I_Coefficient", "Torque_Limit"))
     bus.sync_write("Goal_Position", {servo_id: start})
-    bus.sync_write("Torque_Enable", {servo_id: 1})
-    wait(0.5)
-    before = record(bus, servo_id, 0.2, now, wait, period_s, start)
-    bus.sync_write("Goal_Position", {servo_id: goal})
-    out = record(bus, servo_id, hold_s, now, wait, period_s, goal)
-    bus.sync_write("Goal_Position", {servo_id: start})
-    back = record(bus, servo_id, hold_s, now, wait, period_s, start)
-    if not was_on:
-        bus.sync_write("Torque_Enable", {servo_id: 0})
+    try:
+        bus.sync_write("Torque_Enable", {servo_id: 1})
+        wait(0.5)
+        before = record(bus, servo_id, 0.2, now, wait, period_s, start)
+        bus.sync_write("Goal_Position", {servo_id: goal})
+        out = record(bus, servo_id, hold_s, now, wait, period_s, goal)
+        bus.sync_write("Goal_Position", {servo_id: start})
+        back = record(bus, servo_id, hold_s, now, wait, period_s, start)
+    finally:                                     # also after Ctrl-C or a lost answer
+        if was_on:
+            bus.sync_write("Goal_Position", {servo_id: start})
+        else:
+            bus.sync_write("Torque_Enable", {servo_id: 0})
     return {"id": servo_id, "joint": joint, "step_deg": step_deg, "sign": sign, "offset_rad": offset, "start": start, "goal": goal, "gains": gains,
             "torque_was_on": bool(was_on), "out": summarise(out, start, goal), "back": summarise(back, goal, start),
             "samples": before + out + back}

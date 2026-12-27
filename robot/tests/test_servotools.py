@@ -118,3 +118,46 @@ def test_calibrated_wrist_and_default_jaw_step():
     clock = Clock(port)
     result = servotools.step_test(Bus(port), 46, now=clock.now, wait=clock.wait)
     assert result["step_deg"] == 5
+
+
+@pytest.mark.parametrize("why", [KeyboardInterrupt, OSError])
+def test_on_that_is_broken_off_leaves_no_servo_soft(why):
+    """The soft P of a start that Ctrl-C ended was read as the servo's own at the next, put back and called restored."""
+    port = SimPort([SimServo(i, P_Coefficient=16 if i >= 40 else 32) for i in config.ALL_IDS.values()])
+
+    def broken(seconds):
+        raise why
+    said = []
+    try:
+        assert cli.cmd_on(args("on", "--port", "x"), Bus(port), said.append, wait=broken) == 1 and "press the stop" in said[-1]
+    except KeyboardInterrupt:
+        assert why is KeyboardInterrupt
+    assert all(s.get("P_Coefficient") == (16 if i >= 40 else 32) for i, s in port.servos.items())
+    for s in port.servos.values():
+        s.set("P_Coefficient", servotools.LOW_P)                         # as one that lost its cable then
+    assert cli.cmd_on(args("on", "--port", "x"), Bus(port), said.append, wait=port.step) == 0
+    assert all(s.get("P_Coefficient") == (16 if i >= 40 else 32) for i, s in port.servos.items())
+
+
+@pytest.mark.parametrize("was_on", [0, 1])
+def test_a_step_test_that_is_broken_off_leaves_the_torque_as_it_was(was_on):
+    port = duck([42], Torque_Enable=was_on)
+    clock, n = Clock(port), [0]
+
+    def wait(seconds):
+        n[0] += 1
+        if n[0] > 100:
+            raise KeyboardInterrupt
+        clock.wait(seconds)
+    with pytest.raises(KeyboardInterrupt):
+        servotools.step_test(Bus(port), 42, now=clock.now, wait=wait)
+    assert port.servos[42].get("Torque_Enable") == was_on and (not was_on or port.servos[42].get("Goal_Position") == ft.CENTRE)
+
+
+def test_a_bus_that_does_not_answer_is_told_and_no_traceback(monkeypatch):
+    def none(port):
+        raise OSError("could not open port x")
+    monkeypatch.setattr(cli, "_bus", none)
+    for command in (["status"], ["on"], ["off", "--supported"], ["step", "--id", "42"]):
+        said = []
+        assert getattr(cli, f"cmd_{command[0]}")(args(*command, "--port", "x"), say=said.append) == 1 and "could not open port x" in said[0], command
