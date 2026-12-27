@@ -1,6 +1,6 @@
 """What walking, and falling while walking, puts into the neck mount. Simulation only: no SO-Duck has been built.
 
-    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.15,0.15,0.8 --out loads.npz
+    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.12,0.15,0.8 --out loads.npz
     python hollow/walk_strength.py loads.npz            # judges them on the mount's own mesh, in the Python that has CadQuery
 
 The falls of spikes/falls are pushed over from standing. Here the policy walks, and:
