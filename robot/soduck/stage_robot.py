@@ -526,6 +526,9 @@ def board_turn(seen, upright):
     return math.degrees(math.atan2(across, along))
 
 
+SOLES_FLAT = "The next time, set both soles flat into their outlines, or at stage 5 on clear floor, the tether slack and nobody's hand on the robot"
+
+
 def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None, redo=None):
     """What the feet and the trunk did over the rows: hanging, no sole touches; standing, none lifts and the trunk stands as its
     legs have it on flat soles. A far reach leans it on purpose, by up to 55 degrees: that is taken out. How far the legs are off
@@ -541,7 +544,7 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
-    sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do="The next time, set both soles flat into their outlines")
+    sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
     seen = [(r["imu"][3:6], settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
     if not seen:
         raise Stop(f"{what}: no IMU reading beside the legs'", BUILDER)
@@ -558,7 +561,7 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         v = watches.turned(upright[0], upright[1], legs)
         return v * math.cos(turn) + np.cross(up, v) * math.sin(turn) + up * float(up @ v) * (1 - math.cos(turn))
     sheet.reading(f"{what}: the trunk leaned by", max(lean(read, told(legs)) for read, legs in smooth), "deg", high=LEAN_DEG,
-                  do="The next time, set both soles flat into their outlines. If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this", redo=redo)
+                  do=SOLES_FLAT + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this", redo=redo)
     return upright
 
 
@@ -823,7 +826,7 @@ def standing(rig, sheet, drive, stance):
     limit_mm, limit_deg = c.feet_tolerance[stance]
     walks = rig.stage == 5                               # before a walk the program looks at the floor itself, sole by sole
     for tries in range(3):
-        drive.run(0.5)
+        drive.run(1.0 if walks else 0.5)
         slope = 0.0 if walks else floor_slope(drive)
         present = c.hwi.posture16()
         mm, deg = (math.nan, math.nan) if present is None else armlib.feet_offset(c.arm, present[:10], c.hubs[stance])
@@ -935,16 +938,22 @@ def mount_again(rig, sheet):
 def mount_look(rig, sheet):
     """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount, the forearm and the shoulder part (BRINGUP.md, stage 5).
     The shoulder part cracks first on top of its upper round end, on the side of the screws' heads and not of the horn, so it shows (hollow/LINK_STRENGTH.md)."""
-    rig.yes("Nothing moves now. Look at the neck mount from behind, with a lamp: the opening that the shoulder servo went in through, above all its two upper corners "
-            "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: the second mount goes in (hollow/BUILD.md, Changing the mount), and the second plate is printed again")
-    rig.yes("Lay a fingernail across an upper corner of that opening, half on the bar above it and half on the wall beside it, and press the bar forward beside the corner with your other thumb, "
-            "about 1 kg, three times. Then the other corner. Does the bar stay still under the nail at both?", sheet,
-            "The robot does not walk on: the bar has cracked through, and the second mount goes in (hollow/BUILD.md, Changing the mount), and the second plate is printed again")
+
+    def whole(first, question, do):
+        """A cracked part is changed: the arm comes off for it, and for the mount the legs and the soles' plugs too. So the stages from `first` on count no more."""
+        try:
+            rig.yes(question, sheet, do)
+        except Stop:
+            rig.progress.withdraw(first, steps_too=True)
+            raise
+    whole(1, "Nothing moves now. Look at the neck mount from behind, with a lamp: the opening that the shoulder servo went in through, above all its two upper corners "
+            "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", "The robot does not walk on: the second mount goes in (hollow/BUILD.md, Changing the mount), and the second plate is printed again")
+    whole(1, "Lay a fingernail across an upper corner of that opening, half on the bar above it and half on the wall beside it, and press the bar forward beside the corner with your other thumb, "
+            "about 1 kg, three times. Then the other corner. Does the bar stay still under the nail at both?", "The robot does not walk on: the bar has cracked through, and the second mount goes in (hollow/BUILD.md, Changing the mount), and the second plate is printed again")
     rig.yes("Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?", sheet,
             "The robot does not walk on: a neck screw's hole has worn, a screw has come loose, or a bracket has cracked. Look at the four neck screws and at the brackets with their screws (MAINTENANCE.md, Inside the body)")
-    rig.yes("Now the two other parts that a walk tires. The forearm link: from the front and above, the short wall between the two arms of its fork, at the round end on the elbow servo's horn; from the front and below, "
-            "the lower arm's inner side and the foot of its cable clip; from behind and below, where that arm leaves the round end; and from the right into the round end's holes. Then the two inner corners where these arms meet the servo's holder, the lower one while a thumb pushes the end of the lower arm towards the servo, which opens a crack there. The shoulder part: from above and behind, the flat top of its upper round end, round the screws into the shoulder yaw servo's horn. Are both whole, with no crack, no white line and no broken paint line?", sheet,
-            "The robot does not walk on: that part is changed for a new one (hollow/BUILD.md, Changing the forearm link and the shoulder part), and the second plate is printed again")
+    whole(2, "Now the two other parts that a walk tires. The forearm link: from the front and above, the short wall between the two arms of its fork, at the round end on the elbow servo's horn; from the front and below, "
+            "the lower arm's inner side and the foot of its cable clip; from behind and below, where that arm leaves the round end; and from the right into the round end's holes. Then the two inner corners where these arms meet the servo's holder, the lower one while a thumb pushes the end of the lower arm towards the servo, which opens a crack there. The shoulder part: from above and behind, the flat top of its upper round end, round the screws into the shoulder yaw servo's horn. Are both whole, with no crack, no white line and no broken paint line?", "The robot does not walk on: that part is changed for a new one (hollow/BUILD.md, Changing the forearm link and the shoulder part), and the second plate is printed again")
     (rig.folder / WALKED).unlink(missing_ok=True)
 
 
@@ -1126,14 +1135,17 @@ def judge_walk(rig, sheet, rows, what):
 def swing_shares(goal, seen):
     """For each leg joint, the smallest share of its goal's swing that it followed in any second of the walk, or inf where no goal swung. By the
     second, for a joint that seizes halfway has swung before. It is given a third of a second more, for it comes after its goal. Both are
-    smoothed over a tenth of a second: a goal that jumps and comes back at once moves no joint. Near an end of its
-    range a joint counts only where the goal swings to both sides of it: the policy leans on the left knee's end, and a goal beyond an end moves no joint."""
+    smoothed over a tenth of a second: a goal that jumps and comes back at once moves no joint. A joint that
+    stands near an end of its range, as far that way as it came in this walk, is let off while the goal lies beyond it: the policy leans on the
+    left knee's end, and no goal moves a joint there."""
     span, late, share = config.LOOP_HZ, config.LOOP_HZ // 3, np.full(10, math.inf)
     goal, seen = (np.array([some[k:k + 5].mean(axis=0) for k in range(len(some) - 4)]).reshape(-1, 10) for some in (goal, seen))
+    lowest, highest = seen.min(axis=0, initial=math.inf), seen.max(axis=0, initial=-math.inf)
     for k in range(0, len(goal) - span - late + 1, span // 5):
         g, s = goal[k:k + span], seen[k:k + span + late]
         asked, stands = np.ptp(g, axis=0), s.mean(axis=0)
-        at_end = (np.minimum(stands - LEG_ENDS_DEG[0], LEG_ENDS_DEG[1] - stands) < 15.0) & (np.minimum(g.max(axis=0) - stands, stands - g.min(axis=0)) < asked / 3)
+        at_end = ((LEG_ENDS_DEG[1] - stands < 15.0) & (highest - stands < 4.0) & (stands - g.min(axis=0) < asked / 3)
+                  | (stands - LEG_ENDS_DEG[0] < 15.0) & (stands - lowest < 4.0) & (g.max(axis=0) - stands < asked / 3))
         share = np.minimum(share, np.where((asked >= GOAL_SWINGS_DEG) & ~at_end, np.ptp(s, axis=0) / np.maximum(asked, 1e-9), math.inf))
     return share
 
