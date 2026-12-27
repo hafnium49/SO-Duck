@@ -460,7 +460,7 @@ def test_what_a_joint_gives_under_its_load_hides_no_wrong_mark_and_makes_none(tm
     def heavy(port, own):
         bus["port"] = port
         port.world = World(armlib.load_arm(), 1.0, 0.02, signs=TRUE_SIGNS, offsets={j: math.radians(d) for j, d in TRUE_ZERO_DEG.items()})
-        return lambda text: f"{armprep.READS[joint] + lean(chain):.1f}" if "Lay the gauge on that face once more" in text else own(text)
+        return lambda text: f"{armprep.READS[joint] + lean(chain):.1f}" if "Type what it reads" in text else own(text)
     away = off * (-1 if TRUE_ZERO_DEG[joint] * TRUE_SIGNS[joint] > 0 else 1)
     left = [away]
 
@@ -472,6 +472,25 @@ def test_what_a_joint_gives_under_its_load_hides_no_wrong_mark_and_makes_none(tm
     code, zero, said, person = zeros_with(tmp_path, joint, act=heavy, swing=upright)
     assert code == 0 and sum("Swing it" in t for t in person.asked) == looks, (zero, said)
     assert zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.55 if 0 < abs(off) < 3 else 0.25)       # as near as the second look asks
+
+
+@pytest.mark.parametrize("joint", ["shoulder_pitch", "wrist_flex"])
+def test_a_gauge_that_lay_badly_moves_no_sound_mark(tmp_path, joint):
+    """A cable under it read 2 degrees too much, and the joint went there and was stored so. Set to zero anew it says otherwise."""
+    badly = [True]
+
+    def act(port, own):
+        def answers(text):
+            said = own(text)
+            if "Type what it reads" in text:
+                if "set the gauge to zero anew" in text:
+                    badly[0] = False
+                    return said
+                return f"{float(said) + 2.0 * badly[0]:.1f}"
+            return said
+        return answers
+    code, zero, said, person = zeros_with(tmp_path, joint, act=act)
+    assert code == 0 and any("then the gauge was off before" in t for t in said) and zero == pytest.approx(TRUE_ZERO_DEG[joint], abs=0.5), (zero, said)
 
 
 def test_a_gauge_that_never_agrees_ends_the_marks(tmp_path):

@@ -147,14 +147,30 @@ def test_a_stage_2_run_at_once_after_a_fall_is_not_taken_back_by_the_question_ab
     assert there.floor() is None and there.passed(2) and there.asks() == ["body"]
 
 
+def test_a_stage_2_from_before_the_fall_leaves_the_question_about_the_floor(two):
+    """Passed on the PC, and then a walk ended on the floor before stage 3 took that pass over."""
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    take(pi)
+    after_stage_2(pi, pc, fetched, "2026-12-26 09:00:00")
+    there = stage.Progress(pi, "a")
+    there.data["floor"] = stage.WALK
+    there.save()
+    there = take(pi)[1]
+    assert there.floor() == stage.WALK and there.passed(2)
+
+
 @pytest.mark.parametrize("half", [True, False])
 def test_a_link_changed_in_the_middle_of_stage_2_is_asked_about_on_the_pc(two, half):
     """It went on with the shoulder yaw's old zero, and its pass answered the Duck's question."""
     pi, pc, fetched = two
+    on_pc(pc, fetched).set_steps(2, ["set_up", "offsets"] if half else [])
     stage.Progress(pi, "a").ask("forearm", "arm")
     (fetched / "stages.json").write_bytes((pi / "stages.json").read_bytes())
-    on_pc(pc, fetched).set_steps(2, ["set_up", "offsets"] if half else [])
     assert on_pc(pc, fetched).asks() == (["arm", "forearm"] if half else [])
+    if not half:                                                            # nor in the middle of this stage 2, which began after the change
+        on_pc(pc, fetched).set_steps(2, ["set_up", "offsets"])
+        assert on_pc(pc, fetched).asks() == []
 
 
 def test_another_pcs_old_pass_does_not_come_back(two):

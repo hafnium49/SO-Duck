@@ -539,6 +539,7 @@ def soles_and_level(rig, sheet):
     flat = "Clean both blocks and soles, and push both soles flat onto them"
     if not abs(pressed - stage_3s_twist(rig)) <= SEATED_DEG:      # a foot not quite down, one time in ten: once more, as every other reading of the soles
         rig.ask(f"The soles read {abs(pressed - stage_3s_twist(rig)):.1f} degrees otherwise than a moment ago. Press each heel and each toe down onto its block, one after the other, then lay a hand across both feet, and keep it there for the Enter.")
+        sheet.note("the soles' twist before it was read once more", round(pressed, 2), f"{pressed:.2f} deg")
         off = off_zero(rig, hub_legs())
         pressed = twist_of(off)
     sheet.reading("the soles' twist, both feet pressed down, against what was read before", abs(pressed - stage_3s_twist(rig)), "deg", high=SEATED_DEG, do=flat, redo="zeros")
@@ -557,6 +558,15 @@ def too_heavy(rig):
     up = armprep.load_config(rig.config).get("stage_3_up")
     size = float(np.linalg.norm(up)) if up is not None else math.nan
     return size - 9.81 if abs(size - 9.81) <= 1.0 else 0.0
+
+
+def as_level(read, legs, heavy):
+    """The reading without what too_heavy found, as far as that is an error of the up axis alone. Leaned over, such a one makes the whole reading less
+    too large than it was level, by the lean's cosine. One of the scale stays as large and leans nothing: with it taken off, a robot that tipped by 6 degrees passed."""
+    read, legs = np.asarray(read, float), np.asarray(legs, float)
+    rest = 1.0 - float(legs[2]) / float(np.linalg.norm(legs))
+    share = (heavy - (float(np.linalg.norm(read)) - 9.81)) / (max(rest, 0.1) * heavy) if heavy else 0.0
+    return read - np.array([0.0, 0.0, heavy * min(1.0, max(0.0, share))])
 
 
 def lean(v, upright):
@@ -700,7 +710,7 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
-    seen = [((r["imu"][3], r["imu"][4], r["imu"][5] - heavy), settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
+    seen = [(r["imu"][3:6], settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
     down = [r.get("feet") is None or all(r["feet"]) for r in rows if r.get("imu") is not None and r.get("present") is not None]
     if not seen:
         if longest * config.LOOP_S > 0.1:
@@ -708,7 +718,7 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         raise Stop(f"{what}: no IMU reading beside the legs'", BUILDER)
     k = min(len(seen), 10)
     starts = range(0, len(seen) - k + 1, k)
-    smooth = [np.mean(seen[i:i + k], axis=0) for i in starts]
+    smooth = [(as_level(read, legs, heavy), legs) for read, legs in (np.mean(seen[i:i + k], axis=0) for i in starts)]
     upright = smooth[0] if upright is None else upright
     leaned = [] if leaned is None else leaned
     # and with both soles down only: a robot that rolls onto one foot as it reaches would pass for one whose board is turned

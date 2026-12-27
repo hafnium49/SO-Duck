@@ -759,6 +759,18 @@ def test_an_accelerometer_that_reads_gravity_too_large_is_no_lean(tmp_path, told
     assert told or "the trunk leaned by" in rig.said[-1]
 
 
+@pytest.mark.parametrize("scale, tips", [(0.92, 6.0), (1.08, 0.0), (0.92, 0.0), (1.0, 6.0)])
+def test_an_accelerometer_whose_scale_is_off_hides_no_robot_that_tips(tmp_path, scale, tips):
+    """Its error taken for one of the up axis alone, a robot that tipped by 6 degrees in the far reach passed, and a sound one stopped. The stage breaker found it."""
+    rig, _ = duck(tmp_path, 4, targets=("20", "27"))
+    plain = rig.body.imu
+    if tips:
+        when(rig, "study 20: the legs", lambda r: setattr(r.body, "side", tips))
+    rig.body.imu = lambda: [a * (scale if k > 2 else 1.0) for k, a in enumerate(plain())]
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 9.81 * scale])
+    assert take(rig, 4, "template", "set_down", "study") == (1 if tips else 0), tail(rig)
+
+
 def test_what_real_servos_scatter_by_stops_nothing(tmp_path):
     """Three steps between the furthest of seventeen and the arm's: 7.4 V beside 7.1 is no fault, and whether it passed hung on how the computer rounds."""
     for arm, leg in ((74, 71), (79, 76), (83, 80), (84, 81), (75, 79)):

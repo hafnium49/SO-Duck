@@ -72,7 +72,7 @@ if [[ $what == prepare ]]; then prepare "${2:-}"; exit 0; fi
 
 PASSPHRASE='eval "$(ssh-agent -s)" && ssh-add'
 first_contact() {  # on a PC that does not know the Duck: asks for its address once and keeps it. It changes no login, on the PC or the Duck
-    local at name new
+    local at name new said
     printf '\n>>> This PC does not know the Duck yet. Type its user name, an @ and its address, as you use them for ssh: '
     IFS= read -r at || at=
     [[ $at =~ ^[[:space:]]*(ssh[[:space:]]+)?([A-Za-z0-9._-]+@[A-Za-z0-9._-]+)[[:space:]]*$ ]] ||
@@ -83,8 +83,9 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     echo "   If ssh asks whether to go on connecting, type yes."
     name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
         stop "this PC did not get into the Duck" "If the line above says \"Permission denied\", this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. Otherwise see that the Duck is on and that the address is right"
-    ssh "${opts[@]}" "$at" true < /dev/null 2> /dev/null ||        # the first command could ask for the key's passphrase, and no later one does
-        stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE   It holds as long as this window is open. Then run the same command again here."
+    said=$(LC_ALL=C ssh "${opts[@]}" "$at" true < /dev/null 2>&1) || true
+    [[ $said != *"Permission denied"* ]] ||                        # the first command could ask for the key's passphrase, and no later one does
+        stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE${SODUCK_KEY:+ \"${SODUCK_KEY/#\~/$HOME}\"}   It holds as long as this window is open. Then run the same command again here."
     new=$at
     if [[ $name =~ ^[A-Za-z0-9-]+$ ]]; then              # its name finds it when its address has changed, if this network knows names
         ssh "${known[@]}" "${at%%@*}@${name}.local" true < /dev/null 2> /dev/null && new+=" ${at%%@*}@${name}.local"

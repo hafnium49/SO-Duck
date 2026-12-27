@@ -568,6 +568,12 @@ def _second_look(bus, joint, sign, zero, stood, hands, wait, say):
             if joint == "wrist_roll" and not _yes(hands, "Is the robot's right side of that face the higher one? Type y or n, then press Enter."):
                 say("then it leans the wrong way: once more")
                 break
+            if off <= AGAIN_DEG and turns:               # the hand's mark and this gauge did not agree: which of them was off, only a gauge set anew says
+                read = _number(hands, "By that reading it stands on its mark. To be sure, set the gauge to zero anew where you set it before, then lay it on the same face again, nothing under it. Type what it reads, then press Enter.")
+                off = abs(abs(read) - READS[joint])
+                if off > AGAIN_DEG:
+                    say(f"then the gauge was off before: {off:.1f} deg from {READS[joint]:g} now. Once more")
+                    break
             if off <= AGAIN_DEG:
                 found = zero if turns == 0 else int(np.median([bus.read_register(i, "Present_Position") for _ in range(10)]))
                 break
