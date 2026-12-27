@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 55458,
-      "sha256": "61c3ba363b2dfdb396d13b468b23a35966de945d0bc7d3d412fdecf19ba0385d"
+      "bytes": 55454,
+      "sha256": "60532743905a5834a681ab8fee58c1b7f886580451b1d1b23d9b1d65f53932df"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 23087,
-      "sha256": "66945b29ef91ba00db8769eb81bc8a75deb2a4ef8fa3595e4ea82c3f8206e065"
+      "bytes": 23089,
+      "sha256": "09e6150fd1d54e0bb41355b364d1d8189592f7fd4337b1a89217fd24f71a4036"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -872,8 +872,8 @@
     },
     {
       "path": "hollow/LINK_STRENGTH.md",
-      "bytes": 10357,
-      "sha256": "c5708c1633cb1b5dc5f7e03c89a30220fb8893e8dac4960a2debd7423e32ed7e"
+      "bytes": 10458,
+      "sha256": "dbfb5cd7cb2cc7966d5a9408972c5fc25a0654bd77d08e5a32e6fab5510eab74"
     },
     {
       "path": "hollow/LOCAL_CORE.md",
@@ -1088,12 +1088,12 @@
     {
       "path": "hollow/link_strength.py",
       "bytes": 22925,
-      "sha256": "45e33c97efffe5dbaa169062e9053bf2195bb3eb7afa4b7a7baadc207cdb129f"
+      "sha256": "2326c57f001087cbc5c0b54e0eac7beed505247076be177d542bc81ec7afb699"
     },
     {
       "path": "hollow/link_strength.txt",
-      "bytes": 2864,
-      "sha256": "131139f19b8a6a3da442e8248bf56ad77737d1a6745734a5badc2bbf81c1f818"
+      "bytes": 2858,
+      "sha256": "3e91eec9033b2013f48b232fdfed21a5b25bcea1681d6c0de1da22ccb5274136"
     },
     {
       "path": "hollow/loads.py",
@@ -3282,8 +3282,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 61923,
-      "sha256": "25b47481256758898edef4e732f2b252cd54f31d16f8ac2df59fde0b8eb45cda"
+      "bytes": 62052,
+      "sha256": "06fd302215241b89d894fc1c8725838d2dbe22d7a42bce57be7601556df02985"
     },
     {
       "path": "spikes/walking/alike.py",
@@ -3372,8 +3372,8 @@
     },
     {
       "path": "spikes/walking/mat.txt",
-      "bytes": 1839,
-      "sha256": "cef14b346a61e6cfa98fb772e7fb2a711099971daca9e92cb2236ce01a371b16"
+      "bytes": 2385,
+      "sha256": "4b67a00b2a957ccd80d843a8e8843f5013f577aff9a6c2cc8a85e20f4ad645a7"
     },
     {
       "path": "spikes/walking/mount_loads.py",
@@ -3721,5 +3721,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123812415
+  "total_bytes": 123813183
 }
