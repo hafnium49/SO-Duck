@@ -25,6 +25,10 @@ case $what in
     *) sed -n '2,19p' "$0"; exit 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
+if [[ -n ${WSL_DISTRO_NAME:-} ]]; then     # it has no USB for the arm's board, and another home folder than Git Bash, with its own key, results and policy
+    printf 'STOP: this is WSL, and stage 2 and prepare need the PC'\''s USB, which it has not.\nWhat to do: open Git Bash instead, from the Start menu, and type this command there, and those of all stages.\n' >&2
+    exit 1
+fi
 unset SODUCK_DRY                # sitting.sh's: here every command is a real one
 own=$HOME/.so-duck
 UPSTREAM=https://github.com/apirrone/Open_Duck_Mini_Runtime
@@ -66,6 +70,7 @@ prepare() {
 }
 if [[ $what == prepare ]]; then prepare "${2:-}"; exit 0; fi
 
+PASSPHRASE='eval "$(ssh-agent -s)" && ssh-add'
 first_contact() {  # on a PC that does not know the Duck: asks for its address once and keeps it. It changes no login, on the PC or the Duck
     local at name new
     printf '\n>>> This PC does not know the Duck yet. Type its user name, an @ and its address, as you use them for ssh: '
@@ -77,7 +82,9 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
     echo "   If ssh asks whether to go on connecting, type yes."
     name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
-        stop "this PC did not get into the Duck" "If the line above says \"Permission denied\", this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet), and then ssh-copy-id $at. Otherwise see that the Duck is on and that the address is right"
+        stop "this PC did not get into the Duck" "If the line above says \"Permission denied\", this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. Otherwise see that the Duck is on and that the address is right"
+    ssh "${opts[@]}" "$at" true < /dev/null 2> /dev/null ||        # the first command could ask for the key's passphrase, and no later one does
+        stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE   It holds as long as this window is open. Then run the same command again here."
     new=$at
     if [[ $name =~ ^[A-Za-z0-9-]+$ ]]; then              # its name finds it when its address has changed, if this network knows names
         ssh "${known[@]}" "${at%%@*}@${name}.local" true < /dev/null 2> /dev/null && new+=" ${at%%@*}@${name}.local"
@@ -192,7 +199,8 @@ for f in ~/so_duck/runtime/scripts/imu_calib_data.pkl ~/so_duck.old/runtime/scri
     if [[ -s \$f ]]; then cp "\$f" "\$new/"; break; fi
 done
 cp "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" "\$new/"
-"\$PY" -c 'import serial' 2>/dev/null || [[ -d ~/so_duck_lib/serial ]] || "\$PY" -m pip install --quiet --target ~/so_duck_lib pyserial==3.5
+"\$PY" -c 'import serial' 2>/dev/null || [[ -d ~/so_duck_lib/serial ]] || "\$PY" -m pip install --quiet --target ~/so_duck_lib pyserial==3.5 ||
+    { echo "The Duck could not fetch pyserial, which it needs once: does the Wi-Fi it is on reach the internet?" >&2; exit 1; }
 rm -rf ~/so_duck.old
 [[ ! -d ~/so_duck ]] || mv ~/so_duck ~/so_duck.old
 mv ~/so_duck.new ~/so_duck
@@ -224,7 +232,7 @@ same_program() {  # whether the Duck runs the program that is on this PC
 }
 
 on_pi() {  # folder below ~/so_duck, the program: with this terminal as its own. Without -ixon a Ctrl-S would hold up what it prints, and so the loop that holds the robot up
-    ssh -t "${opts[@]}" "$target" "stty -ixon 2>/dev/null; cd ~/so_duck/$1 && PYTHONPATH=~/so_duck/robot:~/so_duck_lib SDL_VIDEODRIVER=dummy ~/.virtualenvs/open-duck-mini-runtime/bin/python -u ${*:2}"
+    ssh -t "${opts[@]}" "$target" "stty -ixon 2>/dev/null; sudo -n iw dev wlan0 set power_save off 2>/dev/null; cd ~/so_duck/$1 && PYTHONPATH=~/so_duck/robot:~/so_duck_lib SDL_VIDEODRIVER=dummy ~/.virtualenvs/open-duck-mini-runtime/bin/python -u ${*:2}"
 }
 
 # ------------------------------------------------------------------ stage 1's half on the PC: the card, the boot, the network

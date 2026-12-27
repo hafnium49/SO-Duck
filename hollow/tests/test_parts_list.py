@@ -27,7 +27,7 @@ def test_assembly_hardware(root):
     lengths = [mm for _, _, mm in hops]
     assert ", ".join(lengths[:-1]) + " and " + lengths[-1] + " mm" in purchase
     assert "300 mm" in plan and "300 mm" in purchase
-    assert "six for the arm and two to spare, three of 40 cm" in purchase and "26 AWG" in plan
+    assert "makes the arm's six and the signal cable, and has three of 40 cm" in purchase and "26 AWG" in plan
 
 
 @pytest.mark.parametrize("part", [*params.PRINT_PROFILE, *params.BRACKET_PROFILE])

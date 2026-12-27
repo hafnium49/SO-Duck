@@ -115,7 +115,7 @@ On the follower arm's own bus board and its [7.5 V supply](WIRING.md#power-for-s
 bash robot/stage.sh prepare
 ```
 
-It finds the board. The new seventh servo goes first, alone: should the [adapter](WIRING.md#the-independent-stop) that you made have + and − turned round, that ends one servo, and perhaps the board, and not seven. Then the six of the follower arm in one chain when each answers on its own ID, otherwise one at a time. Only one servo moves at once.
+It finds the board. The new seventh servo goes first, alone: the [adapter](WIRING.md#the-independent-stop) that you made has been measured by then, and should it still have + and − turned round, that ends one servo, and perhaps the board, and not seven. Then the six of the follower arm in one chain when each answers on its own ID, otherwise one at a time. Only one servo moves at once.
 
 **This is the first power through your own wiring,** so the rules above count already: the full bucket by the door, and if a servo or the board gets hot, smells or smokes, press the stop, pull the supply's mains plug, and hands off it.
 

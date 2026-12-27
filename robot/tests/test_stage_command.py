@@ -759,6 +759,20 @@ def test_stage_2_without_any_stage_1_says_so(desk):
         assert code == 1 and "STOP: stage 1 has not passed on this Duck" in out and "bash robot/stage.sh 1" in out, out
 
 
+def test_a_key_with_a_passphrase_is_named_and_not_taken_for_an_unknown_one(desk):
+    """ssh asks for it at the first contact and at nothing after it, and the Duck was said not to know the key."""
+    (desk.pc / ".so-duck/sitting.env").unlink()
+    write(desk.pi.parent / "bin/ssh", SSH.replace("[[ ! -e $PI/down ]] || exit 255", "[[ ! -e $PI/down ]] || exit 255\n[[ $options == BatchMode=no* ]] || { echo 'Permission denied (publickey).' >&2; exit 255; }"))
+    code, out = desk("3", "\ntest@pi\n")
+    assert code == 1 and "has a passphrase" in out and "ssh-add" in out and not (desk.pc / ".so-duck/sitting.env").exists(), out
+
+
+def test_wsl_is_sent_to_git_bash(desk, monkeypatch):
+    monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
+    code, out = desk("1", "")
+    assert code == 1 and "Git Bash" in out, out
+
+
 NEW = "Host key verification failed."
 CHANGED = "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\nHost key verification failed."
 
