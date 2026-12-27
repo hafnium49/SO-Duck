@@ -4,7 +4,7 @@ An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm g
 
 <img src="docs/so_duck.png" height="640" alt="SO-Duck from its front right: the Duck's body and legs, and on its neck socket the arm, raised forward">
 
-*The current design, drawn by [`blueprint/build.py`](blueprint/build.py) from the model, the arm at its highest reach forward; green is printed new. Nothing of it is built. The [blueprint](blueprint/README.md) has the rest.*
+*The current design, drawn by [`blueprint/build.py`](blueprint/build.py) from the model, the arm at its highest reach forward; the green parts are printed new. Nothing of it is built. The [blueprint](blueprint/README.md) has the rest.*
 
 ## Where it stands
 

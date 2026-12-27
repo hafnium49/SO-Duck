@@ -490,7 +490,7 @@ def build():
         number="Marker, no size", mass=f"{speaker['grams']:.0f} g, assumed", source="WIRING.md; spikes/handoff/handoff.json", size="No size in the repository",
         note="Goes beside the Pi on an adhesive pad. The place is not settled: the marker stands over the pocket that it shares in the mass model.")
     add("regulator", "5 V regulator", "electronics", "trunk_assembly", [dict(shape=marker(np.array(pi["pos_mm"]) + [0, 16, 14]))], approx=True, number="Marker, no size",
-        mass=f"{regulator['grams']:.0f} g, assumed", source="WIRING.md; spikes/handoff/handoff.json", size="No size in the repository",
+        mass=f"{regulator['grams']:.0f} g, assumed", source="CONVERSION.md, step 5", size="No size in the repository",
         note="Beside the Pi, as the conversion's step 5 says. An optional place is in front of the neck socket: the reach of its wires there is not checked.")
     for side, body, pin in (("left", "left_foot", ""), ("right", "right_foot", "")):
         add(f"foot-switch-{side}", f"Foot switch, {side}", "electronics", body, [dict(shape=marker([0, 0, 6], 5.0))], approx=True, number="Marker, no size", mass="Not given",

@@ -92,6 +92,7 @@ case $* in
     *"-m soduck inspected"* | *"-m soduck changed"*) echo "$*";;
     *"-m soduck gamepad"*) echo learned; [[ $FAULT != stopped ]] || { mkdir -p ~/so_duck_record/gamepad/stage1; echo pack > ~/so_duck_record/gamepad/stage1/for_a_session.zip; exit 1; };;
     *"import serial"*) exit 0;;
+    *undone_by_this*) [[ $FAULT != other-program ]] || { echo "passed: 3"; exit 0; }; exec python3 "$@";;
     *) exec python3 "$@";;
 esac
 """
@@ -359,14 +360,43 @@ def test_stage_2_runs_on_this_pc_with_the_duck_off_and_stage_3_takes_it_over(des
     assert desk("1", "\n\n\n")[0] == 0
     (desk.pi / "down").touch()                                          # switched off
     code, out = desk("2", "\n", "stopped")
-    assert code == 1 and "made up" in out and "did not get to its end" not in out, out
+    assert code == 1 and "made up" in out and "did not get to its end" not in out and "begun before" not in out, out
     code, out = desk("2", "\n", "killed")
-    assert code == 1 and "ended by itself (137)" in out and "Support the arm" in out, out
+    assert code == 1 and "ended by itself (137)" in out and "Support the arm" in out and "This stage was begun before and did not end" in out, out
     code, out = desk("2", "\n")
-    assert code == 0 and "PASS: stage 2" in out and "The Duck stays off" in out and "mains plug" in out, out
+    assert code == 0 and "PASS: stage 2" in out and "The Duck stays off" in out and "mains plug" in out and "begun before" in out, out
+    assert "begun before" not in desk("2", "\n")[1]                        # it has passed
     (desk.pi / "down").unlink()
     code, out = desk("3", "\nn\n")
     assert code == 0 and (desk.pi / "handed").read_text() == "found\n", out
+
+
+def test_going_on_where_a_stage_stopped_is_offered_for_that_stage_alone(desk):
+    """A stop of stage 3 sends to stage 1 at times, with the arm still on: it is told to take it off, and not to leave all as it is."""
+    (desk.pi / "walking").unlink()
+    (desk.home / "so_duck").mkdir()
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("3", "\nn\n", "stopped")
+    assert code == 1 and "begun before" not in out, out
+    code, out = desk("3", "\nn\n", "stopped")
+    assert code == 1 and out.index("begun before") < out.index("Before anything is plugged") and "switched on, its battery charged" in out, out
+    code, out = desk("1", "\n\nn\n", "stopped")
+    assert "begun before" not in out and "take it off first" in out, out
+    assert "begun before" not in desk("3", "\nn\n")[1]
+
+
+@pytest.mark.parametrize("typed, new", [("\ny", True), ("\nn", False)])
+def test_a_program_that_a_session_mended_is_not_thrown_away_by_an_enter_too_many(desk, typed, new):
+    (desk.pi / "walking").unlink()
+    shutil.copytree(ROBOT / "soduck", desk.home / "so_duck/robot/soduck", ignore=shutil.ignore_patterns("__pycache__"))
+    mark = "\n# the one it was brought up with\n"
+    with open(desk.home / "so_duck/robot/soduck/stage.py", "a") as program:
+        program.write(mark)
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = desk("4", f"\n{typed}\nn\n", "other-program")
+    assert code == 0 and out.count("Take the new ones?") == 2 and "(its stages passed: 3)" in out, out
+    assert ("It goes on with those on the Duck." in out) != new
+    assert (mark in (desk.home / "so_duck/robot/soduck/stage.py").read_text(encoding="utf-8")) != new
 
 
 def test_results_left_on_the_duck_are_fetched_before_stage_2(desk):

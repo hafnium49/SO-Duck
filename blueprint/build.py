@@ -2,7 +2,7 @@
 
     python scripts/restore_assets.py && python hollow/cad/build_parts.py --stock    # once, for the meshes
     python blueprint/build.py            # writes blueprint.html, sheets/*.svg and parts.csv here, and docs/so_duck.png, about a minute
-    python blueprint/build.py --check    # exit 1 if the page, the sheets or the list is not what the repository's models give now
+    python blueprint/build.py --check    # exit 1 if the page, the sheets, the list or the README's picture is not of the repository's models as they are now
 
 Run from the repository root, with the packages of crosswise/requirements.txt. bp_scene.py reads the parts and their places,
 bp_sheets.py draws the sheets, and template.html is the page without its data. Run it again after any change of a printed part,
@@ -298,6 +298,10 @@ def check():
                 problems.append(f"the page draws {key[0]} {worst:.2f} mm off")
     else:
         problems.append("the page has other meshes")
+    import bp_set
+
+    if b"Drawn from\0" + bp_set.drawn_from(scene).encode() not in LOOK.read_bytes():
+        problems.append("docs/so_duck.png, the README's picture, was drawn from other parts")
     if LIST.read_text(encoding="utf-8") != list_csv(bill(scene)):
         problems.append("parts.csv is not the scene's parts list")
     files = sorted(SHEETS.glob("*.svg"))
