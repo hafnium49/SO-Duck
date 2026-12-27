@@ -935,7 +935,7 @@ def test_stage_4_passes(tmp_path):
     rig, port = duck(tmp_path, 4, targets=("20", "27", "43"))           # 27 and 43 lean the trunk by 55 and 36 degrees, as stored
     assert take(rig, 4) == 0, tail(rig)
     assert rig.verdict(4)[0].startswith("PASS: stage 4")
-    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by its sides, high up", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first, a foot on the stand's board", *LETS_GO)
+    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by its sides, high up", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first, one of your own feet on the stand's board", *LETS_GO)
     assert any("Set it down on the floor" in t and "off the stand, the tail first" in t for t in rig.hands.asked)
     assert not any(s.get("Torque_Enable") for s in port.servos.values())
 
@@ -1692,7 +1692,7 @@ def test_a_walk_that_tilts_too_far_stops_the_stage(tmp_path):
     stopped(rig, 5, "forward, slowly: the trunk tilted")
 
 
-@pytest.mark.parametrize("deg, stops", [(0.9, False), (2.0, True)])
+@pytest.mark.parametrize("deg, stops", [(1.4, False), (3.0, True)])
 def test_a_joints_resting_error_is_not_the_walks_doing(tmp_path, deg, stops):
     """The simulated yaw joint is behind by half a degree at most, and a real one may stand a degree off already in stage 4."""
     rig, _ = duck(tmp_path, 5)

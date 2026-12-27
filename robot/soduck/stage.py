@@ -52,8 +52,8 @@ FELL = ("Press the stop. The robot goes back onto its stand and is looked over b
         "the IMU or a foot switch's plug was touched, or the mount taken out")
 WALK = "walk"                               # where it fell: a stage's number, or the walking program
 # Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
-UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
-           "then and since? The arm that goes limp at the stop does not count. y: it did not fall. n: it fell or was dropped, or nobody knows.")
+UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Are you sure that the robot itself stayed without a fall or a drop, "
+           "then and since? The arm that goes limp at the stop does not count. y: sure, it did not fall. n: it fell or was dropped, or nobody knows.")
 # What a repair may have changed: the question that the next command asks, and the stage that measures it, with all after it
 SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
 TOUCHED = {
@@ -604,7 +604,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
-        stop = Stop(BY_HAND, "Nothing: it goes on from here")
+        stop = Stop(BY_HAND, "What the line above says, first")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
         text = traceback.format_exc()
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
