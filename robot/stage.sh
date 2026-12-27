@@ -299,16 +299,24 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
 }
 
 leg_zeros_back() {  # a card written anew has the zeros from before stage 1: those of a leg servo replaced since are in this PC's copy
-    [[ -s $rec/duck_config.json && -s $rec/stages.json ]] && remote <<<'[[ ! -e ~/so_duck_record/stages.json && -s ~/duck_config.json ]]' || return 0
+    remote <<<'[[ ! -e ~/so_duck_record/stages.json && -s ~/duck_config.json ]]' || return 0
+    if [[ ! -s $rec/duck_config_of_the_card.json ]]; then           # the first stage 1: what the copy of the card has
+        copy "$target:duck_config.json" "$rec/duck_config_of_the_card.json"
+        return 0
+    fi
+    [[ -s $rec/duck_config.json && -s $rec/stages.json ]] || return 0
     copy "$rec/duck_config.json" "$target:so_duck_sitting/duck_config_from_pc.json"
+    copy "$rec/duck_config_of_the_card.json" "$target:so_duck_sitting/duck_config_of_the_card.json"
     remote <<'EOF' || echo "note: this PC's copy of the leg servos' zeros could not be looked at"
 python3 - <<'PY'
 import json, os
 own, kept = os.path.expanduser("~/duck_config.json"), os.path.expanduser("~/so_duck_sitting/duck_config_from_pc.json")
-data, old = json.load(open(own)), json.load(open(kept)).get("joints_offsets") or {}
-zeros = data.setdefault("joints_offsets", {})
+data, old, card = (json.load(open(p)) for p in (own, kept, os.path.expanduser("~/so_duck_sitting/duck_config_of_the_card.json")))
+zeros, old, card = data.setdefault("joints_offsets", {}), old.get("joints_offsets") or {}, card.get("joints_offsets") or {}
 new = {k: v for k, v in old.items() if abs(v - zeros.get(k, 0.0)) > 1e-6}
-if new:
+if new and zeros != card:           # neither the copy of the card nor this PC's: a hand has set them since
+    print("   note: the leg servos' zeros on the Duck are not those that this PC last saw (" + ", ".join(sorted(new)) + "). They stay as they are; stage 3 looks at them")
+elif new:
     zeros.update(new)
     json.dump(data, open(own + ".part", "w"), indent=2)
     os.replace(own + ".part", own)
@@ -367,8 +375,15 @@ fetch() {  # the stage's results, and what stage 2 needs on this PC
 }
 
 asks_kept() {  # what the Duck knows after a walk, an inspection or a new part, for stage 2, which runs without it: passes taken back, and what is to be asked
-    copy -p "$target:so_duck_record/stages.json" "$target:duck_config.json" "$HOME/so-duck-record/stages/" 2>/dev/null ||
-        { mkdir -p "$HOME/so-duck-record/stages" && echo 1 > "$HOME/so-duck-record/stages/not_fetched"; }
+    local to=$HOME/so-duck-record/stages new
+    mkdir -p "$to" && new=$(mktemp -d "$to/new.XXXXXX") || return 0
+    if [[ ${1:-} != lost ]] && copy -p "$target:so_duck_record/stages.json" "$target:duck_config.json" "$new/" 2>/dev/null; then       # both or neither: a card written anew has no passes, and an older configuration
+        mv "$new/stages.json" "$new/duck_config.json" "$to/"
+    elif [[ ! -e $to/not_fetched ]]; then
+        echo 1 > "$to/not_fetched"
+    fi
+    rm -f "$new/stages.json" "$new/duck_config.json"
+    rmdir "$new" 2>/dev/null || true
 }
 
 for_a_session() {  # the folder of the stage's results on this PC: names the one file that a session needs, if the stop left one
@@ -452,6 +467,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     on_pi runtime/scripts soduck_walk.py --onnx_model_path '~/so_duck/policy.onnx' --record '~/so_duck_record/walk.jsonl' || code=$?
     ended=yes
     if ((code == 255)); then
+        asks_kept lost
         printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off. The recording is fetched before the next walk.\nIf not: hold the robot by its body, support the arm and press the stop. Then run the same command again.\n' >&2
         exit 1
     elif ((code > 2)) || ((code == 1)); then

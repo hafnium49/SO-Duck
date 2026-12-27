@@ -1,6 +1,7 @@
 """A stop that sends the person to a screw or to a new part: what was measured with the old one counts no more."""
 import json
 import math
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -529,9 +530,39 @@ def test_stage_2_asks_whether_stage_1_saw_the_new_mount(tmp_path, answer, goes_o
     asked = []
     rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "since the new neck mount went on" in text else ""
     assert (stage.run(2, (), rig) == 0) == goes_on and len(asked) == 1
+    handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))       # the same command again
+    assert stage.Progress(rig.record, stage.program_digest()).asks() == ([] if goes_on else ["mount"])
+    pi.asked("mount")
+    handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))
+    pi.ask("mount")                                      # another new one
+    handover.to_pc(there, tmp_path / "c.json", stage.Progress(rig.record, stage.program_digest()))
+    assert stage.Progress(rig.record, stage.program_digest()).asks() == ["mount"]
 
 
-@pytest.mark.parametrize("answers, passes, words", [("yyy", 5, "every pass stands"), ("n?yy", 2, "stage 3 has not passed"), ("ynyy", 1, "stage 2 has not passed"), ("yyn", 0, "The arm comes off for stage 1")])
+@pytest.mark.parametrize("typed, words, walks", [("y\nｙ\nY\n", "every pass stands", True), ("y\n", "still to be answered", False), ("", "still to be answered", False)])
+def test_the_inspections_questions_at_a_real_terminal(tmp_path, monkeypatch, capsys, typed, words, walks):
+    """With hands handed in by the test, a missing import went unseen: every inspection would have ended in a crash, and no walk after it."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    monkeypatch.setattr("sys.stdin", (time.sleep(0.2) or line for line in typed.splitlines(True)))             # typed ahead it is no answer
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    code = cli.main(["inspected", "--file", str(tmp_path / "hours.json")])
+    out = capsys.readouterr().out
+    assert code == (0 if walks else 1) and words in out and (stage.not_brought_up(tmp_path) is None) == walks, out
+
+
+def test_an_inspection_during_the_bring_up_blames_nothing(tmp_path, monkeypatch):
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    stage.Progress(tmp_path, stage.program_digest()).set_passed(1, "day 1")
+    said = []
+    cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, SimpleNamespace(ask=lambda text: "y"))
+    assert said[-1] == "Nothing was changed, so every pass stands"
+
+
+@pytest.mark.parametrize("answers, passes, words", [("yyy", 5, "every pass stands"), ("nyy", 2, "stage 3 comes next"), ("yn?y", 1, "stage 2 comes next"), ("yyn", 0, "The arm comes off for stage 1")])
 def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tmp_path, monkeypatch, answers, passes, words):
     """The zero had moved, and it walked on: a hip's shows in nothing that is read later."""
     from soduck import cli
