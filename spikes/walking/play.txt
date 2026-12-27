@@ -1,0 +1,10 @@
+Walks at 1 of the full stick with play between each servo's motor and its output, eight seconds and the stop. Policy 1d051b88. Simulation only.
+
+| Play from end to end | SO-Duck, nominal | SO-Duck, every fault at once | Stock Duck, nominal | Where the SO-Duck fell | Of the SO-Duck's that stood, still moving a leg joint by more than 2.9 deg three to four seconds after the stop |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 0.5 deg | 0 in 160 | 3 in 640 | 0 in 160 | backward, right 1, backward, turn right 1, forward, turn right 1 | 0 in 797 |
+| 1 deg | 1 in 160 | 14 in 640 | 0 in 160 | forward, right 3, forward 2, all, left 2, backward, right 2, backward, turn right 2, all, right 1, backward 1, backward, turn left 1, forward, turn right 1 | 12 in 785 |
+| 2 deg | 3 in 160 | 45 in 640 | 0 in 160 | forward, right 6, left, turn left 6, forward, turn right 6, backward, turn right 5, all, right 5, all, left 3, backward, right 3, forward, left 3, forward 2, right, turn left 2, turn left 2, backward, turn left 1, left 1, turn right 1, backward 1, right, turn right 1 | 131 in 752 |
+| 0.5 deg, the sticks at 0.8 of their way | 0 in 160 | 4 in 640 | 0 in 160 | forward, turn right 4 | 0 in 796 |
+| 1 deg, the sticks at 0.8 of their way | 0 in 160 | 5 in 640 | 0 in 160 | forward, turn right 2, turn left 1, left, turn right 1, backward, turn left 1 | 17 in 795 |
+| 2 deg, the sticks at 0.8 of their way | 0 in 160 | 37 in 640 | 0 in 160 | backward, turn left 5, forward, turn right 5, forward 4, forward, left 3, forward, right 3, all, right 3, left, turn left 3, backward 2, forward, turn left 2, all, left 2, backward, turn right 2, right, turn left 1, turn right 1, backward, right 1 | 143 in 763 |
