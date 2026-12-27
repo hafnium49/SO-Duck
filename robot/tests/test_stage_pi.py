@@ -352,7 +352,7 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
     from types import SimpleNamespace
     from soduck.arm import FreeControl
     session = SimpleNamespace(get_inputs=lambda: [SimpleNamespace(name="obs")], run=lambda *a: None)
-    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session))
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session, SessionOptions=SimpleNamespace))
     steps, step = [], FreeControl.step
     monkeypatch.setattr(FreeControl, "step", lambda self, *a: (steps.append(1), step(self, *a))[1])
     rig = pi(tmp_path)
@@ -443,7 +443,7 @@ def test_the_load_is_the_robots_own(tmp_path, monkeypatch, on):
     import time
     from types import SimpleNamespace
     session = SimpleNamespace(get_inputs=lambda: [SimpleNamespace(name="obs")], run=lambda *a: None)
-    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session))
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session, SessionOptions=SimpleNamespace))
     steps = []
     monkeypatch.setattr(stage_pi, "guard_steps", lambda: iter(lambda: steps.append(1), 0))
     rig = pi(tmp_path)

@@ -530,9 +530,9 @@ def busy(rig):
 
     def work():
         try:
-            import onnxruntime
+            from .policy import session as opened
             seen["telemetry"] = np.ones(TELEMETRY_MB * 10 ** 6, np.uint8)            # the program keeps as much, two minutes after its start
-            session = onnxruntime.InferenceSession(str(rig.policy), providers=["CPUExecutionProvider"])
+            session = opened(rig.policy)
             name, zeros = session.get_inputs()[0].name, [np.zeros(101, np.float32)]
             guard = guard_steps() if on else itertools.repeat(None)
             while not stop.is_set():

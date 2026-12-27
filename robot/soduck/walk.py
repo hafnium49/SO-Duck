@@ -254,6 +254,8 @@ def subclass(upstream):
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
             super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
+            if hasattr(getattr(self, "policy", None), "ort_session"):
+                self.policy.ort_session = policy.session(onnx_model_path)
             self.first_filter = copy.deepcopy(self.action_filter)
             if self.live:
                 options = dict(soduck or {})

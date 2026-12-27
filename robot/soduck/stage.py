@@ -414,8 +414,8 @@ class Rig:
 
     def infer(self):
         """The policy on a made-up observation, as a function."""
-        import onnxruntime
-        session = onnxruntime.InferenceSession(str(self.policy), providers=["CPUExecutionProvider"])
+        from .policy import session as opened
+        session = opened(self.policy)
         feed = {session.get_inputs()[0].name: [np.zeros(101, np.float32)]}
         return lambda: session.run(None, feed)
 

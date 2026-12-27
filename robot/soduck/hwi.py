@@ -157,10 +157,11 @@ class HWI:
         self.bus.sync_write("Lock", dict.fromkeys(self.ids, 1))
 
     def no_ramps(self):
-        """The arm's servos take each goal at once, as the legs' do: the program plans each motion itself. One of the two registers starts anew with
+        """Every servo takes each goal at once: the program plans each motion itself, and the policy was cleared on legs without ramps. The seller's
+        program sets the legs' to 0 with a script of its own, and nobody knows when that ran last. One of the two registers starts anew with
         each power-on, and whether the other keeps what `prepare` wrote, no table says."""
         for register in ("Maximum_Acceleration", "Acceleration"):
-            self.bus.sync_write(register, dict.fromkeys(config.ARM_IDS.values(), 0))
+            self.bus.sync_write(register, dict.fromkeys(self.ids, 0))
 
     def set_kps(self, kps):
         self.kps = np.asarray(kps)
