@@ -1139,7 +1139,9 @@ def swing_shares(goal, seen):
 
 
 LEG_ENDS_DEG = np.array([(-30, -25, -70, -90, -90, -30, -25, -30, -90, -90), (30, 25, 30, 90, 90, 30, 25, 70, 90, 90)])      # the model's (legs/duck.xml); a real joint may end a little before
-GOAL_SWINGS_DEG, LEG_MOVES_SHARE = 6.0, 0.25                 # (call) a joint whose goal swings by so much in a second and that itself moves by less than this share does not follow: a horn or a servo that stands still
+# (call) a joint whose goal swings by so much in a second and that itself moves by less than this share stands still. In 1,360 walks of the simulation the
+# smallest share was 0.37, and 0.10 with gears as stiff as their published model has them at rest; a joint that stands still reads up to 0.03, by its encoder's steps
+GOAL_SWINGS_DEG, LEG_MOVES_SHARE = 6.0, 0.06
 LOOK_S = 3.0
 
 
