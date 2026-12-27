@@ -249,3 +249,44 @@ def test_a_servo_that_answers_late_is_there_and_one_that_is_not_is_not(ms):
     """Stage 3 began with "silent: [46]" on a busy computer, and sent the builder to the gripper's plug."""
     bus = buslib.Bus(Slow(duck([41, 42]), lambda k: ms / 1000))
     assert bus.ping(41) and not bus.ping(43) and bus.ping(42)
+
+
+class OneByOne(Slow):
+    """Each servo's answer comes after the one before it, as on the wire."""
+    def write(self, data):
+        super().write(data)
+        if self.on_its_way:
+            comes, answer = self.on_its_way.pop()
+            size = answer[3] + 4
+            for at in range(0, len(answer), size):
+                comes = max(comes, self.on_its_way[-1][0] if self.on_its_way else 0.0) + 0.0005
+                self.on_its_way.append((comes, answer[at:at + size]))
+        return len(data)
+
+
+@pytest.mark.parametrize("ms", [0.8, 6.0, 10.0])
+def test_an_answer_from_before_start_does_not_say_that_a_servo_has_let_go(tmp_path, ms):
+    """Start asks which legs have no torque and gives it to them. What was still on its way then says that they have none."""
+    c, port, _ = controller(tmp_path, None)
+    late, said, write, asked = [0.0008], [], port.write, []
+    slow = OneByOne(port, lambda k: late[0])
+    slow.servos, c.hwi.bus.port, c.say = port.servos, slow, said.append
+
+    def written(data):                                   # the first question for Torque_Enable alone is answered late
+        if data[4] == ft.SYNC_READ and data[5] == ft.REGISTERS["Torque_Enable"][0]:
+            asked.append(data)
+            late[0] = ms / 1000 if len(asked) == 1 else 0.0008
+        else:
+            late[0] = 0.0008
+        write(data)
+    port.write = written
+    c.hwi.set_kps([30] * 14)
+    c.machine.mode, c.powered = "park", False
+    for i in config.ALL_IDS.values():
+        port.servos[i].set("Torque_Enable", 0)
+    for k in range(60):
+        start = slow.clock
+        c.cycle(now=k * config.LOOP_S)
+        slow.clock = max(slow.clock, start + config.LOOP_S)
+    assert len(asked) > 2 and all(port.servos[i].get("Torque_Enable") for i in config.ALL_IDS.values())
+    assert not c.let_go and not any("torque off" in str(line) for line in said), said

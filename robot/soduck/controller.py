@@ -765,7 +765,7 @@ class Controller:
                 self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
             for _ in range(2):           # nothing answers this write, and without it the robot would stand there without torque
                 self.hwi.torque(True)
-            self.let_go = set()
+            self.let_go, self.next_let_go = set(), t + config.LOOP_S         # not in this turn: a late answer from before the write would say that a servo has let go
             self.powered, self.low_p_until = True, None if self.hwi.fixture else t + LOW_P_S if limp else t
         if self.low_p_until is not None and t >= self.low_p_until:
             self.hwi.set_kps(self.hwi.kps)       # sent twice, a cycle apart: nothing answers this write. And on, until no leg is silent: one would stay soft
