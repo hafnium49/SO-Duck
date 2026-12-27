@@ -69,6 +69,8 @@ LET_GO_PERIOD_S = 1.0
 LET_GO_BITS = 1 << 2 | 1 << 5         # temperature and overload in a servo's status byte: it may have let go
 SILENT = "did not answer"
 ZERO_READS = 3                       # (call) cycles in which a reading of nothing at all is taken for a slip on the wire: a walk goes on for five on a frozen one
+HOT_S, HOT_LESS_C = 1.0, 3.0         # (call)
+HOT_LAG = math.radians(5.0)          # (call) a hot servo that is so far off its goal is hot because something holds it: it is not driven on (stage 2 moves the arm under the same rule)
 HOT = "too hot"                      # near its own limit (watches.TemperatureWatch)
 HAND_S = 3.0                          # a person beside the robot has it by its body
 SQUEEZE = math.radians(2.5)          # (call) the jaw's goal beyond the cube; an empty jaw still reads inside the way back's range
@@ -325,7 +327,7 @@ class Controller:
         self.messages = deque(maxlen=20)
         self.lasting = {}                # what the machine said in the last cycle, and when each was last told
         self.last_feet = None
-        self.kept_imu, self.zero_reads = None, 0
+        self.kept_imu, self.zero_reads, self.hot_s = None, 0, 0.0
         self.last_imu = None
         self.feedback_fault = None
 
@@ -580,7 +582,10 @@ class Controller:
         status.let_go, status.leg_off = tuple(sorted(self.let_go)), self.leg_told
         warm = self.temperature.warm({i: s["temperature"] for i, s in state.items()}, legs)
         status.warm = None if warm is None else (next(n.replace("_", " ") for n, i in config.LEG_IDS.items() if i == warm[0]), state[warm[0]]["temperature"], warm[1])
-        status.hot = HOT in self.trips.values() and not self.hwi.fixture
+        # a second of it, and three degrees less before it is over: readings come in whole degrees, and one of them must not set the arm moving
+        warmest = max((s["temperature"] - self.temperature.limits[i] + self.temperature.margin for i, s in state.items() if i in self.temperature.limits), default=-math.inf)
+        self.hot_s = min(self.hot_s + config.LOOP_S, HOT_S) if HOT in self.trips.values() else self.hot_s if self.hot_s >= HOT_S and warmest > -HOT_LESS_C else 0.0
+        status.hot = self.hot_s >= HOT_S - 1e-9 and not self.hwi.fixture and not set(self.trips.values()) - {HOT}
         status.tripped = bool(self.let_go) or any(why != SILENT for why in self.trips.values())
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
@@ -623,8 +628,8 @@ class Controller:
             except (OSError, RuntimeError, ValueError, TypeError):
                 reading = None
             if reading is not None and np.any(np.abs(reading[3:]) > 1e-6):
-                self.kept_imu, self.zero_reads = reading, 0
-            elif reading is not None and self.kept_imu is not None and self.zero_reads < ZERO_READS:
+                self.kept_imu, self.zero_reads = reading, max(0.0, self.zero_reads - 0.1)      # one in ten: more often is no slip
+            elif reading is not None and self.kept_imu is not None and self.zero_reads <= ZERO_READS - 1:
                 reading, self.zero_reads = self.kept_imu, self.zero_reads + 1        # a dead one is told a moment later
             self.last_imu = None if reading is None else reading.tolist()
             frozen_s = ImuWatch.WALKING_S if self.machine.mode == "walk" else None
@@ -741,6 +746,11 @@ class Controller:
                 trips[config.ARM_IDS[config.ARM[k]]] = "held back from its target"
             if set(trips.values()) - {HOT}:
                 self.settle.drop()       # whatever holds the arm is not pushed harder
+        if hot and self.arm_targets is not None and self.machine.mode in ("arm", "moving"):
+            present = self.hwi.posture16()
+            for k, n in enumerate(config.ARM):
+                if config.ARM_IDS[n] in hot and present is not None and abs(self.arm_targets[k] - present[10 + k]) > (HOT_LAG if moving else HOT_LAG / 2):
+                    trips[config.ARM_IDS[n]] = "held back from its target"
         self._leg_off(out)
         if self.powered and (t >= self.next_let_go or set(trips) - set(was)):     # a joint far off its target may have no torque at all: that is what to tell
             self.next_let_go = t + LET_GO_PERIOD_S
