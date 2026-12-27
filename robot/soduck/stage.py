@@ -179,6 +179,9 @@ def not_brought_up(record):
                 f"stage {missing[0]} has not passed, or has been taken back since. Run it, and those after it to stage 5 (BRINGUP.md)")
     if kept.asks():
         return "after a stop or a new part some stages may have to come again. Run stage 5: it asks, and says which"
+    if sent := kept.sent():
+        return (f"stage {sent['at']} stopped and named stage {sent['to']}. Do what it said, and run stage {sent['at']} again: once it passes, or stage {sent['to']} and those after it to stage 5, it walks" if sent.get("at") else
+                f"in the last walk the soles read otherwise than the bring-up left them. Run stage {sent['to']} again: it reads them on the blocks")
     return None
 
 
@@ -255,6 +258,8 @@ class Progress:
         self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
         self.data["steps"][str(stage)] = {"digest": self.digest, "done": [], "parts": []}
         self.stopped_at(stage)
+        if self.sent().get("at") == stage:              # it stopped here, and now it did not
+            del self.data["sent"]
         self._forget(stage)                 # what came after rested on the earlier pass
         try:
             if hand_on is not None:
@@ -269,6 +274,8 @@ class Progress:
         self.asked(*(k for k in self.asks() if TOUCHED[k][0] >= stage))      # measured again from here on
         if stage <= 2 and "2" in self.data["passed"]:
             self.data["void"] = self.data["passed"]["2"]        # the PC still has it in a file (handover)
+        if stage <= self.sent().get("to", 0):
+            del self.data["sent"]
         self.data["passed"].pop(str(stage), None)
         if steps_too:
             self.data["steps"].pop(str(stage), None)
@@ -314,6 +321,11 @@ class Progress:
 
     def asked(self, *keys):
         self.data["asks"] = [k for k in self.asks() if k not in keys]
+
+    def sent(self):
+        """{"at": the stage that stopped (None: a walk), "to": the one that it told to take again}, until one of the two is, or passes. {}: nothing told so."""
+        kept = self.data.get("sent")
+        return kept if isinstance(kept, dict) and isinstance(kept.get("to"), int) else {}
 
     def stopped_at(self, stage, name=None):
         """The reading at which this stage stopped the last time. name: at which it stopped now. Kept here, for a Pi without a network has no dates to go by."""
@@ -546,7 +558,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
     began = now()
     verdict, stop, begun = "STOP", None, False
-    stands, sent = False, progress.data.get("sent") == stage             # the last stop told to take this one again: its pass does not stand
+    stands, sent = False, progress.sent().get("to") == stage             # the last stop told to take this one again: its pass does not stand
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
         if stage != 2 and progress.fell() is None and progress.floor() is not None:
@@ -583,7 +595,6 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             first = next(n for n in range(1, stage) if not progress.passed(n))
             raise Stop(f"stage {first} has not passed", f"Run stage {first} first")
         begun = True
-        progress.data.pop("sent", None)
         progress.withdraw(stage)
         if again:                           # broken off, it goes on in this run and not in the one before
             progress.set_steps(stage, [])
@@ -647,7 +658,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     if begun and stop is not None:
         before = progress.stopped_at(stage, here)
         if told := [int(n) for n in re.findall(r"tage (\d) again", stop.do)]:
-            progress.data["sent"] = min(told)
+            progress.data["sent"] = {"at": stage, "to": min(told)}
         kept(say, progress.save)
     if begun and here is not None and here == before and not stop.do.startswith(FELL) and "session on this repository" not in stop.do:
         stop.do += f". It stopped at the same reading the last time. If you had done this then, {BUILDER[0].lower()}{BUILDER[1:]}"

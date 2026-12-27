@@ -837,16 +837,39 @@ def test_an_older_copy_of_the_card_does_not_walk(brought_up, what):
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
-def test_the_zeros_come_back_onto_an_older_card_with_passes_too(desk):
+@pytest.mark.parametrize("what", ["inspected", "changed mount"])
+def test_an_older_card_answers_no_question_for_the_robot(brought_up, what):
+    """It did, and its passes and zeros then took the place of this PC's: the next walk found nothing older any more."""
+    here, own = brought_up.pc / "so-duck-record/stages", brought_up.home / "so_duck_record/stages.json"
+    write(here / "stages.json", '{"saved": 80}')
+    write(own, '{"saved": 40}')
+    code, out = brought_up(what, "\n\n\n")
+    assert code == 1 and "the Duck's card is an older copy" in out and json.loads((here / "stages.json").read_text()) == {"saved": 80}, out
+    (here / "not_fetched").write_text("5")
+    code, out = brought_up("2", "\n\n\n")
+    assert code == 1 and "the Duck's card is an older copy" in out and json.loads((here / "stages.json").read_text()) == {"saved": 80}, out
+
+
+def test_a_walk_takes_stage_2s_findings_to_the_duck(brought_up):
+    write(brought_up.pc / "so-duck-record/arm/stage2/for_the_duck.json", '{"passed": null}')
+    code, out = brought_up("walk", "\n\n\n")
+    assert code == 0 and json.loads((brought_up.home / "so_duck_record/stage2/for_the_duck.json").read_text()) == {"passed": None}, out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("theirs", [0.02, 0.05])
+def test_the_zeros_come_back_onto_an_older_card_with_passes_too(desk, theirs):
+    """0.05: a copy of the owner's own, made later than the first one, when some zeros were set."""
     write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 9}')
     write(desk.pc / "so-duck-record/stages/duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.12}}))
     card = json.dumps({"joints_offsets": {"left_knee": 0.02}})
-    write(desk.home / "duck_config.json", card)
+    write(desk.home / "duck_config.json", card.replace("0.02", str(theirs)))
     write(desk.pc / "so-duck-record/stages/duck_config_of_the_card.json", card)
     write(desk.home / "so_duck_record/stages.json", '{"saved": 5}')
     code, out = desk("1", "\n\nn\n")
     assert code == 0 and "the zeros of left_knee, stored since, are put back" in out and "the passes on it are put aside" in out, out
-    assert len(list((desk.home / "so_duck_record").glob("stages_of_an_older_card_*.json"))) == 1
+    assert len(list((desk.home / "so_duck_record").glob("stages_of_an_older_card_*.json"))) == 1 and not (desk.home / "so_duck_sitting/older_card").exists()
+    assert json.loads((desk.home / "duck_config.json").read_text())["joints_offsets"]["left_knee"] == 0.12
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
@@ -859,6 +882,9 @@ def test_stage_1_on_a_new_card_keeps_its_steps_when_the_connection_was_lost(desk
     kept = stage.Progress(own.parent, stage.program_digest())
     kept.save()
     assert json.loads(own.read_text())["saved"] == 81
+    write(own, '{"saved": 8')                                                           # damaged
+    code, out = desk("1", "\n\nn\n")
+    assert json.loads(own.read_text())["saved"] >= 80 and "older copy" not in out, out
     write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80}')               # what the lost connection leaves here
     write(own, '{"saved": 83, "steps": {"1": {"done": ["a"]}}}')
     code, out = desk("1", "\n\nn\n")

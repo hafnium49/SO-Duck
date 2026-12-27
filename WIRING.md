@@ -349,7 +349,7 @@ Without a code, any will do, there or from a drawer: crimping pliers for insulat
 
 | Item | Count | What it must be |
 | --- | --- | --- |
-| Servo cables, 3-pin 5264, as the SO-101's, 26 AWG | **1 mixed pack of 12:** with one of the follower's 15 cm ones it makes the arm's six and the signal cable, and has three of 40 cm | [Its mixed pack](https://armdojo.com/products/feetech-servo-cable-set-3-pin-5264), about $20: four each of 15, 20 and 40 cm. The [cable spike](spikes/cables/REPORT.md) asks for at least 140, 160, 150, 150, 80 and 120 mm from the trunk outward: 15 cm for all but the second, which takes 20 cm. The four of 15 cm are filled up from the follower arm, whose servos came with 15 cm ones. Of the four of 40 cm, one or two make [the arm's lead](#the-arms-lead), 300 mm to the yaw servo, and one joins the follower's board to that servo at stage 2 |
+| Servo cables, 3-pin 5264, as the SO-101's, 26 AWG | **1 mixed pack of 12:** with one of the follower's 15 cm ones, whatever its gauge, it makes the arm's six and the signal cable, and has three of 40 cm | [Its mixed pack](https://armdojo.com/products/feetech-servo-cable-set-3-pin-5264), about $20: four each of 15, 20 and 40 cm. The [cable spike](spikes/cables/REPORT.md) asks for at least 140, 160, 150, 150, 80 and 120 mm from the trunk outward: 15 cm for all but the second, which takes 20 cm. The four of 15 cm are filled up from the follower arm, whose servos came with 15 cm ones. Of the four of 40 cm, one or two make [the arm's lead](#the-arms-lead), 300 mm to the yaw servo, and one joins the follower's board to that servo at stage 2 |
 
 At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](spikes/cables/cables.txt) has. The last two hops are 0.3 g heavier than there and the first three lighter, which moves the balance by less than 0.1 mm by hand calculation. Longer cables than these do not go in.
 
@@ -363,7 +363,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **A play mat to fall on,** for stages 4 and 6 and for stage 5's first stand; stage 5 walks on the bare floor: folding, 180 × 200 cm, **4 cm thick**, with a core of polyethylene foam (EPE). Tansu no Gen's [31800139](https://www.tansu-gen.jp/products/31800139), about ¥17,000 with its freight, on 2026-12-24; the page names no stiffness. Not a joint mat of 1 or 2 cm, which is too thin, and no mattress ([why](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether)). A gymnastics or play mat of the same size, thickness and kind that is at hand does as well.
 
-**From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, a sewing needle (the prints' 1.8 mm holes), the Duck's charger, a bucket, and a PC with a free USB port.
+**From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, a sewing needle (the prints' 1.8 mm holes), a craft knife (the paper out of the post's outline on the stand's board, and the mount's inner wall scraped smooth), the Duck's charger, a bucket, and a PC with a free USB port.
 
 **Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand, **plain and dark, fresh or dried, no silk, matte, foaming or fibre-filled kind** ([why](hollow/BUILD.md#printing)): the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 560 g.
 
@@ -374,22 +374,22 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 | What | It says or shows | If not |
 | --- | --- | --- |
 | The arm's supply | 7.5 V and 6 A on its label, and the sign with the + in the middle | It is never plugged in. Order it again |
-| The seventh servo, and the follower's six | STS3215 with 7.4 V on the bag or the case, and C001 if it names a type. A 12 V kind looks the same and is too weak here. `prepare` asks about it too | The new one goes back. If the follower's are of the 12 V kind, send a photograph |
+| The seventh servo, and the follower's six | STS3215 with 7.4 V on the bag or the case, and C001 if it names a type. A 12 V kind looks the same and is too weak here. `prepare` asks about it too. And whether a horn with its centre screw is in the new one's bag | Without a horn it takes the neck servo's, and [step 7](hollow/BUILD.md#assembly) waits for the conversion. Of the wrong voltage: the new one goes back. If the follower's are of the 12 V kind, send a photograph |
 | XT60 halves | One with pins and two with sockets | Order the missing one: the servos' preparation waits for it |
 | The 12 AWG wire | Two cores of 3 m, or two wires | A second one |
 | The blade fuse | A **5** on the fuse that is in the holder, and it sits firmly | Another fuse, never a larger one: the arm's wires would glow |
 | The servo cables | Held beside one of the follower's own, all plugs the same way up, both ends of each show the same order of colours as that one, and a plug clicks into one of the follower's servos | They are not used. Order others |
-| The M2 screws | 6, 8, 10 and 12 mm on a ruler, each length back into its own bag. The 10 and the 12 are easily taken for each other | Order the missing length |
+| The M2 screws | 6, 8, 10 and 12 mm on a ruler, each length back into its own bag. The 10 and the 12 are easily taken for each other. And one of the M3 screws: its head goes into the seat's recess in a printed part, and the 1.5 mm driver into its head | Order the missing length, or an M3 screw with a head of at most 5.4 mm |
 | The breaker | Its button opens it, its lever closes it again, and an M6 ring goes over its studs | Order it again |
 
 **Before each plate is printed,** the slicer's own figure for the filament: 271 g for the first and 286 g for the second, a few grams more or less. **About 245 g and 250 g mean that it has dropped the solid zones** (both sliced so to see): walking would crack those parts within minutes, so nothing is printed with it then ([what to do](hollow/BUILD.md#printing)).
 
 **Nothing has to wait for the last parcel:**
 - **With nothing from the shops:** both plates, the two A3 pages, the room measured, the follower arm taken apart, and one of its bare servos tried in each printed seat.
-- **The stand** needs the home centre's wood, and from MonotaRO its screws, the rubber and the superglue that holds it, the tapes, the cord, wood glue and a glue stick, **the angle gauge with its AAA cell,** which levels the post while the glue is wet, and page 2 of the A3 print.
+- **The stand** needs the home centre's wood, and from MonotaRO its screws, the rubber and the superglue that holds it, the tapes, the cord, wood glue and a glue stick, two clamps, the drill with its 2.5 and 4 mm bits and countersink, the No. 2 driver, the nail and hammer and the glasses, **the angle gauge with its AAA cell,** which levels the post while the glue is wet, and page 2 of the A3 print.
 - **The servos' preparation** needs the seventh servo, the supply with its cord, the XT60 halves, the breaker with its ring terminals, the 12 and the 18 AWG wire, the 221-612 connectors, and the barrel jack and plug; and [the stop](#the-independent-stop)'s small things: the red tape, two M4 washers, two of the 38 mm wood screws, a piece of 2×4, the crimping pliers, the wire stripper, the multimeter and the spanner.
-- **The arm on the table** (steps 4 to 9 of the [assembly](hollow/BUILD.md#assembly)) then needs the servo cables, the screws, the thread-locker, the paint marker and the drivers.
-- **The head comes off only when all of the [conversion](CONVERSION.md) is there:** the lever connectors, the 16 AWG wire, the fuse holder, the servo cables, the screws, the Pi's spacers and heatsink, and the stand. From then on the Duck does not walk until stage 5.
+- **The mount with its servo, and the arm on the table** (steps 2 and 4 to 9 of the [assembly](hollow/BUILD.md#assembly)) then need the servo cables, the screws, the thread-locker, the paint marker and the drivers. Step 7 needs the seventh servo's horn: if none came with it, it waits for the neck servo's.
+- **The head comes off only when all of the [conversion](CONVERSION.md) is there:** all of [its own list](CONVERSION.md#before-starting), the mount with its servo, and the stand. From then on the Duck does not walk until stage 5.
 - **Later still:** the flat ratchet for the arm's way onto the Duck, the 100 g weight and its thread for stage 2, the mat for stage 4, the cube for stage 6.
 
 The spares that are worth keeping are in [MAINTENANCE.md](MAINTENANCE.md#spares-worth-keeping), and are not needed to start. The [roadmap's gate](ROADMAP.md#gates) for buying is open: nothing on this list waits for anything. What to do about a supply that turns out short is in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
