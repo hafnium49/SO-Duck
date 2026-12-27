@@ -53,7 +53,7 @@ LOOK = ("look at the mount from behind, at the two upper corners of the opening 
         "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but not knock (MAINTENANCE.md)")
 LOOK_FIRST_S = 180.0            # (call) walked seconds until a new mount's first look
 LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half the holder's shortest life in hollow/walk_strength.txt, since those hours are good to a factor of two. Two lives in
-                                # the other outputs are no longer: 3.8 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 5.5 for the worst screw's hole
+                                # the other outputs are hardly longer: 5.8 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 5.5 for the worst screw's hole
                                 # (walk_foot.txt). A bar that has cracked through still holds the arm for longer than this, and a worn hole only knocks (hollow/STRENGTH.md)
 # The printed parts that walking tires, by the name that is typed: what it is, and (call) the hours of walking until it is changed even if nothing shows. They are
 # those of its design life as designed, or fewer (hollow/STRENGTH.md, hollow/LINK_STRENGTH.md). The other two go with every second mount.

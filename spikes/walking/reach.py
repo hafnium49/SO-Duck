@@ -71,7 +71,7 @@ def play(job):
     keeper, legs = settle.Settle.predicted(guard, cli.saturation_data()), settle.Legs(guard)
     seen = dict(lean_deg=0.0, trim_deg=0.0)
 
-    def send(t, seconds=0.0, pose=None, held=False):
+    def send(t, seconds=0.0, pose=None, held=False, judged=True):
         q, jaw = motion.at(t) if pose is None else pose, 0.0 if motion.jaw_path is None else motion.jaw_at(t)
         up = settle.up_in_trunk(guard, q[:10])
         for _ in range(max(1, round(seconds / config.LOOP_S))):
@@ -83,16 +83,18 @@ def play(job):
             lean = math.degrees(math.acos(float(np.clip(d.xmat[s.base].reshape(3, 3)[2] @ up, -1, 1))))
             seen["lean_deg"] = max(seen["lean_deg"], lean)
             seen["trim_deg"] = max(seen["trim_deg"], math.degrees(np.abs(legs.trim).max()))
-            if lean > LEAN_DEG:
+            if judged and lean > LEAN_DEG:
                 raise Tipped
     where = "standing"
     try:
         read = np.r_[stand if np.array_equal(stand, stored.hub[:10]) else stand - s.offset, stored.hub[10:]]     # it stands there by balance, not by its readings
         if trimmed and not np.array_equal(stand, stored.hub[:10]):
             # The policy's goals carry the weight already when the legs are taken over. Stiff legs for a moment show what they carry.
+            # That second is the simulation's own: put there with a mount that has not bent yet, the trunk swings by up to 11 degrees and comes back. A
+            # robot that goes over in it still leans when the next line looks.
             gain, bias = m.actuator_gainprm[s.leg_act, 0].copy(), m.actuator_biasprm[s.leg_act, 1].copy()
             m.actuator_gainprm[s.leg_act, 0], m.actuator_biasprm[s.leg_act, 1] = 5 * gain, 5 * bias
-            send(0.0, 1.0, read, held=True)
+            send(0.0, 1.0, read, held=True, judged=False)
             legs.trim = np.clip(5 * (d.ctrl[s.leg_act] - d.qpos[s.leg_q]), -settle.LEG_BOUND, settle.LEG_BOUND)
             m.actuator_gainprm[s.leg_act, 0], m.actuator_biasprm[s.leg_act, 1] = gain, bias
         send(0.0, 0.5, read)
