@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 58237,
-      "sha256": "415f2315288506f127b8ce0c3fe5de2c7e551783eef2efa1709d528a3f58e6af"
+      "bytes": 58581,
+      "sha256": "d0580abb680875ae933b77a04585ef556aaff202e59cb21bd714d0503d9dc535"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -1777,8 +1777,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 39418,
-      "sha256": "39e60abdf25f04fe23edef7e780677fb9919f82a792be0bf9d74dcded90aca78"
+      "bytes": 39396,
+      "sha256": "8185067655f59e089b0e7b4e0b1a8aefb9852a363c1304dd85cafa1d562b6831"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -3731,5 +3731,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123950583
+  "total_bytes": 123950905
 }
