@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 48851,
-      "sha256": "f6335f08743ff9467ac7ddf92e8d9e19504a6a4d18aad96fcc90e4f841980a96"
+      "bytes": 49017,
+      "sha256": "daf479c9ffdc1b26209e6da0e4bd2b4ecedac1bd744637df86f30be32944c745"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 17460,
-      "sha256": "d70d84cbbc8933391fc29b0fa976a2339f8f3012e29bcb36d41ecf0b05c9de30"
+      "bytes": 17533,
+      "sha256": "99cc6a6db51cbb311801fe6fff4f1baefef6841a762bb4c177ba20dfcbac26e4"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -872,8 +872,8 @@
     },
     {
       "path": "hollow/LINK_STRENGTH.md",
-      "bytes": 9263,
-      "sha256": "f8fda6a8ba2ee84b21867f0c495675304157932eb2ae107be563335295ff4ea1"
+      "bytes": 9336,
+      "sha256": "58e0657ae0f3e207c11a498ed0ec3990b3d2964812e6ecc5978b7350fcc9fc4e"
     },
     {
       "path": "hollow/LOCAL_CORE.md",
@@ -1992,8 +1992,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 95731,
-      "sha256": "766047111f4985f1d6d08b3b972aa8f95e73f063c25982297822e8bfead57cea"
+      "bytes": 95878,
+      "sha256": "7319942634be40e49112d6636b5ff6ab829e29049a1d8f5e61c1dd1e1ef77b1c"
     },
     {
       "path": "robot/soduck/support.py",
@@ -3591,5 +3591,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123209591
+  "total_bytes": 123210050
 }
