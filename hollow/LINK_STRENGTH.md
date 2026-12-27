@@ -20,18 +20,18 @@ Hours at full stick with all commands together, at the steps of now, 1.1 times a
 | `elbow_to_forearm_roll`, before | the mount gives way | 0.12 | 2.3 |
 | `elbow_to_forearm_roll`, before | all together 3 | 0.094 | 1.8 |
 | `elbow_to_forearm_roll`, now | nominal | 50 / 32 | 610 / 400 |
-| `elbow_to_forearm_roll`, now | the mount gives way | 15 / 8.5 | 200 / 120 |
-| `elbow_to_forearm_roll`, now | all together 1 | 16 / 11 | 230 / 150 |
-| `elbow_to_forearm_roll`, now | all together 2 | 21 / 14 | 260 / 180 |
-| `elbow_to_forearm_roll`, now | all together 3 | 9.9 / 6.4 | 130 / 88 |
-| `elbow_to_forearm_roll`, now | all together 4 | 27 / 18 | 330 / 220 |
+| `elbow_to_forearm_roll`, now | the mount gives way | 15 / 8.7 | 200 / 120 |
+| `elbow_to_forearm_roll`, now | all together 1 | 17 / 11 | 230 / 150 |
+| `elbow_to_forearm_roll`, now | all together 2 | 21 / 13 | 250 / 170 |
+| `elbow_to_forearm_roll`, now | all together 3 | 9.7 / 6.3 | 130 / 86 |
+| `elbow_to_forearm_roll`, now | all together 4 | 27 / 17 | 330 / 220 |
 | `Rotation_Pitch_SO101`, before | the mount gives way | 0.16 | 2.9 |
 | `Rotation_Pitch_SO101`, before | all together 3 | 0.026 | 0.57 |
 | `Rotation_Pitch_SO101`, now | nominal | 130 / 51 | 1400 / 630 |
-| `Rotation_Pitch_SO101`, now | the mount gives way | 8 / 5 | 110 / 72 |
-| `Rotation_Pitch_SO101`, now | all together 1 | 1.2 / 0.82 | 20 / 14 |
-| `Rotation_Pitch_SO101`, now | all together 2 | 2.2 / 1.5 | 35 / 23 |
-| `Rotation_Pitch_SO101`, now | all together 3 | 1.2 / 0.82 | 20 / 14 |
+| `Rotation_Pitch_SO101`, now | the mount gives way | 7.7 / 4.8 | 110 / 70 |
+| `Rotation_Pitch_SO101`, now | all together 1 | 1.2 / 0.83 | 20 / 14 |
+| `Rotation_Pitch_SO101`, now | all together 2 | 2.2 / 1.5 | 34 / 23 |
+| `Rotation_Pitch_SO101`, now | all together 3 | 1.2 / 0.83 | 20 / 14 |
 | `Rotation_Pitch_SO101`, now | all together 4 | 1.7 / 1.2 | 27 / 20 |
 
 **Where walking cracks the forearm link first now:** no place stands out any more. The lowest hours lie at four of them, by robot and by cube size: the short front wall of the round end on the elbow servo's horn, between the fork's two arms, at (12, 3, -7) mm; the wall of a screw hole behind it at (3, -7, -15); the root of the lower arm, on its inner side, at (16, -18, -11); and the foot of the cable clip on that arm at (46, -2, -10). With the arm in its walking posture the first is in view from the front and above, the second from the right, into the holes, the third from behind and below, and the fourth from the front and below. A crack runs along the arm, so the [paint lines](BUILD.md#assembly) across the wall and across the arm show it. Such a crack drops nothing yet.
