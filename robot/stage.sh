@@ -363,9 +363,11 @@ walk_record() {  # the last walk's recording, from the Duck; one that went off w
 }
 
 walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer one would have to be brought up first
-    local code=0
+    local code=0 why
     remote <<<'[[ -f ~/so_duck/runtime/scripts/soduck_walk.py && -f ~/so_duck/policy.onnx ]]' ||
         stop "the walking program is not on the Duck, or the Duck does not answer" "The stages come first, from bash robot/stage.sh 1 on (BRINGUP.md). If they have passed, see that the Duck is on, and run it again."
+    why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; print(stage.not_brought_up(stage.RECORD) or str())"') || why=""
+    [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Take the stages that it names, then run it again."          # before anything more is done by hand; the program itself looks too
     end_what_runs
     walk_record "the walk before"
     sellers_program
