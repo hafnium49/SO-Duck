@@ -110,6 +110,21 @@ def test_another_pad_that_lacks_a_control_is_no_link_and_does_not_end_the_readin
     assert looked().connected
 
 
+def test_another_pad_than_the_one_learned_is_not_listened_to(sdl):
+    """Its stick may count the other way: a pad taken up in the middle of a walk sent the robot back."""
+    plug(sdl)
+    push(sdl, 0.5)
+    name = pygame.joystick.Joystick(0).get_name()
+    for learned, heard in (("another", False), (name, True), (None, True)):
+        device = Device(name=learned)
+        device.start()
+        try:
+            waited(lambda: device.latest is not None and (device.latest.connected or device.stranger is not None))      # noqa: B023
+            assert device.latest.connected is heard and device.stranger == (None if heard else name)
+        finally:
+            device.stop()
+
+
 def test_a_pad_that_does_not_open_yet_is_no_link_and_does_not_end_the_reading(sdl, looked, monkeypatch):
     """Over Bluetooth it can be in the list before it opens."""
     opens, tries = pygame.joystick.Joystick, []

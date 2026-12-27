@@ -74,6 +74,7 @@ def to_pi(record, config, progress, say=print):
     armprep.merge_config(config, **{k: found["config"][k] for k in FOUND})
     progress.data["passed"]["2"] = found["passed"]
     progress.withdraw(3, steps_too=True)
+    progress.asked("arm", "forearm", "shoulder")             # measured since
     progress.save()
     say("stage 2's zeros and figures are stored on the Duck")
     return True

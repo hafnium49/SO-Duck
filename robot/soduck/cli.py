@@ -307,7 +307,8 @@ def _run(args, say=None, stdin=None, max_cycles=None):
     if not args.no_pad:
         from .gamepad import Device
         mapping = HOME / "soduck_gamepad.json"
-        pad = Device(Device.load_map(mapping) if mapping.exists() else None)
+        from .stage import RECORD, learned_pad
+        pad = Device(Device.load_map(mapping) if mapping.exists() else None, name=learned_pad(RECORD))
         pad.start()
     terminal = Terminal(stdin or sys.stdin).start()
     controller = Controller(hwi, sets, restance, arm=arm, free=FreeControl(arm, margins=ON_STAND) if args.bench_study_fixture else FreeControl(arm), pad=pad, terminal=terminal,
@@ -501,6 +502,10 @@ def cmd_changed(args, say=print):
         say(f"not recorded: {exc}")
         return 2
     say(f"recorded at {hours.data['walked_s'] / 3600:.1f} h walked: " + "; ".join(f"a new {PARTS[part][0]}, to be changed after {h:.1f} h more" for part, h in limits.items()))
+    from . import stage
+    stage.Progress(stage.RECORD, stage.program_digest()).ask("mount" if "mount" in limits else args.part)
+    say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in limits else
+        "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")
     return 0
 
 

@@ -60,7 +60,7 @@ from . import policy
 from . import upkeep
 from .controller import Controller, deaf, heard, steady, to_a_stand
 from .policy import FAST_GAIT
-from .stage import RECORD
+from .stage import RECORD, learned_pad, not_brought_up
 
 UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # SHA-256 of upstream's walking script at c1876c5, with line endings as LF and the trailing newlines
@@ -192,7 +192,7 @@ def build_controller(walker, motions=DATA / "motions.json", no_pad=False, contra
     if pad is None and not no_pad:
         from .gamepad import Device
         mapping = Path.home() / "soduck_gamepad.json"
-        pad = Device(Device.load_map(mapping) if mapping.exists() else None)
+        pad = Device(Device.load_map(mapping) if mapping.exists() else None, name=learned_pad(RECORD))
         pad.start()
     if terminal is None:
         terminal = Terminal(sys.stdin).start()
@@ -543,6 +543,11 @@ def main(rlwalk=None, argv=None, halt=None):
     except policy.Refused as exc:
         print(exc)
         return 2
+    if args.replay_obs is None:
+        why = not_brought_up(RECORD)
+        if why is not None:
+            print(f"not walking: {why}")
+            return 2
     with steady():
         return _walk(rlwalk, args, halt)
 
