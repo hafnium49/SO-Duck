@@ -16,6 +16,8 @@ less. It does not refuse to start: the inspection is the operator's. In a stage 
 (quiet), since the stage has prompts and a look of its own.
 
     python -m soduck hours                   the count and whether an inspection or a new part is due
+    python -m soduck hours --kept FILE        first the owner's PC's copy of the count is taken, if the Duck's is gone, cannot be read
+        or has walked less: a card that was written anew. robot/stage.sh copies it both ways
     python -m soduck changed all|mount|forearm|shoulder [--limit H]
         a new one of these parts is on: its hours start from here. --limit sets how many it may walk, as
         MAINTENANCE.md's look at the old one says
@@ -155,6 +157,24 @@ class Hours:
             return False
         self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, time.monotonic()
         return True
+
+    def take_kept(self, path):
+        """The owner's PC's copy, if it knows more: the count is gone or cannot be read, as on a card written anew, or has walked less.
+        The words that say so, or None. A file that cannot be read is kept beside it."""
+        theirs = Hours(path)
+        if not theirs.path.exists() or theirs.problem or not (theirs.data["walked_s"] > 0 or theirs.data["inspections"] or theirs.data.get("parts")):
+            return None
+        gone = not self.path.exists()
+        if not gone and not self.problem and not (self.data["walked_s"] < theirs.data["walked_s"]):
+            return None
+        why = "the Duck had no count of the hours walked" if gone else "the Duck's count of the hours walked could not be read" if self.problem else \
+            f"the Duck's count of the hours walked had only {self.data['walked_s'] / 3600:.1f} h"
+        if self.problem and self.path.exists():
+            os.replace(self.path, self.path.with_name(self.path.name + ".unreadable"))
+        self.problem, self.data = None, theirs.data
+        if not self.save():
+            return self.problem
+        return f"{why}: this PC's copy is put back, {self.data['walked_s'] / 3600:.1f} h"
 
     # ------------------------------------------------------------ counting
     def add(self, seconds):

@@ -474,6 +474,11 @@ def cmd_step(args, bus=None, say=print, now=time.monotonic, wait=time.sleep):
 def cmd_hours(args, say=print):
     from .upkeep import Hours
     hours = Hours(args.file)
+    if args.kept:
+        said = hours.take_kept(args.kept)
+        if said:
+            say(said)
+        return 0
     due, message = hours.status()
     say(message)
     old, message = hours.parts_status()
@@ -589,6 +594,7 @@ def parser():
     s.add_argument("--no-pad", action="store_true")
     s.add_argument("--record")
     s = sub.add_parser("hours")
+    s.add_argument("--kept", help="take this copy of the count if the Duck's own is gone or older, and say no more")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     s = sub.add_parser("inspected")
     s.add_argument("--interval", type=float, help="hours of walking to the next inspection")
