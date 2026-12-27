@@ -50,8 +50,11 @@ FALL_TORQUE_LIMIT = 150              # ASSUMED (spikes/falls): each arm servo's 
 
 FEET_TOLERANCE = (5.0, 3.0)          # mm, deg: ASSUMED, for a Controller built without a file's (the tests). cli run gives each set's own from the search and refuses a file that states none (DESIGN 7.6)
 STILL_SPEED = 0.1                    # rad/s: every leg slower than this, for the pickup's correction
-STILL_RANGE = 0.05                   # rad: every leg joint inside this range ...
-STILL_S = 0.5                        # ... for this long, with the walking command zero: standing still (ASSUMED)
+STILL_RANGE = 0.08                   # rad: every leg joint inside this range. In 560 simulated walks the widest joint swung 0.12 at the least while the policy stepped.
+#                                      Standing it hunts by 0.045 with 2 deg of play in the gears (0.05, before 2026-12-28, was close for worn ones)
+SINKS = 0.05                         # rad: and none goes one way all the time by more than this: a leg that gives way does, one that hunts does not
+STILL_SINGLE = 0.15                  # rad: and no single reading further from another than this
+STILL_S = 0.5                        # s: all that for this long, with the walking command zero: standing still (ASSUMED)
 SILENT_S = 0.2                       # a servo that has not answered for this long ends a walk (ASSUMED)
 JAW_OPEN_TOLERANCE = math.radians(3.0)
 STOOD_CYCLES = 50                    # 1 s of accelerometer readings while standing still ...
@@ -99,7 +102,7 @@ class StillWatch:
 
     From the angles, not the speeds: a speed reading is noisy, and one high value must not count as walking.
     Noise is taken off by the mean of each fifth of the window, a tenth of a second against a stride of 0.54 s;
-    three times the range is allowed to single readings. A cycle without all ten legs is left out; with fewer
+    STILL_SINGLE is allowed to single readings. A cycle without all ten legs is left out; with fewer
     than half of them in the window nothing is said to stand."""
 
     def __init__(self):
@@ -124,12 +127,14 @@ class StillWatch:
         if t - self.since < STILL_S - 1e-9 or len(self.seen) < STILL_S * config.LOOP_HZ / 2:
             return False
         rows = np.array([q for _, q in self.seen])
-        if not (rows.max(axis=0) - rows.min(axis=0)).max() < 3 * STILL_RANGE:
+        if not (rows.max(axis=0) - rows.min(axis=0)).max() < STILL_SINGLE:
             return False
         each, over = divmod(len(rows), 5)                # the first fifths are one longer where it does not divide
         starts = np.arange(5) * each + np.minimum(np.arange(5), over)
         means = np.add.reduceat(rows, starts) / np.diff(np.r_[starts, len(rows)])[:, None]
-        return bool((means.max(axis=0) - means.min(axis=0)).max() < STILL_RANGE)
+        steps = np.diff(means, axis=0)
+        sinks = (np.all(steps > 0, axis=0) | np.all(steps < 0, axis=0)) & (np.abs(means[-1] - means[0]) > SINKS)
+        return bool((means.max(axis=0) - means.min(axis=0)).max() < STILL_RANGE and not sinks.any())
 
     def mean(self):
         """The leg angles over the window."""
