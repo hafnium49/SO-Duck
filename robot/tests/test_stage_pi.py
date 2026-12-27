@@ -175,6 +175,41 @@ def test_a_steady_thumb_and_a_late_radio_do_not_slow_the_walk_and_a_later_one_st
     stopped(slow, 1, "notices the lost gamepad")
 
 
+@pytest.mark.parametrize("still_s, frozen_s", [(0.1, 0.3), (0.4, 0.8), (0.7, None)])
+def test_a_thumb_that_holds_still_for_a_moment_is_no_lost_link(tmp_path, still_s, frozen_s):
+    """Gamepads send only what changes, so a stick held over keeps one value now and then: in a walk that must not read as a gamepad that is gone."""
+    rig = pi(tmp_path)
+    rig.duck.late_s = 1.0
+    longest = lambda *a: still_s                         # noqa: E731
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(stage_pi, "changes", longest)
+        assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-20:])
+    assert json.loads(rig.config.read_text())["stage_1"]["frozen_s"] == frozen_s
+
+
+@pytest.mark.parametrize("status, waits", [((3, 3, 3, 3), 0), ((1, 3, 3, 0), 60), ((0, 3, 1, 3), math.inf), ((3, 0, 3, 3), math.inf)])
+def test_the_imus_calibration_waits_a_minute_for_its_compass_and_for_the_rest_until_they_are_content(monkeypatch, status, waits):
+    import sys
+    import types
+    now, seen = [0.0], []
+
+    class BNO055:
+        calibration_status = status
+
+    class Imu:                                           # as upstream's: it asks until the sensor says so
+        def __init__(self, rate, calibrate, upside_down):
+            sensor = BNO055()
+            while not sensor.calibrated and now[0] < 300:
+                now[0] += 0.1
+            seen.append((sensor.calibrated, upside_down))
+    monkeypatch.setitem(sys.modules, "adafruit_bno055", types.SimpleNamespace(BNO055=BNO055))
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime", types.ModuleType("mini_bdx_runtime"))
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime.raw_imu", types.SimpleNamespace(Imu=Imu))
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+    exec(stage_pi.CALIBRATE, {})
+    assert seen == [(waits < 300, False)] and (waits > 300 or now[0] == pytest.approx(waits, abs=0.2))
+
+
 def test_a_gamepad_with_other_numbers_gets_its_own_mapping(tmp_path):
     rig = pi(tmp_path)
     swap = {"X": "Y", "Y": "X"}
@@ -443,7 +478,7 @@ def test_an_imu_without_a_calibration_makes_its_own_or_stops(tmp_path, works):
     shell = rig.shell
 
     def calibrates(*command, **kw):
-        if "calibrate_imu.py" not in command:
+        if stage_pi.CALIBRATE not in command:
             return shell(*command, **kw)
         if works:
             made.write_bytes(b"x")

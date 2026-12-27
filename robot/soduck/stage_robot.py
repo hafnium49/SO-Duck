@@ -68,15 +68,17 @@ FULL_V = 8.1                            # (call) what two full cells still read 
 REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at such a peak: below it the Pi goes, and the robot falls
 AMP = 0.0065                            # A per count of Present_Current
 MISSED_SHARE = 1e-3                     # (call) of the loops. The program asks once more in the same cycle, so what is lost in one alone does no harm
-ASKED_SHARE = 1e-3                      # (call) of a motion's or a walk's answers, asked for twice: more is a plug that is working loose
+ASKED_SHARE = 1e-2                      # (call) of a motion's or a walk's cycles, in which something was asked for twice: more is a plug that is working loose
 LATE_MS = 80.0                          # (call) one arm joint's delay beyond the middle one's: friction and sag leave a sound one up to some 40 out
 BOARD_FIT_DEG, BOARD_INFO = 30.0, 1.5   # (call) leans that tell the board's turn: up to so many deg, for a sole that tips tips further out; and how much of them (the sum of their squared sines)
 LOOP_MS, NEAR_MODEL_MS = 15.0, 2.0
+PERIOD_MS, LATER_MS = 25.0, 40.0        # (call) the loop's period: of 95 and of 99 cycles in a hundred. A small Pi with a radio on it is late now and then
 LONGEST_S = 0.1                         # (call) no single cycle of a walk later than this: as long as the program lets the IMU be silent
 PROBE_S = 120.0
 PAD_AWAKE_S = 480.0                     # (call) gamepads switch themselves off after some quarter of an hour untouched
 CARRIED_S = 0.3                         # (call) a robot carried by hand turns faster than drive.TURNS_RAD_S for longer than this in all; one that is knocked does not
 LEAN_DEG = 3.0                          # (call) standing, while the arm moves
+LIGHT_DEG = 2.0                         # (call) the trunk so near to how its legs have it on flat soles: a sole whose switch opened then lies on the floor, lightly
 BOARD_DEG = 8.0                         # (call) by how much the IMU's board may sit turned about the vertical in the trunk. Stage 1 cannot tell: it tips the
                                         # robot by hand. The far reaches can: a trunk that leans by 55 degrees reads 3 degrees to one side for each 3.7 of it
 FIT_DEG, FITTED = 1.0, 3                # (call) a joint's delay counts where the servo that was fitted goes as it went, within so much; of the arm's six, so many
@@ -258,7 +260,7 @@ def still_as_read(rig, sheet):
             break
         why = (f"The soles read {abs(twist):.1f} degrees otherwise than in stage 3. " if pair <= PAIR_DEG else
                f"The two legs read {pair:.1f} degrees otherwise against each other than in stage 3, at the {joint.replace('_', ' ')}. " + (SET_DOWN_TIED if rig.stage == 3 else SET_DOWN))
-        rig.ask(why + "Push each sole flat into its outline on the block: press each heel and each toe down, one after the other. Let go.")
+        rig.ask(why + "Push each sole flat into its outline on the block: press each heel and each toe down, one after the other. Then lay one hand across both feet, pressing lightly, and keep it there for the Enter.")
         twist, joint, pair = read()
     if rig.stage >= 4:
         compared(rig, sheet, "on the blocks, the soles' twist has changed since stage 3 by", twist, SEATED_DEG)
@@ -375,9 +377,10 @@ def leg_zeros(rig, sheet):
         off = off_zero(rig, hub)
         pair, before, pitch = off[:5] - MIRROR * off[5:], pitch, twist_of(off)
         if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG):
-            if attempt >= 2 and not (attempt == 2 and new_zero(rig, off)):
+            stored = attempt == 2 and new_zero(rig, off)
+            if attempt >= 2 and not stored:
                 break
-            prompt = "Once more. " + SET_DOWN_TIED + seat
+            prompt = "Now with its new zero. " + seat if stored else "Once more. " + SET_DOWN_TIED + seat
         elif abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG:
             break
         else:                                            # a heel that stands up reads as a twist too, and would be stored as one
@@ -560,6 +563,7 @@ def board_turn(seen, upright):
     return math.degrees(math.atan2(across, along))
 
 
+PI_BUSY = "The Pi did something else for a moment. Run the same command again. If it repeats, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1)
 SOLES_FLAT = "The next time, set both soles flat into their outlines, or at stage 5 on clear floor, the tether slack and nobody's hand on the robot"
 
 
@@ -578,9 +582,10 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
-    sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
     seen = [(r["imu"][3:6], settling.up_in_trunk(arm, np.asarray(r["present"][:10], float))) for r in rows if r.get("imu") is not None and r.get("present") is not None]
     if not seen:
+        if longest * config.LOOP_S > 0.1:
+            sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
         raise Stop(f"{what}: no IMU reading beside the legs'", BUILDER)
     k = min(len(seen), 10)
     smooth = [np.mean(seen[i:i + k], axis=0) for i in range(0, len(seen) - k + 1, k)]
@@ -594,8 +599,16 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         """The world's up as the IMU's board should read it with the legs so."""
         v = watches.turned(upright[0], upright[1], legs)
         return v * math.cos(turn) + np.cross(up, v) * math.sin(turn) + up * float(up @ v) * (1 - math.cos(turn))
-    sheet.reading(f"{what}: the trunk leaned by", max(lean(read, told(legs)) for read, legs in smooth), "deg", high=LEAN_DEG,
-                  do=SOLES_FLAT + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this", redo=redo)
+    leaned_by = max(lean(read, told(legs)) for read, legs in smooth)
+    # Far out, all the weight goes to one foot's toes. A switch that opens there while the trunk stands as its legs have it on flat soles is a foot
+    # that presses lightly: the other one stays closed, and both are when the arm is back
+    light = leaned_by <= LIGHT_DEG and all(feet[-1]) and longest_run(not any(f) for f in feet) * config.LOOP_S <= 0.1
+    if light and longest * config.LOOP_S > 0.1:
+        sheet.note(f"{what}: a sole pressed lightly for", longest * config.LOOP_S, f"{longest * config.LOOP_S:.2f} s, the trunk where its legs have it")
+    else:
+        sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
+    sheet.reading(f"{what}: the trunk leaned by", leaned_by, "deg", high=LEAN_DEG,
+                  do=SOLES_FLAT + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this. If it repeats at the same posture with both soles flat, start a session: the legs may bend more than their model", redo=redo)
     return upright
 
 
@@ -1126,8 +1139,9 @@ def asked_twice(sheet, rows, what):
     warmth = next((r["temperature"] for r in reversed(rows) if r.get("temperature")), {0: math.nan})
     cold = min(warmth, key=lambda i: warmth[i])
     sheet.reading(f"{what}: the coldest servo is {cold}", warmth[cold], "C", low=COLD_C, do=NO_WARMTH.format(cold))
-    sheet.reading(f"{what}: answers that had to be asked for twice", sum(r.get("asked_again") or 0 for r in rows), f"in {len(rows)} cycles",
-                  high=max(2, round(ASKED_SHARE * len(rows) * len(config.ALL_IDS))), digits=0, do=PLUGS)
+    # the cycles, not the answers: one question lost on the wire silences all seventeen at once
+    sheet.reading(f"{what}: cycles in which an answer had to be asked for twice", sum(bool(r.get("asked_again")) for r in rows), f"of {len(rows)}",
+                  high=max(3, round(ASKED_SHARE * len(rows))), digits=0, do=PLUGS)
 
 
 def judge_walk(rig, sheet, rows, what):
@@ -1143,15 +1157,19 @@ def judge_walk(rig, sheet, rows, what):
     if not math.isfinite(seen["tilt_deg"]):
         raise Stop(f"{what}: no IMU reading", BUILDER)
     sheet.reading(f"{what}: without an IMU reading for", seen["blind_s"], "s", high=0.1, do="Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)")
-    sheet.reading(f"{what}: the trunk tilted by at most", seen["tilt_deg"], "deg", high=data["tilt_deg_max"], do="Hold the tether, and keep the record")
+    # A robot that sways more than its simulation has no fault that a hand could find; half way to a fall it stops. In between it is said
+    sheet.reading(f"{what}: the trunk tilted by at most", seen["tilt_deg"], "deg", high=(data["tilt_deg_max"] + watches.FALL_DEG) / 2, do="Run the same command again, the tether a little shorter. If it repeats, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1))
+    if seen["tilt_deg"] > data["tilt_deg_max"]:
+        sheet.note(f"{what}: that is more than in the simulation", data["tilt_deg_max"], f"{data['tilt_deg_max']:.0f} deg there. Nothing to do")
     for joint in config.ARM:
         # the simulation's largest, and what a real joint may be off at rest already: friction and the dead zone, which the simulated servos lack
         sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=data["arm_error_deg_max"][joint] + ON_TARGET_DEG, do=BUILDER)
         sheet.reading(f"{what}: {joint} at its torque limit for", seen["at_limit_s"][joint], "s", high=data["seconds_at_limit_max"], do=BUILDER)
     # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
     gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])
-    sheet.reading(f"{what}: the longest wait for a cycle", float(gaps.max()), "s", high=LONGEST_S, do="The Pi did something else for a moment. Run the same command again. If it repeats, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1))
-    sheet.reading(f"{what}: the loop's period, 99th percentile", float(1e3 * np.percentile(gaps, 99)), "ms", high=1e3 * config.LOOP_S * 1.25, do=BUILDER)
+    sheet.reading(f"{what}: the longest wait for a cycle", float(gaps.max()), "s", high=LONGEST_S, do=PI_BUSY)
+    for share, most in ((95, PERIOD_MS), (99, LATER_MS)):
+        sheet.reading(f"{what}: the loop's period, {share}th percentile", float(1e3 * np.percentile(gaps, share)), "ms", high=most, do=PI_BUSY)
     sheet.check(f"{what}: every servo answered every time", not any(r.get("missing") for r in walked), do=PLUGS)
     asked_twice(sheet, walked, what)
     # the program's own look comes to each leg every ten seconds, and a walk is over in five: one that let go in it was filed as walked
@@ -1404,9 +1422,19 @@ def one_walk(rig, sheet, drive, command, k, sign):
     return stopped, soles, rows
 
 
-def stood_still(sheet, data, say, stopped):
-    sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop. If it stepped on with the sticks let go, a stick rests off its middle: "
-                  "move it to its end and let it spring back a few times, and if it repeats, take another gamepad. Then stage 1 again, which learns its controls, and those after it")
+TREMBLES = ("Its sticks read their middles and its soles stay down, so it stands, but its legs swing to and fro and the program takes that for steps. Look for play at each hip, knee and ankle, "
+            "horn screws first. If there is none: " + BUILDER)
+
+
+def on_both_soles(rows, seconds=2.0):
+    """These last seconds the sticks asked for nothing and neither foot left the floor: a robot that does not stand still so trembles."""
+    last = [r for r in rows if r["t"] > rows[-1]["t"] - seconds]
+    return not any(any(r["walk"][:3]) for r in last if r.get("walk")) and longest_run(not all(r.get("feet") or [False]) for r in last) * config.LOOP_S < 0.1
+
+
+def stood_still(sheet, data, say, stopped, trembles=False):
+    sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop. " + (TREMBLES if trembles else "If it stepped on with the sticks let go, a stick rests off its middle: "
+                  "move it to its end and let it spring back a few times, and if it repeats, take another gamepad. Then stage 1 again, which learns its controls, and those after it"))
 
 
 def walks(rig, sheet):
@@ -1432,7 +1460,7 @@ def walks(rig, sheet):
         k, sign, say = AXES[command["axis"]], command["sign"], command["say"]
         stopped, soles, rows = one_walk(rig, sheet, drive, command, k, sign)
         save_rows(rig, drive, f"walk_{n}.jsonl")
-        stood_still(sheet, data, say, stopped)
+        stood_still(sheet, data, say, stopped, not math.isfinite(stopped) and on_both_soles(rows))
         judge_walk(rig, sheet, rows, say)
         if k < 2:                                        # nothing on the robot sees how far it goes: one that steps on its spot reads like one that walks
             rig.yes(f"Did it go {say.split(',')[0]}, by the length of its foot at least?", sheet, "Push the stick further over. If it steps on its spot all the same: " + BUILDER)

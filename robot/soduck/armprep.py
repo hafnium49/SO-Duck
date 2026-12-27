@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 import unicodedata
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -619,13 +620,17 @@ def figures(paths, predicted, torque_limit, payload):
     margin, floor = predicted["margin"], predicted["floor_deg"]
     goals, worst, share = [], np.zeros(6), np.zeros(6)
     for path in paths:
+        silent, running = [], deque(maxlen=5)
         with (gzip.open if str(path).endswith(".gz") else open)(path, "rt", encoding="utf-8") as stream:
             for number, line in enumerate(stream, 1):
                 row = json.loads(line)
                 if row.get("mode") != "moving" or row.get("arm") is None or row.get("present") is None:
                     continue
                 if row.get("missing") or row.get("feedback_fault"):
-                    raise Refused(f"{path}, line {number}: a servo did not answer in this recording; record the motion again")
+                    silent.append(number)                # one lost answer is the wire's, and its row tells nothing
+                    if len(silent) > 3:
+                        raise Refused(f"{path}, lines {silent}: a servo did not answer in this recording; record the motion again")
+                    continue
                 volts = row.get("voltage")
                 if not (isinstance(volts, (int, float)) and volts > 0):
                     raise Refused(f"{path}, line {number}: a reading is not a number (the voltage)")
@@ -635,7 +640,8 @@ def figures(paths, predicted, torque_limit, payload):
                 if not (np.isfinite(error).all() and np.isfinite(loads).all()):
                     raise Refused(f"{path}, line {number}: a reading is not a number")
                 goals.append(arm)
-                worst, share = np.maximum(worst, error), np.maximum(share, loads)
+                running.append(loads)                    # the middle one of five: a gear that breaks loose is one reading of full duty, and no limit
+                worst, share = np.maximum(worst, error), np.maximum(share, np.median(running, axis=0) if len(running) == running.maxlen else 0.0)
     if not goals:
         raise Refused("no moving arm in these recordings: run stored motions with --record first")
     travel = np.degrees(np.ptp(np.array(goals), axis=0))
