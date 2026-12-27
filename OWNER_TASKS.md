@@ -112,7 +112,7 @@ The work goes on with these as they stand. Say if you want one changed.
 | Say where heavy computing runs | A [default](#decisions-that-wait-on-no-one) that you can change. Nothing waits on it |
 | Run the commands of each bring-up stage one by one and note the readings | One command for each stage, which asks for each step by hand and files the readings |
 | Prepare the arm's servos one at a time, plugging in seven in turn | One command and two connections: the new seventh alone, then the six of the follower arm in one chain, if each answers on its own ID. All of it is done once, before the conversion |
-| Four readings from a meter: the Pi's 5 V, the current into it, the servo board under load, the battery watch | None, and no meter to buy. The servos read their own voltage, with and without load, checked against stage 2's regulated supply. The Pi's regulator is loaded harder than the program ever does, and has to hold |
+| Four readings from a meter: the Pi's 5 V, the current into it, the servo board under load, the battery watch | None of the four: a multimeter is used once, for the plug of the arm's supply ([WIRING.md](WIRING.md#the-independent-stop)). The servos read their own voltage, with and without load, checked against stage 2's regulated supply. The Pi's regulator is loaded harder than the program ever does, and has to hold |
 | Move the USB plug at the Pi from the Duck's servo board to the arm's and back, inside the closed body | Not needed: stage 2 runs on your PC, with the Duck off |
 | Photographs of where the hands, the sling and the tether go | Not needed: the robot stands on the stand, and the places for the hands come from the model. Say only if one cannot be held |
 | The floor template, printed or drawn by hand and measured. It was in the build plan and missing here | On the purchase list, as an A3 print at 100 %. The two scale bars are still measured at stage 4, before its first use |
@@ -134,7 +134,7 @@ The work goes on with these as they stand. Say if you want one changed.
 | Which port carries which chain; a label on every plug | Not needed: the servo board's ports are interchangeable and every plug is keyed. One phone photograph before unplugging is what the way back follows |
 | Measure each cable in the body along its new route, and fit new ones | Not needed: the originals reach, since the Pi's new place is nearer than the head was. They are rerouted uncut and their slack tied |
 | Count the hours walked between inspections; read the recordings at each | The program counts the hours, says when an inspection is due and sums up its recordings |
-| Weigh one kit cable | Not needed: the six arm cables are bought at 26 AWG, about 5 g a metre, under the 6.5 g at which a posture is lost |
+| Weigh one kit cable | Not needed: the arm's cables are bought at 26 AWG, about 5 g a metre, under the 6.5 g at which a posture is lost |
 | Look whether the shell lifts 12 mm in place with the mount through it | Not needed: the builder trimmed the mount in CAD so that the shell goes over it, and the mount goes on at the conversion ([BUILD_PLAN.md](BUILD_PLAN.md) section 4) |
 | Confirm that the front of the body is free for the arm's cable | Seen at the conversion with the shell off. If it is blocked, the cable takes the rear gap, the designed fallback |
 | The separate test print and its report | Folded into task 3, and gone since [2026-12-23](#taken-off-on-2026-12-23) |

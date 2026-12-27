@@ -543,7 +543,7 @@ def subclass(upstream):
             gone = (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
             legs, blind = set(config.LEG_IDS.values()), "IMU fault" in str(c.feedback_fault)
             self.faults.update(dict.fromkeys(({"horn", "arm"} if legs & gone else set()) | ({"arm"} if gone - legs else set()) |
-                                             ({"horn"} if c.leg_told or c.horn_moved else set()) | ({"body"} if blind else set()), True))
+                                             ({"horn"} if c.leg_told or c.horn_moved else set()) | ({"soles"} if c.horn_moved else set()) | ({"body"} if blind else set()), True))
             if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
                 self.faults["floor"] = blind
 
@@ -553,7 +553,10 @@ def subclass(upstream):
                 return
             new, self.filed = dict(self.faults), dict(self.faults)
             try:
-                self.brought_up.ask(*(k for k in new if k != "floor"))
+                self.brought_up.ask(*(k for k in new if k not in ("floor", "soles")))
+                if "soles" in new and not self.brought_up.sent():
+                    self.brought_up.data["sent"] = {"at": None, "to": 5}             # a look at the horns does not answer what the legs have read
+                    self.brought_up.save()
                 if "floor" in new:
                     self.brought_up.set_floor(WALK) if new["floor"] else self.brought_up.off_floor()
             except OSError as exc:

@@ -6,10 +6,11 @@ later stage, and only if they rest on the stage 1 that it has itself: after anot
 """
 
 import json
+import os
 import time
 from pathlib import Path
 
-from . import armprep
+from . import armprep, stage
 
 FOUND = ("arm_signs", "arm_offsets", "saturation")       # what stage 2 stores in duck_config.json
 FILE = "for_the_duck.json"
@@ -95,6 +96,8 @@ def to_pi(record, config, progress, say=print):
     progress.data["taken"] = [*progress.data.get("taken", ()), found["passed"]]
     progress.data["passed"]["2"] = found["passed"]
     progress.withdraw(3, steps_too=True)
+    if progress.sent().get("to") == 2:
+        del progress.data["sent"]
     progress.asked("arm", "forearm", "shoulder")             # measured since
     if progress.floor() is not None and found.get("after_floor"):        # it fell and the PC's stage 2 came at once: asked at stage 3, a fall would take this new pass back
         progress.off_floor()
@@ -102,3 +105,13 @@ def to_pi(record, config, progress, say=print):
     progress.save()
     say("stage 2's zeros and figures are stored on the Duck")
     return True
+
+
+def not_brought_up(record=None, config=None):
+    """Before a walk, on the Pi: stage 2 can have been taken again on the PC, or begun, since the last stage here."""
+    record = stage.RECORD if record is None else record
+    try:
+        to_pi(record, config or os.path.expanduser("~/duck_config.json"), stage.Progress(record, stage.program_digest()), lambda *a: None)
+    except OSError as exc:
+        return f"the Duck's card cannot be written ({exc})"
+    return stage.not_brought_up(record)

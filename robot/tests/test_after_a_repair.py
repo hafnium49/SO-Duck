@@ -268,7 +268,7 @@ def test_a_stage_that_the_stop_sent_back_to_is_taken_and_does_not_stand(tmp_path
 
     def slipped(rig, sheet):
         raise stage.Stop("the soles read otherwise", stage_robot.SLIPPED)
-    assert stage.run(5, [stage.Step("soles", "The soles", slipped)], rig) == 1 and stage.Progress(rig.record, stage.program_digest()).data["sent"] == 3
+    assert stage.run(5, [stage.Step("soles", "The soles", slipped)], rig) == 1 and stage.Progress(rig.record, stage.program_digest()).data["sent"] == {"at": 5, "to": 3}
     kept = stage.Progress(rig.record, stage.program_digest())
     kept.set_floor(5)
     rig.hands.answer = lambda text: "y"
@@ -302,7 +302,67 @@ def test_a_horn_that_slipped_since_the_bring_up_is_asked_for_after_the_walk(tmp_
     walker.brought_up = stage.Progress(tmp_path, "a digest")
     walker.controller.horn_moved = True
     walker.run()
-    assert stage.Progress(tmp_path, "a digest").asks() == ["horn"]
+    kept = stage.Progress(tmp_path, "a digest")
+    assert kept.asks() == ["horn"] and kept.sent() == {"at": None, "to": 5}
+
+
+def test_what_the_legs_read_in_a_walk_is_not_answered_by_a_look(tmp_path):
+    """The soles read 2 degrees otherwise, the horns felt firm: y, "stage 5's pass stands", and the next walk said the same again."""
+    rig, _ = duck(tmp_path, 5)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, "a day")
+    kept.ask("horn")
+    kept.data["sent"] = {"at": None, "to": 5}
+    kept.save()
+    rig.hands.answer = lambda text: "y"
+    kept.asked("horn")
+    kept.save()
+    assert "the soles read otherwise" in stage.not_brought_up(rig.record)
+    kept.ask("horn")
+    ran = []
+    assert stage.run(5, [stage.Step("soles", "The soles", lambda rig, sheet: ran.append(1))], rig) == 0 and ran == [1]
+    assert stage.not_brought_up(rig.record) is None
+
+
+@pytest.mark.parametrize("then", ["stage 6", "stage 2"])
+def test_a_stop_of_stage_6_that_names_an_earlier_stage_holds_the_walk_until_one_of_the_two_passes(tmp_path, then):
+    """ "Its zero has moved: take stage 2 again", and the walk started on the old zero."""
+    rig, _ = duck(tmp_path, 6)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, "a day")
+
+    def off(rig, sheet):
+        if not went:
+            raise stage.Stop("the jaw", "Its zero has moved: take stage 2 again, which sets it")
+    went, steps = [], [stage.Step("jaw", "The jaw", off)]
+    assert stage.run(6, steps, rig) == 1 and "stage 6 stopped and named stage 2" in stage.not_brought_up(rig.record)
+    if then == "stage 6":
+        went.append(1)
+        assert stage.run(6, steps, rig) == 0 and stage.not_brought_up(rig.record) is None
+    else:
+        kept = stage.Progress(rig.record, stage.program_digest())
+        kept.withdraw(2)
+        assert kept.sent() == {} and "stage 2 has not passed" in stage.not_brought_up(rig.record)
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_a_walk_sees_that_stage_2_was_taken_again_on_the_pc(tmp_path, passed):
+    """It started on the arm's zeros of before: only stages 3 to 6 looked at what this PC had found since."""
+    from soduck import handover
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, "a day")
+    kept.data["sent"] = {"at": 6, "to": 2}
+    kept.save()
+    config = tmp_path / "duck_config.json"
+    config.write_text(json.dumps({"arm_offsets": "old"}))
+    (tmp_path / "stage2").mkdir()
+    new = {"after": kept.data["passed"]["1"], "passed": {"at": "b day", "digest": "x"} if passed else None, "at": "b day", "config": dict.fromkeys(handover.FOUND, "new")}
+    (tmp_path / "stage2" / handover.FILE).write_text(json.dumps(new))
+    assert (handover.not_brought_up(tmp_path, config) or "").startswith("stage 3 has not passed" if passed else "stage 2 has not passed")
+    assert json.loads(config.read_text())["arm_offsets"] == ("new" if passed else "old") and not stage.Progress(tmp_path, stage.program_digest()).sent()
 
 
 @pytest.mark.parametrize("answer", ["y", "n"])

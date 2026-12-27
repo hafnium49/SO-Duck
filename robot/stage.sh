@@ -335,7 +335,9 @@ count_on() {  # stage 1 on a card without passes: its count goes on from this PC
 python3 - <<'PY'
 import json, os
 own, kept = os.path.expanduser("~/so_duck_record/stages.json"), os.path.expanduser("~/so_duck_sitting/stages_from_pc.json")
-if not os.path.exists(own):
+try:
+    json.load(open(own))["steps"]
+except (OSError, ValueError, KeyError, TypeError):              # none, or damaged
     json.dump({"steps": {}, "passed": {}, "saved": json.load(open(kept)).get("saved", 0)}, open(own, "w"))
 PY
 EOF
@@ -356,18 +358,22 @@ leg_zeros_back() {  # a card written anew has the zeros from before stage 1: tho
     copy "$rec/duck_config_of_the_card.json" "$target:so_duck_sitting/duck_config_of_the_card.json"
     remote <<'EOF' || echo "note: this PC's copy of the leg servos' zeros could not be looked at"
 python3 - <<'PY'
-import json, os
+import json, os, shutil
 own, kept = os.path.expanduser("~/duck_config.json"), os.path.expanduser("~/so_duck_sitting/duck_config_from_pc.json")
 data, old, card = (json.load(open(p)) for p in (own, kept, os.path.expanduser("~/so_duck_sitting/duck_config_of_the_card.json")))
 zeros, old, card = data.setdefault("joints_offsets", {}), old.get("joints_offsets") or {}, card.get("joints_offsets") or {}
 new = {k: v for k, v in old.items() if abs(v - zeros.get(k, 0.0)) > 1e-6}
-if new and zeros != card:           # neither the copy of the card nor this PC's: a hand has set them since
+older = os.path.expanduser("~/so_duck_sitting/older_card")
+if new and zeros != card and not os.path.exists(older):           # neither the copy of the card nor this PC's: a hand has set them since
     print("   note: the leg servos' zeros on the Duck are not those that this PC last saw (" + ", ".join(sorted(new)) + "). They stay as they are; stage 3 looks at them")
 elif new:
     zeros.update(new)
+    shutil.copy2(own, own + ".of_the_older_card")
     json.dump(data, open(own + ".part", "w"), indent=2)
     os.replace(own + ".part", own)
     print("   this card is an older one: the zeros of " + ", ".join(sorted(new)) + ", stored since, are put back from this PC's copy")
+if os.path.exists(older):
+    os.remove(older)
 PY
 EOF
 }
@@ -387,7 +393,7 @@ EOF
     remote <<<'cd ~/so_duck_sitting && python3 duck_capture.py > /dev/null && mv ~/so_duck_capture.json .' || stop "the Pi's system could not be listed"
     mkdir -p "$rec/stage1"
     if older_card; then
-        remote <<<'cd ~/so_duck_record && mv stages.json "stages_of_an_older_card_$(date +%s).json"' || stop "the Duck does not answer"
+        remote <<<'cd ~/so_duck_record && mv stages.json "stages_of_an_older_card_$(date +%s).json" && touch ~/so_duck_sitting/older_card' || stop "the Duck does not answer"
         echo "   this card is an older copy than what this PC last saw of the Duck: the passes on it are put aside, and the stages begin anew"
     fi
     leg_zeros_back
@@ -459,6 +465,7 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
         if ! remote <<<'[[ -s ~/so_duck_record/stages.json ]]' && remote <<<true; then
             stop "stage 1 has not passed on this Duck" "Before the arm goes on: bash robot/stage.sh 1. If the arm is on, take it off first (MAINTENANCE.md, Inside the body)."
         fi
+        ! older_card || stop "$OLD_CARD" "$SINCE"
         fetch "$(cat "$rec/not_fetched")" || stop "the results could not be fetched from the Duck"
         switch_off
     fi
@@ -502,11 +509,20 @@ walk_record() {  # the last walk's recording, from the Duck; one that went off w
     echo "The last two minutes of $1: $kept/$at.jsonl"
 }
 
+arm_to_duck() {  # what stage 2 found on this PC, or that it was begun again and has not passed: the Duck takes it over before a later stage or a walk
+    local mine=$HOME/so-duck-record/arm/stage2
+    [[ -s $mine/for_the_duck.json ]] || return 0
+    remote <<<'mkdir -p ~/so_duck_record/stage2'
+    copy "$mine/for_the_duck.json" "$target:so_duck_record/stage2/"
+    [[ ! -s $mine/bus_arm.json ]] || copy "$mine/bus_arm.json" "$target:so_duck_record/stage2/"
+}
+
 walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer one would have to be brought up first
     local code=0 why
     remote <<<'[[ -f ~/so_duck/runtime/scripts/soduck_walk.py && -f ~/so_duck/policy.onnx ]]' ||
         stop "the walking program is not on the Duck, or the Duck does not answer" "The stages come first, from bash robot/stage.sh 1 on (BRINGUP.md). If they have passed, see that the Duck is on, and run it again."
-    why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; print(stage.not_brought_up(stage.RECORD) or str())"') || why=""
+    arm_to_duck
+    why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
     [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Take the stages that it names, then run it again."          # before anything more is done by hand; the program itself looks too
     end_what_runs
     walk_record "the walk before"
@@ -546,6 +562,8 @@ case $what in  # what is done by hand before the power comes on; no plug is touc
     3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. (If this stage goes on after a stop, with every lead as it was, nothing is unplugged and the Duck may stay on.) Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
     [4-6] | walk) before="The stop pressed, the stand's hold-down cord taken off. $MAT $ON_FLOOR. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
 esac
+OLD_CARD="the Duck's card is an older copy: this PC has seen more of the Duck than the card knows"
+SINCE="The stop stays pressed. What was replaced, set or passed since is not on that card, so the stages come again from the first: take the arm off (MAINTENANCE.md, Inside the body), then bash robot/stage.sh 1. It puts back what this PC has kept."
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
 if [[ $what == inspect* || $what == changed ]]; then
@@ -562,6 +580,7 @@ if [[ $what == inspect* || $what == changed ]]; then
         [[ $what == inspected ]] || asked="soduck changed $part ${2:+--limit $2}"
     fi
     reach
+    [[ $what == inspection ]] || ! older_card || stop "$OLD_CARD" "$SINCE"             # it would answer for another robot, and this PC would take over what it knows
     hours_kept
     code=0
     on_pi robot -m "$asked" || code=$?
@@ -577,8 +596,6 @@ if [[ $what == off ]]; then
     switch_off
     exit 0
 fi
-OLD_CARD="the Duck's card is an older copy: this PC has seen more of the Duck than the card knows"
-SINCE="The stop stays pressed. What was replaced, set or passed since is not on that card, so the stages come again from the first: take the arm off (MAINTENANCE.md, Inside the body), then bash robot/stage.sh 1. It puts back what this PC has kept."
 if [[ $what == walk ]]; then
     ended=yes
     reach
@@ -602,12 +619,7 @@ else
     send_program
     hours_kept
     sellers_program
-    mine=$HOME/so-duck-record/arm/stage2
-    if [[ -s $mine/for_the_duck.json ]]; then
-        remote <<<'mkdir -p ~/so_duck_record/stage2'
-        copy "$mine/for_the_duck.json" "$target:so_duck_record/stage2/"
-        [[ ! -s $mine/bus_arm.json ]] || copy "$mine/bus_arm.json" "$target:so_duck_record/stage2/"
-    fi
+    arm_to_duck
 fi
 options="--record ~/so_duck_record"
 [[ ! -f $own/policy.onnx ]] || options+=" --policy ~/so_duck/policy.onnx"
