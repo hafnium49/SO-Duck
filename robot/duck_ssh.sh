@@ -122,7 +122,7 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
             rmdir "$stage"
         fi
     ' EXIT
-    opts=(-o ServerAliveCountMax=24 "${opts[@]}")            # a gap of two minutes in the Wi-Fi does not throw an hour's copy away
+    opts=("${opts[@]:0:4}" -o ServerAliveCountMax=24 "${opts[@]:4}")            # a gap of two minutes in the Wi-Fi does not throw an hour's copy away
     if remote <<<"sudo -n true" 2>/dev/null; then
         while sleep 60 < /dev/null > /dev/null 2>&1 && kill -0 $$ 2> /dev/null; do echo "   $(($(wc -c < "$stage/sd_card.img.gz") / 1000000)) MB so far"; done &          # a sign of life: it takes up to an hour
         told=$!

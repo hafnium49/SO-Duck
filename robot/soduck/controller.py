@@ -583,9 +583,16 @@ class Controller:
         return (f"mode {m.mode} ({m.arm_mode}), set {m.stance}, battery {self.battery.level}"
                 f"{'' if self.battery.volts is None else f' ({self.battery.volts:.2f} V)'}, last: {' | '.join(self.messages) or '-'}")
 
-    def _tell(self, text):
+    def _tell(self, text, shake=False):
         self.messages.append(text)
         self.say(text)
+        if shake:
+            self.shake()
+
+    def shake(self):
+        """The gamepad, for what a person has to act on at once: whoever holds the robot does not look at the PC."""
+        if self.pad is not None and hasattr(self.pad, "rumble"):
+            self.pad.rumble()
 
     def _status(self, t, present, jaw, controls, lost):
         state = self.hwi.state
@@ -796,10 +803,10 @@ class Controller:
             self.next_told = t + LET_GO_PERIOD_S
         silent = set(self.hwi.missing) >= set(self.hwi.ids)      # all of them: the stop, the power or the port, and no servo by itself
         if silent and not self._port_error() and (again or set(was) < set(self.hwi.ids)):
-            self._tell(NO_SERVO)
+            self._tell(NO_SERVO, True)
         for i, why in trips.items():         # at once, and then once a second
             if not silent and (again or was.get(i) != why):
-                self._tell(f"servo {i}: {why}" + (LIMP_LEG if i in config.LEG_IDS.values() and "torque off" in why else ""))
+                self._tell(f"servo {i}: {why}" + (LIMP_LEG if i in config.LEG_IDS.values() and "torque off" in why else ""), True)
         self.trips = trips
 
     def _gives_way(self):
@@ -835,7 +842,7 @@ class Controller:
                 self.inject.append(gp.Intent("stop", why="a leg"))
             self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body" +
                        {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there support it too and press the stop",
-                        None: ". If nothing holds that leg, support the arm too and press the stop"}[heading])
+                        None: ". If nothing holds that leg, support the arm too and press the stop"}[heading], True)
 
     def _power(self, t, out, reading):
         """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""
@@ -928,7 +935,7 @@ class Controller:
             intents = [gp.Intent("shutdown")]
         if self._port_error() and t >= self.next_port_said:      # before the servos, which it silences: a stage tells the first
             self.next_port_said = t + LET_GO_PERIOD_S
-            self._tell(f"the servo board's USB port fails: {self._port_error()}")
+            self._tell(f"the servo board's USB port fails: {self._port_error()}", True)
         faults = []
         if self.hwi.missing:
             faults.append(f"servos not answering: {self.hwi.missing}" if set(self.hwi.missing) < set(self.hwi.ids) else NO_SERVO)
@@ -944,7 +951,7 @@ class Controller:
         elif fault and self.machine.mode in ("idle", "park", "arm", "moving"):
             # Suppress queued motion and stop right now, even during a link-loss brake or park.
             if fault != self.feedback_fault or any(i.kind in ASKED for i in intents):    # to a press it is said again: it does nothing
-                self._tell(f"feedback stop: {fault}")
+                self._tell(f"feedback stop: {fault}", True)
             self.repeat.clear()
             self.lines.clear()
             status.start_checks_ok = False
@@ -969,8 +976,8 @@ class Controller:
                 self._tell(text)
                 told.append(text)
         self.lasting = {text: t if text in told else before[text] for text in out.messages}
-        if out.rumble and (told or not out.messages) and self.pad is not None and hasattr(self.pad, "rumble"):
-            self.pad.rumble()
+        if out.rumble and (told or not out.messages):
+            self.shake()
         if out.fallen and self.powered:
             for _ in range(2):                   # nothing answers these writes, and they come once
                 self.hwi.bus.sync_write("Torque_Limit", self.fall_limits)

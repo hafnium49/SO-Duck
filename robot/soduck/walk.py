@@ -393,6 +393,7 @@ def subclass(upstream):
                     look = self.hours.look()
                     if look is not None:
                         self.controller.say(look)
+                        self.controller.shake()
                     self.tell_hours()
                 else:
                     self.restart_policy()
