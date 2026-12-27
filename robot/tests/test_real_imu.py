@@ -35,7 +35,7 @@ class Chip:
 
     @property
     def acceleration(self):
-        return self._reading(1.0, 2.0, 9.8)
+        return self._reading(*self.bus.up)
 
     def _read_register(self, register):
         return {0x39: 5, 0x3A: 0}[register]
@@ -44,7 +44,7 @@ class Chip:
 @pytest.fixture
 def board(monkeypatch, tmp_path):
     """The Pi's two libraries and its board. The reading thread never ends: at the end of the test it is laid to rest."""
-    here = types.SimpleNamespace(fault=None, awake=True, opens=True, pins={LEFT: 1, RIGHT: 1}, chips=[], over=False)
+    here = types.SimpleNamespace(fault=None, awake=True, opens=True, up=(1.0, 2.0, 9.8), pins={LEFT: 1, RIGHT: 1}, chips=[], over=False)
 
     def opened(_):
         if not here.opens:

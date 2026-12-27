@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 48911,
-      "sha256": "bb8b85237701cb7a4d32293bed12793189e1440c19695225f6520bcb51e9738a"
+      "bytes": 49006,
+      "sha256": "a9e5c3f1708ec36fb346b82d6fcbcec5dfadf68dbdbf9506cea1a95ea6fc7c6c"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -2062,13 +2062,18 @@
     },
     {
       "path": "robot/tests/test_real_imu.py",
-      "bytes": 6078,
-      "sha256": "ec73e1c16102ca67640ac36500f6c2be8c5175c90f13a67fd2bd36489b682793"
+      "bytes": 6097,
+      "sha256": "c7c1e5256721a23993cc3ee1f2f031ba699cc0f729d30b3342c387944b182690"
     },
     {
       "path": "robot/tests/test_real_pad.py",
       "bytes": 7985,
       "sha256": "7010e425184372f5ac3dd77a03ef29228e0c1f44eeb4d3eaa1839c848e1093e8"
+    },
+    {
+      "path": "robot/tests/test_real_policy.py",
+      "bytes": 1543,
+      "sha256": "e9a68e81a6ec08792ada167a9a01a16068a1c4e195c987c89a0d0fff9d08ada3"
     },
     {
       "path": "robot/tests/test_real_port.py",
@@ -2077,8 +2082,8 @@
     },
     {
       "path": "robot/tests/test_real_robot.py",
-      "bytes": 4224,
-      "sha256": "cb75cc0ee66f3888efc72bb799a5182e00d0e3f8d690cff3c9a905cb26032806"
+      "bytes": 5486,
+      "sha256": "23f689c559a8e35e27cab74f0552e106f0ad94ae48dee3389ace5fd3ec03bf48"
     },
     {
       "path": "robot/tests/test_same_command_again.py",
@@ -2179,6 +2184,11 @@
       "path": "robot/tests/test_zz_criteria.py",
       "bytes": 2756,
       "sha256": "0393ac63779b1e0cca04dfbe3f063bc4fafb4ffe63be5b90a329de259d8dfe39"
+    },
+    {
+      "path": "robot/tests/tiny_policy.py",
+      "bytes": 1762,
+      "sha256": "fff94c7fba2bf04b940f3d9f45eea6f527ba66209ab176955361d84cd276bd82"
     },
     {
       "path": "robot/tools/check_stance.py",
@@ -3486,5 +3496,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117666377
+  "total_bytes": 117671058
 }
