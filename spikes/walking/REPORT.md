@@ -318,7 +318,7 @@ A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.
 
 ## What this does not show
 
-- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models.
+- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models. The simulated servos' friction is the same at every load. By the motor model of [`saturation.py`](../../robot/tools/saturation.py) a real one's grows with its load, so a loaded joint may stop further from its goal than here.
 - **More delay than 60 ms, readings and goals together.** Goals and readings together up to 60 ms late passed in every split. This delay is added to the simulated servos' own lag behind their goals, which is 57 ms in the arm and 42 ms in the legs. At 80 ms, goals and readings 40 ms late each, and goals 20 ms late with readings 60 ms late, fell in 2 of 6 each. So 80 ms is past the edge. An IMU that lags 100 ms behind the joints fell in 6 of 6, and one that lags 60 ms in 1 of 6, and no stage measures that lag by itself. The delay is measured in stages 3 and 4.
 - **Contact of the arm with the body.** The arm has no contact shapes here. Its distance is measured instead, and it never came close.
 - **A load in the gripper, beyond a first look.** Up to 100 g fixed at the tool point caused no fall, with the arm still. A load that swings or slips was not tried, and stage 5 walks with the jaw empty.
