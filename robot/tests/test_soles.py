@@ -269,7 +269,7 @@ def test_stage_3_keeps_what_the_soles_are_twisted_by(tmp_path, off, kept):
 def test_stage_3_does_not_share_out_a_twist_that_is_a_bad_zero(tmp_path):
     """Each joint within 4 degrees of its twin, and the sole 6 off all the same."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.0, "left_knee": 3.0})
-    rig.hands.answers["further apart than the stand makes them"] = lambda p: "n"
+    rig.hands.answers["otherwise than the stand makes them"] = lambda p: "n"
     assert take(rig, 3, "zeros") == 1
     assert "nose up or down against each other" in rig.said[-1], rig.said[-1]
     assert kept(rig) is None                             # and leaves no value behind
@@ -350,7 +350,7 @@ def test_a_foot_whose_switch_stays_open_is_read_again(tmp_path, soon):
 
 def test_a_stopped_stage_3_leaves_the_kept_value(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_hip_pitch": 5.0, "left_knee": -1.5})
-    rig.hands.answers["further apart than the stand makes them"] = lambda p: "n"
+    rig.hands.answers["otherwise than the stand makes them"] = lambda p: "n"
     armprep.merge_config(rig.config, soles_untwist_deg=0.25)
     assert take(rig, 3, "zeros") == 1 and kept(rig) == 0.25
 
@@ -615,6 +615,7 @@ def test_a_trunk_set_down_a_little_otherwise_is_no_slip(tmp_path, number):
 def test_stage_3_leaves_room_to_the_limit_of_the_walks(tmp_path, deg, code):
     """A twist that only just passed here read too far apart at stage 5, over and over."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": deg})
+    rig.hands.answers["otherwise than the stand makes them"] = lambda p: "n"
     assert take(rig, 3, "zeros") == code, tail(rig)
 
 
