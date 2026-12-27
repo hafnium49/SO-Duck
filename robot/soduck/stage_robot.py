@@ -31,7 +31,7 @@ from . import library as stored_motions
 from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
-from .drive import Drive, what_to_do
+from .drive import Drive, Unheard, what_to_do
 from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
 from .stage_arm import ON_TARGET_DEG, drop_rows, jog_all_ways, save_rows
 
@@ -1193,9 +1193,10 @@ def walk_it(rig, drive, command, k, sign):
                 "It leans 15 degrees to its left all the time. If it leans further, let the stick go and take it by its body, never by its arm. If it falls all the same, press the stop and let it lie.")
         rig.walk_told = True
     drive.rows.clear()
-    need, walked = round(command["seconds"] * config.LOOP_HZ), 0
+    need, walked, unheard = round(command["seconds"] * config.LOOP_HZ), 0, Unheard(rig, drive)
     for _ in range(round((command["seconds"] + 90) * config.LOOP_HZ)):
         row = drive.cycle()
+        unheard.look(row.get("policy"))
         walked += bool(row.get("policy") and on_command(row, k, sign, command.get("speed") or 0.5, drive.controller.walk_share, drive.controller.limits))
         if walked >= need:
             break

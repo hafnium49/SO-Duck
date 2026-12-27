@@ -93,6 +93,7 @@ def test_prepare_takes_the_followers_six_in_one_chain_and_the_seventh_alone(tmp_
     limits = armprep.torque_limits()
     for joint, i in config.ARM_IDS.items():
         servo = got[i]
+        assert servo.get("Lock") == 1, joint                                       # or every later write would wear the EEPROM
         servo.power_cycle()                                                        # saved, not only in effect
         _, table = armprep.plan(joint, limits)
         assert {n: servo.get(n) for n in table} == table, joint
@@ -328,6 +329,24 @@ def test_offsets_refuses_a_horn_on_the_wrong_tooth(tmp_path, swing_deg, zero, wh
                            Person(port, act, swing), waiter(port))
     assert code == 1 and why in said[-1] and not path.exists()
     assert port.servos[41].get("Torque_Enable") == 1                                              # held, not dropped
+
+
+@pytest.mark.parametrize("shakes, asked", [([3, -4, 3, -2, 2], 0), ([1.5] * 12, 1), ([4, -4] * 100, 1)], ids=["one tremble", "it is pulled off its mark", "it never stops"])
+def test_a_joint_is_read_once_the_hand_is_still_and_not_off_its_mark(tmp_path, shakes, asked):
+    """The other hand presses Enter, and the one on the arm feels it. Steps of the servo (0.09 degrees), one reading after the other."""
+    port, said, left = arm_port(), [], list(shakes)
+    act, swing = swinger(port, 20.0)
+    servo, moved = port.servos[41], waiter(port)
+
+    def wait(seconds):
+        moved(seconds)
+        if seconds == 0.02 and left and not servo.get("Torque_Enable"):
+            servo.true_position += left.pop(0)
+            servo.set("Present_Position", round(servo.true_position))
+    path = tmp_path / "c.json"
+    code = cli.cmd_offsets(args("offsets", "--port", "x", "--config", str(path), "--joint", "shoulder_pitch"), Bus(port), said.append, Person(port, act, swing), wait)
+    assert code == 0 and len([t for t in said if "deg while it was read: once more" in t]) == asked, said
+    assert math.degrees(json.loads(path.read_text())["arm_offsets"]["shoulder_pitch"]) == pytest.approx(TRUE_ZERO_DEG["shoulder_pitch"], abs=0.25)
 
 
 def test_offsets_asks_again_when_the_swing_says_nothing(tmp_path):

@@ -76,6 +76,12 @@ class TheRobot(ByTheClock, stage_rig.RobotRig):
     pass
 
 
+def slowly():
+    """From here on. The servos answer from a thread of this process, and a real servo does not wait for the program's lines."""
+    sys.setswitchinterval(0.0002)
+    sys.settrace(slowed)
+
+
 def slowed(frame, event, argument):
     for _ in range(SPIN):
         pass
@@ -106,7 +112,7 @@ def main():
             turns.append(time.monotonic() - began[-1])
     controller.Controller.cycle = timed
     if args.slow:
-        sys.settrace(slowed)
+        slowly()
     code = stage.run(args.stage, stage_arm.STEPS if args.stage == 2 else test_stage_robot.stage_robot.STAGES[args.stage], rig)
     sys.settrace(None)
     period = sorted(b - a for a, b in zip(began, began[1:]))
