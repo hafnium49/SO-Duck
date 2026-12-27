@@ -566,7 +566,7 @@ STAGE_3 = [
     ("a sagging lead", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sag(r)}), ("drop along the arm",)),
     ("an arm that draws next to nothing", ("voltage",), lambda r: setattr(r.sim.world, "load_scale", 0.001), ("the arm draws from the battery", "at least 0.15 wanted")),
     ("a sagging battery", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 73)}), ("battery sags",)),
-    ("a battery that holds the arm and no walk", ("voltage",), lambda r: r.hands.answers.update({"Let the weight hang": lambda p: sags_with_the_load(r, 76)}),
+    ("a battery that holds the arm and no walk", ("voltage",), lambda r: battery_of(r, 2.1 / stage_robot.PEAK_A),
      ("so a walk needs a battery of", "at most 8.1 wanted", "too weak for a walk")),
     ("a flat battery", ("study",), lambda r: when(r, "study 20", lambda q: [s.set("Present_Voltage", 63) for s in q.sim.servos.values()]), ("battery critical",)),
     ("the IMU freezes", ("study",), lambda r: when(r, "study 20", lambda q: setattr(q.body, "imu", lambda: [0.0, 0.0, 0.0, 0.0, 0.0, 9.8])), ("IMU",)),
