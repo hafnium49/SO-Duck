@@ -79,6 +79,7 @@ class Bus:
         self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
         self.patient = True              # False: no waiting for late answers. In the loop (HWI.hurried) each servo is asked for one register, and time is short
         self.came_whole = False          # as many bytes came as were asked for: every servo answered, and whoever is not among them came damaged
+        self.came_late = []              # the servos whose answers to the last question for all came after its time
         self.owed = 0.0                  # s: an answer did not come in the loop. It may still, in the way of the first question after it, so long after its time
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
@@ -143,9 +144,10 @@ class Bus:
         request = ft.sync_read_packet(ids, address, size)
         whole = len(ids) * ft.status_length(size)
         data = self._exchange(request, whole, self.read_timeout(len(ids), size))
+        found, self.came_late = ft.parse_status(data, ids, size), []
         if self.patient and len(data) < whole:           # outside the loop also what is late: it would lie in the way of the next question's answer
-            data += self._late(whole - len(data))
-        found = ft.parse_status(data, ids, size)
+            in_time, found = found, ft.parse_status(data + self._late(whole - len(data)), ids, size)
+            self.came_late = [i for i in found if i not in in_time]
         missing = [i for i in ids if i not in found]
         self.stats["reads"] += 1
         self.stats["missed"] += len(missing)

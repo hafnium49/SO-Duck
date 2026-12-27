@@ -7,7 +7,7 @@ import types
 import numpy as np
 import pytest
 
-from soduck import cli, config, library, settle, stage
+from soduck import cli, config, library, settle, stage, stage_arm
 from soduck import bus as buslib
 from soduck import feetech as ft
 from soduck.arm import load_arm
@@ -389,3 +389,14 @@ def test_servos_that_answer_late_are_there():
     for servo in sim.servos.values():
         servo.mute = True
     assert stage.heard_from_none(types.SimpleNamespace(bus=lambda: buslib.Bus(Slow(sim, lambda k: 0.014))), 2).what == "no servo answers"
+
+
+@pytest.mark.parametrize("ms", [6, 10])
+def test_a_usb_that_answers_late_does_not_stop_the_arm_that_is_timed(ms):
+    """The question to one servo has a shorter time than the loop's to all, and the late answer was taken for that to the next."""
+    sim = duck(list(config.ARM_IDS.values()))
+    rig = types.SimpleNamespace(bus=lambda bus=buslib.Bus(Slow(sim, lambda k: ms / 1000)): bus)
+    stage_arm.bus_cost(rig, list(sim.servos), repeats=5)
+    sim.servos[44].mute = True
+    with pytest.raises(stage.Stop, match="44"):
+        stage_arm.bus_cost(rig, list(sim.servos), repeats=5)
