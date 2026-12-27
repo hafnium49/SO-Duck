@@ -1,5 +1,5 @@
 All in the trunk's frame, mm: x forward, y left, z up, the neck socket at the origin. Simulation only.
-Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 71709c887666bc20.
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 87d442d5eae73206.
 Soles' floor at the study hub: z -163.25. Belly: z -35.11. Tail over the shelf: z -11.11, 2.0 mm above it.
 
 Pieces
@@ -11,7 +11,7 @@ Pieces
   left foot's block            x   -63.0 to   57.0  y    49.0 to  138.0  z  -239.2 to  -163.2   size 120.0 x 89.0 x 76.0
   right foot's block           x   -63.0 to   57.0  y  -138.0 to  -49.0  z  -239.2 to  -163.2   size 120.0 x 89.0 x 76.0
 
-Stages 1 and 3, the feet free: 28773 postures of the stored motions. Nearest approach, mm
+Stages 1 and 3, the feet free: 28959 postures of the stored motions. Nearest approach, mm
   piece                          legs     arm   where the legs, where the arm; the legs there on the meshes themselves
   board                          15.7   120.4   study hub_to_66; study hub_to_pickup; 15.67
   post                           18.8   213.1   walking hub_to_84; study hub_to_park; 18.84
@@ -24,20 +24,20 @@ Stages 1 and 3, the feet free: 28773 postures of the stored motions. Nearest app
   centre of mass: x -41 to 18, y -49 to 38; the board reaches x -270 to 120, y -150 to 150
   tipping, over the lines through the board's rubber feet: the robot's weight stays 86 mm inside them. With the stand's own 1.4 kg it tips at 26 deg, or by 12 N sideways at the robot's centre of mass, in the least posture
   a hand at the gripper, the arm upright in its zero pose, 753 mm above the rubber feet's lines, tips a stand that is not clamped with 6.4 N sideways or 7.8 N forward
-  with the 100 g weight of stage 3 in the gripper the centre of mass reaches x 33 and y -60 to 38; the plate ends at x 44
+  with the 100 g weight of stage 3 in the gripper the centre of mass reaches x 30 and y -60 to 38; the plate ends at x 44
   over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with 3.5 N forward when the front strip alone holds, each taken at 20 N
   over the plate's front edge the robot in its zero pose is tipped by a hand at the gripper with 6.1 N forward when both strips hold, each taken at 20 N
   over the plate's side edge the robot, its arm built up to the elbow and upright, is tipped by a sideways push at the elbow with 5.4 N when both strips hold, and with 1.7 N without tape
-  robot 2.22 kg: the weight passes the belly plate's side edge by up to 14 mm, 0.30 N m, so the tape on the plate pulls with up to 4 N at its other edge
+  robot 2.22 kg: the weight passes the belly plate's side edge by up to 14 mm, 0.29 N m, so the tape on the plate pulls with up to 4 N at its other edge
 
 Where a front post cannot stand, from the board to the beam's height. Nearest approach over the same postures, mm
   the front post of 2026-12-23                 legs   0.0   arm  44.1   walking hub_to_12; study hub_to_pickup
   a 38 mm post ahead of the legs               legs   7.1   arm   0.0   walking hub_to_27; study hub_to_pickup
   a sheet of no thickness on the centreline    legs   8.2   arm  32.9   study hub_to_66; study hub_to_pickup
 
-The trunk off its place on the stand by 5 mm or 2 deg each way named, with every choice of sides; every third posture, 9591. Nearest approach of the legs, mm
-  one way                10.5  belly plate; study hub_to_52; to a side (dy -5)
-  2 ways at once          9.3  belly plate; study hub_to_52; to a side, leaning (dy -5 roll -2)
+The trunk off its place on the stand by 5 mm or 2 deg each way named, with every choice of sides; every third posture, 9653. Nearest approach of the legs, mm
+  one way                10.6  belly plate; study hub_to_52; to a side (dy -5)
+  2 ways at once          9.4  belly plate; study hub_to_56; to a side, leaning (dy +5 roll +2)
   3 ways at once          7.5  post; walking hub_to_84; forward or back, nose up or down, turned (dx -5 pitch +2 yaw +2)
   5 ways at once          2.1  post; walking hub_to_84; forward or back, to a side, leaning, nose up or down, turned (dx -5 dy -5 roll -2 pitch +2 yaw +2)
 
@@ -92,19 +92,19 @@ The wood cut out of square, the soles still on their outlines: a leg joint again
   packed: 0.5 deg nose down                                   2.4 deg    0.0 deg   0 of 21
 
 How firmly the robot sits on the plate. N mm that lift it over an edge, beyond what its weight holds; less than 0: it stays by itself
-  the arm at rest                      over the front edge   -247   study hub_to_66, front, 100 g in the gripper
+  the arm at rest                      over the front edge   -320   study hub_to_66, front, 100 g in the gripper
   the arm at rest                      over the side  edge    562   study hub_to_pickup, right, 100 g in the gripper
-  the arm as the program moves it      over the front edge   -246   study hub_to_66, front, 100 g in the gripper
-  the arm as the program moves it      over the side  edge    573   study hub_to_pickup, right, 100 g in the gripper
-  the arm stopped dead in 50 ms        over the front edge    -66   walking hub_to_84, front, 100 g in the gripper
-  the arm stopped dead in 50 ms        over the side  edge    884   study hub_to_pickup, right, 100 g in the gripper
+  the arm as the program moves it      over the front edge   -319   study hub_to_66, front, 100 g in the gripper
+  the arm as the program moves it      over the side  edge    574   study hub_to_pickup, right, 100 g in the gripper
+  the arm stopped dead in 50 ms        over the front edge   -236   walking hub_to_84, front, 100 g in the gripper
+  the arm stopped dead in 50 ms        over the side  edge    903   study hub_to_pickup, right, 100 g in the gripper
   the two strips of tape hold, if each holds 20 N, 1680 over the front edge and 1400 over a side edge
   the hold-down: 571 mm of cord from screw to screw, pulled to 40 N, 3 N for each mm longer; all assumed
   the robot with its arm upright in its zero pose, without tape and cord:
     a push forward lifts it from   3.0 N at the gripper and   7.6 N at the shoulder yaw horn; at 5 deg it takes   2.5 N at the gripper
       a hand of 1 kg at 0.5 m/s against the gripper: it tips by 3.2 deg and falls back
       a hand of 1 kg at 1.0 m/s against the gripper: it tips by 17.0 deg and falls back
-      a limp arm that lands at 4.9 rad/s (walking hub_to_overhead): it tips by 15.5 deg and falls back
+      a limp arm that lands at 4.9 rad/s (study hub_to_overhead): it tips by 15.5 deg and falls back
     a push sideways lifts it from   1.4 N at the gripper and   3.6 N at the shoulder yaw horn; at 5 deg it takes   0.9 N at the gripper
       a hand of 1 kg at 0.5 m/s against the gripper: it tips by 10.0 deg and falls back
       a hand of 1 kg at 1.0 m/s against the gripper: it goes over
@@ -113,7 +113,7 @@ How firmly the robot sits on the plate. N mm that lift it over an edge, beyond w
     a push forward lifts it from  33.0 N at the gripper and  83.6 N at the shoulder yaw horn; at 5 deg it takes 100.2 N at the gripper
       a hand of 1 kg at 0.5 m/s against the gripper: it tips by 0.5 deg and falls back
       a hand of 1 kg at 1.0 m/s against the gripper: it tips by 1.0 deg and falls back
-      a limp arm that lands at 4.9 rad/s (walking hub_to_overhead): it tips by 1.0 deg and falls back
+      a limp arm that lands at 4.9 rad/s (study hub_to_overhead): it tips by 1.0 deg and falls back
     a push sideways lifts it from   6.5 N at the gripper and  16.6 N at the shoulder yaw horn; at 5 deg it takes   8.1 N at the gripper
       a hand of 1 kg at 0.5 m/s against the gripper: it tips by 1.5 deg and falls back
       a hand of 1 kg at 1.0 m/s against the gripper: it tips by 5.0 deg and falls back
@@ -122,11 +122,11 @@ How firmly the robot sits on the plate. N mm that lift it over an edge, beyond w
     a push forward lifts it from  18.0 N at the gripper and  45.6 N at the shoulder yaw horn; at 5 deg it takes  85.4 N at the gripper
       a hand of 1 kg at 0.5 m/s against the gripper: it tips by 0.5 deg and falls back
       a hand of 1 kg at 1.0 m/s against the gripper: it tips by 1.5 deg and falls back
-      a limp arm that lands at 4.9 rad/s (walking hub_to_overhead): it tips by 1.5 deg and falls back
+      a limp arm that lands at 4.9 rad/s (study hub_to_overhead): it tips by 1.5 deg and falls back
     a push sideways lifts it from   4.0 N at the gripper and  10.1 N at the shoulder yaw horn; at 5 deg it takes   5.6 N at the gripper
       a hand of 1 kg at 0.5 m/s against the gripper: it tips by 2.2 deg and falls back
       a hand of 1 kg at 1.0 m/s against the gripper: it tips by 7.2 deg and falls back
-      a limp arm that lands at 4.9 rad/s (study hub_to_pickup): it tips by 5.0 deg and falls back
+      a limp arm that lands at 4.9 rad/s (study hub_to_pickup): it tips by 5.2 deg and falls back
   nearest approach of its surface over the postures of stages 1 and 3, mm
     the hold-down, left of the mount                   arm    0.8   legs   60.6
     the hold-down, right of the mount                  arm   17.8   legs   54.2
@@ -142,6 +142,6 @@ Stages 4 and 5, the tether. Nearest approach, mm
   taut, 45 deg to the right of straight back, 0 deg up arm   39.6   legs   73.7
   taut, 45 deg to the right of straight back, 15 deg up arm   38.9   legs   74.3
   taut, 45 deg to the right of straight back, 30 deg up arm   21.3   legs   74.3
-  taut, 45 deg to the right of straight back, 45 deg up arm    0.1   legs   74.3
+  taut, 45 deg to the right of straight back, 45 deg up arm    0.0   legs   74.3
 written: spikes/stand/stand.svg
 written: spikes/stand/stand_sheet.svg
