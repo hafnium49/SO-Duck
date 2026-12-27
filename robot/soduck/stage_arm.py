@@ -30,7 +30,7 @@ SUPPLY_V = (7.0, 8.0)                   # the 7.5 V supply within its 5 %, and t
 ON_TARGET_DEG = 1.0                     # (call) with the sag corrected, the arm's own reading against its target
 LOAD_SLACK = 0.02                       # duty: the load register's steps, and what the first moment of a small load hides
 LOAD_SHARE = 0.35                       # (call) motors, magnets and masses differ, and gears take more of a load they lift than they give back
-STIFF_GEARS = 2.0                       # (call) times the model's friction: a new servo's grease, not a joint that binds
+LOOSE_GEARS, STIFF_GEARS = 0.3, 2.0      # (call) times the model's friction: well-worn gears; and a new servo's grease, not a joint that binds
 FRICTION = (0.0533560548, 0.4308818992, 0.0109990306)     # N m, and per N m, and per N m squared: tools/saturation.py
 HOLD_S, HOLD_RISE_C = 60.0, 15.0
 TOOTH = "Support the arm, press the stop, and index that horn again (hollow/BUILD.md)"
@@ -331,7 +331,8 @@ def loads(rig, sheet):
         middle, apart = sum(seen) / 2, abs(seen[0] - seen[1]) / 2
         low, high = carried(torque, volts)
         sheet.reading(f"posture {target}, {abs(torque):.3f} N m: shoulder's load", abs(middle), "%", round(100 * low, 1), round(100 * high, 1), digits=1, do=do)
-        sheet.reading(f"posture {target}: the friction in it", apart, "%",
+        # no friction at all is a joint that did not move between the two, or something under it both times
+        sheet.reading(f"posture {target}: the friction in it", apart, "%", low=round(100 * LOOSE_GEARS * friction_nm(torque) * duty_per_nm(volts), 1) if low > 0 else None,
                       high=round(100 * (STIFF_GEARS * friction_nm(torque) * duty_per_nm(volts) + LOAD_SLACK), 1), digits=1, do=BINDS, redo="offsets")
         least = abs(torque) - 1.5 * friction_nm(torque)
         if least > 0:                                    # so heavy that friction alone cannot hold it

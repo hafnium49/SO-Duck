@@ -199,7 +199,7 @@ def test_the_motor_against_the_model(tmp_path, factor, code):
         stopped(rig, 2, "shoulder's load")
 
 
-@pytest.mark.parametrize("share, scale, words", [(1.0, 1.05, None), (1.6, 1.05, None), (1.6, 0.9, None), (0.0, 1.0, None), (3.5, 1.05, "the friction in it")])
+@pytest.mark.parametrize("share, scale, words", [(1.0, 1.05, None), (1.6, 1.05, None), (1.6, 0.9, None), (0.5, 1.0, None), (0.1, 1.05, "the friction in it"), (3.0, 1.05, "the friction in it"), (3.5, 1.05, "the friction in it")])
 def test_the_load_is_read_through_the_gears_friction(tmp_path, share, scale, words):
     """Friction holds more of a load the heavier it is, on a real servo: up to half of it, one way after a lift and the other way after a
     descent. A sound arm with stiff new gears passes, and one whose joint rubs does not."""
@@ -210,7 +210,8 @@ def test_the_load_is_read_through_the_gears_friction(tmp_path, share, scale, wor
 
 
 @pytest.mark.parametrize("reads, words", [({"load_77_above": 0}, "the motor carries of it"),
-                                          ({"load_77_above": -245, "load_77_below": -245}, "pulls the way it should")])
+                                          ({"load_77_above": -245, "load_77_below": -245}, "the friction in it"),
+                                          ({"load_77_above": -180, "load_77_below": -290}, "pulls the way it should")])
 def test_something_under_the_heaviest_posture_is_told(tmp_path, reads, words):
     """It carries the arm on the way down alone, or the arm presses down on it both times, as hard as it should hold itself up."""
     rig, port = at(tmp_path, "loads")
