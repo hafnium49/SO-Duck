@@ -165,7 +165,7 @@ def test_after_each_pickup_the_hand_is_told_that_the_jaw_closes_and_the_readings
     rig, _ = duck(tmp_path, 6)
     rig.pickups = 2
     assert take(rig, 6) == 0, tail(rig)
-    asked = [q for q in rig.hands.asked if "Take hold of the cube" in q or "Take the cube away: the jaw closes" in q]
+    asked = [q for q in rig.hands.asked if "Take hold of the cube" in q or "your hand out of the jaw: the jaw closes" in q]
     assert len(asked) == 2 * rig.pickups and all("the jaw closes" in q for q in asked[1::2]), asked
     assert all(next(rig.folder.glob(f"pickup_{n}.jsonl*")).stat().st_size for n in (1, 2))
 

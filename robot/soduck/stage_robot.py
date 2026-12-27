@@ -1798,7 +1798,7 @@ def pickups(rig, sheet):
         rig.yes("Is the cube in the gripper, and did the arm touch nothing but the cube on its way?", sheet, "Keep the record")
         rig.ask("Take hold of the cube. The jaw opens on Enter.")
         jaw_open(drive, 0.5)
-        rig.ask("Take the cube away: the jaw closes.")
+        rig.ask("Take the cube away and your hand out of the jaw: the jaw closes on Enter.")
         rig.leave = None
         jaw_closed(drive)
 
