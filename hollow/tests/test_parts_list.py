@@ -52,3 +52,14 @@ def test_two_plates_and_seat_trial(root):
     assert "Slide a bare servo, one of the follower's or the new one, into both links' seats, into the shoulder part and into the mount before anything is assembled" in job
     checklist = (root / "hollow/BUILD.md").read_text(encoding="utf-8").split("### Print and fit checklist")[1]
     assert checklist.index("**The seats, before any assembly.**") < checklist.index("**The mount on the trunk.**")
+
+
+def test_the_order_to_copy_is_the_table(root):
+    """MonotaRO's codes, once to copy and once with what each has to be. A code in the table alone is another choice for a row, or named as no replacement."""
+    shop = (root / "WIRING.md").read_text(encoding="utf-8").split("**MonotaRO** (ships free")[1].split("**Akizuki**")[0]
+    order, table = re.search(r"```\n(.*?)```", shop, re.S)[1], shop.split("| Item | Count |")[1]
+    lines = [line.split() for line in order.splitlines()]
+    assert len({code for code, _ in lines}) == len(lines) and {n for code, n in lines if code == "49279413"} == {"2"}
+    assert all(code in table for code, _ in lines)
+    left = set(re.findall(r"\b\d{8}\b", table)) - {code for code, _ in lines}
+    assert left == {"72054947", "64059924", "18768514", "05089493", "68436725", "75456703"}, left

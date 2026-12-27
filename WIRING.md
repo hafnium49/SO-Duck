@@ -255,6 +255,8 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list: five orders, one mat, a trip to a home centre and a print at a convenience store,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
 
+**Before anything is ordered,** look at one servo of the follower arm: its label has to say 7.4 V. A 12 V kind is too weak on this robot, and then the list would be another one: send a photograph.
+
 **A shop on Yahoo, and first of all:** the arm's servos are prepared through these plugs, and everything after waits for them
 
 | Item | Count | What it must be |
@@ -272,7 +274,36 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Holder for a blade fuse, in the wire, with a lead on each side; and 5 A fuses for it, whatever fuse comes in it | 1, and 3 | Littelfuse 0FHA0001ZXJ (16 AWG, leads of 10 cm, for ATO fuses up to 20 A) and 0287005.PXCN (ATOF, 5 A, 32 V). Any for full-size blade fuses with leads of 0.75 to 2 mm² does: 平型ヒューズホルダー, コード付き, and 平型ヒューズ 5A, from any car shop |
 | Barrel jack, and barrel plug, with screw terminals | 1 each, and 1 jack to spare | SparkFun PRT-10288 (jack) and PRT-10287 (plug), both 5.5 × 2.1 mm. Akizuki has the same as 108849 and 108847 |
 
-**MonotaRO** (ships free above ¥3,500, but for the wood, which has a freight of its own: buy that at a home centre)
+**MonotaRO** (ships free above ¥3,500, but for the wood, which has a freight of its own: buy that at a home centre). About ¥52,000 with tax on 2026-12-26, a third of it the stop. The 100 g weight comes within nine days, the stop within five. What the table below gives a code for, as code and count:
+
+```
+12670650 1
+61453300 1
+57555759 1
+01410908 1
+41718047 1
+41718056 1
+41718031 1
+41718022 1
+49279413 2
+64543378 1
+05236217 1
+67366434 1
+21371525 1
+37152315 1
+17078687 1
+57789245 1
+02989926 1
+70813645 1
+88627262 1
+77459865 1
+54701107 1
+54701028 1
+05516813 1
+35844882 1
+```
+
+Without a code, any will do, there or from a drawer: crimping pliers for insulated terminals, 18 AWG and 16 AWG wire in red and black, wood glue and a glue stick, a paint marker, red insulating tape, a cap for the XT60, two M4 washers, two clamps, an AAA cell for the angle gauge, and the tools of the last row. What each has to be:
 
 | Item | Count | Order code, or what it must be |
 | --- | --- | --- |
@@ -286,7 +317,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Screws for the printed parts: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 | 1 pack of each length of M2, **2 packs of the M3** | 41718047, 41718056, 41718031 and 41718022 (all four thread-forming with a flat end, 50 in a pack at ¥593, the M2 × 12 34 at ¥539; heads 3.5 mm wide, and a wider one does not go into the seats' recesses) and 49279413 (low socket heads: **two packs of 10**, ¥1,798 each). [Assembly breakdown](hollow/BUILD.md#screws-for-the-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
 | Screwdriver, cross No. 1, shaft 3.0 to 3.5 mm thick and 70 to 150 mm long | 1 | 64543378: Esco EA552AM-6, +1 × 80, shaft 3.5 mm, ¥1,573. A No. 1 usually has a shaft of 4 or 5 mm, which jams: the M2 seat screws of the printed and the stock parts lie in recesses 3.7 to 4.0 mm wide in the model, and the mount's bores to the yaw servo's rear screws are 4.5 mm wide. It turns the SO-101 kit's M3 screws too |
 | Hexagon driver, 1.5 mm, straight shaft of at least 75 mm | 1 | 05236217: Engineer DH-15, shaft 90 mm, about ¥200. For the low M3 screws above, four of them 67 mm down the wrist link's bores, where a bent key does not reach |
-| Flat ratchet with a short cross No. 1 bit, at most 25 mm high with the bit in it | 1 | 67366434: SK11 SRD-210, 13 mm head and 12 mm bits No. 1 and 2, about ¥1,650. Buy it early: another shop lists it as discontinued. For four screws only: those that go up into the shoulder yaw servo's idler, between the mount and the arm's first part ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 10). The shell's roof leaves 29 mm under them |
+| Flat ratchet with a short cross No. 1 bit, at most 25 mm high with the bit in it | 1 | 67366434: SK11 SRD-210, 13 mm head and 12 mm bits No. 1 and 2, about ¥1,650. Buy it early: another shop lists it as discontinued. For four screws only: those that go up into the shoulder yaw servo's idler, the horn on its back that turns freely, between the mount and the arm's first part ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 10). The shell's roof leaves 29 mm under them |
 | Spacers for the Pi's expansion board | 1 set | 21371525: Sunhayato MPS-M2611, made to stack a board on a Raspberry Pi: four 11 mm spacers with their screws and nuts, M2.6, ¥450. They stand between the two boards at the four corners. *Not confirmed:* that the seller's board stands 11 mm over the Pi, as one on the usual header does ([CONVERSION.md](CONVERSION.md) says what to do if not) |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | 37152315: Loctite 425, 20 g, about ¥3,500. It is made [for plastic screws, and comes loose again with a screwdriver](https://www.mcmaster.com/loctite-425). Vibra-Tite VC-3 does too, but it is brushed on and dries for 10 to 30 minutes *before* the screw goes in. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Glue for the parking pad | 1 | 17078687: gel superglue, 20 g, for hard plastics |
@@ -333,7 +364,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, the Duck's charger, a bucket, and a PC with a free USB port.
 
-**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand: the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 550 g.
+**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand: the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 560 g.
 
 ## When the parcels come
 
@@ -342,7 +373,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 | What | It says or shows | If not |
 | --- | --- | --- |
 | The arm's supply | 7.5 V and 6 A on its label, and the sign with the + in the middle | It is never plugged in. Order it again |
-| The seventh servo, and the follower's six | STS3215 with 7.4 V on the bag or the case. A 12 V kind looks the same and is too weak here. `prepare` asks about it too | The new one goes back. If the follower's are of the 12 V kind, send a photograph before anything else is bought |
+| The seventh servo, and the follower's six | STS3215 with 7.4 V on the bag or the case. A 12 V kind looks the same and is too weak here. `prepare` asks about it too | The new one goes back. If the follower's are of the 12 V kind, send a photograph |
 | XT60 halves | One with pins and two with sockets | Order the missing one: the servos' preparation waits for it |
 | The 12 AWG wire | Two cores of 3 m, or two wires | A second one |
 | The blade fuse | A **5** on the fuse that is in the holder, and it sits firmly | Another fuse, never a larger one: the arm's wires would glow |
