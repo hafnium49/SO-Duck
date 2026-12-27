@@ -1807,8 +1807,8 @@
     },
     {
       "path": "robot/soduck/drive.py",
-      "bytes": 14987,
-      "sha256": "370b12303a9b2b9e43f920f30cac806801a2f299b07f83f01b88f2c4ea3c653b"
+      "bytes": 14687,
+      "sha256": "1b33d62feb492784cc45ec00d8133e1152f077f88e7dcae2ad9d1d009cbb7580"
     },
     {
       "path": "robot/soduck/feetech.py",
@@ -2087,8 +2087,8 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 31293,
-      "sha256": "3b99122cb4dffe83865fb09d9326a86750789390c2f4798e45c000cf7ff61aee"
+      "bytes": 32419,
+      "sha256": "46446466d2fd98a1dc873e1ca1f4a54cbd8c071fb457ac4f00995039a113a94e"
     },
     {
       "path": "robot/tests/test_soles.py",
@@ -2112,8 +2112,8 @@
     },
     {
       "path": "robot/tests/test_stage_lines.py",
-      "bytes": 12734,
-      "sha256": "2c4a565a27c895da71c8eef9efcbbe9819d487935ce73bc5ddc4630e1777c3d0"
+      "bytes": 13710,
+      "sha256": "e1ec25200e6211022129429617af6e65bdb1c0e8f857d9bd5613df9819bb3070"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -2122,8 +2122,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 100798,
-      "sha256": "0d6276bb5cd7265d3952ad7bdd830ca477928254f6755584c76e9abe33ebdb99"
+      "bytes": 101125,
+      "sha256": "df8dc362265ba8e366e83fc0d4cbc18b5218ed91cba46bd6769c2ab3ef484bea"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -2257,8 +2257,8 @@
     },
     {
       "path": "scripts/push_branch.py",
-      "bytes": 4151,
-      "sha256": "27da01821729529662ebc9119d37034b934f03a34d2702afc005f1981793954e"
+      "bytes": 4362,
+      "sha256": "b0c2b5c1cc7533bdb5c42fbdc32673172df1f34123d2e8f346e6c660479b587e"
     },
     {
       "path": "scripts/restore_assets.py",
@@ -2282,8 +2282,8 @@
     },
     {
       "path": "scripts/test_git_tools.py",
-      "bytes": 31260,
-      "sha256": "8b972a98852085374a227f908cbcd1735068f4233223097054a17bc78e6c54af"
+      "bytes": 31505,
+      "sha256": "06d1042a4e96f7ef0b930e85d43b83f6b66f479dd906a00b50241c8dbc4877da"
     },
     {
       "path": "scripts/test_handoff.py",
@@ -3481,5 +3481,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117655665
+  "total_bytes": 117658250
 }
