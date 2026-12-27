@@ -56,14 +56,14 @@ After stage 5 every walk is one command on the PC: `bash robot/stage.sh walk`. I
 1. **Before:** the look at the neck mount that the program asks for at its start, and the floor: hard, level and bare, two metres clear, as for [stage 5](../BRINGUP.md#stage-5-walking-on-a-tether). The robot on its clamped stand, both soles on the blocks, the arm on its pad. The command says when to switch the Duck on and when to release the stop.
 2. **Hold A.** The servos take hold. Pull both blocks out, then hands clear: the feet hang free.
 3. **Hold Y.** The legs go the last degrees to their stance. **Hold Y once more:** the arm comes off its pad.
-4. **Type `stance walking`** and Enter, hands clear: the legs change their stance. Then **X** opens the jaw, and **Y** goes to Walk, paused.
+4. **Type `stance walking`** and Enter, hands clear: the legs change their stance. Then **X** opens the jaw (if it stands open already, leave X), and **Y** goes to Walk, paused.
 5. **Set it down** on the floor as in stage 5: by the tail end of its sides, the tail first off the stand, the cord in a loose bow, the stop in that hand.
 6. **A,** count to four, then the stick. At most three minutes, with five to ten between two walks. The stick let go, **A** pauses it.
 7. **Y,** and wait until it stands still. **Hold Y:** the arm goes to its pad.
 8. **Back onto the stand,** the belly on the plate, the blocks under its feet. **Hold B, and once more** when it says so: everything lets go, and the Pi switches itself off. Press the stop, wait until the Pi's green light has stopped flashing, then switch the power off.
 9. **The look** that the program has just asked for: mount, forearm link, shoulder part.
 
-For another walk, set it back on its stand after step 7 and let it rest there, held, the feet hanging free. From there: **Hold Y, X, Y,** and on with step 5. Its last two minutes lie on the PC afterwards, in `so-duck-record/walks/last.jsonl`, for a session if something was odd.
+For another walk, set it back on its stand after step 7 and let it rest there, held, the feet hanging free. From there: **Hold Y, X, Y,** and on with step 5. Its last two minutes lie on the PC afterwards, in `so-duck-record/walks`, by date, for a session if something was odd.
 
 ## Commands (terminal)
 
@@ -95,7 +95,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | walked … h since the last inspection; the next is due after … h | At start-up of the walking script: the hours walked since the last inspection (MAINTENANCE.md) | Nothing |
 | INSPECTION DUE: … | At start-up of the walking script: the hours since the last inspection reached the interval, the robot fell since then, or the count could not be read | Before walking, inspect the robot as [MAINTENANCE.md](../MAINTENANCE.md) says. Then type `bash robot/stage.sh inspected` on the PC (`inspected 10` or `inspected 2.5` if the inspections say to change the interval) |
 | NEW PARTS DUE: … | The neck mount, the forearm link or the shoulder part has walked its hours: two for the first mount, four for each of the two others | Change those that it names, even if they look whole ([how](../hollow/BUILD.md#changing-the-mount)), then type what it says on the PC, as `bash robot/stage.sh changed mount`, with `4` or `1` behind it as the bent old one says |
-| walked … minutes since the last look: … | In the middle of a walk, after a new mount's first three minutes and then after every five | Let the stick go, set the robot on its stand, press the stop, and look at the neck mount as it says ([maintenance](../MAINTENANCE.md#inspection)) |
+| walked … minutes since the last look: … | In the middle of a walk, after a new mount's first three minutes and then after every five | Let the stick go. Y, then hold Y until the arm is on its pad: the stop would else let it drop. Then set the robot on its stand, press the stop, and look at the neck mount as it says ([maintenance](../MAINTENANCE.md#inspection)). For the next walk give the command again |
 | It has walked. … | At the end of a run that walked | The same look, and then one at the forearm link and the shoulder part ([maintenance](../MAINTENANCE.md#inspection)) |
 | start refused: a start check failed | A start line above it says which: files (the policy's, the gait's, the IMU's calibration), servo board, I2C, IMU, runtime, servos (all seventeen: the stop was still pressed), old head IDs, servo limits, saturation figures | Fix that, or release the stop, then restart the program |
 | start refused: close the jaw by hand first (on the pad an open jaw meets the mount) | Started on the pad with the jaw open | Close it by hand, start again |
@@ -182,6 +182,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | fallen: nothing starts until the stop and a restart | After a fall | The same |
 | fallen: nothing moves until the stop and a restart | After a fall | The same |
 | Take hold of the robot by its body, now. It steps on for three seconds, and then it stops | Ctrl-C in a walk with a leg's servo silent: a stop at once would fell it | As it says |
+| ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop | The program was started and ended with the servos still holding from the run before | As it says, or start the walk again: it takes them over as they stand |
 | ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop | The program has ended, and a servo has no torque | As it says |
 | ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop | The program has ended with the servos still on | Hold its body, support the arm, then the stop |
 | the Pi does not switch itself off: wait a minute, then switch the power off | After B in Park: the torque is off, but this Pi's user may not switch it off | As it says |

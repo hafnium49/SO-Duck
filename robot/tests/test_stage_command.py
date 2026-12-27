@@ -615,7 +615,16 @@ def test_a_walk_is_one_command_and_takes_the_program_that_passed(brought_up):
     where, ran = (brought_up.pi / "walked").read_text().strip().split(" ", 1)
     assert where.endswith("so_duck/runtime/scripts") and "soduck_walk.py --onnx_model_path" in ran and "so_duck/policy.onnx --record" in ran
     assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it"         # a newer program would first have to be brought up
-    assert (brought_up.pc / "so-duck-record/walks/last.jsonl").exists()
+    kept = list((brought_up.pc / "so-duck-record/walks").glob("*.jsonl"))
+    assert len(kept) == 1 and str(kept[0].name) in out and not (brought_up.home / "so_duck_record/walk.jsonl").exists()
+
+
+def test_a_recording_that_went_off_with_its_walk_is_fetched_before_the_next(brought_up):
+    """B in Park switches the Pi off, before the PC can fetch anything."""
+    write(brought_up.home / "so_duck_record/walk.jsonl", "of the walk before")
+    code, out = brought_up("walk", "\n\n", "refused")
+    kept = list((brought_up.pc / "so-duck-record/walks").glob("*.jsonl"))
+    assert code == 1 and len(kept) == 1 and kept[0].read_text() == "of the walk before" and "the walk before" in out, out
 
 
 @pytest.mark.parametrize("fault, words, not_said", [

@@ -149,7 +149,7 @@ def walked(folder, code, before):
     seen = [json.loads(t) for t in (folder / "seen.jsonl").read_text().splitlines()][before:]
     walk_s = seen[-1]["walked_s"] if seen else 0
     off = "shutdown -h now" in (folder / "pi/sudo.log").read_text()
-    ok = code == 0 and seen and walk_s > 40 and off and not seen[-1]["torque_left"] and (folder / "pc/so-duck-record/walks/last.jsonl").exists()
+    ok = code == 0 and seen and walk_s > 40 and off and not seen[-1]["torque_left"] and list((folder / "pc/so-duck-record/walks").glob("*.jsonl"))
     return (0 if ok else code or 1), f"walk: {'it walked twice, parked and switched itself off' if ok else 'NOT to its end'}, {seen[-1]['simulated_s'] / 60 if seen else 0:.0f} minutes on the robot's clock."
 
 
