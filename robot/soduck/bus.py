@@ -67,6 +67,7 @@ class Bus:
         self.port_error = None           # what the port said when it last failed, until it works again
         self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
         self.patient = True              # False: no waiting for late answers. In the loop (HWI.hurried) each servo is asked for one register, and time is short
+        self.came_whole = False          # as many bytes came as were asked for: every servo answered, and whoever is not among them came damaged
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
@@ -78,8 +79,9 @@ class Bus:
     def _exchange(self, request, expect_bytes, timeout):
         start = time.perf_counter()
         try:
+            self.came_whole = False
             data = self._sent(request, expect_bytes, timeout)
-            self.port_error = None
+            self.port_error, self.came_whole = None, len(data) >= expect_bytes
             return data
         except PORT_ERRORS as exc:
             if not self.forgiving:
@@ -133,10 +135,13 @@ class Bus:
 
     def read_twice(self, ids, electrical=False, gone=()):
         """read_state, and whoever did not answer asked once more: a bit lost on the wire is no loose plug, and one lost from the
-        question silences them all. Not the servos in `gone`: they are known to be silent, and asking costs the loop its time."""
+        question silences them all. Not the servos in `gone`: they are known to be silent, and asking costs the loop its time.
+        A third time only where the second answer came too, and damaged: that takes less than a millisecond."""
         found, missing, errors = self.read_state(ids, electrical)
-        again = [i for i in missing if i not in gone]
-        if again:
+        for tries in range(2):
+            again = [i for i in missing if i not in gone]
+            if not again or tries and not self.came_whole:
+                break
             self.stats["asked_again"] += len(again)
             late, _, more = self.read_state(again, electrical)
             found, errors = found | late, errors | more
@@ -144,11 +149,13 @@ class Bus:
         return found, missing, errors
 
     def _ask(self, servo_id, request, size, wait=True):
-        """One servo's answer, asked for once more if it does not come. wait: also for a late one. An answer does not say of which register it
-        is, or which write it confirms, so a late one would be taken for that of the next question. Two in a row that are both more than 14 ms
-        late, and not alike, can still be."""
+        """One servo's answer, asked for once more if it does not come, and twice if it comes damaged. wait: also for a late one. An answer does
+        not say of which register it is, or which write it confirms, so a late one would be taken for that of the next question. Two in a row
+        that are both more than 14 ms late, and not alike, can still be."""
         whole, wait, usual, awaited = ft.status_length(size), wait and self.patient, self.read_timeout(1, size), False
-        for tries in range(2):
+        for tries in range(3):
+            if tries == 2 and not self.came_whole:       # a third time only where the second answer came too, and damaged
+                break
             data = self._exchange(request, whole, usual)
             found = ft.parse_status(data, [servo_id], size)
             if servo_id not in found and wait and len(data) < whole:         # not where it came damaged
