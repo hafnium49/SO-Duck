@@ -171,7 +171,7 @@ def test_stage_1_from_the_card_to_the_verdict(desk):
     # Once more: the card is not copied again, the Pi not restarted, and a calibration made since is kept.
     (scripts / "imu_calib_data.pkl").write_text("made in stage 1")
     (desk.pi / "networks").write_text("802-11-wireless\n802-11-wireless\n")
-    code, out = desk("1", "\n\n")
+    code, out = desk("1", "\n\ny\n")
     assert code == 0 and "copying the Pi's card" not in out and "restarting" not in out, out
     assert (scripts / "imu_calib_data.pkl").read_text() == "made in stage 1"
     assert (desk.pi / "down").exists() and "Switch the power off now" in out
@@ -552,13 +552,16 @@ def test_a_lost_terminal_ends_a_stage_as_ctrl_c_does(tmp_path):
     assert record["verdict"] == "STOP" and record["what"] == "ended by hand"
 
 
-@pytest.mark.parametrize("typed, off", [("n", False), ("N", False), ("ｎ", False), ("ん", False), ("の", False), ("いいえ", False), ("ン", False), ("?", False), ("", True), ("y", True), ("ｙ", True), ("はい", True)])
+@pytest.mark.parametrize("typed, off", [("n", False), ("", False), ("N", False), ("ｎ", False), ("ん", False), ("の", False), ("いいえ", False), ("ン", False), ("?", False), ("y", True), ("ｙ", True), ("はい", True)])
 def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk, typed, off):
     (desk.pi / "walking").unlink()
     (desk.home / "so_duck").mkdir()
     write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
     code, out = desk("4", f"\n{typed}\n")
     assert code == 0 and (desk.pi / "down").exists() == off and ("It stays on." in out) != off, out
+    (desk.pi / "down").unlink(missing_ok=True)
+    code, out = desk("4", f"\n\n?\n{typed}\n")                          # an Enter alone, and what it does not know, is asked again
+    assert out.count("switch the Duck off now? ") >= 3 and (desk.pi / "down").exists() == off, out
 
 
 @pytest.mark.parametrize("number, fault, words", [("4", "full", "is full: 23 MB left"), ("1", "full", "is full: 23 MB left"),
@@ -820,7 +823,7 @@ def test_stage_2_knows_what_happened_since_the_last_stage(brought_up, what):
     write(brought_up.home / "so_duck_record/stages.json", "{}")
     write(brought_up.pc.parent / "bin/mv", "#!/bin/bash\n[[ $* != *new.* ]] || exit 1\nexec /bin/mv \"$@\"\n")                # a disk that is full, say: the walk ends as it does, and the old copy is not trusted
     code, out = brought_up(what, "\n\n\n")
-    assert code == 0 and (here / "not_fetched").exists() and "Switch the Duck off now" in out, out
+    assert code == 0 and (here / "not_fetched").exists() and "switch the Duck off now" in out, out
 
 
 def test_stage_2_asks_the_duck_after_a_walk_that_switched_it_off(brought_up):
@@ -867,7 +870,7 @@ def test_another_gamepad_before_the_first_stage_1_says_what_comes_first(desk):
 def test_another_gamepad_is_learned_by_one_command(brought_up, fault, ends):
     write(brought_up.home / "so_duck/robot/soduck/stage_pi.py", "")
     code, out = brought_up("gamepad", "\n\n", fault)
-    assert code == ends and "the robot on its stand, and the arm" in out and "learned" in out and "Switch the Duck off now" in out, out
+    assert code == ends and "the robot on its stand, and the arm" in out and "learned" in out and "switch the Duck off now" in out, out
     assert ("for_a_session.zip" in out) == bool(fault) and (brought_up.pc / "so-duck-record/gamepad/stage1/for_a_session.zip").exists() == bool(fault)
 
 

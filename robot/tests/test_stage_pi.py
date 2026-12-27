@@ -157,7 +157,7 @@ def test_stage_1_passes(tmp_path):
     assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"
     found = json.loads(rig.config.read_text())
     assert found["stage_1"] == {"frozen_s": 0.6, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
-    assert any("not against its rim" in t for t in rig.said)                       # 15 % of the speed is a command that the policy stands still on
+    assert any("almost to its end and not against it" in t for t in rig.said)                       # 15 % of the speed is a command that the policy stands still on
     assert found["joints_offsets"] == {} and not rig.mapping.exists()              # the usual numbering: no file of its own
     assert not any("servo" in str(k) for k in rig.sim.log)
     assert sum(t.count("press Enter") for t in rig.hands.asked) <= 6               # the rest goes on by itself

@@ -494,12 +494,20 @@ sellers_program() {
     }
 }
 
-offer_off() {  # after a command that leaves the Duck on. One that is switching itself off already is not asked about
+yes_or_no() {  # what is asked. 0: yes. An Enter alone is asked again: after a pass it meant yes once, and after a stop no
     local answer
+    while printf '\n>>> %s Type y or n, then press Enter: ' "$1"; read -r answer; do
+        case $answer in
+            [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) return 0 ;;            # the Japanese ones: with that input on
+            [nN]* | ｎ* | Ｎ* | いいえ* | ん*) return 1 ;;
+        esac
+    done
+    return 1
+}
+
+offer_off() {  # after a command that leaves the Duck on. One that is switching itself off already is not asked about
     remote <<<'[[ $(systemctl is-system-running 2>/dev/null) != stopping ]]' 2>/dev/null || return 0
-    printf '\n>>> Switch the Duck off now, the stop pressed? y and Enter for yes, Enter alone to leave it on: '
-    read -r answer && [[ -n $answer ]] || answer=n
-    case $answer in [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on. Before its power goes off: bash robot/stage.sh off" ;; esac
+    if yes_or_no "The robot on its stand or held, the stop pressed: switch the Duck off now?"; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
 }
 
 walk_record() {  # the last walk's recording, from the Duck; one that went off with its walk is fetched before the next
@@ -559,11 +567,12 @@ MAT="Open the play mat: the robot will stand on its middle, and the stand goes w
 [[ $what != walk ]] || MAT="The robot walks on a hard, level, bare floor, two metres clear, with no mat: on the mat it falls far more often."
 ON_FLOOR="Set the stand on the floor, without its clamps, its middle 1.3 m from where the robot will stand, so that the stop with its 2 m lead lies between the two within reach of both. Set the robot on the stand, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
 HELD="see that the stand's cord holds it down round the foot of the arm's mount, pulled tight again (spikes/stand/REPORT.md)"
+GOES_ON="Going on after a stop, with every lead as it was? Then"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
-    1) before="This stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
-    2) before="$OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Put the arm's own board on a box about 15 cm high beside the stand. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and that board; put its cap on the Duck's half. Connect the board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. Have at hand: the angle gauge, a ruler, and the 100 g weight on some 70 cm of thread. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
-    3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. (If this stage goes on after a stop, with every lead as it was, nothing is unplugged and the Duck may stay on.) Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
+    1) before="$GOES_ON leave the Duck and its plugs as they are, the stop pressed, and press Enter. Otherwise: this stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
+    2) before="$GOES_ON leave every plug as it is, the stop pressed, see that both clamps and the cord are tight, and press Enter. Otherwise: $OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Put the arm's own board on a box about 15 cm high beside the stand. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and that board; put its cap on the Duck's half. Connect the board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. Have at hand: the angle gauge, a ruler, and the 100 g weight on some 70 cm of thread. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
+    3) before="$GOES_ON leave the Duck and every plug as they are, the stop pressed; both soles in their outlines, the cord tight, the arm on its pad with the jaw closed, and press Enter. Otherwise: $OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
     gamepad) before="The stop pressed, the robot on its stand, and the arm, if it is on, on its pad. Switch the Duck on, if it is off." ;;
     [4-6] | walk) before="The stop pressed, the stand's hold-down cord taken off. $MAT $ON_FLOOR. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
 esac
@@ -663,12 +672,8 @@ if ((code == 0)); then
         6) echo "The bring-up is done. From now on: bash robot/stage.sh walk (robot/OPERATOR.md, A walk)" ;;
         *) echo "Next: bash robot/stage.sh $((what + 1))" ;;
     esac
-    printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
-    read -r answer || answer=n
 else
     ((code != 255)) || exit 1
-    printf '\n>>> Before its power switch is touched, for a repair or for tonight, the Pi has to be switched off; left on, it empties the battery in a few hours. The stop pressed: do it now? y and Enter for yes, Enter alone to leave it on: '
-    read -r answer && [[ -n $answer ]] || answer=n
 fi
-case $answer in "" | [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on." ;; esac       # the Japanese ones: with that input on
+if yes_or_no "The robot on its stand or held, the stop pressed: switch the Duck off now? Left on, it empties the battery in a few hours. Its power switch is touched only after this."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
 exit $((code > 0))

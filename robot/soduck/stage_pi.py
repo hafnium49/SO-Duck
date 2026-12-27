@@ -244,7 +244,7 @@ def tilt(rig, name, axis, sign, how, sheet):
 
 def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
-    rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
+    rig.ask("You tip the robot twice now and then turn it level, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
     dropped = devices(rig).get("dropped", lambda: 0)
     before = dropped()
@@ -432,7 +432,7 @@ def pad_link(rig, sheet):
     sheet.note("a stick held still keeps one value for at most", longest, f"{longest:.2f} s")
     # twice as long as this thumb held still: gamepads send only what changes, and a walk is longer than these five seconds
     frozen_s = round(max(STILL_S, 2.0 * longest), 2) if 2.0 * longest <= LATEST_S else None
-    rig.say("\n>>> Move the left stick round in circles without stopping, and meanwhile take the gamepad's batteries out. A gamepad with a "
+    rig.say("\n>>> The lid off the gamepad's batteries first. Then move the left stick round in circles with one thumb, without stopping, and with the other hand take a battery out. A gamepad with a "
             "built-in battery: hold its middle button until it is off. No Enter needed.")
     last, seen = [rig.clock()], [pad.read()]
 
@@ -453,7 +453,7 @@ def pad_link(rig, sheet):
     sheet.reading("the program notices the lost gamepad after", told, "s", high=LATEST_S, do="Another gamepad, or this one with another receiver", redo="pad")
     # A stick against its rim reads one value with the link and without: there only the system's own report counts.
     rim = min(1.0, LOST_S / late)
-    sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed" + ("" if rim >= 0.8 else ": the policy may stand still on that. Walk with the stick nearly there, not against its rim"))
+    sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed" + ("" if rim >= 0.8 else ": the policy may stand still on that. When you walk later, push the stick almost to its end and not against it"))
     stage_1(rig, frozen_s=frozen_s, walk_share=1.0, rim_share=round(rim, 2))
 
 
@@ -485,7 +485,7 @@ def pad_back(rig, sheet):
         return conditioner(gp.Sample(rig.clock(), {k: now[0][i] for k, i in mapping["axes"].items()},
                                      {k: now[1][i] for k, i in mapping["buttons"].items()}, now[2][mapping["hat"]]))
 
-    rig.say("\n>>> Put the batteries back and switch the gamepad on. Then push the left stick over, hold it there, and press A.")
+    rig.say("\n>>> Put the batteries back and switch the gamepad on. Then push the left stick to any side, hold it there, and press A.")
     pressed = until(rig, lambda: next((c for c in [controls()] if c is not None and "A" in c.presses and not c.sticks_centred()), None), 180.0)
     sheet.check("A was pressed with a stick over", pressed is not None, do=PAD_DO)
     sheet.check("the link stays lost with a stick over", link.try_restore(pressed) is False)
