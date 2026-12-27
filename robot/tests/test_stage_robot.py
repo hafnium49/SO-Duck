@@ -1769,7 +1769,7 @@ def test_stage_6_passes(tmp_path):
     rig.on_say["still held at the hub"] = lambda r: goals.append(servo(r, 46).get("Goal_Position") - 2048)
     assert take(rig, 6) == 0, tail(rig)
     assert rig.verdict(6)[0].startswith("PASS: stage 6")
-    asked_for(rig, *TAKES_HOLD[:2], "set it down on the floor template", TAKES_HOLD[2], "set the 20 mm cube", "The jaw opens on Enter", "Take the cube away: the jaw closes", *LETS_GO)
+    asked_for(rig, *TAKES_HOLD[:2], "set it down on the floor template", TAKES_HOLD[2], "set the 20 mm cube", "The jaw opens on Enter", "your hand out of the jaw: the jaw closes", *LETS_GO)
     assert any("pickup 1: corrected at the cube: yes" in t for t in rig.said)
     assert goals == [pytest.approx((3.33 - 2.5) * 4096 / 360, abs=1.5)]          # the jaw's goal lies beyond the cube: it squeezes
     assert abs(port.servos[46].get("Goal_Position") - 2048) <= 1                  # and no longer once it has let go

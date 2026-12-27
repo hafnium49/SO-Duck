@@ -534,6 +534,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     sellers_program
     on_pi robot -m soduck hours || true
     pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows or the lines above ask for an inspection or new parts, end here with Ctrl-C.
+    Glasses on, no child, pet or visitor in the room, the full bucket by the door. Smoke or hissing from the tail: everybody out, the door shut, 119.
     Then release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
     printf '\nNext, hold A. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
     on_pi runtime/scripts soduck_walk.py --onnx_model_path '~/so_duck/policy.onnx' --record '~/so_duck_record/walk.jsonl' || code=$?
@@ -568,6 +569,7 @@ case $what in  # what is done by hand before the power comes on; no plug is touc
 esac
 OLD_CARD="the Duck's card is an older copy: this PC has seen more of the Duck than the card knows"
 SINCE="The stop stays pressed. What was replaced, set or passed since is not on that card, so the stages come again from the first: take the arm off (MAINTENANCE.md, Inside the body), then bash robot/stage.sh 1. It puts back what this PC has kept."
+[[ $what != [2-6] ]] || before="Glasses on, no child, pet or visitor in the room, the full bucket by the door. $before"
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
 if [[ $what == inspect* || $what == changed ]]; then

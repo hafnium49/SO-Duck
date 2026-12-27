@@ -7,7 +7,8 @@ Stage 2, on the owner's PC, uses the [stand and fixture conditions](../OWNER_TAS
 The SO-Duck's controls by mode, the commands, and what each message means (DESIGN 7.9). Every message the program on this branch says is here: [`tests/test_operator.py`](tests/test_operator.py) fails if one is added or changed without this card. A message the program stops saying is not caught; remove its row by hand.
 
 **Every powered stage:**
-- The independent stop is within reach. It cuts every servo: **the legs give way and the arm drops.** Unless the robot is falling or lies already, or its stand's cord holds it, take hold of its body first and support the arm, also where a message below speaks of the arm alone.
+- The independent stop is within reach. It cuts every servo: **the legs give way and the arm drops.** Unless the robot is falling or lies already, or its stand's cord holds it, take hold of its body first and support the arm, also where a message below speaks of the arm alone. **How, with two hands:** on the stand with its cord on, the cord holds the body; one open palm goes under the forearm, never a finger between two links, and the other hand presses the stop. On the floor the gamepad is put down, one hand holds the body, the other presses the stop, and the arm may drop: face and fingers out of its reach.
+- **Glasses on, no child, pet or visitor in the room, and the full bucket by the door.** Smoke or hissing from the tail is a cell: everybody out, the door shut, 119 ([the rules](../BRINGUP.md#rules-for-every-stage)).
 - The robot is on its stand or on its tether, as [BRINGUP.md](../BRINGUP.md) says for the stage. In stages 2 and 3 the stand's [cord](../spikes/stand/REPORT.md#a-cord-holds-it-down) holds it down. The cord comes off before every lift.
 - In normal use the arm is parked before the main power switch is touched.
 
@@ -62,7 +63,7 @@ After stage 5 every walk is one command on the PC: `bash robot/stage.sh walk`. I
 6. **A,** count to four, then the stick. It leans some 15° to its left, standing and walking: that is this policy's way and no fall. At most three minutes, with five to ten between two walks. The stick let go, **A** pauses it. **If the PC says that the connection is lost,** or falls silent, the Duck goes on and still obeys the gamepad: let the stick go, take it by its body, support the arm and press the stop.
 7. **Y,** and wait until it stands still: it rights itself from its lean, slowly. **Hold Y:** the arm goes to its pad.
 8. **Back onto the stand,** by the same grip, the stop laid between the two first, the belly on the plate, the blocks under its feet. **Hold B, and once more** when it says so: everything lets go, and the Pi switches itself off. Press the stop, wait until the Pi's green light has stopped flashing, then switch the power off.
-9. **The look** that the program has just asked for: mount, forearm link, shoulder part. Then the battery, while you are in the room ([charging](../MAINTENANCE.md#charging)), and for the night the robot stays where it is, on its stand.
+9. **The look** that the program has just asked for: mount, forearm link, shoulder part. Then the battery, while you are in the room ([charging](../MAINTENANCE.md#charging)), and for the night the robot stays where it is, on its stand, the room shut to children and pets.
 
 For another walk, set it back on its stand after step 7 and let it rest there, held, the feet hanging free. From there: **Hold Y, X, Y,** and on with step 5. Its last two minutes lie on the PC afterwards, at the latest after the next command, in `so-duck-record/walks`, by date, for a session if something was odd.
 
