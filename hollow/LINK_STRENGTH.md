@@ -13,7 +13,7 @@ The forearm link is still the under arm's Y fork, hollow, with the web behind th
 
 ## How long they walk
 
-Hours at full stick with all commands together, the arm at the carry posture, until the design life is used up, a limit that nine in ten parts outlast. "As designed" is the robot with every printed part giving as it does; the other is the worst robot of the walking study. The figures of today's parts are on cubes of 0.5 and 0.4 mm, those of the parts before on 0.5 mm cubes, by the same program and the same walks; that run's output is not kept.
+Hours at full stick with all commands together, at the steps of now, 1.1 times as quick as upstream's ([why](../spikes/walking/REPORT.md#why-the-steps-are-quicker)), the arm at the carry posture, until the design life is used up, a limit that nine in ten parts outlast. "As designed" is the robot with every printed part giving as it does; the other is the worst robot of the walking study. The figures of today's parts are on cubes of 0.5 and 0.4 mm, those of the parts before on 0.5 mm cubes, by the same program and the same walks; that run's output is not kept.
 
 | Part | Robot | Nine in ten last longer, hours | Half last longer, hours |
 | --- | --- | ---: | ---: |
@@ -36,9 +36,11 @@ Hours at full stick with all commands together, the arm at the carry posture, un
 
 **Where walking cracks the forearm link first now:** no place stands out any more. The lowest hours lie at four of them, by robot and by cube size: the short front wall of the round end on the elbow servo's horn, between the fork's two arms, at (12, 3, -7) mm; the wall of a screw hole behind it at (3, -7, -15); the root of the lower arm, on its inner side, at (16, -18, -11); and the foot of the cable clip on that arm at (46, -2, -10). With the arm in its walking posture the first is in view from the front and above, the second from the right, into the holes, the third from behind and below, and the fourth from the front and below. A crack runs along the arm, so the [paint lines](BUILD.md#assembly) across the wall and across the arm show it. Such a crack drops nothing yet.
 
+**The shoulder part goes first at the tip of a screw's well** on the flat top of its upper round end, at (5, -2, 9) mm on every robot whose mount gives way. In the model that place can be seen from above and behind, the arm in its walking posture. The crack runs forward from there, between two layers, towards the neck, so a paint line goes across the top in front of the wells. When that end is through, the yaw servo no longer holds the arm. **On the worst robot the part's design life is about an hour, a quarter of the four that it is given:** by the two curves of the table some three in ten such parts have a crack by then, against one in twelve on the robot as designed. So it is looked at after every walk.
+
 **The hours on 0.4 mm cubes were too low until this version.** Where two solid boxes touch, `link_strength.py` left out the cubes whose centre lies exactly on their common face: on 0.4 mm a quarter of the forearm's solid plastic, on 0.5 mm none. A [test](tests/test_link_strength.py) holds it now.
 
-These are design hours, good to about a factor of two, with the limits that [STRENGTH.md](STRENGTH.md#walking-tires-it) names. The mount is changed after two hours. **The forearm link and the shoulder part go with every second mount, or with one that was in for four hours** ([how](BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
+These are design hours, good to about a factor of two, with the limits that [STRENGTH.md](STRENGTH.md#walking-tires-it) names. The mount is changed after two hours. **The forearm link and the shoulder part go after four hours each, whichever mount is in** ([how](BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
 
 ## What falls do
 
@@ -76,4 +78,4 @@ What the figures rest on:
 
 - **Solid boxes in today's outer shape:** the sharp corner stays, and 44 or more ordinary falls crack it.
 - **A stronger plastic.** No other filament is surely better in fatigue across its layers ([STRENGTH.md](STRENGTH.md#walking-tires-it)).
-- **A quicker step or softer joints** change the walk and its falls more than they help.
+- **Steps quicker than 1.1 times upstream's,** which is what it walks at and what the hours above are of: the worst robots fall more often from 1.2 on ([the count](../spikes/walking/REPORT.md#why-the-steps-are-quicker)). **Softer joints** change the walk and its falls more than they help.

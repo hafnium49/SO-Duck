@@ -899,7 +899,7 @@ def mount_again(rig, sheet):
 
 def mount_look(rig, sheet):
     """Walking rocks the arm sideways at every step, and in the simulation that tires the neck mount, the forearm and the shoulder part (BRINGUP.md, stage 5).
-    The shoulder part's crack would lie under the horn, where no hand or eye finds it: it goes by its hours."""
+    The shoulder part cracks first on top of its upper round end, on the side of the screws' heads and not of the horn, so it shows (hollow/LINK_STRENGTH.md)."""
     rig.yes("Nothing moves now. Look at the neck mount from behind, with a lamp: the opening that the shoulder servo went in through, above all its two upper corners "
             "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", sheet, "The robot does not walk on: the second mount goes in (hollow/BUILD.md, Changing the mount), and the second plate is printed again")
     rig.yes("Lay a fingernail across an upper corner of that opening, half on the bar above it and half on the wall beside it, and press the bar forward beside the corner with your other thumb, "
@@ -908,7 +908,7 @@ def mount_look(rig, sheet):
     rig.yes("Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?", sheet,
             "The robot does not walk on: a neck screw's hole has worn, a screw has come loose, or a bracket has cracked. Look at the four neck screws and at the brackets with their screws (MAINTENANCE.md, Inside the body)")
     rig.yes("Now the two other parts that a walk tires. The forearm link: from the front and above, the short wall between the two arms of its fork, at the round end on the elbow servo's horn; from the front and below, "
-            "the lower arm's inner side and the foot of its cable clip; from behind and below, where that arm leaves the round end; and from the right into the round end's holes. Then the two inner corners where these arms meet the servo's holder, the lower one while a thumb pushes the end of the lower arm towards the servo, which opens a crack there. The shoulder part: its neck, between the lower round end and the servo's holder. Are both whole, with no crack, no white line and no broken paint line?", sheet,
+            "the lower arm's inner side and the foot of its cable clip; from behind and below, where that arm leaves the round end; and from the right into the round end's holes. Then the two inner corners where these arms meet the servo's holder, the lower one while a thumb pushes the end of the lower arm towards the servo, which opens a crack there. The shoulder part: from above and behind, the flat top of its upper round end, round the screws into the shoulder yaw servo's horn. Are both whole, with no crack, no white line and no broken paint line?", sheet,
             "The robot does not walk on: that part is changed for a new one (hollow/BUILD.md, Changing the forearm link and the shoulder part), and the second plate is printed again")
     (rig.folder / WALKED).unlink(missing_ok=True)
 
