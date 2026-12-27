@@ -100,8 +100,8 @@ class Pad:
     """soduck.gamepad.Device without pygame: `latest` is what the hands press."""
     made = None
 
-    def __init__(self, mapping=None, index=0):
-        self.latest, Pad.made = None, self
+    def __init__(self, mapping=None, index=0, name=None):
+        self.latest, self.name, self.stranger, Pad.made = None, name, None, self
 
     load_map = staticmethod(gamepad.Device.load_map)
 

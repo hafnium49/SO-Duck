@@ -93,6 +93,7 @@ class Device:
             try:
                 if gone(pygame, pad) or pygame.joystick.get_count() <= self.index:
                     pad = None                   # a pad that went away may still answer, with its last values or zeros
+                    self.stranger = None
                 elif pad is None or not pad.get_init():
                     pad = pygame.joystick.Joystick(self.index)
                     pad.init()
