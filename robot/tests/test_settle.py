@@ -649,6 +649,26 @@ def test_a_correction_that_never_repeats_itself_is_taken_after_three_rounds(monk
     assert (told, len(asked)) == ("go", 4), detail
 
 
+def test_the_guards_look_at_the_way_does_not_use_up_the_corrections_time(monkeypatch):
+    """270 postures, one a cycle, each round. With readings that tremble a second round comes as a rule, and a sound robot's first pickup
+    ended in "the arm did not settle on it"."""
+    fix, motion, asked = settle.Correction(ARM), STUDY.library["hub_to_pickup"], []
+    t = settle.rests(motion)[-1]
+    there = np.r_[motion.at(t), 1.0]
+
+    def solve(*_):
+        asked.append(1)
+        return motion.at(t)[10:] + np.r_[np.zeros(5), math.radians(0.6) * (-1) ** len(asked)], 0.001
+    monkeypatch.setattr(fix, "solve", solve)
+    monkeypatch.setattr(fix, "_path", lambda *a: [(motion.at(t)[:10], motion.at(t)[10:], 0.0)] * 270)
+    monkeypatch.setattr(fix.arm, "check", lambda *a, **k: (True, []))
+    told, cycles = "wait", 0
+    while told == "wait":
+        told, detail = fix.at_rest(motion, t, there, settled=True)
+        cycles += 1
+    assert (told, len(asked)) == ("go", 4) and cycles * config.LOOP_S > settle.TIMEOUT_S, detail
+
+
 def test_the_pickups_correction_waits_for_an_arm_that_has_settled():
     fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
     t = settle.rests(motion)[-1]

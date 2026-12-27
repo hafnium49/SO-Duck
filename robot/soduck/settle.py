@@ -303,7 +303,8 @@ class Correction:
     def at_rest(self, motion, t, present, settled):
         """One cycle at a rest of the pickup. present: the sixteen readings. Returns ("wait", None), ("go", mm) or
         ("stop", why)."""
-        self.waited_s += self.dt
+        if self.queue is None:                         # the guard's look at the way takes its five seconds each round, and says nothing of the arm
+            self.waited_s += self.dt
         if self.waited_s > TIMEOUT_S:
             why = "the arm did not settle on it" if self.wanted is not None else "the arm did not settle"
             self._clear()
