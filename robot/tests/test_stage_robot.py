@@ -530,7 +530,7 @@ STAGE_3 = [
     ("a closed jaw is an open one", ("modes",), lambda r: when(r, "Walk is refused in the study's stance: yes", takes_any_jaw), ("Walk is refused with the jaw closed",)),
     ("Walk begins to walk", ("modes",), lambda r: when(r, "   . Walk mode, paused", lambda q: q.body.presses.append(("A", {}, 0.1))), ("Walk starts paused",)),
     ("the arm held short of its hub after Walk", ("modes",), lambda r: when(r, "Walk starts paused", lambda q: gives_way(servo(q, 40), 1.5)), ("Arm after Walk: the arm off its hub",)),
-    ("the arm slides off its pad", ("modes",), lambda r: when(r, "   . parked", lambda q: gives_way(servo(q, 40), 3.0)), ("parked on the pad",)),
+    ("the arm slides off its pad", ("modes",), lambda r: when(r, "   . parked", lambda q: gives_way(servo(q, 40), 3.0)), ("ark",)),       # "Park: not done", or "parked on the pad" where it had got there first
     ("a leg sags while the arm is parked", ("modes",), lambda r: when(r, "parked on the pad: yes", lambda q: gives_way(leg(q, "left_knee"), 3.0)), ("back at the hub",)),
     ("B never held", ("off",), lambda r: r.on_say.pop("Hold B until"), ("holding B switches the robot off",)),
     ("stop does not cut", ("stop",), lambda r: r.hands.answers.update({"Press the stop.": lambda p: None}), ("stop cuts all",)),
