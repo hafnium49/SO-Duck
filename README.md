@@ -2,9 +2,9 @@
 
 An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm goes on the original neck socket, with six positioning axes and the gripper. The robot has 17 actuators. **Nothing has been built.** Every figure here comes from simulation, CAD or reading code.
 
-![SO-Duck in simulation, standing, with the arm raised forward at the front_mid posture](docs/soduck_front_mid.png)
+<img src="docs/so_duck.png" height="640" alt="SO-Duck from its front right: the Duck's body and legs, and on its neck socket the arm, raised forward">
 
-*The current design in MuJoCo, with the arm at the `front_mid` posture, standing under a walking policy from the owner's walking repository. Simulation only; not built.*
+*The current design, drawn by [`blueprint/build.py`](blueprint/build.py) from the model, the arm at its highest reach forward; green is printed new. Nothing of it is built. The [blueprint](blueprint/README.md) has the rest.*
 
 ## Where it stands
 

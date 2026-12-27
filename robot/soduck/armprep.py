@@ -57,8 +57,8 @@ ZERO = (
      "straight ahead over the sheet's centre line, by eye: the thread measures it afterwards"),
     ("forearm_roll", "the gripper", "to the robot's right",
      "straight back over the centre line of the stand's tail shelf, by eye: the thread measures it afterwards"),
-    ("wrist_flex", "the gripper", "so that its tip rises", "its flat top level along the robot (gauge: 0), the gauge on its middle"),
-    ("wrist_roll", "the gripper", "clockwise, for one who looks at its tip from in front",
+    ("wrist_flex", "the gripper", "upward at its tip", "its flat top level along the robot (gauge: 0), the gauge on its middle"),
+    ("wrist_roll", "the gripper", "clockwise, seen from behind the robot, its tip pointing at you",
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
     (config.JAW, "the moving jaw", "open", "closed, tip on tip"),
 )
@@ -256,7 +256,7 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
         raise Refused(f"this servo was prepared for the arm (ID {servo_id}), with the arm's limits: a leg takes one of the head's old ones, or a new one")
     _supply(bus, [servo_id])
     _kind(bus, [servo_id], hands)
-    say(f"\n{joint}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
+    say(f"\n{joint}{ELBOW * (joint == 'forearm_pitch')}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
     before = dump(bus, servo_id)
     say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
     if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
@@ -318,6 +318,9 @@ def _alone(bus, joint, found):
     return found[0]
 
 
+ELBOW = " (the elbow)"                    # as hollow/BUILD.md calls it
+
+
 def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     """All seven. Returns the joints prepared, in order. Raises Refused at the first that is not as the table.
 
@@ -325,7 +328,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     done, firmware = [], {}
 
     def one(joint, servo_id, last):
-        say(f"\n{joint}: ID {servo_id} -> {config.ARM_IDS[joint]}. One servo turns now, to its middle and a little both ways.")
+        say(f"\n{joint}{ELBOW * (joint == 'forearm_pitch')}: ID {servo_id} -> {config.ARM_IDS[joint]}. One servo turns now, to its middle and a little both ways.")
         before = dump(bus, servo_id)
         firmware[joint] = before["Firmware_Major_Version"], before["Firmware_Minor_Version"]
         say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
@@ -529,7 +532,7 @@ def _thread(joint, hands, say):
         return _number(hands, "Hold the thread with the weight over the middle of the closed jaw's tips. How many mm to the robot's right of the tail shelf's centre line does it hang? "
                               "To its left with a minus, on the line 0. Type it, then press Enter.") / ROLL_MM
     for _ in range(5):
-        left, right = (_number(hands, f"Hold the thread with the weight against the forearm's {side} side, over the board's front edge. How many mm from the sheet's centre line does it hang? "
+        left, right = (_number(hands, f"Hold the thread with the weight against the forearm's {side} side (the robot's {side}), over the front edge of the stand's board. How many mm from the A3 sheet's centre line does it hang? "
                                       "Type it, then press Enter.") for side in ("left", "right"))
         if abs(left + right - FOREARM_MM) <= 4.0:
             return ((left - right) / 2 - YAW_MIDDLE_MM) / YAW_MM
@@ -671,7 +674,7 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                 hands.ask("\nSet the gauge to zero anew, this time across the robot, side to side: on the stand's board, beside the post. On the roof it would ride on the hold-down cord, and the wrist would be off by as much.")
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
-            path_steps = hands.watch(f"Swing it about 20 degrees {positive}. Swing it back and set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
+            path_steps = hands.watch(f"Swing it about 20 degrees {positive}. Swing it back and set it: {mark}. {'Lay the gauge aside, hold' if 'gauge' in mark else 'Hold'} it "
                                      "still and press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
             held = []                                # until ten readings in a fifth of a second agree: the Enter shakes the other hand too
             for _ in range(150):

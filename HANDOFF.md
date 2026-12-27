@@ -198,6 +198,7 @@ These came up over many sessions and are easy to break without knowing them.
 
 ### Landing and reviewing
 
+- **Play the last command whole, on a copy, before the day it is needed** (2026-12-27). The trial merge of twelve pull requests had passed again and again. `land.py` itself, run on a bare copy with GitHub only read, does one thing more before it pushes: it reads every commit for private details, and a made-up Bluetooth address in a new test would have stopped it on the day of the owner's word. A detail stays in the commit that brought it in, so it is taken out before that commit is pushed.
 - **#104 to #106 landed while a review of them was still running** on another computer. Its fixes were pushed to the landed branch of #104 a minute later, where no open pull request showed them, and needed #107 and those after it. Now:
   - a pull request under review is a draft, and `check_merge.py` and `land.py` stop on a draft ([how](.claude/skills/so-duck-ship/SKILL.md#to-a-pull-request) it is set and taken off);
   - they also stop on a review comment without an answer, and say which commit the last review read and what changed since. On #104, #105 and #107 it was not the last commit;

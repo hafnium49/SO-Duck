@@ -120,7 +120,7 @@ class Room:
         return command.returncode, log.read_text()
 
 
-TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n", "walk": "\n\n\n"}         # the Enter after stage.sh's own prompts
+TYPED = {"prepare": "", "1": "\n\ny\n", "2": "\n", "3": "\ny\n", "4": "\ny\n", "5": "\ny\n", "6": "\ny\n", "walk": "\n\nn\n"}         # after stage.sh's own prompts; y: switch the Duck off
 
 
 # with --slips: where the person ends each stage by hand, before starting the same command again

@@ -215,11 +215,11 @@ def test_a_stick_let_go_ends_the_look_at_how_often_the_gamepad_reports(held, pad
         stage_pi.changes(rig, SimpleNamespace(read=lambda: samples.pop(0)), 1.0, lambda now: now[0][0] > 0.4)
 
 
-def test_a_gamepad_that_goes_while_its_controls_are_learnt_is_named():
+def test_a_gamepad_that_goes_while_its_controls_are_learnt_is_named(tmp_path):
     from soduck import stage_pi
     rest = ([0.0] * 6, [False] * 12, [(0, 0)])
     samples = [rest] * 5
-    rig = SimpleNamespace(**a_clock(), say=lambda text: None, devices={"pad": SimpleNamespace(read=lambda: samples.pop(0) if samples else None)})
+    rig = SimpleNamespace(**a_clock(), say=lambda text: None, record=tmp_path, devices={"pad": SimpleNamespace(read=lambda: samples.pop(0) if samples else None)})
     with pytest.raises(stage.Stop, match="the gamepad went away") as stopped:
         stage_pi.pad_map(rig, stage.Sheet(rig.say))
     assert "Switch the gamepad on" in stopped.value.do

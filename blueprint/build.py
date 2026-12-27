@@ -1,7 +1,7 @@
 """Build the SO-Duck blueprint: the 3D page, the drawing sheets and the parts list.
 
     python scripts/restore_assets.py && python hollow/cad/build_parts.py --stock    # once, for the meshes
-    python blueprint/build.py            # writes blueprint.html, sheets/*.svg and parts.csv here, about a minute
+    python blueprint/build.py            # writes blueprint.html, sheets/*.svg and parts.csv here, and docs/so_duck.png, about a minute
     python blueprint/build.py --check    # exit 1 if the page, the sheets or the list is not what the repository's models give now
 
 Run from the repository root, with the packages of crosswise/requirements.txt. bp_scene.py reads the parts and their places,
@@ -30,7 +30,7 @@ import bp_sheets as draw  # noqa: E402
 
 GRID = 0.02             # mm, the page's vertices are whole multiples of this
 DRAWN_WITHIN = 0.2      # mm, how far the page's lighter meshes may lie from the repository's
-PAGE, LIST, SHEETS = HERE / "blueprint.html", HERE / "parts.csv", HERE / "sheets"
+PAGE, LIST, SHEETS, LOOK = HERE / "blueprint.html", HERE / "parts.csv", HERE / "sheets", HERE.parent / "docs/so_duck.png"
 
 
 def surface(vertices, faces):
@@ -331,6 +331,9 @@ def main():
         old.unlink()
     for s in sheets:
         (SHEETS / s["file"]).write_text(s["svg"], encoding="utf-8", newline="\n")
+    import bp_set
+
+    LOOK.write_bytes(bp_set.look(scene))
     triangles = sum(len(base64.b64decode(m["f"])) // 6 for m in data["meshes"])
     print(f"{len(data['parts'])} parts, {len(data['bill'])} rows in the parts list, {triangles:,} triangles in {len(data['meshes'])} meshes, "
           f"{PAGE.stat().st_size / 1e6:.1f} MB, {len(sheets)} sheets")

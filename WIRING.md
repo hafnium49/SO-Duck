@@ -36,10 +36,10 @@ flowchart LR
   STOP --> J["Lever connectors<br/>+ and −"]
   J --> SB["Servo board<br/>(bus servo adapter A)"]
   REG --> PI["Pi Zero 2 W<br/>+ expansion board"]
-  REG --> EXP["Speaker<br/>amplifier"]
   PI -- "USB (data)" --> SB
   PI -- "I2C" --> IMU["BNO055"]
   PI -- "GPIO" --> FS["Foot switches"]
+  PI -- "its own five wires" --> EXP["Speaker<br/>amplifier"]
   SB -- "lead" --> L["Left leg<br/>20 to 24"]
   SB -- "lead" --> R["Right leg<br/>10 to 14"]
   J -- "own lead: − and, through a 5 A fuse, +" --> ARM["Arm<br/>40 to 46"]

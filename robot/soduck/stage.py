@@ -495,7 +495,7 @@ class Rig:
 AT_STOP = {                                 # what to do with the robot itself when a stage stops half way
     1: "The robot is safe as it stands: its servos have no power.",
     2: "If the arm holds itself, support it with one hand, then press the stop.",
-    3: "If anything holds itself, support the arm with one hand, then press the stop.",
+    3: "The stand holds the body. If anything holds itself, support the arm with one hand, then press the stop.",
     4: "Hold the robot by its body, then press the stop. The arm drops.",
     5: "Hold the robot by its body, then press the stop. The arm drops.",
     6: "Hold the robot by its body, then press the stop. The arm drops.",
@@ -612,6 +612,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             first = next(n for n in range(1, stage) if not progress.passed(n))
             raise Stop(f"stage {first} has not passed", f"Run stage {first} first")
         begun = True
+        if stage > 1:
+            say("\nLines that begin with a dot are the program talking to itself: nothing to do for them.")
         progress.withdraw(stage)
         if again:                           # broken off, it goes on in this run and not in the one before
             progress.set_steps(stage, [])
@@ -639,7 +641,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
-        stop = Stop(BY_HAND, "What the line above says, first")
+        stop = Stop(BY_HAND, "What the line above says, first" if stage > 1 else "Nothing needs to be done first")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
         text = traceback.format_exc()
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
