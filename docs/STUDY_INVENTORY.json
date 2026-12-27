@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 59062,
-      "sha256": "20e53eb6152b453d9480fca26bd748872d7ace547ba27f2758439377fcf46602"
+      "bytes": 59044,
+      "sha256": "fe39962966cada225dc4a6ee225de26ceb91b68b66e7f18c1a83bd8483f58269"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 58581,
-      "sha256": "d0580abb680875ae933b77a04585ef556aaff202e59cb21bd714d0503d9dc535"
+      "bytes": 58563,
+      "sha256": "76b1c96c6c373e9a1d796308419d5196eab6684ee13eec2ba72933cd6b41ad61"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 25221,
-      "sha256": "18295f6a64d5973d54c5bc824c50eced30ca2dcc4b379c08104b19fecace3685"
+      "bytes": 25203,
+      "sha256": "4a6199311f7152e65aa12ca8db06f0ba0a033a34a7788da0754815b0ee0b72ef"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -932,13 +932,13 @@
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 44743,
-      "sha256": "6b10f86a899ea0931e73719067e4806cfa1124bfbf5587b38482a2a116947b2c"
+      "bytes": 44946,
+      "sha256": "1687bd25fe3fba3733e5446f1515e261d871632c6d6043c2efaed675635a06bd"
     },
     {
       "path": "hollow/TRUNK_BRACKETS.md",
       "bytes": 10142,
-      "sha256": "e7931e32630df6a7fb3ee9885f0517d9f2f91a765b20760417c13b82955fde37"
+      "sha256": "fabe7fbf5fd9c1156d4fe46f9cf0bbe08c944682193824a4ce6c8a532bf7a48c"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1672,23 +1672,23 @@
     },
     {
       "path": "hollow/walk_foot.txt",
-      "bytes": 937,
-      "sha256": "593a57409720143b106288f46b22255ee5e5c35fbfd1bb9dea8859db6d47524f"
+      "bytes": 934,
+      "sha256": "8299e6b8ff1d5a9afd7bbc328574cb5f39f3a98e815585630915acee1b930694"
     },
     {
       "path": "hollow/walk_strength.py",
       "bytes": 14170,
-      "sha256": "bf931cc489f76ef3e7d4dee862b398fecad0e68e14e6198c9507fdbc33090c6b"
+      "sha256": "0a1d6e23801877b015a03fc6d2daf45eef8f4a05276c82106743f9003af0bada"
     },
     {
       "path": "hollow/walk_strength.txt",
-      "bytes": 1739,
-      "sha256": "ab9fc670be30c8492141eadda79f8ee9eaf6313f08d127cd91438601131dcf7a"
+      "bytes": 1737,
+      "sha256": "4cd1907379484ed63413840357af3b4a1926ebaed6f3ce7687f21ff21c726f84"
     },
     {
       "path": "hollow/walk_variants.txt",
-      "bytes": 3208,
-      "sha256": "d6ac5a56126ee3b4ab0f67bac42d8a046a30079f90788366fe7a4b53e8d1bf98"
+      "bytes": 3207,
+      "sha256": "b1af92f4d12d8c4ed7eb25880de92fea8a5b7ccdb201345979673ae70c0671ff"
     },
     {
       "path": "hollow/wrist-comparison.png",
@@ -2003,7 +2003,7 @@
     {
       "path": "robot/soduck/upkeep.py",
       "bytes": 24796,
-      "sha256": "dde116cf49d81763b96fd15ba69d78f1f220d615e55e884cc025167e2376e256"
+      "sha256": "3faf26df74ebebb5c7ed6497881facacb5cfd1df2146a07669541102241bde4f"
     },
     {
       "path": "robot/soduck/walk.py",
@@ -3293,7 +3293,7 @@
     {
       "path": "spikes/walking/REPORT.md",
       "bytes": 61923,
-      "sha256": "234ccec345803a2ced6a89540c1a107fb812ed4d8edee64285e7e0c6cddd670c"
+      "sha256": "25b47481256758898edef4e732f2b252cd54f31d16f8ac2df59fde0b8eb45cda"
     },
     {
       "path": "spikes/walking/alike.py",
@@ -3388,7 +3388,7 @@
     {
       "path": "spikes/walking/mount_loads.py",
       "bytes": 11876,
-      "sha256": "07656cbee55b4643fa7759178b487846886ad2e4fc3d7898203c026f2ef1d47e"
+      "sha256": "506becc8fc06b0cc71837e1296d0961fa692806da971405f86b0831bd74b2fdd"
     },
     {
       "path": "spikes/walking/play.py",
@@ -3731,5 +3731,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123966278
+  "total_bytes": 123966421
 }
