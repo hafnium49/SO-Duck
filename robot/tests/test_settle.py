@@ -813,7 +813,7 @@ def test_a_knee_that_stays_at_its_end_is_not_run_ahead_of_as_it_straightens_up()
     assert ahead(False) > 1.0 and ahead(True) < ahead(False) / 2
 
 
-@pytest.mark.parametrize("name, gently", ((modes.SETTLE, True), ("hub_to_27", False)))
+@pytest.mark.parametrize("name, gently", (("settle at the hub", True), ("hub_to_27", False)))
 def test_the_legs_are_trimmed_gently_only_on_the_way_up_from_a_walk(name, gently, monkeypatch):
     run, seen = Run(), []
     run.go("start", seconds=3)
