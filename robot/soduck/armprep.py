@@ -339,7 +339,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     # the new one first, alone: a supply lead with + and - turned round then ends one servo, not seven
     hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed: plug in only the new "
               "seventh servo, the one that was in no arm, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
-              "and release the stop, then press Enter.")
+              "and release the stop, then press Enter. It is the first power through your own wiring: if the servo or the board gets hot, smells or smokes, press the stop and pull the mains plug.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     if not found:                               # mostly the stop, still pressed: that is no reason to begin again
         hands.ask("The servo does not answer. Release the stop, see that the supply is on and that the plug is home at both ends, then press Enter.")
