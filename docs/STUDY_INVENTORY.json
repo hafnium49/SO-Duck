@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 50183,
-      "sha256": "ecc616f1440c342c2f9ec626054d9e54f5c7b9f39fae54d589b9f2362fe8b863"
+      "bytes": 50184,
+      "sha256": "aa3290bd9e0c9c5540f9ced524e06db828610f76de7328efad1d0ce69ec0b805"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -128,7 +128,7 @@
     {
       "path": "HANDOFF.md",
       "bytes": 51986,
-      "sha256": "72642a0437e04ca4f659ec50b52b6b09154ee1d58e93c4ca23a491f0f1eaa1fd"
+      "sha256": "cce735383ca010f3472170c547343ab3e27535d1962ea4e855bc73b02d7d08a6"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -147,18 +147,18 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 24184,
-      "sha256": "32ae75e1741ae5f4622aaa9316cfa47a9324f51a02fb6e50a9d008e25b0f69c0"
+      "bytes": 24329,
+      "sha256": "240ca8a961a663fc49a2c139e18c8dbb2392934096c9f347ad4b13c099bd15bd"
     },
     {
       "path": "README.md",
-      "bytes": 7037,
-      "sha256": "0eb7326deee7e66482007b263e62e0df495adfeb204d5adc8332fbb7c26422ca"
+      "bytes": 6990,
+      "sha256": "1c38ad7a1d5321ba5e230fabf421c55c3dc5ab4acb2d94cb1e9b83a9e2857c70"
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 14165,
-      "sha256": "a7e4d88d8d18ea507a5d42e663e43874396e3279da99ecf728f7aef7c0669246"
+      "bytes": 14163,
+      "sha256": "677da5cddd73feaecfb69ab4019abfc8aa1036bc0980c6b375adf13d3a6cd966"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 47612,
-      "sha256": "b785ce7cc97e0f4fc21b0c1355b498450ff87a70afff54f1abd9fe9dcc0f9e5a"
+      "bytes": 47684,
+      "sha256": "0f0b1c7e093c2af8ebe5614e7dfde140aa03f1c494387632446b580aa2981fa6"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -632,8 +632,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 47408,
-      "sha256": "df928f6a13e5efd3b3e48b027c1cb54490e008d797e24861a94c174d96ed92e0"
+      "bytes": 47415,
+      "sha256": "21042135b3365858f8989d310f1cfbb21326f4d88eb97d5a7098961be98cb0a4"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -3451,5 +3451,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 88497081
+  "total_bytes": 88497257
 }
