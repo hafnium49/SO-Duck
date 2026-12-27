@@ -1,6 +1,7 @@
 """Lines of the stage program that no other test reached, found by breaking each line once. Each test here fails without its line."""
 import json
 import math
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -289,3 +290,43 @@ def test_a_servo_board_that_does_not_open_is_a_stop_that_says_so(tmp_path, monke
     with pytest.raises(stage.Stop) as told:
         rig.bus()
     assert why in str(told.value) and do in told.value.do and rig._bus is None
+
+
+def test_the_policys_time_is_that_of_the_policy(tmp_path):
+    """Stage 1 holds the Pi's turn against its limit with this: an empty clock let every Pi through."""
+    ran = []
+    ms = stage.Rig(record=tmp_path).infer_ms(lambda: (ran.append(1), time.sleep(0.002)), times=9)
+    assert len(ran) == 9 and ms >= 2.0
+
+
+def test_a_path_that_the_guard_refuses_is_not_one_of_the_arms_stage():
+    """The arm folded into its own foot halfway, both ends fine."""
+    from soduck import stage_arm
+    arm, hub = armlib.load_arm(), LOADED[0]["study"].hub
+    away = hub[10:].copy()
+    away[config.ARM.index("shoulder_pitch")], away[config.ARM.index("forearm_pitch")] = np.radians(100.0), np.radians(100.0)
+    assert stage_arm.checked(arm, [hub[10:]] * 3, hub[:10])
+    assert not stage_arm.checked(arm, [hub[10:], away, hub[10:]], hub[:10])
+
+
+def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(tmp_path, monkeypatch):
+    """Two programs' answers on one line: each would read the other's."""
+    from soduck import policy, walk
+    order = []
+
+    class Walk:
+        def __init__(self, *_, **__):
+            order.append("opened")
+            self.hwi, self.controller = SimpleNamespace(bus="the script's"), None
+
+        def __getattr__(self, name):
+            return lambda *_: None
+    monkeypatch.setattr(walk, "upstream_rlwalk", lambda scripts: Walk)
+    monkeypatch.setattr(policy, "load", lambda path: None)
+    monkeypatch.setattr(policy, "load_cleared", lambda path, contract: None)
+    monkeypatch.chdir(tmp_path)
+    rig = stage.Rig(record=tmp_path)
+    rig.scripts, rig.policy, rig.config, rig.port = tmp_path, tmp_path, tmp_path, "a port"
+    rig._bus = SimpleNamespace(port=SimpleNamespace(close=lambda: order.append("closed")))
+    stage_robot.live(rig, SimpleNamespace(say=None))
+    assert order == ["closed", "opened"] and rig._bus == "the script's"
