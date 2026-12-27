@@ -172,9 +172,10 @@ class Bus:
         """{id: value} of one register for the servos that answered, all of them asked in one question: one by one eight answers take the Pi more than
         a whole turn of the loop. Whoever did not answer is asked once more."""
         (address, size), out = ft.REGISTERS[name], {}
-        for _ in range(2):
+        for tries in range(2):
             missing = [i for i in ids if i not in out]
             if missing:
+                self.stats["asked_again"] += tries * len(missing)
                 found = self.sync_read(missing, address, size)[0]
                 out.update({i: ft.decode(name, data) for i, data in found.items()})
         return out
