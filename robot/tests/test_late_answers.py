@@ -290,3 +290,16 @@ def test_an_answer_from_before_start_does_not_say_that_a_servo_has_let_go(tmp_pa
         slow.clock = max(slow.clock, start + config.LOOP_S)
     assert len(asked) > 2 and all(port.servos[i].get("Torque_Enable") for i in config.ALL_IDS.values())
     assert not c.let_go and not any("torque off" in str(line) for line in said), said
+
+
+@pytest.mark.parametrize("in_the_loop", [False, True])
+@pytest.mark.parametrize("ms", [0.9, 1.2, 1.7])
+def test_a_late_state_answer_does_not_push_the_registers_answers_one_place_on(ms, in_the_loop):
+    """Its first bytes were taken for a damaged answer to the next question, and from then on each register read as the one before it."""
+    sim = duck([41, 42, 43])
+    bus = buslib.Bus(Slow(sim, lambda k: {0: 0.006, 1: ms / 1000}.get(k, 0.0012)))
+    bus.patient = not in_the_loop
+    assert bus.read_twice([41, 42, 43])[1] == []
+    bus.patient = True
+    want = {n: sim.servos[41].get(n) for n in NAMES}
+    assert bus.read_registers(41, NAMES) == want
