@@ -45,7 +45,8 @@ A hold is 1 s.
 - **A stick that is only a little over moves nothing.** The first walk's policy stands still on a small command: forward and back below about half of the stick's way, sideways below about three quarters.
 - **After a mode switch or a resume:** nothing moves until both sticks are centred.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
-- **Turning left while walking forward, both sticks at their ends,** is the one command with which the first walk's policy still fell in simulation: 2 of 2,400 walks, both on a robot whose ankles read a degree off. At three quarters of the turning speed the same robot fell in none of 600. So turn with half the stick while it walks ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
+- **Turning left while walking forward, both sticks at their ends,** is one of two commands with which the first walk's policy still fell in simulation: 2 of 2,400 walks, both on a robot whose ankles read a degree off. At three quarters of the turning speed the same robot fell in none of 600. So turn with half the stick while it walks ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
+- **Walking back, the stick at its end,** is the other: 5 of 256 such walks fell on the four worst robots, late in the walk, and none of 256 with the stick 0.8 over. So keep it a little short of its end ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
 - **The triggers** count only after each has been seen at rest.
 
 ## Commands (terminal)
