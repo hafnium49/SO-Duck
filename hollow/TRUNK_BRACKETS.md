@@ -17,18 +17,18 @@ One bracket stands on each side of the mount, on the trunk's top plate, under th
 
 | Robot | How the trunk is held | Trunk, hours | Its plate under the servo screws, hours | Brackets, hours | The mount's foot, hours |
 | --- | --- | ---: | ---: | ---: | ---: |
-| the mount gives way | both legs, gaps as drawn | 22 | 87 | 54 | 170 |
-| the mount gives way | both legs, gaps closed | 130 | 130 | 24 | 200 |
-| the mount gives way | one leg in every step, gaps as drawn | 3.3 | 25 | 52 | 160 |
-| the mount gives way | one leg in every step, gaps closed | 23 | 51 | 7.4 | 160 |
-| all together 3 | both legs, gaps as drawn | 3.8 | 17 | 9.3 | 29 |
-| all together 3 | both legs, gaps closed | 16 | 26 | 4.5 | 34 |
-| all together 3 | one leg in every step, gaps as drawn | 0.58 | 4.3 | 5 | 29 |
-| all together 3 | one leg in every step, gaps closed | 2.8 | 8.5 | 1.2 | 28 |
+| the mount gives way | both legs, gaps as drawn | 21 | 89 | 55 | 170 |
+| the mount gives way | both legs, gaps closed | 130 | 140 | 24 | 190 |
+| the mount gives way | one leg in every step, gaps as drawn | 3.2 | 23 | 53 | 160 |
+| the mount gives way | one leg in every step, gaps closed | 21 | 47 | 7.5 | 160 |
+| all together 3 | both legs, gaps as drawn | 3.8 | 18 | 9.6 | 30 |
+| all together 3 | both legs, gaps closed | 17 | 27 | 4.7 | 34 |
+| all together 3 | one leg in every step, gaps as drawn | 0.58 | 4.3 | 5.2 | 30 |
+| all together 3 | one leg in every step, gaps closed | 2.8 | 8.4 | 1.2 | 29 |
 
 The mount itself is good for about 3.8 hours as designed and 0.76 on the worst robot ([STRENGTH.md](STRENGTH.md#walking-tires-it)) and is changed after two, so on the robot as designed it goes before the trunk or a bracket tires. On the worst robot the socket can tire first. **The trunk's weakest spot is low in the neck socket: its two front corners, 16 mm either side of the middle, where the floor meets the side walls.** They can be seen from above whenever the mount is out, and that is when they are looked at ([BUILD.md](BUILD.md#changing-the-mount)).
 
-**If that look finds nothing and the socket cracks later,** the brackets hold the arm alone: 7.3 hours as designed and 1.2 on the worst robot, with the trunk's plate good for longer. The arm then gives about 0.1° more per N m, which a hand hardly feels. So a crack is found at the next change of the mount, after two hours of walking, or four if the mount before was still whole when it was bent hard, and the arm does not depend on finding it sooner. On the worst robot a bracket could go before that, and then the arm knocks.
+**If that look finds nothing and the socket cracks later,** the brackets hold the arm alone: 7.5 hours as designed and 1.2 on the worst robot, with the trunk's plate good for longer. The arm then gives about 0.1° more per N m, which a hand hardly feels. So a crack is found at the next change of the mount, after two hours of walking, or four if the mount before was still whole when it was bent hard, and the arm does not depend on finding it sooner. On the worst robot a bracket could go before that, and then the arm knocks.
 
 **Under the heads of the servo screws** bracket, plate and servo lie on each other. The solver joins them as if they were glued, and so it lets a lifting bracket pull the plate's layers apart. A screwed joint cannot do that: the steel pulls, and the plate is only pressed less. The record leaves that pull out, within 4.5 mm of each screw. With it the plate there would last only 2 to 6 hours as designed, which was the first result here.
 

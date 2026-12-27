@@ -48,6 +48,20 @@ def test_a_file_without_the_arms_loads_is_refused(tmp_path):
     assert list(link.read_walks(tmp_path / "arm.npz")) == ["nominal"]
 
 
+def test_a_quicker_step_is_counted_as_one(tmp_path, monkeypatch):
+    """The walks say how many rows a foot's step has. Counted in the longer steps of before, a part seems to last longer or shorter than it does."""
+    np.savez(tmp_path / "arm.npz", **{"walk; nominal, forward, start 1|arm": np.zeros((10, 7, 6)), "walk; nominal, forward, start 1|step": np.array([123])})
+    step, seen = link.steps_of(tmp_path / "arm.npz"), []
+    assert step == {"nominal": 123}
+    monkeypatch.setattr(link.walk, "places", lambda judge, rows, step: seen.append(step) or ("stress", "points"))
+    monkeypatch.setattr(link.walk, "hours", lambda rows, stress, points, curve, step: seen.append(step) or (1.0, None))
+
+    class Part:
+        judge, body_index = None, 0
+    link.judge_walks(Part, {"nominal": [np.zeros((10, 7, 6))], "before": [np.zeros((10, 7, 6))]}, step)
+    assert seen == [123] * 3 + [link.walk.STEP] * 3
+
+
 def test_zones_lie_in_their_parts(root):
     import trimesh
 

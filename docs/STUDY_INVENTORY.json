@@ -872,8 +872,8 @@
     },
     {
       "path": "hollow/LINK_STRENGTH.md",
-      "bytes": 10353,
-      "sha256": "9f8704146c1151f8eb178570706d218004f70d62d96bbf91a94e0b9143888b1e"
+      "bytes": 10357,
+      "sha256": "c5708c1633cb1b5dc5f7e03c89a30220fb8893e8dac4960a2debd7423e32ed7e"
     },
     {
       "path": "hollow/LOCAL_CORE.md",
@@ -932,13 +932,13 @@
     },
     {
       "path": "hollow/STRENGTH.md",
-      "bytes": 44651,
-      "sha256": "58476593b200efc6370d5b2eacc815f592902bb807fea9febfb2182209cf3a41"
+      "bytes": 44743,
+      "sha256": "6b10f86a899ea0931e73719067e4806cfa1124bfbf5587b38482a2a116947b2c"
     },
     {
       "path": "hollow/TRUNK_BRACKETS.md",
-      "bytes": 10140,
-      "sha256": "78a83ea5e06746f4748a23480a17f2bf490ff168378797ff908244b6333e27e2"
+      "bytes": 10142,
+      "sha256": "e7931e32630df6a7fb3ee9885f0517d9f2f91a765b20760417c13b82955fde37"
     },
     {
       "path": "hollow/cad/assemble.py",
@@ -1087,13 +1087,13 @@
     },
     {
       "path": "hollow/link_strength.py",
-      "bytes": 22442,
-      "sha256": "fa900bd70b0ffdadb193115ec8a15d9862b11ff0e41621a54726776fa6f7ee8e"
+      "bytes": 22925,
+      "sha256": "45e33c97efffe5dbaa169062e9053bf2195bb3eb7afa4b7a7baadc207cdb129f"
     },
     {
       "path": "hollow/link_strength.txt",
-      "bytes": 2860,
-      "sha256": "89ef47da4b80f79dd5f1cdc9ac6571c5ce31c26f2426eb413ee853cb703d68c6"
+      "bytes": 2864,
+      "sha256": "131139f19b8a6a3da442e8248bf56ad77737d1a6745734a5badc2bbf81c1f818"
     },
     {
       "path": "hollow/loads.py",
@@ -1522,8 +1522,8 @@
     },
     {
       "path": "hollow/tests/test_link_strength.py",
-      "bytes": 5212,
-      "sha256": "b0fbf84c42b4eba11d4e5c79112637eec1c670d5d987d445d495cbf728b39ac0"
+      "bytes": 6122,
+      "sha256": "3237edbed937d54e1290f88c73bef318b0242bf8b7c0f80ee002166d97e4d87f"
     },
     {
       "path": "hollow/tests/test_loads.py",
@@ -1652,13 +1652,13 @@
     },
     {
       "path": "hollow/trunk_brackets.py",
-      "bytes": 30922,
-      "sha256": "dc344c02c72c2be2a9db2b7decfaeed38a57ddf6a0d6813ea31ff367ac3b01f5"
+      "bytes": 31408,
+      "sha256": "c7ddc28a072217b222cbbdd381ef3cc9c03c4c2e43b0ebd1d287544bf8958ecf"
     },
     {
       "path": "hollow/trunk_brackets.txt",
-      "bytes": 3135,
-      "sha256": "0e4bc072b6ed654b6905371e4e13c54f3e3c5466e5ba1fe43e84a5a19634d282"
+      "bytes": 3138,
+      "sha256": "db366cbfe32bda5d8e5f5ee1df3308b4a43307c4ca098eebceecf6d4bc9fd6f3"
     },
     {
       "path": "hollow/viewer.html",
@@ -3143,7 +3143,7 @@
     {
       "path": "spikes/rehearsal/rehearsal.txt",
       "bytes": 3045,
-      "sha256": "ca2464595c7228af2307bc7764955180d2e0f126834f4105942830069bc49d7f"
+      "sha256": "081b11dd8f21d10b1dc3752e53086af11bd376bf2bf0d218b34c72fd1637f4db"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
@@ -3163,7 +3163,7 @@
     {
       "path": "spikes/rehearsal/sound.json",
       "bytes": 38595,
-      "sha256": "aff537b7d91c547f41b123522976e0b9d935431494f814920eca21a318c7cf0e"
+      "sha256": "cbb4226de867f39f47b7b3627642ad5b0b526786e523a509a867f99c28eb5d83"
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
@@ -3681,5 +3681,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123519387
+  "total_bytes": 123521371
 }
