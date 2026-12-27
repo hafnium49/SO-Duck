@@ -660,3 +660,16 @@ def test_a_twist_past_the_limit_with_both_feet_pressed_down(tmp_path, soon):
     rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, {"left_ankle": 3.9}), setattr(r.body, "feet", (True, True)))
     assert first_steps(rig) == 1
     assert "both feet pressed down: 3." in rig.said[-1], rig.said[-1]
+
+
+def test_a_servo_with_worn_gears_shows_as_the_robot_stands():
+    """Its joint hunts over the play. One that settles in one go, a joint of the arm and the rows without the policy do not count."""
+    t = np.arange(500) * config.LOOP_S
+    q = np.zeros((500, 17))
+    q[:, 3] = np.radians(1.3 * np.sin(2 * np.pi * 1.7 * t))
+    q[:, 1] = np.radians(9 * np.exp(-t / 0.7))
+    q[:, 12] = np.radians(8 * np.sin(5 * t))
+    rows = [{"present": list(r), "policy": True} for r in q] + [{"present": [1.0] * 17}] * 50 + [{"policy": True}] * 3
+    joint, by = stage_robot.hunting(rows)
+    assert joint == "left knee" and 2.3 < by < 2.62 and by > stage_robot.WORN_DEG
+    assert stage_robot.hunting(rows[:20])[0] == "not read"
