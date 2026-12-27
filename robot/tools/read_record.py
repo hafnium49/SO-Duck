@@ -81,7 +81,9 @@ def told(row, sound):
     value, unit = row.get("value"), f" {row['unit']}" if row.get("unit") else ""
     if value is None:
         text = ("yes" if row.get("ok") else "NO") + (f" ({row['seen']})" if row.get("seen") else "")
-    else:
+    if value is None and (row.get("low") is not None or row.get("high") is not None):
+        value, unit = "no number", ""
+    if value is not None:
         limits = [f"at least {row['low']:g}" if row.get("low") is not None else "", f"at most {row['high']:g}" if row.get("high") is not None else ""]
         limits = " and ".join(t for t in limits if t)
         text = (f"{value:.3g}" if isinstance(value, (int, float)) else str(value)) + unit + (f", {limits} wanted" if limits else "")
@@ -105,13 +107,15 @@ def lines_of(name):
 
 def motion(path):
     """One recording in a few lines: what its servos did."""
+    broken = []
     try:
-        rows = latency.load(path)
-    except (ValueError, OSError, EOFError) as why:
+        rows = latency.load(path, broken=broken)
+    except OSError as why:
         return [f"{path.name}: cannot be read ({why})"]
     if not rows:
-        return [f"{path.name}: empty"]
-    out = [f"{path.name}: {len(rows)} cycles, {rows[-1]['t'] - rows[0]['t']:.1f} s, " + ", ".join(sorted({str(r.get('mode')) for r in rows}))]
+        return [f"{path.name}: " + (f"cannot be read ({broken[0]})" if broken else "empty")]
+    out = [f"{path.name}: damaged after its first {len(rows)} cycles ({broken[0]}); these are read"] if broken else []
+    out += [f"{path.name}: {len(rows)} cycles, {rows[-1]['t'] - rows[0]['t']:.1f} s, " + ", ".join(sorted({str(r.get('mode')) for r in rows}))]
     gaps = [b["t"] - a["t"] for a, b in zip(rows, rows[1:])]
     if gaps and max(gaps) > 0.1:
         k = gaps.index(max(gaps))

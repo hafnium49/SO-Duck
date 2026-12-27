@@ -14,25 +14,26 @@ def test_prepare_says_what_to_do_and_finishes_when_started_again(what):
         assert broken is None, broken
 
 
-def test_a_stop_that_is_still_pressed_does_not_send_them_through_one_by_one(tmp_path):
+@pytest.mark.parametrize("pressed", [1, 2])
+def test_a_stop_that_is_still_pressed_does_not_send_them_through_one_by_one(tmp_path, pressed):
     story = stories.Story(1, tmp_path, "nothing")
     plug, tries = story.plug, []
 
     def pressed_at_first(servos):
         plug(servos)
         tries.append(len(servos))
-        if len(tries) == 1:
+        if len(tries) == pressed:
             for s in servos:
                 s.mute = True
     ask = story.ask
 
     def hand(text):
-        if text.startswith("No servo answers"):
+        if text.startswith(("The servo does not answer", "No servo answers")):
             story.port.servos.clear()
-            plug(story.mine[:6])
+            plug(story.mine[6:] if pressed == 1 else story.mine[:6])
         return ask(text)
     story.plug, story.ask = pressed_at_first, hand
-    assert story.tell() == "passed at once" and tries == [6, 1]
+    assert story.tell() == "passed at once" and tries == [1, 6]
 
 
 def test_the_stories_can_fail(monkeypatch):

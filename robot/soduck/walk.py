@@ -59,6 +59,7 @@ from . import bus
 from . import config
 from . import policy
 from . import upkeep
+from . import watches
 from .controller import SILENT_S, Controller, deaf, heard, steady, to_a_stand
 from .policy import FAST_GAIT
 from .stage import RECORD, WALK, Progress, learned_pad, not_brought_up, program_digest
@@ -71,6 +72,7 @@ HEAD_KP = 8                       # upstream's start() lowers the head's four P 
 DATA = Path(__file__).resolve().parent / "data"
 BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
 BNO055_FUSION_RUNNING = 5
+ACCEL_MOST = 40.0                # m/s^2 on one axis: with fusion the chip measures up to 4 g, so more is a misread
 I2C_DEVICE = "/dev/i2c-1"
 
 
@@ -125,39 +127,48 @@ def imu_status(imu):
 
 def quiet(imu_class):
     """Upstream's Imu with a reading thread of our own. Upstream's tries a failed reading again at once and prints each failure: with a wire
-    of the IMU off that is two thousand lines a second, over the one that says to take hold of the robot. Here a failure is said once until
-    the IMU answers again, and tried again in the next cycle. What it last read stays, as upstream's does, and the IMU watch sees that."""
+    of the IMU off that is two thousand lines a second, over the one that says to take hold of the robot. Here a failure is said once in ten
+    seconds, and tried again in the next cycle. What it last read stays, as upstream's does, and the IMU watch sees that."""
     class QuietImu(imu_class):
+        dropped = 0                                      # readings that no robot can make, which stage 1 counts; there before the thread runs
+
         def imu_worker(self):
-            told = False
+            said = -10.0
             while True:
                 t = monotonic()
                 try:
                     gyro, accelero = np.array(self.imu.gyro, float), np.array(self.imu.acceleration, float)
                     if not np.isfinite([gyro, accelero]).all():              # the driver's None, before the IMU has one
                         raise ValueError("no reading yet")
+                    if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST:
+                        self.dropped += 1
+                        raise ValueError(f"no such reading is possible: {gyro}, {accelero}")       # a Pi misreads this chip now and then, and the policy would act on it
                     accelero[0] -= self.x_offset
                     self.imu_queue.put({"gyro": gyro, "accelero": accelero})
-                    told = False
                 except Exception as exc:                 # the bus's, the driver's: the thread must outlive each
-                    if not told:
+                    if t - said >= 10.0:
                         heard(f"[IMU]: {exc}")
-                    told = True
+                        said = t
                 sleep(max(0.0, 1 / self.sampling_freq - (monotonic() - t)))          # upstream's own pace
     return QuietImu
 
 
 class StandInImu:
     """Upstream's IMU for upstream's get_obs, which gets `instead` while that is set (Step.imu).
-    The controller reads the source itself, so it sees when a dead IMU comes back."""
+    The controller reads the source itself, so it sees when a dead IMU comes back. Between its reading and the policy's an empty one
+    may come: the policy gets the last one again, and the controller judges."""
 
     def __init__(self, source):
-        self.source, self.instead = source, None
+        self.source, self.instead, self.last = source, None, None
 
     def get_data(self):
-        if self.instead is None:
-            return self.source.get_data()
-        return {"gyro": np.array(self.instead[:3], float), "accelero": np.array(self.instead[3:], float)}
+        if self.instead is not None:
+            self.last = {"gyro": np.array(self.instead[:3], float), "accelero": np.array(self.instead[3:], float)}
+        else:
+            data = self.source.get_data()
+            if self.last is None or np.any(np.abs(np.asarray(data["accelero"], float)) > 1e-6):
+                self.last = data
+        return self.last
 
     def __getattr__(self, name):
         return getattr(self.source, name)
@@ -365,6 +376,7 @@ def subclass(upstream):
                 self.see_faults()
                 if not step.policy:                      # a card may take its time, and a walk has none
                     self.file_faults()
+                    self.hours.file()
                 if step.halt:
                     self.halted = True
                     return False
@@ -512,7 +524,7 @@ def subclass(upstream):
             elif c.hwi.missing or c.let_go or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
             else:
-                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
+                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body, support the arm and press the stop")
 
         def see_faults(self):
             """Keep what this cycle shows that a person may repair before the next command."""
@@ -595,12 +607,12 @@ def main(rlwalk=None, argv=None, halt=None):
         if why is not None:
             print(f"not walking: {why}")
             return 2
-        if args.serial_port is None:
-            try:
-                args.serial_port = bus.find_port()
-            except (ValueError, ImportError) as exc:
-                print(f"not walking: {exc}")
-                return 2
+        try:
+            args.serial_port = args.serial_port or bus.find_port()
+            bus.open_serial(args.serial_port).close()
+        except (ValueError, ImportError, OSError) as exc:
+            print(f"not walking: {exc}" + (". Another command may have the servo board: end it, or press the stop, then run this again" if isinstance(exc, OSError) else ""))
+            return 2
     with steady():
         return _walk(rlwalk, args, halt)
 

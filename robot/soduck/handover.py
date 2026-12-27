@@ -6,6 +6,7 @@ later stage, and only if they rest on the stage 1 that it has itself: after anot
 """
 
 import json
+import time
 from pathlib import Path
 
 from . import armprep
@@ -25,7 +26,8 @@ def _read(path):
 def to_pc(fetched, config, progress):
     """Before stage 2, on the PC. fetched: the folder with the Pi's stages.json and duck_config.json as last copied from it.
     What stage 2 itself has stored in `config` stays, unless stage 1 was passed anew since."""
-    first = ((_read(Path(fetched) / "stages.json") or {}).get("passed") or {}).get("1")
+    known = _read(Path(fetched) / "stages.json") or {}
+    first = (known.get("passed") or {}).get("1")
     theirs = _read(Path(fetched) / "duck_config.json")
     if first is None or theirs is None:
         progress.withdraw(1)
@@ -34,6 +36,8 @@ def to_pc(fetched, config, progress):
         progress.withdraw(1)
         progress.data["passed"]["1"] = first
         progress.save()
+    if "body" in (known.get("asks") or ()):              # asked before the arm goes back on, for stage 1 is taken without it
+        progress.ask("body")
     own = _read(config) or {}
     config = Path(config)
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -41,11 +45,14 @@ def to_pc(fetched, config, progress):
     config.write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
 
 
-def begun(progress, folder):
-    """Stage 2 is taken again: until it passes, the Pi is told that there is no pass."""
-    folder = Path(folder)
+def begun(progress, folder, when=None, fetched=None):
+    """Stage 2 is taken again: until it passes, the Pi is told that there is no pass, and which ones this PC knew of."""
+    folder, when = Path(folder), when or time.strftime("%Y-%m-%d %H:%M:%S")
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / FILE).write_text(json.dumps({"after": progress.data["passed"].get("1"), "passed": None}), encoding="utf-8")
+    theirs = _read(Path(fetched) / "stages.json") if fetched is not None else None
+    before = _read(folder / FILE) or {}
+    ends = [p for p in (progress.data["passed"].get("2"), ((theirs or {}).get("passed") or {}).get("2"), before.get("passed")) if p is not None]
+    (folder / FILE).write_text(json.dumps({"after": progress.data["passed"].get("1"), "passed": None, "at": when, "ends": [*before.get("ends", ()), *ends]}), encoding="utf-8")
 
 
 def pack(config, progress, folder):
@@ -61,17 +68,22 @@ def to_pi(record, config, progress, say=print):
     """Before stage 3 and later ones, on the Pi: stage 2's pass and what it found, once."""
     found = _read(Path(record) / "stage2" / FILE)
     if found is not None and "passed" in found and found["passed"] is None:
+        theirs = progress.data["passed"].get("2")
+        if isinstance(theirs, dict) and theirs not in found.get("ends", ()) and str(theirs.get("at") or "") > str(found.get("at") or "~"):     # left on another PC before this pass
+            return False
         if progress.passed(2):
             progress.withdraw(2)
             say("stage 2 was begun again on the PC and has not passed since")
         return False
     if found is None or progress.data["passed"].get("2") == found.get("passed"):
         return False
-    if found.get("passed") == progress.data.get("void"):       # taken back since, for the arm came off its horn: it does not come again from the PC's old file
+    # Taken once already, and another one since, or taken back, for the arm came off its horn: it does not come again from an old file, this PC's or another's.
+    if found.get("passed") == progress.data.get("void") or found.get("passed") in progress.data.get("taken", ()):
         return False
     if found.get("after") != progress.data["passed"].get("1") or not all(k in (found.get("config") or {}) for k in FOUND):
         return False
     armprep.merge_config(config, **{k: found["config"][k] for k in FOUND})
+    progress.data["taken"] = [*progress.data.get("taken", ()), found["passed"]]
     progress.data["passed"]["2"] = found["passed"]
     progress.withdraw(3, steps_too=True)
     progress.asked("arm", "forearm", "shoulder")             # measured since

@@ -1,7 +1,7 @@
 """The arm's servos made ready: prepare, legs, offsets, limits and figures (BRINGUP.md).
 
     prepare   All seven arm servos, out of any arm, on the follower arm's board: identity, settings table, centre.
-              The follower's six in one chain when each answers on its own ID, and the new seventh alone.
+              The new seventh first, alone; then the follower's six in one chain when each answers on its own ID.
     legs      The ten legs' return delay to its minimum. Nothing else of theirs is changed.
     offsets   Stage 2: each joint's zero and direction, set by hand on its mark, into duck_config.json.
     limits    Stage 2: each arm servo's own angle limits, from those offsets.
@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 import unicodedata
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +37,8 @@ FOLLOWER_IDS = dict(zip(("shoulder_yaw", "shoulder_pitch", "forearm_pitch", "wri
 NEW_JOINT = "forearm_roll"                  # the joint a follower does not have
 WIGGLE_DEG = 15.0                           # what a prepared servo does to show which one it is
 TOOTH_DEG = 360 / 25                        # the output shaft's 25 teeth
+FAULT_BITS = 1 << 1 | 1 << 2 | 1 << 3 | 1 << 5   # of a servo's status byte: sensor, heat, current, overload. Not the voltage, which a leg's own limit of
+                                            # 8.0 V sets on a full battery, nor bit 4, which some tables give as "torque on". What was written is read back anyway
 OFFSET_MAX_DEG = TOOTH_DEG / 2 + 1.0        # more than half a tooth from zero: the horn is a tooth off
 STILL_DEG = 0.3                             # a joint held on its mark moves less than this over the samples
 OFF_MARK_DEG = 1.0                          # (call) since the Enter: further, and the hand has taken it off its mark
@@ -50,9 +53,9 @@ ZERO = (
     ("shoulder_pitch", "the upper arm", "forward", "its flat rear face upright (gauge: 90)"),
     ("forearm_pitch", "the forearm", "forward", "its flat rear face, beside the roll servo, upright (gauge: 90)"),
     ("shoulder_yaw", "the forearm, now lying forward", "to the robot's left",
-     "straight ahead: the thread over its middle hangs on the sheet's centre line at the board's front edge"),
+     "straight ahead: the thread with the 100 g weight, held over its middle, hangs on the sheet's centre line at the board's front edge"),
     ("forearm_roll", "the gripper", "to the robot's right",
-     "straight back: the thread over the jaws' tips hangs on the centre line of the stand's tail shelf"),
+     "straight back: the thread with the weight, held over the jaws' tips, hangs on the centre line of the stand's tail shelf"),
     ("wrist_flex", "the gripper", "so that its tip rises", "the flat top of the wrist level (gauge: 0)"),
     ("wrist_roll", "the gripper", "clockwise, seen from its tip",
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
@@ -152,7 +155,9 @@ def torque_limits():
 
 
 def plan(joint, limits):
-    """(new ID, registers in the order they are written) for one arm servo's preparation."""
+    """(new ID, registers in the order they are written) for one servo's preparation: an arm's, or a leg's spare."""
+    if joint in config.LEG_IDS:
+        return config.LEG_IDS[joint], dict(config.NEW_LEG_SERVO)
     limit = (limits["gripper"] if joint == config.JAW else limits["joints"][joint])["torque_limit"]
     table = config.arm_settings(joint, limit, 0, (0, 4095))
     ordered = {"Homing_Offset": 0, "Min_Position_Limit": 0, "Max_Position_Limit": 4095}
@@ -169,7 +174,7 @@ def write_checked(bus, servo_id, registers):
     finally:
         bus.lock(servo_id)
     after = bus.read_registers(servo_id, registers)
-    return {n: (v, after[n]) for n, v in registers.items() if after[n] != v or status[n]}
+    return {n: (v, after[n]) for n, v in registers.items() if after[n] != v or status[n] & FAULT_BITS}
 
 
 def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, settle_s=2.0, before=None, wiggle=True):
@@ -223,15 +228,77 @@ def _supply(bus, ids):
         raise Refused(problem)
 
 
+def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reconnect=None):
+    """One servo in place of a dead one, of the arm or of a leg: its ID, its settings and its middle. True when read back so."""
+    ids = config.ARM_IDS | config.LEG_IDS
+    if joint not in ids:
+        raise Refused(f"no joint {joint!r}; one of: {', '.join(ids)}")
+    hands.ask(f"The stop pressed, it and the 7.5 V supply on the arm's own board, as for the seven. Plug in only the servo that will be {joint}, nothing on its shaft. "
+              "Then put the supply's mains plug in and release the stop, then press Enter.")
+    if reconnect is not None:
+        reconnect()
+    servo_id = _alone(bus, joint, scan(bus))
+    if joint in config.LEG_IDS and servo_id in config.ARM_IDS.values():
+        raise Refused(f"this servo was prepared for the arm (ID {servo_id}), with the arm's limits: a leg takes one of the head's old ones, or a new one")
+    _supply(bus, [servo_id])
+    _kind(bus, [servo_id], hands)
+    say(f"\n{joint}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
+    before = dump(bus, servo_id)
+    say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
+    if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
+        raise Refused(f"{joint} is not as the table: see above. Run the same command again")
+    say(f"Write {ids[joint]} on it. The stop pressed, the supply's mains plug pulled. No shaft is turned by hand until its horn is on. " + (
+        "The horn goes on the tooth that brings the leg nearest to its twin. Then stage 3, which stores the rest as its zero, and those after it."
+        if joint in config.LEG_IDS else "Its horn as hollow/BUILD.md, Indexing the horns, says. Then stage 2, which finds its zero, stage 3 and those after it."))
+    return True
+
+
+def _kind(bus, ids, hands):
+    """A servo of the 12 V kind turns at 7.5 V too, only weaker, and nothing before stage 2 would show it. Two of them read 14.0 V as
+    their own highest supply (github.com/commanderfun/STS3215, REGISTER_REFERENCE.md); one builder
+    found 8.0 V in the 7.4 V kind. So the label decides, before the table is written over the reading."""
+    high = {i: bus.read_register(i, "Max_Voltage_Limit") / 10 for i in ids}
+    if max(high.values()) >= 12.0:
+        typed = hands.ask(f"The servo with ID {', '.join(str(i) for i, v in high.items() if v >= 12.0)} allows itself {max(high.values()):.1f} V, as the 12 V kind does, which is too weak at this robot's voltage. "
+                          "Look at the label on its case or on its bag. It has to be STS3215 with 7.4 V (C001). If it says so, press Enter. If it says 12 V, type n and Enter.")
+        if typed:
+            raise Refused("a servo of the 12 V kind is too weak here: press the stop, take it off and send it back, and run the same command again with one of the 7.4 V kind")
+
+
+OTHER_RATES = (500_000, 250_000, 128_000, 115_200, 76_800, 57_600, 38_400)       # the servo's own, besides 1,000,000
+
+
+def _another_rate(bus):
+    """The rate at which a servo answers that is silent at ours, or None: one that was set up for something else."""
+    port, usual, byte_s = bus.port, getattr(bus.port, "baudrate", None), bus.byte_s
+    if usual is None:
+        return None
+    try:
+        for rate in OTHER_RATES:
+            try:
+                port.baudrate = rate
+            except (ValueError, OSError):        # not every board and driver can
+                continue
+            bus.byte_s = 10 / rate
+            if any(bus.ping(i, wait=False) for i in range(21)):       # new ones have 1, and a robot counts its own from there
+                return rate
+    finally:
+        port.baudrate, bus.byte_s = usual, byte_s
+    return None
+
+
 def _alone(bus, joint, found):
     """The one servo on the bus, if it may become `joint`."""
+    rate = None if found else _another_rate(bus)
+    if rate is not None:
+        raise Refused(f"a servo answers at {rate} baud, and this robot's bus runs at 1000000: it was set up for something else. Start a session on this repository, and show it this line")
     if not found:
         raise Refused("no servo answers. See that the stop is released, the supply is on and the one servo's plug is home at both ends, "
                       "then run the same command again. Two servos on one ID look like none too: leave only one plugged in")
     if len(found) != 1:
         raise Refused(f"one servo wanted, {len(found)} IDs answer: {found}. Two servos on one ID also look like none or "
                       "a wrong one: leave only one plugged in")
-    taken = {i: n for n, i in config.ARM_IDS.items() if n != joint}
+    taken = {i: n for n, i in (config.ARM_IDS | config.LEG_IDS).items() if n != joint}
     if found[0] in taken:
         raise Refused(f"this servo is already prepared as {taken[found[0]]} (ID {found[0]}): plug in the one for {joint}")
     return found[0]
@@ -241,45 +308,63 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     """All seven. Returns the joints prepared, in order. Raises Refused at the first that is not as the table.
 
     reconnect: called after each change of plugs, for a board whose serial port went away with its supply."""
-    done = []
+    done, firmware = [], {}
 
     def one(joint, servo_id, last):
         say(f"\n{joint}: ID {servo_id} -> {config.ARM_IDS[joint]}. One servo turns now, to its middle and a little both ways.")
         before = dump(bus, servo_id)
+        firmware[joint] = before["Firmware_Major_Version"], before["Firmware_Minor_Version"]
         say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
         if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
-            raise Refused(f"{joint} is not as the table: see above. Start prepare again; what is done stays done")
+            raise Refused(f"{joint} is not as the table: see above. Push every servo's plug home at both ends, then run the same command again; what was done stays done. Twice at the same servo: it does not keep its settings, and another one takes its place")
         done.append(joint)
         if not last:
             hands.ask(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}). Then press Enter.")
         else:
             say(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}).")
 
-    hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed. Plug the follower's "
-              "six servos in one chain into the board. Then put the supply's mains plug in and release the stop, then press Enter.")
+    # the new one first, alone: a supply lead with + and - turned round then ends one servo, not seven
+    hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed: plug in only the new "
+              "seventh servo, the one that was in no arm, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
+              "and release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
-    if not found:                               # mostly the stop, still pressed: seven servos one by one would be a poor way to find that out
+    if not found:                               # mostly the stop, still pressed: that is no reason to begin again
+        hands.ask("The servo does not answer. Release the stop, see that the supply is on and that the plug is home at both ends, then press Enter.")
+        found = scan(bus) if reconnect is None else scan(reconnect())
+    servo_id = _alone(bus, NEW_JOINT, found)
+    if servo_id in FOLLOWER_IDS.values() and servo_id != 1:      # a new one answers on 1. Taken here, two would end as the seventh
+        raise Refused(f"this servo has the follower's ID {servo_id}: it is one of its six. Press the stop, plug in the new one, that was in no arm, and run the same command again")
+    _supply(bus, [servo_id])
+    _kind(bus, [servo_id], hands)
+    one(NEW_JOINT, servo_id, last=True)
+    hands.ask("Press the stop, take that servo off, and plug the follower's six servos in one chain into the board. Release the stop, then press Enter.")
+    found = scan(bus) if reconnect is None else scan(reconnect())
+    if not found:                               # seven servos one by one would be a poor way to find the stop still pressed
         hands.ask("No servo answers. Release the stop, see that the supply is on and that each plug of the chain is home, then press Enter.")
         found = scan(bus) if reconnect is None else scan(reconnect())
     chain = chain_of(found)
     if chain:
         _supply(bus, chain.values())
+        _kind(bus, chain.values(), hands)
         say("the follower's six answer, each on its own ID")
-        for joint, servo_id in chain.items():
-            one(joint, servo_id, last=False)
-        rest = [NEW_JOINT]
+        for k, (joint, servo_id) in enumerate(chain.items()):
+            one(joint, servo_id, last=k == len(chain) - 1)
+        rest = []
     else:
         say(f"answering: {found or 'none'}. The follower's six should answer on 1 to 6, each on its own: two servos with one "
             "ID hide each other. So one at a time.")
-        rest = list(config.ARM_IDS)
+        rest = [j for j in config.ARM_IDS if j != NEW_JOINT]
     for k, joint in enumerate(rest):
-        which = "the new seventh servo" if joint == NEW_JOINT else f"the servo that will be {joint}"
-        hands.ask(f"Press the stop, plug in only {which}, release the stop, then press Enter.")
+        hands.ask(f"Press the stop, plug in only the servo that will be {joint}, release the stop, then press Enter.")
         if reconnect is not None:
             reconnect()
         servo_id = _alone(bus, joint, scan(bus))
         _supply(bus, [servo_id])
+        _kind(bus, [servo_id], hands)
         one(joint, servo_id, last=k == len(rest) - 1)
+    kinds = {joint: firmware[joint] for joint in done}
+    if len(set(kinds.values())) > 1:             # LeRobot refuses to run such a chain: some of their versions have not understood each other
+        say("the servos' own programs differ: " + ", ".join(f"{j} {a}.{b}" for j, (a, b) in kinds.items()) + ". That may be harmless. If stage 2 finds answers missing with every plug home, show these lines to a session")
     say(f"\nall {len(done)} arm servos are ready: press the stop, and pull the supply's mains plug")
     return done
 
@@ -430,8 +515,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     _all_seven(bus)
     saved = load_config(path)
     signs, offs = dict(saved.get("arm_signs") or {}), dict(saved.get("arm_offsets") or {})
-    hands.ask("Stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm upright, the gripper level and "
-              "pointing back over the tail, the jaw closed. Before that, set the angle gauge to zero on the flat roof, front to back and side to side alike. Hold the arm, press Enter, and keep holding until this says hands off.")
+    hands.ask("First set the angle gauge to zero on the flat roof, along the robot, front to back. Then stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm "
+              "upright, the gripper level and pointing back over the tail, the jaw closed. Hold the arm, press Enter, and keep holding until this says hands off.")
     _hold(bus, list(config.ARM_IDS.values()), wait)
     wait(0.5)
     say("the arm holds itself: hands off")
@@ -450,6 +535,8 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             posed.append((config.ARM_IDS[other], there, home))
         gaps = 0
         while True:
+            if joint == "wrist_roll":                     # the only mark that is read across the robot
+                hands.ask("\nSet the gauge to zero anew on the flat roof, this time across the robot, side to side.")
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
             path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
@@ -576,19 +663,26 @@ def payload_sag(arm, sets):
     return dict(zip(config.ARM, np.degrees(most / stiffness(STOP_V)).tolist()))
 
 
+FULL_SHARE = 0.05                       # (call) of a recording's readings that may be full duty: gears that break loose, one or two together
+
+
 def figures(paths, predicted, torque_limit, payload):
     """The saturation stop's figures from recordings of stage 2. predicted: data/saturation.json.
     torque_limit: {arm joint: its Torque_Limit}. payload: payload_sag(). Returns ({"max_time_s", "max_error_deg"}, lines to say)."""
     margin, floor = predicted["margin"], predicted["floor_deg"]
     goals, worst, share = [], np.zeros(6), np.zeros(6)
     for path in paths:
+        silent, running, full_duty, rows = [], deque(maxlen=5), np.zeros(6), 0
         with (gzip.open if str(path).endswith(".gz") else open)(path, "rt", encoding="utf-8") as stream:
             for number, line in enumerate(stream, 1):
                 row = json.loads(line)
                 if row.get("mode") != "moving" or row.get("arm") is None or row.get("present") is None:
                     continue
                 if row.get("missing") or row.get("feedback_fault"):
-                    raise Refused(f"{path}, line {number}: a servo did not answer in this recording; record the motion again")
+                    silent.append(number)                # one lost answer is the wire's, and its row tells nothing
+                    if len(silent) > 3:
+                        raise Refused(f"{path}, lines {silent}: a servo did not answer in this recording; record the motion again")
+                    continue
                 volts = row.get("voltage")
                 if not (isinstance(volts, (int, float)) and volts > 0):
                     raise Refused(f"{path}, line {number}: a reading is not a number (the voltage)")
@@ -598,7 +692,13 @@ def figures(paths, predicted, torque_limit, payload):
                 if not (np.isfinite(error).all() and np.isfinite(loads).all()):
                     raise Refused(f"{path}, line {number}: a reading is not a number")
                 goals.append(arm)
-                worst, share = np.maximum(worst, error), np.maximum(share, loads)
+                running.append(loads)                    # the middle one of five: a gear that breaks loose is one reading of full duty, and no limit
+                full_duty, rows, worst = full_duty + (loads >= 0.95), rows + 1, np.maximum(worst, error)
+                if rows >= running.maxlen:
+                    share = np.maximum(share, np.median(running, axis=0))
+        if 0 < rows < running.maxlen:                    # too few to tell a spike
+            share = np.maximum(share, np.max(running, axis=0))
+        share = np.where(full_duty > FULL_SHARE * rows, 1.0, share) if rows else share
     if not goals:
         raise Refused("no moving arm in these recordings: run stored motions with --record first")
     travel = np.degrees(np.ptp(np.array(goals), axis=0))

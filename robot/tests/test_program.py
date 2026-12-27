@@ -61,6 +61,14 @@ def test_help_lists_every_command_and_each_as_it_is_typed():
         cmd.parse(one, 0.9, 0.0)
 
 
+def test_a_byte_that_is_no_letter_does_not_end_the_typed_commands():
+    """Half of a Japanese letter that was taken back: `stop` was not heard any more."""
+    t = cmd.Terminal(io.TextIOWrapper(io.BytesIO("start\n".encode() + b"\xe3\x81\nstop\n"), encoding="utf-8")).start()
+    t.thread.join(2.0)
+    lines = t.pending()
+    assert lines[0].strip() == "start" and lines[-1].strip() == "stop"
+
+
 def test_terminal_hands_over_typed_lines():
     t = cmd.Terminal(io.StringIO("start\nstatus\n")).start()
     t.thread.join(1.0)

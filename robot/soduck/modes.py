@@ -73,12 +73,13 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from .config import JAW_CLOSED_DEG, JAW_SHUT_DEG, LOOP_S
+from .config import ARM as JOINTS, JAW_CLOSED_DEG, JAW_SHUT_DEG, LOOP_S
 from .motions import START_TOLERANCE, Motion, Player, clamp_jaw, jaw_inside, near
 
 LEGS = slice(0, 10)
 ARM = slice(10, 16)
 STILL = (0.0, 0.0, 0.0, False)
+READ_S = 3.0                             # s: a park waits so long with held legs for its soles' reading, which is two seconds of standing still: legs that hunt in worn gears never give one
 HOLD_AFTER_S = 1.5                       # s: a policy told to stop is switched off after this at the latest (spikes/walking)
 CARRY_RAD = math.radians(5)              # how far from the carry posture an arm joint may read when Walk starts (spikes/walking: arm_off)
 STEP_ON = (0.08, 0.0, 0.0, False)        # a slow walk forward while a leg's servo is silent, until a hand holds the robot: a stop at once fells it sooner (spikes/walking)
@@ -99,6 +100,7 @@ JAW_STILL = math.radians(1.0)            # and within this it stands still
 WORKED_S = 2.0                           # s (call): or it is outside for so long in all, for a hand that works a thing loose moves it; a free one is in within 0.3 s
 HAND_S = 3.0                             # s (call): for the hand that has taken it out
 PARK_AGAIN_S = 10.0                      # s: after B a critical battery's park waits this long, for the hand that opens the jaw
+HOT_NOTICE_S = 5.0                       # (call) s: what an arm at rest waits before it parks for a warm servo: that comes without a "low" before it, and a hand may be in there
 PARK_NOTICE_S = 2.0                      # s: the least time between telling of that park and the arm setting off
 PARK_LOOKS = 50                          # cycles: how often a refused park looks whether a checked way has come back
 # Presses and typed commands that are always answered: by what they start, by why not, or by one of these (_answer).
@@ -140,6 +142,7 @@ LEGS_NEAR = math.radians(10.0)           # legs this close to a hub go there by 
 LEGS_SAG = math.radians(3.0)             # what the held legs give under the robot
 ARRIVED = math.radians(5.0)              # the arm trails its goal by less than this as a motion ends, also with a weight in the jaws
 LEGS_STEP = math.radians(5.0) / 50       # a cycle: 5 degrees a second
+WRIST_BY_HAND = math.radians(8.0)        # (call) as near as a hand lays the wrist: a centimetre at the finger. The servos turn it the rest of the way, as slowly as the legs
 
 
 @dataclass
@@ -152,9 +155,11 @@ class Status:
     stance: str = "walking"             # "walking" or "study": which hub's legs the robot stands in
     link_lost: bool = False
     sticks_centred: bool = True
+    hands_off: bool = True               # and the d-pad and the triggers with them, which move only the arm
     on_feet: bool = False               # ... and at least one closed: it stands on something
     battery: str = "ok"                 # "ok", "low", "critical"
     volts: float = None                 # the battery's last reading
+    hot: bool = False                   # a servo is near its own limit. The arm goes home and parks as on a critical battery: held out, that servo only gets warmer
     imu_ok: bool = True
     silent: bool = False                # a servo has not answered for a while
     leg_silent: bool = False            # ... and it is a leg's, no other is, and it went in a walk that was asked for
@@ -175,6 +180,10 @@ class Status:
 
     def __post_init__(self):
         self.at = self.present if self.at is None else self.at
+
+    @property
+    def critical(self):
+        return self.battery == "critical" or self.hot
 
 
 @dataclass
@@ -220,6 +229,11 @@ def _moves_legs(motion):
 
 def _arm_near(present, posture):
     return present is not None and near(present[ARM], posture[ARM])
+
+
+def _laid(present, posture):
+    """The arm as a hand lays it on its pad: the finger is where the pad is, and no hand sets the two rolls and the flex of the wrist to 2 degrees."""
+    return present is not None and near(present[ARM][:3], posture[ARM][:3]) and bool(np.abs(present[ARM][3:] - posture[ARM][3:]).max() <= WRIST_BY_HAND)
 
 
 TIE_RAD = 1e-6                    # _on_path: segments this close count as tied (the jaw sent carries roundoff)
@@ -313,6 +327,7 @@ class ModeMachine:
         self._soles_said = None             # ... and soles that read too far off level to walk
         self._arm_asked = False             # Y in Walk, which waits for the soles to be read
         self._policy_stop_s = 0.0           # how long the policy has been stopping
+        self._held_s = 0.0                  # and for how long the legs have been held since
         self.parking = False
         self.park_path = None
         self.need_centre = False
@@ -325,7 +340,8 @@ class ModeMachine:
         self.free = free
         self.free_ready = False
         self._last_refusal = None
-        self._rise = 0                   # cycles left for the arm to come up to the hub after Walk
+        self._rise, self._rise_told = 0, False      # cycles left for the arm to come up to the hub after Walk
+        self.wrist_goal = None           # on the pad, laid there by hand: the pad's own wrist, on the way there
         self.leg_goal = None             # on the pad, the feet in the air: the hub's legs, on the way there
         self.half_way = False            # a move between the stances stopped before its end
         self.stopped = None              # any other stored motion stopped before its end: on or back along it
@@ -351,6 +367,9 @@ class ModeMachine:
         self._look_say = 0               # the cycles until it is looked up again whether there is a park to tell of
         self._stop_owed = False          # a stop typed while the link is lost
         self._look_again = 0             # the cycles until a refused park looks again whether a checked way has come back
+        self._only_hot = False           # a servo is too hot, and the battery is not critical
+        self._battery_low = False
+        self._hot_told = False           # ... and the person knows that the arm will move for it
         self._critical_said = False      # a critical battery was told during a jog out of a dead end
         self._critical_told = False      # ... or while the arm moves
         self._still, self._look_in = False, 0    # a dead end during a jog, and the cycles until it is looked up again: see _still_stuck
@@ -395,6 +414,8 @@ class ModeMachine:
 
     # ---------------------------------------------------------------- helpers
     def _say(self, out, text, rumble=False):
+        if self._only_hot:                       # the same way home, for another reason
+            text = text.replace("battery critical", "a servo is too hot").replace("battery low", "battery low" if self._battery_low else "a servo is too hot").replace("Charge it", "Let it cool").replace("charge it", "let it cool")
         out.messages.append(text)
         out.rumble = out.rumble or rumble
 
@@ -418,6 +439,25 @@ class ModeMachine:
             self._use_set(self.sets[name])
             self.leg_goal = self.park[LEGS].copy()
             self._say(out, f"the legs go to the {name} stance")
+
+    def _off_the_pad(self, status):
+        """Which joint of the arm is the furthest from how it lies on the pad, for the hand that lays it there."""
+        off = [np.degrees(np.abs(status.at[ARM] - s.park[ARM])) for s in self.sets.values() if s is not None] if status.at is not None else []
+        if not off or not np.isfinite(off).all():
+            return ""
+        share = lambda d: d / np.degrees(np.r_[[START_TOLERANCE] * 3, [WRIST_BY_HAND] * 3])      # noqa: E731  of what each may be off
+        least = min(off, key=lambda d: share(d).max())
+        k = int(share(least).argmax())
+        return f": the {JOINTS[k].replace('_', ' ')} is {least[k]:.1f} deg off"
+
+    def _wrist_home(self):
+        if self.wrist_goal is None:
+            return
+        left = self.wrist_goal - self.hold[ARM][3:]
+        self.hold = self.hold.copy()
+        self.hold[13:16] += np.clip(left, -LEGS_STEP, LEGS_STEP)
+        if np.abs(left).max() <= LEGS_STEP:
+            self.wrist_goal = None
 
     def _legs_home(self, stop, status, out):
         if self.leg_goal is None:
@@ -489,7 +529,7 @@ class ModeMachine:
         if not self._jaw_there(motion, status, out):
             self.jaw = clamp_jaw(clamp_jaw(self.jaw, motion.start_jaw), motion.jaw)
             out.jaw = self.jaw
-            if not self._hand_s and (self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name) or status.battery == "critical"):    # then again and again
+            if not self._hand_s and (self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name) or status.critical):    # then again and again
                 self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} (empty the gripper, or {'hold B to stay on the pad' if self.mode == 'park' else 'B'})")
             self.pending = (motion, after)
             out.pose = self.hold
@@ -501,6 +541,8 @@ class ModeMachine:
             self._say(out, str(e), True)
             return False
         self.pending = None
+        if not str(motion.name).startswith("settle at the hub"):
+            self._rise = 0                       # it is off its place in Walk: a later park has not to wait for it
         self.mode, self.after = "moving", after
         self.free_ready = False
         self._tripped = False                    # the arm moves again: a new trip holds where it then reads
@@ -547,7 +589,7 @@ class ModeMachine:
         way = self._way_to_hub(status)
         line = None if callable(way) else self._onto_the_path(status)
         if line is not None:
-            way = line if self._by_hand else OFF_AND_FLAT if status.battery == "critical" else OFF_ITS_PATH
+            way = line if self._by_hand else OFF_AND_FLAT if status.critical else OFF_ITS_PATH
         if callable(way):
             return way(out, after)
         if line is None and not self._stuck():   # the way is there, but the robot does not stand where it is held
@@ -707,8 +749,10 @@ class ModeMachine:
 
     # ---------------------------------------------------------------- one cycle
     def cycle(self, intents, status):
-        before = self.mode
+        before, arm_mode = self.mode, self.arm_mode
         status.at = self._where(status.present)
+        self._only_hot, self._battery_low = status.hot and status.battery != "critical", status.battery != "ok"
+        self._hot_told = self._hot_told and status.hot and self.mode not in ("idle", "park")
         self._under_way = self.mode == "moving" or self._under_way and self.mode == "arm" and not (
             status.present is not None and np.abs(np.asarray(status.present)[ARM] - self.hold[ARM]).max() < ARRIVED)
         as_it_was = self._doing()
@@ -728,6 +772,8 @@ class ModeMachine:
             self.need_centre = True
             self.free_ready = False
             self._free_goal = False              # the hold is this mode's own now
+        if self.arm_mode != arm_mode and not status.hands_off:
+            self.need_centre = True
         return out
 
     def _doing(self):
@@ -760,7 +806,7 @@ class ModeMachine:
             self._say(out, NOT_IN_ARM)
         elif kind == "mode" and asked[0].value != "walk":
             self._say(out, IN_ARM)
-        elif status.battery == "critical":
+        elif status.critical:
             self._say(out, SUPPLY_LOW if status.fixture else ONLY_PARK)
         else:
             self._say(out, STILL_MOVES if self._free_braking() else NOTHING_HERE)
@@ -770,10 +816,10 @@ class ModeMachine:
         if self.mode != "arm" or self.arm_mode != "free" or self.pending is not None:
             self._stored_after_brake = False     # anything else that took the arm ends the wait for the brake
         self.off_asked_s = max(0.0, self.off_asked_s - LOOP_S) if self.mode == "park" else 0.0
-        if status.sticks_centred:
+        if status.sticks_centred and (status.hands_off or self.mode == "walk"):
             self.need_centre = False
         if self.need_centre:
-            intents = [i for i in intents if i.kind not in ("walk", "jog")]
+            intents = [i for i in intents if i.kind not in ("walk", "jog", "jaw_rate")]
         kinds = {i.kind: i for i in intents}
 
         if status.fixture:
@@ -829,11 +875,12 @@ class ModeMachine:
         if status.link_lost:
             if set(kinds) - {"stop"}:
                 self._say(out, "link lost: nothing typed starts a motion either; centre both sticks and press A first")
-            if status.battery == "critical":
+            if status.critical:
                 self._say(out, "battery critical, and the link is lost: centre both sticks and press A, then hold Y to park. "
                           "If the link does not come back, hold the robot by its body and press the stop", True)
-            if self.leg_goal is not None or self._arm_asked or self.player.motion is None and (self.pending is not None or self.parking):
-                self.leg_goal, self.pending, self.parking, self._arm_asked = None, None, False, False     # the press that restores the link must not start it
+            if self.leg_goal is not None or self.wrist_goal is not None or self._arm_asked or self.player.motion is None and (self.pending is not None or self.parking):
+                self.leg_goal = self.wrist_goal = None
+                self.pending, self.parking, self._arm_asked = None, False, False     # the press that restores the link must not start it
                 self._say(out, "link lost: what was waiting is cancelled, and nothing goes on by itself")
             if self.mode == "walk":
                 self._no_more_steps(status, out)
@@ -882,7 +929,7 @@ class ModeMachine:
             self.parking = True
             self.pending = None
             self._say(out, "parking")
-        if held and status.battery == "critical" and not status.fixture and not any(i.kind == "stop" and i.why == "watch" for i in intents):
+        if held and status.critical and not status.fixture and not any(i.kind == "stop" and i.why == "watch" for i in intents):
             self._say_again(status, out)         # not while a trip lasts: it stops every park. It is told once the trip is over
         if self.parking and "stop" in kinds and self.mode in ("arm", "moving", "walk"):
             self.parking = False                 # B or a watch ends a park, waiting or moving; the stop itself
@@ -894,13 +941,16 @@ class ModeMachine:
             return self._to_park(status, out, kinds)
 
         if self.mode == "park":
+            if "stop" in kinds or "shutdown" in kinds:
+                self.wrist_goal = None
+            self._wrist_home()
             self._legs_home("stop" in kinds or "shutdown" in kinds, status, out)
             out.pose = self.hold
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())   # closed on the pad and on the way back
             if self.pending is not None and ("shutdown" in kinds or "stop" in kinds):       # the B that the wait asked for
                 self.pending = None
                 self._say(out, "the arm stays on its pad, and the legs hold. Hold B again to switch off")
-            elif self.pending is not None and status.battery == "critical" and not status.fixture:
+            elif self.pending is not None and status.critical and not status.fixture:
                 self.pending = None
                 self._say(out, "battery critical: the arm stays on its pad. Charge it", True)
             elif self.pending is not None and not kinds:
@@ -914,8 +964,15 @@ class ModeMachine:
                 self._say(out, "torque off with the finger on the pad; halting")
             elif "legs" in kinds:                    # the legs alone: this never takes the arm off its pad
                 self._legs_first(status, out, None)
-            elif "unpark" in kinds and status.battery == "critical" and not status.fixture:
+            elif "unpark" in kinds and status.critical and not status.fixture:
                 self._say(out, "battery critical: the arm stays on its pad. Charge it", True)
+            elif "unpark" in kinds and np.abs(self.hold[ARM][3:] - self.park[ARM][3:]).max() > LEGS_STEP:
+                self.wrist_goal = self.park[ARM][3:].copy()
+                self._say(out, "the wrist turns to its place on the pad: Y again in two seconds")
+            elif "unpark" in kinds and status.at is not None and not _arm_near(status.at, self.hold):
+                k = int(np.abs(status.at[ARM] - self.hold[ARM]).argmax())
+                self._say(out, f"the {JOINTS[k].replace('_', ' ')} does not come to its place on the pad: {math.degrees(abs(status.at[ARM][k] - self.hold[ARM][k])):.1f} deg off. "
+                          "Hold B to switch off, and see what holds it", True)
             elif "unpark" in kinds:
                 path = self.park_path if self.park_path is not None and _near(status.at, self.park_path.postures[-1]) \
                     else self._park_motion(status.at)
@@ -946,13 +1003,14 @@ class ModeMachine:
                 continue
             park_motion = stored.library.get("hub_to_park")
             pad_jaw = park_motion.end_jaw if park_motion is not None else (self.jaw_closed, self.jaw_closed)
-            if not status.fixture and _arm_near(status.at, stored.park):
+            if not status.fixture and _laid(status.at, stored.park):
                 if not _read_inside(status.jaw, pad_jaw):
                     self._say(out, "start refused: close the jaw by hand first (on the pad an open jaw meets the mount)", True)
                     return out
                 self.stance = name
                 self._use_set(stored)
-                self.mode, self.hold = "park", np.r_[status.at[LEGS], self.park[ARM]]
+                self.mode, self.hold = "park", np.r_[status.at[LEGS], self.park[ARM][:3], status.at[ARM][3:]]
+                self.wrist_goal = self.park[ARM][3:].copy()
                 self.park_path = None
                 out.jaw = self.jaw = clamp_jaw(self.jaw_closed, pad_jaw)
                 self._say(out, "started in Park")
@@ -970,7 +1028,7 @@ class ModeMachine:
         if status.fixture:
             self._say(out, "stage 2 start refused: study hub and closed jaw required", True)
         else:
-            self._say(out, "start refused: put the arm on its pad by hand first", True)
+            self._say(out, "start refused: put the arm on its pad by hand first" + self._off_the_pad(status), True)
         return out
 
     def _walk(self, kinds, status, out):
@@ -983,7 +1041,12 @@ class ModeMachine:
             self._say(out, "no move between carry postures is cleared for walking (decision 3)")
         self._own_stop_s = max(0.0, self._own_stop_s - LOOP_S)
         asked = "pause" in kinds or "stop" in kinds
-        if "stop" in kinds:                      # typed: always a stop, where A would walk on
+        if "stop" in kinds:                      # always a stop, where A would walk on
+            if self._arm_asked and kinds["stop"].why != "watch":
+                self._arm_asked = False
+                self._say(out, "staying in Walk")
+            elif self.paused and kinds["stop"].why != "watch":
+                self._say(out, "it stands already: A, pressed for less than a second, walks on")
             kinds = {k: v for k, v in kinds.items() if k != "pause"} | ({} if self.paused else {"pause": kinds["stop"]})
         if status.tripped and not status.leg_silent:
             if not self.paused or asked:
@@ -1126,8 +1189,10 @@ class ModeMachine:
         """Whether the policy is off this cycle and the legs held: once it has stopped, or had the time to. It
         balances until its soles are read, two seconds: held legs give way, and then no longer stand flat."""
         if not self.paused:
-            self.held, self._policy_stop_s = False, 0.0
-        elif not self.held:
+            self.held, self._policy_stop_s, self._held_s = False, 0.0, 0.0
+        elif self.held:
+            self._held_s += LOOP_S
+        else:
             self._policy_stop_s += LOOP_S
             reads = status.standing_still and status.reading
             self.held = not reads and (status.standing_still or self._policy_stop_s > HOLD_AFTER_S)
@@ -1145,6 +1210,7 @@ class ModeMachine:
 
     def _arm(self, kinds, status, out):
         if "stop" in kinds:
+            self.need_centre = self.need_centre or not status.hands_off      # what is held over at that moment moves nothing afterwards
             self.after = None
             self.pending = None
             stop = kinds["stop"]
@@ -1154,8 +1220,7 @@ class ModeMachine:
                 self.stopping = True
                 self._say(out, "stopping")
             elif self.mode == "arm" and self.free is not None and self.free_ready and not fault:
-                self.need_centre = True          # B in free control: the jog brakes to a stop where it is
-                self._say(out, "stopped: holding")
+                self._say(out, "stopped: holding")       # B in free control: the jog brakes to a stop where it is
             else:                                # a watch's trip: hold where the arm is now
                 # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
                 # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,
@@ -1206,7 +1271,7 @@ class ModeMachine:
                 self.mode = "arm"
                 self._say(out, "stopped: holding")
             return out
-        if self.mode == "arm" and status.battery == "critical":
+        if self.mode == "arm" and status.critical:
             self.pending = None                  # a motion that waited for the jaw: the park comes first
         if self.mode == "arm" and self.rest_jaw is None and self.pending is None and (self.arm_mode == "stored" or self._leans()):
             self._jaw_out_of_free(status)        # stored motions entered by a typed command, or free control that may not start here
@@ -1215,8 +1280,9 @@ class ModeMachine:
         if not free_jaw:
             self.jaw = clamp_jaw(self.jaw, self._jaw_range())
         out.jaw = self._jaw_sent if free_jaw and self._jaw_sent is not None else self.jaw      # in free control the guard moves it (_free)
-        self._critical_told = self._critical_told and status.battery == "critical"
-        if self.mode == "moving" and status.battery == "critical" and not status.fixture:
+        self._critical_told = self._critical_told and status.critical
+        if self.mode == "moving" and status.critical and not status.fixture:
+            self._hot_told = True                # with the words that follow
             asked = "pause" in kinds or "go" in kinds
             kinds = {k: v for k, v in kinds.items() if k not in ("pause", "go")}
             if self.after == "walk" or self.after == ("then", "walk"):
@@ -1248,8 +1314,12 @@ class ModeMachine:
             if self.mode == "moving":
                 out.pose = self.player.step()
             return out
+        if self._only_hot and not status.fixture and not self._hot_told:
+            self._hot_told = self._again_said = True
+            self._park_again_s = max(self._park_again_s, HOT_NOTICE_S)
+            self._say(out, f"a servo is too hot: hands away from the arm, it parks in {math.ceil(self._park_again_s - 1e-9)} s", True)
         waits = self._park_again_s > 0           # whatever the battery reads meanwhile: a single better reading does not end it
-        if status.battery != "critical" or status.fixture:           # on stage 2's stand the supply reads low, and there is no pad
+        if not status.critical or status.fixture:           # on stage 2's stand the supply reads low, and there is no pad
             self._park_refused, self._critical_said = None, False
         else:
             lifted, refused = bool(status.feet_off_ground), self._park_refused
@@ -1336,7 +1406,7 @@ class ModeMachine:
     @property
     def straightens(self):
         """On the way from where a walk ended to the hub: the legs move with the robot's weight on them."""
-        return self.mode == "moving" and getattr(self.player.motion, "name", "") == "settle at the hub"
+        return self.mode == "moving" and str(getattr(self.player.motion, "name", "")).startswith("settle at the hub")       # also the rest of it, after a stop
 
     @property
     def heading(self):
@@ -1701,10 +1771,10 @@ class ModeMachine:
                 if self._last_refusal != "park waits" or set(kinds) - {"walk"}:                    # and with a leg's servo silent it never reads as still
                     self._last_refusal = "park waits"
                     self._say(out, "a servo does not answer: the park waits for it, the legs held")
-            elif status.standing_still and not status.reading:       # a twist of the soles is read first, and goes out before the arm moves
+            elif status.standing_still and (not status.reading or self._held_s >= READ_S):       # a twist of the soles is read first, and goes out before the arm moves
                 out.walk, out.arm = None, None
                 self.hold = np.r_[self._here(status)[LEGS], self.hub[ARM]]    # the arm's target stays: in Walk it sags below it
-                self.mode, self._rise = "arm", RISE_CYCLES
+                self.mode, self._rise, self._rise_told = "arm", RISE_CYCLES, False
                 motion = self._park_motion(self.hold)
                 out.jaw = self.jaw = clamp_jaw(self.jaw_closed, motion.jaw if motion is not None else None)
                 out.pose = self.hold
@@ -1714,7 +1784,7 @@ class ModeMachine:
             self.parking = False
             out.pose = self.hold
             return out
-        if self.mode == "moving" and status.battery == "critical" and self.outward:
+        if self.mode == "moving" and status.critical and self.outward:
             return self._turn_back(out)
         if self.mode == "moving":
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
@@ -1746,6 +1816,9 @@ class ModeMachine:
                     out.pose = self.hold
                     if not shut and not self._hand_s:
                         self._say(out, "parking: waiting for the jaw to close (empty the gripper)")
+                    elif shut and not self._rise_told and self._rise > 25:
+                        self._rise_told = True
+                        self._say(out, "parking: the arm comes up first, up to three seconds")
                     return out
                 started = self._start_park(status, out)
             elif self.library.get("hub_to_park") is None or _near(self.hold, self.hub):

@@ -39,10 +39,32 @@ STRAIN_S = 20.0                         # (call) every core busy: more than the 
 TURN_MS, TURN_S = 18.0, 30.0            # what stage 5's 25 ms leaves beside reading and writing, 7 at most (spikes/bus_timing); s of the made-up robot's time
 GUARD_MS = 10.0                         # what a 20 ms loop leaves the guard beside the longest read and the write (spikes/bus_timing)
 LOST_S = 0.3                            # DESIGN 7.10
+STILL_S = 0.6                           # (call) and a stick that keeps one value: a radio has gaps of 0.3 to 0.4 s with nothing wrong, and 0.3 s more are 5 cm of walking
 LATEST_S = 4 * LOST_S                    # (call) a link that is noticed later than this: some 15 cm of walking, at the robot's full speed, before it stops
 REST_RAD_S = 0.1                         # (call) six degrees a second. The IMU's data sheet allows itself half of it; the policy is given it as it is
+MISREAD_RAD_S, MISREAD_MS2 = 0.1, 1.0        # (call) at rest, a single reading so far from the median is no motion
 TIP_MS2 = 1.7                           # 10 degrees of tilt
 NO_THROTTLE = 0xE | 0xE0000             # vcgencmd get_throttled: slowed now, or since the start (the under-voltage bits do not work here)
+
+
+# upstream's calibrate_imu.py, but for the compass: it waits for all four parts of the IMU, and beside the servos' magnets that one may never be
+# content. The program reads the gyro and the accelerometer alone, so after a minute those two are enough
+CALIBRATE = """
+import time
+import adafruit_bno055
+from mini_bdx_runtime.raw_imu import Imu
+
+begun = time.monotonic()
+
+
+def content(imu):
+    whole, gyro, accelerometer, compass = imu.calibration_status
+    return gyro == accelerometer == 3 and (whole == compass == 3 or time.monotonic() - begun > 60.0)
+
+
+adafruit_bno055.BNO055.calibrated = property(content)
+Imu(50, calibrate=True, upside_down=False)
+"""
 
 
 # ------------------------------------------------------------------ the devices
@@ -62,7 +84,7 @@ class Pad:
 
     def read(self):
         pygame = self.pygame
-        if gp.gone(pygame, self.pad):
+        if gp.happened(pygame, self.pad)[0]:
             self.pad = None
         if not pygame.joystick.get_count():
             self.pad = None
@@ -104,7 +126,7 @@ def devices(rig):
     except Exception as exc:
         raise Stop(f"the IMU or the foot switches do not open ({type(exc).__name__}: {exc})", IMU_DO) from None
     rig.wait(1.0)
-    rig.devices = {"imu": lambda: imu_vector(imu.get_data()), "status": lambda: imu_status(imu),
+    rig.devices = {"dropped": lambda: imu.dropped, "imu": lambda: imu_vector(imu.get_data()), "status": lambda: imu_status(imu),
                    "feet": lambda: tuple(bool(v) for v in feet.get()), "pad": Pad()}
     return rig.devices
 
@@ -154,7 +176,7 @@ def imu_state(rig, sheet):
     if not calibration.exists():
         rig.say("   the seller left no calibration of the IMU: it is made now")
         rig.ask("After Enter lift the robot by its body, with both hands, the tail first, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
-        code, text = rig.shell(*rig.python, "calibrate_imu.py", timeout=300, cwd=str(rig.scripts))
+        code, text = rig.shell(*rig.python, "-c", CALIBRATE, timeout=300, cwd=str(rig.scripts))
         sheet.check("the IMU calibrated itself", calibration.exists(), text.strip().splitlines()[-1] if text.strip() else code,
                     "Turn it slower, and once in a figure of eight")
         rig.ask("Set it back on its stand.")
@@ -204,7 +226,14 @@ def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
     rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
-    level = at_rest(rig, imu, 25)
+    dropped = devices(rig).get("dropped", lambda: 0)
+    before = dropped()
+    level = at_rest(rig, imu, 250)
+    odd = np.abs(level - np.median(level, axis=0)).reshape(-1, 2, 3).max(axis=2) > (MISREAD_RAD_S, MISREAD_MS2)
+    share = float(odd.any(axis=1).mean()) + (dropped() - before) / len(level)      # those that no robot can make never come so far (walk.quiet)
+                 # a median hides them, and the policy acts on each. The Duck walks as it is, so it stops nothing
+    sheet.note("at rest, readings that jump", round(share, 3), f"{100 * share:.0f} % of 250" + ("" if share <= 0.01 else
+               ". The Pi misreads the IMU so often. If the robot walks badly, show this line to a session: another builder's went away with I2C by software (dtoverlay=i2c-gpio)"))
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
     sheet.reading("at rest, the gyro's largest axis", float(np.abs(np.median(level[:, :3], axis=0)).max()), "rad/s", high=REST_RAD_S,
                   do="Take the hands off and let it stand still. If it repeats, its calibration is wrong: " + IMU_DO)
@@ -339,7 +368,8 @@ def pad_link(rig, sheet):
     rig.wait(0.5)
     longest = changes(rig, pad, 5.0, lambda now: 0.2 < max(abs(now[0][i]) for i in left) < 0.95)
     sheet.note("a stick held still keeps one value for at most", longest, f"{longest:.2f} s")
-    frozen_s = LOST_S if longest < LOST_S / 1.5 else None
+    # twice as long as this thumb held still: gamepads send only what changes, and a walk is longer than these five seconds
+    frozen_s = round(max(STILL_S, 2.0 * longest), 2) if 2.0 * longest <= LATEST_S else None
     rig.say("\n>>> Move the left stick round in circles without stopping, and meanwhile take the gamepad's batteries out. A gamepad with a "
             "built-in battery: hold its middle button until it is off. No Enter needed.")
     last, seen = [rig.clock()], [pad.read()]

@@ -202,6 +202,8 @@ def compare(reference, other, tolerance):
     """(passes, report lines) for two arrays of leg goals (writes x 10)."""
     if reference.shape != other.shape:
         return False, [f"different number of writes: {len(reference)} against {len(other)}"]
+    if len(reference) < 2:
+        return False, ["nothing was walked: only the first pose, or not even that, was written"]
     diff = np.abs(reference - other)
     worst = diff.max(axis=0) if len(diff) else np.zeros(len(LEG_IDS))
     lines = [f"  servo {i}: largest difference {d:.6f} rad ({d / STEP_RAD:.2f} steps)" for i, d in zip(LEG_IDS, worst)]

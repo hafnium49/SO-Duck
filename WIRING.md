@@ -90,8 +90,9 @@ Run `python -m pytest robot/tests/test_wiring.py -q` for simulated writes, indep
 At stage 2 and in the arm's preparation the arm runs from the follower arm's own servo board, and the Duck's servos have no power.
 
 - **The arm's supply: 7.5 V, 6 A DC**, MEAN WELL GST60A07-P1J, into the board's barrel jack (5.5 × 2.1 mm, centre positive).
+  - **If all seven servos go silent and the supply's light is out,** it has switched itself off, as it does at a rise of its voltage, and stays so: support the arm, press the stop, pull the mains plug, wait a minute, plug it in again.
   - **Not the 5 V supply** that the [SO-101's documents](https://github.com/TheRobotStudio/SO-ARM100) name for the 7.4 V arm. The program stops the arm below 6.6 V, on purpose: that is the battery's second threshold, and the arm has to pass stage 2 at a voltage it will really have. At 7.5 V the predicted stop figures, which are worked out at 6.6 and 7.4 V, hold as they are.
-  - **Not a 12 V one either:** the commands refuse more than 8.8 V, but a servo does not switch itself off for its voltage.
+  - **Not a 12 V one either,** whatever is printed on the servo board: some say 9 to 12.6 V there, which is meant for the 12 V kind of servo. The commands refuse more than 8.8 V, but do not count on a servo to switch itself off for its voltage.
   - **6 A is enough.** The arm's largest motor current with 100 g and the gripper squeezing is 4.4 A, and what it draws from the supply is less ([below](#current-at-the-battery)).
 - **The Duck is switched off.** Stage 2's program runs on the owner's PC, and the follower board's USB cable goes there. The arm's own lead from the Duck stays unplugged, and the board reaches the shoulder yaw servo through one of the pack's 40 cm cables. That reaches only from a box about 15 cm high beside the stand. No plug inside the closed body is touched.
 - **The stop is the same push button.** Its lead unplugs from the Duck and plugs into the short adapter that sits between the 7.5 V supply and the follower's board. It switches the arm's supply in the preparation and in stage 2: no other switch is needed.
@@ -108,10 +109,11 @@ At stage 2 and in the arm's preparation the arm runs from the follower arm's own
 | Silicone wire, 12 AWG (3.3 mm²), 2 m each way | about 33 A continuous in free air | 1.6 times |
 | XT60 plug | 30 A continuous, 60 A for a short time | 1.4 times |
 | WAGO 221-612 and 221-613 lever connectors | 41 A | 2.0 times |
+| The two tails into the servo board, 16 AWG (1.3 mm²), at most 100 mm | about 22 A continuous in free air | The legs' part only: the arm leaves before them |
 | The servo board's own terminal | Not known. It carried the Duck's legs before, and still carries only them: the arm's current does not go through the board | — |
 | The battery's own wires, protection board and power switch | Not read. They now carry the arm too. Stage 3 loads them with about 1.1 A, walking takes 3.0 A on average and 6.6 A at its peaks (99th percentile): stage 5 is their first full load, on the tether | — |
 
-**The arm's own wires are not in that table, for the breaker does not protect them.** They are 26 AWG, and the breaker lets 40 A pass. A cable pinched bare at the yaw servo would take some 35 to 50 A, one at the gripper only 11 to 13 A (*computed*, with 60 to 150 mΩ of cells and wire *assumed*): the wire would glow beside the plastic until a hand is on the stop. So the arm's + wire has a **5 A blade fuse** of its own ([the arm's lead](#the-arms-lead)). The arm's supply current is 1.6 A at its heaviest, and at most 0.9 A more in motion. When the fuse blows, the arm goes limp and the program says that its seven servos do not answer. The legs' cables have been without a fuse in the Duck from the start, and stay so.
+**The arm's own wires are not in that table, for the breaker does not protect them.** They are 26 AWG, and the breaker lets 40 A pass. A cable pinched bare at the yaw servo would take some 35 to 50 A, one at the gripper only 11 to 13 A (*computed*, with 60 to 150 mΩ of cells and wire *assumed*): the wire would glow beside the plastic until a hand is on the stop. So the arm's + wire has a **5 A blade fuse** of its own ([the arm's lead](#the-arms-lead)). The arm's supply current is 1.6 A at its heaviest, and at most 0.9 A more in motion. At the gripper it may take some seconds to blow, and the wire is too hot to touch by then, so the stop is pressed at the first smell or smoke here too. The contacts of the servos' plugs are made for 3 A. When the fuse blows, the arm goes limp and the program says that its seven servos do not answer. The legs' cables and the regulator's wire have been without a fuse in the Duck from the start, and stay so. The regulator's wire is live with the stop pressed too: it goes where no screw or edge presses on it.
 
 The whole loop drops an estimated 0.47 to 0.58 V at the 16.8 A budget: 0.45 V in 4 m of wire and four pigtails of 0.3 m at 5.2 mΩ a metre, and the rest in the contacts, *assumed*. The budget is an upper bound, and in the measured motor model the supply gives about a quarter to a third of it. It comes off the servos' voltage, not the Pi's.
 
@@ -119,18 +121,18 @@ The whole loop drops an estimated 0.47 to 0.58 V at the 16.8 A budget: 0.45 V in
 
 1. The battery is disconnected.
 2. At the Duck's servo board, the original + wire comes out of the screw terminal and goes into one side of a WAGO 221-612. One wire of the XT60 pigtail goes into the other side. If *two* wires come out of that terminal, or a plug sits in the board's round jack, one of them feeds the regulator: then the original wires and the pigtail's go together into the spare 221-613 in place of the 221-612. The Pi has to stay on when the stop is pressed, and the conversion's [step 9](CONVERSION.md#steps) tries that before the body is closed.
-   Every wire into a 221-612 or 221-613 is stripped 12 to 14 mm, into a 221-413 11 mm.
+   Every wire into a 221-612 or 221-613 is stripped 12 to 14 mm, into a 221-413 11 mm. Pull at each one, and at each in the board's terminals: a − that slips out sends the servos' current home through the USB cable and the Pi.
 3. The pigtail's other wire goes into a WAGO 221-613. From there a tail of 16 AWG goes into the board's + terminal, where the original was, and the third place is for the arm's lead (below). The tail is as long as it takes to have the connectors at the place of step 5: 50 to 100 mm with the board where upstream's CAD has it.
-4. The original − wire comes out of its terminal into a second 221-613, with the same kind of tail to the board's − terminal and the third place for the arm.
+4. The original − wire comes out of its terminal into a second 221-613, with the same kind of tail to the board's − terminal and the third place for the arm. If *two* wires come out there, one is the regulator's: one goes into the connector, the other back into the board's − terminal together with the tail, for the connector has no place left. Without its − the Pi stays dark.
 5. **The connectors are tied within 40 mm fore and aft of the neck socket,** not in the Pi's pocket. If an original wire does not reach there, lengthen it with 16 AWG and one of the two 221-612 that are kept for it. There their weight, an estimated 45 g with the wires, helps the balance, and there the walking trials had it. In the pocket the arm's stored motions would still keep the 5 mm rule, but no walk was tried with it there ([`extra_mass.py`](spikes/electrical/extra_mass.py), [output](spikes/electrical/extra_mass.txt)).
-6. The pigtail leaves the body through the rear of the roof opening, behind the mount, where the gap is 14 mm: the plug goes through with its flat side to the mount; the arm's lead takes the front ([mount spike](spikes/mount_access/REPORT.md)). It is fed through when the shell is lowered. A cable tie 30 mm inside is its strain relief, and outside it lies flat over the roof's right rear, where the tether's cord goes. *Not checked on the model:* the plug itself beside the turning arm. It is seen in the build's first hand sweep. In upstream's CAD the board lies 50 mm below that opening and 60 to 110 mm behind the socket; a bought Duck may differ. A pigtail that is too short is lengthened with the 12 AWG wire and two more 221-612.
-7. The stop's own lead has the matching XT60, joined to its 2 m wires with two 221-612; ring terminals go on the breaker's studs, their nuts firm (the maker gives 5.6 N·m, a short spanner pulled hard with one hand), and red tape over both studs. The person behind the robot holds the lead up with the tether: of its weight, 24 g hanging from the roof's rear edge would cost 1.3 mm of balance. Unplugged, or pushed, it cuts all seventeen servos and nothing else.
+6. The pigtail leaves the body through the rear of the roof opening, behind the mount, where the gap is 14 mm: the plug goes through with its flat side to the mount; the arm's lead takes the front ([mount spike](spikes/mount_access/REPORT.md)). It is fed through when the shell is lowered. A cable tie 30 mm inside, round the pigtail and the mount's foot, is its strain relief: it goes on before the roof does, and outside it lies flat over the roof's right rear, where the tether's cord goes. *Not checked on the model:* the plug itself beside the turning arm. It is seen in the build's first hand sweep. In upstream's CAD the board lies 50 mm below that opening and 60 to 110 mm behind the socket; a bought Duck may differ. A pigtail that is too short is lengthened with the 12 AWG wire and two more 221-612.
+7. The stop's own lead has the matching XT60, joined to its 2 m wires with two 221-612; ring terminals go on the breaker's studs, their nuts firm (the maker gives 5.6 N·m, some 6 kg of pull 10 cm from the nut, and no more: the studs strip), and red tape over both studs. The person behind the robot holds the lead up with the tether: of its weight, 24 g hanging from the roof's rear edge would cost 1.3 mm of balance. Unplugged, or pushed, it cuts all seventeen servos and nothing else.
 
 If the feed ends in a barrel plug instead of bare wires, that plug goes into a jack with screw terminals (SparkFun PRT-10288), and the wires of steps 2 and 4 start there. Such plugs are rated about 5 A. The arm's current now goes through it too, so by the budget's bound it is far over its rating, and by the measured motor model (3.0 A walking, 1.6 A for the arm at its heaviest) within it. A plug that gets warm to the touch at stage 3 is replaced by the bare wires of that cable's other end.
 
 Going back is the two original wires back in their terminals.
 
-**For stage 2 and the preparation,** a second pigtail of the same kind as the robot's sits between a barrel jack (PRT-10288) and a barrel plug (PRT-10287), with 18 AWG wire: + from the jack through a 221-612 to one pole, the other pole through a second 221-612 to the plug's +, and − straight across. The stop plugs in there.
+**For stage 2 and the preparation,** a second pigtail of the same kind as the robot's sits between a barrel jack (PRT-10288) and a barrel plug (PRT-10287), with 18 AWG wire: + from the jack through a 221-612 to one pole, the other pole through a second 221-612 to the plug's +, and − straight across. The stop plugs in there. If a multimeter is at hand, before any servo is plugged in: DC volts, the red tip in the middle of the plug, the black one on its outside, the tips not touching each other. It shows +7.1 to +7.9 V. A minus sign means that two wires have changed places.
 
 **It is tested before it is trusted:** stage 3 starts by pushing it, and all seventeen servos must stop answering ([BRINGUP.md](BRINGUP.md#stage-3-the-whole-robot-on-its-stand)).
 
@@ -139,10 +141,10 @@ Going back is the two original wires back in their terminals.
 The arm's current must not cross a leg's chain ([below](#voltage-drop-to-the-arm)), nor share the few centimetres of thin wire and the one small plug at a port of the board with a leg. So its + and − come from the two lever connectors of the stop's step 3 and 4, and only its signal wire comes from the board. The board has two ports, one for each leg, so the signal is joined in there. One 40 cm servo cable of the purchase list is cut, and one of 20 or 40 cm, and no original.
 
 1. **The arm's lead.** Cut one 40 cm cable to 30 cm. Its plug goes to the shoulder yaw servo, out through the front of the roof opening. 111 mm of it stay outside; the rest is tied down inside now, because the body is closed afterwards.
-2. **Its + and −.** From the third place of the − 221-613 a 100 mm black wire of 18 AWG goes to a WAGO 221-413. From the third place of the + one it is the fuse holder that goes there, one of its two leads in each connector, and the 5 A fuse in it. The lead's − and + wires go into those two 221-413. On these cables **red is +, the middle contact of the plug; black is −; white is the signal** ([the shop's page](https://armdojo.com/products/feetech-servo-cable-set-3-pin-5264)).
+2. **Its + and −.** From the third place of the − 221-613 a 100 mm black wire of 18 AWG goes to a WAGO 221-413. From the third place of the + one it is the fuse holder that goes there, one of its two leads in each connector, and the 5 A fuse in it. The lead's − and + wires go into those two 221-413. On the servo itself the contacts are −, + and signal, + in the middle ([data sheet](https://akizukidenshi.com/goodsaffix/ST-3215-C044%20SEPC.pdf)), and the cables that came with the follower have them **black, red and white**. No shop says so of a new cable: before it is cut, lay it beside one of the follower's, all four plugs the same way up. Each end has to show the same order as there. If black and white have changed places at one end, it is of the crossed kind: do not use it.
 3. **Its signal.** In place of one leg's cable from the board, use a cable of the pack that reaches: 20 cm, or the second one of 40 cm. Cut only its signal wire, 100 mm from the board's end. The two ends and the lead's signal wire go into a third 221-413. The original is kept with the head.
 4. The servo wire is 26 AWG, a little thinner than the connector takes, so strip 22 mm and fold it in half first. Pull at each wire.
-5. The colours at both ends of these cables are the same. Look at every connector once more before the body is closed: red with red, black with black, white with white, and no bare wire outside a connector. Turned round, + and − would end all seven servos at once: this lead does not pass the servo board, which might have stopped it.
+5. The colours at both ends of these cables are the same. Look at every connector once more before the body is closed: red with red, black with black, white with white, and no bare wire outside a connector. Turned round, + and − would end all seven servos at once: this lead does not pass the servo board, which might have stopped it. So the first servo on it is the neck's old one, for half a minute, before the body is closed ([CONVERSION.md](CONVERSION.md#steps), step 9).
 
 The connectors are tied where the stop's are (step 5 there). [Stage 3](BRINGUP.md#stage-3-the-whole-robot-on-its-stand) measures the drop along the lead as the arm lifts a weight out of its heaviest posture.
 
@@ -233,7 +235,7 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 
 **Reason.**
 - Li-ion cells give most of their charge above 3.5 V and fall quickly below 3.3 V under load.
-- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed*; the second threshold is above the highest of these, so the board's figure is not needed), and a cut drops the arm. The second threshold leaves time to park: about 10 s, the longest park path at the motion limits.
+- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed*; the second threshold is above the highest of these, so the board's figure is not needed), and a cut drops the arm. The second threshold leaves time to park. That takes 20 s from the hub, and up to two minutes more from the furthest reach, at the 12° a second of the motions. By hand calculation some 5 % of the cells' charge is left at 3.3 V under load (*assumed*): with cells of 2.5 Ah and the 1.1 A of standing with the arm, some seven minutes.
 - The recordings of stages 3 and 4 show how far the bus sags under load. If it sags below 7.0 V on a full pack, the first threshold moves down by that sag.
 
 ## The Pi's place
@@ -254,6 +256,8 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list: five orders, one mat, a trip to a home centre and a print at a convenience store,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
 
+**Before anything is ordered,** look at one servo of the follower arm: its label has to say 7.4 V, and C001 if it names a type: C044 and C046, made for an arm that a hand moves, are 7.4 V too and weaker ([types](https://huggingface.co/docs/lerobot/so101)). A 12 V kind is too weak on this robot, and then the list would be another one: send a photograph.
+
 **A shop on Yahoo, and first of all:** the arm's servos are prepared through these plugs, and everything after waits for them
 
 | Item | Count | What it must be |
@@ -268,30 +272,59 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Lever connectors for the thick wire, two places | 10 | WAGO 221-612 (0.5 to 6 mm², 41 A): one at the battery's + wire, two at the stop's plug, two in stage 2's adapter, two if the robot's pigtail is too short, two if an original wire is, one spare |
 | The same, three places | 3 | WAGO 221-613: + and − at the servo board, one spare |
 | Lever connectors for the servo wire | 4 | WAGO 221-413 (three wires, 0.14 to 4 mm²): the arm's +, − and signal, one spare |
-| Holder for a blade fuse, in the wire, with a lead on each side; and 5 A fuses for it | 1, and 3 | Littelfuse 0FHA0001ZXJ (16 AWG, leads of 10 cm, for ATO fuses up to 20 A) and 0287005.PXCN (ATOF, 5 A, 32 V). Any for full-size blade fuses with leads of 0.75 to 2 mm² does: 平型ヒューズホルダー, コード付き, and 平型ヒューズ 5A, from any car shop |
+| Holder for a blade fuse, in the wire, with a lead on each side; and 5 A fuses for it, whatever fuse comes in it | 1, and 3 | Littelfuse 0FHA0001ZXJ (16 AWG, leads of 10 cm, for ATO fuses up to 20 A) and 0287005.PXCN (ATOF, 5 A, 32 V). Any for full-size blade fuses with leads of 0.75 to 2 mm² does: 平型ヒューズホルダー, コード付き, and 平型ヒューズ 5A, from any car shop |
 | Barrel jack, and barrel plug, with screw terminals | 1 each, and 1 jack to spare | SparkFun PRT-10288 (jack) and PRT-10287 (plug), both 5.5 × 2.1 mm. Akizuki has the same as 108849 and 108847 |
 
-**MonotaRO** (ships free above ¥3,500, but for the wood, which has a freight of its own: buy that at a home centre)
+**MonotaRO** (ships free above ¥3,500, but for the wood, which has a freight of its own: buy that at a home centre). About ¥52,000 with tax on 2026-12-26, a third of it the stop. The 100 g weight comes within nine days, the stop within five. What the table below gives a code for, as code and count:
+
+```
+12670650 1
+61453300 1
+57555759 1
+01410908 1
+41718047 1
+41718056 1
+41718031 1
+41718022 1
+49279413 2
+64543378 1
+05236217 1
+67366434 1
+21371525 1
+37152315 1
+17078687 1
+57789245 1
+02989926 1
+70813645 1
+88627262 1
+77459865 1
+54701107 1
+54701028 1
+05516813 1
+35844882 1
+```
+
+Without a code, any will do, there or from a drawer: crimping pliers for insulated terminals, 18 AWG and 16 AWG wire in red and black, wood glue and a glue stick, a paint marker, red insulating tape, a cap for the XT60, two M4 washers, two clamps, an AAA cell for the angle gauge, and the tools of the last row. What each has to be:
 
 | Item | Count | Order code, or what it must be |
 | --- | --- | --- |
 | Power cord for that supply | 1 | 01410908 (2 m, with an earth wire at its two-pin plug) or 72054947 (1.8 m, with an earth wire too): Japanese plug to IEC C13. The earth wire is left insulated where the socket has no screw for it |
-| Silicone wire, 12 AWG, a red and black pair | 3 m | 61453300, 3 m, about ¥5,700: 2 m for the stop's lead, the rest to lengthen the pigtail. The page names neither the colours nor the number of cores: with one colour, or two, one end of the + wire gets red tape |
+| Silicone wire, 12 AWG, a red and black pair | 3 m | 61453300, 3 m, about ¥5,700: 2 m for the stop's lead, the rest to lengthen the pigtail. The page names neither the colours nor the number of cores. In one colour, the ends of the + wire get red tape. **As a single wire of 3 m it is half of what is needed:** the stop's lead is two wires of 2 m, so a second one is bought |
 | The independent stop *(decision 9)* | 1 | 12670650: Blue Sea Systems 7182, 40 A, 48 V DC, surface mount, 3,000 A interrupting capacity, red button opens it, lever sets it again, M6 studs, 81 × 48 mm. ¥16,980 without tax, sent within 5 days, on 2026-12-25. The shop writes 24 V at most, the maker 48 V: it switches 8.4 V here. No mounting screws are with it. Cheaper, if DigiKey's checkout sends it to Japan (*not confirmed*): Mechanical Products 175-S0-040-2R, about $26, [3,000 A at 14 V and 1,500 A at 48 V](https://www.mechprod.com/hubfs/_2017/Data%20Sheets/MP%20Series%2017%20Datasheet%20QC-4000-C.pdf). **Not a replacement as it stands:** Marintec CB1-40A (64059924, ¥3,198 in a copy of the page saved on 2026-10-20). No interrupting capacity for it was found, on the shop's page or the maker's, and the shop calls its current rating inexact |
 | Ring terminals for the breaker | 1 pack | 57555759: for 5.5 mm², M6, insulated, 50 in a pack. The barrel takes 12 AWG, which is 3.3 mm² |
 | Crimping pliers for them, unless at hand | 1 | Any for **insulated** ring terminals (絶縁被覆付圧着端子) that include 5.5 mm². Those for bare ones cut through the sleeve. Pull hard at each crimp: it must not move |
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |
 | Wire, 16 AWG, red and black, for the tails into the servo board | 0.3 m each | Any stranded hook-up wire of 1.25 to 1.5 mm² |
-| Screws for the printed parts: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 | 1 pack of each | 41718047, 41718056, 41718031 and 41718022 (all four thread-forming with a flat end, 50 in a pack at ¥593, the M2 × 12 34 at ¥539; heads 3.5 mm wide, and a wider one does not go into the seats' recesses) and 49279413 (low socket heads: **two packs of 10**, ¥1,798 each). [Assembly breakdown](hollow/BUILD.md#screws-for-the-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
+| Screws for the printed parts: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 | 1 pack of each length of M2, **2 packs of the M3** | 41718047, 41718056, 41718031 and 41718022 (all four thread-forming with a flat end, 50 in a pack at ¥593, the M2 × 12 34 at ¥539; heads 3.5 mm wide, and a wider one does not go into the seats' recesses) and 49279413 (low socket heads: **two packs of 10**, ¥1,798 each). [Assembly breakdown](hollow/BUILD.md#screws-for-the-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
 | Screwdriver, cross No. 1, shaft 3.0 to 3.5 mm thick and 70 to 150 mm long | 1 | 64543378: Esco EA552AM-6, +1 × 80, shaft 3.5 mm, ¥1,573. A No. 1 usually has a shaft of 4 or 5 mm, which jams: the M2 seat screws of the printed and the stock parts lie in recesses 3.7 to 4.0 mm wide in the model, and the mount's bores to the yaw servo's rear screws are 4.5 mm wide. It turns the SO-101 kit's M3 screws too |
 | Hexagon driver, 1.5 mm, straight shaft of at least 75 mm | 1 | 05236217: Engineer DH-15, shaft 90 mm, about ¥200. For the low M3 screws above, four of them 67 mm down the wrist link's bores, where a bent key does not reach |
-| Flat ratchet with a short cross No. 1 bit, at most 25 mm high with the bit in it | 1 | 67366434: SK11 SRD-210, 13 mm head and 12 mm bits No. 1 and 2, about ¥1,650. Buy it early: another shop lists it as discontinued. For four screws only: those that go up into the shoulder yaw servo's idler, between the mount and the arm's first part ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 10). The shell's roof leaves 29 mm under them |
+| Flat ratchet with a short cross No. 1 bit, at most 25 mm high with the bit in it | 1 | 67366434: SK11 SRD-210, 13 mm head and 12 mm bits No. 1 and 2, about ¥1,650. Buy it early: another shop lists it as discontinued. For four screws only: those that go up into the shoulder yaw servo's idler, the horn on its back that turns freely, between the mount and the arm's first part ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 10). The shell's roof leaves 29 mm under them |
 | Spacers for the Pi's expansion board | 1 set | 21371525: Sunhayato MPS-M2611, made to stack a board on a Raspberry Pi: four 11 mm spacers with their screws and nuts, M2.6, ¥450. They stand between the two boards at the four corners. *Not confirmed:* that the seller's board stands 11 mm over the Pi, as one on the usual header does ([CONVERSION.md](CONVERSION.md) says what to do if not) |
 | Thread-locker, removable, that its maker states is safe on plastics | 1 | 37152315: Loctite 425, 20 g, about ¥3,500. It is made [for plastic screws, and comes loose again with a screwdriver](https://www.mcmaster.com/loctite-425). Vibra-Tite VC-3 does too, but it is brushed on and dries for 10 to 30 minutes *before* the screw goes in. Every screw into a servo or a horn, none into the printed parts ([MAINTENANCE.md](MAINTENANCE.md)) |
 | Glue for the parking pad | 1 | 17078687: gel superglue, 20 g, for hard plastics |
 | Glue for the stand's joints and blocks, and for its paper | 1 each | Any wood glue, and any glue stick |
 | Paint marker | 1 | Any fine one, white or yellow: a line across each screw head shows whether it has turned ([MAINTENANCE.md](MAINTENANCE.md)) |
-| Cable ties, 100 × 2.5 mm | 1 pack | 57789245 |
+| Cable ties, 200 × 2.5 mm; a 100 mm one goes round no link of the arm | 1 pack | 59134857 |
 | Insulating tape, red | 1 roll | Any for electrical work: the black wire's mark, the breaker's studs, and the template's corners |
 | Caps for an XT60 half with sockets | 1 | Any; a finger of tape folded over does as well |
 | Weight, 100 g, with a hook or an eye; and a thread for it | 1 each | Any 100 g one. 02989926 is a plain cylinder without a hook: the thread is tied round it and held with a strip of tape. The thread: any sewing thread. On it the weight is the plumb line of stage 2's marks; tied to the fixed jaw at stage 3 |
@@ -309,14 +342,14 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 
 | Item | Count | Order code, or what it must be |
 | --- | --- | --- |
-| STS3215, 7.4 V, 1/345 *(decision 6)* | 1 | 116312 (STS3215-C001). The arm's seventh servo, forearm roll. The page does not say that a horn is with it: the freed head servos have theirs, and fit. One of the four freed head servos is the same kind and is the fallback; using it makes the conversion harder to undo |
+| STS3215, 7.4 V, 1/345 *(decision 6)* | 1 | 116312 (STS3215-C001). The arm's seventh servo, forearm roll. The page does not say that a horn is with it. If none is, the neck's old servo gives its own once the head is off ([step 1](hollow/BUILD.md#assembly) of the assembly), and step 7 there waits for that. One of the four freed head servos is the same kind and is the fallback; using it makes the conversion harder to undo |
 | Heatsink for the Pi | 1 | 131489 |
 
 **ArmDojo** (ships to Japan from $14.99)
 
 | Item | Count | What it must be |
 | --- | --- | --- |
-| Servo cables, 3-pin 5264, as the SO-101's, 26 AWG | 6, and 2 spares; and 3 of 40 cm | [Its mixed pack](https://armdojo.com/products/feetech-servo-cable-set-3-pin-5264), about $20: four each of 15, 20 and 40 cm. The [cable spike](spikes/cables/REPORT.md) asks for at least 140, 160, 150, 150, 80 and 120 mm from the trunk outward: 15 cm for all but the second, which takes 20 cm. The four of 15 cm are filled up from the follower arm, whose servos came with 15 cm ones. Of the four of 40 cm, one or two make [the arm's lead](#the-arms-lead), 300 mm to the yaw servo, and one joins the follower's board to that servo at stage 2 |
+| Servo cables, 3-pin 5264, as the SO-101's, 26 AWG | **1 mixed pack of 12:** six for the arm and two to spare, three of 40 cm | [Its mixed pack](https://armdojo.com/products/feetech-servo-cable-set-3-pin-5264), about $20: four each of 15, 20 and 40 cm. The [cable spike](spikes/cables/REPORT.md) asks for at least 140, 160, 150, 150, 80 and 120 mm from the trunk outward: 15 cm for all but the second, which takes 20 cm. The four of 15 cm are filled up from the follower arm, whose servos came with 15 cm ones. Of the four of 40 cm, one or two make [the arm's lead](#the-arms-lead), 300 mm to the yaw servo, and one joins the follower's board to that servo at stage 2 |
 
 At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](spikes/cables/cables.txt) has. The last two hops are 0.3 g heavier than there and the first three lighter, which moves the balance by less than 0.1 mm by hand calculation. Longer cables than these do not go in.
 
@@ -330,9 +363,34 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **A play mat to fall on,** for stages 4 and 6 and for stage 5's first stand; stage 5 walks on the bare floor: folding, 180 × 200 cm, **4 cm thick**, with a core of polyethylene foam (EPE). Tansu no Gen's [31800139](https://www.tansu-gen.jp/products/31800139), about ¥17,000 with its freight, on 2026-12-24; the page names no stiffness. Not a joint mat of 1 or 2 cm, which is too thin, and no mattress ([why](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether)). A gymnastics or play mat of the same size, thickness and kind that is at hand does as well.
 
-**From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, the Duck's charger, and a PC with a free USB port.
+**From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, the Duck's charger, a bucket, and a PC with a free USB port.
 
-**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand: the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 550 g.
+**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand: the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 560 g.
+
+## When the parcels come
+
+**Each is opened on the day it comes, and nothing in it is plugged in.** One look at these catches what would cost a week later, or a servo. The rest shows itself as it is used.
+
+| What | It says or shows | If not |
+| --- | --- | --- |
+| The arm's supply | 7.5 V and 6 A on its label, and the sign with the + in the middle | It is never plugged in. Order it again |
+| The seventh servo, and the follower's six | STS3215 with 7.4 V on the bag or the case, and C001 if it names a type. A 12 V kind looks the same and is too weak here. `prepare` asks about it too | The new one goes back. If the follower's are of the 12 V kind, send a photograph |
+| XT60 halves | One with pins and two with sockets | Order the missing one: the servos' preparation waits for it |
+| The 12 AWG wire | Two cores of 3 m, or two wires | A second one |
+| The blade fuse | A **5** on the fuse that is in the holder, and it sits firmly | Another fuse, never a larger one: the arm's wires would glow |
+| The servo cables | Held beside one of the follower's own, all plugs the same way up, both ends of each show the same order of colours as that one, and a plug clicks into one of the follower's servos | They are not used. Order others |
+| The M2 screws | 6, 8, 10 and 12 mm on a ruler, each length back into its own bag. The 10 and the 12 are easily taken for each other | Order the missing length |
+| The breaker | Its button opens it, its lever closes it again, and an M6 ring goes over its studs | Order it again |
+
+**Before each plate is printed,** the slicer's own figure for the filament: 271 g for the first and 286 g for the second, a few grams more or less. **About 245 g and 250 g mean that it has dropped the solid zones** (both sliced so to see): walking would crack those parts within minutes, so nothing is printed with it then ([what to do](hollow/BUILD.md#printing)).
+
+**Nothing has to wait for the last parcel:**
+- **With nothing from the shops:** both plates, the two A3 pages, the room measured, the follower arm taken apart, and one of its bare servos tried in each printed seat.
+- **The stand** needs the home centre's wood, and from MonotaRO its screws, the rubber, the tapes and the cord.
+- **The servos' preparation** needs the seventh servo, the supply with its cord, the XT60 halves, the breaker with its ring terminals, the 12 and the 18 AWG wire, the 221-612 connectors, and the barrel jack and plug.
+- **The arm on the table** (steps 4 to 9 of the [assembly](hollow/BUILD.md#assembly)) then needs the servo cables, the screws, the thread-locker, the paint marker and the drivers.
+- **The head comes off only when all of the [conversion](CONVERSION.md) is there:** the lever connectors, the 16 AWG wire, the fuse holder, the servo cables, the screws, the Pi's spacers and heatsink, and the stand. From then on the Duck does not walk until stage 5.
+- **Later still:** the flat ratchet for the arm's way onto the Duck, the angle gauge and the 100 g weight for stage 2, the mat for stage 4, the cube for stage 6.
 
 The spares that are worth keeping are in [MAINTENANCE.md](MAINTENANCE.md#spares-worth-keeping), and are not needed to start. The [roadmap's gate](ROADMAP.md#gates) for buying is open: nothing on this list waits for anything. What to do about a supply that turns out short is in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
 

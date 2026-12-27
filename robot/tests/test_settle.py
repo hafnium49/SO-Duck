@@ -405,7 +405,7 @@ def test_a_typed_jog_does_not_wait_for_a_stick_to_come_back():
 
     def status(*args):
         made = real(*args)
-        made.sticks_centred = centred[0]
+        made.sticks_centred = made.hands_off = centred[0]
         return made
     run.c._status = status
     run.c.inject.append(gp.Intent("stop"))

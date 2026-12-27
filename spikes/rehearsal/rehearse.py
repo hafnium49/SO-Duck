@@ -111,7 +111,7 @@ class Room:
         return code, log.read_text()
 
 
-TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n", "walk": "\n\n"}         # the Enter after stage.sh's own prompts
+TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n", "walk": "\n\n\n"}         # the Enter after stage.sh's own prompts
 
 
 # with --slips: where the person ends each stage by hand, before starting the same command again
@@ -144,6 +144,18 @@ def plain(rows):
     return {r["name"]: float(f"{r['value']:.3g}") for r in rows if isinstance(r.get("value"), (int, float)) and "ok" in r}
 
 
+def upkeep(room):
+    """The commands that stand between two walks (MAINTENANCE.md), one after the other. 0 if each says what it should."""
+    for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "inspection recorded"), ("changed mount 4", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
+        log = room.folder / f"{what.replace(' ', '_')}.log"
+        before = len(log.read_text()) if log.exists() else 0
+        code, said = room.run(what, "\n\n")
+        if code != wanted or words not in said[before:]:
+            print(what, code, said[before:][-1500:])
+            return 1
+    return 0
+
+
 def walked(folder, code, before):
     """The walk after the stages (robot/OPERATOR.md, A walk): the Duck has walked, was parked and switched itself off."""
     seen = [json.loads(t) for t in (folder / "seen.jsonl").read_text().splitlines()][before:]
@@ -156,7 +168,7 @@ def walked(folder, code, before):
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--upstream", required=True)
-    p.add_argument("--stages", default="prepare,1,2,3,4,5,6,walk")
+    p.add_argument("--stages", default="prepare,1,2,3,4,5,6,walk,upkeep")
     p.add_argument("--room")
     p.add_argument("--slips", action="store_true", help="each stage is ended by hand half way, with Ctrl-C, and started again")
     p.add_argument("--write", action="store_true")
@@ -178,6 +190,12 @@ def main():
             code, _ = room.run(what, TYPED[what], SLIPS[what])
             slipped = f", after an end by hand at \"{SLIPS[what]}\"" if code else ", though it was to be ended by hand"
             before += 1
+        if what == "upkeep":
+            code = upkeep(room)
+            lines.append(f"the commands after a walk: {'an inspection, a new mount, and no walk on it before its stages' if code == 0 else 'NOT as they should be'}.")
+            print(lines[-1], f"({time.time() - began:.0f} s)", flush=True)
+            failed += code
+            continue
         code, said = room.run(what, TYPED[what])
         if what == "walk":
             code, line = walked(folder, code, before)

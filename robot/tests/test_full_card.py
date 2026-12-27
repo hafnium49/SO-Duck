@@ -130,7 +130,7 @@ def test_stage_2s_files_on_a_full_disk_of_the_pc(tmp_path, monkeypatch, where):
     from soduck import cli, handover
     said = []
 
-    def full(*args):
+    def full(*args, **more):
         raise OSError(errno.ENOSPC, "No space left on device", "for_the_duck.json")
     monkeypatch.setattr(handover, "begun" if where == "before" else "pack", full)
     monkeypatch.setattr(handover, "to_pc", lambda *a: a[2].set_passed(1, "before"))

@@ -170,8 +170,11 @@ def test_the_count_is_written_every_minute_of_walking_and_survives_a_restart(tmp
     path = tmp_path / "h.json"
     hours = Hours(path)
     walk(hours, 59)
+    hours.file()
     assert not path.exists()
     walk(hours, 2)
+    assert not path.exists()                               # not in mid-stride: a card may take a second for it
+    hours.file()
     assert 59.9 < json.loads(path.read_text())["walked_s"] < 61.1
     hours.save()
     assert Hours(path).data["walked_s"] == pytest.approx(61, abs=0.01)
@@ -259,6 +262,7 @@ def test_the_runs_are_summed_up_and_compared_with_the_inspection_before(tmp_path
     for wait in (0.2, 0.22, 0.24):                                     # one trip that lasts three cycles
         hours.saw({41: 47, 42: 40}, {41: f"at its torque limit for {wait:.2f} s"}, False)
     hours.saw({41: 46}, {}, False)
+    hours.file()
     hours = Hours(path)                                                # it is in the file at once, not only at the end
     clean, lines = hours.summary()
     assert not clean and lines == ["warmest servo: shoulder pitch, 47 C", "shoulder pitch at its torque limit: 1 time, 0 before the last inspection",
@@ -283,3 +287,94 @@ def test_a_summary_that_cannot_be_trusted_makes_the_inspection_due(tmp_path, sin
     path = tmp_path / "h.json"
     path.write_text('{"walked_s": 1.0, "fall": false, "inspections": [], "since": %s}' % since)
     assert Hours(path).status()[0]
+
+
+def card(path, seconds=0.0):
+    """The count on a memory card, after so much more walking."""
+    hours = Hours(path)
+    walk(hours, seconds)
+    hours.save()
+    return hours
+
+
+def test_two_counts_of_one_robot_are_added_up_and_nothing_twice(tmp_path):
+    """A new card that walked beside another PC has its own hours: the higher count alone would drop them, and a fall with them."""
+    a, b, pc = tmp_path / "a.json", tmp_path / "b.json", tmp_path / "pc.json"
+    card(a, 3600).changed("mount", 2.0)
+    card(a, 3600)
+    pc.write_bytes(a.read_bytes())
+    card(b, 600).changed("forearm")
+    card(b, 1200).fell()
+    duck = Hours(b)
+    said = duck.take_kept(pc)
+    assert "did not know of 2.0 h walked" in said and "2.5 h in all" in said and duck.data["walked_s"] == pytest.approx(9000.0) and duck.data["fall"]
+    kept = Hours(b)
+    assert kept.problem is None and kept.part_h("mount") == pytest.approx(1.5) and kept.part_h("forearm") == pytest.approx(1200 / 3600 + 2.0)    # never fewer than walked
+    assert kept.take_kept(pc) is None                                                   # once
+    # the two cards swapped again and again, each with a look at the count: the hours grew by themselves, 1.1 to 22.3 (a second attacker)
+    for k in range(6):
+        pc.write_bytes((a, b)[k % 2 == 0].read_bytes())
+        Hours((a, b)[k % 2 == 1]).take_kept(pc)
+    assert Hours(a).data["walked_s"] == Hours(b).data["walked_s"] == pytest.approx(9000.0)
+    card(a, 360)
+    card(b, 360)
+    pc.write_bytes(a.read_bytes())
+    Hours(b).take_kept(pc)
+    assert Hours(b).data["walked_s"] == pytest.approx(9720.0)
+
+
+def test_a_new_card_that_has_walked_more_does_not_hide_what_the_old_one_had(tmp_path):
+    card(tmp_path / "pc.json", 5400)
+    duck = card(tmp_path / "new.json", 5760)
+    assert "did not know of 1.5 h" in duck.take_kept(tmp_path / "pc.json") and duck.part_h("mount") == pytest.approx(3.1) and "mount" in duck.parts_status()[0]
+
+
+def test_an_old_copy_of_the_card_takes_the_later_parts_and_adds_nothing(tmp_path):
+    old, pc = tmp_path / "old.json", tmp_path / "pc.json"
+    card(old, 1800).changed("mount", 1.0)
+    pc.write_bytes(old.read_bytes())
+    card(pc, 1800).changed("mount", 4.0)
+    card(pc, 1800)
+    duck = Hours(old)
+    duck.take_kept(pc)
+    assert duck.data["walked_s"] == pytest.approx(5400.0) and duck.part_h("mount") == pytest.approx(0.5) and duck.part_limit_h("mount") == 4.0
+
+
+def test_an_inspection_ends_only_what_it_knew_of(tmp_path):
+    fell, duck = tmp_path / "fell.json", tmp_path / "duck.json"
+    card(fell, 3600).fell()
+    duck.write_bytes(fell.read_bytes())
+    Hours(duck).inspected()
+    after = Hours(duck)
+    assert after.take_kept(fell) is None and not after.data["fall"]                     # the PC's copy is of before the inspection
+    alone = card(tmp_path / "alone.json", 60)
+    alone.saw({10: 50.0}, {12: "left hip pitch: at its torque limit"}, False)
+    alone.inspected()
+    alone.take_kept(fell)
+    assert alone.data["fall"] and alone.status()[0]                                     # an inspection of another card's hour says nothing of that fall
+    other = card(tmp_path / "other.json", 60)
+    other.saw({10: 50.0}, {12: "at its torque limit"}, False)
+    other.take_kept(fell)
+    assert other.data["since"]["trips"] and other.data["since"]["hottest"] == {"10": 50.0}
+
+
+def test_a_copy_that_cannot_be_used_is_said_and_a_card_that_cannot_be_written_is_another_thing(tmp_path, monkeypatch, capsys):
+    (tmp_path / "pc.json").write_text("half a fi")
+    for path in ("pc.json", "none.json"):
+        with pytest.raises(ValueError):
+            Hours(tmp_path / "duck.json").take_kept(tmp_path / path)
+    assert not (tmp_path / "duck.json").exists()
+    assert cli.main(["hours", "--file", str(tmp_path / "duck.json"), "--kept", str(tmp_path / "pc.json")]) == 3
+    card(tmp_path / "good.json", 60)
+
+    def full(*a):
+        raise OSError("no room")
+    monkeypatch.setattr(upkeep.os, "replace", full)
+    assert cli.main(["hours", "--file", str(tmp_path / "duck.json"), "--kept", str(tmp_path / "good.json")]) == 1      # 3 has the PC put its good copy aside
+    assert "cannot be written" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("more", ['"card": "a", "cards": {"a": 5.0}', '"card": "b", "cards": {"a": 50.0}', '"card": "a", "cards": 5', '"card": "a", "cards": {"a": NaN}'])
+def test_a_count_that_does_not_add_up_is_not_trusted(tmp_path, more):
+    (tmp_path / "h.json").write_text('{"walked_s": 50.0, "fall": false, "inspections": [], %s}' % more)
+    assert Hours(tmp_path / "h.json").problem
