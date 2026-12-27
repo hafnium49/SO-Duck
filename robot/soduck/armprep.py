@@ -270,16 +270,20 @@ OTHER_RATES = (500_000, 250_000, 128_000, 115_200, 76_800, 57_600, 38_400)      
 
 def _another_rate(bus):
     """The rate at which a servo answers that is silent at ours, or None: one that was set up for something else."""
-    port, usual = bus.port, getattr(bus.port, "baudrate", None)
+    port, usual, byte_s = bus.port, getattr(bus.port, "baudrate", None), bus.byte_s
     if usual is None:
         return None
     try:
         for rate in OTHER_RATES:
-            port.baudrate = rate
+            try:
+                port.baudrate = rate
+            except (ValueError, OSError):        # not every board and driver can
+                continue
+            bus.byte_s = 10 / rate
             if any(bus.ping(i, wait=False) for i in range(21)):       # new ones have 1, and a robot counts its own from there
                 return rate
     finally:
-        port.baudrate = usual
+        port.baudrate, bus.byte_s = usual, byte_s
     return None
 
 

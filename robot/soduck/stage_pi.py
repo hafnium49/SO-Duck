@@ -126,7 +126,7 @@ def devices(rig):
     except Exception as exc:
         raise Stop(f"the IMU or the foot switches do not open ({type(exc).__name__}: {exc})", IMU_DO) from None
     rig.wait(1.0)
-    rig.devices = {"imu": lambda: imu_vector(imu.get_data()), "status": lambda: imu_status(imu),
+    rig.devices = {"dropped": lambda: imu.dropped, "imu": lambda: imu_vector(imu.get_data()), "status": lambda: imu_status(imu),
                    "feet": lambda: tuple(bool(v) for v in feet.get()), "pad": Pad()}
     return rig.devices
 
@@ -226,9 +226,12 @@ def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
     rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
+    dropped = devices(rig).get("dropped", lambda: 0)
+    before = dropped()
     level = at_rest(rig, imu, 250)
     odd = np.abs(level - np.median(level, axis=0)).reshape(-1, 2, 3).max(axis=2) > (MISREAD_RAD_S, MISREAD_MS2)
-    share = float(odd.any(axis=1).mean())                # a median hides them, and the policy acts on each. The Duck walks as it is, so it stops nothing
+    share = float(odd.any(axis=1).mean()) + (dropped() - before) / len(level)      # those that no robot can make never come so far (walk.quiet)
+                 # a median hides them, and the policy acts on each. The Duck walks as it is, so it stops nothing
     sheet.note("at rest, readings that jump", round(share, 3), f"{100 * share:.0f} % of 250" + ("" if share <= 0.01 else
                ". The Pi misreads the IMU so often. If the robot walks badly, show this line to a session: another builder's went away with I2C by software (dtoverlay=i2c-gpio)"))
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)

@@ -452,10 +452,23 @@ def test_a_trunk_off_its_place_does_not_put_the_new_zero_into_the_sound_leg(tmp_
     """It moves both legs alike, so the sound ankle read further off than the new one, was named, and took its zero."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 5.0 - 6.0, "right_ankle": 5.0})
     real = rig.hands.answer
-    rig.hands.answer = lambda text: "l" if "a new servo" in text else real(text)
+    rig.hands.answer = lambda text: "l" if "Type l, r or n" in text else real(text)
     take(rig, 3, "zeros")
     zeros = json.loads(rig.config.read_text())["joints_offsets"]
     assert abs(zeros["left_ankle"] - math.radians(-6.0)) < math.radians(0.3) and zeros["right_ankle"] == 0, rig.said[-6:]
+
+
+@pytest.mark.parametrize("then, stored", [("l", {"left_knee": 6.0}), ("n", {})])
+def test_the_wrong_leg_typed_is_asked_about_once_more(tmp_path, then, stored):
+    """Seen from the front the sides are swapped: the sound knee took the zero, and stage 3 passed with both 6 degrees off."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0})
+    real, typed = rig.hands.answer, iter(["", "ｒ", then])
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), next(typed))[1] if "Type l, r or n" in text else real(text)
+    assert (take(rig, 3, "zeros") == 0) == bool(stored), rig.said[-4:]
+    assert len(asked) == 3 and "looks like the other leg" in asked[2] and "left knee reads +6" in asked[2]
+    zeros = json.loads(rig.config.read_text())["joints_offsets"]
+    assert all(abs(math.degrees(z) - stored.get(n, 0.0)) < 0.3 for n, z in zeros.items()), zeros
 
 
 def test_two_joints_off_are_the_stands_or_the_feets_and_store_nothing(tmp_path):

@@ -163,6 +163,19 @@ def test_an_overloaded_servo_that_holds_on_with_a_fifth_of_its_torque_ends_the_w
     assert speed(run(60)[-1]) == 0.0
 
 
+def test_an_overload_that_comes_and_goes_is_told_too_and_the_grippers_ends_no_walk(walks):
+    c, port, run = walks()
+    read, n = c.hwi.bus.read_twice, [0]
+
+    def flickers(*args, **more):
+        found, missing, errors = read(*args, **more)
+        n[0] += 1
+        return found, missing, errors | {config.ARM_IDS[config.JAW]: 1 << 5} | ({KNEE: 1 << 5} if n[0] > 150 and n[0] % 2 else {})
+    c.hwi.bus.read_twice = flickers
+    assert speed(run(140)[-1]) > 0.05 and not any("torque off" in t for t in run.said)
+    assert speed(run(100)[-1]) == 0.0 and any(f"servo {KNEE}: torque off by itself, or down to a little of it (overload)" in t for t in run.said)
+
+
 def test_one_garbled_status_byte_ends_no_walk(walks):
     c, port, run = walks()
     read = c.hwi.bus.read_twice
@@ -186,7 +199,16 @@ def test_the_soft_start_is_never_saved(tmp_path, locked):
         servo.power_cycle()
         servo.set("P_Coefficient", 32)
         servo.saved[:] = servo.mem[:len(servo.saved)]
+    write, lost = port.write, []
+
+    def lossy(data):                                     # the first one is lost on the wire, and nothing would have answered it
+        if data[4] == ft.SYNC_WRITE and data[5] == ft.REGISTERS["Lock"][0] and not lost:
+            lost.append(1)
+            return len(data)
+        return write(data)
+    port.write = lossy
     c.cycle(now=0.0)
+    assert lost
     legs = [port.servos[i] for i in config.LEG_IDS.values()]
     assert any(s.get("P_Coefficient") < 32 for s in legs)
     for s in legs:

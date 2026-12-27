@@ -767,8 +767,9 @@ class Controller:
                 if config.ARM_IDS[n] in hot and present is not None and abs(self.arm_targets[k] - present[10 + k]) > (HOT_LAG if moving else HOT_LAG / 2):
                     trips[config.ARM_IDS[n]] = "held back from its target"
         self._leg_off(out)
-        self.weak = {i: self.weak.get(i, 0) + 1 for i, bits in self.hwi.errors.items() if bits & LET_GO_BITS and i not in self.hwi.missing}
-        if self.powered and (t >= self.next_let_go or set(trips) - set(was) or WEAK_READS in self.weak.values()):     # a joint far off its target may have no torque at all: that is what to tell
+        for i in set(self.hwi.ids) - set(self.hwi.missing):      # up by two and down by one: the bits may come and go
+            self.weak[i] = min(self.weak.get(i, 0) + 2, 2 * WEAK_READS) if self.hwi.errors.get(i, 0) & LET_GO_BITS else max(self.weak.get(i, 0) - 1, 0)
+        if self.powered and (t >= self.next_let_go or set(trips) - set(was) or set(self._gives_way()) - self.let_go):     # a joint far off its target may have no torque at all: that is what to tell
             self.next_let_go = t + LET_GO_PERIOD_S
             arm_ids = [i for i in config.ARM_IDS.values() if i not in self.hwi.missing]        # a silent one only costs the loop its time
             legs = [] if self.hwi.fixture else list(config.LEG_IDS.values())
@@ -797,7 +798,10 @@ class Controller:
     def _gives_way(self):
         """Servos that say so themselves for some readings on end. By the maker's table an overloaded one holds on with a fifth of its torque, and nobody
         says that its register for the torque then reads off (simbus.py has it so)."""
-        return LetGoWatch.check(dict.fromkeys(self.weak, 0), [i for i, n in self.weak.items() if n >= WEAK_READS and i in self.hwi.ids], self.hwi.errors)
+        weak = [i for i, n in self.weak.items() if n >= 2 * WEAK_READS or n >= WEAK_READS and i in self.let_go]
+        # not the gripper: it may squeeze something large, and an arm that carries nothing falls nowhere for it
+        return {i: why.replace("by itself", "by itself, or down to a little of it") for i, why in LetGoWatch.check(
+            dict.fromkeys(weak, 0), [i for i in weak if i != config.ARM_IDS[config.JAW]], self.hwi.errors).items()}
 
     def _leg_off(self, out):
         """A held leg far off its target stops the arm, once: a slipped horn or a joint that gives way leaves the robot on a stance that no reach
@@ -834,8 +838,9 @@ class Controller:
                 self.settle.reset()
                 if reading is not None:
                     self._send_arm(reading[10:], None, reading)
-            self.hwi.keep_off_the_store()
-            self.hwi.no_ramps()
+            for _ in range(2):           # nothing answers these writes either
+                self.hwi.keep_off_the_store()
+                self.hwi.no_ramps()
             limp = [] if self.hwi.fixture else self._limp_legs()       # those left holding by the last run may carry the robot: soft, they would drop it
             if limp:
                 self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
