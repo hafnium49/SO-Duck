@@ -163,6 +163,29 @@ def test_an_overloaded_servo_that_holds_on_with_a_fifth_of_its_torque_ends_the_w
     assert speed(run(60)[-1]) == 0.0
 
 
+@pytest.mark.parametrize("name", ["left_knee", "shoulder_pitch"])
+@pytest.mark.parametrize("keeps", [None, 200])
+def test_a_jammed_servo_that_pushes_again_with_every_goal_ends_the_walk(walks, monkeypatch, name, keeps):
+    """By the data sheet the next position command clears an overload, and the walk sends fifty a second: it pushed for two seconds, let go for one
+    cycle and pushed again, each time in one reading, and nothing said so until the servo was hot."""
+    from soduck import simbus
+    monkeypatch.setattr(simbus, "GOAL", ["on", "clears"])
+    c, port, run = walks()
+    servo = port.servos[config.ALL_IDS[name]]
+
+    def gives_way():
+        servo.let_go(keeps=keeps)
+        run(1)
+        c.hwi.set_legs(HUB[:10])                         # as the walking script does it every cycle, with the policy's
+    for _ in range(3):                                   # once in a while may be a stumble
+        gives_way()
+        assert speed(run(round((controlled.AGAIN_S + 1) / config.LOOP_S))[-1]) > 0.05 and servo.get("Torque_Enable") and not servo.get("Status"), run.said[-3:]
+    for _ in range(2):
+        gives_way()
+        steps = run(100)
+    assert speed(steps[-1]) == 0.0 and any(f"servo {servo.id}: torque off by itself" in t for t in run.said), run.said[-3:]
+
+
 def test_an_overload_that_comes_and_goes_is_told_too_and_the_grippers_ends_no_walk(walks):
     c, port, run = walks()
     read, n = c.hwi.bus.read_twice, [0]

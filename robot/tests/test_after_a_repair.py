@@ -558,7 +558,7 @@ def test_a_duck_whose_legs_were_never_trimmed_gets_its_zeros_from_the_stand(tmp_
     assert code == 0, (off, rig.said[-3:])
     assert len(asked) == 1 and "no zeros against that" in asked[0]
     for k in range(5):                                   # what is left is alike in both legs, and a quarter of what was
-        assert abs(left[k] - stage_robot.TWINS[k] * left[k + 5]) < 0.5 and abs(left[k]) <= 0.25 * abs(off[k] + stage_robot.TWINS[k] * off[k + 5]) / 2 + 0.4, (names[k], off, left)
+        assert abs(left[k] - stage_robot.TWINS[k] * left[k + 5]) < 0.5 and abs(abs(left[k]) - 0.25 * abs(off[k] + stage_robot.TWINS[k] * off[k + 5]) / 2) <= 0.4, (names[k], off, left)
 
 
 def test_a_duck_that_was_never_trimmed_gets_through_the_whole_of_stage_3(tmp_path, monkeypatch):
@@ -607,6 +607,20 @@ def test_new_zeros_that_no_later_seating_confirms_are_taken_back(tmp_path, monke
     assert take(rig, 3, "zeros") == 1
     assert any(r["name"].startswith(name) and not r["ok"] for r in rig.verdict(3)[1]["readings"]), rig.said[-3:]
     assert json.loads(rig.config.read_text())["joints_offsets"] == before and any("not confirmed" in t for t in rig.said)
+    assert not any("its zero set from the stand" in r["name"] for r in rig.verdict(3)[1]["readings"])
+
+
+@pytest.mark.parametrize("more, passes", [(0.0, True), (3.8, False)])
+def test_new_zeros_for_the_soles_alone_are_confirmed_as_closely(tmp_path, monkeypatch, more, passes):
+    """Three joints 2 degrees off each, no pair apart by itself, and the soles by 6: the other way to ten new zeros."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_hip_pitch": 2.0, "left_knee": 2.0, "left_ankle": 2.0})
+    rig.hands.answers["a new servo"] = lambda p: "n"
+    gauge(rig)
+    before = json.loads(rig.config.read_text())["joints_offsets"]
+    read = stage_robot.off_zero
+    monkeypatch.setattr(stage_robot, "off_zero", lambda *a: read(*a) + np.eye(10)[0] * more * (json.loads(rig.config.read_text())["joints_offsets"] != before))
+    assert (take(rig, 3, "zeros") == 0) == passes, rig.said[-3:]
+    assert any("left_knee: its zero is" in t for t in rig.said) and (json.loads(rig.config.read_text())["joints_offsets"] == before) != passes
 
 
 def test_zeros_that_a_seating_confirmed_stay_when_the_step_is_taken_again(tmp_path):
@@ -659,13 +673,14 @@ def test_a_crooked_stand_does_not_make_crooked_legs(tmp_path, post, plate, over,
     assert json.loads(rig.config.read_text())["joints_offsets"] == before
 
 
-@pytest.mark.parametrize("case, answer", [("it reads otherwise the second time", "y"), ("a tooth off", "y"), ("no", "n")])
+@pytest.mark.parametrize("case, answer", [("it reads otherwise the second time", "y"), ("it reads a sole otherwise", "y"), ("a tooth off", "y"), ("no", "n")])
 def test_what_no_horn_does_is_not_stored(tmp_path, monkeypatch, case, answer):
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 13.5, "left_ankle": 7.0} if case == "a tooth off" else {"left_knee": 6.0, "left_ankle": 5.0})
     before = json.loads(rig.config.read_text())["joints_offsets"]
     if case.startswith("it reads"):
         read, n = stage_robot.off_zero, itertools.count()
-        monkeypatch.setattr(stage_robot, "off_zero", lambda *a: read(*a) + np.eye(10)[3] * 3.0 * (next(n) % 2))
+        by = np.eye(10)[3] * 3.0 if "time" in case else np.eye(10)[2:5].sum(axis=0) * 1.6       # no joint by 2.5, and the sole by 4.8 (nose up or down)
+        monkeypatch.setattr(stage_robot, "off_zero", lambda *a: read(*a) + by * (next(n) % 2))
     rig.hands.answers["otherwise than the stand makes them"] = lambda p: answer
     gauge(rig)
     assert take(rig, 3, "zeros") == 1
