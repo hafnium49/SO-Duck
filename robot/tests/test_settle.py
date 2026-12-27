@@ -187,11 +187,16 @@ def test_the_arm_keeps_near_its_checked_path_while_it_moves():
     assert off < 1.5 < 3.0 < alone                                     # gravity alone would take it this far off
 
 
-@pytest.mark.parametrize("scale, friction", [(1.15, 0.03), (0.85, 0.06)])
-def test_the_pickup_is_corrected_for_the_arms_and_the_legs_sag(scale, friction):
+@pytest.mark.parametrize("scale, friction, gears", [(1.15, 0.03, 0.0), (0.85, 0.06, 0.0), (1.15, 0.0, 1.0), (0.85, 0.0, 1.5)])
+def test_the_pickup_is_corrected_for_the_arms_and_the_legs_sag(scale, friction, gears):
+    """gears: times a real servo's friction, which grows with its load."""
+    from soduck.simbus import DUTY_LOAD
+    from soduck.stage_arm import friction_nm
     motion = STUDY.library["hub_to_pickup"]
     grasp = settle.rests(motion)[-1]                                   # the last rest before the jaw closes
     run = Run(True, scale, friction, SAG)
+    if gears:
+        run.world.gears, run.world.load_scale = lambda load: gears * friction_nm(load), DUTY_LOAD
     run.go("start", seconds=2)
     run.c.lines.append("go pickup")
     player = run.c.machine.player
@@ -482,9 +487,10 @@ def test_an_arm_that_is_held_back_is_stopped_not_pushed():
 def test_the_arm_comes_down_to_its_pad_through_the_gears_friction_and_leaves_it_again(stiff):
     """Up to half of a load rests on a real servo's gears. Without a trim there the elbow stayed up to three degrees above the pad, and from
     more than two no motion starts: the arm could not be fetched back."""
+    from soduck.simbus import DUTY_LOAD
     from soduck.stage_arm import friction_nm
     run = Run(scale=1.05)
-    run.world.gears = lambda load: stiff * friction_nm(load)
+    run.world.gears, run.world.load_scale = lambda load: stiff * friction_nm(load), DUTY_LOAD
     run.go("start", seconds=2.0)
     for _ in range(2):
         assert run.go("park", seconds=30.0, until=lambda: run.c.machine.mode == "park"), run.said
