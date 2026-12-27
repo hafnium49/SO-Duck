@@ -78,6 +78,7 @@ def test_it_starts_walks_stops_for_a_lost_gamepad_and_ends_by_ctrl_c(tmp_path, m
         walker.run()
     finally:
         signal.signal(signal.SIGINT, ctrl_c)
+        walker.controller.pad.stop()                                             # or it reads on under the tests that follow
     person.join(5)
     assert not broke, broke
     assert all(s.get("Torque_Enable") for s in port.servos.values())             # it ends in a stand, held

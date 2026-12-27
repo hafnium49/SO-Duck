@@ -5,6 +5,7 @@ import ctypes
 import os
 import threading
 import time
+import types
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 pygame = pytest.importorskip("pygame", reason="pygame is not installed here; on the Duck it is")
 
 from soduck import stage_pi  # noqa: E402
+from soduck.drive import Drive  # noqa: E402
 from soduck.gamepad import Device, identify  # noqa: E402
 
 XBOX = (6, 12, 1)                                        # axes, buttons, hats
@@ -153,6 +155,16 @@ def test_a_refusals_buzz_reaches_the_pad_once_and_never_ends_the_reading(sdl, mo
     finally:
         device.stop()
         device._thread.join(5)
+
+
+def test_a_drive_that_is_closed_reads_the_pad_no_longer(sdl):
+    """A stage makes one drive after the other. Each reader takes the news that a pad went from the others, whose old one then answers for ever."""
+    drive, device = Drive(types.SimpleNamespace(clock=time.monotonic)), Device()
+    drive.controller = types.SimpleNamespace(pad=device)
+    device.start()
+    waited(lambda: device.latest is not None)
+    drive.close()
+    assert not device._thread.is_alive()
 
 
 def test_stage_1s_raw_pad_reads_the_one_that_is_there(sdl):
