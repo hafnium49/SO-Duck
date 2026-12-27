@@ -3267,13 +3267,13 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 51901,
-      "sha256": "d9c4d1628372a5738e1bcbd142261c4df079b7c865f33ffecb5e41fcc5a58ccd"
+      "bytes": 51898,
+      "sha256": "f24de17d3b23672e4b81145abea8e6592ca84c8d2b7769e9c12187369cd7d739"
     },
     {
       "path": "spikes/walking/dead_ends.txt",
-      "bytes": 1156,
-      "sha256": "58f34008e835030fd734b21b89080c7a7dc7d15737cd068dc73faa3870225389"
+      "bytes": 1051,
+      "sha256": "35dee8295123295ecf14ae77de6e0ec9395485a68e5220385655fa4cd26150a2"
     },
     {
       "path": "spikes/walking/floor.py",
@@ -3671,5 +3671,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123475223
+  "total_bytes": 123475115
 }
