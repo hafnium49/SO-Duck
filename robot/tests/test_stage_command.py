@@ -85,6 +85,7 @@ case $* in
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; echo '{}' > ~/so_duck_record/stages.json
         echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
+    *not_brought_up*) [[ $FAULT != not-passed ]] || echo "stage 4 has not passed";;
     *soduck_walk.py*) echo "$PWD $*" > "$PI/walked"; [[ $FAULT != refused ]] || { echo "not walking: stage 4 has not passed"; exit 2; }
         [[ $FAULT != held-B ]] || { touch "$PI/down"; exit 255; }; echo '{}' > ~/so_duck_record/walk.jsonl; [[ $FAULT != broke ]] || exit 1;;
     *"-m soduck inspected"* | *"-m soduck changed"*) echo "$*";;
@@ -628,7 +629,7 @@ def test_a_recording_that_went_off_with_its_walk_is_fetched_before_the_next(brou
 
 
 @pytest.mark.parametrize("fault, words, not_said", [
-    ("refused", "not walking: stage 4 has not passed", "press the stop"), ("held-B", "If you held B in Park, that is it switching off", "STOP: "),
+    ("not-passed", "STOP: not walking: stage 4 has not passed", "Release the stop"), ("refused", "not walking: stage 4 has not passed", "press the stop"), ("held-B", "If you held B in Park, that is it switching off", "STOP: "),
     ("broke", "STOP: the walking program ended by itself (1)", "not walking")])
 def test_how_a_walk_ends_is_said(brought_up, fault, words, not_said):
     code, out = brought_up("walk", "\n\n", fault)
