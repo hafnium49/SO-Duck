@@ -83,7 +83,7 @@ def test_the_legs_current_is_the_one_that_the_budget_and_stage_3_use():
     assert f"walking takes {max(s[0] for s in supply):.1f} A on average and {stage_robot.PEAK_A} A at its peaks" in wiring
     bringup = (root / "BRINGUP.md").read_text(encoding="utf-8")
     assert f"at walking's peaks, {stage_robot.PEAK_A} A, and stage 5 walks only on a battery that stays above {stage_robot.REGULATOR_V} V then" in bringup
-    assert "0.5 A of it more than at the hub" in bringup and f" With that, 0.1 V of sag means a walk from {stage_robot.REGULATOR_V + 0.1 * stage_robot.PEAK_A / 0.5:.1f} V on" in bringup
+    assert "it is 0.8 A more than at the hub" in bringup and f" With that, 0.2 V of sag means a walk from {stage_robot.REGULATOR_V + 0.2 * stage_robot.PEAK_A / 0.8:.1f} V on" in bringup
 
 
 def test_the_first_walks_are_as_short_as_the_legs_heat_says():
