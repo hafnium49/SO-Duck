@@ -1,3 +1,4 @@
+import re
 import xml.etree.ElementTree as ET
 
 import cadquery as cq
@@ -120,6 +121,28 @@ def test_model_ranges_come_from_sweeps(robot):
             measured = checks.joint_range(robot, joint)
             assert measured[0] <= low < 0 < high <= measured[1], (joint, measured)
         assert np.allclose(np.rad2deg(robot.model.joint(joint).range), (low, high), atol=1e-6)
+
+
+def test_the_hand_sweep_of_the_guide_touches_nothing(root, robot):
+    """Each joint alone from the zero pose, over the degrees that BUILD.md's checklist gives a person, and a little beyond them."""
+    text = (root / "hollow" / "BUILD.md").read_text(encoding="utf-8").replace("−", "-")
+    line = re.search(r"In degrees from the zero pose: (.*?)\. ", text)[1]
+    said = {k.strip(): (int(a), int(b)) for k, a, b in re.findall(r"([a-z ]+) (-?\d+)(?: \([^)]*\))? to (\d+)", line)}
+    assert list(said) == ["shoulder yaw", "shoulder pitch", "elbow", "forearm roll", "wrist flex", "wrist roll", "jaw"]
+    pairs = model.tested_pairs(robot)
+
+    def touching(joint, angles):
+        sweep = np.zeros((len(angles), 7))
+        sweep[:, joint] = angles
+        frames = robot.placements(sweep)[0]
+        return {pair[:2] for pair in pairs if pair_hits(robot, pair, frames).any()}
+
+    for joint, (low, high) in enumerate(said.values()):
+        if joint < 6:  # the jaw's own end is where its tips touch
+            assert not touching(joint, np.r_[np.arange(low, high, 2.0), high]), list(said)[joint]
+    for name, partner in (("elbow", "shoulder_mount"), ("wrist flex", "forearm_roll_link")):
+        beyond = touching(list(said).index(name), [said[name][0] - 3.0])
+        assert any(partner in pair for pair in beyond), (name, beyond)
 
 
 def test_the_trunk_weighs_one_servo_less(root, robot):
