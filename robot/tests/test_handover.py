@@ -147,6 +147,16 @@ def test_a_stage_2_run_at_once_after_a_fall_is_not_taken_back_by_the_question_ab
     assert there.floor() is None and there.passed(2) and there.asks() == ["body"]
 
 
+@pytest.mark.parametrize("half", [True, False])
+def test_a_link_changed_in_the_middle_of_stage_2_is_asked_about_on_the_pc(two, half):
+    """It went on with the shoulder yaw's old zero, and its pass answered the Duck's question."""
+    pi, pc, fetched = two
+    stage.Progress(pi, "a").ask("forearm", "arm")
+    (fetched / "stages.json").write_bytes((pi / "stages.json").read_bytes())
+    on_pc(pc, fetched).set_steps(2, ["set_up", "offsets"] if half else [])
+    assert on_pc(pc, fetched).asks() == (["arm", "forearm"] if half else [])
+
+
 def test_another_pcs_old_pass_does_not_come_back(two):
     """Stage 2 passed on one PC, later on another, then a stage run from the first: its old zeros came back, and a fall was forgotten with them."""
     pi, pc, fetched = two

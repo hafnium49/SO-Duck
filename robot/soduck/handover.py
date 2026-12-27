@@ -37,7 +37,8 @@ def to_pc(fetched, config, progress):
         progress.data["passed"]["1"] = first
         progress.data.pop("known_asks", None)
         progress.save()
-    theirs_ask = [k for k in ("body", "mount") if k in (known.get("asks") or ()) or k == "body" and known.get("floor") is not None]         # asked before the arm goes back on, for stage 1 is taken without it
+    half = ("arm", "forearm", "shoulder") if progress.steps(2) else ()       # a stage 2 left half way would go on with the old zero, and its pass calls them measured
+    theirs_ask = [k for k in ("body", "mount", *half) if k in (known.get("asks") or ()) or k == "body" and known.get("floor") is not None]         # asked before the arm goes back on, for stage 1 is taken without it
     if theirs_ask != progress.data.get("known_asks", []):        # once each: a y stands until the Duck is asked itself, and an n has taken stage 1's pass back
         progress.ask(*(k for k in theirs_ask if k not in progress.data.get("known_asks", [])))
         progress.data["known_asks"] = theirs_ask

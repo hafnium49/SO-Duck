@@ -62,6 +62,7 @@ NO_WARMTH = "If the room is that cold, let the robot stand in a warm one for an 
 COLD_C = 5                                             # (call) no lived-in room is colder, and a sensor that broke off reads 0
 STAND_OUT = ("Hold the angle gauge against the stand, set to zero on its board: the post's wide side reads 90 degrees and the plate under the belly level, "
              "both within 0.3 from side to side, and the plate never nose up. Put card under the low side. The trunk lies 20 mm over the plate on each side. ")
+PLATE_MID = "Seen from above the plate lies 14 mm from each block, in front and behind, within 1 mm: a beam that points askew moves both legs. "
 SET_DOWN = "Lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew. "
 SET_DOWN_TIED = "Take the hold-down cord off and lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew, and the cord on again. "
 SOLES_OFF = "See that both foot switches close. Set the robot on a floor that is level, turned the other way round. If it reads the same there, a leg's zero is off, or, where both soles read alike, the IMU's board sits tilted: " + BUILDER
@@ -402,7 +403,7 @@ def trim(rig, off, was):
     for _ in range(4):
         typed = armprep.typed(rig.hold_ask(
             f"\n>>> The legs read otherwise than the stand makes them, twice over: {', '.join(wide)}. A horn goes onto its shaft by teeth of {armprep.TOOTH_DEG:.0f} degrees, so a sound joint may sit up to half of that off{unset}. "
-            "Lay each sole inside its outline both times, and has each leg every screw tight and no bent part? y: the zeros of all ten leg joints are set from the stand, most of them within 2 degrees and nearly all within 4, the sound ones too, "
+            "Is the plate 14 mm from each block, in front and behind, was each sole inside its outline both times, and has each leg every screw tight and no bent part? y: the zeros of all ten leg joints are set from the stand, most of them within 2 degrees and nearly all within 4, the sound ones too, "
             "once you have typed what the gauge says of the stand. n: nothing is stored.\n    Type y or n, then press Enter.")).lower()[:1]
         if typed in ("y", "n"):
             break
@@ -502,7 +503,7 @@ def leg_zeros(rig, sheet):
         f"Mostly sideways, which the stand shows only to some 2 deg: stage 4 begins with the reaches that need the least of it"))
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
     odd = config.STUDY_LEGS[k].split("_", 1)[1].replace("_", " ")          # in which of the two legs the readings do not say (new_zero)
-    again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound knee 1.4 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
+    again = STAND_OUT + PLATE_MID + "1 degree sideways, of the post or of the plate, puts a sound knee 1.4 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd}, the left one or the right one)", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
     sheet.reading("both feet turned the same way against the trunk by", abs(off[0] + off[5]) / 2, "deg", high=TURNED_DEG, do="The trunk sits turned on the stand, or both hips' zeros are off. Measure from the trunk's side to the plate's edge under it, at the plate's front end and at its back end: 6 mm of difference are 4 degrees. " + again)

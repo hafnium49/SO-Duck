@@ -559,8 +559,9 @@ def cmd_changed(args, say=print):
         return 2
     say(f"recorded at {hours.data['walked_s'] / 3600:.1f} h walked: " + "; ".join(f"a new {PARTS[part][0]}, to be changed after {h:.1f} h more" for part, h in limits.items()))
     from . import stage
-    stage.Progress(stage.RECORD, stage.program_digest()).ask("mount" if "mount" in limits else args.part)
-    say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in limits else
+    progress = stage.Progress(stage.RECORD, stage.program_digest())
+    progress.ask("mount" if "mount" in limits else args.part)
+    say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in progress.asks() else
         "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")
     return 0
 
