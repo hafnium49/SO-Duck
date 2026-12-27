@@ -785,19 +785,45 @@ def test_stage_2_knows_what_happened_since_the_last_stage(brought_up, what):
     write(brought_up.home / "so_duck_record/stages.json", '{"asks": ["mount"]}')
     code, out = brought_up(what, "\n\n\n")
     assert code == 0 and json.loads((here / "stages.json").read_text()) == {"asks": ["mount"]} and not (here / "not_fetched").exists(), out
-    (brought_up.home / "so_duck_record/stages.json").unlink()
+    (brought_up.home / "so_duck_record/stages.json").unlink()               # a card written anew: its older configuration does not replace this PC's
+    write(here / "duck_config.json", "the newer one")
     code, out = brought_up(what, "\n\n\n")
-    assert code == 0 and (here / "not_fetched").read_text().strip() == "1", out
+    assert code == 0 and (here / "not_fetched").read_text().strip() == "1" and (here / "duck_config.json").read_text() == "the newer one", out
+    (here / "not_fetched").write_text("3\n")
+    code, out = brought_up(what, "\n\n\n")
+    assert (here / "not_fetched").read_text().strip() == "3" and not list(here.glob("new.*")), out
+
+
+def test_stage_2_asks_the_duck_after_a_walk_that_switched_it_off(brought_up):
+    write(brought_up.pc / "so-duck-record/stages/stages.json", "{}")
+    brought_up("walk", "\n\n\n", fault="held-B")
+    assert (brought_up.pc / "so-duck-record/stages/not_fetched").read_text().strip() == "1"
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
 def test_the_zero_of_a_new_leg_servo_outlives_the_ducks_card(desk):
     write(desk.pc / "so-duck-record/stages/stages.json", "{}")
     write(desk.pc / "so-duck-record/stages/duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.12, "right_knee": 0.03}, "arm_signs": {}}))
-    write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.02, "right_knee": 0.03}, "start_paused": False}))
+    card = json.dumps({"joints_offsets": {"left_knee": 0.02, "right_knee": 0.03}, "start_paused": False})
+    write(desk.home / "duck_config.json", card)
+    write(desk.pc / "so-duck-record/stages/duck_config_of_the_card.json", card)
     code, out = desk("1", "\n\nn\n")
     assert code == 0 and "the zeros of left_knee, stored since, are put back" in out, out
     assert json.loads((desk.home / "duck_config.json").read_text()) == {"joints_offsets": {"left_knee": 0.12, "right_knee": 0.03}, "start_paused": False}
     write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.02}}))              # the same card, a stage taken on it: its own count
     code, out = desk("1", "\n\nn\n")
     assert code == 0 and "put back" not in out, out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_a_zero_set_on_the_duck_since_is_not_overwritten(desk):
+    """The record folder on the Duck was cleared, and no card was written: its own zeros are the newer ones."""
+    here = desk.pc / "so-duck-record/stages"
+    write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.02}}))
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and json.loads((here / "duck_config_of_the_card.json").read_text())["joints_offsets"] == {"left_knee": 0.02}, out
+    (desk.home / "so_duck_record/stages.json").unlink()
+    write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.12}}))
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and "They stay as they are" in out, out
+    assert json.loads((desk.home / "duck_config.json").read_text())["joints_offsets"] == {"left_knee": 0.12}

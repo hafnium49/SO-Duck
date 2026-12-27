@@ -433,7 +433,7 @@ def leg_zeros(rig, sheet):
     again = STAND_OUT + "1 degree sideways, of the post or of the plate, puts a sound knee 1.4 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
     sheet.reading(f"a joint against its twin in the other leg, at most ({odd}, the left one or the right one)", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
-    sheet.reading("both feet turned the same way against the trunk by", abs(off[0] + off[5]) / 2, "deg", high=TURNED_DEG, do="The trunk may sit turned on the stand: " + again)
+    sheet.reading("both feet turned the same way against the trunk by", abs(off[0] + off[5]) / 2, "deg", high=TURNED_DEG, do="The trunk sits turned on the stand, or both hips' zeros are off. Measure from the trunk's side to the plate's edge under it, at the plate's front end and at its back end: 6 mm of difference are 4 degrees. " + again)
     sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=APART_DEG, do=again)
     if not abs(pitch) <= SOLES_DEG:
         sheet.reading("the same twist, read twice, differs by", abs(pitch - before), "deg", high=SEATED_DEG, do="Clean both blocks and soles, then " + seat, redo="zeros")
