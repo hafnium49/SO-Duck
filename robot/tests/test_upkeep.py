@@ -114,6 +114,7 @@ def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
         with pytest.raises(ValueError):
             hours.changed("all", bad)
     assert cli.main(["changed", "mount", "--limit", "0", "--file", str(path)]) == 2
+    assert cli.main(["changed", "mount", "--limit", "40", "--file", str(path)]) == 2       # 4 with a finger too long on the key
 
 
 def test_a_part_changed_for_a_crack_has_its_own_hours(tmp_path, capsys):
@@ -378,3 +379,15 @@ def test_a_copy_that_cannot_be_used_is_said_and_a_card_that_cannot_be_written_is
 def test_a_count_that_does_not_add_up_is_not_trusted(tmp_path, more):
     (tmp_path / "h.json").write_text('{"walked_s": 50.0, "fall": false, "inspections": [], %s}' % more)
     assert Hours(tmp_path / "h.json").problem
+
+
+def test_a_limit_typed_again_is_not_undone_by_the_pcs_copy(tmp_path):
+    """The hours of a new mount are typed wrong, copied to the PC, and typed again before any walk."""
+    duck, copy = Hours(tmp_path / "duck.json"), tmp_path / "copy.json"
+    duck.add(0.1)
+    duck.changed("mount", 1.0)
+    copy.write_bytes(duck.path.read_bytes())
+    duck.changed("mount", 4.0)
+    assert duck.take_kept(copy) is None and Hours(duck.path).part_limit_h("mount") == 4.0
+    kept = Hours(copy)                                               # the other way round: a card with the old word gets the newer one
+    assert kept.take_kept(duck.path) and Hours(copy).part_limit_h("mount") == 4.0
