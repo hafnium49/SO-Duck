@@ -690,24 +690,26 @@ def test_the_parts_hours_outlive_the_ducks_card(brought_up):
     """A card written anew began the neck mount's two hours again, without a word (a reader's eight weeks, 2026-12-27)."""
     on_duck, on_pc = brought_up.home / "soduck_hours.json", brought_up.pc / "so-duck-record/hours.json"
     shutil.copytree(ROBOT / "soduck", brought_up.home / "so_duck/robot/soduck", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    count = {"walked_s": 6840.0, "fall": False, "inspections": [], "count": "one"}
+    count = {"walked_s": 6840.0, "fall": False, "inspections": []}
     on_duck.write_text(json.dumps(count))
     code, out = brought_up("walk", "\n\n\n")
-    assert code == 0 and json.loads(on_pc.read_text())["walked_s"] == 6840.0 and "put back" not in out and "another version" not in out, out
+    assert code == 0 and json.loads(on_pc.read_text())["walked_s"] == 6840.0 and "taken from this" not in out and "another version" not in out, out
     on_duck.unlink()
     code, out = brought_up("walk", "\n\n\n")
-    assert code == 0 and "had no count of the hours walked: this PC's copy is put back, 1.9 h" in out and json.loads(on_duck.read_text())["walked_s"] == 6840.0, out
-    on_duck.write_text(json.dumps(count | {"walked_s": 360.0, "fall": True, "count": "another"}))      # a new card that walked beside another PC, and fell
+    assert code == 0 and "had no count of the hours walked: taken from this PC's copy, 1.9 h" in out and json.loads(on_duck.read_text())["walked_s"] == 6840.0, out
+    on_duck.write_text(json.dumps(count | {"walked_s": 360.0, "fall": True, "card": "b", "cards": {"b": 360.0}}))      # a new card that walked beside another PC, and fell
     code, out = brought_up("inspection", "\n")
-    assert "had only 0.1 h, which are added: this PC's copy is put back, 2.0 h" in out, out
+    assert "did not know of 1.9 h walked: taken from this PC's copy, 2.0 h in all" in out, out
     got = json.loads(on_duck.read_text())
     assert got == json.loads(on_pc.read_text()) and got["walked_s"] == 7200.0 and got["fall"]
     on_duck.write_text("half a fi")
     code, out = brought_up("inspection", "\n")
-    assert "could not be read: this PC's copy is put back" in out and on_duck.with_name("soduck_hours.json.unreadable").read_text() == "half a fi", out
-    on_duck.write_text(json.dumps(count | {"walked_s": 7560.0}))                        # the Duck has walked since: its own stays
+    assert "could not be read: taken from this PC's copy" in out and on_duck.with_name("soduck_hours.json.unreadable").read_text() == "half a fi", out
+    got = json.loads(on_duck.read_text())
+    got["walked_s"], got["cards"][got["card"]] = 7560.0, 360.0
+    on_duck.write_text(json.dumps(got))                        # the Duck has walked since: its own stays
     code, out = brought_up("inspection", "\n")
-    assert "put back" not in out and json.loads(on_pc.read_text())["walked_s"] == 7560.0, out
+    assert "taken from this" not in out and json.loads(on_pc.read_text())["walked_s"] == 7560.0, out
     on_pc.write_text("half a fi")                                                       # never replaced unseen
     code, out = brought_up("inspection", "\n")
     assert "is not taken: the count of hours walked" in out and on_pc.with_name("hours.json.not-taken").read_text() == "half a fi", out

@@ -45,11 +45,14 @@ def to_pc(fetched, config, progress):
     config.write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
 
 
-def begun(progress, folder, when=None):
-    """Stage 2 is taken again: until it passes, the Pi is told that there is no pass."""
+def begun(progress, folder, when=None, fetched=None):
+    """Stage 2 is taken again: until it passes, the Pi is told that there is no pass, and which ones this PC knew of."""
     folder, when = Path(folder), when or time.strftime("%Y-%m-%d %H:%M:%S")
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / FILE).write_text(json.dumps({"after": progress.data["passed"].get("1"), "passed": None, "at": when}), encoding="utf-8")
+    theirs = _read(Path(fetched) / "stages.json") if fetched is not None else None
+    before = _read(folder / FILE) or {}
+    ends = [p for p in (progress.data["passed"].get("2"), ((theirs or {}).get("passed") or {}).get("2"), before.get("passed")) if p is not None]
+    (folder / FILE).write_text(json.dumps({"after": progress.data["passed"].get("1"), "passed": None, "at": when, "ends": [*before.get("ends", ()), *ends]}), encoding="utf-8")
 
 
 def pack(config, progress, folder):
@@ -66,7 +69,7 @@ def to_pi(record, config, progress, say=print):
     found = _read(Path(record) / "stage2" / FILE)
     if found is not None and "passed" in found and found["passed"] is None:
         theirs = progress.data["passed"].get("2")
-        if isinstance(theirs, dict) and str(theirs.get("at")) > str(found.get("at")):       # left on another PC before this pass
+        if isinstance(theirs, dict) and theirs not in found.get("ends", ()) and str(theirs.get("at") or "") > str(found.get("at") or "~"):     # left on another PC before this pass
             return False
         if progress.passed(2):
             progress.withdraw(2)

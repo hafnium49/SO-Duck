@@ -257,9 +257,10 @@ def _kind(bus, ids, hands):
     not confirmed. So the label decides, before the table is written over the reading."""
     high = {i: bus.read_register(i, "Max_Voltage_Limit") / 10 for i in ids}
     if max(high.values()) >= 12.0:
-        hands.ask(f"The servo with ID {', '.join(str(i) for i, v in high.items() if v >= 12.0)} allows itself {max(high.values()):.1f} V, as the 12 V kind does, which is too weak at this robot's voltage. "
-                  "Look at the label on its case or on its bag. It has to be STS3215 with 7.4 V (C001). If it says 12 V, end here with Ctrl-C, press the stop, and send it back: "
-                  "another one takes its place. If it says 7.4 V, press Enter.")
+        typed = hands.ask(f"The servo with ID {', '.join(str(i) for i, v in high.items() if v >= 12.0)} allows itself {max(high.values()):.1f} V, as the 12 V kind does, which is too weak at this robot's voltage. "
+                          "Look at the label on its case or on its bag. It has to be STS3215 with 7.4 V (C001). If it says so, press Enter. If it says 12 V, type n and Enter.")
+        if typed:
+            raise Refused("a servo of the 12 V kind is too weak here: press the stop, take it off and send it back, and run the same command again with one of the 7.4 V kind")
 
 
 def _alone(bus, joint, found):

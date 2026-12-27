@@ -84,6 +84,11 @@ def _summary(x):
     return x
 
 
+def _knows(a, b):
+    """Whether what the cards had counted in a is all that they had in b, or more."""
+    return all(a.get(card, 0.0) >= n for card, n in b.items())
+
+
 def _kind(why):
     """A trip's words without its figure, so that the same trip counts as one."""
     for kind in ("at its torque limit", "behind its target"):
@@ -108,7 +113,8 @@ class Hours:
 
     # ------------------------------------------------------------ the file
     def _load(self):
-        empty = {"walked_s": 0.0, "fall": False, "inspections": [], "count": os.urandom(4).hex()}         # count: tells an old copy of this one from another
+        card = os.urandom(4).hex()
+        empty = {"walked_s": 0.0, "fall": False, "inspections": [], "card": card, "cards": {card: 0.0}}
         if not self.path.exists():
             return empty
         try:
@@ -125,6 +131,14 @@ class Hours:
                 and _summary(data.get("since")) is not None and self._parts(data.get("parts", {}), walked))
         if not good:
             self.problem = f"the count of hours walked ({self.path}) holds a figure that is not a number of hours"
+            return empty
+        cards = data.setdefault("cards", {data.setdefault("card", "first"): walked})
+        stamps = [*inspections, *data.get("parts", {}).values()]
+        for stamp in stamps:
+            stamp.setdefault("at", {c: stamp["walked_s"] for c in cards} if isinstance(cards, dict) and len(cards) == 1 else {})
+        if not (all(isinstance(x, dict) and all(_finite(n) is not None for n in x.values()) for x in (cards, *(stamp["at"] for stamp in stamps)))
+                and data.get("card") in cards and abs(sum(cards.values()) - walked) < 1.0):
+            self.problem = f"the count of hours walked ({self.path}) does not add up"
             return empty
         return data
 
@@ -158,33 +172,66 @@ class Hours:
         self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, time.monotonic()
         return True
 
+    # The count is kept by the memory card that counted it, for a robot can walk with a new card, an old one put back, or beside another
+    # PC. "cards" says how much each has counted, and a stamp's "at" what they had counted then. So two files are joined without
+    # dropping an hour or counting one twice: for each card the higher figure is the later one.
+    def stamp(self):
+        return {"walked_s": self.data["walked_s"], "at": dict(self.data["cards"])}
+
+    def join(self, theirs):
+        """The data of both files in one."""
+        cards = {c: max(x.data["cards"].get(c, 0.0) for x in (self, theirs)) for c in {**self.data["cards"], **theirs.data["cards"]}}
+        total = sum(cards.values())
+
+        def since(stamp):
+            return sum(max(0.0, n - stamp["at"].get(c, 0.0)) for c, n in cards.items())
+
+        def later(a, b):
+            """The stamp that knew all that the other did. Neither did: the one with more hours since."""
+            if a is None or b is None:
+                return a or b
+            if _knows(a["at"], b["at"]) != _knows(b["at"], a["at"]):
+                return a if _knows(a["at"], b["at"]) else b
+            return min((a, b), key=lambda x: (-since(x), x.get("limit_h", 0.0)))
+
+        def now(stamp):
+            return {**stamp, "walked_s": total - since(stamp)}
+
+        parts = {part: now(later(*(x.data.get("parts", {}).get(part) for x in (self, theirs)))) for part in PARTS if any(part in x.data.get("parts", {}) for x in (self, theirs))}
+        last = later(*((x.data["inspections"] or [None])[-1] for x in (self, theirs)))
+        inspected = next((x.data["inspections"] for x in (self, theirs) if x.data["inspections"] and x.data["inspections"][-1] is last), [])
+        # what one file found or saw fall is over if the other's inspection came after all that it knew
+        live = [x.data for x in (self, theirs) if last is None or x.data["inspections"] is inspected or
+                x.data["inspections"] and x.data["inspections"][-1]["at"] == last["at"] or not _knows(last["at"], x.data["cards"])]
+        found = [x["since"] for x in live]
+        return {"walked_s": total, "fall": any(x["fall"] for x in live), "inspections": [now(i) for i in inspected], "parts": parts, "card": self.data["card"], "cards": cards,
+                "since": {"hottest": {i: max(f["hottest"].get(i, -99.0) for f in found) for f in found for i in f["hottest"]},
+                          "trips": {k: max(f["trips"].get(k, 0) for f in found) for f in found for k in f["trips"]},
+                          "voltage_stops": max((f["voltage_stops"] for f in found), default=0)}}
+
     def take_kept(self, path):
-        """The owner's PC's copy, if it knows more: the count is gone or cannot be read, as on a card written anew, or has walked less.
-        The words that say so, or None. A count that has walked less has walked all the same, with a new card or beside another PC: its
-        hours are added, for too many hours cost a part early and too few a fall. ValueError: the copy cannot be used."""
+        """What the owner's PC's copy knows and this file does not is taken into it: all of it on a card written anew. The words that
+        say so, or None. ValueError: the copy cannot be used. OSError: the count cannot be written."""
         theirs = Hours(path)
         if theirs.problem or not theirs.path.exists():
             raise ValueError(theirs.problem or "there is no copy")
-        gone, mine, data = not self.path.exists(), self.data, theirs.data
-        if not (data["walked_s"] > 0 or data["inspections"] or data.get("parts")) or not gone and not self.problem and not (mine["walked_s"] < data["walked_s"]):
+        gone, mine, data = not self.path.exists(), self.data, self.join(theirs)
+
+        def knows(x):
+            return x["cards"], [(i["at"], i["interval_h"]) for i in x["inspections"]][-1:], {p: (o["at"], o["limit_h"]) for p, o in x.get("parts", {}).items()}, x["fall"]
+        if not self.problem and knows(data) == knows({**mine, "cards": {c: n for c, n in mine["cards"].items()} | {c: 0.0 for c, n in data["cards"].items() if n == 0.0}}):
             return None
         if self.problem and not gone:
             os.replace(self.path, self.path.with_name(self.path.name + ".unreadable"))
+        more = (data["walked_s"] - mine["walked_s"]) / 3600
         why = "the Duck had no count of the hours walked" if gone else "the Duck's count of the hours walked could not be read" if self.problem else \
-            f"the Duck's count of the hours walked had only {mine['walked_s'] / 3600:.1f} h, which are added"
-        if not gone and not self.problem:
-            before = data["walked_s"]
-            data["walked_s"] = before + mine["walked_s"]
-            if mine.get("count") != data.get("count"):       # begun anew: what was changed or inspected since is newer than all that the copy knows
-                data["parts"] = data.get("parts", {}) | {part: {**on, "walked_s": before + on["walked_s"]} for part, on in mine.get("parts", {}).items()}
-                data["inspections"] = data["inspections"] + [{**i, "walked_s": before + i["walked_s"]} for i in mine["inspections"]]
-                if mine["inspections"]:
-                    data["fall"], data["since"] = False, mine["since"]
-            data["fall"] = data["fall"] or mine["fall"]
+            f"the Duck did not know of {more:.1f} h walked" if more > 0 else "the Duck did not know the last inspection, fall or new part"
+        data["card"] = os.urandom(4).hex()          # it counts on under a name of its own: the copy may come from this very card, or from its twin
+        data["cards"][data["card"]] = 0.0
         self.problem, self.data = None, data
         if not self.save():
-            raise ValueError(self.problem)
-        return f"{why}: this PC's copy is put back, {data['walked_s'] / 3600:.1f} h in all. The last walk may be missing, if the Duck switched itself off after it"
+            raise OSError(self.problem)
+        return f"{why}: taken from this PC's copy, {data['walked_s'] / 3600:.1f} h in all. The last walk may be missing, if the Duck switched itself off after it"
 
     # ------------------------------------------------------------ counting
     def add(self, seconds):
@@ -194,6 +241,7 @@ class Hours:
             return
         s = min(s, LONGEST_CYCLE_S)
         self.data["walked_s"] += s
+        self.data["cards"][self.data["card"]] += s
         self.unsaved_s += s
         self.unlooked_s += s
         self.walked = True
@@ -236,7 +284,7 @@ class Hours:
             if h is None or not (h > 0):
                 raise ValueError(f"limit: a positive number of hours, not {limit_h!r}")
             hours[which[0]] = h                  # the mount is the first of them all
-        self.data.setdefault("parts", {}).update({p: {"walked_s": self.data["walked_s"], "limit_h": h} for p, h in hours.items()})
+        self.data.setdefault("parts", {}).update({p: {**self.stamp(), "limit_h": h} for p, h in hours.items()})
         if not self.save():
             raise ValueError(self.problem)
         return hours
@@ -296,7 +344,7 @@ class Hours:
         h = _finite(interval_h)
         if h is None or not (h > 0):
             raise ValueError(f"interval: a positive number of hours, not {interval_h!r}")
-        self.data["inspections"].append({"walked_s": self.data["walked_s"], "interval_h": h,
+        self.data["inspections"].append({**self.stamp(), "interval_h": h,
                                          "time": time.strftime("%Y-%m-%d %H:%M", time.localtime(now())), "found": self.data["since"]})
         self.data["fall"], self.data["since"] = False, _summary(None)
         if not self.save():

@@ -732,7 +732,16 @@ def test_a_servo_of_the_12_v_kind_is_asked_about_before_its_reading_is_written_o
     port = Recorder([])
     code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
     asked = [t for t in person.asked if "14.0 V, as the 12 V kind" in t]
-    assert code == 0 and len(asked) == 1 and "ends here" not in asked[0] and "end here with Ctrl-C" in asked[0], said
+    assert code == 0 and len(asked) == 1, said
     assert ("ID 1 allows" if who == "seventh" else "ID 3 allows") in asked[0]
     person = run_prepare(tmp_path, port, plugs(port, chain, seventh))[2]                # prepared, it has the arm's own limit
     assert not any("12 V kind" in t for t in person.asked)
+
+
+def test_a_12_v_servo_is_not_prepared(tmp_path):
+    chain, seventh = [SimServo(i) for i in range(1, 7)], SimServo(1)
+    seventh.set("Max_Voltage_Limit", 140)
+    port = Recorder([])
+    act = plugs(port, chain, seventh)
+    code, said, person = run_prepare(tmp_path, port, lambda text: "n" if "12 V kind" in text else act(text))
+    assert code == 1 and "12 V kind is too weak here" in said[-1] and seventh.get("Max_Voltage_Limit") == 140 and seventh.id == 1, said

@@ -364,7 +364,6 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
         pause "Stage $(cat "$rec/not_fetched")'s results are still on the Duck. Switch it on, the stop pressed."
         reach
         if ! remote <<<'[[ -s ~/so_duck_record/stages.json ]]' && remote <<<true; then
-            rm -f "$rec/not_fetched"
             stop "stage 1 has not passed on this Duck" "Before the arm goes on: bash robot/stage.sh 1. If the arm is on, take it off first (MAINTENANCE.md, Inside the body)."
         fi
         fetch "$(cat "$rec/not_fetched")" || stop "the results could not be fetched from the Duck"

@@ -380,7 +380,7 @@ def cmd_stage(args, say=print):
         if args.fetched:
             folder = rig.record / f"stage{args.stage}"
             handover.to_pc(args.fetched, rig.config, progress)
-            handover.begun(progress, folder)
+            handover.begun(progress, folder, fetched=args.fetched)
 
             def hand_on(progress):
                 handover.pack(rig.config, progress, folder)
@@ -480,6 +480,9 @@ def cmd_hours(args, say=print):
         except ValueError as exc:
             say(f"this PC's copy of the hours walked is not taken: {exc}")
             return 3
+        except OSError as exc:
+            say(str(exc))
+            return 1
         if said:
             say(said)
         return 0
