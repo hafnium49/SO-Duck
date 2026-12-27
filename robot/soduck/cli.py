@@ -26,6 +26,8 @@
     stage N [--port P] [--config F] [--policy F] [--scripts DIR] [--seller DIR] [--again]
         Bring-up stage N, 1 to 6: says what to do by hand, takes the stage's readings, compares each with its pass
         criterion and ends in PASS or STOP. Run it from the PC with robot/stage.sh, which also keeps the record there.
+    gamepad
+        Another gamepad: stage 1's steps for it alone. No stage's pass is touched (robot/stage.sh gamepad).
     status --port P [--servos legs|arm|all]
         All seventeen (or a group): position, voltage, temperature, load, torque, offset, limits, gains,
         torque and temperature limits, return delay; the bus voltage; any old head ID. Writes nothing.
@@ -51,6 +53,7 @@ Nothing moves until start (A held, or `start` typed), and only from the pad or a
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -533,7 +536,7 @@ def cmd_inspected(args, say=print, hands=None):
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
     # A screw that was tightened, or a servo's horn that was loose, has moved a zero, and nothing measures a zero as it walks.
     progress = stage.Progress(stage.RECORD, stage.program_digest())
-    keys = [k for k in ("horn", "arm", "lead", "cells", "body") if progress.passed(stage.TOUCHED[k][0])]
+    keys = [k for k in ("horn", "arm", "lead", "cells", "body") if progress.passed(stage.TOUCHED[k][0]) or progress.steps(stage.TOUCHED[k][0])]          # half way too
     if keys:
         progress.ask(*keys)
         hands = hands or armprep.Hands(say=say)
@@ -545,7 +548,7 @@ def cmd_inspected(args, say=print, hands=None):
                 while line not in ("y", "yes", "n", "no"):
                     line = hands.ask(f"\n>>> {stage.TOUCHED[key][1]}\n    Type y or n, then press Enter.").strip().lower()
                 if line[0] == "n":
-                    progress.withdraw(stage.TOUCHED[key][0], steps_too=True)
+                    progress.changed(key)
                 progress.asked(key)
                 progress.save()
         except (armprep.Refused, KeyboardInterrupt, EOFError):
@@ -554,6 +557,49 @@ def cmd_inspected(args, say=print, hands=None):
         why = stage.not_brought_up(stage.RECORD)
         say("Nothing was changed, so every pass stands" if why is None else f"It does not walk yet: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else ""))
     return 0
+
+
+NO_PAD = "none: another one was being learned"
+
+
+def cmd_gamepad(args, say=print, rig=None):
+    """Another gamepad: stage 1's steps for it alone. Until they pass, the one of before counts, and no stage's pass is touched."""
+    import shutil
+    from . import armprep, stage
+    from .stage_pi import STEPS, pad_known
+    record, mapping, own = Path(stage.RECORD), HOME / "soduck_gamepad.json", HOME / "duck_config.json"
+    if rig is not None:
+        record, mapping, own = rig.record, rig.mapping, rig.config
+    first = not stage.Progress(record, stage.program_digest()).passed(1)
+    if first:
+        say("Stage 1 has not passed, and it learns the gamepad's controls itself. Here the gamepad and the Duck only get to know each other")
+    rig = rig or stage.Rig(scripts=Path(args.scripts).expanduser(), say=heard if say is print else say)
+    rig.record = record / "gamepad"
+    rig.record.mkdir(parents=True, exist_ok=True)
+    rig.mapping, rig.config = rig.record / mapping.name, rig.record / own.name
+    rig.mapping.unlink(missing_ok=True)
+    shutil.copy2(own, rig.config)
+
+    def hand_on(progress):
+        found = json.loads(rig.config.read_text(encoding="utf-8"))["stage_1"]
+        learned = record / "stage1" / "gamepad.json"
+        learned.write_text(json.dumps({"name": NO_PAD}), encoding="utf-8")       # until the last line none is listened to
+        armprep.merge_config(own, stage_1=found)
+        if rig.mapping.exists():
+            shutil.copy2(rig.mapping, mapping)
+            with open(mapping, "rb+") as stream:
+                os.fsync(stream.fileno())
+        else:
+            mapping.unlink(missing_ok=True)
+        shutil.copy2(rig.folder / "gamepad.json", learned)
+    by_key = {s.key: s for s in STEPS}
+    steps = [by_key["silent"], stage.Step("known", "The gamepad and the Duck know each other", pad_known), *(() if first else (by_key["pad"], by_key["link"], by_key["back"]))]
+    _fine_waits()
+    _end_as_by_hand()
+    code = stage.run(1, steps, rig, again=True, hand_on=None if first else hand_on, name="the new gamepad")
+    say(("Now stage 1: bash robot/stage.sh 1" if first else "No stage comes again for it.") if code == 0 else "" if first else
+        "The Duck listens to no gamepad until this has passed." if stage.learned_pad(record) == NO_PAD else "Until it passes, the gamepad of before counts.")
+    return code
 
 
 def cmd_changed(args, say=print):
@@ -655,6 +701,8 @@ def parser():
     s = sub.add_parser("inspected")
     s.add_argument("--interval", type=float, help="hours of walking to the next inspection")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
+    s = sub.add_parser("gamepad")
+    s.add_argument("--scripts", default=str(HOME / "so_duck" / "runtime" / "scripts"), help="the fork's scripts folder")
     s = sub.add_parser("changed")
     s.add_argument("part", choices=("all", *PARTS))
     s.add_argument("--limit", type=float, help="hours of walking until this one is changed too")
@@ -670,4 +718,4 @@ def main(argv=None):
         return 0
     return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "prepare": cmd_prepare, "legs": cmd_legs,
             "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "on": cmd_on,
-            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "changed": cmd_changed}[args.command](args)
+            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "changed": cmd_changed, "gamepad": cmd_gamepad}[args.command](args)

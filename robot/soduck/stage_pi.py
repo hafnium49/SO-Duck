@@ -171,14 +171,34 @@ def start_checks(rig, sheet):
         sheet.check(what, ok, text.split(": ", 1)[1], "Run the same command again: it installs the program anew" if "file" in what or "data" in what else IMU_DO)
 
 
+def passed_before(rig):
+    """Which board the calibration on this card is of, or "" at the first stage 1: by its own record, or after a new card by the one that robot/stage.sh brings from the PC."""
+    if any('"verdict": "PASS"' in p.read_text(encoding="utf-8") for p in rig.folder.glob("stage1_*.json")):
+        return "of the last stage 1"
+    try:
+        known = json.loads((rig.record.parent / "so_duck_sitting" / "stages_from_pc.json").read_text(encoding="utf-8"))
+        return "that this Duck came with, never replaced since" if known.get("passed") or known.get("void") else ""         # the card is a copy from before, with the first board's calibration
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def imu_state(rig, sheet):
-    calibration = Path(rig.scripts) / "imu_calib_data.pkl"
+    calibration, another = Path(rig.scripts) / "imu_calib_data.pkl", rig.folder / "another_imu"
+    if calibration.exists() and "imu" not in rig.done and not another.exists() and (board := passed_before(rig)):
+        line = ""
+        while line not in ("y", "yes", "n", "no"):
+            line = rig.hold_ask(f"\n>>> Is the IMU's board still the one {board}? y: the same one. n: another one, or nobody knows: it is calibrated anew.\n    Type y or n, then press Enter.").strip().lower()
+        if line[0] == "n":
+            another.touch()              # until the new calibration is there: the program put on the Duck anew brings the old one back
+    if another.exists():
+        calibration.unlink(missing_ok=True)
     if not calibration.exists():
-        rig.say("   the seller left no calibration of the IMU: it is made now")
+        rig.say("   there is no calibration of this IMU: it is made now")
         rig.ask("After Enter lift the robot by its body, with both hands, the tail first, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
         code, text = rig.shell(*rig.python, "-c", CALIBRATE, timeout=300, cwd=str(rig.scripts))
         sheet.check("the IMU calibrated itself", calibration.exists(), text.strip().splitlines()[-1] if text.strip() else code,
                     "Turn it slower, and once in a figure of eight")
+        another.unlink(missing_ok=True)
         rig.ask("Set it back on its stand.")
     ok, text = devices(rig)["status"]()
     sheet.check("the IMU works and reports no error", ok, text.replace("IMU status: ", ""), IMU_DO)
@@ -295,13 +315,52 @@ CONTROLS = (
     ("axes", "left_trigger", "Pull the left trigger, LT, all the way"), ("axes", "right_trigger", "Pull the right trigger, RT"),
     ("hat", None, "Press the d-pad up"))
 PAD_DO = "Switch the gamepad on and wait until its light stays on"
+NEW_PAD = ". One that the Duck does not know yet is made known to it by bash robot/stage.sh gamepad, before this stage"
+
+
+def pad_known(rig, sheet):
+    """For another gamepad, by itself (cli.cmd_gamepad). One that came with the Duck was made known to it by the seller."""
+    line = ""
+    while line not in ("y", "yes", "n", "no"):
+        line = rig.hold_ask("\n>>> The gamepad of before switched off. Has the new one worked with this Duck already, or does it come with a cable or a USB receiver, now plugged into the Pi?"
+                            "\n    Type y or n, then press Enter. n: it is made known to the Duck now, over Bluetooth.").strip().lower()
+    if line[0] == "y":
+        return
+    met, address = False, r"Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2})"
+
+    def info(pad):
+        text = rig.shell("bluetoothctl", "info", pad, timeout=10)[1]
+        return "input-gaming" in text, "Paired: yes" in text, "Connected: yes" in text
+
+    def pads():
+        return list(dict.fromkeys(re.findall(address, rig.shell("bluetoothctl", "devices", timeout=10)[1])))
+    if any(all(info(pad)) for pad in pads()):
+        raise Stop("a gamepad that the Duck knows is on", "If it is the one of before, switch it off. If it is the new one, the two know each other already: answer y")
+    rig.say("\n>>> Bring the gamepad beside the Duck and set it to pairing: on most, hold the small button at its top edge until its light blinks fast. No Enter needed.")
+    for _ in range(6):
+        _, scan = rig.shell("bluetoothctl", "--timeout", "12", "scan", "on", timeout=30)
+        for pad in pads():
+            gaming, known, _ = info(pad)
+            if not gaming or known and pad not in re.findall(address, scan):      # the one of before, switched off
+                continue
+            met = True
+            for what in ("trust", "connect", "connect") if known else ("pair", "trust", "connect", "connect"):
+                if what != "connect" or not info(pad)[2]:
+                    rig.shell("bluetoothctl", what, pad, timeout=40)
+            if all(info(pad)):           # a link alone is not enough: it is there for a moment too where the pairing is refused
+                sheet.check("the gamepad and the Duck know each other", True, "over Bluetooth")
+                return
+            if known:                    # it has joined another one since, and its key is gone: as a new one in the next turn
+                rig.shell("bluetoothctl", "remove", pad, timeout=10)
+    raise Stop("a new gamepad was heard over Bluetooth, and did not join" if met else "no new gamepad was heard over Bluetooth",
+               "See that its light blinks fast, which most end after a minute or two, and that it is not joined to a phone or a PC nearby. If it repeats, use one with a cable or its own USB receiver")
 
 
 def pad_map(rig, sheet):
     """Each control used once. The mapping the program loads is written only where this pad differs from the usual one."""
     pad = devices(rig)["pad"]
     rest = until(rig, pad.read, 60.0)
-    sheet.check("the gamepad is connected", rest is not None, do=PAD_DO)
+    sheet.check("the gamepad is connected", rest is not None, do=PAD_DO + NEW_PAD * (rig.record.name != "gamepad"))
     rig.say("   take the gamepad; each control once, no Enter needed")
     rig.wait(1.0)
     rest = pad.read()
@@ -340,7 +399,10 @@ def pad_map(rig, sheet):
             found[kind][name] = seen[1]
         until(rig, lambda: True if moved() is None else None, 20.0)
     if found != gp.DEFAULT_MAP:
-        rig.mapping.write_text(json.dumps(found, indent=1), encoding="utf-8")
+        with open(rig.mapping, "w", encoding="utf-8") as stream:
+            stream.write(json.dumps(found, indent=1))
+            stream.flush()
+            os.fsync(stream.fileno())                    # the pass is; an empty map after a power cut would end every walk
         rig.say(f"   this gamepad's own numbering is stored in {rig.mapping.name}")
     elif rig.mapping.exists():
         rig.mapping.unlink()

@@ -48,6 +48,8 @@ import importlib.util
 import math
 import os
 import pickle
+import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -543,7 +545,8 @@ def subclass(upstream):
             gone = (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
             legs, blind = set(config.LEG_IDS.values()), "IMU fault" in str(c.feedback_fault)
             self.faults.update(dict.fromkeys(({"horn", "arm"} if legs & gone else set()) | ({"arm"} if gone - legs else set()) |
-                                             ({"horn"} if c.leg_told or c.horn_moved else set()) | ({"soles"} if c.horn_moved else set()) | ({"body"} if blind else set()), True))
+                                             ({"horn"} if c.leg_told or c.horn_moved else set()) | ({"soles"} if c.horn_moved else set()) |
+                                             ({"body", "arm"} if blind or c.hwi.bus.port_error is not None else set()), True))      # mended inside the body, where the arm comes off for it
             if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
                 self.faults["floor"] = blind
 
@@ -642,14 +645,32 @@ def _walk(rlwalk, args, halt):
     from .cli import _end_as_by_hand
     _end_as_by_hand()                                    # a lost ssh ends it as Ctrl-C does
     walker.run()
+    if hot := heat():
+        heard(hot)
     if walker.halted:
         (halt or _halt)()
     return 0
 
 
+def heat(shell=None):
+    """What a walk's end says if the Pi has slowed itself down for its warmth since it was switched on. In stage 1 a minute was looked at, and a closed body warms up for longer."""
+    from .stage_pi import NO_THROTTLE, temperature
+    try:
+        if shell is None:
+            text = subprocess.run(["vcgencmd", "get_throttled"], capture_output=True, text=True, timeout=5, check=False).stdout
+        else:
+            text = shell()
+        flags = re.search(r"0x([0-9a-fA-F]+)", text)
+        if flags and int(flags[1], 16) & NO_THROTTLE:
+            return (f"the Pi slowed itself down because it was hot; it is at {temperature():.0f} C now. Let the Duck cool down, switched off, for half an hour. "
+                    "If it comes again: the heatsink on the Pi (MAINTENANCE.md, Inside the body)")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return None
+
+
 def _halt():
     """B held in Park: torque is off with the finger on the pad; halt the Pi (BUILD_PLAN section 9)."""
-    import subprocess
     for command in (["sudo", "-n", "shutdown", "-h", "now"], ["systemctl", "poweroff"]):      # -n: a password asked for here would wait unseen
         try:
             if subprocess.run(command, check=False).returncode == 0:

@@ -232,16 +232,17 @@ def set_up(rig, sheet):
 
 
 def settings(rig, sheet):
-    bus, limits, wrong = rig.bus(), armprep.torque_limits(), []
+    bus, limits, wrong, joints = rig.bus(), armprep.torque_limits(), [], []
     ranges = ("Min_Position_Limit", "Max_Position_Limit",        # written later in this stage
               "Maximum_Acceleration")                            # and at every start (hwi.no_ramps): it may not outlast the power
     for joint, i in config.ARM_IDS.items():
         now = armprep.dump(bus, i)
         armprep.file_registers(rig.folder, i, now, "settings")
         _, want = armprep.plan(joint, limits)
-        wrong += [f"{joint} {n} {now.get(n)} (not {v})" for n, v in want.items() if n not in ranges and now.get(n) != v]
+        off = [f"{joint} {n} {now.get(n)} (not {v})" for n, v in want.items() if n not in ranges and now.get(n) != v]
+        wrong, joints = wrong + off, joints + [joint] * bool(off)
     sheet.check("every servo holds the settings table", not wrong, "; ".join(wrong) or "7 of 7",
-                "Take that servo out and run the preparation again (bash robot/stage.sh prepare)")
+                "Take that servo out and prepare it by itself (MAINTENANCE.md, Spares): " + ", then ".join(f"bash robot/stage.sh prepare {j}" for j in joints))
 
 
 def zeros(rig, sheet):

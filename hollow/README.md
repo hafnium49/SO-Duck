@@ -203,7 +203,7 @@ These need PrusaSlicer or more time and are run by hand after a change to a part
 [`inspect_viewer.py`](inspect_viewer.py) works from the viewer alone. Without options it needs only NumPy. Its meshes are rounded to 0.1 mm, so it names a touch within that and lets it go; `postures.py` tests the exact ones.
 
 - **Files.** Frame counts, triangle indices, and each part mesh holding the same triangles as its print file on the viewer's 0.1 mm grid. It fails if either jaw overlaps the cube in the pickup clip.
-- **Mesh screen.** `--screen` intersects the display meshes of every pair of separately moving bodies in 404 stored frames. The six targets without a passing posture are left out. It fails if a printed part meets a body other than the servo it sits on, or if any other pair intersects in some frames only.
+- **Mesh screen.** `--screen` intersects the display meshes of every pair of separately moving bodies in 404 stored frames. The five targets without a passing posture are left out. It fails if a printed part meets a body other than the servo it sits on, or if any other pair intersects in some frames only.
 - **Legs.** `--legs` fails if a leg link intersects the trunk in any endpoint, pickup frame or folding frame.
 - **Targets and margin.** `--replay` compares the stored tool poses and soles with the targets and anchors and computes the support margin with the masses of `robot.xml`.
 

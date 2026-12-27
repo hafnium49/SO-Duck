@@ -515,3 +515,13 @@ def test_a_live_run_is_refused_without_the_policys_two_files(tmp_path, monkeypat
             patch.setattr(pathlib.Path, "exists", lambda self, missing=missing: self.name != missing and original(self))
             with pytest.raises(policy.Refused):
                 live_walker(tmp_path, patch, 10, START)
+
+
+@pytest.mark.parametrize("flags, says", [("throttled=0x0", False), ("throttled=0x10000", False), ("throttled=0x80000", True), ("throttled=0x4", True), ("", False)])
+def test_a_pi_that_slowed_itself_down_for_its_warmth_says_so_at_the_walks_end(monkeypatch, flags, says):
+    from soduck import stage_pi, walk
+    monkeypatch.setattr(stage_pi, "temperature", lambda: 81.6)
+    said = walk.heat(lambda: flags)
+    assert (said is not None) == says and (not says or "82 C now" in said and "heatsink" in said)
+    monkeypatch.setattr(stage_pi, "temperature", lambda: (_ for _ in ()).throw(OSError("no such file")))
+    assert walk.heat(lambda: flags) is None
