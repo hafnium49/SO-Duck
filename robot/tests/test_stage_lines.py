@@ -82,6 +82,10 @@ def test_a_leg_joint_is_held_against_its_goal_second_by_second():
     for end in (0.0, 1.0, 2.0, 3.0):                     # the left knee as the policy has it: its goal swings beyond its own end
         beyond = 78.0 + np.maximum(0.0, 4.0 + 5.0 * np.sin(2 * math.pi * t / 0.54))[:, None] * np.eye(10)[3]
         assert stage_robot.swing_shares(beyond, np.minimum(beyond, 78.0 + end))[3] > stage_robot.LEG_MOVES_SHARE, end
+    bends = 86.0 + 8.0 * np.sin(2 * math.pi * t / 0.54)[:, None] * np.eye(10)[3]       # a knee that swings, near its end, and seizes where it is least bent
+    stuck = bends.copy()
+    stuck[100:, 3] = 78.5
+    assert stage_robot.swing_shares(bends, stuck)[3] == 0.0 and stage_robot.swing_shares(bends, bends)[3] > 0.9
     assert stage_robot.swing_shares(goal + 80.0 * np.eye(10)[0], seized * 0.0 + 80.0 * np.eye(10)[0])[0] == 0.0       # stuck near its end, with the goal to both sides
     model = {j.get("name"): np.degrees([float(v) for v in j.get("range").split()]) for j in ET.parse(ROOT / "legs/duck.xml").iter("joint") if j.get("range")}
     assert np.allclose(stage_robot.LEG_ENDS_DEG.T, [model[n] for n in config.STUDY_LEGS], atol=0.1)

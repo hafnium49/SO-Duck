@@ -428,8 +428,9 @@ JOGS = (("forward", (((1, 0, 0), None),), None), ("back", (((-1, 0, 0), None),),
         ("down", (((0, 0, -1), None),), None), ("down in front", (((1, 0, -1), 3.0), ((0, 0, -1), None)), "body or legs"))
 
 
-def jog_until_refused(drive, ways, speed_mm_s=50, timeout_s=40.0):
-    """Free control along `ways` until the guard refuses. Returns its reason; back at the hub afterwards."""
+def jog_until_refused(drive, ways, speed_mm_s=50, timeout_s=40.0, tries=3):
+    """Free control along `ways` until the guard refuses. Returns its reason; back at the hub afterwards. A gamepad that falls asleep on the
+    way is woken and the ways are taken again: the guard is not to blame."""
     reason = None
     for direction, seconds in ways:
         x, y, z = (speed_mm_s * v for v in direction)
@@ -437,7 +438,12 @@ def jog_until_refused(drive, ways, speed_mm_s=50, timeout_s=40.0):
         drive.lines.append(f"move {x:g} {y:g} {z:g} {cycles}")
         for _ in range(cycles + (5 if seconds is None else round(0.5 * config.LOOP_HZ))):
             drive.cycle()
-            dropped = next((t for t in drive.heard if t.startswith(("battery low", "a stick is off"))), None)
+            dropped = next((t for t in drive.heard if t.startswith(("battery low", "a stick is off", "link lost"))), None)
+            if dropped and dropped.startswith("link lost") and tries > 1:
+                drive.linked()
+                drive.controller.repeat.clear()
+                drive.type("stored", lambda: drive.machine.arm_mode == "stored" and drive.resting(), "stored motions")
+                return jog_until_refused(drive, ways, speed_mm_s, timeout_s, tries - 1)
             if dropped:
                 raise Stop(dropped, what_to_do(dropped, "Let go of both sticks"))
             reason = next((t for t in drive.heard if t.startswith("refused: ")), None)
