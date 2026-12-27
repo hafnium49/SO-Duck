@@ -306,6 +306,28 @@ def test_the_batterys_resistance_is_read_as_the_arm_lifts(tmp_path, ohm, sound):
     assert json.loads((rig.folder / "battery.json").read_text())["walks_from_v"] == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
 
 
+def test_a_gamepad_that_falls_asleep_over_the_weights_question_costs_nothing(tmp_path):
+    """The battery is read from the moment the arm sets off back, and it sets off when the gamepad is there again."""
+    rig, _ = duck(tmp_path, 3)
+    asleep, step = [], rig.sim.step
+
+    def sleeps(p):
+        rig.pad_gone = True
+        rig.held.run(3.0)
+        return "y"
+
+    def wakes(dt):
+        step(dt)
+        if asleep and rig.pad_gone and rig.now - asleep[0] > 105:
+            rig.pad_gone = False
+            rig.body.presses += [(None, {}, 1.0), ("A", {}, 0.2)]
+    rig.sim.step = wakes
+    rig.hands.answers = {"Does the weight hang free": sleeps} | rig.hands.answers
+    rig.on_say["The gamepad's link is lost"] = lambda r: asleep.append(r.now)
+    assert take(rig, 3, "voltage") == 0, tail(rig)
+    assert asleep
+
+
 def test_a_gamepad_that_slept_before_the_robot_is_put_away_is_woken(tmp_path):
     rig, _ = duck(tmp_path, 3)
     asleep = []

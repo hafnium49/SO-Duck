@@ -500,21 +500,53 @@ def test_the_arm_comes_down_to_its_pad_through_the_gears_friction_and_leaves_it_
         assert run.go("unpark", seconds=30.0, until=lambda: run.c.machine.mode == "arm"), run.said
 
 
-def test_what_lies_under_the_parked_arm_is_not_pressed_harder_and_harder():
-    run = Run(scale=1.0)
+def parked_on(run, off_deg):
+    """The run parked, with something under the arm that keeps these joints so far off. Returns how to take it away."""
     run.go("start", seconds=2.0)
     assert run.go("park", seconds=30.0, until=lambda: run.c.machine.mode == "park"), run.said
-    run.go(seconds=1.0)
-    k, servo = config.ARM.index("shoulder_pitch"), run.port.servos[config.ARM_IDS["shoulder_pitch"]]
-    landed, step, at = run.c.settle.trim[k], servo.step, servo.true_position + math.copysign(ft.rad_to_steps(math.radians(1.8)) - ft.CENTRE, 1.0)
+    freed = []
+    for joint, degrees in off_deg.items():
+        servo = run.port.servos[config.ARM_IDS[joint]]
+        step = servo.step
+        at = ft.rad_to_steps(run.c.machine.park[10 + config.ARM.index(joint)] + math.radians(degrees))
 
-    def lifted(dt):                                                  # a tool under the arm keeps the joint 1.8 degrees up
-        step(dt)
-        servo.true_position = at
-        servo.set("Present_Position", int(at))
-    servo.step = lifted
-    run.go(seconds=20.0)
-    assert run.c.machine.mode == "park" and abs(run.c.settle.trim[k] - landed) == pytest.approx(settle.PAD_PUSH, abs=1e-6), run.said
+        def held(dt, servo=servo, step=step, at=at):
+            step(dt)
+            servo.true_position = at
+            servo.set("Present_Position", int(at))
+        servo.step = held
+        freed.append((servo, step))
+    return lambda: [setattr(servo, "step", step) for servo, step in freed]
+
+
+def test_what_lies_under_the_parked_arm_is_not_pressed():
+    run = Run(scale=1.0)
+    parked_on(run, {"shoulder_pitch": 1.8, "wrist_flex": -1.6})
+    landed = run.c.settle.trim.copy()
+    pushed = []
+    for _ in range(10):
+        run.go(seconds=1.0)
+        pushed.append(np.abs(run.c.settle.trim - landed).max())
+    assert 0 < max(pushed) <= settle.PAD_PUSH + 1e-9 and max(pushed[4:]) == 0 and run.c.machine.mode == "park", np.degrees(pushed)
+
+
+def test_the_arm_leaves_its_pad_with_the_trim_it_came_with():
+    """What the pad's trim had wound up for a thing under the arm took it 55 mm below its checked path as it left, in place of 24."""
+    lowest = []
+    for off in ({}, {"shoulder_pitch": 1.5, "forearm_pitch": 1.5}):
+        run = Run(scale=1.05)
+        free = parked_on(run, off)
+        run.go(seconds=2.5)                                          # while it still pushes
+        free()
+        run.c.lines.append("unpark")
+        low = 0.0
+        while run.c.machine.mode != "arm" and run.t < 60:
+            run.go(seconds=config.LOOP_S)
+            if run.c.arm_targets is not None and run.c.machine.mode == "moving":
+                low = min(low, ARM.fk(run.joints()[10:])[1][7][2] - ARM.fk(run.c.arm_targets)[1][7][2])
+        assert run.c.machine.mode == "arm", run.said
+        lowest.append(low)
+    assert lowest[1] > lowest[0] - 0.005, lowest
 
 
 def test_nothing_is_added_in_walk():

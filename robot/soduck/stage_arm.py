@@ -317,6 +317,7 @@ def loads(rig, sheet):
     drive = arm_drive(rig)
     joint = config.ARM_IDS["shoulder_pitch"]
     do = "See that nothing touches the arm and that the supply is the 7.5 V one"
+    turns = {}
     for target in LOAD_TARGETS:
         seen = []
         for side in ("below", "above"):
@@ -327,10 +328,18 @@ def loads(rig, sheet):
             volts = float(np.median([r["voltage"] for r in rows]))
             torque = float(gravity(drive.controller.arm, drive.controller.arm_targets)[config.ARM.index("shoulder_pitch")])
             save_rows(rig, drive, f"load_{target}_{side}.jsonl")
+        middle, apart = sum(seen) / 2, abs(seen[0] - seen[1]) / 2
         low, high = carried(torque, volts)
-        sheet.reading(f"posture {target}, {abs(torque):.3f} N m: shoulder's load", abs(seen[0] + seen[1]) / 2, "%", round(100 * low, 1), round(100 * high, 1), digits=1, do=do)
-        sheet.reading(f"posture {target}: the friction in it", abs(seen[0] - seen[1]) / 2, "%",
+        sheet.reading(f"posture {target}, {abs(torque):.3f} N m: shoulder's load", abs(middle), "%", round(100 * low, 1), round(100 * high, 1), digits=1, do=do)
+        sheet.reading(f"posture {target}: the friction in it", apart, "%",
                       high=round(100 * (STIFF_GEARS * friction_nm(torque) * duty_per_nm(volts) + LOAD_SLACK), 1), digits=1, do=BINDS, redo="offsets")
+        least = abs(torque) - 1.5 * friction_nm(torque)
+        if least > 0:                                    # so heavy that friction alone cannot hold it
+            sheet.reading(f"posture {target}: the motor carries of it, either way, at least", abs(middle) - apart, "%", low=round(100 * (least * duty_per_nm(volts) - LOAD_SLACK), 1), digits=1, do=do)
+        if low > 0:
+            turns[target] = middle * torque > 0
+    # which way a servo counts its load is not known here. But the model says in which postures the load turns the other way
+    sheet.check("the load pulls the way it should in each", len(set(turns.values())) == 1, ", ".join(turns) if len(set(turns.values())) == 1 else "not in all", do)
     drive.back()
 
 

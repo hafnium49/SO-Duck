@@ -209,6 +209,25 @@ def test_the_load_is_read_through_the_gears_friction(tmp_path, share, scale, wor
         stopped(rig, 2, words)
 
 
+@pytest.mark.parametrize("reads, words", [({"load_77_above": 0}, "the motor carries of it"),
+                                          ({"load_77_above": -245, "load_77_below": -245}, "pulls the way it should")])
+def test_something_under_the_heaviest_posture_is_told(tmp_path, reads, words):
+    """It carries the arm on the way down alone, or the arm presses down on it both times, as hard as it should hold itself up."""
+    rig, port = at(tmp_path, "loads")
+    servo, step = port.servos[config.ARM_IDS["shoulder_pitch"]], port.step
+
+    def under_it(dt):
+        step(dt)
+        m = rig.held.machine if rig.held is not None else None
+        name = m.targets[m.selected] if m is not None and len(m.targets) > 1 else None
+        if name in reads and m.mode == "arm" and not rig.held.at_hub():
+            up = math.copysign(1, servo.get("Present_Load")) if servo.get("Present_Load") else 1
+            servo.set("Present_Load", int(up * reads[name]))
+    port.step = under_it
+    assert stage.run(2, only("loads", "lower"), rig) == 1
+    stopped(rig, 2, words)
+
+
 @pytest.mark.parametrize("share, scale", [(1.0, 1.1), (1.5, 1.0)])
 def test_every_joint_makes_its_small_step_through_real_gears(tmp_path, share, scale):
     rig, _ = at(tmp_path, "steps", scale=scale, gears=lambda torque: share * stage_arm.friction_nm(torque))
