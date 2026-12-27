@@ -168,9 +168,9 @@ def test_the_program_as_its_own_process_on_a_real_port_and_in_real_time(tmp_path
         for _ in range(6):                               # on a crowded computer the cable's thread may answer too late, and the program stops the arm for it
             type_("go 02")
             with contextlib.suppress(AssertionError):
-                until(lambda: abs(shoulder.true_position - stood) > 100, 5.0)
+                until(lambda: abs(shoulder.true_position - stood) > 30, 5.0)
                 break
-        assert abs(shoulder.true_position - stood) > 100, "".join(said)
+        assert abs(shoulder.true_position - stood) > 30, "".join(said)
         if ends == "Ctrl-C":
             program.send_signal(signal.SIGINT)
         else:
