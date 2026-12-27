@@ -307,6 +307,27 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
     fi
 }
 
+older_card() {  # whether the Duck's card is an older copy than what this PC last saw: its passes are of another robot then, and are put aside
+    local kept=$HOME/so-duck-record/stages/stages.json
+    [[ -s $kept ]] || return 1
+    remote <<<'mkdir -p ~/so_duck_sitting' && copy "$kept" "$target:so_duck_sitting/stages_from_pc.json" 2>/dev/null || return 1
+    local code=0
+    remote <<'EOF' || code=$?
+python3 - <<'PY'
+import json, os, sys
+own, kept = os.path.expanduser("~/so_duck_record/stages.json"), os.path.expanduser("~/so_duck_sitting/stages_from_pc.json")
+try:
+    older = json.load(open(own)).get("saved", 0) < json.load(open(kept)).get("saved", 0)
+except (OSError, ValueError, AttributeError, TypeError):
+    older = False
+if older:
+    os.replace(own, own[:-5] + "_of_an_older_card.json")
+    sys.exit(7)
+PY
+EOF
+    ((code == 7))
+}
+
 leg_zeros_back() {  # a card written anew has the zeros from before stage 1: those of a leg servo replaced since are in this PC's copy
     remote <<<'[[ ! -e ~/so_duck_record/stages.json && -s ~/duck_config.json ]]' || return 0
     if [[ ! -s $rec/duck_config_of_the_card.json ]]; then           # the first stage 1: what the copy of the card has
@@ -352,6 +373,7 @@ EOF
     copy "$here/../spikes/ready-to-build/duck_capture.py" "$target:so_duck_sitting/"
     remote <<<'cd ~/so_duck_sitting && python3 duck_capture.py > /dev/null && mv ~/so_duck_capture.json .' || stop "the Pi's system could not be listed"
     mkdir -p "$rec/stage1"
+    older_card || true
     leg_zeros_back
     copy "$target:so_duck_sitting/so_duck_capture.json" "$target:duck_config.json" "$rec/stage1/"
     echo "== putting the program beside the seller's"
@@ -496,14 +518,16 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
 }
 
 ON_STAND="clamp the stand to the table at both back corners and set the robot on it, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
-ON_FLOOR="its hold-down cord taken off. For stages 4 to 6 open the play mat: the robot will stand on its middle. Set the stand on the floor, without its clamps and, where the mat lies, wholly beside it, its middle 1.3 m from where the robot will stand, so that the stop with its 2 m lead lies between the two within reach of both. Set the robot on the stand, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
+MAT="Open the play mat: the robot will stand on its middle, and the stand goes wholly beside it."
+[[ $what != walk ]] || MAT="The robot walks on a hard, level, bare floor, two metres clear, with no mat: on the mat it falls far more often."
+ON_FLOOR="Set the stand on the floor, without its clamps, its middle 1.3 m from where the robot will stand, so that the stop with its 2 m lead lies between the two within reach of both. Set the robot on the stand, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
 HELD="see that the stand's cord holds it down round the foot of the arm's mount, pulled tight again (spikes/stand/REPORT.md)"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
     1) before="This stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
     2) before="$OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Put the arm's own board on a box about 15 cm high beside the stand. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and that board; put its cap on the Duck's half. Connect the board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. Have at hand: the angle gauge, a ruler, and the 100 g weight on some 70 cm of thread. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
     3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. (If this stage goes on after a stop, with every lead as it was, nothing is unplugged and the Duck may stay on.) Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
-    [4-6] | walk) before="The stop pressed, $ON_FLOOR. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
+    [4-6] | walk) before="The stop pressed, the stand's hold-down cord taken off. $MAT $ON_FLOOR. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
 esac
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
@@ -531,13 +555,17 @@ if [[ $what == inspect* || $what == changed ]]; then
     exit "$code"
 fi
 if [[ $what == off ]]; then
+    pause "The servos let go with it. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm. Press the stop."
     reach
     switch_off
     exit 0
 fi
+OLD_CARD="the Duck's card is an older copy: this PC has seen more of the Duck than the card knows"
+SINCE="The stop stays pressed. What was replaced, set or passed since is not on that card, so the stages come again from the first: take the arm off (MAINTENANCE.md, Inside the body), then bash robot/stage.sh 1. It puts back what this PC has kept."
 if [[ $what == walk ]]; then
     ended=yes
     reach
+    ! older_card || stop "$OLD_CARD" "$SINCE"
     room
     walk
     exit 0
@@ -551,6 +579,7 @@ elif [[ $what == 1 ]]; then
     stage1_pc
 else
     reach
+    ! older_card || stop "$OLD_CARD" "$SINCE"
     room
     echo "== bringing the program on the Duck up to date"
     send_program

@@ -243,6 +243,46 @@ def test_where_nothing_was_touched_the_pass_stands(tmp_path):
     assert take(rig, 5) == 1 and "stage 3 has not passed" in rig.said[-1]
 
 
+def test_a_stop_in_stage_6_does_not_cost_stage_5(tmp_path):
+    """The cube was missing. `walk` sent to stage 5 for its question, and stage 5 took its pass back and began anew."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_passed(5, "a day")
+    kept.set_floor(6)
+    rig.hands.answer = lambda text: "y"
+    assert take(rig, 5) == 0 and "pass stands" in rig.said[-1] and stage.not_brought_up(rig.record) is None
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_floor(6)
+    rig.hands.answer = lambda text: "n"
+    assert take(rig, 5) == 1 and "the robot fell in stage 6" in rig.said[-1]
+
+
+def test_an_inspection_asks_for_new_cells_and_a_new_lead_too(tmp_path, monkeypatch):
+    """New cells give way otherwise, and stage 3's old reading of the battery stayed in use: every pass stood."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 7):
+        kept.set_passed(n, "a day")
+    said, asked = [], []
+    hands = SimpleNamespace(ask=lambda text: (asked.append(text), "n" if "same cells" in text else "y")[1])
+    command = ["inspected", "--file", str(tmp_path / "h.json")]
+    assert cli.cmd_inspected(cli.parser().parse_args(command), said.append, hands) == 0
+    assert len(asked) == 5 and any("stage 3 has not passed" in t for t in said) and not stage.Progress(tmp_path, stage.program_digest()).asks(), said
+    assert cli.cmd_inspected(cli.parser().parse_args([*command, "--interval", "500"]), said.append, hands) == 2 and "20 hours at the most" in said[-1]
+    assert cli.cmd_inspected(cli.parser().parse_args([*command, "--interval", "10"]), said.append, hands) == 0
+
+
+def test_a_horn_that_slipped_since_the_bring_up_is_asked_for_after_the_walk(tmp_path, monkeypatch):
+    from test_walk import START, live_walker
+    walker, _ = live_walker(tmp_path, monkeypatch, 340, START)
+    walker.brought_up = stage.Progress(tmp_path, "a digest")
+    walker.controller.horn_moved = True
+    walker.run()
+    assert stage.Progress(tmp_path, "a digest").asks() == ["horn"]
+
+
 @pytest.mark.parametrize("answer", ["y", "n"])
 def test_an_arm_servo_that_dies_in_stage_2_is_asked_for_in_stage_2(tmp_path, answer):
     """A new one there kept the zero and the settings of the old one: "passed before"."""
@@ -569,6 +609,28 @@ def test_new_zeros_that_no_later_seating_confirms_are_taken_back(tmp_path, monke
     assert json.loads(rig.config.read_text())["joints_offsets"] == before and any("not confirmed" in t for t in rig.said)
 
 
+def test_zeros_that_a_seating_confirmed_stay_when_the_step_is_taken_again(tmp_path):
+    rig = never_trimmed(tmp_path)
+    assert take(rig, 3, "zeros") == 0, rig.said[-3:]
+    now = json.loads(rig.config.read_text())["joints_offsets"]
+    assert max(abs(math.degrees(a)) for a in now.values()) > 3
+    rig.said.clear()
+    assert take(rig, 3, "zeros") == 0 and not any("are back" in t for t in rig.said), rig.said[-3:]
+    assert json.loads(rig.config.read_text())["joints_offsets"] == now
+
+
+def test_zeros_taken_back_are_the_running_programs_too(tmp_path):
+    """A stop sent back from the soles' step to the zeros': the program is up already, and would go on with the ones that were not confirmed."""
+    config_file, hwi = tmp_path / "c.json", SimpleNamespace(joints_offsets={"left_knee": 0.1})
+    config_file.write_text(json.dumps({"joints_offsets": {"left_knee": 0.1}}))
+    (tmp_path / stage_robot.ZEROS_SET).write_text(json.dumps({"confirmed": False, "key": "joints_offsets", "before": {"left_knee": 0.02}}))
+    rig = SimpleNamespace(folder=tmp_path, config=config_file, held=SimpleNamespace(controller=SimpleNamespace(hwi=hwi)), say=lambda text: None,
+                          file=lambda name, data: (tmp_path / name).write_text(json.dumps(data)))
+    stage_robot.zeros_back(rig)
+    assert hwi.joints_offsets["left_knee"] == 0.02 and json.loads(config_file.read_text())["joints_offsets"]["left_knee"] == 0.02
+    assert json.loads((tmp_path / stage_robot.ZEROS_SET).read_text())["confirmed"]
+
+
 def test_a_stop_between_the_new_zeros_and_their_seating_leaves_the_old_ones(tmp_path):
     """Else the next run passed on one seating, and no record said that ten zeros had been changed."""
     rig = never_trimmed(tmp_path)
@@ -659,7 +721,7 @@ def test_stage_2_asks_whether_stage_1_saw_the_new_mount(tmp_path, answer, goes_o
         assert stage.Progress(rig.record, stage.program_digest()).asks() == ["mount"]
 
 
-@pytest.mark.parametrize("typed, words, walks", [("y\nｙ\nY\n", "every pass stands", True), ("y\n", "still to be answered", False), ("", "still to be answered", False)])
+@pytest.mark.parametrize("typed, words, walks", [("y\nｙ\nY\ny\nyes\n", "every pass stands", True), ("y\n", "still to be answered", False), ("", "still to be answered", False)])
 def test_the_inspections_questions_at_a_real_terminal(tmp_path, monkeypatch, capsys, typed, words, walks):
     """With hands handed in by the test, a missing import went unseen: every inspection would have ended in a crash, and no walk after it."""
     from soduck import cli
@@ -694,7 +756,7 @@ def test_an_inspection_after_a_fall_does_not_call_the_robot_ready(tmp_path, monk
     assert "the robot fell in a walk, and stage 2 has not been passed since" in said[-1], said
 
 
-@pytest.mark.parametrize("answers, passes, words", [("yyy", 5, "every pass stands"), ("nyy", 2, "stage 3 has not passed, or has been taken back"), ("yn?y", 1, "stage 2 has not passed, or has been taken back"), ("yyn", 0, "The arm comes off for stage 1")])
+@pytest.mark.parametrize("answers, passes, words", [("yyyyy", 5, "every pass stands"), ("nyy", 2, "stage 3 has not passed, or has been taken back"), ("yn?y", 1, "stage 2 has not passed, or has been taken back"), ("yyyyn", 0, "The arm comes off for stage 1")])
 def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tmp_path, monkeypatch, answers, passes, words):
     """The zero had moved, and it walked on: a hip's shows in nothing that is read later."""
     from soduck import cli

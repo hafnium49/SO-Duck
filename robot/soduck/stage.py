@@ -60,6 +60,7 @@ TOUCHED = {
     "horn": (3, "Since stage 3 measured them, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
     "arm": (2, "Since stage 2 measured it, has the arm not been taken off the robot, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
     "lead": (3, "Since stage 3 measured it, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
+    "cells": (3, "Since stage 3 measured it, is the battery as it was: the same cells, the same holder and protection board?" + SAME),
     "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? A board or a plug pressed home does not count." + SAME),
     "mount": (1, "Has stage 1 been taken since the new neck mount went on? n: it comes now, and those after it."),
     "forearm": (2, "Has stage 2 been taken since the arm went back on with the new forearm link? n: it comes now, and those after it."),
@@ -207,13 +208,14 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void", "known_asks", "known_floor") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void", "known_asks", "known_floor", "saved") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.data["saved"] = self.data.get("saved", 0) + 1           # an SD card that is written back from an older copy counts less than the PC has seen (stage.sh, older_card)
         draft = self.path.with_suffix(".new")
         draft.write_text(json.dumps(self.data, indent=1), encoding="utf-8")
         draft.replace(self.path)
@@ -554,11 +556,12 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                     raise Stop(progress.where_it_fell(), FELL) from None
             else:
                 progress.off_floor()
+                stands = stage > 2 and not again and progress.passed(stage)       # a later stage stopped there, and nothing fell: this one's pass is as good as before
         if stage > 2 and progress.fell() is not None:
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
-        stands = stage > 2 and not again and progress.asks() and progress.passed(stage)
+        stands = stands or stage > 2 and not again and progress.asks() and progress.passed(stage)
         for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
-            if key in progress.asks() and (key != "horn" and key != "lead" or stage > 2):       # an answer before it may have settled it
+            if key in progress.asks() and (key not in ("horn", "lead", "cells") or stage > 2):       # an answer before it may have settled it
                 first, question = TOUCHED[key]
                 try:
                     rig.yes(question, Sheet(say))        # an answer, and no reading of this stage

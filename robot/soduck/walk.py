@@ -270,7 +270,9 @@ def subclass(upstream):
                     self.controller.battery_at_stage_3 = json.loads(battery.read_text(encoding="utf-8"))
                     self.controller.machine.walks_from_v = float(self.controller.battery_at_stage_3["walks_from_v"])
                 except (OSError, ValueError, KeyError, TypeError):
-                    pass                            # stage 3 was not taken yet: only a critical battery is refused
+                    if battery.exists():            # else stage 3 was not taken yet: only a critical battery is refused
+                        self.controller.battery_at_stage_3, self.controller.machine.walks_from_v = None, 8.0
+                        heard("what stage 3 read of the battery cannot be read: a walk asks for 8.0 V until stage 3 has been taken again")
 
         # ------------------------------------------------------------ start
         def start(self):
@@ -537,7 +539,7 @@ def subclass(upstream):
             gone = (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
             legs, blind = set(config.LEG_IDS.values()), "IMU fault" in str(c.feedback_fault)
             self.faults.update(dict.fromkeys(({"horn", "arm"} if legs & gone else set()) | ({"arm"} if gone - legs else set()) |
-                                             ({"horn"} if c.leg_told else set()) | ({"body"} if blind else set()), True))
+                                             ({"horn"} if c.leg_told or c.horn_moved else set()) | ({"body"} if blind else set()), True))
             if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
                 self.faults["floor"] = blind
 

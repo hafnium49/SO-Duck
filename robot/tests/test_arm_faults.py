@@ -575,6 +575,11 @@ def test_the_walking_script_takes_the_battery_that_a_walk_needs_from_stage_3(tmp
     (tmp_path / "again").mkdir()
     walker, _ = live_walker(tmp_path / "again", monkeypatch, 10, {})
     assert walker.controller.machine.walks_from_v == 0.0
+    monkeypatch.setattr(walk, "RECORD", tmp_path / "record")
+    (tmp_path / "record" / "stage3" / "battery.json").write_text("{")                  # a card that was cut off while it wrote: the limit was gone without a word
+    (tmp_path / "third").mkdir()
+    walker, said = live_walker(tmp_path / "third", monkeypatch, 10, {})
+    assert walker.controller.machine.walks_from_v == 8.0
 
 
 # ------------------------------------------------------------------ faults that the repairs of the above had

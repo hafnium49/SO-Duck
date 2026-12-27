@@ -63,6 +63,7 @@ SOLES_CYCLES = 100                   # 2 s of both, legs and accelerometer, for 
 LIFTED_S = 0.5                           # (call) in the air for so long, the robot was carried, and what the soles read of the floor is no longer true
 OPEN_READS = 3                           # a switch open for fewer readings in a row than this has bounced: no foot is off the floor
 TWIST_DEG = 1.0                      # the soles against each other: the reaches were tried with this much (spikes/walking/reach.py)
+MOVED_DEG = 2.0                      # the soles' twist against what stage 3 or 5 left, at two readings in a row: as stage 5 judges it (stage_robot.SLIPPED_DEG)
 UNTWIST_DEG_S = 0.5                  # how fast the program moves each ankle's zero for more than that
 ARM_SAG_DEG = 1.0                    # ... an arm joint: its predicted error at rest and this, for backlash and offsets (ASSUMED)
 LEG_SAG_DEG = 5.0                    # how far a held leg may rest off its goal (ModeMachine.sag): twice what the walking simulation shows
@@ -312,6 +313,7 @@ class Controller:
         self.soles = None                # how far each sole read off level when it last stood still, deg (arm.soles_off)
         self.lifted_s = 0.0              # for how long both feet have been off the ground
         self.floor = None                # ... and how far the floor falls away ahead and to the left (arm.floor_off)
+        self.twist_left, self.twist_moved, self.horn_moved = 2 * self.untwisted, 0, False        # as the bring-up left it; readings in a row that say otherwise; told
         self.raw = None                  # ... by the zeros in the configuration, without what _untwist had moved by then
         self.flat = False                # the policy has been on since Walk began: it lays the feet flat, and held legs then stay so
         self.fall = FallWatch(FALL_TILT_DEG)
@@ -719,6 +721,11 @@ class Controller:
             if self.level is not None:                   # the larger of the two counts: the policy stands by the IMU as it is
                 self.floor = max(self.floor, armlib.floor_off(self.arm, legs, turned(up, self.level, (0.0, 0.0, 1.0))), key=lambda f: math.hypot(*f))
             self.raw = self.soles[0] + self.untwisted, self.soles[1] - self.untwisted
+            moved = self.raw[0] - self.raw[1] - self.twist_left
+            self.twist_moved = 0 if abs(moved) <= MOVED_DEG else self.twist_moved + 1
+            if self.twist_moved == 2 and not self.horn_moved and self.machine.mode == "walk":
+                self.horn_moved = True               # the ankles' zeros take it out for this walk, and nothing else would ask for the horn (walk.see_faults)
+                self._tell(f"the soles read {abs(moved):.1f} deg otherwise than the bring-up left them: a leg's horn may have slipped")
             self._twist()
 
     def _untwist(self):
