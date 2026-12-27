@@ -62,7 +62,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
   - So the arm could be built on the bench only if the shell lifts 12 mm in place with the mount through it, and only a look at the Duck could tell that.
   - *Done by the builder on 2026-12-11, so that no look is needed:* the mount's holder wall is trimmed by 1.3 mm, to y 24.0 where its other side already was (`hollow/cad/parts.py`), and the mount's checks were run again. The shell now passes straight down over the fitted mount with 1.0 mm a side ([spike](spikes/mount_access/REPORT.md)). The mount goes on the trunk during the conversion, while the legs are out, so they come out once instead of twice. The shell goes over it, and the arm, built on the table, goes onto it there. Stage 2 then runs on the robot, on its stand with the Duck switched off and the arm powered from its 7.5 V supply through the follower's board. Its sweeps then stay within the ranges the study's collision checks clear for the body. The stop is unplugged from the Duck for it and plugged into that supply ([WIRING.md](WIRING.md#power-for-stage-2)).
 - **The Pi's place (7.3).** Settle a place for the Pi, its expansion board, the regulator and the speaker. Give the cable lengths and the weights at those places.
-  - The [provisional pocket](WIRING.md) behind the hips retains all 172 simulated postures with 61 g, by 0.19 mm at target 60. Further back, at x −105 mm, 60 g loses that target and target 75. It is confirmed at the conversion's step 5 with the body open, and the original cables are routed there uncut ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)).
+  - The [provisional pocket](WIRING.md) behind the hips retains all 172 simulated postures with 61 g, by 0.15 mm at target 60. Further back, at x −105 mm, 60 g loses that target and target 75. It is confirmed at the conversion's step 5 with the body open, and the original cables are routed there uncut ([OWNER_TASKS.md](OWNER_TASKS.md#4-convert-the-body)).
 - **Power (7.3).**
   - Draw up the power budget for 17 servos from the 2S battery and its protection board, and the 5 V budget.
   - Set the voltage watch's thresholds, and the independent stop's current rating.
@@ -181,7 +181,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
 
 | Part | Notes |
 | --- | --- |
-| `neck_socket_mount` (93.6 g), `elbow_to_forearm_roll` (56.7 g) and `forearm_roll_to_wrist` (27.2 g), `trunk_bracket_left` and `trunk_bracket_right` (7.0 g each), with the parking pad in one job | PLA, 0.4 mm nozzle. [`hollow/parts/print_project.3mf`](hollow/parts/print_project.3mf) holds all six with their settings ([hollow/BUILD.md](hollow/BUILD.md#printing)). They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 2 g more than the table, or the mount about 40 g more. That is without cables and electronics; with all of them aboard 82 pass, to 1 g a part ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)), and the project file settles the weight to within that. A changed profile needs its own balance and strength checks. |
+| `neck_socket_mount` (93.6 g), `elbow_to_forearm_roll` (56.9 g) and `forearm_roll_to_wrist` (27.2 g), `trunk_bracket_left` and `trunk_bracket_right` (7.0 g each), with the parking pad in one job | PLA, 0.4 mm nozzle. [`hollow/parts/print_project.3mf`](hollow/parts/print_project.3mf) holds all six with their settings ([hollow/BUILD.md](hollow/BUILD.md#printing)). They are not weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)). The count of 85 covered targets holds until the two links together weigh about 3 g more than the table, or the mount about 39 g more. That is without cables and electronics; with all of them aboard 82 pass, to 1 g a part ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)), and the project file settles the weight to within that. A changed profile needs its own balance and strength checks. |
 | `Rotation_Pitch_SO101` (38.5 g), and the spares: a second mount with its brackets and a second forearm link | The second plate, [`hollow/parts/print_second.3mf`](hollow/parts/print_second.3mf). The shoulder part has the SO-101's own shape and is solid in its neck, for walking would crack the follower's own within minutes ([LINK_STRENGTH.md](hollow/LINK_STRENGTH.md)). |
 | Both links' seats | Tried with a servo before assembly, and eased with a file if tight ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)). |
 | The parking pad, [`crosswise/park_pad.stl`](crosswise/park_pad.stl) | Park depends on it. |
@@ -337,7 +337,7 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What was open 
 | Order of shell, mount and arm | Done in CAD | #48, #79 |
 | The Pi's place (DESIGN 7.3) | Done in the model with 61 g and the cables; the fit is tried at the conversion | #23, #74, #79. B7 for the lights and speaker |
 | Power budget, voltage limits, diagram, stop rating | Done by calculation | #23, #49, #78. B4, B6 and B8 for the rest |
-| Weights for the walking model | Done: the hand-off file matches today's model, and the walking trials ran on the parts of 2026-12-26 | #24, #74, [report](spikes/walking/REPORT.md) |
+| Weights for the walking model | Done: the hand-off file matches today's model, and the walking trials ran on the parts of 2026-12-27 | #24, #74, [report](spikes/walking/REPORT.md) |
 | Stored motions (DESIGN 7.6) | Done in simulation: 58 targets at the study's stance and 57 at the walking stance, all of which keep the robot on its feet on legs that give way | #26, #38, #74; B13 for the walking hub |
 | Carry postures | Done in simulation: `fold_waypoint` | #24, [report](spikes/walking/REPORT.md) |
 | The guard | Done in simulation; the Pi is timed at stage 1 | #21, #35. B15 |
@@ -354,6 +354,6 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What was open 
 | Print and buy (section 6) | Not started | The [gates](ROADMAP.md#gates) |
 | The conversion (section 7) | [Guide](CONVERSION.md) written, not started | The [gates](ROADMAP.md#gates) |
 | Bring-up (section 8) | 0 of 6 [stages](docs/STAGE_REVIEW.md) passed | The [gates](ROADMAP.md#gates) |
-| Section 10 | Settled in simulation | Run on the parts of 2026-12-26. The action delay and the as-built check come from stages 3 and 4 |
+| Section 10 | Settled in simulation | Run on the parts of 2026-12-27. The action delay and the as-built check come from stages 3 and 4 |
 | Parity (section 11, DESIGN 7.11) | Done against the program | #55. B7 for the parts from the head |
 | Documents (DESIGN 7.9) | Written | #34, #36, #37, #39, #40, #50, #53 |

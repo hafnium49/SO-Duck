@@ -231,6 +231,23 @@ def check_pickup(data, errors):
         )
 
 
+ROUNDED_M = 1e-4  # the viewer keeps the corners of its meshes to 0.1 mm
+
+
+def grazes(one, other):
+    """Whether two bodies that hit come free if one is moved by 0.1 mm: then the rounded meshes cannot tell a touch from a gap."""
+    import fcl
+
+    stays, at = one.getRotation(), one.getTranslation()
+    free = False
+    for way in np.argwhere(np.ones((3, 3, 3))) - 1.0:
+        if way.any() and not free:
+            one.setTransform(fcl.Transform(stays, at + ROUNDED_M * way / np.linalg.norm(way)))
+            free = not fcl.collide(one, other, fcl.CollisionRequest(), fcl.CollisionResult())
+    one.setTransform(fcl.Transform(stays, at))
+    return free
+
+
 def screen(data, errors):
     """Triangle intersections between separately moving bodies, on the display meshes."""
     import fcl
@@ -277,6 +294,9 @@ def screen(data, errors):
                 if "cube" in (a, b) and name != "pickup":
                     continue
                 if fcl.collide(objects[a], objects[b], request, fcl.CollisionResult()):
+                    if HOLLOW_BODIES & {a, b} and frozenset((a, b)) not in HOLLOW_SEATS | EXPECTED_CONTACTS and grazes(objects[a], objects[b]):
+                        print(f"  {a} x {b}: within 0.1 mm in {name} {frame}, closer than these rounded meshes can tell; postures.py tests the exact ones")
+                        continue
                     hits[(a, b)][name].append(frame)
     for (a, b), found in sorted(hits.items()):
         frames = sum(len(f) for f in found.values())

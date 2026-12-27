@@ -31,7 +31,7 @@ LINKS = {
     "wrist15": ((3, .45, 12), (3, .40, 15)),
     "caps2": ((2, .45, 15), (3, .40, 15)),
     # What the print project holds (params.PRINT_PROFILE). The mount's infill and solid zones come with it.
-    "print": tuple((p["caps"], profiles.params.LINE_MM, round(100 * p["infill"])) for p in (profiles.params.PRINT_PROFILE[name] for name in PARTS[1:])),
+    "print": tuple((p["caps"], profiles.params.LINE_MM, round(100 * p["infill"], 1)) for p in (profiles.params.PRINT_PROFILE[name] for name in PARTS[1:])),
 }
 
 

@@ -13,7 +13,7 @@ SO-Duck `4ad9fa2`, 75.1 g comparison mount, Physical Engineering `7df7a41`. Thes
 
 The [six cable hops](../cables/cables.txt) reproduce 20.1, 26.3, 25.5, 26.3, 29.5 and 22.6 mm of slack in assembly order. These are geometric reserves at the longest spans after the plug allowance. They do not establish clearance for a loose loop. The assumed 9.6 g of cables retains all 172 static postures in isolation.
 
-The [Pi sensitivity run](../electrical/pi_place.txt) uses the same coordinates as the installed mass model. In isolation 61 g loses no target and leaves at least 5.19 mm, at target 60, and 90 g leaves 5.11 mm. Its margins cannot be added to cable margins. The [combined path replay](../handoff/REPORT.md) includes the feed, cable ends, electronics and jaw ranges.
+The [Pi sensitivity run](../electrical/pi_place.txt) uses the same coordinates as the installed mass model. In isolation 61 g loses no target and leaves at least 5.15 mm, at target 60, and 90 g leaves 5.07 mm. Its margins cannot be added to cable margins. The [combined path replay](../handoff/REPORT.md) includes the feed, cable ends, electronics and jaw ranges.
 
 ## Reproduce from the repository root
 
