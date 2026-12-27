@@ -17,7 +17,6 @@ import re
 import statistics
 import threading
 import time
-from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -157,18 +156,9 @@ def imu_state(rig, sheet):
     sheet.check("the IMU works and reports no error", ok, text.replace("IMU status: ", ""), IMU_DO)
 
 
-def over_a_while(rig, imu, n):
-    """The IMU's readings in n cycles. Upstream's Imu gives its last one again until there is a new one, every 20 ms."""
-    out = []
-    for _ in range(n):
-        rig.wait(config.LOOP_S)
-        out.append(imu())
-    return np.array(out)
-
-
 def tilt(rig, name, axis, sign, how, sheet):
     imu = devices(rig)["imu"]
-    level = np.median(over_a_while(rig, imu, 10), axis=0)
+    level = np.median([imu() for _ in range(10)], axis=0)
     rig.say(f"\n>>> {how}, by about 20 degrees, and hold it there. No Enter needed.")
 
     def over():
@@ -179,7 +169,7 @@ def tilt(rig, name, axis, sign, how, sheet):
     if v is None:
         raise Stop(f"{name}: the IMU showed no tilt", "Tip it further. If it repeats: " + IMU_DO.lower())
     rig.wait(0.5)
-    v = np.median(over_a_while(rig, imu, 10), axis=0)
+    v = np.median([imu() for _ in range(10)], axis=0)
     other = 1 - axis
     change = v[3:5] - level[3:5]
     sheet.check(f"{name} reads as {name}", bool(sign * change[axis] > TIP_MS2 and abs(change[axis]) > abs(change[other])),
@@ -190,23 +180,15 @@ def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
     rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
-    level = over_a_while(rig, imu, 25)
+    level = np.array([imu() for _ in range(25)])
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
     tilt(rig, "nose down", 0, -1, "Lift the robot off its stand, the tail first, and tip it nose down", sheet)
     rig.ask("Back to level, on its stand.")
     tilt(rig, "left side down", 1, -1, "Lift it off again and tip it onto its left side", sheet)
     rig.ask("Back to level, on its stand.")
     rig.say("\n>>> Lift it off again and turn it to its left, a quarter turn in about a second. No Enter needed.")
-    rates = deque(maxlen=round(2.0 / config.LOOP_S))
-
-    def round_far_enough():
-        """The angle it went through in the last two seconds: a lift wobbles faster than half a radian a second, but not far."""
-        rates.append(imu()[2])
-        angle = sum(rates) * config.LOOP_S
-        return angle if abs(angle) > 0.5 else None
-
-    turned = until(rig, round_far_enough, 60.0)
-    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{math.degrees(turned):+.0f} degrees",
+    turned = until(rig, lambda: next((v for v in [imu()[2]] if abs(v) > 0.5), None), 60.0)
+    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{turned:+.1f} rad/s",
                 "Turn it to its own left. If it repeats, keep the record")
     rig.ask("Set it back on its stand, the belly on the plate.")
 

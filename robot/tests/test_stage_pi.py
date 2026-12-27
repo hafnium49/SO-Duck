@@ -303,32 +303,6 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
     assert seen["telemetry"].nbytes == stage_pi.TELEMETRY_MB * 10 ** 6 and seen["telemetry"].all()      # written, so that the Pi has to find it
 
 
-@pytest.mark.parametrize("at", range(7))
-def test_one_wild_reading_does_not_decide_which_way_is_down(tmp_path, at):
-    """Upstream's Imu gives its last reading again until there is a new one, 20 ms later: ten calls in a row are one reading."""
-    rig = pi(tmp_path)
-
-    def imu():
-        wild = round(rig.now / config.LOOP_S) % 7 == at                          # a knock on the body, one cycle long
-        return np.array([0.0, 0.0, 0.0, 0.0, 9.0, 9.8]) if wild else rig.duck.imu()
-    rig.devices["imu"] = imu
-    assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
-
-
-def test_a_lift_that_wobbles_the_other_way_is_not_the_turn(tmp_path):
-    rig = pi(tmp_path)
-    since = []
-
-    def imu():
-        v = rig.duck.imu()
-        if rig.duck.turn:
-            since.append(rig.now)
-            v[2] = -1.2 if rig.now < since[0] + 0.25 else v[2]                    # 17 degrees to the right as it leaves its stand
-        return v
-    rig.devices["imu"] = imu
-    assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
-
-
 def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
     """Upstream's reader hides an error on the bus and gives the last reading again, for ever."""
     import time

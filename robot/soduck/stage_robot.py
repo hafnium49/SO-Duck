@@ -1002,16 +1002,18 @@ def judge_walk(rig, sheet, rows, what, tilt=True):
     walked = [r for r in rows if r.get("policy")]
     if not walked:
         raise Stop(f"{what}: the policy did not run", BUILDER)
+    # the gears' friction grows with their load, and the walking simulation's does not: what they may hold beyond ON_TARGET_DEG comes on top of its largest
+    held = held_deg(settling.gravity(rig.held.controller.arm, rig.held.machine.hub[10:]))
+    data = {**data, "arm_error_deg_max": {j: data["arm_error_deg_max"][j] + round(max(0.0, more - ON_TARGET_DEG), 1) for j, more in zip(config.ARM, held)}}
     seen = walk_figures(walked, rig.held.controller.saturation.torque_limits)
     if not math.isfinite(seen["tilt_deg"]):
         raise Stop(f"{what}: no IMU reading", BUILDER)
     sheet.reading(f"{what}: without an IMU reading for", seen["blind_s"], "s", high=0.1, do="Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)")
     if tilt:
         sheet.reading(f"{what}: the trunk tilted by at most", seen["tilt_deg"], "deg", high=data["tilt_deg_max"], do="Hold the tether, and keep the record")
-    # the simulation's largest, and what a real joint may be off besides: gears whose friction grows with their load, which the walking simulation's lack
-    held = held_deg(settling.gravity(rig.held.controller.arm, rig.held.machine.hub[10:]))
-    for joint, more in zip(config.ARM, held):
-        sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=round(data["arm_error_deg_max"][joint] + max(ON_TARGET_DEG, more), 1), do=BUILDER)
+    for joint in config.ARM:
+        # the simulation's largest, and what a real joint may be off at rest already: friction and the dead zone, which the simulated servos lack
+        sheet.reading(f"{what}: {joint} behind by", seen["arm_error_deg"][joint], "deg", high=data["arm_error_deg_max"][joint] + ON_TARGET_DEG, do=BUILDER)
         sheet.reading(f"{what}: {joint} at its torque limit for", seen["at_limit_s"][joint], "s", high=data["seconds_at_limit_max"], do=BUILDER)
     # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
     gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])
