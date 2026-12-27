@@ -2212,8 +2212,8 @@
     },
     {
       "path": "robot/tests/test_walk.py",
-      "bytes": 27273,
-      "sha256": "1bb4d72e497d24f6fdf26c993ef0ffd90f1979e12108a9b175abc65c51e97542"
+      "bytes": 27271,
+      "sha256": "b21e0017a69737aac7fd033f3780a69751b77c7060f121596e08116b2147d397"
     },
     {
       "path": "robot/tests/test_walk_faults.py",
@@ -3591,5 +3591,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123213308
+  "total_bytes": 123213306
 }
