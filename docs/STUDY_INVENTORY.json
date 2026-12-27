@@ -1917,8 +1917,8 @@
     },
     {
       "path": "robot/tests/by_the_clock.py",
-      "bytes": 5417,
-      "sha256": "9149e8c624afa70fccd9bbe564bcb5a7866a7713372461d335ab14451175f535"
+      "bytes": 5772,
+      "sha256": "f8092c97c8417dfd2b28f39e57e1fc26d6822361da5e22bf5f6f7744e85b61cc"
     },
     {
       "path": "robot/tests/conftest.py",
@@ -3002,8 +3002,8 @@
     },
     {
       "path": "spikes/rehearsal/REPORT.md",
-      "bytes": 16306,
-      "sha256": "181faebd26b92561a596576423923ce896cf3e3c2b9db2e685b6e6d3fc0d93fc"
+      "bytes": 16528,
+      "sha256": "630702dd4784d7dbbb2de8a9b8e98b913c60e6b3ebe4894de2e5cc72762bceed"
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
@@ -3481,5 +3481,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 117632079
+  "total_bytes": 117632656
 }
