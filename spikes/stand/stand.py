@@ -345,7 +345,7 @@ def postures(sets, restance, step):
 
 
 def guard_jogs(hub, step):
-    """(name, what ends it, the postures) of every jog that stages 2 and 3 make up to the guard's limits, from the study hub."""
+    """(name, what ends it, the postures) of every jog that stages 2 and 3 make up to the guard's limits, from the study hub: held until the guard has refused for a second in all."""
     from soduck.stage_arm import JOGS
     still = {"move": (0.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)}
     for name, ways, _ in JOGS:
@@ -353,10 +353,12 @@ def guard_jogs(hub, step):
         free.take_over(hub, 0.0)
         path, reason = [hub], None
         for way, seconds in ways:
+            refused = 0                     # with the key held, a short brake beside the arm's own parts is not yet the end of the way
             for _ in range(round((seconds or 40.0) / config.LOOP_S)):
-                q, _, reason = free.step({"move": tuple(map(float, way)), "turn": still["turn"]}, 0.0)
+                q, _, now = free.step({"move": tuple(map(float, way)), "turn": still["turn"]}, 0.0)
                 path.append(np.array(q))
-                if reason:
+                reason, refused = now or reason, refused + bool(now)
+                if refused * config.LOOP_S >= 1.0:
                     break
             while free.moving:
                 path.append(np.array(free.step(still, 0.0)[0]))

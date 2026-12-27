@@ -1,5 +1,7 @@
 # What holds the neck mount in a fall
 
+> **Since 2026-12-27 two brackets on the trunk hold the mount as well** ([TRUNK_BRACKETS.md](TRUNK_BRACKETS.md)), because the trunk itself cannot bear what is computed here. The figures on this page leave the brackets out: with them the neck screws and the block carry less.
+
 **Since 2026-12-23 a saddle does, and the four neck screws only keep the mount in place.** With it, the screws need at most 0.31 of their assumed shear allowance in the default simulated falls and 0.60 in the stiffer ones. The socket alone would leave them 2.70 and 4.31 times the allowance. For that the plastic round a screw has to give a little, up to 1.26 mm in the default falls, so the screws are checked after any fall. The figures are of 2026-12-26, for the 91.2 g mount and the final arm parts. Simulation only: no joint has been built or tested.
 
 ## The saddle
@@ -42,7 +44,7 @@ These are the largest of any screw in the falls of the four directions, with the
 
 ## What this leaves open
 
-- **The trunk's own strength is not judged.** Its material and infill are not known. In the falls the hook pulls on the block's rear face with up to 550 N with the default contacts and 960 N with the stiffer ones, and the heel presses on its top with up to 260 N and 520 N.
+- **The trunk's own strength is not judged here** but in [TRUNK_BRACKETS.md](TRUNK_BRACKETS.md): without its two brackets it cracks. In the falls the hook pulls on the block's rear face with up to 550 N with the default contacts and 960 N with the stiffer ones, and the heel presses on its top with up to 260 N and 520 N.
 - **The hook is no longer the weakest place.** The mount's stress below the shelf is computed with these contacts, with the end layers counted apart. By the single most stressed cube, the lowest factor across the layers in the default falls is 1.78 on 1 mm cubes and 1.46 on 0.75 mm cubes, and 1.47 with gaps 0.15 mm wider; none of these places is under the hook's ribs. The hook as a whole is far from breaking: 511 N on it bends its 7.0 mm root with 6 MPa along the layers if it pulls at the middle of the face, and 9 MPa if it all pulls at the lower end, against 50.8 MPa (`hook_bending_mpa`).
 - **In a stiffer fall the foot is at its limit.** A single cube of 0.75 mm reads 0.49 there, beside the rear neck screws. [`fine_strength.py`](fine_strength.py) judges the foot by the stress averaged over a small ball, which hangs less on the mesh ([why](STRENGTH.md#why-the-figure-used-to-fall-with-every-finer-mesh)). In the four directions of the study here, over both meshes and gaps, it gives at least 1.74 in the default falls and 1.03 in the stiffer ones. Over twelve directions the whole mount, foot and holder together, gives 1.17 and 0.60, and 30 of the 213 stiffer falls go under 1. So a harder fall can crack the foot.
 - **The trunk is taken to be upstream's file,** with the block where the file has it. Printed parts differ by a few tenths of a millimetre. If the saddle does not lie on the block, the joint is the socket alone, at 2.70 times the allowance in the default falls; the assembly guide checks for it.

@@ -50,16 +50,15 @@ INTERVAL_H = 5.0                # then every 5 hours of walking
 SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
 HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
 LOOK = ("look at the mount from behind, at the two upper corners of the opening that holds the servo: a crack, a white line or a broken paint line means no walking. "
-        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but not knock. "
-        "Last press the ends of the forearm's two fork arms towards the roll servo: both give alike (MAINTENANCE.md)")
+        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but not knock (MAINTENANCE.md)")
 LOOK_FIRST_S = 180.0            # (call) walked seconds until a new mount's first look
 LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half the holder's shortest life in hollow/walk_strength.txt, since those hours are good to a factor of two. Two lives in
                                 # the other outputs are shorter: 3.8 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 4.6 for the worst screw's hole
                                 # (walk_foot.txt). A bar that has cracked through still holds the arm for longer than this, and a worn hole only knocks (hollow/STRENGTH.md)
 # The printed parts that walking tires, by the name that is typed: what it is, and (call) the hours of walking until it is changed even if nothing shows. They are
-# those of its design life as designed (hollow/STRENGTH.md). They go on together, so they fall due together, unless one was changed for a crack.
-PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 2.0), "shoulder": ("shoulder part", 2.0)}
-CHANGING = "hollow/BUILD.md, Changing the mount"
+# those of its design life as designed, or fewer (hollow/STRENGTH.md, hollow/LINK_STRENGTH.md). The shoulder part goes with every second mount.
+PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 2.0), "shoulder": ("shoulder part", 4.0)}
+CHANGING = "hollow/BUILD.md, from Changing the mount on"
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
 
@@ -193,20 +192,23 @@ class Hours:
             return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS)
         what = " and ".join(filter(None, (", ".join(PARTS[part][0] for part in due[:-1]), PARTS[due[-1]][0])))
         return due, (f"NEW PARTS DUE: the {what} {'has' if len(due) == 1 else 'have'} walked {min(map(self.part_h, due)):.1f} h. Change {'it' if len(due) == 1 else 'them'} "
-                     f"even if nothing shows ({CHANGING}), then type on the PC: bash robot/stage.sh changed {'all' if len(due) == len(PARTS) else due[0]}")
+                     f"even if nothing shows ({CHANGING}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in (["all"] if len(due) == len(PARTS) else due)))
 
     def changed(self, part, limit_h=None):
-        """A new part is on, or all of them. Returns the hours that it may walk."""
+        """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""
         if self.problem:
             raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
         which = list(PARTS) if part == "all" else [part]
-        h = _finite(min(PARTS[p][1] for p in which) if limit_h is None else limit_h)
-        if h is None or not (h > 0):
-            raise ValueError(f"limit: a positive number of hours, not {limit_h!r}")
-        self.data.setdefault("parts", {}).update({p: {"walked_s": self.data["walked_s"], "limit_h": h} for p in which})
+        hours = {p: PARTS[p][1] for p in which}
+        if limit_h is not None:
+            h = _finite(limit_h)
+            if h is None or not (h > 0):
+                raise ValueError(f"limit: a positive number of hours, not {limit_h!r}")
+            hours[which[0]] = h                  # the mount is the first of them all
+        self.data.setdefault("parts", {}).update({p: {"walked_s": self.data["walked_s"], "limit_h": h} for p, h in hours.items()})
         if not self.save():
             raise ValueError(self.problem)
-        return h
+        return hours
 
     def fell(self):
         if not self.data["fall"]:

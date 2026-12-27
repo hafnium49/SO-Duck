@@ -7,6 +7,7 @@ import pytest
 import assemble
 import build_parts
 import checks
+import parts
 import params
 from replay import pair_hits
 
@@ -122,14 +123,20 @@ def test_model_ranges_come_from_sweeps(robot):
 
 
 def test_the_trunk_weighs_one_servo_less(root, robot):
+    """And the two brackets more, which hollow/robot.xml counts into it."""
     import mujoco
 
     stock_trunk = ET.parse(root / "coverage" / "robot.xml").find(".//body[@name='trunk_assembly']/inertial")
     before, centre = float(stock_trunk.get("mass")), np.fromstring(stock_trunk.get("pos"), sep=" ")
     trunk = robot.model.body("trunk_assembly")
-    assert abs(trunk.mass[0] - (before - params.SERVO_KG)) < 1e-6
+    mass, moment = trunk.mass[0], trunk.mass[0] * trunk.ipos
+    for side in (1, -1):
+        bracket = parts.trunk_bracket(side)
+        kg = params.bracket_grams(bracket) / 1000
+        mass, moment = mass - kg, moment - kg * np.array(bracket.centerOfMass(bracket).toTuple()) / 1000
+    assert abs(mass - (before - params.SERVO_KG)) < 1e-6
     # putting the servo back at its place gives the stock trunk's centre of mass
-    restored = (trunk.mass[0] * trunk.ipos + params.SERVO_KG * np.array(assemble.NECK_SERVO_CENTRE)) / before
+    restored = (moment + params.SERVO_KG * np.array(assemble.NECK_SERVO_CENTRE)) / before
     assert np.allclose(restored, centre, atol=1e-6)
     # and that place is the middle of the servo's case meshes in the six-part model
     six = mujoco.MjModel.from_xml_path(str(root / "coverage" / "robot.xml"))

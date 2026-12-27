@@ -496,11 +496,11 @@ def cmd_changed(args, say=print):
     from .upkeep import Hours
     hours = Hours(args.file)
     try:
-        limit = hours.changed(args.part, args.limit)
+        limits = hours.changed(args.part, args.limit)
     except ValueError as exc:
         say(f"not recorded: {exc}")
         return 2
-    say(f"new {'printed parts' if args.part == 'all' else PARTS[args.part][0]} recorded at {hours.data['walked_s'] / 3600:.1f} h walked; it is changed after {limit:.1f} h more")
+    say(f"recorded at {hours.data['walked_s'] / 3600:.1f} h walked: " + "; ".join(f"a new {PARTS[part][0]}, to be changed after {h:.1f} h more" for part, h in limits.items()))
     return 0
 
 
