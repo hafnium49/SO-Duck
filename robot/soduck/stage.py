@@ -52,8 +52,12 @@ FELL = ("Press the stop. The robot goes back onto its stand and is looked over b
 # Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
 UPRIGHT = ("Stage {} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
            "then and since? The arm that goes limp at the stop does not count.")
-HORNS = "Stage {} stopped over a leg's joint. Is every horn of the legs as it was, none of them loose, and has no screw in one been tightened since?"
+HORNS = ("Stage {} stopped over a leg's joint or servo. Are the legs' servos and horns as they were: no servo replaced or taken out since, no horn loose, "
+         "and no screw in one tightened?")
 AT_A_HORN = re.compile("horn slips on the servo|horn that turns on its servo")
+LEG_SILENT = re.compile(r"(not answer|not read from|missed answers).*\b[12][0-4]\b|\b[12][0-4]\b.*(not answer|not read from)")
+PLUGS = ("Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. "
+         "For one inside the body: MAINTENANCE.md, Inside the body")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
@@ -134,7 +138,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "horn") if k in data} | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "horn", "void") if k in data} | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
@@ -188,6 +192,8 @@ class Progress:
 
     def withdraw(self, stage, steps_too=False):
         """A stage begun again has not passed, nor has any after it, until it passes anew. Its own steps stay, unless asked."""
+        if stage <= 2 and "2" in self.data["passed"]:
+            self.data["void"] = self.data["passed"]["2"]        # the PC still has it in a file (handover)
         self.data["passed"].pop(str(stage), None)
         if steps_too:
             self.data["steps"].pop(str(stage), None)
@@ -474,7 +480,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             raise Stop(f"the robot fell in stage {progress.fell()}, and stage 2 has not been passed since", FELL)
         if stage > 2 and progress.horn() is not None:    # in yaw and sideways a hip's moved zero shows in nothing that is read later
             try:
-                rig.yes(HORNS.format(progress.horn()), sheet)
+                rig.yes(HORNS.format(progress.horn()), Sheet(say))       # an answer, and no reading of this stage
             except Stop:
                 progress.withdraw(3, steps_too=True)
                 done = []
@@ -572,10 +578,11 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         return 0
     if held or stage == 1:
         say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
-    if stop is not None and stage > 2 and AT_A_HORN.search(stop.do):
+    if stop is not None and stage > 2 and (AT_A_HORN.search(stop.do) or LEG_SILENT.search(stop.what)):
         kept(say, lambda: progress.set_horn(stage))
     first = next((n for n in range(1, stage) if not progress.passed(n)), stage)
-    then = "" if stop.do == FELL else f" Then take stage {first} again, and those after it." if begun and first < stage else (" If the arm came off for it, take stages 2 and 3 first." if stage > 2 and "nside the body" in stop.do else "") + \
+    then = "" if stop.do == FELL else " After a new stage 2 come stage 3 and those after it. Without one, run the same command again: it goes on from here." if (
+        stage > 2 and "take stage 2 again" in stop.do) else f" Then take stage {first} again, and those after it." if begun and first < stage else (" If the arm came off for it, take stages 2 and 3 first." if stage > 2 and "nside the body" in stop.do else "") + \
         " Then run the same command again: it goes on from here."
     say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}.{then}")
     if begun and stop.what != BY_HAND:         # a command that did not begin has nothing to add to what the stop before it left. Last: the person has been told by now, and it takes the Pi some seconds
