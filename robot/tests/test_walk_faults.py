@@ -118,6 +118,36 @@ def test_one_lost_write_leaves_no_leg_soft(tmp_path, lost):
     assert len(dropped) == lost and port.servos[KNEE].get("P_Coefficient") == (30 if lost == 1 else controlled.LOW_P)
 
 
+def drops_the_first(port, register):
+    """The first write of this register to many servos is lost on the wire. Nothing would have answered it."""
+    write, lost = port.write, []
+
+    def lossy(data):
+        if data[4] == ft.SYNC_WRITE and data[5] == ft.REGISTERS[register][0] and not lost:
+            lost.append(1)
+            return len(data)
+        return write(data)
+    port.write = lossy
+    return lost
+
+
+@pytest.mark.parametrize("register", ["P_Coefficient", "Goal_Position"])
+def test_one_lost_write_before_the_torque_lets_no_leg_jump(tmp_path, register):
+    """The goal of a servo after a power cycle is 0: with the torque it would swing there, and at full stiffness."""
+    c, port, _ = controller(tmp_path, None)
+    c.hwi.set_kps([30] * 14)
+    c.machine.mode, c.powered = "park", False
+    for servo in port.servos.values():
+        servo.power_cycle()
+    lost, before = drops_the_first(port, register), {i: port.servos[i].true_position for i in config.LEG_IDS.values()}
+    c.cycle(now=0.0)
+    assert lost and all(port.servos[i].get("P_Coefficient") == controlled.LOW_P for i in before)
+    for k in range(1, 20):
+        port.step(config.LOOP_S)
+        c.cycle(now=k * config.LOOP_S)
+    assert all(abs(port.servos[i].true_position - at) < 40 for i, at in before.items())
+
+
 def test_a_leg_silent_while_the_others_stiffen_does_not_stay_soft(tmp_path):
     """Its plug loose for a second, just as the gains go out: it would carry the robot at a fraction of its stiffness, and nothing says so."""
     c, port, _ = controller(tmp_path, None)
@@ -322,9 +352,11 @@ def test_nobody_walks_on_from_a_stand_once_the_battery_reads_critical(walks):
 
 
 def test_a_robot_started_colder_than_at_stage_3_walks_only_on_more_battery(walks):
-    """The servos of the simulation read 30 C. The walk's own warmth changes nothing afterwards, and one sensor that reads nonsense neither."""
+    """The walk's own warmth changes nothing afterwards, and one sensor that reads nonsense neither."""
     c, port, run = walks()
-    c.battery_at_stage_3 = {"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 40}
+    c.battery_at_stage_3 = {"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 40}         # warm from the work before: counted as 25
+    for servo in port.servos.values():
+        servo.set("Present_Temperature", 15)
     port.servos[41].set("Present_Temperature", 1)
     run(5)
     assert c.machine.walks_from_v == pytest.approx(6.2 + 1.5 * 1.3) and c.machine.colder_by == 10 and c.battery_at_stage_3 is None

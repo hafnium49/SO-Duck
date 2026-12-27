@@ -258,6 +258,28 @@ def test_a_stop_in_stage_6_does_not_cost_stage_5(tmp_path):
     assert take(rig, 5) == 1 and "the robot fell in stage 6" in rig.said[-1]
 
 
+def test_a_stage_that_the_stop_sent_back_to_is_taken_and_does_not_stand(tmp_path):
+    """Stage 5: "tighten it, then run stage 3 again". Stage 3 asked whether the robot fell, and then said that nothing was touched."""
+    rig, _ = duck(tmp_path, 3)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_passed(3, "a day")
+    kept.set_passed(4, "a day")
+    kept.set_floor(5)
+
+    def slipped(rig, sheet):
+        raise stage.Stop("the soles read otherwise", stage_robot.SLIPPED)
+    assert stage.run(5, [stage.Step("soles", "The soles", slipped)], rig) == 1 and stage.Progress(rig.record, stage.program_digest()).data["sent"] == 3
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_floor(5)
+    rig.hands.answer = lambda text: "y"
+    ran = []
+    steps = [stage.Step("zeros", "The zeros", lambda rig, sheet: ran.append(1))]
+    assert stage.run(3, steps, rig) == 0 and ran, rig.said[-3:]
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.set_floor(5)
+    assert "sent" not in kept.data and stage.run(3, steps, rig) == 0 and len(ran) == 1 and "pass stands" in rig.said[-1]
+
+
 def test_an_inspection_asks_for_new_cells_and_a_new_lead_too(tmp_path, monkeypatch):
     """New cells give way otherwise, and stage 3's old reading of the battery stayed in use: every pass stood."""
     from soduck import cli

@@ -1089,7 +1089,9 @@ def test_a_robot_that_is_colder_than_at_stage_3_needs_more_battery(tmp_path):
     assert watches.walks_from({"dip_v": 0.3, "walks_from_v": 7.0, "coldest_c": 20}, 10)[0] == 7.0
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
-    (rig.record / "stage3" / "battery.json").write_text(json.dumps({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 40}))          # the simulated servos read 30
+    (rig.record / "stage3" / "battery.json").write_text(json.dumps({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 25}))
+    for s in rig.sim.servos.values():
+        s.set("Present_Temperature", 15)
     assert take(rig, 5) == 1
     stopped(rig, 5, "the battery, for a walk's peaks", "10 degrees colder than at stage 3", "warm room")
 

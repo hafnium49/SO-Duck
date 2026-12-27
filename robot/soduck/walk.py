@@ -134,14 +134,15 @@ def quiet(imu_class):
         dropped = 0                                      # readings that no robot can make, which stage 1 counts; there before the thread runs
 
         def imu_worker(self):
-            said, has_read = -10.0, False
+            said, has_read, none = -10.0, False, 0
             while True:
                 t = monotonic()
                 try:
                     gyro, accelero = np.array(self.imu.gyro, float), np.array(self.imu.acceleration, float)
-                    if not np.isfinite([gyro, accelero]).all():              # the driver's None, before the IMU has one
+                    none = 0 if np.isfinite([gyro, accelero]).all() else none + 1
+                    if none:              # the driver's None, before the IMU has one
                         # ... or after it has lost its supply for a moment: it wakes up measuring nothing, and only a new start of the program sets it up
-                        raise ValueError("it has started anew by itself and measures nothing until the program is started again. Its supply or a plug failed for a moment" if has_read else "no reading yet")
+                        raise ValueError("it has started anew by itself and measures nothing until the program is started again. Its supply or a plug failed for a moment" if none >= 5 else "") if has_read else ValueError("no reading yet")
                     if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST or np.abs(accelero - ALL_ONES).max() < 1e-6:
                         self.dropped += 1
                         raise ValueError(f"no such reading is possible: {gyro}, {accelero}")       # a Pi misreads this chip now and then, and the policy would act on it
@@ -149,7 +150,7 @@ def quiet(imu_class):
                     accelero[0] -= self.x_offset
                     self.imu_queue.put({"gyro": gyro, "accelero": accelero})
                 except Exception as exc:                 # the bus's, the driver's: the thread must outlive each
-                    if t - said >= 10.0:
+                    if t - said >= 10.0 and str(exc):
                         heard(f"[IMU]: {exc}")
                         said = t
                 sleep(max(0.0, 1 / self.sampling_freq - (monotonic() - t)))          # upstream's own pace

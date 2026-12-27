@@ -308,7 +308,7 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
     fi
 }
 
-older_card() {  # whether the Duck's card is an older copy than what this PC last saw: its passes are of another robot then, and are put aside
+older_card() {  # whether the Duck's card is an older copy than what this PC last saw: its passes are of another robot then
     local kept=$HOME/so-duck-record/stages/stages.json
     [[ -s $kept ]] || return 1
     remote <<<'mkdir -p ~/so_duck_sitting' && copy "$kept" "$target:so_duck_sitting/stages_from_pc.json" 2>/dev/null || return 1
@@ -318,15 +318,27 @@ python3 - <<'PY'
 import json, os, sys
 own, kept = os.path.expanduser("~/so_duck_record/stages.json"), os.path.expanduser("~/so_duck_sitting/stages_from_pc.json")
 try:
-    older = json.load(open(own)).get("saved", 0) < json.load(open(kept)).get("saved", 0)
+    older = json.load(open(own)).get("saved", 0) + 2 < json.load(open(kept)).get("saved", 0)       # one or two may be a power cut while the card still wrote
 except (OSError, ValueError, AttributeError, TypeError):
     older = False
-if older:
-    os.replace(own, own[:-5] + "_of_an_older_card.json")
-    sys.exit(7)
+sys.exit(7 if older else 0)
 PY
 EOF
     ((code == 7))
+}
+
+count_on() {  # stage 1 on a card without passes: its count goes on from this PC's, or after a lost connection it would look like an older card itself
+    local kept=$HOME/so-duck-record/stages/stages.json
+    [[ -s $kept ]] || return 0
+    remote <<<'mkdir -p ~/so_duck_sitting ~/so_duck_record' && copy "$kept" "$target:so_duck_sitting/stages_from_pc.json" 2>/dev/null || return 0
+    remote <<'EOF' || true
+python3 - <<'PY'
+import json, os
+own, kept = os.path.expanduser("~/so_duck_record/stages.json"), os.path.expanduser("~/so_duck_sitting/stages_from_pc.json")
+if not os.path.exists(own):
+    json.dump({"steps": {}, "passed": {}, "saved": json.load(open(kept)).get("saved", 0)}, open(own, "w"))
+PY
+EOF
 }
 
 leg_zeros_back() {  # a card written anew has the zeros from before stage 1: those of a leg servo replaced since are in this PC's copy
@@ -374,8 +386,12 @@ EOF
     copy "$here/../spikes/ready-to-build/duck_capture.py" "$target:so_duck_sitting/"
     remote <<<'cd ~/so_duck_sitting && python3 duck_capture.py > /dev/null && mv ~/so_duck_capture.json .' || stop "the Pi's system could not be listed"
     mkdir -p "$rec/stage1"
-    older_card || true
+    if older_card; then
+        remote <<<'cd ~/so_duck_record && mv stages.json "stages_of_an_older_card_$(date +%s).json"' || stop "the Duck does not answer"
+        echo "   this card is an older copy than what this PC last saw of the Duck: the passes on it are put aside, and the stages begin anew"
+    fi
     leg_zeros_back
+    count_on
     copy "$target:so_duck_sitting/so_duck_capture.json" "$target:duck_config.json" "$rec/stage1/"
     echo "== putting the program beside the seller's"
     send_program

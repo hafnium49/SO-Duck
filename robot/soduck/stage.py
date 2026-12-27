@@ -22,6 +22,7 @@ import errno
 import hashlib
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -208,7 +209,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void", "known_asks", "known_floor", "saved") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("floor", "asks", "void", "known_asks", "known_floor", "saved", "sent") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
@@ -218,6 +219,8 @@ class Progress:
         self.data["saved"] = self.data.get("saved", 0) + 1           # an SD card that is written back from an older copy counts less than the PC has seen (stage.sh, older_card)
         draft = self.path.with_suffix(".new")
         draft.write_text(json.dumps(self.data, indent=1), encoding="utf-8")
+        with open(draft, "r+b") as stream:
+            os.fsync(stream.fileno())       # or a hard cut of the power, soon after, leaves the file of before: fewer passes than the PC has seen
         draft.replace(self.path)
 
     def steps(self, stage):
@@ -543,7 +546,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
     began = now()
     verdict, stop, begun = "STOP", None, False
-    stands = False
+    stands, sent = False, progress.data.get("sent") == stage             # the last stop told to take this one again: its pass does not stand
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
         if stage != 2 and progress.fell() is None and progress.floor() is not None:
@@ -556,10 +559,10 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                     raise Stop(progress.where_it_fell(), FELL) from None
             else:
                 progress.off_floor()
-                stands = stage > 2 and not again and progress.passed(stage)       # a later stage stopped there, and nothing fell: this one's pass is as good as before
+                stands = stage > 2 and not again and not sent and progress.passed(stage)       # a later stage stopped there, and nothing fell: this one's pass is as good as before
         if stage > 2 and progress.fell() is not None:
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
-        stands = stands or stage > 2 and not again and progress.asks() and progress.passed(stage)
+        stands = stands or stage > 2 and not again and not sent and progress.asks() and progress.passed(stage)
         for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
             if key in progress.asks() and (key not in ("horn", "lead", "cells") or stage > 2):       # an answer before it may have settled it
                 first, question = TOUCHED[key]
@@ -580,6 +583,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             first = next(n for n in range(1, stage) if not progress.passed(n))
             raise Stop(f"stage {first} has not passed", f"Run stage {first} first")
         begun = True
+        progress.data.pop("sent", None)
         progress.withdraw(stage)
         if again:                           # broken off, it goes on in this run and not in the one before
             progress.set_steps(stage, [])
@@ -642,6 +646,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     here = failed_at(sheet.rows) if stop is not None else None
     if begun and stop is not None:
         before = progress.stopped_at(stage, here)
+        if told := [int(n) for n in re.findall(r"tage (\d) again", stop.do)]:
+            progress.data["sent"] = min(told)
         kept(say, progress.save)
     if begun and here is not None and here == before and not stop.do.startswith(FELL) and "session on this repository" not in stop.do:
         stop.do += f". It stopped at the same reading the last time. If you had done this then, {BUILDER[0].lower()}{BUILDER[1:]}"

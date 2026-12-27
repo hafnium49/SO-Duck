@@ -133,6 +133,16 @@ def test_an_imu_that_stops_answering_is_said_once_and_comes_back(board, tmp_path
     assert seen(read, lambda v: v[2] > last[2])
 
 
+def test_an_imu_whose_mode_is_misread_once_has_not_started_anew(board, tmp_path, capsys):
+    read = stage_pi.devices(rig(tmp_path))["imu"]
+    assert seen(read, lambda v: v[2] > 0)
+    board.awake = False
+    time.sleep(0.03)
+    board.awake = True
+    time.sleep(0.1)
+    assert "started anew" not in capsys.readouterr().out
+
+
 def test_the_walk_has_the_same_imu(board, monkeypatch):
     import test_walk
     monkeypatch.setitem(sys.modules, "rustypot", types.SimpleNamespace(feetech=test_walk.Hardware))
