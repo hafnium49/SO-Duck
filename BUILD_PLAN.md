@@ -69,13 +69,13 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
   - Draw the wiring diagram, with the independent stop of decision 9.
   - Write the purchase list, with cable lengths.
   - *Drawn up on 2026-12-08 ([WIRING.md](WIRING.md)):*
-    - Budget I_walk × 1.05 + 5.9 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that. I_walk is estimated in simulation (below) and then measured in stages 3 to 5; it cannot be read before the conversion, since the walking program holds the bus.
+    - Budget I_walk × 1.05 + 6.0 A, with the arm's currents computed over the stored postures; the board and cells are rated at 1.25 times that. I_walk is estimated in simulation (below) and then measured in stages 3 to 5; it cannot be read before the conversion, since the walking program holds the bus.
     - Thresholds 7.0 and 6.6 V at the bus.
     - The arm gets its own lead, its power taken after the stop and before the servo board: through a leg's chain the drop at the gripper servo is two to three times larger.
     - The independent stop is bought for the worst case: a 40 A breaker for up to 48 V DC (WIRING.md).
     - The cells', protection board's and regulator's ratings are not read: stage 3's recording shows whether the first two hold, and stage 1's load on every core of the Pi shows it for the regulator ([WIRING.md](WIRING.md)).
     - *Estimated in simulation on 2026-12-11 ([`walk_current.py`](spikes/electrical/walk_current.py), [WIRING.md](WIRING.md)):* I_walk 8.6 A for the ten leg servos at the specification's Kt, an upper bound, with the arm in the carry posture; I_stand 2.5 A. The budget is then 14.9 A, the board and cells at least 18.7 A, and the stop's 40 A covers it. Stages 3 to 5 measure it.
-    - *Again on 2026-12-26, with the policy that this robot will walk with ([`leg_load.py`](spikes/walking/leg_load.py)):* I_walk 10.0 A. The budget is then 16.4 A, the board and cells at least 20.5 A, and the 40 A still covers it.
+    - *Again on 2026-12-26, with the policy that this robot will walk with ([`leg_load.py`](spikes/walking/leg_load.py)):* I_walk 10.0 A. The budget is then 16.4 A, the board and cells at least 20.5 A, and the 40 A still covers it. On the parts of 2026-12-27, with steps 1.1 times as quick, it is 10.3 A: a budget of 16.8 A, and 21.0 A for the board and cells.
 - **The walking model.** Hand the weights (the model's: nothing is weighed, since the SO-Duck training varies the masses, section 10), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
   - *Replayed on 2026-12-17* in the [equipment study](spikes/handoff/REPORT.md). The revised motions pass the 5 mm unloaded static support check in seven simulated mass cases. The smallest margin was 5.149 mm over stored rows and jaw ranges, and 5.119 mm in simulated playback rounded to servo steps. With the final motions and parts they are 10.635 mm and 10.348 mm, in eleven cases of up to 117.1 g.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.

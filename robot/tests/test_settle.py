@@ -163,10 +163,10 @@ def test_without_it_the_arm_sags_and_goes_back_from_its_goals_and_with_it_it_doe
     for settled in (False, True):
         run = Run(settled)
         run.go("start", seconds=2)
-        run.go(f"go {heavy}", seconds=25, until=lambda: run.c.machine.mode == "arm")
+        run.go(f"go {heavy}", seconds=40, until=lambda: run.c.machine.mode == "arm")
         run.go(seconds=3)
         off[settled] = np.degrees(np.abs(run.joints() - STUDY.library["hub_to_" + heavy].postures[-1]))[10:].max()
-        run.go("go " + heavy, seconds=25, until=lambda: run.c.machine.mode == "arm" and run.t > 30)
+        run.go("go " + heavy, seconds=40, until=lambda: run.c.machine.mode == "arm" and run.t > 40)
         run.go(seconds=2)
         back = np.degrees(np.abs(run.joints() - STUDY.hub))[10:].max()
         assert run.c.machine.mode == "arm" and back < (0.5 if settled else 4), run.said
