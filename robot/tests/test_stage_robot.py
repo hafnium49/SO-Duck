@@ -1678,7 +1678,7 @@ def test_each_stage_waits_for_the_one_before(tmp_path, number):
     (rig.record / "stages.json").unlink()
     from soduck.cli import stage_steps
     assert stage.run(number, stage_steps(number), rig) == 1
-    stopped(rig, number, f"stage {number - 1} has not passed")
+    stopped(rig, number, "stage 1 has not passed")
     assert not rig.hands.asked and not port.log
 
 

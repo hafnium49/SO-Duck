@@ -80,8 +80,8 @@ def test_a_leg_joint_is_held_against_its_goal_second_by_second():
     spike[120, 0] = 12.0                                 # for one cycle: no servo gets there
     assert stage_robot.swing_shares(spike, np.zeros((250, 10)))[0] == math.inf
     for end in (0.0, 1.0, 2.0, 3.0):                     # the left knee as the policy has it: its goal swings beyond its own end
-        beyond = 78.0 + np.maximum(0.0, 4.0 + 5.0 * np.sin(2 * math.pi * t / 0.54))[:, None] * np.eye(10)[3]
-        assert stage_robot.swing_shares(beyond, np.minimum(beyond, 78.0 + end))[3] > stage_robot.LEG_MOVES_SHARE, end
+        beyond = 84.0 + np.maximum(0.0, 4.0 + 5.0 * np.sin(2 * math.pi * t / 0.54))[:, None] * np.eye(10)[3]
+        assert stage_robot.swing_shares(beyond, np.minimum(beyond, 84.0 + end))[3] > stage_robot.LEG_MOVES_SHARE, end
     bends = 86.0 + 8.0 * np.sin(2 * math.pi * t / 0.54)[:, None] * np.eye(10)[3]       # a knee that swings, near its end, and seizes where it is least bent
     stuck = bends.copy()
     stuck[100:, 3] = 78.5

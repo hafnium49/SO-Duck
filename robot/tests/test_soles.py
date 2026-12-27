@@ -378,7 +378,7 @@ def test_a_slip_takes_the_pass_of_stage_3_back(tmp_path):
     del rig.on_say["forward, slowly: walked"]
     off.update(left_ankle=0.0)                           # the play has come back
     next_run(rig, port)
-    assert take(rig, 5) == 1 and "stage 4 has not passed" in rig.said[-1], rig.said[-1]
+    assert take(rig, 5) == 1 and "stage 3 has not passed" in rig.said[-1], rig.said[-1]
 
 
 def test_a_horn_that_slipped_since_stage_3_is_found_at_the_first_stand(tmp_path):

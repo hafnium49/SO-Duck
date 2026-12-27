@@ -33,12 +33,11 @@ from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
-from .stage import ALL_SILENT, BUILDER, LEG_HELD, Step, Stop
+from .stage import ALL_SILENT, BUILDER, LEG_HELD, PLUGS, Step, Stop
 from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
 SLOW_LINK = "See that no other program runs on the Duck's computer, and that the USB cable from the Pi sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
-PLUGS = "Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. For one inside the body: MAINTENANCE.md, Inside the body"
 POLICY_FILES = "Put the cleared policy file (its SHA-256 begins {}) and its .contract.json anywhere in this PC's home folder, and see that ~/.so-duck holds no other policy.onnx. Then run the same command again: it finds both"
 TOUCH = "See that nothing touches the robot"
 PAIR_DEG = 4.0                          # a leg joint against the other leg's: height, place fore and aft and nose up or down do not show in it, and
@@ -121,9 +120,21 @@ def live(rig, drive):
     drive.finish = walker.finish                         # the hours walked, saved when the drive closes
 
 
+def known_pad(rig, drive):
+    """Stage 1 learned where this gamepad has its controls. Another one may count its sticks the other way: pushed forward, the robot was told to walk back."""
+    now = getattr(drive.controller.pad, "name", None)
+    try:
+        learned = json.loads((rig.record / "stage1" / "gamepad.json").read_text(encoding="utf-8"))["name"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    if now and learned and now != learned:
+        raise Stop(f"another gamepad than stage 1 learned: {now} in place of {learned}", "Switch the other one on again. Or keep this one and take stage 1 again, which learns its controls, and those after it")
+
+
 def begin(rig, sheet):
     """Park with the arm on its pad and the legs at the stand's posture, then the legs take the weight off the blocks."""
     drive = robot(rig)
+    known_pad(rig, drive)
     if drive.powered:
         return drive
     rig.ask("The arm lies on its pad with the jaw closed, the soles in their outlines on the blocks. Hands clear: the servos take hold now.")
@@ -950,7 +961,7 @@ def mount_look(rig, sheet):
             "(hollow/mount_look.png shows them), and the edge above the servo. Is it whole, with no crack and no white line?", "The robot does not walk on: the second mount goes in (hollow/BUILD.md, Changing the mount), and the second plate is printed again")
     whole(1, "Lay a fingernail across an upper corner of that opening, half on the bar above it and half on the wall beside it, and press the bar forward beside the corner with your other thumb, "
             "about 1 kg, three times. Then the other corner. Does the bar stay still under the nail at both?", "The robot does not walk on: the bar has cracked through, and the second mount goes in (hollow/BUILD.md, Changing the mount), and the second plate is printed again")
-    rig.yes("Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?", sheet,
+    whole(1, "Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?",
             "The robot does not walk on: a neck screw's hole has worn, a screw has come loose, or a bracket has cracked. Look at the four neck screws and at the brackets with their screws (MAINTENANCE.md, Inside the body)")
     whole(2, "Now the two other parts that a walk tires. The forearm link: from the front and above, the short wall between the two arms of its fork, at the round end on the elbow servo's horn; from the front and below, "
             "the lower arm's inner side and the foot of its cable clip; from behind and below, where that arm leaves the round end; and from the right into the round end's holes. Then the two inner corners where these arms meet the servo's holder, the lower one while a thumb pushes the end of the lower arm towards the servo, which opens a crack there. The shoulder part: from above and behind, the flat top of its upper round end, round the screws into the shoulder yaw servo's horn. Are both whole, with no crack, no white line and no broken paint line?", "The robot does not walk on: that part is changed for a new one (hollow/BUILD.md, Changing the forearm link and the shoulder part), and the second plate is printed again")
@@ -1144,8 +1155,8 @@ def swing_shares(goal, seen):
     for k in range(0, len(goal) - span - late + 1, span // 5):
         g, s = goal[k:k + span], seen[k:k + span + late]
         asked, stands = np.ptp(g, axis=0), s.mean(axis=0)
-        at_end = ((LEG_ENDS_DEG[1] - stands < 15.0) & (highest - stands < 4.0) & (stands - g.min(axis=0) < asked / 3)
-                  | (stands - LEG_ENDS_DEG[0] < 15.0) & (stands - lowest < 4.0) & (g.max(axis=0) - stands < asked / 3))
+        at_end = ((LEG_ENDS_DEG[1] - stands < 8.0) & (highest - stands < 4.0) & (stands - g.min(axis=0) < asked / 3)
+                  | (stands - LEG_ENDS_DEG[0] < 8.0) & (stands - lowest < 4.0) & (g.max(axis=0) - stands < asked / 3))
         share = np.minimum(share, np.where((asked >= GOAL_SWINGS_DEG) & ~at_end, np.ptp(s, axis=0) / np.maximum(asked, 1e-9), math.inf))
     return share
 
@@ -1371,7 +1382,7 @@ def one_walk(rig, sheet, drive, command, k, sign):
 
 def stood_still(sheet, data, say, stopped):
     sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop. If it stepped on with the sticks let go, a stick rests off its middle: "
-                  "move it to its end and let it spring back a few times, and if it repeats, take another gamepad")
+                  "move it to its end and let it spring back a few times, and if it repeats, take another gamepad. Then stage 1 again, which learns its controls, and those after it")
 
 
 def walks(rig, sheet):

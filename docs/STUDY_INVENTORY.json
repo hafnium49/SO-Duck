@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 51646,
-      "sha256": "bee92413718983088cec4ce50cacdce6c5aafc8dbdfc48eb20a18e2728158f95"
+      "bytes": 51726,
+      "sha256": "01d4fbbc1805b42fcd711bbf10a90d15d0cca007d08f7f7f59bf69cef6454302"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 19142,
-      "sha256": "ba9b2f415523b137539eb907b74ef0ffce16d6144be4de67da10a37457672287"
+      "bytes": 19267,
+      "sha256": "7f1ccd13527a0405abe91f839408a973b4a2bbc8a079b1a8846cac1de1f1f711"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -1912,8 +1912,8 @@
     },
     {
       "path": "robot/soduck/drive.py",
-      "bytes": 15189,
-      "sha256": "6ae5a26a6bec620a911840cc4b9e78287911253ac76db93c7418e030d5c9ab48"
+      "bytes": 15156,
+      "sha256": "0f208ef836b3aa7a2f35d1fb1794cd17eeb3fb9a9fa9c65b0ae704e601c8319a"
     },
     {
       "path": "robot/soduck/feetech.py",
@@ -1922,8 +1922,8 @@
     },
     {
       "path": "robot/soduck/gamepad.py",
-      "bytes": 14642,
-      "sha256": "ab23ed5c8f92aa05722cd97c183c5912de1956c7b0a03da0fd5612330dd9308f"
+      "bytes": 14766,
+      "sha256": "7cae3e8ca3379ca8a41808beaf3349cc151041126ef6f5e1b2e92d71fe930ec2"
     },
     {
       "path": "robot/soduck/guard.py",
@@ -1932,8 +1932,8 @@
     },
     {
       "path": "robot/soduck/handover.py",
-      "bytes": 3467,
-      "sha256": "e92625b7603c63cec412d207e08504c144a79e8029f078a1256fe5d1fc93f063"
+      "bytes": 3648,
+      "sha256": "93baa20ef2e11a909b62d26d4c08a2aedad59e89749b34d726793c93e836c181"
     },
     {
       "path": "robot/soduck/hwi.py",
@@ -1977,8 +1977,8 @@
     },
     {
       "path": "robot/soduck/stage.py",
-      "bytes": 30729,
-      "sha256": "315e5185d45f53c263de482292ceb72fef9f7564c15623c7d531bf040bc29ab1"
+      "bytes": 31584,
+      "sha256": "7f5a18f1767339d9da6442e5174bba9eda5e3ba27b40997ee032e0e907e7e52f"
     },
     {
       "path": "robot/soduck/stage_arm.py",
@@ -1987,13 +1987,13 @@
     },
     {
       "path": "robot/soduck/stage_pi.py",
-      "bytes": 32974,
-      "sha256": "b86b82135eb4821ba9e57129e16618e7100e2fdddc41e05b7fd5f6d075e91cfc"
+      "bytes": 33189,
+      "sha256": "f09199e0bf6f1708afa9db3734ae2bbb1abe656f02ddaf8e2858f932499fe91a"
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 109123,
-      "sha256": "c17d4682a85576589ce26779f87ff97edde1c386b9fcb1a29002d1dec823e3e4"
+      "bytes": 109672,
+      "sha256": "35cdcf2512fb2a70f589dd79dcbcd85e9d335e837eeb73081602c5dc630b6a05"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2062,8 +2062,8 @@
     },
     {
       "path": "robot/tests/test_after_a_repair.py",
-      "bytes": 3155,
-      "sha256": "45a0fb15a66f51b8c4427f1606bcaf576061f1ba549377eb7e467159d1a1237b"
+      "bytes": 5835,
+      "sha256": "641f028a6cd0053928f2c02749c7cb14ee28e29dd0cff560d3e56bd427289858"
     },
     {
       "path": "robot/tests/test_arm.py",
@@ -2218,7 +2218,7 @@
     {
       "path": "robot/tests/test_soles.py",
       "bytes": 31360,
-      "sha256": "483fcc5f98005053f6f6e82845c055f30e34d2835dfa3041f0931b9a0c98d9d4"
+      "sha256": "34ff848c35f0393585dce055b606d8cdfa71e32eab6a68aedc013556b85fdcb5"
     },
     {
       "path": "robot/tests/test_speed.py",
@@ -2238,7 +2238,7 @@
     {
       "path": "robot/tests/test_stage_lines.py",
       "bytes": 18648,
-      "sha256": "bae33ebae5a31278e27ca4cc7f33eef6da12c69c677bc1459ed3bb88b34a1ed8"
+      "sha256": "9707295ed8e5c68d05a5dd40bca1b6a7b68b500a74a4ff5ce821addd8a6b5e06"
     },
     {
       "path": "robot/tests/test_stage_pi.py",
@@ -2247,8 +2247,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 124355,
-      "sha256": "9a036854c2b55747dcff86cc9e0944363a751094bda84976037fabe13a334579"
+      "bytes": 124343,
+      "sha256": "f14df0ae612b4f7356931f43b6a73020a74ae5804e738a3b65ffb1e8e6eaa325"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123551916
+  "total_bytes": 123556680
 }
