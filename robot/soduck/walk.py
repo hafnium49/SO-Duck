@@ -501,8 +501,13 @@ def subclass(upstream):
             self.finish()
 
         def tell_the_end(self):
-            c = self.controller
-            if c is None or not c.powered:
+            c, hold = self.controller, False
+            if c is not None and not c.powered:          # not switched on in this run, or switched off: what an earlier one left holding shows only here
+                on = c.hwi.bus.read_each(c.hwi.ids, "Torque_Enable")
+                hold = any(on.values()) or getattr(c.hwi.bus, "port_error", None) is not None
+            if hold:
+                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop")
+            elif c is None or not c.powered:
                 heard("TURNING OFF")
             elif c.hwi.missing or c.let_go or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")

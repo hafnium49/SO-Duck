@@ -419,3 +419,15 @@ def test_a_walk_without_a_servo_board_says_so(tmp_path, monkeypatch, capsys):
         raise ValueError("no servo board is plugged into this computer")
     monkeypatch.setattr(bus, "find_port", none)
     assert walk.main(rlwalk, ["--onnx_model_path", "x.onnx"]) == 2 and "not walking: no servo board" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("held", [True, False])
+def test_the_walking_program_says_what_an_earlier_run_left_holding(tmp_path, monkeypatch, capsys, held):
+    """Ctrl-C, then the same command and another Ctrl-C: it said that it was turning off, and all seventeen servos held."""
+    def left(walker):
+        for servo in walker.hwi.bus.port.servos.values():
+            servo.set("Torque_Enable", int(held))
+    walker, said, kept = ended(tmp_path, monkeypatch, 60, {}, left, at=5)
+    walker.run()
+    out = capsys.readouterr().out
+    assert ("the servos hold, from before this start" in out) == held and ("TURNING OFF" in out) != held

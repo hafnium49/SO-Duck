@@ -176,7 +176,7 @@ class Hours:
         if self.quiet or self.unlooked_s < (LOOK_FIRST_S if 3600 * min(map(self.part_h, PARTS)) < LOOK_EVERY_S else LOOK_EVERY_S):
             return None
         walked, self.unlooked_s = self.unlooked_s / 60, 0.0
-        return f"walked {walked:.0f} minutes since the last look: let it stand, set it on its stand, press the stop, and {LOOK}"
+        return f"walked {walked:.0f} minutes since the last look: let it stand, press Y, then hold Y until the arm is on its pad. Set it on its stand, press the stop, and {LOOK}. Then give the walk's command again"
 
     # ------------------------------------------------------------ the printed parts that walking tires
     def part_h(self, part):

@@ -48,7 +48,7 @@ def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_fiv
     walk(hours, 175)                                                           # a new mount
     assert hours.look() is None
     walk(hours, 10)
-    assert hours.look().startswith("walked 3 minutes since the last look: let it stand, set it on its stand, press the stop, and look at the mount")
+    assert hours.look().startswith("walked 3 minutes since the last look: let it stand, press Y, then hold Y until the arm is on its pad. Set it on its stand, press the stop, and look at the mount")
     assert hours.look() is None                                                # once
     walk(hours, 290)
     assert hours.look() is None

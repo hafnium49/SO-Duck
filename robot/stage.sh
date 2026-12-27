@@ -353,24 +353,33 @@ sellers_program() {
     }
 }
 
+walk_record() {  # the last walk's recording, from the Duck; one that went off with its walk is fetched before the next
+    local at kept=$HOME/so-duck-record/walks
+    at=$(remote <<<'cd ~/so_duck_record && [[ -s walk.jsonl ]] && date -r walk.jsonl +%Y%m%d-%H%M%S' 2>/dev/null) && [[ $at =~ ^[0-9-]+$ ]] || return 0
+    mkdir -p "$kept"
+    copy "$target:so_duck_record/walk.jsonl" "$kept/$at.jsonl" 2>/dev/null || return 0
+    remote <<<'rm -f ~/so_duck_record/walk.jsonl' || true
+    echo "The last two minutes of $1: $kept/$at.jsonl"
+}
+
 walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer one would have to be brought up first
-    local code=0 kept=$HOME/so-duck-record/walks
+    local code=0
     remote <<<'[[ -f ~/so_duck/runtime/scripts/soduck_walk.py && -f ~/so_duck/policy.onnx ]]' ||
         stop "the walking program is not on the Duck, or the Duck does not answer" "The stages come first, from bash robot/stage.sh 1 on (BRINGUP.md). If they have passed, see that the Duck is on, and run it again."
     end_what_runs
+    walk_record "the walk before"
     sellers_program
     pause "Release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
     printf '\nNext, hold A. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
     on_pi runtime/scripts soduck_walk.py --onnx_model_path '~/so_duck/policy.onnx' --record '~/so_duck_record/walk.jsonl' || code=$?
     ended=yes
     if ((code == 255)); then
-        printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off.\nIf not: hold the robot by its body, support the arm and press the stop. Then run the same command again.\n' >&2
+        printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off. The recording is fetched before the next walk.\nIf not: hold the robot by its body, support the arm and press the stop. Then run the same command again.\n' >&2
         exit 1
     elif ((code > 2)) || ((code == 1)); then
         printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body, support the arm and press the stop. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
     fi
-    mkdir -p "$kept"
-    if ((code != 2)) && copy "$target:so_duck_record/walk.jsonl" "$kept/last.jsonl" 2>/dev/null; then echo "The last two minutes of it: $kept/last.jsonl"; fi
+    walk_record it
     ((code == 0)) || exit 1
 }
 
