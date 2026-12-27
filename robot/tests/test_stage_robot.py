@@ -307,6 +307,21 @@ def test_the_batterys_resistance_is_read_as_the_arm_lifts(tmp_path, ohm, sound):
     assert json.loads((rig.folder / "battery.json").read_text())["walks_from_v"] == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
 
 
+def test_a_foot_switch_that_reads_closed_for_one_cycle_is_no_foot(tmp_path):
+    """118 motions are 150,000 cycles. The stage stopped at the first of them in which the wire picked something up."""
+    rig, _ = duck(tmp_path, 3)
+    step, left = rig.sim.step, [40]
+
+    def picks_up(dt):
+        step(dt)
+        if rig.held is not None and rig.held.machine.mode == "moving" and left[0] >= 0:
+            left[0] -= 1
+            rig.body.feet = (left[0] == 0, False)
+    rig.sim.step = picks_up
+    assert take(rig, 3, "study") == 0, tail(rig)
+    assert left[0] < 0
+
+
 def test_a_gamepad_that_falls_asleep_over_the_weights_question_costs_nothing(tmp_path):
     """The battery is read from the moment the arm sets off back, and it sets off when the gamepad is there again."""
     rig, _ = duck(tmp_path, 3)
