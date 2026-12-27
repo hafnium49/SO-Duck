@@ -145,10 +145,10 @@ def test_guides_state_what_a_heavier_print_costs(robot, build, readme, monkeypat
     finally:  # the model is shared by the whole session
         m.body_mass[:], m.body_ipos[:] = mass, centre
         mujoco.mj_setConst(m, robot.data)
-    assert lost == [34, 54, 82, 90] and kept < covered
+    assert lost == [25, 82, 84, 86, 90] and kept < covered
     claim = (
         f"with three walls (1.35 mm) and 20 % infill the robot is {extra} g heavier, the stored postures keep {kept} "
-        f"targets within the limit instead of {covered}, and targets 34, 54, 82 and 90 lose their 5 mm support margin"
+        f"targets within the limit instead of {covered}, and targets 25, 82, 84, 86 and 90 lose their 5 mm support margin"
     )
     assert claim in build, claim
     assert claim[0].upper() + claim[1:] in readme, claim

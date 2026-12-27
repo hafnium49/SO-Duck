@@ -80,8 +80,8 @@ def study(work, parts, amounts):
     import postures
 
     targets = [(i, row) for i, row in enumerate(postures.read_targets()[0])
-               if i not in postures.UNREACHED + postures.OVER_LIMIT]
-    if len(targets) != 85:
+               if i not in postures.UNREACHED + postures.OVER_LIMIT + postures.OVER_WITH_EQUIPMENT]
+    if len(targets) != 85 - len(postures.OVER_WITH_EQUIPMENT):
         raise ValueError("review the target list")
     data = prints.prepare(work, parts)
     equipment = as_built.additions()
