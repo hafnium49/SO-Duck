@@ -132,6 +132,21 @@ def test_a_fall_is_over_only_with_a_new_pass_of_stage_2_and_stage_3_follows_it(t
     assert there.fell() is None and there.passed(2) and not there.passed(3) and not there.passed(4)
 
 
+def test_a_stage_2_run_at_once_after_a_fall_is_not_taken_back_by_the_question_about_the_floor(two):
+    """The stop was pressed as it fell. Whoever went straight to stage 2 was asked at stage 3 whether it fell, and an honest answer took the new pass back."""
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    _, there = take(pi)
+    there.data["floor"] = 4
+    there.save()
+    assert take(pi)[1].floor() == 4                                         # the old pass again: the question stays
+    (fetched / "stages.json").write_bytes((pi / "stages.json").read_bytes())
+    assert on_pc(pc, fetched).asks() == ["body"]                            # and stage 2 asks about the look inside, before the arm goes back on
+    after_stage_2(pi, pc, fetched, "2026-12-26 09:00:00")
+    there = take(pi)[1]
+    assert there.floor() is None and there.passed(2) and there.asks() == ["body"]
+
+
 def test_another_pcs_old_pass_does_not_come_back(two):
     """Stage 2 passed on one PC, later on another, then a stage run from the first: its old zeros came back, and a fall was forgotten with them."""
     pi, pc, fetched = two

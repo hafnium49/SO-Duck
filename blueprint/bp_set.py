@@ -290,7 +290,7 @@ def inside(scene, light, draw):
 
 def printed(scene, light, draw):
     pose = Posed(scene, light)
-    s, scale = Sheet(6, "The new printed parts", "Scale 1:2 on A3, the bracket 1:1. Print settings are in hollow/parts/print_project.3mf", FOOT), 0.5
+    s, scale = Sheet(6, "The new printed parts", "Scale 1:2 on A3, the bracket 1:1. Printed anew too, not drawn: Rotation_Pitch_SO101. Settings: hollow/parts/print_project.3mf, print_second.3mf", FOOT), 0.5
     for row, id in enumerate(("shoulder-mount", "forearm-roll-link", "wrist-flex-link", "trunk-bracket-left")):
         scale = 1.0 if row == 3 else 0.5
         part = pose.parts[id]

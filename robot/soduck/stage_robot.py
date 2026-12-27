@@ -1527,7 +1527,7 @@ def one_walk(rig, sheet, drive, command, k, sign):
     sheet.reading(f"{command['say']}: the legs stood still on it for", stood_s(told), "s", high=STOOD_S, do=further)
     did = steps_of(told)
     sheet.reading(f"{command['say']}: each foot left the floor", did["lifts"], "times", low=LIFTS_S * command["seconds"], digits=0,
-                  do=further + " If it did walk: a foot switch stays closed. The stop pressed, press and let go each sole by hand, and check its plug at the Pi")
+                  do=further + " If it did walk: a foot switch stays closed. The stop pressed, press and let go each sole by hand, and check its plug at the Pi (MAINTENANCE.md, Inside the body)")
     sheet.reading(f"{command['say']}: about its quietest axis the trunk turned to and fro by", did["gyro_rad_s"], "rad/s", low=GYRO_RAD_S,
                   do="One axis of the IMU's gyro reads nothing: the program would not see a fall about it. Run stage 1 again. " + BUILDER)
     if k == 2:

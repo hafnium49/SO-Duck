@@ -37,7 +37,7 @@ def to_pc(fetched, config, progress):
         progress.data["passed"]["1"] = first
         progress.data.pop("known_asks", None)
         progress.save()
-    theirs_ask = [k for k in ("body", "mount") if k in (known.get("asks") or ())]         # asked before the arm goes back on, for stage 1 is taken without it
+    theirs_ask = [k for k in ("body", "mount") if k in (known.get("asks") or ()) or k == "body" and known.get("floor") is not None]         # asked before the arm goes back on, for stage 1 is taken without it
     if theirs_ask != progress.data.get("known_asks", []):        # once each: a y stands until the Duck is asked itself, and an n has taken stage 1's pass back
         progress.ask(*(k for k in theirs_ask if k not in progress.data.get("known_asks", [])))
         progress.data["known_asks"] = theirs_ask
@@ -93,6 +93,9 @@ def to_pi(record, config, progress, say=print):
     progress.data["passed"]["2"] = found["passed"]
     progress.withdraw(3, steps_too=True)
     progress.asked("arm", "forearm", "shoulder")             # measured since
+    if progress.floor() is not None:                         # it fell and the PC's stage 2 came at once: asked at stage 3, a fall would take this new pass back
+        progress.off_floor()
+        progress.ask("body")
     progress.save()
     say("stage 2's zeros and figures are stored on the Duck")
     return True
