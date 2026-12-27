@@ -242,3 +242,10 @@ def test_a_shutdown_leaves_no_stiffness_to_be_sent(tmp_path):
     c.low_p_until, c.low_p_sent, c.powered = 1.0, True, True
     c._let_go(types.SimpleNamespace(messages=[], torque_off=True, halt=True))
     assert c.low_p_until is None and not c.low_p_sent
+
+
+@pytest.mark.parametrize("ms", [6, 12])
+def test_a_servo_that_answers_late_is_there_and_one_that_is_not_is_not(ms):
+    """Stage 3 began with "silent: [46]" on a busy computer, and sent the builder to the gripper's plug."""
+    bus = buslib.Bus(Slow(duck([41, 42]), lambda k: ms / 1000))
+    assert bus.ping(41) and not bus.ping(43) and bus.ping(42)

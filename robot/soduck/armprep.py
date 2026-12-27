@@ -133,7 +133,7 @@ class Hands:
 
 # ------------------------------------------------------------------ prepare
 def scan(bus):
-    return [i for i in range(0, 253) if bus.ping(i)]
+    return [i for i in range(0, 253) if bus.ping(i, wait=False)]        # with a wait for late answers it would take ten seconds
 
 
 def file_registers(directory, servo_id, registers, what="dump"):
