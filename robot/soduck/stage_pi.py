@@ -85,15 +85,15 @@ def devices(rig):
         return rig.devices
     import os
     import sys
-    from .walk import imu_status, imu_vector
+    from .walk import imu_status, imu_vector, quiet
     scripts = Path(rig.scripts)
     sys.path.insert(0, str(scripts.parent / "mini_bdx_runtime"))
     os.chdir(scripts)                                    # upstream's Imu reads its calibration from here
     try:
         from mini_bdx_runtime.feet_contacts import FeetContacts
         from mini_bdx_runtime.raw_imu import Imu
-        imu = Imu(sampling_freq=config.LOOP_HZ, user_pitch_bias=0,
-                  upside_down=bool(json.loads(rig.config.read_text(encoding="utf-8")).get("imu_upside_down", False)))
+        imu = quiet(Imu)(sampling_freq=config.LOOP_HZ, user_pitch_bias=0,
+                         upside_down=bool(json.loads(rig.config.read_text(encoding="utf-8")).get("imu_upside_down", False)))
         feet = FeetContacts()
     except Exception as exc:
         raise Stop(f"the IMU or the foot switches do not open ({type(exc).__name__}: {exc})", IMU_DO) from None
