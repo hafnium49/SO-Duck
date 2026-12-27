@@ -4,13 +4,14 @@ import io
 import math
 import types
 
+import numpy as np
 import pytest
 
 from soduck import cli, config, library, settle
 from soduck import bus as buslib
 from soduck import feetech as ft
 from soduck.arm import load_arm
-from soduck.bench import ArmBus
+from soduck.bench import ArmBus, ArmOnly
 from soduck.cli import saturation_data
 from soduck.simbus import duck
 from test_armprep import calibrated
@@ -334,3 +335,17 @@ def test_where_none_is_heard_that_was_heard_a_moment_ago_all_are_asked_once_more
         port.read = lambda size: asked.append(size) or read(size) and b""
         c.hwi.read()
         assert len(asked) == 5
+
+
+def test_the_arm_alone_on_its_stand_is_asked_once_more_too():
+    port = duck(list(config.ARM_IDS.values()))
+    hwi = ArmOnly(buslib.Bus(port), types.SimpleNamespace(json_config=None), np.zeros(10))
+    assert hwi.read()
+    asked, read = [], port.read
+
+    def deaf(size):
+        data = read(size)
+        asked.append(size)
+        return b"" if len([n for n in asked if n < 512]) <= 2 else data
+    port.read = deaf
+    assert hwi.read() and len(asked) == 4
