@@ -77,7 +77,7 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.745
 ## What is added
 
 - **The arm:**
-  - the mount in the neck socket;
+  - the mount in the neck socket, and the trunk's two brackets that carry its load;
   - the arm's seven servos, IDs 40 to 46 ([hollow/BUILD.md](hollow/BUILD.md));
   - the arm's own lead, its power taken after the stop and its signal from the servo board (WIRING.md).
 - **The parking pad,** glued to the roof.
@@ -87,7 +87,7 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.745
 ## Going back
 
 - **The hardware, in reverse.**
-  - The mount and the arm come off.
+  - The arm, the mount and the trunk's two brackets come off. The hip yaw servos have to come out for that, as in step 4, and get their own eight screws back.
   - The head and the neck servo go back with their own IDs, 30 to 33, which the arm never used.
   - The leg's original cable and the original + and − wires go back in their places at the servo board.
   - The Pi and the speaker go back into the head with their original cables, as the photographs show.

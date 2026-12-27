@@ -1,6 +1,6 @@
 # The stand, the feet's blocks and the tether
 
-What holds the robot at bring-up stages 1 to 3, how the legs get the ten angles that stage 2 assumes, and where the tether of stages 4 and 5 goes. Checked on the model on 2026-12-26, with the stored motions and the printed parts of that day. **Simulation only: nothing has been built.** The figures are in [`stand.txt`](stand.txt), from [`stand.py`](stand.py).
+What holds the robot at bring-up stages 1 to 3, how the legs get the ten angles that stage 2 assumes, and where the tether of stages 4 and 5 goes. Checked on the model on 2026-12-27, with the stored motions and the printed parts of that day. **Simulation only: nothing has been built.** The figures are in [`stand.txt`](stand.txt), from [`stand.py`](stand.py).
 
 ## What it is
 

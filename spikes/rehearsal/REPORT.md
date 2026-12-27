@@ -19,7 +19,7 @@ Three things differ from the tests of the stages:
 
 ## What it found
 
-**The whole way passes,** on the parts and the program of 2026-12-26: `prepare` and the six stages, each stage also ended by hand half way and started again. The program finds the arm's directions and zeros that were hidden in the servos, reaches every offered posture at both stances, walks every cleared command and picks the cube up five times. After stage 6 comes an everyday walk (`stage.sh walk`): from the stand to the floor, two walks with a rest between them, back, and off. Then the commands of the maintenance page: an inspection, a new mount, and no walk on that before its stages. No servo keeps its torque at the end of a stage or of the walk.
+**The whole way passes,** on the parts and the program of 2026-12-27: `prepare` and the six stages, each stage also ended by hand half way and started again. The program finds the arm's directions and zeros that were hidden in the servos, reaches every offered posture at both stances, walks every cleared command and picks the cube up five times. After stage 6 comes an everyday walk (`stage.sh walk`): from the stand to the floor, two walks with a rest between them, back, and off. Then the commands of the maintenance page: an inspection, a new mount, and no walk on that before its stages. No servo keeps its torque at the end of a stage or of the walk.
 
 What came out, here and as three independent readers went through the stages after it, is corrected:
 

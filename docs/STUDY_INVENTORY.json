@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 55189,
-      "sha256": "91ce5c87b81cf3d3446b88375d62555ce3f5aa640311b5304c4138e31153dfbe"
+      "bytes": 55255,
+      "sha256": "2de709fc1a44916b92ccefda52458f954f9eb763ed356bee0d4eac3f243842ec"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 16690,
-      "sha256": "18e60ed01ec645ff3762d74b638194ab716a8b8a5952c5dd4551663a8f5beb6b"
+      "bytes": 16863,
+      "sha256": "3f2a538b9255d65a844fc5ddcd57a0337feb2a2bcc54b9e246b25b7e09c1c787"
     },
     {
       "path": "DESIGN.md",
@@ -157,8 +157,8 @@
     },
     {
       "path": "ROADMAP.md",
-      "bytes": 14228,
-      "sha256": "7f40d4545f94485372dc696c76515e6a4824cf2b08d812d54476d2b39d90cdb3"
+      "bytes": 14322,
+      "sha256": "b72b4c6f92540da7fd0aa2debd7f0aea32311563df87eec16be51c908f48c57d"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 52149,
-      "sha256": "43c3a9f145a8e0d990dedb4edb05680afcdb7ed97d152e27f6e33db5ab4ad8d9"
+      "bytes": 52384,
+      "sha256": "4e00fc060d676e8ccee6729b316fd360ca5dc833be564d7b9a14e1bb671fe87d"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -3133,7 +3133,7 @@
     {
       "path": "spikes/rehearsal/REPORT.md",
       "bytes": 18185,
-      "sha256": "70d0afe6948476badcb98c06d5482681db5e8bc67961e6ef35299d6275fce116"
+      "sha256": "21d6d7cf253317956ef6b0bbccc9d63e86f097e0639adb8f288d3072eb81334a"
     },
     {
       "path": "spikes/rehearsal/in_the_room.py",
@@ -3178,7 +3178,7 @@
     {
       "path": "spikes/stand/REPORT.md",
       "bytes": 19496,
-      "sha256": "5471a8509a87396a35fcae53c87a77746a8ca6e1bb37929ba810e3629211984d"
+      "sha256": "850fc7140d4cb86a5aca8b058ce5a215bb2cfdb0ca02fc39abb72111b87bd9a2"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123706938
+  "total_bytes": 123707506
 }
