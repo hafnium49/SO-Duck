@@ -57,8 +57,8 @@ GAPS_MM = {"no gaps": (0.0,) * 6, "as drawn": DRAWN_MM, "wide": tuple(g + 0.15 f
 # the strips both walls are recessed, and there the plug's two pads stand (parts.PLUG_PADS_MM).
 SIDE_STRIPS_MM = (
     *((side, parts.PLUG_HALF_MM, *strip) for side, strip in (
-        (1, (-11.2, -6.0, 55.0, 72.5)), (1, (9.0, 15.5, 55.0, 72.5)),
-        (-1, (-11.2, 15.5, 55.0, 59.5)), (-1, (-11.2, -9.0, 59.5, 72.5)), (-1, (12.0, 15.5, 59.5, 72.5)))),
+        (1, (-11.2, -6.0, parts.PLUG_Z_MM[0], 72.5)), (1, (9.0, 15.5, parts.PLUG_Z_MM[0], 72.5)),
+        (-1, (-11.2, 15.5, parts.PLUG_Z_MM[0], 59.5)), (-1, (-11.2, -9.0, 59.5, 72.5)), (-1, (12.0, 15.5, 59.5, 72.5)))),
     *((side, y, a, b, z, SOCKET_TOP_MM) for side, a, b, y, z in parts.PLUG_PADS_MM),
 )
 JUDGED_BELOW_MM = 118.0

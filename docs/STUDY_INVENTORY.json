@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 17333,
-      "sha256": "ea47f3474cb562dd3cf45d1cab67c70b22dcd1b0fdab31dc36441034de92c055"
+      "bytes": 17396,
+      "sha256": "db7fdf5c558004594c848c79d699e8bb9f8d1364a11585520d6b6c7478a62ae4"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -927,8 +927,8 @@
     },
     {
       "path": "hollow/SOCKET_LOADS.md",
-      "bytes": 11981,
-      "sha256": "e960f79a6527c05ce88a62e7739ff7c2a06139e84af45636cef82397c7976288"
+      "bytes": 11988,
+      "sha256": "f038ee024025d9e2a42b78ef39e6f6aa3dc11b4bbbe56053b9e38245e87f5231"
     },
     {
       "path": "hollow/STRENGTH.md",
@@ -1367,13 +1367,13 @@
     },
     {
       "path": "hollow/saddle_loads.py",
-      "bytes": 18361,
-      "sha256": "cb577cbca39b4a80d5018687c53c1cb33f9aa97f78706877d2767e6cb981917c"
+      "bytes": 18403,
+      "sha256": "a114eeab69ae13d0217a04be45767f6e861921d821da831c514473891b221491"
     },
     {
       "path": "hollow/saddle_loads.txt",
-      "bytes": 6671,
-      "sha256": "fe44a1922ad29d42d3b442e2acf5f6f0db9485f0fe7246eb58bceb8cdaa044bc"
+      "bytes": 6666,
+      "sha256": "3598298ae8b18db026288088c5de08a4ed15587345942e41345949e4dc5767c5"
     },
     {
       "path": "hollow/seat_review.py",
@@ -3591,5 +3591,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123189763
+  "total_bytes": 123189870
 }
