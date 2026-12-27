@@ -98,7 +98,7 @@ def arm_servos(volts=75, model_deg=None, signs=TRUE_SIGNS, zeros=TRUE_ZERO_DEG):
 
 def as_real(servo):
     """Its readings tremble by a step, and its gears rub."""
-    servo.tremble, servo.gears = random.Random(servo.id), friction_nm
+    servo.tremble, servo.gears, servo.load_scale = random.Random(servo.id), friction_nm, DUTY_LOAD
     return servo
 
 
