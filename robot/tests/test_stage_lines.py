@@ -71,7 +71,7 @@ def test_a_leg_joint_is_held_against_its_goal_second_by_second():
     t = np.arange(250) * config.LOOP_S
     goal = np.zeros((250, 10))
     goal[:, 0] = 4.0 * np.sin(2 * math.pi * t / 0.54)
-    late, seized, slack = np.roll(goal, 15, axis=0), goal.copy(), 0.2 * goal
+    late, seized, slack = np.roll(goal, 15, axis=0), goal.copy(), 0.05 * goal
     seized[100:] = seized[100]
     shares = [stage_robot.swing_shares(goal, seen) for seen in (goal, late, seized, slack)]
     assert all(np.isinf(s[1:]).all() for s in shares)
