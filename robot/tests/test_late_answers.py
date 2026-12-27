@@ -303,3 +303,14 @@ def test_a_late_state_answer_does_not_push_the_registers_answers_one_place_on(ms
     bus.patient = True
     want = {n: sim.servos[41].get(n) for n in NAMES}
     assert bus.read_registers(41, NAMES) == want
+
+
+def test_the_walks_write_does_not_wait_for_what_the_loops_question_still_owes():
+    sim = duck([41, 42])
+    sim.servos[42].mute = True
+    bus = buslib.Bus(Slow(sim, lambda k: 0.0008))
+    bus.patient = False
+    assert bus.read_twice([41, 42])[1] == [42]
+    bus.patient, before = True, bus.port.clock
+    bus.sync_write("Goal_Position", {41: 2000})
+    assert bus.port.clock == before and sim.servos[41].get("Goal_Position") == 2000
