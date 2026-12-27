@@ -402,7 +402,7 @@ def trim(rig, off, was):
     for _ in range(4):
         typed = armprep.typed(rig.hold_ask(
             f"\n>>> The legs read otherwise than the stand makes them, twice over: {', '.join(wide)}. A horn goes onto its shaft by teeth of {armprep.TOOTH_DEG:.0f} degrees, so a sound joint may sit up to half of that off{unset}. "
-            "Lay each sole inside its outline both times, and has each leg every screw tight and no bent part? y: the zeros of all ten leg joints are set from the stand, good to some 2 degrees, the sound ones too, "
+            "Lay each sole inside its outline both times, and has each leg every screw tight and no bent part? y: the zeros of all ten leg joints are set from the stand, most of them within 2 degrees and nearly all within 4, the sound ones too, "
             "once you have typed what the gauge says of the stand. n: nothing is stored.\n    Type y or n, then press Enter.")).lower()[:1]
         if typed in ("y", "n"):
             break
