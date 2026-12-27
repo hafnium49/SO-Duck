@@ -72,6 +72,9 @@ def test_a_leg_joint_is_held_against_its_goal_second_by_second():
     shares = [stage_robot.swing_shares(goal, seen) for seen in (goal, late, seized, slack)]
     assert all(np.isinf(s[1:]).all() for s in shares)
     assert min(shares[0][0], shares[1][0]) > 0.9 and shares[2][0] == 0.0 and shares[3][0] < stage_robot.LEG_MOVES_SHARE
+    spike = np.zeros((250, 10))
+    spike[120, 0] = 12.0                                 # for one cycle: no servo gets there
+    assert stage_robot.swing_shares(spike, np.zeros((250, 10)))[0] == math.inf
     step = np.zeros((250, 10))
     step[180:, 3] = 20.0                                 # the last second's one move, seen later
     assert stage_robot.swing_shares(step, np.roll(step, 15, axis=0) * (np.arange(250)[:, None] > 14))[3] > 0.9

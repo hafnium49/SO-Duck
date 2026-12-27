@@ -969,6 +969,28 @@ def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm
         stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
 
 
+def test_a_gripper_that_always_reads_the_same_voltage_does_not_hide_a_bad_lead(tmp_path):
+    """The lead was told by the gripper's reading alone."""
+    rig, _ = duck(tmp_path, 3)
+    step = rig.sim.step
+
+    def drops(dt):
+        step(dt)
+        lifts = rig.held is not None and rig.held.machine.mode == "moving"
+        for i in config.ARM_IDS.values():
+            servo(rig, i).set("Present_Voltage", 72 if lifts and i != config.ARM_IDS[config.JAW] else 78)
+    rig.sim.step = drops
+    assert take(rig, 3, "voltage") == 1, tail(rig)
+    stopped(rig, 3, "the drop along the arm, to servo 4", "press every plug")
+
+
+def test_a_stop_with_the_cube_in_the_jaw_says_to_take_it_out(tmp_path):
+    rig, _ = duck(tmp_path, 6)
+    rig.hands.answers["Is the cube in the gripper"] = "n"
+    assert take(rig, 6) == 1, tail(rig)
+    assert "Take the cube out of the jaw" in " ".join(rig.said[-6:]), tail(rig)
+
+
 def test_a_plug_that_gives_way_only_where_the_lead_is_stretched_is_found(tmp_path):
     """The lead was looked at only in the two seconds in which the arm draws the most, and it is not stretched then."""
     rig, _ = duck(tmp_path, 3)
