@@ -1805,6 +1805,22 @@ def test_a_robot_set_down_leaning_is_not_taken_for_upright(tmp_path, number, way
     stopped(rig, number, "the floor under it slopes by", "no cord, cable or fold lies under a foot")
 
 
+@pytest.mark.parametrize("number, prompt", [(4, "arm comes off its pad"), (6, "arm comes off its pad"), (6, "Pickup 1")])
+def test_a_robot_that_tips_after_it_was_set_down_is_seen_before_the_next_reach(tmp_path, number, prompt):
+    """The first rows of a reach were its upright, so it reached leaning by 15 degrees and passed."""
+    rig, _ = duck(tmp_path, number)
+    before, told = rig.hands.answers.get(prompt), []
+
+    def tips(text):
+        told.append(text)
+        rig.body.tilt = 15.0 if all(rig.body.feet) else 0.0
+        return before(text) if callable(before) else before or ""
+    rig.hands.answers = {prompt: tips} | rig.hands.answers | {prompt: tips}
+    assert take(rig, number) == 1, tail(rig)
+    assert told
+    stopped(rig, number, "the floor under it slopes by", "no cord, cable or fold lies under a foot")
+
+
 @pytest.mark.parametrize("number", [3, 4])
 def test_a_servo_that_does_not_read_its_warmth_moves_nothing(tmp_path, number):
     rig, _ = duck(tmp_path, number)
@@ -1836,6 +1852,25 @@ def test_a_leg_servo_that_lets_go_in_a_walk_ends_that_walk(tmp_path, name):
     assert take(rig, 5) == 1, tail(rig)
     stopped(rig, 5, "torque")
     assert "walks" not in rig.progress.steps(5) and not rig.progress.parts(5)
+
+
+def test_a_servo_whose_warmth_is_lost_in_a_walk_is_found_at_its_end(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    in_a_walk(rig, 0.3, lambda: leg(rig, "left_knee").set("Present_Temperature", 0))
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "the coldest servo is 23", "servo 23 does not read its own warmth")
+
+
+def test_a_knee_too_warm_for_the_reach_costs_no_second_walk(tmp_path, monkeypatch):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+
+    def warm(*_, **__):
+        raise stage.Stop("the left knee is warm", "Let it cool")
+    monkeypatch.setattr(stage_robot, "seen_to_stand", warm)
+    assert take(rig, 5) == 1, tail(rig)
+    assert "walks" in rig.progress.steps(5)
 
 
 def test_a_walk_that_passed_is_not_asked_for_again_after_a_stop(tmp_path):
