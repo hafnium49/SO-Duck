@@ -55,6 +55,31 @@ def test_a_press_acts_on_release_and_a_hold_after_one_second():
     assert "A" not in con(sample(2.2)).presses
 
 
+def test_a_button_held_for_just_about_the_second_is_one_or_the_other():
+    """Looked at twenty times a second, one that was let go between two looks was neither."""
+    for name, mode in (("A", "idle"), ("Y", "arm"), ("B", "park")):
+        for ms in range(900, 1100, 7):
+            con, got, down = gp.Conditioner(), [], 0.013
+            for n in range(40):
+                got += con(sample(0.05 * n, buttons={name: down <= 0.05 * n < down + ms / 1000})).presses
+            assert len([p for p in got if p in (name, name + "_hold")]) == (1 if name != "B" else 2 if "B_hold" in got else 1), (name, ms, got)
+
+
+def test_a_firm_press_of_a_and_b_stop_a_walk_and_never_start_one():
+    assert ("stop", None) in by_hand("walk", "free", buttons={"A": True}, seconds=1.5, axes=STICK)
+    assert {("stop", None), ("sound", None)} <= by_hand("walk", "free", buttons={"B": True}, axes=STICK)
+
+
+def test_a_stick_whose_spring_is_tired_moves_nothing_and_counts_as_centred():
+    rest = gp.Conditioner()(sample(0.0, {"left_y": 0.14, "right_x": -0.14}))
+    assert rest.sticks_centred() and rest.left_y == rest.right_x == 0
+    assert not gp.LinkWatch(0.5).update(gp.Sample(5.0, {"left_y": 0.14}, {}, (0, 0), changed_t=0.0), 5.0)      # nor for a link that froze
+    for held in (dict(axes={"left_y": 0.2}), dict(hat=(0, 1)), dict(axes={"right_trigger": 1.0})):
+        con = gp.Conditioner()
+        con(sample(0.0))
+        assert not con(sample(0.1, **held)).sticks_centred(), held
+
+
 def test_b_acts_on_the_way_down():
     assert "B" in gp.Conditioner()(sample(0.0, buttons={"B": True})).presses
 
@@ -97,13 +122,13 @@ TABLE = {
     "D-pad up, down": (dict(hat=(0, 1)), ("trim", ("gait_trim", 1)), ("tilts", ("jog", "turn", 1)), NOTHING, NOTHING, NOTHING),
     "D-pad left, right": (dict(hat=(1, 0)), ("next carry", ("carry", 1)), ("rolls", ("jog", "turn", 0)), ("Pick a target", ("select", 1)), NOTHING, NOTHING),
     "RB": (dict(buttons={"RB": True}), ("Projector", ("projector", None)), ("stored", ("arm_mode", "stored")), ("free", ("arm_mode", "free")),
-           ("Nothing", ("none", None)), NOTHING),
-    "X": (dict(buttons={"X": True}), ("Nothing", ("none", None)), ("Jaw", ("jaw", "toggle")), ("Jaw", ("jaw", "toggle")), ("Nothing", ("none", None)), NOTHING),
+           ("Nothing", ("none", None)), ("—", ("none", None))),
+    "X": (dict(buttons={"X": True}), ("Nothing", ("none", None)), ("Jaw", ("jaw", "toggle")), ("Jaw", ("jaw", "toggle")), ("Nothing", ("none", None)), ("—", ("none", None))),
     "Triggers": (dict(axes={"right_trigger": 1.0}), NOTHING, ("right closes", ("jaw_rate", 1.0)), ("same", ("jaw_rate", 1.0)), NOTHING, NOTHING),
-    "A": (dict(buttons={"A": True}), ("Pause", ("pause", None)), ("Pause", ("pause", None)), ("Go to the picked", ("go", None)), ("Nothing", ("none", None)), NOTHING),
-    "B": (dict(buttons={"B": True}), ("sound", ("sound", None)), ("Stop and hold", ("stop", None)), ("Stop and hold", ("stop", None)), NOTHING, NOTHING),
-    "Y": (dict(buttons={"Y": True}), ("To Arm", ("mode", "arm")), ("To Walk", ("mode", "walk")), ("To Walk", ("mode", "walk")), ("Nothing", ("none", None)), NOTHING),
-    "Y held": (dict(buttons={"Y": True}, seconds=1.2), ("Park", ("park", None)), ("Park", ("park", None)), ("Park", ("park", None)), ("Out of Park", ("unpark", None)), NOTHING)}
+    "A": (dict(buttons={"A": True}), ("Pause", ("pause", None)), ("Pause", ("pause", None)), ("Go to the picked", ("go", None)), ("Nothing", ("none", None)), ("—", ("none", None))),
+    "B": (dict(buttons={"B": True}), ("Stops the walk", ("stop", None)), ("Stop and hold", ("stop", None)), ("Stop and hold", ("stop", None)), NOTHING, ("—", ("none", None))),
+    "Y": (dict(buttons={"Y": True}), ("To Arm", ("mode", "arm")), ("To Walk", ("mode", "walk")), ("To Walk", ("mode", "walk")), ("Nothing", ("none", None)), ("—", ("none", None))),
+    "Y held": (dict(buttons={"Y": True}, seconds=1.2), ("Park", ("park", None)), ("Park", ("park", None)), ("Park", ("park", None)), ("Out of Park", ("unpark", None)), ("—", ("none", None)))}
 HELD = {("A", "Idle"): ("start", None), ("B", "Park"): ("shutdown", None)}               # the cells that say "Held:"
 COLUMNS = {"Walk": ("walk", "free"), "Arm, free control": ("arm", "free"), "Arm, stored motions": ("arm", "stored"), "Park": ("park", "free"), "Idle": ("idle", "free")}
 
@@ -135,6 +160,7 @@ def test_every_control_does_in_every_mode_what_the_operators_page_says():
                 assert words.startswith("Held:") and not got - {("none", None)}, (control, column, got)
                 assert by_hand(*COLUMNS[column], **hand | {"seconds": 1.2}) == {HELD[control, column]}, (control, column)
                 continue
+            got -= {("sound", None)}
             assert word in words and got == ({intent} if intent else set()), (control, column, words, got)
     for x, left in ((-1, -1), (1, 1)):                    # and the d-pad's other way
         assert by_hand("walk", "free", hat=(x, 0)) == {("carry", left)} and by_hand("arm", "stored", hat=(x, 0)) == {("select", left)}

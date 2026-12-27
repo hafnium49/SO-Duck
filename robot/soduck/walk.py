@@ -517,7 +517,7 @@ def subclass(upstream):
             elif c.hwi.missing or c.let_go or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
             else:
-                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop")
+                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body, support the arm and press the stop")
 
         def see_faults(self):
             """Keep what this cycle shows that a person may repair before the next command."""

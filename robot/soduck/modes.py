@@ -748,7 +748,7 @@ class ModeMachine:
 
     # ---------------------------------------------------------------- one cycle
     def cycle(self, intents, status):
-        before = self.mode
+        before, arm_mode = self.mode, self.arm_mode
         status.at = self._where(status.present)
         self._only_hot, self._battery_low = status.hot and status.battery != "critical", status.battery != "ok"
         self._hot_told = self._hot_told and status.hot and self.mode not in ("idle", "park")
@@ -771,6 +771,8 @@ class ModeMachine:
             self.need_centre = True
             self.free_ready = False
             self._free_goal = False              # the hold is this mode's own now
+        if self.arm_mode != arm_mode and not status.sticks_centred:
+            self.need_centre = True
         return out
 
     def _doing(self):
@@ -816,7 +818,7 @@ class ModeMachine:
         if status.sticks_centred:
             self.need_centre = False
         if self.need_centre:
-            intents = [i for i in intents if i.kind not in ("walk", "jog")]
+            intents = [i for i in intents if i.kind not in ("walk", "jog", "jaw_rate")]
         kinds = {i.kind: i for i in intents}
 
         if status.fixture:
@@ -1038,7 +1040,9 @@ class ModeMachine:
             self._say(out, "no move between carry postures is cleared for walking (decision 3)")
         self._own_stop_s = max(0.0, self._own_stop_s - LOOP_S)
         asked = "pause" in kinds or "stop" in kinds
-        if "stop" in kinds:                      # typed: always a stop, where A would walk on
+        if "stop" in kinds:                      # always a stop, where A would walk on
+            if self.paused and not self._arm_asked and kinds["stop"].why != "watch":
+                self._say(out, "it stands already: A, pressed for less than a second, walks on")
             kinds = {k: v for k, v in kinds.items() if k != "pause"} | ({} if self.paused else {"pause": kinds["stop"]})
         if status.tripped and not status.leg_silent:
             if not self.paused or asked:
@@ -1202,6 +1206,7 @@ class ModeMachine:
 
     def _arm(self, kinds, status, out):
         if "stop" in kinds:
+            self.need_centre = self.need_centre or not status.sticks_centred      # what is held over at that moment moves nothing afterwards
             self.after = None
             self.pending = None
             stop = kinds["stop"]
@@ -1211,8 +1216,7 @@ class ModeMachine:
                 self.stopping = True
                 self._say(out, "stopping")
             elif self.mode == "arm" and self.free is not None and self.free_ready and not fault:
-                self.need_centre = True          # B in free control: the jog brakes to a stop where it is
-                self._say(out, "stopped: holding")
+                self._say(out, "stopped: holding")       # B in free control: the jog brakes to a stop where it is
             else:                                # a watch's trip: hold where the arm is now
                 # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
                 # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,

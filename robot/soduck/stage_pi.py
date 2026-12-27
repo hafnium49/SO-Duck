@@ -83,7 +83,7 @@ class Pad:
 
     def read(self):
         pygame = self.pygame
-        if gp.gone(pygame, self.pad):
+        if gp.happened(pygame, self.pad)[0]:
             self.pad = None
         if not pygame.joystick.get_count():
             self.pad = None

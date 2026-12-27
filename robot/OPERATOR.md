@@ -36,14 +36,14 @@ A hold is 1 s.
 | X | Nothing: the jaw stays open in Walk | Jaw open or close | Jaw open or close | Nothing | — |
 | Triggers | — | Jaw: right closes, left opens, by the pull | The same | — | — |
 | A | Pause or resume | Pause or resume a motion under way; a jog ends when its stick is let go | Go to the picked target; while moving, pause or resume | Nothing | Held: start |
-| B | A sound | **Stop and hold** | **Stop and hold** | Held: torque off with the finger on the pad, then halt. With a sole on something it asks first: hold it once more within 30 s | — |
+| B | **Stops the walk,** and never starts one; with a sound, if a speaker is fitted | **Stop and hold** | **Stop and hold** | Held: torque off with the finger on the pad, then halt. With a sole on something it asks first: hold it once more within 30 s | — |
 | Y | To Arm | To Walk, by the hub | To Walk, by the hub | Nothing | — |
 | Y held | Park | Park | Park | Out of Park, to the hub | — |
 
-- **Stops.** In Walk: A pauses, and releasing the sticks commands zero. After A the robot first comes to a stand, about a second, and only then are the legs held. In Arm: B. In every mode: the independent stop.
-- **Nearly over is better than at the rim.** Against its rim a stick reads one value with the gamepad's link and without, so the program then walks at a share of the speed that stage 1 found, and the first walk's policy may stand still on that.
+- **Stops.** B, in Walk and in Arm. In Walk A pauses too, however long it is pressed, and releasing the sticks commands zero. After A the robot first comes to a stand, about a second, and only then are the legs held. In every mode: the independent stop.
+- **Nearly over is better than at the rim.** Against its rim a stick reads one value with the gamepad's link and without: if the link goes there, the robot walks on until the Pi itself notices, which stage 1 has timed. So the program then walks at a share of the speed that stage 1 found, and the first walk's policy may stand still on that.
 - **A stick that is only a little over moves nothing.** The first walk's policy stands still on a small command: forward and back below about half of the stick's way, sideways below about three quarters.
-- **After a mode switch or a resume:** nothing moves until both sticks are centred.
+- **After a mode switch, a stop or a resume,** and with a gamepad that is switched on late: nothing moves until the sticks, the d-pad and the triggers are let go.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
 - **Turning left while walking, both sticks at their ends,** is the command with which the first walk's policy still fell in simulation: 2 of 2,400 walks on the parts before, both on a robot whose ankles read a degree off, and none of 2,400 on those of now, where one walk straight back fell. At three quarters of the turning speed the same robot fell in none of 600. So turn with half the stick while it walks ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
 - **Walking ahead, keep the stick a little short of its end too.** With servos that rub harder than their published model says, 26 of 800 simulated walks fell at the sticks' ends and 1 of 800 at 0.8 of their way ([walks](../spikes/walking/REPORT.md#servos-that-rub-harder-under-load)). Walking back is slower by itself: the program holds it to 0.12 m/s.
@@ -72,7 +72,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | Command | Does |
 | --- | --- |
 | `start` | As holding A in Idle |
-| `stop` | As B in Arm. In Walk it stops the walk, and never starts one |
+| `stop` | As B |
 | `park`, `unpark` | As holding Y |
 | `legs` | Parked and with both feet in the air: the legs go the last degrees to their stance |
 | `shutdown` | As holding B in Park |
@@ -187,7 +187,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | Take hold of the robot by its body, now. It steps on for three seconds, and then it stops | Ctrl-C in a walk with a leg's servo silent: a stop at once would fell it | As it says |
 | ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop | The program was started and ended with the servos still holding from the run before | As it says, or start the walk again: it takes them over as they stand |
 | ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop | The program has ended, and a servo has no torque | As it says |
-| ended: every servo still holds the robot where it is. To switch off, hold it by its body and press the stop | The program has ended with the servos still on | Hold its body, support the arm, then the stop |
+| ended: every servo still holds the robot where it is. To switch off, hold it by its body, support the arm and press the stop | The program has ended with the servos still on | Hold its body, support the arm, then the stop |
 | the Pi does not switch itself off: wait a minute, then switch the power off | After B in Park: the torque is off, but this Pi's user may not switch it off | As it says |
 | the recording was not saved (…) | The card is full or cannot be written; the reason stands in the brackets. The robot holds, and the last line says what to do with it | Set the robot down as that line says. Then make room on the card (`df -h`), before the next walk |
 | … not written down (…): … | The next command cannot ask for what went wrong here, a fall or a silent servo | Before the next walk, take the stages that the line names |
@@ -225,6 +225,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | it stands on its feet, and the legs will let go: hold the robot by its body, or set it on its stand, then hold B again | B held in Park while a sole presses on something. The second B within 30 s switches off |
 | at the other stance's hub | A stance change finished |
 | already in the … stance | Nothing to do |
+| it stands already: A, pressed for less than a second, walks on | B, or an A held for a second, in Walk while it stands |
 | stopping, stopped: holding | B or a watch: slowing, then holding |
 | link lost: holding; centre both sticks and press A | The gamepad link is lost. Recovery requires a fresh centred A press and release. In Park the terminal still accepts `shutdown` while disconnected. A `stop` typed meanwhile is carried out once the link is back: the arm then does not go on to its target. |
 | another gamepad, …, and stage 1 learned the controls of …: it is not listened to | Another gamepad than the one of stage 1 is on. It may count its sticks the other way, so it moves nothing. Switch the learned one on and this one off. To keep the new one, take stage 1 again |
