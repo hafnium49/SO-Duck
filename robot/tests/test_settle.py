@@ -649,6 +649,33 @@ def test_a_correction_that_never_repeats_itself_is_taken_after_three_rounds(monk
     assert (told, len(asked)) == ("go", 4), detail
 
 
+def test_legs_a_degree_off_leave_the_correction_room():
+    """The stored pickup comes within 0.2 % of the shoulder's load limit and 0.3 degrees of a joint's end. With legs held by their gears
+    0.3 degrees off, a third of all corrections were refused for the one or the other, and the pickup stopped."""
+    fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
+    pose, rng = motion.at(settle.rests(motion)[-1]), np.random.default_rng(1)
+
+    def feet(legs):
+        a, b = armlib.sole_frames(ARM, legs)
+        between = np.linalg.inv(a) @ b
+        return np.r_[between[:3, 3] / 0.1, guard.matrix_to_rotvec(between[:3, :3])]
+    turn = np.array([(feet(pose[:10] + 1e-5 * e) - feet(pose[:10])) / 1e-5 for e in np.eye(10)]).T
+    standing = np.eye(10) - np.linalg.pinv(turn) @ turn          # what the legs can give way while both feet stand
+    for degrees in (0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 1.0):
+        off = np.radians(standing @ rng.uniform(-degrees, degrees, 10) + rng.uniform(-0.2, 0.2, 10))
+        q, _ = fix.solve(pose[10:], pose[:10], pose[:10] + off)
+        fix.crouch, refused = pose[:10].copy(), set()
+        for legs, arm, jaw in fix._path(motion, q - pose[10:], off)[::4]:
+            fix.arm.set_stance(legs)
+            refused |= set(fix.arm.check(arm, jaw, *fix.arm.fk(arm, jaw), clearance=settle.CLEARANCE)[1])
+        assert not refused, (degrees, refused)
+        fix.applied = q - pose[10:]                              # and what is sent is what was looked at
+        for row in motion.postures[::40]:
+            sent = row[10:] + fix.weight(row[None, :10])[0] * (q - pose[10:])
+            assert np.allclose(row[10:] + fix.shift(row), np.clip(sent, np.minimum(fix.arm.low, row[10:]), np.maximum(fix.arm.high, row[10:])))
+            fix.crouch, fix.applied = pose[:10].copy(), q - pose[10:]
+
+
 def test_the_guards_look_at_the_way_does_not_use_up_the_corrections_time(monkeypatch):
     """270 postures, one a cycle, each round. With readings that tremble a second round comes as a rule, and a sound robot's first pickup
     ended in "the arm did not settle on it"."""

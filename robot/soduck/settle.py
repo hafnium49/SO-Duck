@@ -216,7 +216,10 @@ NEAR, FADE = math.radians(4.0), math.radians(3.0)      # rad: the correction hol
 CHECK_EVERY = 6                                        # postures of the path between two checks
 SAME = math.radians(0.1)                               # rad: solved again to the same correction
 TIMEOUT_S = 12.0
-CLEARANCE = 0.005
+CLEARANCE = 0.003                                      # the stored path keeps 5 mm; legs that read 0.3 degrees off tilt the floor under
+#                                                        the gripper by 1.5 mm
+LOAD_ROOM = 1.08                                       # the stored path comes within 0.2 % of the shoulder's load limit, the most an SO-101
+#                                                        as bought carries; with the legs a degree off the correction goes 6 % past it
 RESERVE = math.radians(0.5)                            # the stored postures keep 2 degrees from each range's end, and the
 #                                                        pickup lies on that line at two joints: the correction may use the rest
 POINT_LEFT, TURN_LEFT = 0.0015, math.radians(4.0)      # what a joint at its end may leave: the cube forgives a small turn
@@ -235,6 +238,7 @@ class Correction:
         build = [config.BUILD_LIMITS_DEG.get(j, (None, None)) for j in config.ARM]
         self.arm.low = np.radians([a if b is None else max(a, b) for (a, _), (b, _) in zip(ends, build)]) + RESERVE
         self.arm.high = np.radians([a if b is None else min(a, b) for (_, a), (_, b) in zip(ends, build)]) - RESERVE
+        self.arm.limit_empty, self.arm.limit_loaded = LOAD_ROOM * arm.limit_empty, LOAD_ROOM * arm.limit_loaded
         self.applied = np.zeros(6)                     # at full weight, where the arm is now
         self.crouch = None
         self._clear()
@@ -259,7 +263,12 @@ class Correction:
         if weight == 0.0:
             self.applied = np.zeros(6)
             self._clear()
-        return weight * self.applied
+        return self._inside(np.asarray(pose, float)[10:], weight * self.applied) - np.asarray(pose, float)[10:]
+
+    def _inside(self, q, shift):
+        """The stored angles q with the shift on them, a joint that would pass its end at its end: solved for a rest, the
+        shift would else take a joint past it where the path goes nearer to the end than the rest does."""
+        return np.clip(q + shift, np.minimum(self.arm.low, q), np.maximum(self.arm.high, q))
 
     def solve(self, target, legs_stored, legs_now):
         """The six angles that put the gripper where `target` puts it on the stored legs, seen from the soles, with the legs
@@ -357,7 +366,7 @@ class Correction:
         rows = sorted(set(rows[::CHECK_EVERY]) | {rows[-1]} | {i for i in motion.stops if weight[i] > 0})
         out = []
         for i in rows:
-            q = motion.postures[i, 10:] + weight[i] * shift
+            q = self._inside(motion.postures[i, 10:], weight[i] * shift)
             jaws = {float(motion.jaw_path[i])} | ({motion.back_jaw} if motion.back_jaw is not None else set())
             out += [(motion.postures[i, :10] + legs_off, q, jaw) for jaw in jaws]
         return out[::-1]
