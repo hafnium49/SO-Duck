@@ -80,6 +80,8 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 ```
 
 - It says what to do by hand and waits for Enter. It then takes the readings, holds each against its limit in the tables below, and ends in **PASS** or **STOP**. A STOP says in one line what to do, and the same command goes on from the step that stopped, or from an earlier one that the repair touched. Nobody reads a log.
+- From stage 4 on the PC stands on the floor too, behind the robot's place and to its right: the keyboard, the stop and the robot are within reach of one another.
+- The Pi is switched off before its power is: the command offers it at the end, after a STOP too. Then a repair, or the night.
 - After stage 5, `bash robot/stage.sh walk` is every walk that is no stage: [a walk](robot/OPERATOR.md#a-walk), in nine steps.
 - What is done with plugs, it asks for before the power comes on. No plug inside the closed body is touched after the conversion.
 - Stage 2 runs on the PC itself, with the arm's own board at its USB. The others run on the Duck, over ssh. What stage 2 found goes onto the Duck when stage 3 starts.
@@ -123,6 +125,8 @@ It finds the board. The six of the follower arm are done in one chain when each 
 The rest of the arm is built on the table, `hollow/BUILD.md` steps 4 to 9, indexing each horn. It goes onto the mount **after stage 1 has passed and before stage 2**, with the robot on its stand and nothing powered (steps 10 and 11). Stage 1 may have to turn the robot over every side to calibrate the IMU, which the fitted arm forbids.
 
 ## Stage 1: the Pi in the body
+
+**The first time on the stand,** the tape's backing stays on: it grips at the first touch, and [the robot's place](spikes/stand/REPORT.md#where-the-robot-goes) is good to 3 mm. Set it down, measure from the closed shell, draw the plate's edges on the belly in pencil, lift it, peel the backing, and set it down on the marks.
 
 Nothing is powered but the Pi. The robot is on its [stand](spikes/stand/REPORT.md), the arm not yet built on its mount, the independent stop pressed, so no servo has power.
 

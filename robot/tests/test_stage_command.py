@@ -644,3 +644,19 @@ def test_no_walk_without_the_stages_or_beside_the_sellers_program(desk, brought_
     (desk.home / "so_duck/policy.onnx").unlink()
     code, out = desk("walk", "\n\n")
     assert code == 1 and "The stages come first" in out and not (desk.pi / "walked").exists(), out
+
+
+@pytest.mark.parametrize("answer, off", [("y", True), ("", False), ("n", False)])
+def test_after_a_stop_the_pi_can_be_switched_off_before_its_power(brought_up, answer, off):
+    """Only a pass offered it, and the repair's first line was to switch the power off, on a running Pi."""
+    write(brought_up.pc / ".so-duck/policy.onnx", "the cleared policy")
+    code, out = brought_up("4", f"\n{answer}\n", "stopped")
+    assert code == 1 and (brought_up.pi / "down").exists() == off and ("Switch the power off now" in out) == off, out
+
+
+@pytest.mark.parametrize("stage_, words", [("1", "steps 4 to 11), then: bash robot/stage.sh 2"), ("3", "Next: bash robot/stage.sh 4"), ("5", "bash robot/stage.sh walk"), ("6", "The bring-up is done")])
+def test_a_pass_names_what_comes_next(brought_up, stage_, words):
+    write(brought_up.pc / ".so-duck/policy.onnx", "the cleared policy")
+    write(brought_up.home / "so_duck_record/stage2/for_the_duck.json", "{}")
+    code, out = brought_up(stage_, "\n\nn\n" if stage_ == "1" else "\nn\n")
+    assert code == 0 and words in out, out

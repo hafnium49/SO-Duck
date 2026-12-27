@@ -390,9 +390,9 @@ HELD="see that the stand's cord holds it down round the foot of the arm's mount,
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
     1) before="This stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
-    2) before="$OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. The cable is short: put the board on a box about 15 cm high beside the stand. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
-    3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
-    [4-6] | walk) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
+    2) before="$OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and the arm's own board; put its cap on the Duck's half. Connect that board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. Have at hand: the angle gauge, a ruler, and the 100 g weight on its thread. The cable is short: put the board on a box about 15 cm high beside the stand. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
+    3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. (If this stage goes on after a stop, with every lead as it was, nothing is unplugged and the Duck may stay on.) Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
+    [4-6] | walk) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
 esac
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == 2 ]] || pause "$before"
@@ -453,7 +453,19 @@ elif ((code > 1)); then
 fi
 if fetch "$what"; then echo "Results: $rec/stage$what"; for_a_session "$rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
 ended=yes
-((code == 0)) || exit 1
-printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
-read -r answer || answer=n
+if ((code == 0)); then
+    case $what in
+        1) echo "Next: the arm onto its mount, the Duck switched off (hollow/BUILD.md, steps 4 to 11), then: bash robot/stage.sh 2" ;;
+        5) echo "Next: bash robot/stage.sh 6. And from now on it walks, whenever you like, with: bash robot/stage.sh walk (robot/OPERATOR.md, A walk)" ;;
+        6) echo "The bring-up is done. From now on: bash robot/stage.sh walk (robot/OPERATOR.md, A walk)" ;;
+        *) echo "Next: bash robot/stage.sh $((what + 1))" ;;
+    esac
+    printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
+    read -r answer || answer=n
+else
+    ((code == 1)) || exit 1
+    printf '\n>>> Before its power switch is touched, for a repair or for tonight, the Pi has to be switched off. The stop pressed: do it now? y and Enter for yes, Enter alone to leave it on: '
+    read -r answer && [[ -n $answer ]] || answer=n
+fi
 case $answer in "" | [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on." ;; esac       # the Japanese ones: with that input on
+exit "$code"

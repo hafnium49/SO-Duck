@@ -168,7 +168,8 @@ def legs_home(drive):
 
 def unpark(drive):
     if drive.machine.mode == "park":
-        drive.ask("\n>>> Hands clear of the robot: on Enter the arm comes off its pad. Watch that no cable catches on it or on the stand: if one does, use the stop.\n    Then press Enter.")
+        catches = "take the robot by its body first, for the stop lets go of its legs too, and then press the stop" if any(drive.controller.last_feet or ()) else "use the stop"
+        drive.ask(f"\n>>> Hands clear of the robot: on Enter the arm comes off its pad. Watch that no cable catches on it or on the stand: if one does, {catches}.\n    Then press Enter.")
         drive.type("unpark", drive.resting, "the way off the pad")
     drive.settle("the hub")
     jaw_closed(drive)                                    # a hand may have shut it further: does it move at all?
@@ -197,6 +198,7 @@ def legs_reading(sheet, drive, what):
 def finish(rig, sheet):
     drive = robot(rig)
     if drive.machine.mode != "park":
+        drive.ask("\n>>> Hands clear of the arm: on Enter it goes to its pad, and the legs stay held.\n    Then press Enter.")
         drive.type("park", lambda: drive.machine.mode == "park" and drive.at_pad(), "the way to the pad")
     drive.run(0.5)
     return drive
@@ -793,7 +795,8 @@ BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: s
 ROOM = {"x": "a metre and a half of clear floor that way", "y": "a metre and a half of clear floor that way", "yaw": "a metre of clear floor all round it, for you too"}
 LOOSE = "one hand on the tether, close behind the robot and no higher than its roof, the cord in a loose bow: a pull of 200 g on it can make the robot fall"
 TETHER = ("Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. "
-          "Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot. No servo holds anything yet.")
+          "Where you hold the cord, hold the lead up with it: its weight is not to hang on the robot. Put the PC on the floor too, behind the robot's place there and to its right: from now on the keyboard, the stop and the robot are "
+          "within reach of one another. No servo holds anything yet.")
 
 
 def onto_floor(rig, sheet, stance="study", board=False):
@@ -1321,7 +1324,7 @@ def walk_it(rig, drive, command, k, sign):
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
     else:
-        rig.ask(where + f"Bend down to it: {LOOSE}. That hand has the stop too, the other the gamepad. After Enter press A on the gamepad and let it go. It has to stand for four seconds then, so count to four. Then {walk} "
+        rig.ask(where + f"Bend down to it: {LOOSE}. That hand has the stop too, the other the gamepad. After Enter press A on the gamepad and let it go: there is a minute and a half for it, so nothing hurries. It has to stand for four seconds then, so count to four. Then {walk} "
                 "Push the stick well over, but not against its rim, and leave the other directions alone. If it goes another way than that, or steps on its spot, let the stick go and take it by its body, then press the stop. "
                 "It leans 15 degrees to its left all the time. If it leans further, let the stick go and take it by its body, never by its arm. If it falls all the same, press the stop and let it lie.")
         rig.walk_told = True
