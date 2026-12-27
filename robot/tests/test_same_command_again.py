@@ -243,7 +243,7 @@ def test_an_answer_that_comes_late_is_a_missed_one_in_stage_3s_look_at_the_bus(t
     port.reset_input_buffer = late.clear                 # what came too late goes before the next question
     rig.on_say["two minutes, nothing to do"] = lambda r: setattr(port, "read", slow)
     assert take(rig, 3, "bus") == 1
-    stopped(rig, 3, "loops with a missed answer, from [46]")
+    assert "too late for the loop" in stopped(rig, 3, "loops with a missed answer, from [46]")["do"]
 
 
 def test_a_ctrl_c_while_all_are_asked_after_a_stop_leaves_nobody_untold(tmp_path, monkeypatch):
