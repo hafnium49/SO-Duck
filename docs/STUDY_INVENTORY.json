@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 50143,
-      "sha256": "54936b5bfd1127e745610111cfb3b9420f74c65c4e1b7154fdc477d150f07696"
+      "bytes": 50183,
+      "sha256": "ecc616f1440c342c2f9ec626054d9e54f5c7b9f39fae54d589b9f2362fe8b863"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 47580,
-      "sha256": "c794c1ac242a3d40d9c095bfcffb5b50473a54708265a26a773bed800dc0ba87"
+      "bytes": 47612,
+      "sha256": "b785ce7cc97e0f4fc21b0c1355b498450ff87a70afff54f1abd9fe9dcc0f9e5a"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1557,8 +1557,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 37408,
-      "sha256": "122995e9c9510d441fc0390f71be0cc268a2e34301603d4b872ec54c4e9926de"
+      "bytes": 37703,
+      "sha256": "f1e218559705ca3a037ddaa71131f4afb28831d26b2b89509862fc6ff5479e08"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -2063,7 +2063,7 @@
     {
       "path": "robot/tests/test_walking_report.py",
       "bytes": 7206,
-      "sha256": "2defcfae4d52acf024f32dadda8048c3021c71eddd045094e3995200c88611c7"
+      "sha256": "de068c27d0e2972e646428a4500db58a011368fea0142f8ad05a41fc63532353"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3451,5 +3451,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 88496714
+  "total_bytes": 88497081
 }
