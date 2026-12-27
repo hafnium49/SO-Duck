@@ -115,14 +115,15 @@ def shaded(part, normal, depth, colours, px):
     return np.rint(255 * out).astype(np.uint8)
 
 
-def rgb_png(pixels):
+def rgb_png(pixels, words):
+    """words: kept in the picture, as its text "Drawn from"."""
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
     up = pixels.astype(np.int16)                                     # each row as its difference from the one above: a third of the size
     rows = np.vstack([up[:1], np.diff(up, axis=0)]).astype(np.uint8).reshape(len(pixels), -1)
     data = np.hstack([np.full((len(rows), 1), 2, np.uint8), rows]).tobytes()
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", pixels.shape[1], pixels.shape[0], 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(data, 9)) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", pixels.shape[1], pixels.shape[0], 8, 2, 0, 0, 0)) + chunk(b"tEXt", b"Drawn from\0" + words.encode()) + chunk(b"IDAT", zlib.compress(data, 9)) + chunk(b"IEND", b"")
 
 
 def png(values, levels=24):

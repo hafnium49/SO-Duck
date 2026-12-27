@@ -48,7 +48,7 @@ item,count,name,group,part number or file,material,mass,place in the drawing,sou
 47,1,Battery holder,Electronics in the body,holder,,Not given alone. It is inside the trunk's mass.,"upstream's, not confirmed","stock/robot.xml, stock/assets/holder.stl"
 48,1,Raspberry Pi Zero 2 W with its expansion board,Electronics in the body,Provisional place,,"26 g, assumed",approximate,"WIRING.md, The Pi's place"
 49,1,Speaker with its amplifier,Electronics in the body,"Marker, no size",,"15 g, assumed",approximate,WIRING.md; spikes/handoff/handoff.json
-50,1,5 V regulator,Electronics in the body,"Marker, no size",,"10 g, assumed",approximate,WIRING.md; spikes/handoff/handoff.json
+50,1,5 V regulator,Electronics in the body,"Marker, no size",,"10 g, assumed",approximate,"CONVERSION.md, step 5"
 51,2,Foot switch,Electronics in the body,"Marker, no size",,Not given,approximate,WIRING.md; DESIGN.md section 4
 52,1,"Lever connectors of the stop and the arm's lead, and its fuse",Cables and the stop,"WAGO 221-612, 221-613, 221-413; 5 A blade fuse",,"45 g with their wires, estimated",approximate,"WIRING.md, The independent stop, step 5"
 53,1,XT60 plug of the stop,Cables and the stop,"XT60, 12 AWG",,In the connectors' 45 g,approximate,"WIRING.md, The independent stop, step 6"

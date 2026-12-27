@@ -185,12 +185,11 @@ send_program() {
     tar -czf - -C "$part" . | ssh "${opts[@]}" "$target" 'rm -rf ~/so_duck.new && mkdir ~/so_duck.new && tar -xzf - -C ~/so_duck.new'
     rm -rf "$part"
     # A pass from stage 3 on is the program's that took it (stage.py, passed): the newer one is not put there before that is said.
-    local lost answer
+    local lost
     lost=$(remote <<<'cd ~/so_duck.new/robot && [[ -f ~/so_duck/robot/soduck/stage.py ]] && PYTHONPATH=~/so_duck.new/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; from pathlib import Path; print(stage.undone_by_this(stage.RECORD, Path.home() / \"so_duck/robot/soduck\"))" 2>/dev/null') || lost=""
     if [[ -n $lost && $what == [3-6] ]]; then
-        printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings.\n    y and Enter for the new ones, Enter alone to go on with those on the Duck: ' "$lost"
-        read -r answer && [[ -n $answer ]] || answer=n
-        case $answer in [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) ;; *) remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0 ;; esac
+        printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings.\n' "$lost"
+        yes_or_no "Take the new ones? n goes on with those on the Duck." || { remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0; }
     fi
     remote <<EOF
 $COMMON
@@ -474,6 +473,7 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     pause "$before"
     local mine=$HOME/so-duck-record/arm code=0
     mkdir -p "$mine"
+    echo 2 > "$begun"
     cd "$here"
     "$py" -u -m soduck stage 2 --record "$mine" --config "$mine/duck_config.json" --fetched "$rec" || code=$?
     ended=yes
@@ -481,6 +481,7 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     echo "Results: $mine/stage2"
     for_a_session "$mine/stage2"
     ((code == 0)) || exit 1
+    rm -f "$begun"
     printf '\n>>> Press the stop, and pull the supply'\''s mains plug. The Duck takes over what was found when stage 3 starts.\n'
     exit 0
 }
@@ -567,17 +568,29 @@ MAT="Open the play mat: the robot will stand on its middle, and the stand goes w
 [[ $what != walk ]] || MAT="The robot walks on a hard, level, bare floor, two metres clear, with no mat: on the mat it falls far more often."
 ON_FLOOR="Set the stand on the floor, without its clamps, its middle 1.3 m from where the robot will stand, so that the stop with its 2 m lead lies between the two within reach of both. Set the robot on the stand, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
 HELD="see that the stand's cord holds it down round the foot of the arm's mount, pulled tight again (spikes/stand/REPORT.md)"
-GOES_ON="Going on after a stop, with every lead as it was? Then"
+GOES_ON="This stage was begun before and did not end. If nothing was unplugged or moved since, it goes on where it was:"
 OFF="Before anything is plugged: the stop pressed, the Duck's power switch off, the 7.5 V supply's mains plug pulled. Then"
 case $what in  # what is done by hand before the power comes on; no plug is touched after it
-    1) before="$GOES_ON leave the Duck and its plugs as they are, the stop pressed, and press Enter. Otherwise: this stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
-    2) before="$GOES_ON leave every plug as it is, the stop pressed, see that both clamps and the cord are tight, and press Enter. Otherwise: $OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Put the arm's own board on a box about 15 cm high beside the stand. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and that board; put its cap on the Duck's half. Connect the board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. Have at hand: the angle gauge, a ruler, and the 100 g weight on some 70 cm of thread. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
-    3) before="$GOES_ON leave the Duck and every plug as they are, the stop pressed; both soles in their outlines, the cord tight, the arm on its pad with the jaw closed, and press Enter. Otherwise: $OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
+    1) before="This stage tips the robot on its nose and its side, so it is run without the arm: if the arm is on the Duck, take it off first (MAINTENANCE.md, Inside the body, step 1). Plug the stop's lead into the Duck, the stop pressed, and set the robot on its stand, clamped to the table at both back corners, without the blocks under its feet, and press the belly onto the plate's tape. Switch the Duck on with its battery charged, the stop still pressed: no servo has power." ;;
+    2) before="$OFF $ON_STAND, the arm on its mount (hollow/BUILD.md, steps 4 to 11), and $HELD. Put the arm's own board on a box about 15 cm high beside the stand. Unplug the stop's lead from the Duck and plug it into the adapter between the 7.5 V supply and that board; put its cap on the Duck's half. Connect the board to the shoulder yaw servo's free socket, from below, with one of the 40 cm servo cables, and by USB to this PC. Have at hand: the angle gauge, a ruler, and the 100 g weight on some 70 cm of thread. See once more that both clamps and the cord are tight: a hand that pulls sideways at the gripper with less than 1 kg tips a loose stand. Then the mains plug in again. The Duck stays off for this whole stage." ;;
+    3) before="$OFF $ON_STAND, and $HELD. At the shoulder yaw servo, pull the plug of the arm's own board straight down and out, and put the arm's lead there, which comes out of the Duck's roof. Plug the stop's lead back into the Duck. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged full, for this stage runs on it for more than an hour, the stop still pressed." ;;
     gamepad) before="The stop pressed, the robot on its stand, and the arm, if it is on, on its pad. Switch the Duck on, if it is off." ;;
     [4-6] | walk) before="The stop pressed, the stand's hold-down cord taken off. $MAT $ON_FLOOR. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
 esac
 OLD_CARD="the Duck's card is an older copy: this PC has seen more of the Duck than the card knows"
 SINCE="The stop stays pressed. What was replaced, set or passed since is not on that card, so the stages come again from the first: take the arm off (MAINTENANCE.md, Inside the body), then bash robot/stage.sh 1. It puts back what this PC has kept."
+# The last command here was this same stage, and it did not pass: then nothing has to be plugged again.
+begun=$HOME/so-duck-record/begun
+if [[ $what == [1-3] && $(cat "$begun" 2>/dev/null) == "$what" ]]; then
+    case $what in
+        1) still="the stop pressed, the Duck on its stand without the blocks, the arm off it, and switched on, its battery charged" ;;
+        2) still="the stop pressed, both clamps and the cord tight, the supply's mains plug in, the Duck switched off" ;;
+        3) still="the stop pressed, both soles in their outlines, the cord tight, the arm on its pad with the jaw closed, and the Duck switched on, its battery charged" ;;
+    esac
+    before="$GOES_ON see that it still stands so: $still. Then press Enter.
+    If something was unplugged or moved: $before"
+fi
+[[ $what != [1-6] && $what != walk && $what != inspected && $what != changed && $what != prepare && $what != gamepad ]] || rm -f "$begun"
 [[ $what != [2-6] ]] || before="Glasses on, no child, pet or visitor in the room, the full bucket by the door. $before"
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
@@ -638,6 +651,7 @@ if [[ $what == walk ]]; then
 fi
 record_folder "$HOME/so-duck-record/stages"
 ended=
+[[ $what != [13] ]] || echo "$what" > "$begun"
 trap '[[ -n $ended ]] || printf "\nSTOP: the command did not get to its end (see above).\nWhat to do: Press the stop, then run the same command again.\n" >&2' EXIT
 if [[ $what == 2 ]]; then
     arm_on_pc
@@ -666,6 +680,7 @@ fi
 if fetch "$what"; then echo "Results: $rec/stage$what"; for_a_session "$rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
 ended=yes
 if ((code == 0)); then
+    rm -f "$begun"
     case $what in
         1) echo "Next: the arm onto its mount, the Duck switched off (hollow/BUILD.md, steps 4 to 11), then: bash robot/stage.sh 2" ;;
         5) echo "Next: bash robot/stage.sh 6. And from now on it walks, whenever you like, with: bash robot/stage.sh walk (robot/OPERATOR.md, A walk)" ;;

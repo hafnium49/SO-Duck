@@ -1,5 +1,7 @@
 """The set of drawing sheets: what each shows, where its views lie, and its dimensions, worked out from the scene."""
 
+import hashlib
+
 import numpy as np
 
 import bp_scene as bp
@@ -48,18 +50,25 @@ class Posed:
         return (v.min(0) + v.max(0)) / 2
 
 
+def drawn_from(scene):
+    """What the README's picture hangs on, as one checksum: the model, the posture and the meshes of the printed parts."""
+    names = {bp.MODEL, "hollow/overhead.csv", "robot/soduck/data/motions.json", *(m["file"] for p in scene["items"] if bp.of_robot(p) for m in p["meshes"] if m.get("file", "").startswith(("hollow/parts/", "crosswise/")))}
+    return hashlib.sha256("".join(bp.sha(n) for n in sorted(names)).encode()).hexdigest()
+
+
 def look(scene, posture="overhead"):
-    """The whole robot in its colours, from its front right: the README's picture."""
+    """The whole robot in its colours, from its front right: the README's picture. Green: printed new, the shoulder part too."""
+    green = next(m["colour"] for p in scene["items"] if p["id"] == "shoulder-mount" for m in p["meshes"])
     k = next(i for i, p in enumerate(scene["postures"]) if p["id"] == posture)
     pose, meshes, colours = Posed(scene, None, k), [], []
     for part in filter(bp.of_robot, scene["items"]):
         T = pose.place(part)
         for v, f, colour in bp.geometry(part):
             meshes.append((np.asarray(v) @ T[:3, :3].T + T[:3, 3], np.asarray(f)))
-            colours.append(colour or (0.7, 0.7, 0.7))
+            colours.append(green if part["number"] == "Rotation_Pitch_SO101" else colour or (0.7, 0.7, 0.7))
     view = isometric(-40.0, 14.0)
     _, part, normal, depth = raster(meshes, view, 1.0, 3.4, 30.0)
-    return rgb_png(shaded(part, normal, depth, colours, 3.4)[::-1])
+    return rgb_png(shaded(part, normal, depth, colours, 3.4)[::-1], drawn_from(scene))
 
 
 def mm(value):
