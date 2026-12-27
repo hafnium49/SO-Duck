@@ -1,13 +1,13 @@
 # The forearm link and the shoulder part: walking tires them, and falls crack the link
 
-**As they were printed until 2026-12-27, both parts would have cracked within minutes of walking with the arm on.** The forearm link uses up its design life in 7 minutes and the SO-101's own shoulder part, `Rotation_Pitch_SO101`, in 10, or in 6 and 2 on the worst robot tried, by the calculation that gives the neck mount its hours ([STRENGTH.md](STRENGTH.md#walking-tires-it)). Both are now printed solid inside where their plastic works hardest, and the forearm link has rounder corners. They then last about as long as the mount. **A fall can still crack the forearm link,** about one ordinary fall in seven, so it is looked at after every one ([maintenance](../MAINTENANCE.md#inspection)). Everything here is from simulation and CAD. Nothing has been printed or loaded.
+**As they were printed until 2026-12-27, both parts would have cracked within minutes of walking with the arm on.** The forearm link uses up its design life in 7 minutes and the SO-101's own shoulder part, `Rotation_Pitch_SO101`, in 10, or in 6 and 2 on the worst robot tried, by the calculation that gives the neck mount its hours ([STRENGTH.md](STRENGTH.md#walking-tires-it)). Both are now printed solid inside where their plastic works hardest, and the forearm link has rounder corners. They then last as long as the mount or longer. **A fall can still crack the forearm link,** about one ordinary fall in seven, so it is looked at after every one ([maintenance](../MAINTENANCE.md#inspection)). Everything here is from simulation and CAD. Nothing has been printed or loaded.
 
 ## What changed
 
 | Part | Before | Now | Added |
 | --- | --- | --- | ---: |
 | `Rotation_Pitch_SO101`, the stock shoulder part, from the follower arm | Two walls, 15 % infill | The same shape, solid in its neck: two boxes ([settings](BUILD.md#printing)). Printed anew | 7.0 g |
-| `elbow_to_forearm_roll` | Two walls, 8 % infill, corners of 4 mm between arms and web | 285 small solid boxes, 6 g in all ([`cad/forearm_zones.csv`](cad/forearm_zones.csv)). Corners of 7 and 10 mm, each arm runs out on the servo's holder in one slope, and its outer face stands 1.4 to 2 mm further out from the web on | 9.1 g |
+| `elbow_to_forearm_roll` | Two walls, 8 % infill, corners of 4 mm between arms and web | 390 small solid boxes, 7 g in all ([`cad/forearm_zones.csv`](cad/forearm_zones.csv)), and 6.5 % infill. Corners of 7 and 10 mm, each arm runs out on the servo's holder in one slope, and its outer face stands 1.4 to 2 mm further out from the web on | 9.3 g |
 
 The forearm link is still the under arm's Y fork, hollow, with the web behind the upper arm's swing. Where the gripper passes over the web with the wrist folded back, two shallow hollows, up to 1.7 mm deep, leave it the 5 mm that every stored motion keeps.
 
@@ -19,12 +19,12 @@ Hours at full stick with all commands together, the arm at the carry posture, un
 | --- | --- | ---: | ---: |
 | `elbow_to_forearm_roll`, before | the mount gives way | 0.12 | 2.3 |
 | `elbow_to_forearm_roll`, before | all together 3 | 0.094 | 1.8 |
-| `elbow_to_forearm_roll`, now | nominal | 10 / 6.1 | 140 / 88 |
-| `elbow_to_forearm_roll`, now | the mount gives way | 2.6 / 1.6 | 40 / 26 |
-| `elbow_to_forearm_roll`, now | all together 1 | 3 / 2.1 | 47 / 33 |
-| `elbow_to_forearm_roll`, now | all together 2 | 4.9 / 3.4 | 71 / 50 |
-| `elbow_to_forearm_roll`, now | all together 3 | 1.9 / 1.3 | 29 / 21 |
-| `elbow_to_forearm_roll`, now | all together 4 | 8.6 / 6.1 | 120 / 87 |
+| `elbow_to_forearm_roll`, now | nominal | 50 / 32 | 610 / 400 |
+| `elbow_to_forearm_roll`, now | the mount gives way | 15 / 8.5 | 200 / 120 |
+| `elbow_to_forearm_roll`, now | all together 1 | 16 / 11 | 230 / 150 |
+| `elbow_to_forearm_roll`, now | all together 2 | 21 / 14 | 260 / 180 |
+| `elbow_to_forearm_roll`, now | all together 3 | 9.9 / 6.4 | 130 / 88 |
+| `elbow_to_forearm_roll`, now | all together 4 | 27 / 18 | 330 / 220 |
 | `Rotation_Pitch_SO101`, before | the mount gives way | 0.16 | 2.9 |
 | `Rotation_Pitch_SO101`, before | all together 3 | 0.026 | 0.57 |
 | `Rotation_Pitch_SO101`, now | nominal | 130 / 51 | 1400 / 630 |
@@ -34,9 +34,11 @@ Hours at full stick with all commands together, the arm at the carry posture, un
 | `Rotation_Pitch_SO101`, now | all together 3 | 1.2 / 0.82 | 20 / 14 |
 | `Rotation_Pitch_SO101`, now | all together 4 | 1.7 / 1.2 | 27 / 20 |
 
-**Where walking cracks the forearm link first:** in the round end on the elbow servo's horn, in two kinds of places that come within a factor of two of each other. One is the short front wall between the fork's two arms, 0.9 mm under its surface at (11.5, 0.5, -1.5) mm: 2.6 hours on the 0.5 mm cubes, 3.1 on the 0.4 mm ones. It is in plain view from the front and above, and a crack runs along the arm, so a paint line across the wall shows it. The other is the wall of the middle hole at (-4, 2, -12) mm and of the screw holes beside it: 5 hours and 1.6. The middle hole is open to the side. Such a crack drops nothing yet.
+**Where walking cracks the forearm link first now:** no place stands out any more. The lowest hours lie at four of them, by robot and by cube size: the short front wall of the round end on the elbow servo's horn, between the fork's two arms, at (12, 3, -7) mm; the wall of a screw hole behind it at (3, -7, -15); the root of the lower arm, on its inner side, at (16, -18, -11); and the foot of the cable clip on that arm at (46, -2, -10). With the arm in its walking posture the first is in view from the front and above, the second from the right, into the holes, the third from behind and below, and the fourth from the front and below. A crack runs along the arm, so the [paint lines](BUILD.md#assembly) across the wall and across the arm show it. Such a crack drops nothing yet.
 
-These are design hours, good to about a factor of two, with the limits that [STRENGTH.md](STRENGTH.md#walking-tires-it) names. The mount is changed after two hours. **The forearm link goes with it, and with every second mount the shoulder part** ([how](BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
+**The hours on 0.4 mm cubes were too low until this version.** Where two solid boxes touch, `link_strength.py` left out the cubes whose centre lies exactly on their common face: on 0.4 mm a quarter of the forearm's solid plastic, on 0.5 mm none. A [test](tests/test_link_strength.py) holds it now.
+
+These are design hours, good to about a factor of two, with the limits that [STRENGTH.md](STRENGTH.md#walking-tires-it) names. The mount is changed after two hours. **The forearm link and the shoulder part go with every second mount, or with one that was in for four hours** ([how](BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
 
 ## What falls do
 
@@ -46,14 +48,14 @@ The falls that the mount is judged with, twelve directions, three stances and th
 | --- | --- | ---: | ---: | ---: | ---: |
 | `elbow_to_forearm_roll`, before | default | 213 | 0.12 | 182 | 0.55 |
 | `elbow_to_forearm_roll`, before | stiffer | 216 | 0.06 | 207 | 0.28 |
-| `elbow_to_forearm_roll`, now | default | 213 | 0.58 | 31 | 2.06 |
-| `elbow_to_forearm_roll`, now | stiffer | 216 | 0.30 | 98 | 1.06 |
+| `elbow_to_forearm_roll`, now | default | 213 | 0.62 | 30 | 2.22 |
+| `elbow_to_forearm_roll`, now | stiffer | 216 | 0.31 | 86 | 1.13 |
 | `Rotation_Pitch_SO101`, before | default | 213 | 0.83 | 2 | 1.85 |
 | `Rotation_Pitch_SO101`, before | stiffer | 216 | 0.63 | 106 | 1.00 |
-| `Rotation_Pitch_SO101`, now | default | 213 | 2.39 | 0 | 4.89 |
-| `Rotation_Pitch_SO101`, now | stiffer | 216 | 1.55 | 0 | 2.60 |
+| `Rotation_Pitch_SO101`, now | default | 213 | 2.30 | 0 | 4.89 |
+| `Rotation_Pitch_SO101`, now | stiffer | 216 | 1.56 | 0 | 2.56 |
 
-- **The forearm link breaks first at an inner corner,** between the fork's arms, the web and the servo's holder: at (91, -38, -9) mm in the lowest ordinary fall and at (74, -22, 46) mm in the lowest harder one. The blow comes through the gripper or the wrist, and the servo's holder is levered out of the fork.
+- **The forearm link breaks first at an inner corner,** between the fork's arms, the web and the servo's holder: at (91, -38, -9) mm, or at (74, -22, 46) mm in the lowest ordinary fall on the finer cubes. The blow comes through the gripper or the wrist, and the servo's holder is levered out of the fork.
 - **No solid filling cures that within the weight.** Printed solid throughout, about 145 g, the shape before still lost 44 of 215 ordinary falls: its sharp corner between fork and holder was the weak place. 9 or 12 g of filling hold no more ordinary falls than 6 g.
 - **The shoulder part holds because the arm gives way.** Were the links and gears rigid, the lowest ordinary fall would come to 0.93 to 1.16 and the lowest harder one to 0.62, with one of 213 ordinary falls under 1 on the finer cubes and 11 to 14 of 215 harder ones. The table's falls count the give of the printed parts alone and not the gears' play, so they are still on the hard side.
 - **What it costs.** With every cable aboard two of the 85 targets, 65 and 83, load the shoulder servo about 1 % beyond the limit, and 66 stands just at it ([README.md](README.md#shoulder-load-and-coverage)). A few grams more in the links and further targets go.
@@ -62,13 +64,13 @@ The falls that the mount is judged with, twelve directions, three stances and th
 
 [`link_strength.py`](link_strength.py) solves each part with the servo in its seat as a stiff block and its round ends held by stiff discs on the horn's and the idler's faces, the idler taking no torque about the joint. The cubes, the solver, the average over a small ball and the fatigue curve are the mount's. The joints' loads come from the same falls and the same walks. [Full output](link_strength.txt). The loads of the walks come from the owner's private policy and are not in this repository.
 
-The boxes in the link were chosen by the work they do: a piece of infill was made solid if the plastic round it was strained hard over all falls and walks, the part was solved again, and so on until the weakest place stopped rising. Then they were merged into blocks of 2 mm.
+The boxes in the link were chosen by the work they do: a piece of infill was made solid if the plastic round it was strained hard over all falls and walks, the part was solved again, and so on until the weakest place stopped rising. Then they were merged into blocks of 2 mm. A first set of 285 boxes left the round end on the elbow's horn hollow, and the link lasted 1.6 to 2.6 hours as designed: walking cracked it there. So that end was filled as well, 1.2 g more, and the infill went from 8 % to 6.5 %, which hardly carries anything: the link weighs the same, and target 90 keeps its 5 mm of support with every part a gram off.
 
 What the figures rest on:
 
 - **Left out:** the 2 mm beside the horn's and the idler's faces, the screws' preload, and the play of the gears.
 - **The layers.** Both parts print on their sides, so their layers lie along the arms, and the cautious model lets the layers part at 27 MPa where the plastic along them holds 50.8.
-- **Putting them on.** The round ends open over the horn's 2 mm hub. In the model the shoulder part takes 94 N to open by 1 mm, a third more than the kit's own (70 N), and is then at 0.96 of its cautious strength, at the foot of its lower round end. So it is [pushed on straight and slowly](BUILD.md#assembly), never levered or twisted. The forearm link opens by 2 mm under 23 N, at a third of its strength.
+- **Putting them on.** The round ends open over the horn's 2 mm hub. In the model the shoulder part takes 94 N to open by 1 mm, a third more than the kit's own (70 N), and is then at 0.96 of its cautious strength, at the foot of its lower round end. So it is [pushed on straight and slowly](BUILD.md#assembly), never levered or twisted. The forearm link opens by 2 mm under some 21 N, at a third of its strength.
 
 ## What was tried instead
 

@@ -37,7 +37,7 @@ def test_print_settings(root, part):
     profile = (params.PRINT_PROFILE | params.BRACKET_PROFILE)[part]
     if part in params.PRINT_PROFILE:
         assert params.part_wall_mm(part) == pytest.approx(params.LINE_MM * profile["walls"])
-    assert f"| `{part}` | {profile['walls']} | {profile['caps']} | {100 * profile['infill']:.0f} % | {profile['up']} |" in build
+    assert f"| `{part}` | {profile['walls']} | {profile['caps']} | {100 * profile['infill']:g} % | {profile['up']} |" in build
     assert (root / f"hollow/parts/{part}.step").is_file()
     assert trimesh.load(root / f"hollow/parts/{part}.stl").is_volume
 

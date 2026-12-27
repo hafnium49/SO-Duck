@@ -27,19 +27,19 @@ The first export failed the 5 mm requirement with all 61 g of electronics in the
 
 | Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
 | --- | ---: | ---: |
-| Bare model | 12.127 | 11.986 |
-| Six inter-servo leads | 11.672 | 11.538 |
-| Six leads and supply lead | 11.638 | 11.504 |
-| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 11.017 | 10.727 |
-| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 12.553 | 12.264 |
-| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 11.438 | 11.149 |
-| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 12.975 | 12.686 |
-| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 11.233 | 10.944 |
-| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 12.770 | 12.481 |
-| 117.1 g, both forward; connectors 40 mm behind the neck socket | 11.654 | 11.365 |
-| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 13.191 | 12.902 |
+| Bare model | 12.079 | 11.946 |
+| Six inter-servo leads | 11.624 | 11.490 |
+| Six leads and supply lead | 11.590 | 11.456 |
+| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 11.058 | 10.768 |
+| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 12.594 | 12.305 |
+| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 11.479 | 11.190 |
+| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 13.016 | 12.727 |
+| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 11.274 | 10.984 |
+| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 12.811 | 12.521 |
+| 117.1 g, both forward; connectors 40 mm behind the neck socket | 11.695 | 11.406 |
+| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 13.232 | 12.943 |
 
-Target 92 at the study's stance sets most of them and target 27 the others, and the least is 10.727 mm. Until target 75 was [left out](../stored_motions/REPORT.md) on 2026-12-26 it set them, with 7.6 mm. At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
+Target 92 at the study's stance sets most of them and target 27 the others, and the least is 10.768 mm. Until target 75 was [left out](../stored_motions/REPORT.md) on 2026-12-26 it set them, with 7.6 mm. At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
 
 The support check does not depend on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
 
@@ -78,7 +78,7 @@ Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of t
 | --- | --- |
 | `fold_waypoint` | 77.0 mm |
 | `overhead` | 77.0 mm |
-| `park` | 75.0 mm |
+| `park` | 74.8 mm |
 
 - **`fold_waypoint` is the carry posture.** The first walk's policy did not fall in it. It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
 - **`overhead`** also clears the legs, but loads the shoulder twice as much, and its centre of mass is the highest, which leaves the walking policy less room.

@@ -295,7 +295,7 @@ def test_fall_record_matches_all_seven_limits():
     assert set(joints) == set(config.ARM_IDS)
     limits = {n: row["torque_limit"] for n, row in joints.items()}
     assert set(results["torque_limits"]) == set(limits)
-    # The arm of 2026-12-27 is 16 g heavier, and its yaw servo's limit 1.5 % higher (480) than in the falls that every part was judged with (473).
+    # The arm of 2026-12-27 is 16 g heavier, and its yaw servo's limit 1.3 % higher (479) than in the falls that every part was judged with (473).
     assert all(abs(results["torque_limits"][n] / limits[n] - 1) <= 0.02 for n in limits), limits
     assert results["low_limit"] * 1000 == controller.FALL_TORQUE_LIMIT == 150
     assert results["fall_deg"] == controller.FALL_TILT_DEG == 35

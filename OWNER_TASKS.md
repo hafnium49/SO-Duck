@@ -47,7 +47,7 @@ Stage 2 runs on your PC with the Duck switched off, the arm's own board at the P
 
 ## 6. Maintenance
 
-[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. `bash robot/stage.sh inspection` sums up the runs since the last one. The neck mount gets a look of a minute before each walk, after every five minutes of one and at its end, and is changed after two hours of walking ([in eight steps](hollow/BUILD.md#changing-the-mount)): walking tires it. The forearm link is changed with it, and with every second mount the shoulder part ([how](hollow/BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
+[MAINTENANCE.md](MAINTENANCE.md): when the program says an inspection is due, and after a fall or a transport. `bash robot/stage.sh inspection` sums up the runs since the last one. The neck mount gets a look of a minute before each walk, after every five minutes of one and at its end, and is changed after two hours of walking ([in eight steps](hollow/BUILD.md#changing-the-mount)): walking tires it. With every second mount, or one that was in for four hours, the forearm link and the shoulder part are changed too ([how](hollow/BUILD.md#changing-the-forearm-link-and-the-shoulder-part)).
 
 **Why it cannot be removed.** It is a look, a thumb and a screwdriver.
 

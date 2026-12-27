@@ -1,5 +1,5 @@
 The Duck's trunk_top under the arm with the two brackets, the brackets, and the mount's foot between them. Simulation only.
-Of parts/neck_socket_mount.stl, SHA-256 881a0129b060937d; its print settings, 2056f8d14b6e1206; robot.xml, bc0157fe22488b29; the pushes, caa27fd4f72c0478 Bracket: 5652.6 mm3, 3499.7 mm2, centre [-42.84, 26.74, 90.86].
+Of parts/neck_socket_mount.stl, SHA-256 881a0129b060937d; its print settings, 2056f8d14b6e1206; robot.xml, 8957cc3955b4e5e8; the pushes, caa27fd4f72c0478 Bracket: 5652.6 mm3, 3499.7 mm2, centre [-42.84, 26.74, 90.86].
 trunk_top as 0.9 mm of wall, 15 % infill and 0.6 mm of end layers, printed flat. Cubes of 0.75 mm, the others of 0.5 mm.
 
 Walking at full stick, all commands together: design hours, which nine in ten outlast, then those that half outlast
@@ -19,9 +19,9 @@ Walking at full stick, all commands together: design hours, which nine in ten ou
 Falls all round, one by one, both legs, gaps as drawn
 | Contacts | Part | Falls | Under 1 | Lowest factor | at | One in ten under | Half under | Largest shear on a neck screw N, on a bracket's |
 | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- |
-| default | trunk | 213 | 0 | 2.02 | [-9, -22, 61] | 3.27 | 4.90 | 146, 150 |
-| stiffer | trunk | 215 | 5 | 0.91 | [15, 16, 55] | 1.81 | 2.71 | 151, 151 |
-| default | bracket | 213 | 0 | 1.78 | [-48, 24, 86] | 2.17 | 2.72 | 146, 150 |
-| stiffer | bracket | 215 | 0 | 1.02 | [-49, 43, 86] | 1.38 | 1.73 | 151, 151 |
-| default | mount's foot | 213 | 0 | 2.66 | [-50, 16, 100] | 4.08 | 6.00 | 146, 150 |
-| stiffer | mount's foot | 215 | 0 | 1.81 | [-34, -12, 100] | 2.35 | 3.15 | 151, 151 |
+| default | trunk | 213 | 0 | 2.00 | [-9, -22, 61] | 3.31 | 4.96 | 147, 150 |
+| stiffer | trunk | 215 | 6 | 0.73 | [15, 16, 55] | 1.76 | 2.65 | 151, 151 |
+| default | bracket | 213 | 0 | 1.75 | [-48, 24, 86] | 2.17 | 2.76 | 147, 150 |
+| stiffer | bracket | 215 | 1 | 0.97 | [-49, 43, 86] | 1.38 | 1.71 | 151, 151 |
+| default | mount's foot | 213 | 0 | 2.65 | [-50, 16, 100] | 4.10 | 6.10 | 147, 150 |
+| stiffer | mount's foot | 215 | 0 | 1.53 | [-54, 16, 91] | 2.30 | 3.10 | 151, 151 |
