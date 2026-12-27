@@ -1731,6 +1731,10 @@ class ModeMachine:
             self.park_path = stopped[0].unparks
             out.jaw = self.jaw = clamp_jaw(self.jaw, stopped[0].jaw)
             started = self._along(stopped[0], stopped[1], False, status, out, after="park")
+        elif self._rise > 0 and stopped is None and np.allclose(self.hold[ARM], self.hub[ARM]):
+            self._rise -= 1                      # just out of Walk: the sag's correction brings the arm up to the hub before anything moves it
+            out.jaw, out.pose = self.jaw, self.hold
+            return out
         elif self._between_hubs(status) is None and stopped is None and \
                 (_near(status.at, self.hub) or _arm_near(status.at, self.hub)):
             motion = self._park_motion(status.at)
@@ -1748,10 +1752,6 @@ class ModeMachine:
                 started = self._start_park(status, out)              # says that there is none
             else:                               # on these legs the parked arm would tip the robot over: to the hub's first
                 started = self._back_to_hub(status, out, after="park_from_hub")
-        elif self._rise > 0 and stopped is None and np.allclose(self.hold[ARM], self.hub[ARM]):
-            self._rise -= 1                      # just out of Walk: the sag's correction brings the arm up to the hub
-            out.jaw, out.pose = self.jaw, self.hold
-            return out
         else:
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())
             started = self._back_to_hub(status, out, after="park_from_hub")
