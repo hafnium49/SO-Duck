@@ -516,11 +516,16 @@ def cmd_hours(args, say=print):
     return 1 if due or old or not clean else 0
 
 
+MOST_BETWEEN_H = 20.0                   # (call) twice doubled from 5 (MAINTENANCE.md, "Adjusting the interval"): 50 for 5 would be a slip of the hand
+
+
 def cmd_inspected(args, say=print, hands=None):
     from . import armprep, stage
     from .upkeep import Hours
     hours = Hours(args.file)
     try:
+        if args.interval is not None and args.interval > MOST_BETWEEN_H:
+            raise ValueError(f"interval: {MOST_BETWEEN_H:g} hours at the most, not {args.interval:g} (MAINTENANCE.md)")
         interval = hours.inspected(args.interval)
     except ValueError as exc:
         say(f"not recorded: {exc}")
@@ -528,12 +533,14 @@ def cmd_inspected(args, say=print, hands=None):
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
     # A screw that was tightened, or a servo's horn that was loose, has moved a zero, and nothing measures a zero as it walks.
     progress = stage.Progress(stage.RECORD, stage.program_digest())
-    keys = [k for k in ("horn", "arm", "body") if progress.passed(stage.TOUCHED[k][0])]
+    keys = [k for k in ("horn", "arm", "lead", "cells", "body") if progress.passed(stage.TOUCHED[k][0])]
     if keys:
         progress.ask(*keys)
         hands = hands or armprep.Hands(say=say)
         try:
             for key in keys:
+                if key not in progress.asks():           # a stage before its own comes again already
+                    continue
                 line = ""
                 while line not in ("y", "yes", "n", "no"):
                     line = hands.ask(f"\n>>> {stage.TOUCHED[key][1]}\n    Type y or n, then press Enter.").strip().lower()

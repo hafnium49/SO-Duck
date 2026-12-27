@@ -103,7 +103,7 @@ FIT_DEG, FITTED = 1.0, 3                # (call) a joint's delay counts where th
 PICKUPS = 5                             # (call)
 PICKUP_S = 240.0                        # (call) at each rest the correction may come round three times, and the guard looks at the way for some six seconds each time
 CUBE_JAW_DEG = (config.JAW_CLOSED_DEG, 5.0)      # on the 20 mm cube the jaw stands 3.3 degrees open, as far from either end; empty, the squeeze takes it to 0.8
-ON_THE_CUBE = "Set the cube into its square anew, turned as the square is. If it repeats, close the empty jaw: its tips should then stand 16 mm apart. If they do not, take stage 2 again"
+ON_THE_CUBE = "Set the cube into its square anew, turned as the square is. If it repeats, look at the tips as they close on it: if they stop short of it, or press it askew, the jaw's zero has moved, and stage 2 is taken again"
 
 
 # ------------------------------------------------------------------ the drive
@@ -1006,6 +1006,7 @@ def delays(rig, sheet):
 
 # ------------------------------------------------------------------ stage 4
 WALKED = "walked_since_the_look.txt"      # there from the first of stage 5's walks until the neck mount was looked at
+SAME_SHEET = "The sheet is stage 4's, or another whose two 100 mm bars are 100 mm by a ruler: on one printed smaller the cube lies beside the jaw. "
 TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay the thin board on its middle, and tape the A3 floor template onto the board by its corners. "
 FIRST_STAND = ("The first stand under the policy is on the board on the play mat, as in stage 4: a fall there lands on foam. Open the mat on a level floor with a metre free all round it, and lay the thin board on its middle. Press on each corner of the board: if it rocks on a seam of the mat, move it. ")
 BARE_FLOOR = ("The robot stays on its stand for this. The walks are on a hard, level, bare floor with two metres clear, for on the mat the robot falls as it walks. Choose the place and measure it: lay the thin board on that floor and the angle gauge on the board. "
@@ -1028,7 +1029,7 @@ def onto_floor(rig, sheet, stance="study", board=False):
     if where is None and rig.held is None and not getattr(rig, "tethered", False):       # in stage 4 the template's step has said it, on the day it was taken
         if rig.stage == 5:                               # before anything stands there: on a slope it can fall before its first step
             rig.ask(BARE_FLOOR)
-        rig.ask((TEMPLATE if stance == "study" else FIRST_STAND if board else "") + TETHER)
+        rig.ask((TEMPLATE + SAME_SHEET if stance == "study" else FIRST_STAND if board else "") + TETHER)
         rig.tethered = True
     drive = begin(rig, sheet)
     if where == stance:

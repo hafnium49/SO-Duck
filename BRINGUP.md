@@ -83,7 +83,7 @@ bash robot/stage.sh 1        # then 2, 3, 4, 5 and 6
 
 - It says what to do by hand and waits for Enter. It then takes the readings, holds each against its limit in the tables below, and ends in **PASS** or **STOP**. A STOP says in one line what to do, and the same command goes on from the step that stopped, or from an earlier one that the repair touched. Nobody reads a log.
 - **From stage 4 on the stand stands on the floor,** without its clamps, wholly beside the mat, its middle 1.3 m from where the robot will stand, and the PC behind that place and to its right. The stop lies between the two: before each lift it goes to where the robot will be, for its lead is 2 m. From a table the stop's 2 m lead would not reach the mat. The robot's weight stays 86 mm inside the feet of the stand's board, and nobody pushes the arm there.
-- The Pi is switched off before its power is: each command offers it at the end, after a STOP too, and `bash robot/stage.sh off` does it at any time. Then a repair, or the night.
+- The Pi is switched off before its power is: each command offers it at the end, after a STOP too, and `bash robot/stage.sh off` does it at any time, once you have a hand on the robot and the stop is pressed, for the servos let go. Then a repair, or the night.
 - After stage 5, `bash robot/stage.sh walk` is every walk that is no stage: [a walk](robot/OPERATOR.md#a-walk), in nine steps.
 - What is done with plugs, it asks for before the power comes on. No plug inside the closed body is touched after the conversion.
 - Stage 2 runs on the PC itself, with the arm's own board at its USB. The others run on the Duck, over ssh. What stage 2 found goes onto the Duck when stage 3 starts.

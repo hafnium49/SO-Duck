@@ -679,8 +679,8 @@ def test_the_pi_is_switched_off_by_a_command_and_offered_after_the_others(brough
     code, out = brought_up("inspected", "y\n")
     assert code == 0 and (brought_up.pi / "down").exists() and "Switch the power off now" in out, out
     (brought_up.pi / "down").unlink()
-    code, out = brought_up("off")
-    assert code == 0 and (brought_up.pi / "down").exists() and "Switch the power off now" in out, out
+    code, out = brought_up("off", "\n")
+    assert code == 0 and out.index("hold it by its body") < out.index("Switch the power off now") and (brought_up.pi / "down").exists() and "Switch the power off now" in out, out
 
 
 def test_the_look_before_a_walk_comes_with_the_stop_still_pressed(brought_up):
@@ -818,6 +818,33 @@ def test_stage_2_asks_the_duck_after_a_walk_that_switched_it_off(brought_up):
     write(brought_up.pc / "so-duck-record/stages/stages.json", "{}")
     brought_up("walk", "\n\n\n", fault="held-B")
     assert (brought_up.pc / "so-duck-record/stages/not_fetched").read_text().strip() == "1"
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("what", ["walk", "4"])
+def test_an_older_copy_of_the_card_does_not_walk(brought_up, what):
+    """A copy of the card made after stage 5 has all the passes, and knows nothing of the fall or the new hip servo since: it walked, on the old zero."""
+    here, own = brought_up.pc / "so-duck-record/stages", brought_up.home / "so_duck_record/stages.json"
+    for kept, theirs, walks in (({"saved": 12}, {"saved": 12}, True), ({"saved": 12}, {"saved": 30}, True), ({}, {"saved": 3}, True), ({"saved": 12}, {"saved": 11, "passed": {}}, False), ({"saved": 12}, {}, False)):
+        write(here / "stages.json", json.dumps(kept))
+        write(own, json.dumps(theirs))
+        (brought_up.pi / "down").unlink(missing_ok=True)
+        code, out = brought_up(what, "\n\n\n\n")
+        assert ("the Duck's card is an older copy" in out) != walks, (kept, theirs, out)
+        if not walks:
+            assert code == 1 and "bash robot/stage.sh 1" in out and not own.exists() and json.loads((here / "stages.json").read_text()) == kept      # nothing passes with it, and this PC's stays
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_the_zeros_come_back_onto_an_older_card_with_passes_too(desk):
+    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 9}')
+    write(desk.pc / "so-duck-record/stages/duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.12}}))
+    card = json.dumps({"joints_offsets": {"left_knee": 0.02}})
+    write(desk.home / "duck_config.json", card)
+    write(desk.pc / "so-duck-record/stages/duck_config_of_the_card.json", card)
+    write(desk.home / "so_duck_record/stages.json", '{"saved": 5}')
+    code, out = desk("1", "\n\nn\n")
+    assert code == 0 and "the zeros of left_knee, stored since, are put back" in out, out
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
