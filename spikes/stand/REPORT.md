@@ -98,16 +98,16 @@ The stand held the robot by its weight and by two strips of tape whose pull is a
 | A push forward at the gripper | 3.0 N | 33.0 N | 18.0 N |
 | A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.0° | tips by 1.5° | tips by 2.2° |
 | The same at 1 m/s | goes over | tips by 5.0° | tips by 7.2° |
-| The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.0° |
+| The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.2° |
 
-- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 562 N mm are missing, and 884 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
+- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 562 N mm are missing, and 903 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
 - **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 54 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
 - **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 15 N, for the listed cord is a soft one of polypropylene whose page gives neither strength nor stretch. Such a cord creeps, so the last column has half the pull left. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
 - **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper, the weight of 1 kg, tilts the robot by about 11°, and by 20° once the cord has crept.
 
 ## Clear of the legs and the arm
 
-Over every stored motion of both stances and the moves between them, 28,773 postures, with the feet free:
+Over every stored motion of both stances and the moves between them, 28,959 postures, with the feet free:
 
 | Piece | Nearest leg | Nearest arm |
 | --- | ---: | ---: |
@@ -123,8 +123,8 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 | Off its place | Nearest leg |
 | --- | ---: |
-| in one way | 10.5 mm |
-| in two ways at once | 9.3 mm |
+| in one way | 10.6 mm |
+| in two ways at once | 9.4 mm |
 | in three ways at once | 7.5 mm |
 | in all five ways at once | 2.1 mm |
 
@@ -136,7 +136,7 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 **It does not tip by itself, but a hand can tip it.** The robot's weight stays at least 86 mm inside the lines through the board's rubber feet at every posture. With the stand's own 1.4 kg, estimated, it tips at 26° in the least posture, or when something pushes sideways with 12 N at the robot's centre of mass. A hand at the gripper has a longer lever: with the arm upright, 6.4 N sideways or 7.8 N forward tip a loose stand. That is why the board is clamped.
 
-**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.5 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little, so a [cord](#a-cord-holds-it-down) holds the robot down as soon as the arm is on it, and the other hand stays on the trunk while a hand moves the arm. While the arm is built on the robot, with both strips a sideways push of 5.4 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
+**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 30 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.5 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little, so a [cord](#a-cord-holds-it-down) holds the robot down as soon as the arm is on it, and the other hand stays on the trunk while a hand moves the arm. While the arm is built on the robot, with both strips a sideways push of 5.4 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
 
 **One post is enough.** Worked out by hand formulas, from stiffnesses assumed on the low side and with tight joints:
 
