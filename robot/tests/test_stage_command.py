@@ -612,7 +612,7 @@ def brought_up(desk):
 
 def test_a_walk_is_one_command_and_takes_the_program_that_passed(brought_up):
     code, out = brought_up("walk", "\n\n")
-    assert code == 0 and "Release the stop." in out and "STOP" not in out, out
+    assert code == 0 and "release the stop." in out and "STOP" not in out, out
     where, ran = (brought_up.pi / "walked").read_text().strip().split(" ", 1)
     assert where.endswith("so_duck/runtime/scripts") and "soduck_walk.py --onnx_model_path" in ran and "so_duck/policy.onnx --record" in ran
     assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it"         # a newer program would first have to be brought up
@@ -660,3 +660,26 @@ def test_a_pass_names_what_comes_next(brought_up, stage_, words):
     write(brought_up.home / "so_duck_record/stage2/for_the_duck.json", "{}")
     code, out = brought_up(stage_, "\n\nn\n" if stage_ == "1" else "\nn\n")
     assert code == 0 and words in out, out
+
+
+def test_a_spare_servo_has_a_command_of_its_own(desk):
+    write(desk.pc / ".so-duck/venv/bin/python", '#!/bin/bash\n[[ $* != *"soduck prepare"* ]] || { echo "$*"; [[ $FAULT != servo ]]; }\n')
+    code, out = desk("prepare left_knee")
+    assert code == 0 and "soduck prepare left_knee --dir" in out and "PASS: the servo for left_knee is prepared" in out, out
+    code, out = desk("prepare left_knee", fault="servo")
+    assert code == 1 and "STOP: the servo for left_knee is not prepared" in out and "PASS" not in out
+
+
+def test_the_pi_is_switched_off_by_a_command_and_offered_after_the_others(brought_up):
+    code, out = brought_up("inspection", "\n")
+    assert code == 0 and "stage.sh off" in out and not (brought_up.pi / "down").exists(), out
+    code, out = brought_up("inspected", "y\n")
+    assert code == 0 and (brought_up.pi / "down").exists() and "Switch the power off now" in out, out
+    (brought_up.pi / "down").unlink()
+    code, out = brought_up("off")
+    assert code == 0 and (brought_up.pi / "down").exists() and "Switch the power off now" in out, out
+
+
+def test_the_look_before_a_walk_comes_with_the_stop_still_pressed(brought_up):
+    code, out = brought_up("walk", "\n\n\n")
+    assert code == 0 and out.index("walked 0.0 h") < out.index("look at the neck mount") < out.index("release the stop"), out

@@ -315,6 +315,31 @@ def leg_table(data):
     return dict(data.get("joints_offsets") or data.get("joints_offset") or {})
 
 
+def new_zero(rig, off):
+    """One joint off its twin and the other nine not: a new servo, or a horn put back on. Its zero is stored as its twin's, if the person says that
+    this is what it was. The horn goes on in steps of a tooth, so half a tooth is what a horn on the right one leaves. True if it was stored."""
+    pair = off[:5] - MIRROR * off[5:]
+    k = int(np.abs(pair).argmax())
+    if not (np.abs(np.delete(pair, k)).max() <= PAIR_DEG and np.isfinite(off).all() and abs(pair[k]) > PAIR_DEG):
+        return False
+    j, twin = (k, k + 5) if abs(off[k]) >= abs(off[k + 5]) else (k + 5, k)
+    name, data = config.STUDY_LEGS[j], armprep.load_config(rig.config)
+    by, table = float(off[j] - MIRROR[k] * off[twin]), leg_table(data)
+    if rig.hold_ask(f"\n>>> {name} reads {by:+.1f} degrees off its twin, and the other joints agree. Is it a new servo, or has its horn been off or loose? y: its zero is stored anew, as its twin has it. "
+                    "n: nothing is stored.\n    Type y or n, then press Enter.").lower() not in ("y", "yes"):
+        return False
+    zero = float(table.get(name, 0.0)) + math.radians(by)
+    if not abs(math.degrees(zero)) <= armprep.TOOTH_DEG / 2 + PAIR_DEG:
+        raise Stop(f"{name}: its zero would be {math.degrees(zero):+.1f} degrees from its servo's middle, more than half a tooth", "Its horn is a tooth off. The stop pressed and the Duck "
+                   "switched off, take that horn off its shaft and put it on again one tooth further, so that the leg stands nearest to its twin")
+    key = "joints_offsets" if "joints_offsets" in data else "joints_offset"
+    armprep.merge_config(rig.config, **{key: table | {name: round(zero, 5)}})
+    if rig.held is not None:
+        rig.held.controller.hwi.joints_offsets[name] = round(zero, 5)
+    rig.say(f"   {name}: its zero is {math.degrees(zero):+.2f} deg now; {math.degrees(float(table.get(name, 0.0))):+.2f} before")
+    return True
+
+
 def off_zero(rig, hub):
     """Each leg joint's angle beyond the stand's posture (deg), the servos without torque: over a fifth of a second, since a reading
     trembles by a step, and the soles' twist adds six of them up."""
@@ -341,7 +366,7 @@ def leg_zeros(rig, sheet):
     """The stand holds the trunk and the blocks hold the soles where the study's stance has them, so the ten angles are known, to
     the few degrees that the trunk's place on the stand leaves open. That error is the same in both legs; a zero that is off
     is not. So each joint is held against its twin closely, and against the stand's posture loosely. Nothing is stored:
-    these are the zeros the Duck walked with, and the stand is not exact enough to better them."""
+    these are the zeros the Duck walked with, and the stand is not exact enough to better them. Only a servo that is new has none yet (new_zero)."""
     hub = hub_legs()
     seat, arm = "Push each sole flat into its outline on the block, heel and toe against the lines. Let go.", armlib.load_arm()
     prompt, pitch = seat, math.nan
@@ -350,7 +375,7 @@ def leg_zeros(rig, sheet):
         off = off_zero(rig, hub)
         pair, before, pitch = off[:5] - MIRROR * off[5:], pitch, twist_of(off)
         if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG):
-            if attempt >= 2:
+            if attempt >= 2 and not (attempt == 2 and new_zero(rig, off)):
                 break
             prompt = "Once more. " + SET_DOWN_TIED + seat
         elif abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG:

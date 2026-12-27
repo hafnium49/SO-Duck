@@ -1,5 +1,6 @@
 """A stop that sends the person to a screw or to a new part: what was measured with the old one counts no more."""
 import json
+import math
 
 import pytest
 
@@ -431,3 +432,39 @@ def test_the_walking_program_says_what_an_earlier_run_left_holding(tmp_path, mon
     walker.run()
     out = capsys.readouterr().out
     assert ("the servos hold, from before this start" in out) == held and ("TURNING OFF" in out) != held
+
+
+@pytest.mark.parametrize("deg, answer, passes, words", [(6.0, "y", True, "its zero is"), (-6.0, "y", True, "its zero is"), (6.0, "n", False, "against its twin"), (13.0, "y", False, "a tooth off")])
+def test_a_new_leg_servos_zero_is_stored_as_its_twins(tmp_path, deg, answer, passes, words):
+    """Its horn lands up to half a tooth off, stage 3 allows 4 degrees, and nothing could store it."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": deg})
+    real = rig.hands.answer
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Is it a new servo" in text else real(text)
+    assert (take(rig, 3, "zeros") == 0) == passes, tail(rig)
+    assert len(asked) == 1 and "left_knee" in asked[0] and any(words in t for t in rig.said), rig.said[-6:]
+    zero = json.loads(rig.config.read_text())["joints_offsets"]["left_knee"]
+    assert abs(zero - (math.radians(deg) if passes else 0.0)) < math.radians(0.3)
+
+
+def test_two_joints_off_are_the_stands_or_the_feets_and_store_nothing(tmp_path):
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0, "right_ankle": -6.0})
+    assert take(rig, 3, "zeros") == 1 and not any("Is it a new servo" in t for t in rig.hands.asked)
+
+
+@pytest.mark.parametrize("answer, goes_on", [("y", True), ("n", False)])
+def test_stage_2_asks_about_the_body_before_the_arm_goes_back_on(tmp_path, answer, goes_on):
+    """After a fall the look pulls the foot switches' plugs. Asked at stage 3 alone, the arm was on again by then, and came off once more."""
+    there, pc = tmp_path / "there", tmp_path / "pc"
+    there.mkdir()
+    pi = stage.Progress(there, "a digest")
+    pi.set_passed(1, "then")
+    pi.ask("body")
+    (there / "duck_config.json").write_text("{}")
+    rig, _ = bench(tmp_path)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    handover.to_pc(there, tmp_path / "c.json", kept)
+    asked = []
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "inside of the body" in text else ""
+    assert (stage.run(2, (), rig) == 0) == goes_on and len(asked) == 1
+    assert stage.Progress(rig.record, stage.program_digest()).passed(1) == goes_on

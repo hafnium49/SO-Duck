@@ -666,3 +666,30 @@ def test_half_a_character_does_not_end_the_hearing(tmp_path):
         hands._start()
         hands.thread.join(5)
         assert hands._take(True) not in ("y", "n", "") and hands._take(True) == "y"
+
+
+# ------------------------------------------------------------------ one spare (MAINTENANCE.md, Spares worth keeping)
+@pytest.mark.parametrize("joint, before", [("left_knee", 31), ("right_hip_yaw", 1), ("forearm_pitch", 1)])
+def test_a_spare_gets_its_number_and_its_middle_and_a_legs_nothing_else(tmp_path, joint, before):
+    """No command could write a leg's number, so a leg servo that died was the end of the robot."""
+    spare = SimServo(before, position=900, Homing_Offset=40, P_Coefficient=20, Return_Delay_Time=250)
+    limits = spare.get("Max_Torque_Limit"), spare.get("Overload_Torque")
+    port = Recorder([spare])
+    code, said, _ = run_prepare(tmp_path, port, lambda text: None, joint)
+    assert code == 0, said
+    spare.power_cycle()
+    want, table = armprep.plan(joint, armprep.torque_limits())
+    assert spare.id == want == (config.ARM_IDS | config.LEG_IDS)[joint] and {n: spare.get(n) for n in table} == table
+    assert abs(spare.get("Present_Position") - ft.CENTRE) <= 2 and not spare.get("Torque_Enable")
+    leg = joint in config.LEG_IDS
+    assert not leg or (spare.get("Max_Torque_Limit"), spare.get("Overload_Torque")) == limits
+    assert ("nearest to its twin" in said[-1]) == leg and f"Write {want} on it" in said[-1]
+
+
+@pytest.mark.parametrize("servos, joint, why", [([42], "left_knee", "prepared for the arm|already prepared"), ([23], "right_knee", "already prepared as left_knee"), ([1, 30], "left_knee", "one servo wanted"),
+                                                 ([], "left_knee", "no servo answers"), ([1], "knee", "no joint 'knee'")])
+def test_what_is_not_a_spare_for_that_joint_is_left_as_it_is(tmp_path, servos, joint, why):
+    import re
+    port = Recorder([SimServo(i) for i in servos])
+    code, said, _ = run_prepare(tmp_path, port, lambda text: None, joint)
+    assert code == 1 and re.search(why, said[-1]) and sorted(port.servos) == servos, said

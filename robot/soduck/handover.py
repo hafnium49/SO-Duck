@@ -25,7 +25,8 @@ def _read(path):
 def to_pc(fetched, config, progress):
     """Before stage 2, on the PC. fetched: the folder with the Pi's stages.json and duck_config.json as last copied from it.
     What stage 2 itself has stored in `config` stays, unless stage 1 was passed anew since."""
-    first = ((_read(Path(fetched) / "stages.json") or {}).get("passed") or {}).get("1")
+    known = _read(Path(fetched) / "stages.json") or {}
+    first = (known.get("passed") or {}).get("1")
     theirs = _read(Path(fetched) / "duck_config.json")
     if first is None or theirs is None:
         progress.withdraw(1)
@@ -34,6 +35,8 @@ def to_pc(fetched, config, progress):
         progress.withdraw(1)
         progress.data["passed"]["1"] = first
         progress.save()
+    if "body" in (known.get("asks") or ()):              # asked before the arm goes back on, for stage 1 is taken without it
+        progress.ask("body")
     own = _read(config) or {}
     config = Path(config)
     config.parent.mkdir(parents=True, exist_ok=True)
