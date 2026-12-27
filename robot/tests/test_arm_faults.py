@@ -1426,7 +1426,7 @@ def test_beside_the_hub_the_margin_widens_as_far_as_the_arm_has_it_and_only_at_r
     probe.take_over(hub, 0.0)
     own = probe.arm.margin_min
     for _ in range(3000):
-        q = hub[10:] + rng.uniform(-1, 1, 6) * math.radians(1.9)
+        q = hub[10:] + rng.choice((-1, 1), 6) * math.radians(1.95)  # the far corners: with the arm of 2026-12-27 only they have less
         probe.arm.set_stance(hub[:10])
         front, inside = probe._edges(q, 0.0)
         if inside[~front].min() > probe.margins[1] - 0.0005:

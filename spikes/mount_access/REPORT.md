@@ -60,18 +60,20 @@ All numbers in this section are computed from the CAD. Sourced values are listed
 
 ### 1. The body shell (`shell.txt`, `shell.png`)
 
+The table is of 2026-12-27, with the stronger neck mount and the two brackets round its foot.
+
 | Item | Value |
 |---|---|
 | Opening in `body_middle_top` | x -74.0 to 26.0, y ±25.0 mm (100.0 × 50.0 mm), square corners |
 | Roof round it | top z 107.9, underside z 104.9 |
-| Mount where it passes the roof | x -38.0 to 15.5, y ±20.0 |
-| Gaps to the opening | front 10.5, back 36.0, left 5.0, right 5.0 mm |
-| Open area round the mount | 28.6 of 50.0 cm² |
-| A: mount with servo lowered into a fitted shell | passes; nearest `body_middle_top` 5.00 mm, nearest `trunk_top` 0.20 mm (the socket fit) |
+| Mount where it passes the roof | x -60.1 to -9.3, y ±20.0 |
+| Gaps to the opening | front 35.3, back 13.9, left 5.0, right 5.0 mm |
+| Open area round the mount | 31.1 of 50.0 cm² |
+| A: mount with servo lowered into a fitted shell | passes; nearest `body_middle_top` 5.00 mm, nearest `trunk_top` 0.07 mm (the socket fit) and the trunk's brackets 0.05 mm |
 | A, with the arm built (zero or assembly pose) | passes; the arm's lowest point, z 130.8, never comes below the shell's top (107.9) |
-| Widest point of the mount above the roof | y ±24.00 since the trim; before it, y +25.30 on the left (x -30.9 to -25.7, z 156.1 to 166.6) |
+| Widest point of the mount above the roof | y ±24.00 since the trim; before it, y +25.30 on the left |
 | Yaw servo above the roof | 12.5 mm inside the opening's edge |
-| B/C: shell over a fitted mount | passes since the trim, 1.00 mm at the closest, 48.5 mm above the shell's seat; before it **blocked**, 0.30 mm too wide on the left |
+| B/C: shell over a fitted mount | passes since the trim, 1.00 mm at the closest, 71 mm above the shell's seat; before it **blocked**, 0.30 mm too wide on the left |
 | B/C with the arm | **blocked** by six arm parts; the first touch is `shoulder_pitch_link`, 23.0 mm above the shell's seat |
 | Stage footprint at yaw 0 | x -11.2 to 51.6, y -26.3 to 28.8 (55.1 mm wide) |
 | Stage beyond the opening | at least 25.5 mm at its best yaw (-90°), 25.6 mm at yaw 0 |

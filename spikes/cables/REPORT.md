@@ -15,12 +15,12 @@ BUILD_PLAN section 4 asks for each of the six hops between the arm's servos: its
 
 - **Lengths.** Each length to order covers the joint at every angle, plus 30 mm for passing beside the horn rather than over the axis and for the bends at the plugs. The 30 mm is assumed. Hops 3 and 4 cross the new forearm roll stage and need cables of their own. The other four join servos placed as on the stock SO-101, and the kit's cables can be used where they are at least as long as the table.
 - **Weight.** At an assumed 6 g a metre and 0.4 g a plug, the six cables weigh 9.6 g. Half of each is put at each of its plugs.
-- **Effect.** With that weight, every stored posture that passed still passes: the 91 passing targets and the 81 pickup frames, each at its own legs. The support margin falls by at most 0.82 mm, and the shoulder torque rises by at most 14 mN·m. But the headroom is small:
-  - from 7 g a metre (11.2 g in all), target 90 drops below the 5 mm support margin;
-  - from 7.5 g a metre (12.0 g), target 65 also exceeds the shoulder limit;
-  - at 12 g a metre (19.2 g), target 66 does too.
+- **Effect,** with the parts of 2026-12-27. The 91 passing targets and the 81 pickup frames were checked with that weight, each at its own legs. The support margin falls by at most 0.80 mm, and the shoulder torque rises by at most 14 mN·m. All but two still pass:
+  - targets 65 and 83 go about 1 % over the shoulder's limit, and would with far lighter cables too ([why](../../hollow/README.md#shoulder-load-and-coverage));
+  - from 7 g a metre (11.2 g in all), target 66 does too;
+  - at 12 g a metre (19.2 g), target 90 drops below the 5 mm support margin.
 
-  Three 26 AWG wires weigh about 5 g a metre and three 24 AWG about 7, so the gauge decides it. So the six are bought at 26 AWG, about 5 g a metre, and no kit cable needs weighing ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). Over 6.5 g a metre, the next search of the stored postures (BUILD_PLAN section 4) would include the cables and search targets 65 and 90 again, or count them as not covered.
+  Three 26 AWG wires weigh about 5 g a metre and three 24 AWG about 7, so the gauge decides it. So the six are bought at 26 AWG, about 5 g a metre, and no kit cable needs weighing ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). Over 6.5 g a metre, the next search of the stored postures (BUILD_PLAN section 4) would include the cables and search target 66 again, or count them as not covered.
 
 ## Method
 

@@ -222,7 +222,7 @@ NO_WAY = "no checked path back to the hub from here: jog back, or support the ar
 
 
 @pytest.mark.parametrize("stance, target, n, joint, deg", [("walking", "13", 600, 12, 8.0), ("walking", "13", 600, 11, -8.0),
-                                                           ("study", "27", 740, 11, 8.0)])     # 10.4 mm of support to the front, less than other jogs keep
+                                                           ("study", "27", 700, 11, 8.0)])     # 10.0 mm of support to the front, less than other jogs keep
 def test_a_reach_stopped_off_every_checked_way_can_be_jogged_out_of(arm, stance, target, n, joint, deg):
     """Something stopped the arm on its way to a leaning reach, off its path: it holds there, with no checked way back. Without a jog
     only the stop is left, and that drops the arm. The guard still checks each step."""

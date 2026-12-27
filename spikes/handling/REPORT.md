@@ -10,7 +10,7 @@ This spike finds, from the model, places that stay clear of the arm and the legs
 
 [`handling.py`](handling.py) works in the trunk's frame of `hollow/robot.xml`: x forward, y left, z up, in mm, with the neck socket (where the arm is mounted) at the origin. The trunk runs from x −154 at the tail to +46 at the front. Its sides are at y ±52 to 55 and its top at z 108.
 
-- **Centre of mass.** The robot as converted (2.15 kg when this was worked out, 2.201 kg since 2026-12-27), in the walking stance with the arm parked: **x −40, y +12, z 62**. That is 40 mm behind the arm's mount and 12 mm to the left.
+- **Centre of mass.** The robot as converted (2.215 kg with the parts of 2026-12-27), in the walking stance with the arm parked: **x −40, y +12, z 64**. That is 40 mm behind the arm's mount and 12 mm to the left.
 - **The parked arm.** It overhangs the trunk's left side by up to 97 mm (to y +152), and rises from z 112 to 357.
 - **Envelopes.**
   - The arm over every stored posture: the 91 passing targets and the pickup, park, overhead and fold clips, 175 in all.
@@ -22,10 +22,10 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
 | Place | Arm, any posture | Arm parked | Legs |
 | --- | --- | --- | --- |
 | Hands on the sides' upper half (z 40–86) over the centre of mass (x −60 to −20) | 43–50 mm | 53 mm | **2–3 mm** |
-| The same, behind the hips (x −110 to −70) | 38–70 mm | 38–72 mm | 7.5–8 mm |
-| The same, at the tail (x −150 to −110) | 38–76 mm | 38–76 mm | **39–41 mm** |
-| Sling lines from the sides' top edges over the centre of mass, 45° out from vertical | 18 mm (right) | 41 mm | 27 mm |
-| The same, **60° out** | **37 mm** | 63 mm | **26 mm** |
+| The same, behind the hips (x −110 to −70) | 38–70 mm | 38–72 mm | 8–9 mm |
+| The same, at the tail (x −150 to −110) | 38–76 mm | 38–76 mm | **39–43 mm** |
+| Sling lines from the sides' top edges over the centre of mass, 45° out from vertical | 18 mm (right) | 41 mm | 34 mm |
+| The same, **60° out** | **37 mm** | 63 mm | **31 mm** |
 | A line from the tail's top, **45° back** from vertical | **30 mm** | 52 mm | 124 mm |
 | The same, 60° back | 43 mm | 53 mm | 125 mm |
 | A line straight up over the centre of mass | 0 mm | 1 mm | 70 mm |
@@ -38,12 +38,12 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
   - The parked arm is 53 mm from the hands.
   - The legs come within 2 to 3 mm of these places in some stances: the hip assemblies sit just inside the sides there. So the legs must not move while the hands are there.
   - Never lift from above on the left, where the parked arm overhangs.
-- **Changing stance**, when the legs move with the robot lifted (the program allows it only then): hold the robot at the tail, on the upper half of the sides over the rearmost 40 mm. That is 39 mm or more from the legs in every stored stance, and 38 mm or more from the arm. The centre of mass is then 70 to 110 mm ahead of the hands, a pitching moment of about 2 N·m, which the grip carries.
+- **Changing stance**, when the legs move with the robot lifted (the program allows it only then): hold the robot at the tail, on the upper half of the sides over the rearmost 40 mm. That is 38 mm or more from the legs in every stored stance, and 38 mm or more from the arm. The centre of mass is then 70 to 110 mm ahead of the hands, a pitching moment of about 2 N·m, which the grip carries.
 - **Hanging, stage 3:** a two-line sling.
   - Each line runs from the top edge of a side over the centre of mass, and leaves at 60° out from vertical to a frame's two posts or a spreader bar.
-  - At 60° the lines clear the arm by 37 mm and the legs by 26 mm in every stored posture.
+  - At 60° the lines clear the arm by 37 mm and the legs by 31 mm in every stored posture.
   - At 45° the right line comes within 18 mm of the arm.
-  - Each line carries about the robot's weight, 21 N, at 60°.
+  - Each line carries about the robot's weight, 22 N, at 60°.
   - How the line holds on the trunk's edge is decided on the body in stage 1.
 - **Not a post under the belly.** The legs pass within 10 to 14 mm of the centreline under the trunk, so a post of useful width touches them.
 - **Not a line straight up**, or forward from the front. The arm's stored postures cross them.
@@ -53,7 +53,7 @@ The nearest any of them comes to each place is in [`handling.txt`](handling.txt)
 
 - **Vertices.** Distances are to mesh vertices, so they can overstate the clearance by up to the facet size, a few millimetres.
 - **The legs.** The envelope holds the stored stances only.
-  - The legs while walking, under the policy, are not in it. The tether's 124 mm leaves room for them. The sling's 26 mm is not checked against walking legs: if the policy is run on the hung robot in stage 3, the legs are first watched against the lines at a standstill and at the slowest command.
+  - The legs while walking, under the policy, are not in it. The tether's 124 mm leaves room for them. The sling's 31 mm is not checked against walking legs: if the policy is run on the hung robot in stage 3, the legs are first watched against the lines at a standstill and at the slowest command.
   - The paths between the two stances are not in it either; their end stances are.
 - **Places on the body.** The places are on the model's surfaces. Whether the shell offers a grip, or an edge for a sling line, at those places is seen on the body in stage 1, as BRINGUP.md says.
 
