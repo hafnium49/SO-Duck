@@ -435,22 +435,32 @@ def test_the_walking_program_says_what_an_earlier_run_left_holding(tmp_path, mon
     assert ("the servos hold, from before this start" in out) == held and ("TURNING OFF" in out) != held
 
 
-@pytest.mark.parametrize("deg, answer, passes, words", [(6.0, "y", True, "its zero is"), (-6.0, "y", True, "its zero is"), (6.0, "n", False, "against its twin"), (13.0, "y", False, "a tooth off")])
+@pytest.mark.parametrize("deg, answer, passes, words", [(6.0, "l", True, "its zero is"), (-6.0, "l", True, "its zero is"), (6.0, "n", False, "against its twin"), (13.0, "l", False, "a tooth off")])
 def test_a_new_leg_servos_zero_is_stored_as_its_twins(tmp_path, deg, answer, passes, words):
     """Its horn lands up to half a tooth off, stage 3 allows 4 degrees, and nothing could store it."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": deg})
     real = rig.hands.answer
     asked = []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "Is it a new servo" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "a new servo" in text else real(text)
     assert (take(rig, 3, "zeros") == 0) == passes, tail(rig)
-    assert len(asked) == 1 and "left_knee" in asked[0] and any(words in t for t in rig.said), rig.said[-6:]
+    assert len(asked) == 1 and "The two knee joints" in asked[0] and any(words in t for t in rig.said), rig.said[-6:]
     zero = json.loads(rig.config.read_text())["joints_offsets"]["left_knee"]
     assert abs(zero - (math.radians(deg) if passes else 0.0)) < math.radians(0.3)
 
 
+def test_a_trunk_off_its_place_does_not_put_the_new_zero_into_the_sound_leg(tmp_path):
+    """It moves both legs alike, so the sound ankle read further off than the new one, was named, and took its zero."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 5.0 - 6.0, "right_ankle": 5.0})
+    real = rig.hands.answer
+    rig.hands.answer = lambda text: "l" if "a new servo" in text else real(text)
+    take(rig, 3, "zeros")
+    zeros = json.loads(rig.config.read_text())["joints_offsets"]
+    assert abs(zeros["left_ankle"] - math.radians(-6.0)) < math.radians(0.3) and zeros["right_ankle"] == 0, rig.said[-6:]
+
+
 def test_two_joints_off_are_the_stands_or_the_feets_and_store_nothing(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0, "right_ankle": -6.0})
-    assert take(rig, 3, "zeros") == 1 and not any("Is it a new servo" in t for t in rig.hands.asked)
+    assert take(rig, 3, "zeros") == 1 and not any("a new servo" in t for t in rig.hands.asked)
 
 
 @pytest.mark.parametrize("answer, goes_on", [("y", True), ("n", False)])

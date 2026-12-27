@@ -635,6 +635,7 @@ def test_a_recording_that_went_off_with_its_walk_is_fetched_before_the_next(brou
 def test_how_a_walk_ends_is_said(brought_up, fault, words, not_said):
     code, out = brought_up("walk", "\n\n", fault)
     assert code == 1 and words in out and not_said not in out, out
+    assert (fault == "refused") == ("Press the stop." in out), out        # it had just been released, for a walk that did not come
 
 
 def test_no_walk_without_the_stages_or_beside_the_sellers_program(desk, brought_up):

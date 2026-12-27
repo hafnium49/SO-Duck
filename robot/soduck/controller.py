@@ -433,7 +433,8 @@ class Controller:
         if lost and self.link.try_restore(controls):
             self._tell("link restored")
             self.machine.need_centre = self.machine.need_centre or not controls.hands_off()
-            return [], gp.Controls(t=t), False           # that press only brings the link back: nothing starts by it
+            controls.presses.clear()                     # that press only brings the link back: nothing starts by it, nor by what is still held over
+            return [], controls, False
         if lost:                             # nothing goes on by it, but a stop is a stop
             return [gp.Intent("stop")] if "B" in controls.presses and self.machine.mode in ("walk", "arm", "moving") else [], controls, True
         mode = {"moving": "arm"}.get(self.machine.mode, self.machine.mode)

@@ -14,6 +14,7 @@ from .controller import to_a_stand
 from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, OTHER_PAD, PLUGS, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
+# Each ends the stage at once, one hot reading too: there a person decides. In a run of its own the program waits a second and takes the arm to its pad itself
 TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|another gamepad, |the .* reads \d+ C: let the legs cool)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),

@@ -434,7 +434,8 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     fi
     walk_record it
     hours_kept
-    ((code == 2)) || offer_off
+    ((code != 2)) || printf '\nPress the stop.\n'
+    offer_off
     ((code == 0)) || exit 1
 }
 
@@ -526,9 +527,9 @@ if ((code == 0)); then
     printf '\n>>> Switch the Duck off now? Enter for yes, n and Enter to leave it on: '
     read -r answer || answer=n
 else
-    ((code == 1)) || exit 1
+    ((code != 255)) || exit 1
     printf '\n>>> Before its power switch is touched, for a repair or for tonight, the Pi has to be switched off; left on, it empties the battery in a few hours. The stop pressed: do it now? y and Enter for yes, Enter alone to leave it on: '
     read -r answer && [[ -n $answer ]] || answer=n
 fi
 case $answer in "" | [yY]* | ｙ* | Ｙ* | はい* | いぇs* | いえs*) switch_off ;; *) echo "It stays on." ;; esac       # the Japanese ones: with that input on
-exit "$code"
+exit $((code > 0))

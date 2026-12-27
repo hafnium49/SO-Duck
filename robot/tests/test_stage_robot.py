@@ -114,7 +114,7 @@ def test_stage_3_passes(tmp_path):
 def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes, words):
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)
     before = json.loads(rig.config.read_text())
-    rig.hands.answers["Is it a new servo"] = lambda p: "n"
+    rig.hands.answers["a new servo"] = lambda p: "n"
     assert take(rig, 3, "zeros") == (0 if passes else 1), tail(rig)
     now = json.loads(rig.config.read_text())
     assert abs(now.pop("soles_untwist_deg", 0.0)) < 0.12 and now == before        # test_soles.py: when it is another
