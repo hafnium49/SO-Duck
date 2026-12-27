@@ -14,7 +14,7 @@ The stick asks for at most 0.15 m/s sideways and not upstream's 0.2, and for at 
 ## The answer
 
 - **For the first walk on a tether: the policy file with SHA-256 `1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea`,** the owner's own, from the owner's private walking repository. At the normal gait, 1.1 times upstream's steps, it did not fall once in the 871 trials that its clearance rests on: every direction at full stick on fourteen slightly different robots, and stands, stops and pauses at different moments of the stride.
-- **With these limits:** the arm at `fold_waypoint`, the jaw open, and 0.15 m/s forward and back, 0.15 m/s sideways and 0.8 rad/s turning. Upstream's stick reaches 0.2 m/s sideways and 1.0 rad/s. **Not the faster gait** (LB, and the d-pad's trim up to it): on these parts it fell in none of its 280 trials at full stick, but it did once on the parts before, and the worst robots fall more often from 1.2 times upstream's steps on ([the count](#why-the-steps-are-quicker)). So `report.py --normal-gait` keeps it off. The limits are in the policy's [clearance](../../robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json), and the program keeps to them.
+- **With these limits:** the arm at `fold_waypoint`, the jaw open, and 0.15 m/s forward, 0.12 m/s back, 0.15 m/s sideways and 0.8 rad/s turning. Upstream's stick reaches 0.15 m/s back, 0.2 m/s sideways and 1.0 rad/s. **Not the faster gait** (LB, and the d-pad's trim up to it): on these parts it fell in none of its 280 trials at full stick, but it did once on the parts before, and the worst robots fall more often from 1.2 times upstream's steps on ([the count](#why-the-steps-are-quicker)). So `report.py --normal-gait` keeps it off. The limits are in the policy's [clearance](../../robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json), and the program keeps to them.
 - **The public policy** (`3c606f93…3a1067`) is not cleared. It stays up with the arm folded, but it walks crooked, and it falls with the arm overhead.
 - **It is still a first walk on a tether.** The clearance counts the standing, walking, stopping and pausing trials alone. An IMU or a leg servo that dies in mid-stride still ended in falls ([below](#what-the-program-does-differently-now)), and so did hard pushes. Ankles set 6° off fell too, and the program now refuses to walk on them. What no trial shows is [below](#what-this-does-not-show) too.
 
@@ -72,7 +72,7 @@ One fall says little about the cause, and trying again until none falls would sa
 
 So the limits make these falls rare and do not end them. Both falls of the last row but one are of one robot, whose ankles both read 1° off to the same side, and of one command. That command on that robot, 600 times with other noise at each turning speed: 27 falls at 1.0 rad/s, 4 at 0.8, 1 at 0.7 and none at 0.6. The clearance stays at 0.8: its own 871 trials have no fall, a sound robot has none either, and the first walks are on a tether. Whoever turns while walking and wants more margin turns with half the stick. *First version* is a forearm 0.1 g heavier, before its joint with the servo seat was corrected. The outputs of these walks are [not kept](#what-is-not-kept-here).
 
-**Walking back at full stick is the other command to go easy on.** In the whole program, with stage 5's walks repeated on the four robots with every fault at once, 5 of 256 walks back at full stick fell at the steps of now, late in the walk or at its end. At upstream's steps it was 0 of 220, and with the stick 0.8 over 0 of 256 at the steps of now. That is what the quicker steps cost. The sound robot fell in none of its trials. So the clearance stays as it is, and the [operator's page](../../robot/OPERATOR.md#gamepad) says to walk back with the stick not quite at its end.
+**Walking back is held to 0.12 m/s.** In the whole program, with stage 5's walks repeated on the four robots with every fault at once, 5 of 256 walks back at 0.15 m/s fell at the steps of now, late in the walk or at its end. At upstream's steps it was 0 of 220, and with the stick 0.8 over 0 of 256 at the steps of now. That is what the quicker steps cost. The sound robot fell in none of its trials. So since the review of this work the clearance gives the full stick back 0.12 m/s. With that 1 of 221 fell at full stick and 0 of 221 with the stick 0.8 over. Slower ones still set off: at 0.094 m/s, stage 5's least, each robot went back by a quarter of a metre or more in eight seconds.
 
 **A small command moves nothing.** The nominal robot, five seconds on one command:
 
@@ -298,6 +298,21 @@ Everything that depends on the file is in two small files beside it, `<policy>.c
 
 The same three steps follow a change of the printed parts or of the electronics' masses, with step 1 left out.
 
+### Servos that rub harder under load
+
+Everywhere else here a servo's friction is one figure, 0.07 N m in a leg. A real servo's gears are pressed together by the load. In Rhoban's published identification of the STS3215 (BAM, model m6, the one behind [`saturation.py`](../../robot/tools/saturation.py)) friction grows by 0.29 N m for each N m, and by 0.14 more while the joint hardly moves. [`friction.py`](friction.py) walks with that, eight seconds at full stick and the stop, in every direction. How fast the last part goes away with speed is not known here, so three speeds are tried, and the worst there is: that it never goes away.
+
+| A servo's friction | Falls of the sound robot | Of the four with every fault at once | Of the stock Duck |
+| --- | ---: | ---: | ---: |
+| The same at every load | 0 in 160 | 0 in 640 | 0 in 160 |
+| The model's, the last part gone by 0.02, 0.1 or 0.3 rad/s | 0 in 480 | 3 in 1,920 | 0 in 480 |
+| The model's at rest, at every speed | 14 in 160 | 12 in 640 | 0 in 160 |
+| The same, with the sticks at 0.8 of their way | 0 in 160 | 1 in 640 | 0 in 160 |
+
+- **With the model as published the walk holds.** The three falls are about as rare as those of the [walks over and over](#why-the-steps-are-quicker).
+- **At its harshest reading the SO-Duck falls at full stick ahead,** 25 of the 26 while it also walks forward, and the stock Duck does not. With the sticks at 0.8 of their way it is 1 of 800, so the [operator's page](../../robot/OPERATOR.md#gamepad) says to keep them short of their ends.
+- **Not known:** a real servo's friction in this robot. The counts are in [`friction.txt`](friction.txt), with the commands that fell.
+
 ## On foam mats
 
 A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.py) lets the SO-Duck walk on three of them: the 4 cm play mat of stages 4 and 6, two of those, and a 2 cm joint mat of firm foam. The foam's pressure is fitted to published figures. Each walk is one of six commands for eight seconds, at two thirds of the stick or all of it, with its stop. One of the twelve, the slow one to its right, is no walk: the policy [stands still](#why-sideways-and-turning-are-slower) on it. The numbers are at a friction of 0.8, and at 0.5.
@@ -318,7 +333,7 @@ A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.
 
 ## What this does not show
 
-- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models. The simulated servos' friction is the same at every load. By the motor model of [`saturation.py`](../../robot/tools/saturation.py) a real one's grows with its load, so a loaded joint may stop further from its goal than here.
+- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models. The simulated servos' friction is the same at every load, and a real one's is not ([tried apart](#servos-that-rub-harder-under-load)).
 - **More delay than 60 ms, readings and goals together.** Goals and readings together up to 60 ms late passed in every split. This delay is added to the simulated servos' own lag behind their goals, which is 57 ms in the arm and 42 ms in the legs. At 80 ms, goals and readings 40 ms late each, and goals 20 ms late with readings 60 ms late, fell in 2 of 6 each. So 80 ms is past the edge. An IMU that lags 100 ms behind the joints fell in 6 of 6, and one that lags 60 ms in 1 of 6, and no stage measures that lag by itself. The delay is measured in stages 3 and 4.
 - **Contact of the arm with the body.** The arm has no contact shapes here. Its distance is measured instead, and it never came close.
 - **A load in the gripper, beyond a first look.** Up to 100 g fixed at the tool point caused no fall, with the arm still. A load that swings or slips was not tried, and stage 5 walks with the jaw empty.
