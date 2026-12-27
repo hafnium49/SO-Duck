@@ -171,3 +171,15 @@ def test_a_stage_2_begun_on_another_pc_before_the_pass_does_not_take_it_back(two
     for when, stays in (("2027-02-19 20:00:00", True), ("2027-02-21 20:00:00", False)):
         handover.begun(on_pc(pc, fetched), pi / "stage2", when)
         assert take(pi)[0] is False and take(pi)[1].passed(2) is stays
+
+
+def test_a_pass_that_the_pc_knew_of_ends_whatever_its_clock_says(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched, "2027-02-20 12:00:00")
+    assert take(pi)[0]
+    here = on_pc(pc, fetched)
+    handover.begun(here, pc / "stage2", "2027-02-20 11:30:00")
+    here.withdraw(2)
+    handover.begun(on_pc(pc, fetched), pc / "stage2", "2027-02-20 11:31:00")           # begun, broken off and begun again
+    (pi / "stage2" / handover.FILE).write_bytes((pc / "stage2" / handover.FILE).read_bytes())
+    assert take(pi)[0] is False and not take(pi)[1].passed(2)
