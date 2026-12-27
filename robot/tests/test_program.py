@@ -951,7 +951,7 @@ def test_a_settle_goes_only_to_the_hub_of_the_stance_the_feet_read():
     st.stance = "walking"                              # the feet are in the other stance: its hub, never the study's
     out = m.cycle([], st)
     assert m._back_to_hub(st, out) is True and "walking stance" in out.messages[-1]
-    assert m.stance == "walking" and m.player.motion.name == "settle at the hub"
+    assert m.stance == "walking" and m.player.motion.name == "settle at the hub" and m.straightens
     assert np.allclose(m.player.motion.postures[-1], HUB) and np.allclose(m.hub, HUB)
     alone = ModeMachine(sets={"study": sets["study"]})  # one set: it is the stance, whatever the status names
     alone.mode, alone.arm_mode, alone.hold = "arm", "stored", off.copy()

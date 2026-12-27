@@ -90,6 +90,7 @@ FLOOR_TOLD_DEG, FLOOR_DEG = 2.5, 3.5
 # From where the policy stopped to the hub the trunk rights itself by 15 degrees on legs that give way. At the 30 deg/s of the other
 # moves it swung on and fell backward on a robot with 20 ms of delay each way (spikes/walking/program.py, settle).
 SETTLE_SPEED = math.radians(6.0)         # rad/s
+SETTLE = "settle at the hub"             # the name of that motion
 RISE_CYCLES = 150                        # 3 s: the arm hangs a few degrees below its target in Walk (settle.py)
 OWN_STOP_S = 2.0                         # s: an A this soon after the program stopped a walk by itself was meant for the stop
 CRITICAL_S = 2.0                         # s: a battery whose level is critical for so long ends a walk (the level itself takes three readings: watches.BatteryWatch)
@@ -633,7 +634,7 @@ class ModeMachine:
                         self._say(out, f"the feet read as the {name} stance: its set is in use now")
                         self.stance = name
                         self._use_set(stored)
-                    return self._start(Motion([status.at, self.hub], speed=SETTLE_SPEED, name="settle at the hub"), status, out, after)
+                    return self._start(Motion([status.at, self.hub], speed=SETTLE_SPEED, name=SETTLE), status, out, after)
                 return settle
         return NO_WAY_BACK
 
@@ -1066,7 +1067,7 @@ class ModeMachine:
                 self.mode, self.hold = "arm", self.hub.copy()
                 self.rest_jaw = self.current.hub_jaw
                 out.pose = self.hold.copy()
-            elif self._start(Motion([status.at, self.hub], speed=SETTLE_SPEED, name="settle at the hub"), status, out, after="arm"):
+            elif self._start(Motion([status.at, self.hub], speed=SETTLE_SPEED, name=SETTLE), status, out, after="arm"):
                 out.pose = self.player.step()
             else:
                 self.mode, self.hold = "arm", status.at.copy()
@@ -1332,6 +1333,11 @@ class ModeMachine:
         motion = self.player.motion
         return self.mode == "moving" and motion is not None and self.after is None and not self.stopping and \
             not any(_near(motion.postures[-1], s.hub) for s in self.sets.values())
+
+    @property
+    def straightens(self):
+        """On the way from where a walk ended to the hub: the legs move with the robot's weight on them."""
+        return self.mode == "moving" and getattr(self.player.motion, "name", "") == SETTLE
 
     @property
     def heading(self):
