@@ -168,7 +168,7 @@ def test_a_start_check_that_fails_ends_the_stage_before_anything_takes_hold(tmp_
         real(drive)
     rig.robot = robot
     assert take(rig, 4) == 1
-    stopped(rig, 4, "a start check failed: see above", "check its plugs")
+    stopped(rig, 4, "a start check failed: ", "44")
     assert not any("the servos take hold now" in q for q in rig.hands.asked) and any("44" in t and "limits" in t for t in rig.said), rig.said[-8:]
 
 

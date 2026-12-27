@@ -92,7 +92,8 @@ def robot(rig):
     rig.robot(drive)
     rig.held = drive
     if not drive.controller.start_checks_ok:
-        raise Stop("a start check failed: see above", "Do what the failed line names; with a servo missing, check its plugs with the battery disconnected")
+        failed, do = drive.controller.start_failed, "Do what the failed check names"          # a file, a device or the runtime
+        raise Stop(f"a start check failed: {failed}", what_to_do(failed, do) if re.search("not answering|not read from|IMU status", failed) else do)
     return drive
 
 

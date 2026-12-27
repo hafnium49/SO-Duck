@@ -25,7 +25,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body, support the arm and press the stop. Then clear what blocked that servo and let it cool for ten minutes"),
     (r"no torque in servo|torque off by itself", "Press the stop, clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", ALL_SILENT),
-    (r"d(id|oes) not answer|feedback stop: servos", "Check that servo's plugs with the power off"),
+    (r"d(id|oes) not answer|servos not answering|not read from", "Check that servo's plugs with the power off"),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
     (r"battery critical|the battery reads", "Charge the battery"),
