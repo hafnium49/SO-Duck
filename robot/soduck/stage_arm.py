@@ -15,6 +15,7 @@ import numpy as np
 from . import armprep, config, servotools
 from . import library as stored_motions
 from . import feetech as ft
+from .bus import hurried
 from .arm import load_arm
 from .drive import Drive, what_to_do
 from .modes import StoredSet
@@ -385,7 +386,8 @@ def bus_cost(rig, ids, repeats=50):
         took = []
         for _ in range(repeats):
             t0 = time.perf_counter()
-            _, missing, _ = bus.read_twice(ids[:k], electrical=True)
+            with hurried(bus):
+                _, missing, _ = bus.read_twice(ids[:k], electrical=True)
             took.append(1e3 * (time.perf_counter() - t0))       # the median does not see the one that was asked for twice
             if missing:
                 raise Stop(f"missed answers from {missing}", "Check those servos' plugs with the power off")

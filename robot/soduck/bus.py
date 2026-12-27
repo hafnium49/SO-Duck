@@ -9,6 +9,7 @@ does not say which servo failed, and upstream's loop then skips its write (spike
 Here a read waits only a few milliseconds longer than the answers should take.
 """
 
+import contextlib
 import math
 import sys
 import time
@@ -27,6 +28,16 @@ class BusError(Exception):
     def __init__(self, message, missing=()):
         super().__init__(message)
         self.missing = list(missing)
+
+
+@contextlib.contextmanager
+def hurried(bus):
+    """No waiting for late answers, as within the loop's turn."""
+    before, bus.patient = getattr(bus, "patient", True), False
+    try:
+        yield
+    finally:
+        bus.patient = before
 
 
 class PortError(BusError, OSError):
@@ -68,7 +79,7 @@ class Bus:
         self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
         self.patient = True              # False: no waiting for late answers. In the loop (HWI.hurried) each servo is asked for one register, and time is short
         self.came_whole = False          # as many bytes came as were asked for: every servo answered, and whoever is not among them came damaged
-        self.owed = False                # in the loop an answer did not come: it may still, in the way of the first question after the loop
+        self.owed = 0.0                  # s: an answer did not come in the loop. It may still, in the way of the first question after it, so long after its time
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
@@ -79,13 +90,15 @@ class Bus:
 
     def _exchange(self, request, expect_bytes, timeout):
         if self.patient and self.owed and expect_bytes:          # not before a write, which the walk makes in the middle of its loop
-            self.wait_out()
+            longer, self.owed = self.owed, 0.0
+            self._late(512, longer)
         start = time.perf_counter()
         try:
             self.came_whole = False
             data = self._sent(request, expect_bytes, timeout)
             self.port_error, self.came_whole = None, len(data) >= expect_bytes
-            self.owed |= not self.patient and not self.came_whole
+            if not self.patient and not self.came_whole:
+                self.owed = timeout      # the next question may be served by this one's answer, and its own then comes after that
             return data
         except PORT_ERRORS as exc:
             if not self.forgiving:
@@ -97,7 +110,6 @@ class Bus:
 
     def wait_out(self):
         """Lets go by what is still on its way."""
-        self.owed = False
         self._late(512)
 
     def _late(self, expect_bytes, longer=0.0):

@@ -20,7 +20,6 @@ Differences, each one deliberate:
   own; upstream's walking script never calls them.
 """
 
-import contextlib
 import math
 import sys
 import time
@@ -29,7 +28,7 @@ import numpy as np
 
 from . import config
 from . import feetech as ft
-from .bus import Bus
+from .bus import Bus, hurried
 
 SPEED_RAD_PER_STEP = 2 * math.pi / 4095      # rustypot 0.1.0's conversion of present speed, kept for parity
 
@@ -129,6 +128,7 @@ class HWI:
         self.record_electrical = False
         self.state = {}          # id -> decoded state of the last good read
         self.missing = []        # ids that did not answer the last read, asked twice
+        self.all_asked = -math.inf           # the read in which all were asked once more
         self.quiet, self.reads = {}, 0       # id -> reads in a row without its answer, and the reads so far
         self.asked_again = 0     # how many had to be asked twice
         self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
@@ -195,14 +195,9 @@ class HWI:
             self.bus.sync_write("Goal_Position", goals)
 
     # ---------------------------------------------------------------- reads
-    @contextlib.contextmanager
     def hurried(self):
         """Within the loop's turn: no waiting for late answers, or an arm whose plug comes loose holds the legs' next goals up for a fifth of a second."""
-        before, self.bus.patient = getattr(self.bus, "patient", True), False
-        try:
-            yield
-        finally:
-            self.bus.patient = before
+        return hurried(self.bus)
 
     def read(self):
         """One sync read of all seventeen, and a second one of whoever did not answer it, unless it did not the last time either.
@@ -216,8 +211,11 @@ class HWI:
         self.reads += 1
         ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
         state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
-        if len(missing) == len(self.ids) and not self.missing and self.bus.port_error is None:       # none is heard, and a moment ago all were: the
-            self.bus.wait_out()                          # computer or the servo board was busy. Asked once more, for one long turn, before the arm stops for it
+        # None is heard, and a moment ago all were: the computer or the servo board was busy. All are asked once more, for one long turn, before the arm
+        # stops for it. Once in a second: a plug that flickers would make most turns long, and nobody would see that the servos are silent
+        if len(missing) == len(self.ids) and not self.missing and self.bus.port_error is None and self.reads - self.all_asked > config.LOOP_HZ:
+            self.all_asked = self.reads
+            self.bus.wait_out()
             self.bus.stats["asked_again"] += len(ask)
             state, missing, errors = self.bus.read_state(ask, self.record_electrical)
         back = {i: n for n, i in self._legs() if (self.quiet.get(i, 0) >= 2 or i in self.unasked) and i in state and n in self.goals}
