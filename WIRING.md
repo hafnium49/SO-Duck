@@ -143,7 +143,7 @@ The arm's current must not cross a leg's chain ([below](#voltage-drop-to-the-arm
 2. **Its + and −.** From the third place of the − 221-613 a 100 mm black wire of 18 AWG goes to a WAGO 221-413. From the third place of the + one it is the fuse holder that goes there, one of its two leads in each connector, and the 5 A fuse in it. The lead's − and + wires go into those two 221-413. On these cables **red is +, the middle contact of the plug; black is −; white is the signal** ([the shop's page](https://armdojo.com/products/feetech-servo-cable-set-3-pin-5264)).
 3. **Its signal.** In place of one leg's cable from the board, use a cable of the pack that reaches: 20 cm, or the second one of 40 cm. Cut only its signal wire, 100 mm from the board's end. The two ends and the lead's signal wire go into a third 221-413. The original is kept with the head.
 4. The servo wire is 26 AWG, a little thinner than the connector takes, so strip 22 mm and fold it in half first. Pull at each wire.
-5. The colours at both ends of these cables are the same. Look at every connector once more before the body is closed: red with red, black with black, white with white, and no bare wire outside a connector. Turned round, + and − would end all seven servos at once: this lead does not pass the servo board, which might have stopped it. So the first servo on it is the neck's old one, for a minute, before the body is closed ([CONVERSION.md](CONVERSION.md#steps), step 9).
+5. The colours at both ends of these cables are the same. Look at every connector once more before the body is closed: red with red, black with black, white with white, and no bare wire outside a connector. Turned round, + and − would end all seven servos at once: this lead does not pass the servo board, which might have stopped it. So the first servo on it is the neck's old one, for half a minute, before the body is closed ([CONVERSION.md](CONVERSION.md#steps), step 9).
 
 The connectors are tied where the stop's are (step 5 there). [Stage 3](BRINGUP.md#stage-3-the-whole-robot-on-its-stand) measures the drop along the lead as the arm lifts a weight out of its heaviest posture.
 
@@ -331,7 +331,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **A play mat to fall on,** for stages 4 and 6 and for stage 5's first stand; stage 5 walks on the bare floor: folding, 180 × 200 cm, **4 cm thick**, with a core of polyethylene foam (EPE). Tansu no Gen's [31800139](https://www.tansu-gen.jp/products/31800139), about ¥17,000 with its freight, on 2026-12-24; the page names no stiffness. Not a joint mat of 1 or 2 cm, which is too thin, and no mattress ([why](BRINGUP.md#stage-4-standing-on-the-floor-on-a-tether)). A gymnastics or play mat of the same size, thickness and kind that is at hand does as well.
 
-**From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, the Duck's charger, and a PC with a free USB port.
+**From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, the Duck's charger, a bucket, and a PC with a free USB port.
 
 **Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand: the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 550 g.
 

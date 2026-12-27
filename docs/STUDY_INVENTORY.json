@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 54870,
-      "sha256": "003e9cecb36cd3d57afb12257a5c2cb3d7792cab4e74dc043ccf89ecc3698d40"
+      "bytes": 55189,
+      "sha256": "91ce5c87b81cf3d3446b88375d62555ce3f5aa640311b5304c4138e31153dfbe"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -117,13 +117,13 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 15984,
-      "sha256": "92a402eff18f45bc7577f15b3d20defe67a378bac27d9081164e74c9059bee04"
+      "bytes": 16625,
+      "sha256": "335fdcfbbcaa876cb9b946fe5426bc57df5607f3a9ccb9f4cd777fe9c4675f5d"
     },
     {
       "path": "DESIGN.md",
-      "bytes": 85531,
-      "sha256": "de9c80a6bd5f82de757f862dac721949304bc49bf8cbe0abeece3b2e389e192a"
+      "bytes": 85582,
+      "sha256": "d06dcac1fd1061ebd8e8b4e0dffc3a515a80e2745a73e0ddc9c130a307691ff6"
     },
     {
       "path": "HANDOFF.md",
@@ -142,13 +142,13 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 20701,
-      "sha256": "8307b1abcf38cb8e0d251a6c03d9bf36dd815163d10dbeab8fd77de3155ec9f2"
+      "bytes": 20719,
+      "sha256": "8591c9867bd824d8b5383f24bc718e070a901c982720c464541fb0d71da77bb9"
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 24631,
-      "sha256": "c888012e3c97408340c39cf6d65d97ffba9ae1b5cab5f39f20d9859c25df890e"
+      "bytes": 24632,
+      "sha256": "b12e40e2da8bb112dda8e7b1d70de05e91acd118698e03d21b48d31a885abb7b"
     },
     {
       "path": "README.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 48816,
-      "sha256": "8aaabcdc4292bd0750501e3ab643d05e4126fda00109b7ebdf5b6aa8471bda7c"
+      "bytes": 48831,
+      "sha256": "ae0066a7170bbdf0ed27530dacdbdad3308d804f21409a7a06268c872ea69f6e"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1772,13 +1772,13 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 41039,
-      "sha256": "c07525f91e99e7e9a7b9f25c7e2134d8a22f1cb11924f92750b34472990468d9"
+      "bytes": 41153,
+      "sha256": "9e9acf7722dcd3af2187f5a400cea092c49061022bedee8b38d63cd5c428f235"
     },
     {
       "path": "robot/README.md",
-      "bytes": 38468,
-      "sha256": "682a638a0c38d5cad4a9508f900a1a35d55bca0d4d0e78eb8fdb92f06073cab5"
+      "bytes": 38567,
+      "sha256": "6178faf53e5cd5210105ef8e093c4b710b60a3b9df9ed407f404bdaa168f8fff"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1862,8 +1862,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 65181,
-      "sha256": "434f66cc3b46490743b3bd8bcc7fd108cb068f51457a89fe79fc523f914b7782"
+      "bytes": 65492,
+      "sha256": "4bb4359ba7eac46909f102ae5259231978eb196819327884a3a4830b81d52b0d"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 31568,
-      "sha256": "49a891037b5de1d9b8cbaa1f4beb40b9076cb278ba665940c5088a970a4d8b6e"
+      "bytes": 31564,
+      "sha256": "912116e034b92955f866ec363b628b80229303503e0c9155e8d7b43cc04b7657"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2087,8 +2087,8 @@
     },
     {
       "path": "robot/tests/test_bringup.py",
-      "bytes": 14476,
-      "sha256": "b15238abbed7e249d071674d86f52c5590638a8bed135680f08d7e526c19f6d8"
+      "bytes": 14744,
+      "sha256": "e5acb15a0e5bfb0c1e3407728ab4c2eec4fd7e224eccb1fc5ce0b4d53cc08206"
     },
     {
       "path": "robot/tests/test_bus.py",
@@ -2142,8 +2142,8 @@
     },
     {
       "path": "robot/tests/test_policy_in_walk.py",
-      "bytes": 53859,
-      "sha256": "811b37f550120341198b765183f41173fc3e20dc0eba28237703165b5436cee4"
+      "bytes": 54236,
+      "sha256": "bc5214df378a9cac6ef99b18ad286feaab76bcf35afae6da4b73708b9187edc8"
     },
     {
       "path": "robot/tests/test_program.py",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123656346
+  "total_bytes": 123658556
 }

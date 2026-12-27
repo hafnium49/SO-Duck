@@ -13,7 +13,7 @@ What the walking script does with a Step:
   yaw, then the four head-command inputs) and writes the legs as before. The arm and the jaw
   are written by the controller.
 - step.imu, unless None: the walking script gives the policy this reading in place of the IMU's, which is
-  dead: how the robot last stood still. On it the policy comes to a stand (spikes/walking).
+  dead: how the robot last stood still. On it the policy comes to a stand (spikes/walking). For a slip of a few cycles, the last reading.
 - step.events: the gait trim, projector and sound requests of upstream's bindings.
 - step.halt: stop the loop and halt the Pi; torque is already off.
 """
@@ -91,7 +91,7 @@ class Step:
     events: list = field(default_factory=list)
     halt: bool = False
     messages: list = field(default_factory=list)
-    imu: np.ndarray = None           # with a dead IMU: the reading (gyro, accelerometer) to give the policy instead
+    imu: np.ndarray = None           # with a dead IMU, or in a slip of its wire: the reading (gyro, accelerometer) to give the policy instead
 
 
 class StillWatch:
@@ -327,7 +327,7 @@ class Controller:
         self.messages = deque(maxlen=20)
         self.lasting = {}                # what the machine said in the last cycle, and when each was last told
         self.last_feet = None
-        self.kept_imu, self.zero_reads, self.hot_s = None, 0, 0.0
+        self.kept_imu, self.zero_reads, self.slip, self.hot_s = None, 0, False, 0.0
         self.last_imu = None
         self.feedback_fault = None
 
@@ -627,9 +627,11 @@ class Controller:
                     reading = None
             except (OSError, RuntimeError, ValueError, TypeError):
                 reading = None
+            self.slip = False
             if reading is not None and np.any(np.abs(reading[3:]) > 1e-6):
                 self.kept_imu, self.zero_reads = reading, max(0.0, self.zero_reads - 0.1)      # one in ten: more often is no slip
             elif reading is not None and self.kept_imu is not None and self.zero_reads <= ZERO_READS - 1:
+                self.slip = True
                 reading, self.zero_reads = self.kept_imu, self.zero_reads + 1        # a dead one is told a moment later
             self.last_imu = None if reading is None else reading.tolist()
             frozen_s = ImuWatch.WALKING_S if self.machine.mode == "walk" else None
@@ -972,6 +974,8 @@ class Controller:
             step.fast = bool(out.walk[3])
             if status.imu_ok:
                 self.leg_gyro.reset()
+                if self.slip:                # the policy reads the IMU itself, and would get the nothing
+                    step.imu = self.kept_imu.copy()
             else:                            # gravity as it last stood, and the turning that the legs show
                 step.imu = self._standing_reading()
                 step.imu[:3] = self.leg_gyro.rate(None if present is None else present[:10], self.last_feet, config.LOOP_S)
