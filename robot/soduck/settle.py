@@ -209,7 +209,9 @@ class Settle:
 
 
 # ------------------------------------------------------------------ the pickup's correction
-SHIFT_MAX = math.radians(12.0)                         # rad, any joint
+SHIFT_MAX = math.radians(12.0)                         # rad, any joint. The two rolls stand almost in line at the cube, and a degree of turn would cost
+#                                                        them 30 against each other: the gripper stays turned by what is over
+STAYS = 0.0025                                         # m: after three rounds the gripper may stand this far from the last answer
 MOVE_MAX = 0.040                                       # m: more than the feet's and the legs' errors can explain
 NEAR, FADE = math.radians(4.0), math.radians(3.0)      # rad: the correction holds with the legs this near the pickup's
 #                                                        crouch (they read their sag), then fades over the next three degrees
@@ -257,7 +259,7 @@ class Correction:
 
     def shift(self, pose):
         """What to add to the arm's angles at this stored pose (sixteen joints)."""
-        if pose is None or self.crouch is None or not self.active:
+        if pose is None or self.crouch is None:
             return np.zeros(6)
         weight = float(self.weight(np.asarray(pose, float)[None, :10])[0])
         if weight == 0.0:
@@ -284,7 +286,7 @@ class Correction:
         half = guard.rotvec_to_matrix(guard.matrix_to_rotvec(want_R[1] @ want_R[0].T) / 2)
         R = half @ want_R[0] @ Rs[7]
         q = np.array(target, float)
-        low, high = np.minimum(self.arm.low, q), np.maximum(self.arm.high, q)
+        low, high = np.maximum(np.minimum(self.arm.low, q), q - SHIFT_MAX), np.minimum(np.maximum(self.arm.high, q), q + SHIFT_MAX)
         weight = np.r_[np.ones(3), np.full(3, TURN_WEIGHT)]
         for _ in range(60):
             Rs, ps = self.arm.fk(q)
@@ -348,12 +350,13 @@ class Correction:
             self._clear()
             return "stop", "the arm cannot reach it"
         shift = q - pose[10:]
-        if np.abs(shift).max() > SHIFT_MAX or moved > MOVE_MAX:
+        if np.abs(shift).max() > SHIFT_MAX + 1e-9 or moved > MOVE_MAX:
             self._clear()
             return "stop", f"{1000 * moved:.0f} mm off, more than sag explains: check the feet on the sheet"
         if np.abs(shift - self.applied).max() <= SAME or self.rounds >= 3:
+            left = np.linalg.norm(self.arm.fk(q)[1][7] - self.arm.fk(pose[10:] + self.applied)[1][7])
             self._clear()
-            return "go", 1000 * moved
+            return ("go", 1000 * moved) if left <= STAYS else ("stop", f"the legs do not keep still: {1000 * left:.0f} mm off after three rounds")
         self.rounds += 1
         self.crouch, self.wanted = pose[:10].copy(), shift
         self.queue = self._path(motion, shift, now - pose[:10])
