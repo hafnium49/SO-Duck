@@ -347,7 +347,7 @@ A record of the check on 2026-12-23, against `main` at `23aea4a`. What was open 
 | Hardware layer, arm program, free control (section 5, DESIGN 7.5) | Done on the simulated bus | #19, #25, #27, #51, #57, #78 |
 | The policy's inputs | Done: each policy file brings its contract | #27, [report](spikes/walking/REPORT.md) |
 | Safety watches, faults, falls | Done on the simulated bus | #29, #31, #70 to #72, #80. An IMU that dies while walking: [report](spikes/walking/REPORT.md#what-the-program-does-differently-now) |
-| Gamepad driver and bindings (section 9, DESIGN 7.10) | Done with simulated controls | #19, #25, #39, #80. For the first walk's policy the full ranges are cleared but for walking back, which is held to 0.12 m/s, sideways, held to 0.15 m/s, and turning, held to 0.8 rad/s |
+| Gamepad driver and bindings (section 9, DESIGN 7.10) | Done with simulated controls | #19, #25, #39, #80. For the first walk's policy the ranges are held to 0.12 m/s ahead and back, 0.15 m/s sideways and 0.8 rad/s of turning |
 | Servo tools (DESIGN 7.4) | Partly done | #28, #67, #69. B9 |
 | Tests in CI | Done | #27, #35. The walking simulation is run by hand: it needs the policy file, which is not public |
 | Install steps and the fork | Written; the fork is made and not published | #25, #27. B11 |
