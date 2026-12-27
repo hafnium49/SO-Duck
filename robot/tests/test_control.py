@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from soduck import gamepad as gp
-from soduck.modes import ModeMachine, Status
+from soduck.modes import RISE_CYCLES, ModeMachine, Status
 from soduck.config import LOOP_S
 from soduck.motions import MAX_ACCEL, MAX_SPEED, Motion, Player
 from soduck.watches import BatteryWatch, FallWatch, ImuWatch, LetGoWatch, SaturationWatch
@@ -305,6 +305,21 @@ def test_park_from_walk_waits_for_standing_still_then_parks_by_the_hub_or_with_t
             arm_first = st.present[:10].copy()                                    # where the legs are as the arm leaves the carry posture
     assert m.mode == "park" and np.allclose(st.present[10:], PARK[10:])
     assert np.allclose(st.present[:10], PARK[:10] if feet else legs) and np.allclose(arm_first, HUB[:10] if feet else legs, atol=math.radians(1.0))
+
+
+@pytest.mark.parametrize("feet", [True, False])
+def test_out_of_walk_the_arm_has_three_seconds_to_come_up_before_the_park_moves_it(feet):
+    """It hangs some degrees below its goal in Walk. On joints that stick, a park right away was stopped for an elbow behind its goal, in 8 of 12 rehearsed parks, with the jaw shut long before the three seconds were over."""
+    m = machine()
+    m.mode = "walk"
+    st = Status(present=np.r_[np.full(10, 0.05), HUB[10:]], jaw=m.jaw_closed, standing_still=True, feet_in_tolerance=feet)
+    still = 0
+    run(m, st, [gp.Intent("park")])
+    while m.player.motion is None or m.mode == "arm":
+        assert (out := run(m, st)).jaw == m.jaw_closed and np.allclose(st.present, np.r_[np.full(10, 0.05), HUB[10:]], atol=0.02), still
+        still += 1
+        assert still < 200
+    assert still >= RISE_CYCLES
 
 
 @pytest.mark.parametrize("end", ["a pause", "a dead IMU", "a lost link", "a flat battery", "a flat battery on the way to Arm"])

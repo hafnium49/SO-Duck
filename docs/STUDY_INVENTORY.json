@@ -1947,8 +1947,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 111993,
-      "sha256": "460803321832ca4c144ec2fa233440cd29e49c7bfc121400b2e2dd1f50efd2b3"
+      "bytes": 112018,
+      "sha256": "5a46b5fe60b40d714525b3a6020eb6f658f34c8c4aa06610940c6749ef870fdd"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -2097,8 +2097,8 @@
     },
     {
       "path": "robot/tests/test_control.py",
-      "bytes": 32059,
-      "sha256": "3f020a0cdf9210e353b2df08cb34f62047a7088b9554fd7896de8bfe746ab7cc"
+      "bytes": 32917,
+      "sha256": "c77700588fcdad972379b317d6bd1ee40972cbea1a652732aac6f4fc94c82228"
     },
     {
       "path": "robot/tests/test_cut_connection.py",
@@ -3686,5 +3686,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123602516
+  "total_bytes": 123603399
 }
