@@ -46,7 +46,12 @@ class PortError(BusError, OSError):
 
 def open_serial(device, baud=BAUD):
     import serial  # pyserial: on the robot only
-    return serial.Serial(device, baud, timeout=0.01, exclusive=True)        # two programs on one bus would each send the servos their own goals
+    try:
+        return serial.Serial(device, baud, timeout=0.01, exclusive=True)    # two programs on one bus would each send the servos their own goals
+    except serial.SerialException as exc:
+        if "Permission denied" not in str(exc):                             # on Linux; Windows says "Access is denied" of a port in use
+            raise
+        raise serial.SerialException(f"{exc}. Linux does not let this user have the port: type sudo usermod -aG dialout $USER   then log out of the PC and in again") from None
 
 
 BOARDS = {(0x1A86, 0x55D3), (0x1A86, 0x7523)}       # the USB chips of Waveshare's and Feetech's servo boards (CH343, CH340)

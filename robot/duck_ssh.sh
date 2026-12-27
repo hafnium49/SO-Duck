@@ -55,7 +55,7 @@ reach() {  # sets target: the first address that answers, within two minutes
                 exit 1
             fi
             if [[ -n $shut ]]; then
-                echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"${SODUCK_KEY/#\~/$HOME}\" }$shut   and run this again." >&2
+                echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"${SODUCK_KEY/#\~/$HOME}\" }$shut   and run this again. If you have done that and the key has a passphrase, type first, in this window: eval \"\$(ssh-agent -s)\" && ssh-add" >&2
                 exit 1
             fi
             echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2
@@ -122,6 +122,7 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
             rmdir "$stage"
         fi
     ' EXIT
+    opts=(-o ServerAliveCountMax=24 "${opts[@]}")            # a gap of two minutes in the Wi-Fi does not throw an hour's copy away
     if remote <<<"sudo -n true" 2>/dev/null; then
         while sleep 60 < /dev/null > /dev/null 2>&1 && kill -0 $$ 2> /dev/null; do echo "   $(($(wc -c < "$stage/sd_card.img.gz") / 1000000)) MB so far"; done &          # a sign of life: it takes up to an hour
         told=$!
