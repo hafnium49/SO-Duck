@@ -537,6 +537,56 @@ def test_a_duck_that_was_never_trimmed_gets_through_the_whole_of_stage_3(tmp_pat
     assert before == 0.0 and abs(now - 6.0) < 1.5
 
 
+HORNS = dict(zip(config.STUDY_LEGS, (1.0, -1.0, 5.0, 3.0, -2.0, 0.0, 1.0, 3.0, -4.0, 2.0)))
+
+
+def never_trimmed(folder, stages=3, **more):
+    rig, _ = duck(folder, stages, legs_off={n: a + more.get(n, 0.0) for n, a in HORNS.items()})
+    rig.body.horns = np.radians(list(HORNS.values()))
+    rig.hands.answers["a new servo"] = lambda p: "n"
+    gauge(rig)
+    return rig
+
+
+def test_a_trunk_too_high_on_the_stand_is_not_stored_as_two_crooked_legs(tmp_path):
+    """Its belly 7 mm over the plate: both knees read 9 degrees alike. With 5 mm the whole of stage 3 passed, the knees' zeros 5 degrees wrong, and no later stage could see it."""
+    up = np.array([0.0, 0.0, 0.51, -1.21, 0.71, 0.0, 0.0, -0.51, -1.21, 0.71]) * -7.5
+    rig = never_trimmed(tmp_path, **dict(zip(config.STUDY_LEGS, up.tolist())))
+    before = json.loads(rig.config.read_text())["joints_offsets"]
+    assert take(rig, 3, "zeros") == 1 and any("the trunk lies off its place" in t for t in rig.said), rig.said[-3:]
+    assert json.loads(rig.config.read_text())["joints_offsets"] == before
+
+
+@pytest.mark.parametrize("joint, more, name", [(1, 3.9, "the soles sideways against each other, with the new zeros"), (0, 3.8, "a joint against its twin in the other leg, at most (hip yaw")])
+def test_new_zeros_that_no_later_seating_confirms_are_taken_back(tmp_path, monkeypatch, joint, more, name):
+    """A sole on its edge, or turned in its outline, at the seating that was stored: 4 degrees between twins passed, as before the zeros were set."""
+    rig = never_trimmed(tmp_path)
+    before = json.loads(rig.config.read_text())["joints_offsets"]
+    read, n = stage_robot.off_zero, itertools.count()
+    monkeypatch.setattr(stage_robot, "off_zero", lambda *a: read(*a) + np.eye(10)[joint] * [1.5, more, 0.0, 0.0, 0.0, 0.0][min(next(n), 5)])
+    assert take(rig, 3, "zeros") == 1
+    assert any(r["name"].startswith(name) and not r["ok"] for r in rig.verdict(3)[1]["readings"]), rig.said[-3:]
+    assert json.loads(rig.config.read_text())["joints_offsets"] == before and any("not confirmed" in t for t in rig.said)
+
+
+def test_a_stop_between_the_new_zeros_and_their_seating_leaves_the_old_ones(tmp_path):
+    """Else the next run passed on one seating, and no record said that ten zeros had been changed."""
+    rig = never_trimmed(tmp_path)
+    before, ask = json.loads(rig.config.read_text())["joints_offsets"], rig.hands.ask
+
+    def stop(text):
+        if "Now with the new zeros" in text:
+            raise KeyboardInterrupt
+        return ask(text)
+    rig.hands.ask = stop
+    assert take(rig, 3, "zeros") == 1
+    assert json.loads(rig.config.read_text())["joints_offsets"] != before
+    rig.hands.ask, rig.zeros_set = ask, {}
+    assert take(rig, 3, "zeros") == 0, rig.said[-3:]
+    assert any("those from before are back" in t for t in rig.said)
+    assert len([r for r in rig.verdict(3)[1]["readings"] if "its zero set from the stand" in r["name"]]) == 10
+
+
 @pytest.mark.parametrize("post, plate, over, words", [("88.5", "0", "0", "the stand leans"), ("0", "0", "0", "set to zero on the post"), ("90", "1.5", "0", "the stand leans"), ("90", "0", "6", "the trunk sits turned")])
 def test_a_crooked_stand_does_not_make_crooked_legs(tmp_path, post, plate, over, words):
     """The post's foot 1.9 mm out of square: a sound Duck's knees took 6 degrees each, and no reading of stages 3 to 5 was outside its limit afterwards."""

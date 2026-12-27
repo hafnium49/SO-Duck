@@ -48,6 +48,8 @@ SOLES_DEG = 1.0                         # the soles against each other: what the
 TURNED_DEG = 4.0                        # (call) both hips' yaw off the same way: a trunk turned on the stand by as much, or both zeros. Nothing later on sees that
 SIDE_DEG = 2.0                          # (call) the soles against each other sideways, from which on the feet are seated once more
 APART_DEG = modes_at.SOLES_TWIST_DEG - 0.5      # (call) at stage 3: the program walks on no more than its own limit, and reads up to half a degree otherwise
+ZEROS_SET = "zeros_set.json"             # what trim replaced, in stage 3's folder
+ALIKE_DEG = 8.0                         # (call) both legs' horns off alike, and the trunk's 2 mm and 2 degrees: more is a trunk off its place
 TRUNK_SHARE = 0.25                      # (call) of what both legs' joints read alike, against the stand's posture: the trunk lies off its place by some 2 degrees, a horn by some 3
 AGAIN_DEG = 2.5                         # (call) a leg joint at two seatings, the robot lifted off in between: a foot turned by a degree in its outline moves its hip yaw by as much
 TRUE_DEG = 0.3                          # the stand by the angle gauge, as STAND_OUT has it
@@ -384,7 +386,7 @@ def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
 def one_zero(name, table, by, most):
     was = math.degrees(float(table.get(name, 0.0)))
     if not (math.isfinite(by) and (abs(was + by) <= most or abs(was + by) <= abs(was) or abs(by) <= SEATED_DEG)):         # one that hardly moves was let through before
-        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "Its horn is a tooth off. The stop pressed and the Duck "
+        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is a tooth off: the stop pressed and the Duck "
                    "switched off, take that horn off its shaft and put it on again one tooth further, so that the leg stands nearest to its twin")
     return round(math.radians(was + by), 5)
 
@@ -401,12 +403,21 @@ def trim(rig, off, was):
     wide += [f"both feet turned the same way by {turned:.1f} degrees"] if not turned <= TURNED_DEG else []
     if not (wide and np.isfinite(off).all() and np.abs(off - was).max() <= AGAIN_DEG and abs(twist - twist_of(was)) <= AGAIN_DEG):         # the twist adds six joints up, and their noise
         return False
+    alike = (off[:5] + TWINS * off[5:]) / 2
+    if not np.abs(alike).max() <= ALIKE_DEG:             # horns leave 7.2 in one leg, and hardly so much in both. Stored, a trunk 5 mm too high was two crooked knees
+        rig.say(f"   both legs stand {np.abs(alike).max():.1f} degrees off alike at the {config.STUDY_LEGS[int(np.abs(alike).argmax())].split('_', 1)[1].replace('_', ' ')}: the trunk lies off its place. "
+                "The belly has to lie down on the plate's tape, 20 mm over the plate on each side, and the tail on the shelf")
+        return False
     unset = "" if any(leg_table(armprep.load_config(rig.config)).values()) else ", and this Duck's configuration has no zeros against that"
     for _ in range(4):
         typed = armprep.typed(rig.hold_ask(
             f"\n>>> The legs read otherwise than the stand makes them, twice over: {', '.join(wide)}. A horn goes onto its shaft by teeth of {armprep.TOOTH_DEG:.0f} degrees, so a sound joint may sit up to half of that off{unset}. "
-            "Is the plate 14 mm from each block, in front and behind, was each sole inside its outline both times, and has each leg every screw tight and no bent part? y: the zeros of all ten leg joints are set from the stand, most of them within 2 degrees and nearly all within 4, the sound ones too, "
-            "once you have typed what the gauge says of the stand. n: nothing is stored.\n    Type y or n, then press Enter.")).lower()[:1]
+            "All ten zeros can be set from the stand, the sound ones too: most of them come out within 2 degrees and nearly all within 4. See first that all of this is so:\n"
+            "    - the belly lies down on the plate's tape, 20 mm over the plate on each side, within 2\n"
+            "    - the plate is 14 mm from each block, in front and behind\n"
+            "    - each sole was inside its outline both times\n"
+            "    - each leg has every screw tight and no bent part\n"
+            "    y: all of it is so, and the zeros are set once you have typed what the gauge says of the stand. n: nothing is stored.\n    Type y or n, then press Enter.")).lower()[:1]
         if typed in ("y", "n"):
             break
     if typed != "y":
@@ -427,8 +438,28 @@ def trim(rig, off, was):
         if not abs(over) <= TURNED_MM:
             rig.say(f"   {over:g} mm are {math.degrees(math.atan(abs(over) / 84)):.1f} degrees: the trunk sits turned on the plate. Set it straight first")
             return False
-    common = TRUNK_SHARE * (off[:5] + TWINS * off[5:]) / 2                                     # the later seating alone: card may have gone under the stand before it
+    data = armprep.load_config(rig.config)
+    key = "joints_offsets" if "joints_offsets" in data else "joints_offset"
+    rig.file(ZEROS_SET, {"confirmed": False, "key": key, "before": leg_table(data)})           # until a seating with the new ones has shown them right
+    common = TRUNK_SHARE * alike                                                               # the later seating alone: card may have gone under the stand before it
     return store_zeros(rig, dict(enumerate((off - np.concatenate([common, TWINS * common])).tolist())), armprep.TOOTH_DEG / 2 + 2.0)
+
+
+def zeros_back(rig):
+    """The legs' zeros as they were before trim stored new ones that no seating confirmed: a stop came first, or the legs read otherwise with them."""
+    try:
+        kept = json.loads((rig.folder / ZEROS_SET).read_text(encoding="utf-8"))
+        if kept["confirmed"]:
+            return
+        table, key = {n: float(a) for n, a in kept["before"].items()}, kept["key"]
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return
+    armprep.merge_config(rig.config, **{key: table})
+    if rig.held is not None:
+        rig.held.controller.hwi.joints_offsets.update({n: table.get(n, 0.0) for n in config.STUDY_LEGS})
+    rig.zeros_set = {}
+    rig.file(ZEROS_SET, {**kept, "confirmed": True, "taken back": True})
+    rig.say("   the legs' new zeros were not confirmed: those from before are back")
 
 
 def off_zero(rig, hub):
@@ -463,15 +494,20 @@ def leg_zeros(rig, sheet):
     these are the zeros the Duck walked with, and the stand is not exact enough to better them, but where two legs stand further apart than it can make them (new_zero, trim)."""
     hub = hub_legs()
     seat, arm = "Push each sole flat into its outline on the block, heel and toe against the lines. Let go.", armlib.load_arm()
-    prompt, pitch, off, stored = seat, math.nan, np.full(10, math.nan), False
+    prompt, pitch, off, stored, trimmed, most = seat, math.nan, np.full(10, math.nan), False, False, PAIR_DEG
+    zeros_back(rig)
     for attempt in (1, 2, 3, 4, 5):
         rig.ask(prompt)
         was, off = off, off_zero(rig, hub)
         pair, before, pitch = off[:5] - TWINS * off[5:], pitch, twist_of(off)
-        if not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG and abs(off[0] + off[5]) / 2 <= TURNED_DEG):
+        if trimmed and (np.abs(pair).max() > most or abs(pair[1]) > SIDE_DEG):        # they were made to agree: what is left is this seating's, or was the last one's
+            prompt = "They do not agree yet. Once more: press each sole's inner and outer edge, heel and toe down onto its block, inside its outline. Let go."
+        elif not (np.abs(pair).max() <= PAIR_DEG and np.abs(off).max() <= STAND_DEG and abs(off[0] + off[5]) / 2 <= TURNED_DEG):
             if attempt > 3 or stored:
                 break
-            stored = attempt == 2 and new_zero(rig, off) or attempt >= 2 and trim(rig, off, was)
+            stored = attempt == 2 and new_zero(rig, off)
+            if not stored and attempt >= 2 and trim(rig, off, was):
+                stored, trimmed, most = True, True, AGAIN_DEG
             if not stored and (attempt == 3 or attempt == 2 and np.abs(off - was).max() <= SEATED_DEG):       # it reads the same: a third time changes nothing
                 break
             pitch = math.nan if stored else pitch
@@ -482,11 +518,18 @@ def leg_zeros(rig, sheet):
         elif abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG:
             if abs(pitch) <= APART_DEG or stored or attempt > 3 or not trim(rig, off, was):
                 break
-            stored, pitch, prompt = True, math.nan, "Now with the new zeros. " + seat
+            stored, trimmed, most, pitch, prompt = True, True, AGAIN_DEG, math.nan, "Now with the new zeros. " + seat
         elif attempt > 2 and not stored:
             break
         else:                                            # a heel that stands up reads as a twist too, and would be stored as one
             prompt = f"The soles read {abs(pitch):.1f} degrees apart, nose up or down. Once more, to be sure: press each heel and each toe down onto its block, one after the other. Let go."
+    if trimmed:
+        if np.abs(pair).max() <= most and abs(pair[1]) <= SIDE_DEG and np.abs(off).max() <= STAND_DEG and abs(off[0] + off[5]) / 2 <= TURNED_DEG and abs(pitch) <= APART_DEG and (
+                abs(pitch) <= SOLES_DEG or abs(pitch - before) <= SEATED_DEG):
+            rig.file(ZEROS_SET, {**json.loads((rig.folder / ZEROS_SET).read_text(encoding="utf-8")), "confirmed": True, "now": leg_table(armprep.load_config(rig.config))})
+        else:
+            zeros_back(rig)
+        sheet.reading("the soles sideways against each other, with the new zeros", abs(pair[1]), "deg", high=SIDE_DEG, do="Clean both blocks and soles, set each sole flat inside its outline, and press its inner and outer edge down")
     for n, (old, new) in getattr(rig, "zeros_set", {}).items():
         sheet.note(f"{n}: its zero set from the stand, before and now", [round(old, 2), round(new, 2)], f"{old:+.2f} and {new:+.2f} deg")
     for n, d in zip(config.STUDY_LEGS, off):
@@ -506,7 +549,7 @@ def leg_zeros(rig, sheet):
     k, worst = int(np.abs(pair).argmax()), int(np.abs(off).argmax())
     odd = config.STUDY_LEGS[k].split("_", 1)[1].replace("_", " ")          # in which of the two legs the readings do not say (new_zero)
     again = STAND_OUT + PLATE_MID + "1 degree sideways, of the post or of the plate, puts a sound knee 1.4 degrees off its twin. If all that is right, and both feet were in their outlines, that joint's zero is off. " + BUILDER
-    sheet.reading(f"a joint against its twin in the other leg, at most ({odd}, the left one or the right one)", float(abs(pair[k])), "deg", high=PAIR_DEG, do=again)
+    sheet.reading(f"a joint against its twin in the other leg, at most ({odd}, the left one or the right one)", float(abs(pair[k])), "deg", high=most, do=again)
     sheet.reading(f"the furthest from the stand's posture ({config.STUDY_LEGS[worst]})", float(abs(off[worst])), "deg", high=STAND_DEG, do=again)
     sheet.reading("both feet turned the same way against the trunk by", abs(off[0] + off[5]) / 2, "deg", high=TURNED_DEG, do="The trunk sits turned on the stand, or both hips' zeros are off. Measure from the trunk's side to the plate's edge under it, at the plate's front end and at its back end: 6 mm of difference are 4 degrees. " + again)
     sheet.reading("the soles nose up or down against each other", abs(pitch), "deg", high=APART_DEG, do=again)

@@ -88,11 +88,12 @@ class SimServo:
 
     def power_cycle(self):
         """Off and on: the EEPROM area comes back as last saved, torque is off, the lock on, and Torque_Limit
-        starts at Max_Torque_Limit (address 16), as the ST memory table gives its power-on value."""
+        starts at Max_Torque_Limit (address 16), as the ST memory table gives its power-on value. No fault is kept."""
         self.mem[:ft.EEPROM_END] = self.saved[:ft.EEPROM_END]
         self.set("Torque_Enable", 0)
         self.set("Lock", self.starts_locked)
         self.set("Torque_Limit", self.get("Max_Torque_Limit"))
+        self.mem[ft.REGISTERS["Status"][0]] = 0
 
     def _trembles(self, by):
         return 0 if self.tremble is None else self.tremble.randint(-by, by)
