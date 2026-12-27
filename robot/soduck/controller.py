@@ -706,12 +706,7 @@ class Controller:
             legs = [] if self.hwi.fixture else list(config.LEG_IDS.values())
             self.leg_turn += 1
             asked = arm_ids + [i for i in legs if i not in self.hwi.missing and (i == legs[self.leg_turn % len(legs)] or i in self.let_go or self.hwi.errors.get(i, 0) & LET_GO_BITS)]
-            enabled = {}
-            for i in asked:
-                try:
-                    enabled[i] = self.hwi.bus.read_register(i, "Torque_Enable")
-                except Exception:
-                    pass
+            enabled = self.hwi.bus.read_each(asked, "Torque_Enable")
             off = LetGoWatch.check(enabled, asked, self.hwi.errors)
             trips.update(off)
             self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
