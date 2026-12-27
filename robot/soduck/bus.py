@@ -68,6 +68,7 @@ class Bus:
         self.forgiving = False           # True: a port's error counts as no answer (hwi.py)
         self.patient = True              # False: no waiting for late answers. In the loop (HWI.hurried) each servo is asked for one register, and time is short
         self.came_whole = False          # as many bytes came as were asked for: every servo answered, and whoever is not among them came damaged
+        self.owed = False                # in the loop an answer did not come: it may still, in the way of the first question after the loop
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
@@ -77,11 +78,15 @@ class Bus:
         return out + answers + n_answers * ANSWER_ALLOWANCE_S + FIXED_ALLOWANCE_S
 
     def _exchange(self, request, expect_bytes, timeout):
+        if self.patient and self.owed:
+            self.owed = False
+            self._late(512)
         start = time.perf_counter()
         try:
             self.came_whole = False
             data = self._sent(request, expect_bytes, timeout)
             self.port_error, self.came_whole = None, len(data) >= expect_bytes
+            self.owed |= not self.patient and not self.came_whole
             return data
         except PORT_ERRORS as exc:
             if not self.forgiving:
@@ -120,7 +125,10 @@ class Bus:
         Never raises for a missing servo: the caller decides what a gap means."""
         ids = list(ids)
         request = ft.sync_read_packet(ids, address, size)
-        data = self._exchange(request, len(ids) * ft.status_length(size), self.read_timeout(len(ids), size))
+        whole = len(ids) * ft.status_length(size)
+        data = self._exchange(request, whole, self.read_timeout(len(ids), size))
+        if self.patient and len(data) < whole:           # outside the loop also what is late: it would lie in the way of the next question's answer
+            data += self._late(whole - len(data))
         found = ft.parse_status(data, ids, size)
         missing = [i for i in ids if i not in found]
         self.stats["reads"] += 1

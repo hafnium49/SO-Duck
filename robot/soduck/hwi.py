@@ -207,6 +207,10 @@ class HWI:
     def read(self):
         """One sync read of all seventeen, and a second one of whoever did not answer it, unless it did not the last time either.
         Returns True when every servo answered."""
+        with self.hurried():
+            return self._read()
+
+    def _read(self):
         start, before = time.perf_counter(), self.bus.stats["asked_again"]
         # each servo that stays silent costs the read its whole timeout, 13 ms of the loop's 20: it is asked in every fifth cycle only
         self.reads += 1
