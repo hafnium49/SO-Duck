@@ -116,6 +116,18 @@ def test_the_walks_with_servos_that_rub_harder_are_the_records():
     assert f"{said[0]} simulated walks fell at the sticks' ends and {said[1]} at 0.8" in page
 
 
+def test_the_walks_with_play_in_the_gears_are_the_records():
+    rows = [[c.strip() for c in line.strip("|\n ").split("|")] for line in (WALKING / "play.txt").read_text(encoding="utf-8").splitlines() if " in " in line and line[0] == "|"]
+    report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../robot/OPERATOR.md"))
+    part = report.split("### Servos with play in their gears")[1].split("\n## ")[0]
+    told = [[c.strip() for c in line.strip("| ").split("|")] for line in part.splitlines() if line.startswith("| ") and "° |" in line or line.startswith("| 0.5°")]
+    assert len(rows) == 6 and [row[1:4] for row in rows] == [row[1:4] for row in told]
+    assert [row[0].split("°")[0] for row in told] == [row[0].split(" deg")[0] for row in rows] and all(("0.8" in row[0]) == (k > 2) for k, row in enumerate(rows))
+    full, less = ([sum(int(cell.split(" in ")[n]) for cell in rows[k][1:3]) for n in (0, 1)] for k in (1, 4))
+    assert f"With 1° of play in the gears it was {full[0]} of {full[1]} and {less[0]} of {less[1]}" in page
+    assert f"{less[0]} of {less[1]} in place of {full[0]} with 1° of play" in part and rows[2][5].replace(" in ", " of ") in part
+
+
 def test_the_bare_floor_is_chosen_by_the_mats_last_figures():
     falls = {}
     for line in (WALKING / "mat.txt").read_text(encoding="utf-8").splitlines():

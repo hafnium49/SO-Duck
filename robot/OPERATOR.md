@@ -46,7 +46,7 @@ A hold is 1 s.
 - **After a mode switch or a resume:** nothing moves until both sticks are centred.
 - **After a lost link:** nothing resumes until both sticks are centred and A is pressed.
 - **Turning left while walking, both sticks at their ends,** is the command with which the first walk's policy still fell in simulation: 2 of 2,400 walks on the parts before, both on a robot whose ankles read a degree off, and none of 2,400 on those of now, where one walk straight back fell. At three quarters of the turning speed the same robot fell in none of 600. So turn with half the stick while it walks ([walks](../spikes/walking/REPORT.md#why-sideways-and-turning-are-slower)).
-- **Walking ahead, keep the stick a little short of its end too.** With servos that rub harder than their published model says, 26 of 800 simulated walks fell at the sticks' ends and 1 of 800 at 0.8 of their way ([walks](../spikes/walking/REPORT.md#servos-that-rub-harder-under-load)). Walking back is slower by itself: the program holds it to 0.12 m/s.
+- **Walking ahead, keep the stick a little short of its end too.** With servos that rub harder than their published model says, 26 of 800 simulated walks fell at the sticks' ends and 1 of 800 at 0.8 of their way ([walks](../spikes/walking/REPORT.md#servos-that-rub-harder-under-load)). With 1° of play in the gears it was 15 of 800 and 5 of 800, in every direction ([walks](../spikes/walking/REPORT.md#servos-with-play-in-their-gears)). Walking back is slower by itself: the program holds it to 0.12 m/s.
 - **The triggers** count only after each has been seen at rest.
 
 ## A walk
