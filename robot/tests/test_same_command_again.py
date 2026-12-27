@@ -212,3 +212,12 @@ def test_the_stop_pressed_at_an_unlucky_moment_is_told_as_the_stop(tmp_path, num
     port.write = pressed
     assert (stage.run(2, stage_arm.STEPS, rig) if number == 2 else take(rig, number)) == 1
     assert "If the stop is pressed" in stopped(rig, number, "no servo answers")["do"]
+
+
+def test_a_leg_servo_that_starts_anew_as_the_feet_hang_is_told_as_one_without_torque(tmp_path):
+    """The person was sent to look for something that holds the leg."""
+    rig, port = duck(tmp_path, 4)
+    when(rig, "both feet hang free: yes", lambda r: port.servos[config.LEG_IDS["right_hip_pitch"]].power_cycle())
+    assert take(rig, 4) == 1
+    do = stopped(rig, 4, "hanging, the legs hold their stance within")["do"]
+    assert "no torque in servo 12 (right_hip_pitch)" in do and "let it cool" in do and "whether something holds" not in do

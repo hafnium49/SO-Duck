@@ -174,7 +174,12 @@ def legs_reading(sheet, drive, what):
     """How far the leg joint is off that is furthest from where it is held, and which it is."""
     present, hold = drive.controller.hwi.posture16(), drive.machine.hold
     off = np.full(10, math.nan) if present is None or hold is None else np.degrees(np.abs(present[:10] - hold[:10]))
-    sheet.reading(what, float(off.max()), "deg", high=LEGS_DEG, do=f"The furthest off is {config.STUDY_LEGS[int(off.argmax())]}. {LEG_HELD}")
+    joint = config.STUDY_LEGS[int(off.argmax())]
+    do = f"The furthest off is {joint}. {LEG_HELD}"
+    if off.max() > LEGS_DEG and drive.controller.hwi.bus.read_each([config.LEG_IDS[joint]], "Torque_Enable") == {config.LEG_IDS[joint]: 0}:
+        without = f"no torque in servo {config.LEG_IDS[joint]}"          # it let go or started anew; the program's own look comes to each leg every ten seconds
+        do = f"There is {without} ({joint}). {what_to_do(without)}"
+    sheet.reading(what, float(off.max()), "deg", high=LEGS_DEG, do=do)
 
 
 def finish(rig, sheet):
