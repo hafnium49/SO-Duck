@@ -415,7 +415,7 @@ def battery_of(rig, ohm, seed=0, falls=0.0, gears=None):
     def under_load(dt):
         step(dt)
         row = rig.held.rows[-1] if rig.held is not None and rig.held.rows else {}
-        amps = stage_robot.AMP * sum((row["current_raw"].get(i, 0) & 0x7FFF) * abs(row["load"].get(i, 0)) / 1000 for i in config.ARM_IDS.values()) if row.get("load") else 0.0
+        amps = stage_robot.AMP * sum(min(row["current_raw"].get(i, 0) & 0x7FFF, 1000) * abs(row["load"].get(i, 0)) / 1000 for i in config.ARM_IDS.values()) if row.get("load") else 0.0
         for i in off:
             servo(rig, i).set("Present_Voltage", round(10 * (7.9 - ohm * amps - falls * (rig.now - began) + off[i] + rnd.gauss(0, 0.03))))
     rig.sim.step = under_load
@@ -957,7 +957,7 @@ def test_the_words_after_a_second_fall_at_the_same_reading_are_the_falls_alone(t
         assert "and the robot fell" in last and "same reading" not in last and "goes on from here" not in last, last
 
 
-@pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.002), (0.45, False, 0.0), (0.6, False, 0.0)])
+@pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.0005), (0.45, False, 0.0), (0.6, False, 0.0)])
 def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls):
     """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 9.1 V, more than two full cells give."""
     rig, _ = duck(tmp_path, 3)
@@ -967,6 +967,42 @@ def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm
     assert need == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
     if not sound:
         stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
+
+
+def test_a_plug_that_gives_way_only_where_the_lead_is_stretched_is_found(tmp_path):
+    """The lead was looked at only in the two seconds in which the arm draws the most, and it is not stretched then."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, 0.1)
+    step = rig.sim.step
+
+    def stretched(dt):
+        step(dt)
+        m = rig.held.machine if rig.held is not None else None
+        if m is not None and m.mode == "moving":
+            pose = rig.held.rows[-1]["arm"] if rig.held.rows else None
+            if pose is not None and math.degrees(pose[1]) > 70.0:
+                for i in config.ARM_IDS.values():
+                    servo(rig, i).set("Present_Voltage", 63)
+    rig.sim.step = stretched
+    assert take(rig, 3, "voltage") == 1
+    stopped(rig, 3, "the drop along the arm", "press every plug")
+
+
+def test_an_absurd_current_does_not_hide_a_weak_battery(tmp_path):
+    """One reading of 0x7FFF as the arm lifts made 8.7 V that a walk needs into 7.8 V."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, 0.45)
+    step, count = rig.sim.step, [0]
+
+    def absurd(dt):
+        step(dt)
+        if rig.held is not None and rig.held.machine.mode == "moving":
+            count[0] += 1
+            if count[0] % 60 == 0:
+                servo(rig, 41).set("Present_Current", 0x7FFF)
+    rig.sim.step = absurd
+    assert take(rig, 3, "voltage") == 1
+    stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
 
 
 def test_a_battery_that_does_not_come_back_after_the_load_is_told(tmp_path):
