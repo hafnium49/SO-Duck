@@ -72,7 +72,7 @@ REGISTERS = {
 }
 EEPROM_END = 40          # writes below this address persist through a power cycle only with Lock = 0
 SIGN_BIT = {"Homing_Offset": 11, "Goal_Velocity": 15, "Present_Velocity": 15, "Present_Load": 10,
-            "Present_Position": 15}      # below zero only with a homing offset. LeRobot v0.3.3 had it unsigned, later ones and Feetech's own library have the sign
+            "Present_Position": 15, "Goal_Position": 15}      # below zero only with a homing offset. LeRobot v0.3.3 had it unsigned, later ones and Feetech's own library have the sign
 STEPS_PER_TURN = 4096    # 360 / 4096 degrees per step
 CENTRE = 2048
 

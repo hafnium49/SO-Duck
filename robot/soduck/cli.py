@@ -164,6 +164,9 @@ def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
         def __getattr__(self, name):
             return getattr(held["bus"], name)
 
+        def __setattr__(self, name, value):
+            setattr(held["bus"], name, value)
+
     def reconnect():                            # the board's serial port may go away with its supply
         if bus is None:
             if held["bus"] is not None:

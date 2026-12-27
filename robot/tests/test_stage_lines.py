@@ -46,7 +46,7 @@ def a_walk(imu):
 def judge(rows, limp=()):
     limits = dict.fromkeys(config.ALL_IDS.values(), 500)
     rig = SimpleNamespace(gate=GATE, held=SimpleNamespace(machine=SimpleNamespace(hub=LOADED[0]["walking"].hub), controller=SimpleNamespace(
-        arm=armlib.load_arm(), saturation=SimpleNamespace(torque_limits=limits),
+        arm=armlib.load_arm(), _gives_way=dict, saturation=SimpleNamespace(torque_limits=limits),
         hwi=SimpleNamespace(bus=SimpleNamespace(read_each=lambda ids, name: {i: int(i not in limp) for i in ids})))))
     stage_robot.judge_walk(rig, stage.Sheet(lambda text: None), rows, "forward")
 

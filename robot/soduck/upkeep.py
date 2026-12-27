@@ -2,8 +2,8 @@
 
 MAINTENANCE.md inspects the robot after its first hour of walking, then every five hours of walking,
 and before any session that follows a fall or a transport. The walking script counts the time the
-policy runs and adds it to a small file, ~/soduck_hours.json: every minute of walking, so a cut
-power loses at most a minute, and again at the end of the run. A fall that the controller's fall
+policy runs and adds it to a small file, ~/soduck_hours.json: at the first pause after each
+minute of walking, so a cut power loses the walk that it cut, and again at the end of the run. A fall that the controller's fall
 watch found is marked there too. A recording (--record) keeps only the last two minutes, so the
 count is kept apart from it, and kept whether or not the run is recorded.
 

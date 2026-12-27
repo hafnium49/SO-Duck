@@ -146,10 +146,12 @@ def test_the_walk_has_the_same_imu(board, monkeypatch):
 
 def test_a_misread_that_no_robot_can_make_does_not_reach_the_policy(board, tmp_path):
     """On a Pi this chip's answers come garbled now and then, without an error (its clock stretching), and the policy acts on each."""
-    read = stage_pi.devices(rig(tmp_path))["imu"]
-    assert seen(read, lambda v: v[2] > 0)
+    found = stage_pi.devices(rig(tmp_path))
+    read = found["imu"]
+    assert seen(read, lambda v: v[2] > 0) and found["dropped"]() == 0
     board.up = (1.0, 2.0, -319.0)
     time.sleep(0.2)
     assert all(abs(read()[5]) < 40 for _ in range(20) if time.sleep(0.005) is None)
+    assert found["dropped"]() > 3                                       # stage 1 counts them
     board.up = (1.0, 2.0, 9.7)
     assert seen(read, lambda v: v[5] == 9.7)

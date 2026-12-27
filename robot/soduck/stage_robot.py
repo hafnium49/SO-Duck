@@ -332,11 +332,22 @@ def new_zero(rig, off):
     if not (np.abs(np.delete(pair, k)).max() <= PAIR_DEG and np.isfinite(off).all() and abs(pair[k]) > PAIR_DEG):
         return False
     both = config.STUDY_LEGS[k].split("_", 1)[1].replace("_", " ")
-    which = rig.hold_ask(f"\n>>> The two {both} joints read {abs(pair[k]):.1f} degrees apart, and the other joints agree. Has one of the two a new servo, or was its horn off or loose? l: the left one, r: the right one, "
-                         "as the robot itself has them. Its zero is stored anew, as the other leg has it. n: neither, and nothing is stored.\n    Type l, r or n, then press Enter.").strip().lower()
-    if which not in ("l", "left", "r", "right"):
+    question = (f"\n>>> The two {both} joints read {abs(pair[k]):.1f} degrees apart, and the other joints agree. Has one of the two a new servo, or was its horn off or loose? l: the left one, r: the right one, "
+                         "as the robot itself has them. Its zero is stored anew, as the other leg has it. n: neither, and nothing is stored.\n    Type l, r or n, then press Enter.")
+
+    def answer(text):
+        for _ in range(4):
+            typed = armprep.typed(rig.hold_ask(text)).lower()[:1]
+            if typed in ("l", "r", "n"):
+                return typed
+        return "n"
+    which = answer(question)
+    if which != "n" and abs(off[k if which == "l" else k + 5]) < abs(off[k + 5 if which == "l" else k]):      # seen from the front the sides are swapped
+        which = answer(f"\n>>> The left {both} reads {off[k]:+.1f} degrees off the stand's posture and the right one {off[k + 5]:+.1f}, so it looks like the other leg. That can be, if the trunk lies a little off its place. "
+                       "Left is the robot's own left, on your right hand if it looks at you. Which one is it? Type l, r or n, then press Enter.")
+    if which == "n":
         return False
-    j, twin = (k, k + 5) if which.startswith("l") else (k + 5, k)
+    j, twin = (k, k + 5) if which == "l" else (k + 5, k)
     name, data = config.STUDY_LEGS[j], armprep.load_config(rig.config)
     by, table = float(off[j] - MIRROR[k] * off[twin]), leg_table(data)
     zero = float(table.get(name, 0.0)) + math.radians(by)

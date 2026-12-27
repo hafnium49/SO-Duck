@@ -127,11 +127,11 @@ def imu_status(imu):
 
 def quiet(imu_class):
     """Upstream's Imu with a reading thread of our own. Upstream's tries a failed reading again at once and prints each failure: with a wire
-    of the IMU off that is two thousand lines a second, over the one that says to take hold of the robot. Here a failure is said once until
-    the IMU answers again, and tried again in the next cycle. What it last read stays, as upstream's does, and the IMU watch sees that."""
+    of the IMU off that is two thousand lines a second, over the one that says to take hold of the robot. Here a failure is said once in ten
+    seconds, and tried again in the next cycle. What it last read stays, as upstream's does, and the IMU watch sees that."""
     class QuietImu(imu_class):
         def imu_worker(self):
-            told = False
+            self.dropped, said = 0, -10.0                # dropped: readings that no robot can make, which stage 1 counts
             while True:
                 t = monotonic()
                 try:
@@ -139,14 +139,14 @@ def quiet(imu_class):
                     if not np.isfinite([gyro, accelero]).all():              # the driver's None, before the IMU has one
                         raise ValueError("no reading yet")
                     if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST:
+                        self.dropped += 1
                         raise ValueError(f"no such reading is possible: {gyro}, {accelero}")       # a Pi misreads this chip now and then, and the policy would act on it
                     accelero[0] -= self.x_offset
                     self.imu_queue.put({"gyro": gyro, "accelero": accelero})
-                    told = False
                 except Exception as exc:                 # the bus's, the driver's: the thread must outlive each
-                    if not told:
+                    if t - said >= 10.0:
                         heard(f"[IMU]: {exc}")
-                    told = True
+                        said = t
                 sleep(max(0.0, 1 / self.sampling_freq - (monotonic() - t)))          # upstream's own pace
     return QuietImu
 
