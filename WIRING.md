@@ -234,7 +234,7 @@ The program reads the bus voltage once a second, as the median of the seventeen 
 
 **Reason.**
 - Li-ion cells give most of their charge above 3.5 V and fall quickly below 3.3 V under load.
-- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed*; the second threshold is above the highest of these, so the board's figure is not needed), and a cut drops the arm. The second threshold leaves time to park: about 10 s, the longest park path at the motion limits.
+- The protection board cuts off lower, typically 2.5 to 3.0 V a cell (*assumed*; the second threshold is above the highest of these, so the board's figure is not needed), and a cut drops the arm. The second threshold leaves time to park. That takes 20 s from the hub, and up to two minutes more from the furthest reach, at the 12° a second of the motions. By hand calculation some 5 % of the cells' charge is left at 3.3 V under load (*assumed*): with cells of 2.5 Ah and the 1.1 A of standing with the arm, some seven minutes.
 - The recordings of stages 3 and 4 show how far the bus sags under load. If it sags below 7.0 V on a full pack, the first threshold moves down by that sag.
 
 ## The Pi's place
