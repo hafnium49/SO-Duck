@@ -86,7 +86,9 @@ WAITS = """import json, sys, time
 from soduck import cli, stage
 def wait(rig, sheet):
     rig.say("the step waits here")
-    time.sleep(60)
+    for n in range(300):
+        time.sleep(0.2)
+        print("still", n, flush=True)
 cli.stage_steps = lambda n: (stage.Step("wait", "Waiting", wait),)
 (__import__("pathlib").Path.home() / "so_duck_record/stages.json").write_text(json.dumps({"steps": {}, "passed": {"3": {"at": "x", "digest": stage.program_digest()}}}))
 sys.exit(cli.main(sys.argv[2:]))
@@ -158,6 +160,9 @@ def window(real, monkeypatch):
 
 def test_ctrl_c_reaches_the_program_on_the_duck_and_its_results_come_back(window):
     terminal, desk = window  # noqa: F811
+    terminal.type("\x13")                                                 # Ctrl-S would hold up what it prints, and so the loop that holds the robot up
+    count = int(terminal.until(r"still (\d+)\b")[1])
+    terminal.until(f"still {count + 12}\\b")
     terminal.type("\x03")
     terminal.until("STOP: .*ended by hand")
     terminal.until("the Pi has to be switched off.*Enter alone to leave it on")

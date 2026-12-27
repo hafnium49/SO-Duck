@@ -155,6 +155,7 @@ class Status:
     stance: str = "walking"             # "walking" or "study": which hub's legs the robot stands in
     link_lost: bool = False
     sticks_centred: bool = True
+    hands_off: bool = True               # and the d-pad and the triggers with them, which move only the arm
     on_feet: bool = False               # ... and at least one closed: it stands on something
     battery: str = "ok"                 # "ok", "low", "critical"
     volts: float = None                 # the battery's last reading
@@ -771,7 +772,7 @@ class ModeMachine:
             self.need_centre = True
             self.free_ready = False
             self._free_goal = False              # the hold is this mode's own now
-        if self.arm_mode != arm_mode and not status.sticks_centred:
+        if self.arm_mode != arm_mode and not status.hands_off:
             self.need_centre = True
         return out
 
@@ -815,7 +816,7 @@ class ModeMachine:
         if self.mode != "arm" or self.arm_mode != "free" or self.pending is not None:
             self._stored_after_brake = False     # anything else that took the arm ends the wait for the brake
         self.off_asked_s = max(0.0, self.off_asked_s - LOOP_S) if self.mode == "park" else 0.0
-        if status.sticks_centred:
+        if status.sticks_centred and (status.hands_off or self.mode == "walk"):
             self.need_centre = False
         if self.need_centre:
             intents = [i for i in intents if i.kind not in ("walk", "jog", "jaw_rate")]
@@ -1041,7 +1042,10 @@ class ModeMachine:
         self._own_stop_s = max(0.0, self._own_stop_s - LOOP_S)
         asked = "pause" in kinds or "stop" in kinds
         if "stop" in kinds:                      # always a stop, where A would walk on
-            if self.paused and not self._arm_asked and kinds["stop"].why != "watch":
+            if self._arm_asked and kinds["stop"].why != "watch":
+                self._arm_asked = False
+                self._say(out, "staying in Walk")
+            elif self.paused and kinds["stop"].why != "watch":
                 self._say(out, "it stands already: A, pressed for less than a second, walks on")
             kinds = {k: v for k, v in kinds.items() if k != "pause"} | ({} if self.paused else {"pause": kinds["stop"]})
         if status.tripped and not status.leg_silent:
@@ -1206,7 +1210,7 @@ class ModeMachine:
 
     def _arm(self, kinds, status, out):
         if "stop" in kinds:
-            self.need_centre = self.need_centre or not status.sticks_centred      # what is held over at that moment moves nothing afterwards
+            self.need_centre = self.need_centre or not status.hands_off      # what is held over at that moment moves nothing afterwards
             self.after = None
             self.pending = None
             stop = kinds["stop"]

@@ -402,7 +402,7 @@ def _end_as_by_hand():
     def end(number, frame):
         signal.signal(number, signal.SIG_IGN)
         raise KeyboardInterrupt
-    for name in ("SIGHUP", "SIGTERM"):
+    for name in ("SIGHUP", "SIGTERM", "SIGQUIT"):              # the last: Ctrl-\, pressed for Ctrl-C
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), end)
 

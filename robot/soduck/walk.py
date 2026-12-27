@@ -370,6 +370,7 @@ def subclass(upstream):
                 self.see_faults()
                 if not step.policy:                      # a card may take its time, and a walk has none
                     self.file_faults()
+                    self.hours.file()
                 if step.halt:
                     self.halted = True
                     return False
@@ -600,12 +601,12 @@ def main(rlwalk=None, argv=None, halt=None):
         if why is not None:
             print(f"not walking: {why}")
             return 2
-        if args.serial_port is None:
-            try:
-                args.serial_port = bus.find_port()
-            except (ValueError, ImportError) as exc:
-                print(f"not walking: {exc}")
-                return 2
+        try:
+            args.serial_port = args.serial_port or bus.find_port()
+            bus.open_serial(args.serial_port).close()
+        except (ValueError, ImportError, OSError) as exc:
+            print(f"not walking: {exc}" + (". Another command may have the servo board: end it, or press the stop, then run this again" if isinstance(exc, OSError) else ""))
+            return 2
     with steady():
         return _walk(rlwalk, args, halt)
 

@@ -46,7 +46,7 @@ class PortError(BusError, OSError):
 
 def open_serial(device, baud=BAUD):
     import serial  # pyserial: on the robot only
-    return serial.Serial(device, baud, timeout=0.01)
+    return serial.Serial(device, baud, timeout=0.01, exclusive=True)        # two programs on one bus would each send the servos their own goals
 
 
 BOARDS = {(0x1A86, 0x55D3), (0x1A86, 0x7523)}       # the USB chips of Waveshare's and Feetech's servo boards (CH343, CH340)

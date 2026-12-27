@@ -219,7 +219,7 @@ def steady():
 def deaf():
     """Ctrl-C, pressed again because the first seemed to do nothing, and a terminal that closes do not cut this short."""
     kept = {}
-    for name in ("SIGINT", "SIGHUP", "SIGTERM"):
+    for name in ("SIGINT", "SIGHUP", "SIGTERM", "SIGQUIT"):
         if hasattr(signal, name) and threading.current_thread() is threading.main_thread():
             kept[getattr(signal, name)] = signal.signal(getattr(signal, name), signal.SIG_IGN)
     try:
@@ -432,6 +432,7 @@ class Controller:
         controls = self.conditioner(sample)
         if lost and self.link.try_restore(controls):
             self._tell("link restored")
+            self.machine.need_centre = self.machine.need_centre or not controls.hands_off()
             return [], gp.Controls(t=t), False           # that press only brings the link back: nothing starts by it
         if lost:                             # nothing goes on by it, but a stop is a stop
             return [gp.Intent("stop")] if "B" in controls.presses and self.machine.mode in ("walk", "arm", "moving") else [], controls, True
@@ -584,7 +585,7 @@ class Controller:
         if all(i in state and i not in self.hwi.missing for i in legs):
             angles = np.array([ft.steps_to_rad(state[i]["position"]) - self.hwi.joints_offsets[n] for n, i in zip(config.STUDY_LEGS, legs)])
         command_zero = self.last_walk is None or not any(self.last_walk[:3])
-        status = Status(start_checks_ok=self.start_checks_ok, link_lost=lost, sticks_centred=controls.sticks_centred(),
+        status = Status(start_checks_ok=self.start_checks_ok, link_lost=lost, sticks_centred=controls.sticks_centred(), hands_off=controls.hands_off(),
                         present=present, jaw=jaw)
         status.fixture = self.hwi.fixture
         status.let_go, status.leg_off = tuple(sorted(self.let_go)), self.leg_told

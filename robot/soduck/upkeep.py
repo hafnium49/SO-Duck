@@ -245,7 +245,10 @@ class Hours:
         self.unsaved_s += s
         self.unlooked_s += s
         self.walked = True
-        if not (self.unsaved_s < SAVE_EVERY_S):
+
+    def file(self):
+        """Between two walks, not in one: a card that takes a second to write would hold up the loop in mid-stride. A cut power loses that walk's count."""
+        if not (self.unsaved_s < SAVE_EVERY_S) or self.unsaved_events and time.monotonic() - self.saved_t >= 1.0:     # a plug that comes and goes would write at every cycle
             self.save()
 
     def look(self):
@@ -306,8 +309,6 @@ class Hours:
             since["trips"][key] = since["trips"].get(key, 0) + 1
         since["voltage_stops"] += battery_critical and not self.critical
         self.unsaved_events |= bool(began or (battery_critical and not self.critical))
-        if self.unsaved_events and time.monotonic() - self.saved_t >= 1.0:       # a plug that comes and goes would write the card at every cycle
-            self.save()
         self.trips, self.critical = dict(trips), battery_critical
 
     def summary(self):

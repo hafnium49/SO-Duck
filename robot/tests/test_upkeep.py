@@ -170,8 +170,11 @@ def test_the_count_is_written_every_minute_of_walking_and_survives_a_restart(tmp
     path = tmp_path / "h.json"
     hours = Hours(path)
     walk(hours, 59)
+    hours.file()
     assert not path.exists()
     walk(hours, 2)
+    assert not path.exists()                               # not in mid-stride: a card may take a second for it
+    hours.file()
     assert 59.9 < json.loads(path.read_text())["walked_s"] < 61.1
     hours.save()
     assert Hours(path).data["walked_s"] == pytest.approx(61, abs=0.01)
@@ -259,6 +262,7 @@ def test_the_runs_are_summed_up_and_compared_with_the_inspection_before(tmp_path
     for wait in (0.2, 0.22, 0.24):                                     # one trip that lasts three cycles
         hours.saw({41: 47, 42: 40}, {41: f"at its torque limit for {wait:.2f} s"}, False)
     hours.saw({41: 46}, {}, False)
+    hours.file()
     hours = Hours(path)                                                # it is in the file at once, not only at the end
     clean, lines = hours.summary()
     assert not clean and lines == ["warmest servo: shoulder pitch, 47 C", "shoulder pitch at its torque limit: 1 time, 0 before the last inspection",

@@ -77,7 +77,7 @@ def test_a_stick_whose_spring_is_tired_moves_nothing_and_counts_as_centred():
     for held in (dict(axes={"left_y": 0.2}), dict(hat=(0, 1)), dict(axes={"right_trigger": 1.0})):
         con = gp.Conditioner()
         con(sample(0.0))
-        assert not con(sample(0.1, **held)).sticks_centred(), held
+        assert not con(sample(0.1, **held)).hands_off(), held
 
 
 def test_b_acts_on_the_way_down():
@@ -743,3 +743,31 @@ def test_a_park_of_legs_that_hunt_in_worn_gears_does_not_wait_for_ever_for_their
         run(m, st)
         waited += 1
     assert 2.5 < waited * LOOP_S < 6.0
+
+
+def test_a_finger_on_a_trigger_keeps_nobody_from_walking_and_moves_no_jaw_afterwards():
+    m = machine()
+    m.mode, m.paused, m.held, m.need_centre = "walk", False, False, True
+    st = Status(present=HUB.copy(), jaw=m.jaw_open, hands_off=False)
+    assert run(m, st, [gp.Intent("walk", (0.1, 0.0, 0.0, False))]).walk == (0.1, 0.0, 0.0, False)
+    m = machine()
+    m.mode, m.arm_mode, m.need_centre = "arm", "stored", True
+    st, was = Status(present=HUB.copy(), jaw=m.jaw_closed, hands_off=False), m.jaw
+    run(m, st, [gp.Intent("jaw_rate", -1.0)])
+    assert m.jaw == was
+    link, held = gp.LinkWatch(), gp.Controls(t=0.0, right_trigger=0.2, presses=["A"])
+    link.lost = True
+    assert link.try_restore(held)
+
+
+def test_b_takes_back_a_y_that_still_waits_for_the_stand():
+    m = machine()
+    m.mode = "walk"
+    st = Status(present=HUB.copy(), jaw=m.jaw_open)
+    st.standing_still = st.reading = True
+    run(m, st, [gp.Intent("mode", "arm")])
+    assert m._arm_asked
+    assert "staying in Walk" in run(m, st, [gp.Intent("stop")]).messages
+    st.reading = False
+    run(m, st, cycles=50)
+    assert m.mode == "walk" and m.paused
