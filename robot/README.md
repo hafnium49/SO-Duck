@@ -97,7 +97,7 @@ A stick against its rim reads one value with the link and without. There the wal
 - **A joint that sags is where its goal is.** The program compares each reading with the goal in force, and takes the goal while every joint is within its figure: 5° for the legs, and for the arm its predicted error at rest and 1° more. A motion then starts from the goals, so nothing jumps. In Arm the sag is taken out as well ([below](#the-pickups-correction)); in Walk it is not.
 - Free control (decision 2): the sticks jog the gripper through the guard, and the jaw moves through the same check. The way back is the jog's own path in reverse, the jaw included, then the stored motion's path back.
 
-**What each start changes on the Pi, until it is switched off.** `stage.sh` turns the Wi-Fi's power saving off, which holds up the terminal, and stops the three timers with which Raspberry Pi OS makes up for missed upgrades and rebuilds of its manual pages soon after it is switched on: that is when the Duck walks, and they keep the card and the one free core busy. Nothing of it is stored.
+**What each start changes on the Pi, until it is switched off.** `stage.sh` turns the Wi-Fi's power saving off, which holds up the terminal, and stops the three timers with which Raspberry Pi OS makes up for missed upgrades and rebuilds of its manual pages soon after it is switched on: that is when the Duck walks, and they keep the card busy. Nothing of it is stored.
 
 **The terminal.** Every action is also a typed command (`help` lists them), through the same mode machine and refusals. The controller takes one line a cycle, in the order typed, so a pasted list of commands acts as if typed one by one.
 
