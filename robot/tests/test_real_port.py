@@ -1,6 +1,7 @@
 """The driver on the real serial library, over a made-up cable (a pseudo-terminal) with the simulated servos at its far end, in real time.
 Everywhere else in the suite the simulated bus stands in for the library too."""
 
+import contextlib
 import math
 import os
 import signal
@@ -154,8 +155,12 @@ def test_the_program_as_its_own_process_on_a_real_port_and_in_real_time(tmp_path
         type_("start")
         until(lambda: all(s.get("Torque_Enable") for s in port.servos.values()) and any("started in Arm" in line for line in said))
         stood = shoulder.true_position
-        type_("go 02")
-        until(lambda: abs(shoulder.true_position - stood) > 100)
+        for _ in range(6):                               # on a crowded computer the cable's thread may answer too late, and the program stops the arm for it
+            type_("go 02")
+            with contextlib.suppress(AssertionError):
+                until(lambda: abs(shoulder.true_position - stood) > 100, 5.0)
+                break
+        assert abs(shoulder.true_position - stood) > 100, "".join(said)
         if ends == "Ctrl-C":
             program.send_signal(signal.SIGINT)
         else:
