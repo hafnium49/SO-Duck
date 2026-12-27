@@ -1831,3 +1831,10 @@ def test_a_stage_5_that_stopped_after_its_walks_begins_with_the_look_at_the_moun
     for asked in (1, 1):                                         # and once it was looked at, not again
         assert stage.run(5, again, rig) in (0, 1)
         assert sum(look in t for t in rig.hands.asked) == asked
+
+
+def test_a_gamepad_that_stays_away_ends_the_stage_with_what_to_do(tmp_path):
+    rig, _ = duck(tmp_path, 3)
+    rig.hands.answers["Tie the thread"] = lambda p: setattr(rig, "pad_gone", True)
+    assert take(rig, 3, "voltage") == 1
+    assert "fresh batteries" in stopped(rig, 3, "the gamepad's link did not come back")["do"]

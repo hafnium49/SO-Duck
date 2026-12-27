@@ -591,6 +591,23 @@ def test_the_pickups_correction_waits_for_an_arm_that_has_settled():
     assert told == ["wait"] * 14 + ["go"]
 
 
+@pytest.mark.parametrize("fault, why", [("no posture", "the arm cannot reach it"), ("no rest", "the arm did not settle"), ("no rest on it", "the arm did not settle on it")])
+def test_a_correction_that_does_not_come_about_says_why_and_begins_anew(monkeypatch, fault, why):
+    fix, motion = settle.Correction(ARM), STUDY.library["hub_to_pickup"]
+    t = settle.rests(motion)[-1]
+    there, told = np.r_[motion.at(t), 1.0], "wait"
+    shift = np.r_[np.zeros(5), math.radians(1.0)]
+    monkeypatch.setattr(fix, "solve", lambda *a: (None, None) if fault == "no posture" else (motion.at(t)[10:] + shift, 0.001))
+    monkeypatch.setattr(fix, "_path", lambda *a: [])
+    if fault == "no rest on it":
+        monkeypatch.setattr(settle, "MAX_SPEED", 1e-3)                        # it is still on its way there when the time is over
+    for n in range(round(settle.TIMEOUT_S / config.LOOP_S) + 2):
+        told, detail = fix.at_rest(motion, t, there, settled=fault != "no rest")
+        if told != "wait":
+            break
+    assert (told, detail) == ("stop", why) and fix.wanted is None and fix.waited_s == 0.0, (n, told, detail)
+
+
 def test_the_pickups_rests_are_with_the_legs_in_place_and_the_jaw_open():
     motion = STUDY.library["hub_to_pickup"]
     times = settle.rests(motion)
