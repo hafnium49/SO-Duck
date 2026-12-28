@@ -19,7 +19,7 @@ TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
     (r"let the legs cool", "Hold the robot by its body, support the arm and press the stop. Then ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
-    (r"too hot", "Let it cool for ten minutes with the power off"),
+    (r"too hot", "Let it cool for ten minutes with the power off. If the same joint alone gets hot again, turn it by hand, the stop pressed: one that goes harder than its neighbours rubs somewhere: see that no cable or print touches it"),
     (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
      "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),

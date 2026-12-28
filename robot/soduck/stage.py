@@ -31,7 +31,7 @@ import sys
 import time
 import traceback
 import zipfile
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -73,7 +73,7 @@ TOUCHED = {
     "shoulder": (2, "Has stage 2 been taken since the arm went back on with the new shoulder part? n: it comes now, and those after it."),
 }
 SENT_TO = (("horn", re.compile("horn slips on the servo|horn that turns on its servo")), ("lead", re.compile("lead anew")),
-           ("body", re.compile("expansion board|plug at the Pi|USB cable from the Pi")),
+           ("body", re.compile("expansion board|IMU's board has come loose, and press|plug at the Pi|USB cable from the Pi")),
            ("arm", re.compile("nside the body")))              # for that the arm comes off (MAINTENANCE.md)
 
 
@@ -98,6 +98,8 @@ OTHER_PAD = ("Switch the other gamepad on again, and this one off. Or keep this 
              "The same gamepad on its cable and without it may count as two")
 PLUGS = ("Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. "
          "For one inside the body: MAINTENANCE.md, Inside the body. A new servo is prepared first, off the robot (MAINTENANCE.md, Changing a servo), and has another zero: the next command asks")
+NOISE = ("No one servo stands out, so it is what they all share: the Duck switched off, press home the servo board's USB plug and the first plugs at that board, and see that no servo cable "
+         "runs along a power cable (MAINTENANCE.md, Inside the body)")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
@@ -607,6 +609,14 @@ def servos_now(rig, stage):
         rig.say(f"   the servos' registers were not kept ({type(exc).__name__}: {exc})")
 
 
+def spread(asked, ids, least=30):
+    """Do the lost answers of a run come from the wire that all share? asked: for each cycle, the servos asked twice. At least so many, from many servos, both legs and the arm
+    (behind one bad plug sit those of one cable only), and none has more than a third."""
+    one = Counter(i for some in asked if some and len(some) <= len(ids) // 2 for i in some)
+    lost = sum(one.values())
+    return lost >= max(least, 0.01 * len(asked)) and {i // 10 for i in one} >= {1, 2, 4} and len(one) >= min(len(ids), lost) // 2 and 3 * max(one.values()) <= lost
+
+
 def by_evidence(stop, drive, servos, progress):
     """What to do, where the readings before the stop speak against what its words alone suggest. None: they do not, or they do not settle it."""
     rows = list(drive.rows) if drive is not None and drive.controller is not None else []
@@ -617,6 +627,8 @@ def by_evidence(stop, drive, servos, progress):
     if re.search(r"servos not answering: \[", stop.what):
         lost = progress.data.get("lost")
         lost = lost if isinstance(lost, list) else []
+        if now["Torque_Enable"] == 1 and spread([r.get("asked_again") for r in rows], servos):
+            return NOISE
         # Its torque still on: it had its supply all the time. One that started anew reads 0, and its plug is loose. A second silence on the same cable is no chance any more
         if now["Torque_Enable"] == 1 and not any(n // 10 == i // 10 for n in lost):
             progress.data["lost"] = [*lost, i]
@@ -843,7 +855,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         then = f" Then the stages after it, up to stage {stage}."
     elif begun and first < stage:
         then = f" Then take stage {first} again, and those after it."
-    elif stage > 2 and "expansion board" in stop.do:
+    elif stage > 2 and re.search("expansion board|IMU's board has come loose, and press|plug at the Pi", stop.do):
         then = " If the Pi, its board, the IMU or a foot switch's plug was touched for it, take stage 1 before the arm goes back on, and then stages 2 and 3. If only the arm came off, stages 2 and 3." + goes_on
     elif stage > 2 and "nside the body" in stop.do:
         then = " If the arm came off for it, take stages 2 and 3 first." + goes_on
