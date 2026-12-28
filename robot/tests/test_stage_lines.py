@@ -346,14 +346,16 @@ def test_a_path_that_the_guard_refuses_is_not_one_of_the_arms_stage():
     assert not stage_arm.checked(arm, [hub[10:], away, hub[10:]], hub[:10])
 
 
-def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(tmp_path, monkeypatch):
-    """Two programs' answers on one line: each would read the other's."""
+@pytest.mark.parametrize("number", [3, 4])
+def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(tmp_path, monkeypatch, number):
+    """Two programs' answers on one line: each would read the other's. And on its stand, in stage 3, the robot goes through the reaches as well that stage 4 has left out."""
     from soduck import policy, walk
     order = []
 
     class Walk:
-        def __init__(self, *_, **__):
+        def __init__(self, *_, soduck, **__):
             order.append("opened")
+            assert soduck["every_reach"] is (number == 3)
             self.hwi, self.controller = SimpleNamespace(bus="the script's"), None
 
         def __getattr__(self, name):
@@ -363,6 +365,7 @@ def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(t
     monkeypatch.setattr(policy, "load_cleared", lambda path, contract: None)
     monkeypatch.chdir(tmp_path)
     rig = stage.Rig(record=tmp_path)
+    rig.stage = number
     rig.scripts, rig.policy, rig.config, rig.port = tmp_path, tmp_path, tmp_path, "a port"
     rig._bus = SimpleNamespace(port=SimpleNamespace(close=lambda: order.append("closed")))
     stage_robot.live(rig, SimpleNamespace(say=None))
