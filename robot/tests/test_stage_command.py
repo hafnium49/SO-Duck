@@ -636,7 +636,7 @@ def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk,
     assert code == 0 and (desk.pi / "down").exists() == off and ("It stays on." in out) != off, out
     (desk.pi / "down").unlink(missing_ok=True)
     code, out = desk("4", f"\n\n?\n{typed}\n")                          # an Enter alone, and what it does not know, is asked again
-    assert out.count("switch the Duck's computer off now? ") >= 3 and (desk.pi / "down").exists() == off, out
+    assert out.count("switch the Duck's computer off now. ") >= 3 and (desk.pi / "down").exists() == off, out
 
 
 @pytest.mark.parametrize("number, fault, words", [("4", "full", "is full: 23 MB left"), ("1", "full", "is full: 23 MB left"),

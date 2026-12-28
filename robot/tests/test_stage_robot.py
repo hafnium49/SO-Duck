@@ -1886,7 +1886,7 @@ def test_stage_6_passes(tmp_path):
     pytest.param(lambda r: when(r, "the jaw stands open on the cube", lambda q: q.free_jaw()), ("pickup 1: still held at the hub",), id="the cube is lost on the way"),
     pytest.param(lambda r: r.hands.answers.update({"The jaw opens on Enter": lambda p: None}), ("the jaw closes: not done", "between the jaws"), id="the cube is not taken away"),
     pytest.param(lambda r: r.hands.answers.update({"Is the cube in the gripper": "n"}), ("cube in the gripper", "Set the cube into its square anew"), id="no cube in it"),
-    pytest.param(lambda r: r.hands.answers.update({"Did the arm touch nothing but the cube": "n"}), ("Did the arm touch nothing", "pick up nothing more"), id="it touched something")])
+    pytest.param(lambda r: r.hands.answers.update({"Did the arm touch only the cube": "n"}), ("Did the arm touch only", "pick up nothing more"), id="it touched something")])
 def test_stage_6_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 6)
     change(rig)
@@ -2437,7 +2437,7 @@ def test_a_joint_that_is_off_at_the_hub_is_named(tmp_path, monkeypatch, joint, d
 
 @pytest.mark.parametrize("asked, row, do", [
     ("Look at the neck mount", "Is it whole, with no crack", "the second mount goes in"), ("Lay a fingernail", "Does the bar stay still", "the bar has cracked through"),
-    ("rock the mount", "Does it do so without a knock", "four neck screws")])
+    ("rock the mount", "Is it free of any knock", "four neck screws")])
 def test_a_crack_after_the_first_walks_ends_the_walking(tmp_path, asked, row, do):
     rig, port = duck(tmp_path, 5)
     rig.hands.answers[asked] = "n"
@@ -2446,7 +2446,7 @@ def test_a_crack_after_the_first_walks_ends_the_walking(tmp_path, asked, row, do
     assert stage_robot.STAGES[5][-1].key == "mount" and stage_robot.STAGES[5][-1].every
 
 
-@pytest.mark.parametrize("at, name, do", [("rock the mount gently", "without a knock", "at the brackets with their screws"),
+@pytest.mark.parametrize("at, name, do", [("rock the mount gently", "free of any knock", "at the brackets with their screws"),
                                           ("Now the two other parts", "Are both whole", "Changing the forearm link and the shoulder part")])
 def test_a_knock_or_a_crack_in_the_arms_own_parts_ends_the_walking_too(tmp_path, at, name, do):
     rig, _ = duck(tmp_path, 5)
