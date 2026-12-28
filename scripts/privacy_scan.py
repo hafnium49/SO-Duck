@@ -39,6 +39,11 @@ def kinds(text):
     return [kind for kind, pattern in KINDS if pattern.search(text)]
 
 
+def shown(name):
+    """A file's name for the screen, which others may read too: not one that is private itself."""
+    return "a file" if kinds("/" + name) else name
+
+
 def git(*args):
     run = subprocess.run(["git", "-c", "core.quotepath=false", *args], capture_output=True)
     if run.returncode:
@@ -61,7 +66,7 @@ def policies(commits):
             reader.stdin.flush()
             size = int(reader.stdout.readline().split()[2])
             if hashlib.sha256(reader.stdout.read(size + 1)[:-1]).hexdigest() in known:
-                found.append(f"{blob[:7]} {name}: the owner's walking policy or its contract, by its checksum")
+                found.append(f"{blob[:7]} {shown(name)}: the owner's walking policy or its contract, by its checksum")
         reader.stdin.close()
     return found
 
@@ -77,7 +82,7 @@ def one(commit):
     same = ("-m", "--first-parent", "--root", "--no-commit-id", "-r")
     for name in git("diff-tree", *same, "--name-only", "--diff-filter=d", "-z", commit).split("\0"):
         found += [f"{short} the name of a file: {kind}" for kind in kinds("/" + name) + ["a walking policy or its contract"] * bool(POLICY.search(name))]
-    unread += [f"{short} {row.split(chr(9), 2)[2]}" for row in git("diff-tree", *same, "--numstat", "--diff-filter=d", "-z", commit).split("\0") if row.startswith("-\t-\t")]
+    unread += [f"{short} {shown(row.split(chr(9), 2)[2])}" for row in git("diff-tree", *same, "--numstat", "--diff-filter=d", "-z", commit).split("\0") if row.startswith("-\t-\t")]
     name = number = None
     for line in git("show", "-m", "--first-parent", "--format=", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", commit).split("\n"):
         if line.startswith("+++ ") and number is None:
@@ -87,7 +92,7 @@ def one(commit):
         elif m := re.match(r"@@ -\S+ \+(\d+)", line):
             number = int(m[1])
         elif line.startswith("+") and name and number is not None:
-            found += [f"{short} {'a file' if kinds('/' + name) else name}:{number}: {kind}" for kind in kinds(line[1:])]
+            found += [f"{short} {shown(name)}:{number}: {kind}" for kind in kinds(line[1:])]
             number += 1
     return found, unread
 
