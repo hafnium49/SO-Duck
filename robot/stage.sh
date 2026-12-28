@@ -87,7 +87,7 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
     echo "   If ssh asks whether to go on connecting, type yes."
     name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
-        stop "this PC did not get into the Duck" "If the line above says \"Permission denied\", this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. Otherwise see that the Duck is on and that the address is right"
+        stop "this PC did not get into the Duck" "If the Duck was only just switched on, wait two minutes and run the same command again. If the line above says \"Permission denied\", the user name is another one, or this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. That asks for the password of the Duck's own user, which came with the Duck, and shows nothing while you type. If it refuses it, look at the user name too. It then offers to try a login: do not, for on the Duck as you bought it each login starts its walking program once more. Then run the same command again. Otherwise see that the Duck and this PC are on the same network and that the address is right"
     said=$(LC_ALL=C ssh "${opts[@]}" "$at" true < /dev/null 2>&1) || true
     [[ $said != *"Permission denied"* ]] ||                        # the first command could ask for the key's passphrase, and no later one does
         stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE${SODUCK_KEY:+ \"${SODUCK_KEY/#\~/$HOME}\"}   It holds as long as this window is open. Then run the same command again here."
@@ -500,7 +500,7 @@ first_look() {  # before the program of this repository is on the Duck: whether 
     esac
 }
 switch_off() {
-    if shut_down; then echo "Switch the power off now."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off. If it goes on for two minutes, the Pi has refused: switch the power off all the same, as the Duck always was, and tell a session these lines."; fi
+    if shut_down; then echo "Switch the power off now, one hand on the robot's body."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off, one hand on the robot's body. If it goes on for two minutes, the Pi has refused: switch the power off all the same, as the Duck always was, and tell a session these lines."; fi
 }
 
 arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC's USB
@@ -697,7 +697,7 @@ fi
 if [[ $what == off ]]; then
     reach                                                # it may ask for the address: nothing is typed with the robot in the other hand
     first_look
-    pause "The Pi goes off now, and the servos let go with it. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm. Press the stop."
+    pause "The Pi goes off now. The legs stay stiff: the servos let go only at the stop, or at the power switch if there is no stop yet. With a stop: if the robot hangs, stands or holds its arm up, hold it by its body and support the arm, then press the stop. Without one, wait for the line that says to switch the power off, and take it by its body then."
     switch_off
     ended=yes
     exit 0
