@@ -24,6 +24,15 @@ from check_merge import git, github
 from push_branch import git as send, owners_login, private_details
 
 
+def named(text):
+    """The numbers in a text, and all of a range such as "117 to 125"."""
+    out = {int(n) for n in re.findall(r"\d+", text)}
+    for a, b in re.findall(r"(?<![\d-])#?(\d+)\s*(?:to|through|-|–|~|〜|から)\s*#?(\d+)(?![\d-])", text, re.I):
+        if 0 < int(b) - int(a) < 50:
+            out |= set(range(int(a), int(b)))
+    return out
+
+
 def told(numbers, word, asked):
     """What keeps these words from being the owner's yes to merging these pull requests, or None."""
     if not word.strip() or re.search(r"[?？]", word):
@@ -33,7 +42,9 @@ def told(numbers, word, asked):
     both = f"{asked} {word}"
     if not re.search(r"\b(?:merg|land)|マージ", both, re.I):
         return "neither the word nor the question speaks of merging"
-    if missing := [f"#{n}" for n in numbers if not re.search(rf"(?<!\d){n}(?!\d)", both)]:
+    if kept := [f"#{n}" for n in numbers if n in named(" ".join(re.findall(r"\b(?:but|except|without|apart from|leave)\b(.*?)(?:[.;]|$)", word, re.I | re.S)))]:
+        return f"the owner's word leaves out {', '.join(kept)}"
+    if missing := [f"#{n}" for n in numbers if n not in named(both)]:
         return f"neither the word nor the question names {', '.join(missing)}"
     return None
 

@@ -10,7 +10,7 @@ import re
 import numpy as np
 
 from . import config
-from .controller import to_a_stand
+from .controller import seen_lying, to_a_stand
 from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, OTHER_PAD, PLUGS, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
@@ -18,16 +18,16 @@ TURNS_RAD_S = 0.2                    # 11 degrees a second
 TRIPS = re.compile(r"^(servo \d+: |something holds servo |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|another gamepad, |the .* reads \d+ C: let the legs cool)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
-    (r"let the legs cool", "Hold the robot by its body, support the arm and press the stop. Then ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
+    (r"let the legs cool", "The stop pressed as said above, ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
     (r"too hot", "Let it cool for ten minutes with the power off. If the same joint alone gets hot again, turn it by hand, the stop pressed: one that goes harder than its neighbours rubs somewhere: see that no cable or print touches it"),
-    (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
+    (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended. The stop pressed as said above, see whether something held "
      "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
-    (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
+    (r"stands \d+ deg off its goal|leg stands far off", "The stop pressed as said above, see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"^something holds servo", "If something of yours is caught there, press the stop. Then see what held that joint, a cable, a block or the stand: it has to turn freely by hand, the stop pressed"),
     (r"^neither foot switch", "Set the robot on both feet. If it stands on them, a foot switch or its plug is at fault: stage 1 names it"),
     (r"feet are off their place", LEG_HELD),
-    (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body, support the arm and press the stop. Then clear what blocked that servo and let it cool for ten minutes"),
-    (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body. Support the arm, press the stop, then clear what blocked that servo and let it cool for ten minutes"),
+    (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body with one hand and press the stop with the other: the arm drops. Then clear what blocked that servo and let it cool for ten minutes"),
+    (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", ALL_SILENT),
     (r"d(id|oes) not answer|servos not answering|not read from", PLUGS),
     (r"^another gamepad", OTHER_PAD),
@@ -39,11 +39,12 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", FELL),
-    (r"close the jaw by hand", "If the robot stands, hold it by its body. Support the arm, press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
-    (r"on its pad by hand", "If the robot stands, hold it by its body. Support the arm, press the stop and lay the arm on its pad, the joint that it names turned back by so much. If the joint stands right to the eye and reads more than some 5 degrees off, its zero has moved: take stage 2 again"),
+    (r"close the jaw by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
+    (r"on its pad by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then lay the arm on its pad, the joint that it names turned back by so much. If the joint stands right to the eye and reads more than some 5 degrees off, its zero has moved: take stage 2 again"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
+LIES_DEG = 60.0                      # (call) 60 degrees over: nobody carries it so within three seconds of pressing the stop, and one that lies reads 70 to 90
 
 
 def what_to_do(text, otherwise="See that nothing touches the arm"):
@@ -131,6 +132,14 @@ class Drive:
         self.watching = False
         to_a_stand(self.controller, self.cycle, self.rig.say, seconds)
 
+    def look_on(self, upright, seconds=3.0):
+        """After the stop: whether the robot lies, in any half second, for whoever sees it lie picks it up. The fall watch's own 35 degrees may be a robot that is carried nose down
+        to its stand. False: the IMU could not tell."""
+        fall, u = self.controller.fall, np.asarray(upright, float)
+        seen, alive = seen_lying(self.controller, seconds, self.rig.wait)
+        fall.fallen = fall.fallen or any(float(v @ u) < np.cos(np.radians(LIES_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(u)) for v in seen)
+        return alive
+
     def linked(self):
         """A gamepad that went to sleep between two steps is woken before anything is asked of the arm."""
         c = self.controller
@@ -191,15 +200,31 @@ class Drive:
         m = self.machine
         return m.mode == "arm" and m.pending is None and not m.stopping
 
-    def go(self, target):
+    def go(self, target, floor=False):
         """To a stored target, from the hub. The arm rests at the hub just as it does at a target, on its goal and with nothing
         waiting, so a reach that the program refused would look like one that arrived: the goal must be the target's own."""
+        self.stands(floor)
         self.type(f"go {target}", self.resting, f"motion to {target}")
         motion, hold = self.machine.library.get(f"hub_to_{target}"), self.machine.hold
         if motion is None or hold is None or not np.allclose(hold[10:], motion.postures[-1][10:], atol=1e-4):
             why = "; ".join(self.answer) or "the arm did not set off"
             raise Stop(f"motion to {target}: {why}", what_to_do(why, BUILDER))
         self.settle(target)
+
+    def stands(self, floor, seconds=12.0):
+        """Until it is known how the trunk stands at the hub, or a reach that the stage judges goes without what the legs lean against
+        afterwards (Controller._take_upright). A trunk that rocks takes five seconds. floor: it should stand on both feet: no reach begins on one, nor
+        from a trunk that does not come to rest."""
+        c = self.controller
+        for _ in range(round(seconds * config.LOOP_HZ)):
+            if not c.open_n and (c.upright is None or c.upright.reference is not None or not c.imu_seen or not self.at_hub()) or c.open_n and not floor:
+                return
+            self.cycle()
+        if c.open_n:
+            raise Stop("a sole is off the floor", "Hold the robot by its body, look what lies under its feet, and set it down flat on both")
+        if floor:
+            raise Stop("the trunk does not come to rest at the hub", "Hands off the robot, the tether slack, and no fan or draught on it: then run the same command again. If it goes on rocking by itself, "
+                       "its gears have play or a sole does not lie flat: start a session on this repository and give it the record")
 
     def back(self):
         """To the hub, along the path that led here."""
@@ -208,7 +233,7 @@ class Drive:
         self.type(f"go {self.machine.targets[self.machine.selected]}", self.resting, "the way back to the hub")
         self.settle("the hub")                           # with a weight in the jaws the arm trails its goal by some degrees as it arrives
         if not self.at_hub():
-            now, hold = self.controller.hwi.posture16(), self.machine.hold
+            now, hold = self.controller.posture(), self.machine.hold
             if now is None or hold is None:
                 raise Stop("the way back did not end at the hub")
             off = np.degrees(np.abs(now - np.r_[hold[:10], self.machine.hub[10:]]))
@@ -220,13 +245,13 @@ class Drive:
         from .modes import _near
         m = self.machine
         return self.resting() and m.hold is not None and np.allclose(m.hold[10:], m.hub[10:], atol=1e-4) and \
-            _near(self.controller.hwi.posture16(), np.r_[m.hold[:10], m.hub[10:]])
+            _near(self.controller.posture(), np.r_[m.hold[:10], m.hub[10:]])
 
     def at_pad(self):
         """Parked, and at rest there."""
         from .modes import _arm_near
         m = self.machine
-        present = self.controller.hwi.posture16()
+        present = self.controller.posture()
         return m.mode == "park" and m.pending is None and _arm_near(present, np.r_[np.zeros(10), m.park[10:]])
 
     def settle(self, what, seconds=3.0):
@@ -239,7 +264,7 @@ class Drive:
         return self.error_deg()
 
     def error_deg(self):
-        present = self.controller.hwi.posture16()
+        present = self.controller.posture()
         if present is None or self.controller.arm_targets is None:
             return float("nan")
         return float(np.degrees(np.abs(self.controller.arm_targets - present[10:]).max()))
@@ -251,6 +276,11 @@ class Drive:
             self.controller.recorder.save(self.record)
         if hasattr(getattr(self.controller, "pad", None), "stop"):
             self.controller.pad.stop()                   # the stage's next drive has a reader of its own, and two take the news of a pad that went from each other
+
+
+def pad_gone(controller):
+    """No gamepad is heard: its link is lost, or none has come since the program began."""
+    return controller.pad is not None and (controller.link.lost or not controller.pad_seen)
 
 
 class Unheard:
@@ -271,4 +301,5 @@ class Unheard:
             self.asked += 1
             self.rig.say("\n>>> The robot does not walk yet. If nothing above says why, " + (
                 "the gamepad's link was lost: press A to bring it back and let it go, and a second time for the walk, then as before." if self.drive.controller.link.lost else
+                "no gamepad is heard: switch it on, or put fresh batteries in it. Then press A and let it go, and go on as before." if pad_gone(self.drive.controller) else
                 "the A was not heard: press it once more and let it go, then as before."))

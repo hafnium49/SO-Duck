@@ -529,7 +529,7 @@ def test_the_a_that_was_asked_for_does_not_start_the_walk_again(walks, wait_s, w
     assert c.machine.paused
     steps = run(100, "pause")
     assert any(speed(s) > 0 for s in steps) == walks_on
-    assert any("press A again" in t for t in run.said) == (not walks_on)
+    assert any("Hands off, A again walks on" in t for t in run.said) == (not walks_on)
 
 
 # ------------------------------------------------------------------ a plug that comes and goes
@@ -588,7 +588,7 @@ def test_the_end_of_the_steps_is_told_when_the_link_or_a_park_ends_them(walks, h
     if how == "link":
         c.pad, c.pad_seen = types.SimpleNamespace(latest=None), True
     run(200, *(["park"] if how == "park" else []), mute=("left_knee",), stick=False)
-    assert any("hold it by its body" in t for t in run.said) and not c.machine.stepping_on
+    assert any("hold the robot by its body: it stops" in t for t in run.said) and not c.machine.stepping_on
     if how == "park":                                    # a leg that is not read never reads as standing still
         run(200, mute=("left_knee",))                    # a gamepad says "walk" in every cycle, whatever its stick does
         assert sum("the park waits for it" in t for t in run.said) == 1
@@ -860,6 +860,47 @@ def test_a_clock_that_is_set_back_stops_no_cycle(tmp_path, monkeypatch):
     for _ in range(5):
         walker.once()
     assert max(waits) <= config.LOOP_S + 1e-9
+
+
+@needs_upstream
+@pytest.mark.parametrize("mode", ["walk", "arm"])
+@pytest.mark.parametrize("turns, asked", [(0.0, None), (2.0, "walk"), (None, "walk"), ("the plug", "walk")])
+def test_a_robot_that_goes_over_as_its_walk_is_ended_is_asked_about(tmp_path, monkeypatch, turns, asked, mode):
+    """Its legs were held, so it was taken for one that stands, and the mark that makes the next command ask was taken off as it fell."""
+    from soduck import stage
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    walker.brought_up, walker.alone = stage.Progress(tmp_path / "rec", "d"), True
+    walker.once()
+    c.inject.append(gp.Intent("pause"))
+    for _ in range(250):
+        walker.once()
+    assert c.machine.held and walker.brought_up.floor() == "walk"
+    if mode == "arm":
+        for k in range(43):
+            c.inject.extend([gp.Intent("park")] * (k < 3))
+            walker.once()
+    assert c.machine.mode == mode
+    once, n, tilt, read, rate = walker.once, [], [0.0], [], turns if isinstance(turns, float) else 0.0
+
+    def imu():
+        if turns is None and n:
+            raise OSError("its plug is out")
+        if turns == "the plug" and len(n) == 5:
+            return read[-1]                              # upstream's own, whose plug goes: what it read last, for ever
+        tilt[0] = min(85.0, tilt[0] + rate * bool(n))
+        a = math.radians(tilt[0])
+        read.append([0.0, math.radians(rate * 50) * (0 < tilt[0] < 80), 0.0, 9.81 * math.sin(a), 0.0, 9.81 * math.cos(a) + 0.001 * (len(read) % 3)])
+        return read[-1]
+    c.imu = imu
+
+    def turn():
+        n.append(1)
+        if len(n) == 5:
+            raise KeyboardInterrupt
+        return once()
+    walker.once, walker.begin = turn, lambda: None
+    walker.run()
+    assert stage.Progress(tmp_path / "rec", "d").floor() == asked
 
 
 @needs_upstream

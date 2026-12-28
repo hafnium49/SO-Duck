@@ -132,7 +132,7 @@ def cmd_setup(args, bus=None, say=print, settle_s=2.0, wait=time.sleep):
     if not args.write:
         say("nothing written (add --write)")
         return 0
-    return 0 if armprep.prepare_one(bus, args.id, joint, args.dir, say, wait, settle_s, before=before, wiggle=False) else 1
+    return _prepared(lambda: armprep.prepare_one(bus, args.id, joint, args.dir, say, wait, settle_s, before=before, wiggle=False), say)
 
 
 def _prepared(work, say):
@@ -160,7 +160,8 @@ def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
         try:
             args.port = find_port()
         except ValueError as exc:
-            say(f"STOP: {exc}")
+            say(f"STOP: {exc}" + (". If its cable is in, the board may show itself only with its supply on: the stop pressed, only the new seventh servo plugged in, nothing on its shaft and no wire end or tool "
+                                  "under the board, put the supply's mains plug in, release the stop, then run it again" if "no servo board" in str(exc) else ""))
             return 1
 
     class Lazy:                                 # the port is opened after the first plug-in, not before
@@ -435,6 +436,20 @@ def cmd_status(args, bus=None, say=print):
     return 0 if not summary["missing"] and not summary["old_head_ids"] else 1
 
 
+def cmd_holds(args, bus=None, say=print):
+    """4 where a servo has torque: asked before the Pi goes off (stage.sh), for nothing watches the robot then, and it falls as its power goes. 0 else, also where none can be asked."""
+    try:
+        holds = [i for i, on in (bus or _bus(args.port)).read_each(list(config.ALL_IDS.values()), "Torque_Enable").items() if on]
+    except OSError:                                      # with it BusError's PortError, and pyserial's own
+        return 0
+    except Exception as exc:
+        say(f"the servos were not asked ({type(exc).__name__}: {exc})")
+        return 0
+    if holds:
+        say(f"these servos hold: {', '.join(map(str, holds))}")
+    return 4 if holds else 0
+
+
 def cmd_on(args, bus=None, say=print, wait=time.sleep):
     from .bus import BusError
     from . import servotools
@@ -522,6 +537,13 @@ def cmd_hours(args, say=print):
 MOST_BETWEEN_H = 20.0                   # (call) twice doubled from 5 (MAINTENANCE.md, "Adjusting the interval"): 50 for 5 would be a slip of the hand
 
 
+# After a fall one y to "mended, or it found nothing" passed an inspection that nobody had made. The link has no look of its own before a walk
+LOOKED = ("It fell. Have you looked at all of this since? The mount, pressed with a thumb at both upper corners before the arm came off, and again without it. With the arm off: the forearm link's two inner corners, "
+          "a thumb pushing the arm's end; the shoulder part and the wrist link; the legs, feet and shell; both battery cells. y: all of it. n: not all of it (MAINTENANCE.md, After any fall).")
+INSPECT_TOO = ("It fell, or the last inspection found something that was still to be mended. If this was the last of it, now also bash robot/stage.sh inspected, y: "
+               "before that no stage from 4 on begins, and it does not walk.")
+
+
 def cmd_inspected(args, say=print, hands=None):
     from . import armprep, stage
     from .upkeep import Hours
@@ -537,6 +559,9 @@ def cmd_inspected(args, say=print, hands=None):
             hands = hands or armprep.Hands(say=say)
             line = ""
             try:
+                whether_it_fell(progress, hands)
+                if (progress.data.get("look") or hours.data["fall"]) and not yes(hands, LOOKED):
+                    line = "n"
                 while line not in ("y", "yes", "n", "no"):
                     line = hands.ask("\n>>> Is everything mended that the inspection found? y: yes, or it found nothing. n: something still waits, and the robot neither walks nor picks up before.\n    Type y or n, then press Enter.").strip().lower()
             except (armprep.Refused, KeyboardInterrupt, EOFError):
@@ -545,7 +570,7 @@ def cmd_inspected(args, say=print, hands=None):
             if line[0] == "n":
                 progress.data["unmended"] = True
                 progress.save()
-                say("The inspection is not recorded, and the robot does not walk. Mend what was found, then the same command again")
+                say("The inspection is not recorded, and the robot does not walk. Look at what is left and mend what was found, then the same command again")
                 return 0
         interval = hours.inspected(args.interval)
     except ValueError as exc:
@@ -554,27 +579,71 @@ def cmd_inspected(args, say=print, hands=None):
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
     # A screw that was tightened, or a servo's horn that was loose, has moved a zero, and nothing measures a zero as it walks.
     keys = [k for k in ("horn", "arm", "lead", "cells", "body") if progress.passed(stage.TOUCHED[k][0]) or progress.steps(stage.TOUCHED[k][0])]          # half way too
-    if progress.data.pop("unmended", None) is not None and not keys:
+    open_until_now = progress.data.pop("unmended", None) or progress.data.get("look")
+    progress.data["look"] = False                        # and not away: a record without it, and with a fall, is one that an older program has saved
+    if open_until_now and not keys:
         progress.save()
     if keys:
         progress.ask(*keys)                              # in one write with the mark that goes
-        hands = hands or armprep.Hands(say=say)
         try:
-            for key in keys:
-                if key not in progress.asks():           # a stage before its own comes again already
-                    continue
-                line = ""
-                while line not in ("y", "yes", "n", "no"):
-                    line = hands.ask(f"\n>>> {stage.TOUCHED[key][1]}\n    Type y or n, then press Enter.").strip().lower()
-                if line[0] == "n":
-                    progress.changed(key)
-                progress.asked(key)
-                progress.save()
+            what_changed(progress, keys, hands or armprep.Hands(say=say))
         except (armprep.Refused, KeyboardInterrupt, EOFError):
             say("The inspection is recorded, and what it changed is still to be answered: it does not walk before. The same command asks again")
             return 1
-        why = stage.not_brought_up(stage.RECORD)
-        say("Nothing was changed, so every pass stands" if why is None else f"It does not walk yet: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else ""))
+        say_what_comes(progress, say)
+    return 0
+
+
+def yes(hands, question):
+    line = ""
+    while line not in ("y", "yes", "n", "no"):
+        line = hands.ask(f"\n>>> {question}\n    Type y or n, then press Enter.").strip().lower()
+    return line[0] == "y"
+
+
+def what_changed(progress, keys, hands):
+    from . import stage
+    for key in keys:
+        if key not in progress.asks():                   # a stage before its own comes again already
+            continue
+        if not yes(hands, stage.TOUCHED[key][1]):
+            progress.changed(key)
+            if key in ("horn", "body"):                  # as a stage does that asks it (stage.run)
+                stage.nothing_left_out(HOME / "duck_config.json", stage.RECORD)
+        progress.asked(key)
+        progress.save()
+
+
+def say_what_comes(progress, say):
+    from . import stage
+    why = stage.not_brought_up(stage.RECORD)
+    say("Nothing was changed, so every pass stands" if why is None else f"It does not walk yet: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else ""))
+
+
+def whether_it_fell(progress, hands):
+    """A stop with the robot off its stand leaves the question open."""
+    from . import stage
+    if progress.floor() is not None and progress.fell() is None:
+        where = progress.floor()
+        if yes(hands, stage.UPRIGHT.format(stage.place(where))):
+            progress.off_floor()
+            progress.save()
+        else:
+            progress.set_fell(where)
+
+
+def cmd_asked(args, say=print, hands=None):
+    """Before a walk: what a stop, a repair or a new servo left open is asked here, and not by a stage that is set up for it in vain."""
+    from . import armprep, stage
+    progress, hands = stage.Progress(stage.RECORD, stage.program_digest()), hands or armprep.Hands(say=say)
+    try:
+        whether_it_fell(progress, hands)
+        if progress.fell() is None:
+            what_changed(progress, progress.asks(), hands)
+    except (armprep.Refused, KeyboardInterrupt, EOFError):
+        say("What was changed is still to be answered: it does not walk before. The same command asks again")
+        return 1
+    say_what_comes(progress, say)
     return 0
 
 
@@ -621,19 +690,49 @@ def cmd_gamepad(args, say=print, rig=None):
     return code
 
 
-def cmd_changed(args, say=print):
-    from .upkeep import Hours
+def cmd_changed(args, say=print, hands=None):
+    from .upkeep import LOOK_EVERY_S, Hours
+    if args.part == "cells":                             # no printed part, and no hours of their own
+        from . import stage
+        progress = stage.Progress(stage.RECORD, stage.program_digest())
+        if progress.passed(3) or progress.steps(3):
+            progress.changed("cells")
+        if progress.data.get("unmended") or progress.data.get("look"):
+            say(INSPECT_TOO)
+        say("Now stage 3, which measures only what a walk needs of the new cells, and stages 4 and 5 after it, and 6 before the next pickup." if progress.steps(3) else "Stage 3 measures them.")
+        return 0
     hours = Hours(args.file)
+    parts = list(PARTS) if args.part == "all" else [args.part]
+    if not hours.problem:                                # typed twice, or for one part too many, a worn one would get a new life
+        from . import armprep
+        hands = hands or armprep.Hands(say=say)
+        try:
+            for part in [p for p in parts if LOOK_EVERY_S / 3600.0 < hours.part_h(p) < hours.part_limit_h(p)]:
+                if not yes(hands, f"By the count the {PARTS[part][0]} has walked {hours.part_h(part):.1f} h of its {hours.part_limit_h(part):.1f} h. Is a new one on the robot since? n: it keeps its count."):
+                    parts.remove(part)
+        except (armprep.Refused, KeyboardInterrupt, EOFError):
+            say("Nothing is recorded. The same command asks again")
+            return 1
+    if not parts:
+        say("Nothing is recorded: the count goes on as it was")
+        return 0
     try:
-        limits = hours.changed(args.part, args.limit)
+        limits = {}
+        for part in ["all"] if len(parts) == len(PARTS) else parts:
+            limits |= hours.changed(part, args.limit if part in (args.part, "mount") else None)      # with all of them it is the mount's
     except ValueError as exc:
         say(f"not recorded: {exc}")
         return 2
-    say(f"recorded at {hours.data['walked_s'] / 3600:.1f} h walked: " + "; ".join(f"a new {PARTS[part][0]}, to be changed after {h:.1f} h more" for part, h in limits.items()))
+    say(f"recorded at {hours.data['walked_s'] / 3600:.1f} h walked: " + "; ".join(f"a new {PARTS[part][0]}, to be changed after {h:.1f} h more" for part, h in limits.items()) +
+        ". If it has walked since, type this again with the hours that are left, as in: bash robot/stage.sh changed " + next(iter(limits)) + " 1.5")
     from . import stage
     progress = stage.Progress(stage.RECORD, stage.program_digest())
-    progress.ask("mount" if "mount" in limits else args.part)
-    say("Print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
+    progress.ask(*(["mount"] if "mount" in limits else limits))
+    if "mount" in limits:                                # the legs, the hips and the mount were out
+        stage.nothing_left_out(HOME / "duck_config.json", stage.RECORD)
+    if progress.data.get("unmended") or progress.data.get("look") or hours.data["fall"]:
+        say(INSPECT_TOO)
+    say("An X on the old part, so that it never comes back. Then look into the drawer: a mount with its two brackets, a shoulder part and a forearm link, all new. If one is missing, print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
     say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in progress.asks() else
         "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")
     return 0
@@ -692,7 +791,7 @@ def parser():
     s.add_argument("--scripts", default=str(HOME / "so_duck" / "runtime" / "scripts"), help="the fork's scripts folder")
     s.add_argument("--seller", default=str(RUNTIME), help="the seller's copy of the runtime")
     s.add_argument("--again", action="store_true", help="every step, also those that have passed")
-    for name in ("status", "on", "off"):
+    for name in ("status", "holds", "on", "off"):
         s = sub.add_parser(name)
         s.add_argument("--port", required=True)
         s.add_argument("--servos", choices=("legs", "arm", "all"), default="all")
@@ -718,13 +817,14 @@ def parser():
     s = sub.add_parser("hours")
     s.add_argument("--kept", help="take this copy of the count if the Duck's own is gone or older, and say no more")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
+    sub.add_parser("asked")
     s = sub.add_parser("inspected")
     s.add_argument("--interval", type=float, help="hours of walking to the next inspection")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     s = sub.add_parser("gamepad")
     s.add_argument("--scripts", default=str(HOME / "so_duck" / "runtime" / "scripts"), help="the fork's scripts folder")
     s = sub.add_parser("changed")
-    s.add_argument("part", choices=("all", *PARTS))
+    s.add_argument("part", choices=("all", "cells", *PARTS))
     s.add_argument("--limit", type=float, help="hours of walking until this one is changed too")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     return p
@@ -737,5 +837,5 @@ def main(argv=None):
         identify(args.seconds)
         return 0
     return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "prepare": cmd_prepare, "legs": cmd_legs,
-            "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "on": cmd_on,
-            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "changed": cmd_changed, "gamepad": cmd_gamepad}[args.command](args)
+            "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "holds": cmd_holds, "on": cmd_on,
+            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "asked": cmd_asked, "changed": cmd_changed, "gamepad": cmd_gamepad}[args.command](args)

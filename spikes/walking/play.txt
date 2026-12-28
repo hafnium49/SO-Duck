@@ -14,16 +14,17 @@ Walks at 1 of the full stick with play between each servo's motor and its output
 
 The whole program (program.py --play 1 --only session,settle,park) with 1 deg of play: runs that ended in a fall. The four robots with every fault at once ran with two draws of the noise
 each (--worst --seed), of those with which they stay up as the trial lets go of them with the arm on its pad. The real robot's arm leaves its pad on the stand.
+On 2026-12-28, with the legs that lean against what only the IMU sees. One walk that fell at its end, to the left, is in three of the rows: settle, park, and the park after a battery flat on the way to Arm.
 
 | | SO-Duck, nominal | SO-Duck, every fault at once |
 | --- | ---: | ---: |
-| session | 0 in 1 | 3 in 8 |
-| settle | 0 in 8 | 0 in 64 |
+| session | 0 in 1 | 1 in 8 |
+| settle | 0 in 8 | 1 in 64 |
 | settle after a pause | 0 in 8 | 0 in 64 |
-| settle after a lost link | 0 in 8 | 4 in 64 |
-| park | 0 in 32 | 0 in 256 |
+| settle after a lost link | 0 in 8 | 0 in 64 |
+| park | 0 in 32 | 1 in 256 |
 | park after a pause | 0 in 8 | 0 in 64 |
 | park after a lost link | 0 in 8 | 0 in 64 |
 | park after a flat battery | 0 in 8 | 0 in 64 |
-| park after a dead IMU | 0 in 8 | 16 in 64 |
-| park after a battery flat on the way to Arm | 0 in 8 | 0 in 64 |
+| park after a dead IMU | 0 in 8 | 11 in 64 |
+| park after a battery flat on the way to Arm | 0 in 8 | 1 in 64 |

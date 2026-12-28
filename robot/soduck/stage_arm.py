@@ -20,7 +20,7 @@ from .drive import Drive, what_to_do
 from .modes import StoredSet
 from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
-from .stage import BUILDER, Step, Stop
+from .stage import AT_STOP, BUILDER, Step, Stop
 
 LOAD_TARGETS = ("20", "85", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
 NUDGE_DEG = 6.0                         # past the posture and back, so that it is reached from below and from above. With 3 a gear that sticks a half more than it slides did not come loose on the way back
@@ -142,6 +142,7 @@ def controller(rig, drive, stored, saved, arm, hub_name="study"):
     from .controller import Controller
     hwi = ArmOnly(rig.bus(), SimpleNamespace(json_config=saved), stored.hub[:10])
     hwi.record_electrical = True
+    hwi.saturation = None                                # measured here: under the figures of an earlier stage 2 a new part could stop before it is
     settle = Settle.predicted(arm, saturation_data())
     made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm, margins=ON_STAND), terminal=drive, say=drive.say, settle=settle,
                       clock=rig.clock, feet_tolerance={hub_name: (2.0, 1.0)})
@@ -178,8 +179,9 @@ def arm_drive(rig):
         if math.radians(config.JAW_SHUT_DEG - 3) <= jaw <= math.radians(config.JAW_CLOSED_DEG) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
             break
         if not limp:                                     # it holds itself where no checked way begins
+            rig.live = True                              # to one who leaves here it is said what drops
+            rig.hands.ask("\n>>> Hold the arm with one hand: it goes limp at the stop. Press the stop, then release the stop, its yellow lever in.\n    Keep holding the arm, and press Enter.")
             rig.live = False
-            rig.hands.ask("\n>>> Hold the arm with one hand: it goes limp at the stop. Press the stop, then release it, its yellow lever in.\n    Keep holding the arm, and press Enter.")
     else:
         raise Stop("no checked way from where the arm stands to its start", "Stand the arm upright, the jaw closed")
     first = Drive(rig)
@@ -240,8 +242,26 @@ def drop_rows(rig, pattern):
         old.unlink(missing_ok=True)
 
 
+FELT_DEG = 0.5                           # (call) twice what the two joints read with no hand at the arm
+
+
+def heard(rig, ids):
+    try:
+        return armprep.heard(rig.bus(), ids)
+    except Stop:
+        return []
+    finally:
+        rig.close_bus()                                  # opened anew once the supply is on
+
+
 # ------------------------------------------------------------------ the steps
 def set_up(rig, sheet):
+    not_yet = config.ARM_IDS.values()                    # the stop is pressed: who answers now has its supply past it. A board that is not there without its supply is silence too
+    if heard(rig, not_yet):
+        rig.ask("The arm's servos have power already. " + AT_STOP[2].replace("press the stop.", "press the stop and leave it pressed."))
+        rig.wait(1.0)
+        if still := heard(rig, not_yet):
+            raise Stop(*armprep.NOT_IN_LINE.format(", ".join(map(str, still))).split(". ", 1))
     rig.ask("Release the stop (its yellow lever in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
     bus = rig.bus()
     arm = [i for i in config.ARM_IDS.values() if bus.ping(i)]
@@ -283,8 +303,21 @@ def own_limits(rig, sheet):
 
 
 def loose(rig, sheet):
-    arm_drive(rig)
-    rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Did every link stay tight on its horn, with no click and nothing sliding? "
+    """A y alone says little late in the evening. Rocked with a finger's force at its tip the arm gives by 1 to 3 degrees, and untouched by a quarter."""
+    drive, told = arm_drive(rig), ""
+    for more in ("Its joints felt no hand. Move the tip further: a whole centimetre up and as much down, then to each side. ", "Once more, a little further, both ways. ", None):
+        since = drive.rows[-1]["t"] if drive.rows else -math.inf
+        tight(rig, sheet, told)
+        moved = [np.ptp([r["present"][10 + config.ARM.index(j)] for r in drive.rows if r["t"] > since and r.get("present") is not None] or [0.0]) for j in ("shoulder_pitch", "shoulder_yaw")]
+        if min(moved) >= math.radians(FELT_DEG):
+            return
+        told = more
+    sheet.check("a hand was felt as the arm was rocked", False, "two joints read no movement, three times", "Support the arm, press the stop. The next time, at that question, take the gripper's tip and move it a whole centimetre up and as much down, "
+                "then to each side, about one swing a second: a loose horn shows only so")
+
+
+def tight(rig, sheet, told):
+    rig.yes(f"The arm holds itself now. {told}Take the gripper's tip and rock it gently, a centimetre up, down and to each side. Did every link stay tight on its horn? y: all tight, no click, nothing slid. n: a click, or something slid. "
             "Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 

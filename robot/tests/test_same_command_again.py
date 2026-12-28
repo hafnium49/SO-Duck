@@ -10,7 +10,7 @@ from soduck import gamepad as gp
 from soduck import stage, stage_arm, stage_pi, stage_robot
 from test_soles import stage_5
 from stage_rig import switch
-from test_stage_arm import Swing, at, bench, config, stopped, stops_short
+from test_stage_arm import Swing, at, bench, config, stopped, stops_short, the_stop_is_in_line  # noqa: F401  (a fixture)
 from test_stage_pi import pi
 from test_stage_robot import STAGE_3, duck, take, when
 
@@ -145,11 +145,11 @@ def test_what_sends_a_hand_to_the_pi_takes_the_imu_and_the_switches_again(tmp_pa
 def test_a_board_fitted_to_a_sole_that_stood_crooked_does_not_stay(tmp_path):
     """Stage 4: the first reach that leans tells how the IMU's board sits, and that is kept. Read while a sole stood crooked it is wrong,
     and with the soles flat the same command stops at the next far reach for ever: the reaches that told it count as done."""
-    order = ("20", "29", "27")
+    order = ("20", "66", "27")
     rig, _ = duck(tmp_path, 4, targets=order)
-    when(rig, "study 20: the legs", lambda r: setattr(r.body, "side", 2.9))
+    when(rig, "study 20: the legs", lambda r: setattr(r.body, "side", 2.7))
     assert take(rig, 4, "template", "down", "study") == 1
-    stopped(rig, 4, "study 27: the trunk leaned", "both soles flat")
+    stopped(rig, 4, "study 66: the trunk leaned", "both soles flat")
     kept, board = (rig.record / "stages.json").read_text(), stage_robot.kept_board(rig)
     for _ in range(3):
         rig, _ = duck(tmp_path, 4, targets=order)            # the soles are flat now
@@ -262,7 +262,7 @@ def test_a_ctrl_c_while_all_are_asked_after_a_stop_leaves_nobody_untold(tmp_path
     finally:
         signal.signal(signal.SIGINT, before)
     stopped(rig, 4, "22")
-    assert rig.held is None and any("Hold the robot" in t or "hold the robot" in t for t in rig.said[-3:]), rig.said[-3:]
+    assert rig.held is None and any("hold it by its body" in t for t in rig.said[-3:]), rig.said[-3:]
 
 
 def test_a_stop_that_comes_in_while_the_servos_are_asked_is_told_as_one_that_does_not_cut(tmp_path):

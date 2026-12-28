@@ -30,3 +30,7 @@ results/private/
 # Written by spikes/accuracy/common.py and spikes/ik_guard/make_assets.py, as above
 /spikes/accuracy/model/
 /spikes/ik_guard/assets/
+# The owner's own: the walking policy, its contract and the Duck's address. This repository is public
+*.onnx
+*.contract.json
+sitting.env

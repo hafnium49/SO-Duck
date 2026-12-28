@@ -53,7 +53,7 @@ INTERVAL_H = 5.0                # then every 5 hours of walking
 SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
 HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
 LOOK = ("look at the mount from behind, at the two upper corners of the opening that holds the servo: a crack, a white line or a broken paint line means no walking. "
-        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but a knock means no walking and no pickup either (MAINTENANCE.md)")
+        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: if anything moves there, no walking. Then rock the mount gently at the servo: it may give, but a knock means no walking and no pickup either (MAINTENANCE.md)")
 LOOK_FIRST_S = 180.0            # (call) walked seconds until a new mount's first look
 LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half the holder's shortest life in hollow/walk_strength.txt, since those hours are good to a factor of two. Two lives in
                                 # the other outputs are hardly longer: 6.6 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 5.3 for the worst screw's hole
@@ -198,7 +198,7 @@ class Hours:
         inspected = next((x.data["inspections"] for x in (self, theirs) if x.data["inspections"] and x.data["inspections"][-1] is last), [])
         # what one file found or saw fall is over if the other's inspection came after all that it knew
         live = [x.data for x in (self, theirs) if last is None or x.data["inspections"] is inspected or
-                x.data["inspections"] and x.data["inspections"][-1]["at"] == last["at"] or not _knows(last["at"], x.data["cards"])]
+                x.data["inspections"] and (x.data["inspections"][-1]["at"], x.data["inspections"][-1].get("typed")) == (last["at"], last.get("typed")) or not _knows(last["at"], x.data["cards"])]
         found = [x["since"] for x in live]
         return {"walked_s": total, "fall": any(x["fall"] for x in live), "inspections": [now(i) for i in inspected], "parts": parts, "card": self.data["card"], "cards": cards,
                 "since": {"hottest": {i: max(f["hottest"].get(i, -99.0) for f in found) for f in found for i in f["hottest"]},
@@ -265,7 +265,9 @@ class Hours:
 
     def parts_status(self):
         """(names due, message) of the parts' own hours. With a file that cannot be read nothing is known of them, and status() says so."""
-        due = [] if self.problem else [part for part in PARTS if not self.part_h(part) < self.part_limit_h(part)]
+        if self.problem:
+            return [], "how long the printed parts have walked is not known"
+        due = [part for part in PARTS if not self.part_h(part) < self.part_limit_h(part)]
         if not due:
             left = min(self.part_limit_h(part) - self.part_h(part) for part in PARTS)
             return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS) + (
@@ -279,7 +281,7 @@ class Hours:
     def changed(self, part, limit_h=None):
         """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""
         if self.problem:
-            raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
+            raise ValueError(self.problem + "; it is not overwritten. Start a session on this repository and show it this line: it reads the count from the PC's copy, or moves the file aside to start the count again.")
         which = list(PARTS) if part == "all" else [part]
         hours = {p: PARTS[p][1] for p in which}
         if limit_h is not None:
@@ -291,7 +293,7 @@ class Hours:
             hours[which[0]] = h                  # the mount is the first of them all
         on = self.data.setdefault("parts", {})
         if limit_h is None:                      # typed again with no walk between: the shorter life that was given to it stays, and a number of hours says otherwise
-            hours.update({p: min(h, on[p]["limit_h"]) for p, h in hours.items() if p in on and self.data["walked_s"] - on[p]["walked_s"] < 1.0})
+            hours.update({p: min(h, on[p]["limit_h"]) for p, h in hours.items() if p in on and self.data["walked_s"] - on[p]["walked_s"] < LOOK_EVERY_S})
         on.update({p: {**self.stamp(), "limit_h": h, "typed": on.get(p, {}).get("typed", 0) + 1} for p, h in hours.items()})
         if not self.save():
             raise ValueError(self.problem)
@@ -344,7 +346,7 @@ class Hours:
     def inspected(self, interval_h=None, now=time.time):
         """Record an inspection at the count as it stands. Returns the interval to the next one, in hours."""
         if self.problem:
-            raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
+            raise ValueError(self.problem + "; it is not overwritten. Start a session on this repository and show it this line: it reads the count from the PC's copy, or moves the file aside to start the count again.")
         if interval_h is None:
             walked_h = self.data["walked_s"] / 3600.0         # one after an early fall or a trip does not take away the one that the first hour asks for
             given = [i["interval_h"] for i in self.data["inspections"] if abs(i["walked_s"] / 3600.0 + i["interval_h"] - FIRST_INTERVAL_H) > 1e-3]
@@ -352,7 +354,7 @@ class Hours:
         h = _finite(interval_h)
         if h is None or not (h > 0):
             raise ValueError(f"interval: a positive number of hours, not {interval_h!r}")
-        self.data["inspections"].append({**self.stamp(), "interval_h": h,
+        self.data["inspections"].append({**self.stamp(), "interval_h": h, "typed": (self.data["inspections"] or [{}])[-1].get("typed", 0) + 1,
                                          "time": time.strftime("%Y-%m-%d %H:%M", time.localtime(now())), "found": self.data["since"]})
         self.data["fall"], self.data["since"] = False, _summary(None)
         if not self.save():
@@ -375,7 +377,8 @@ class Hours:
         since, interval = self.since_h(), self.interval_h()
         first = "" if self.data["inspections"] else " (no inspection recorded yet)"
         if self.data["fall"]:
-            return True, f"INSPECTION DUE: the robot fell since the last inspection{first}; {after}"
+            return True, (f"INSPECTION DUE: the robot fell since the last inspection{first}; {after}. If it was looked over after that fall, "
+                          "and the stages have passed since, that command alone is missing")
         if not (since < interval):
             return True, (f"INSPECTION DUE: walked {since:.1f} h since the last inspection{first}, "
                           f"the interval is {interval:.1f} h; {after}")

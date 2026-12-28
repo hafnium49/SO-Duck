@@ -732,3 +732,20 @@ def test_an_imu_that_the_pi_misreads_is_noted_and_stops_nothing(tmp_path, every,
     assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
     line = next(t for t in rig.said if "readings that jump" in t)
     assert ("dtoverlay=i2c-gpio" in line) == told and (told or "0 % of 250" in line)
+
+
+def test_stage_1_once_more_after_stage_3_compares_the_legs_without_the_soles_corrections(tmp_path):
+    """After a new mount stage 1 comes again, and stage 3 had turned both ankles by 0.16 deg: the seller's program does not know that, and stage 1 stopped for good."""
+    rig = pi(tmp_path)
+    own = json.loads(rig.config.read_text()) | {"joints_offsets": {"left_knee": 0.05}, "soles_untwist_deg": 0.4, "soles_alike_deg": -0.16, "hips_alike_deg": 0.3}
+    rig.config.write_text(json.dumps(own))
+    asked = []
+
+    def shell(*command, **kw):
+        if "compare_legs.py" in str(command):
+            asked.append(json.loads(Path(command[command.index("--duck-config") + 1]).read_text()))
+        return next(v for k, v in rig.answers.items() if any(k in str(c) for c in command))
+    rig.shell = shell
+    stage_pi.legs(rig, stage.Sheet(rig.say))
+    assert asked == [{k: v for k, v in own.items() if "alike" not in k and "untwist" not in k}]
+    assert json.loads(rig.config.read_text()) == own and not list(rig.folder.glob("duck_config_plain*"))

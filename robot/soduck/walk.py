@@ -62,7 +62,8 @@ from . import config
 from . import policy
 from . import upkeep
 from . import watches
-from .controller import SILENT_S, Controller, deaf, heard, steady, to_a_stand
+from .watches import FALL_DEG
+from .controller import SILENT_S, Controller, deaf, heard, seen_lying, steady, to_a_stand
 from .policy import FAST_GAIT
 from .stage import RECORD, WALK, Progress, learned_pad, not_brought_up, program_digest
 
@@ -262,6 +263,7 @@ def subclass(upstream):
             self.record = None
             self.hours = None
             self.brought_up = None              # stage.Progress, where a fall in the walking program is written
+            self.on_floor = False               # and that it stands on the floor, till this run has ended
             self.faults, self.filed = {}, {}    # what a person may now repair (stage.TOUCHED), and what of it is written
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
@@ -392,6 +394,7 @@ def subclass(upstream):
                     self.tell_hours()
                 self.see_faults()
                 if not step.policy:                      # a card may take its time, and a walk has none
+                    self.mark_floor()
                     self.file_faults()
                     self.hours.file()
                 if step.halt:
@@ -503,12 +506,19 @@ def subclass(upstream):
                 if self.controller is not None:
                     self.controller.shake()                              # whoever holds the gamepad: from here on it moves and stops nothing
                 self.file_faults()
+                m = self.controller.machine if self.controller is not None else None
+                stands = m is None or m.mode != "walk" or m.held       # else it ended in the middle of a step, and nobody sees how that goes on
+                if self.on_floor and stands and self.brought_up is not None and not self.faults.get("floor") and self.upright():
+                    try:
+                        self.brought_up.off_floor()
+                    except OSError as exc:
+                        self.controller.say(f"not written down ({exc}): the next walk asks whether it fell")
                 if self.hours is not None:
                     self.hours.save()
                     self.tell_hours()
                     if self.hours.walked and not self.hours.quiet:
                         self.controller.say(f"It has walked. Set it on its stand, press the stop, and {upkeep.LOOK}. "
-                                            "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
+                                            "Then the forearm link, at the paint lines on its round end and on the arm that leaves it, and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
                 if self.controller is not None and self.record:
                     try:                                                 # what a session has to know of a walk, that has no other record
                         self.controller.recorder.rows[0]["run"] = {"program": program_digest(), "policy_sha256": hashlib.sha256(Path(self.onnx_model_path).read_bytes()).hexdigest(),
@@ -544,22 +554,30 @@ def subclass(upstream):
                 raise
             self.finish()
 
+        def upright(self):
+            """Held legs do not keep it from going over: it is seen for a second more. Where that does not show it standing, the next command asks whether it fell."""
+            c = self.controller
+            if c is None or not c.powered:                   # in the arm's modes too: parking and reaching on the floor can tip it
+                return True
+            up, (seen, alive) = np.asarray(c.fall.reference if c.fall.reference is not None else (0.0, 0.0, 1.0), float), seen_lying(c, 1.0, time.sleep)
+            return alive and all(float(v @ up) > np.cos(np.radians(FALL_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(up)) for v in seen)
+
         def tell_the_end(self):
             c, hold = self.controller, False
             if c is not None and not c.powered:          # not switched on in this run, or switched off: what an earlier one left holding shows only here
                 on = c.hwi.bus.read_each(c.hwi.ids, "Torque_Enable")
                 hold = any(on.values()) or getattr(c.hwi.bus, "port_error", None) is not None
             if hold:
-                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop")
+                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body with one hand and press the stop with the other: the arm drops")
             elif c is None or not c.powered:
                 heard("TURNING OFF")
             elif self.dark:
-                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body, support the arm and press it now. "
+                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body with one hand and press the stop with the other now: the arm drops. "
                       "Then leave it pressed: the walk's command says when to release it. If the robot fell, look it over first (MAINTENANCE.md, After any fall)")
             elif c.hwi.missing or c.let_go or c.fall.fallen:
-                heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
+                heard("ended, and not every servo holds. Hold the robot by its body with one hand and press the stop with the other: the arm drops")
             else:
-                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body, support the arm and press the stop")
+                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body with one hand and press the stop with the other: the arm drops")
 
         def see_faults(self):
             """Keep what this cycle shows that a person may repair before the next command."""
@@ -573,6 +591,15 @@ def subclass(upstream):
             if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
                 self.faults["floor"] = blind
 
+        def mark_floor(self):
+            """Written while it still stands, before it walks: if the battery or its plug ends the walk, nothing else is written, and the next command asks whether it fell."""
+            if self.alone and not self.on_floor and self.brought_up is not None and self.controller.machine.mode == "walk":
+                self.on_floor = True
+                try:
+                    self.brought_up.set_floor(WALK)
+                except OSError as exc:
+                    self.controller.say(f"not written down ({exc}): if its power goes while it walks, the next walk does not ask whether it fell")
+
         def file_faults(self):
             """Write that down, for the next command to ask."""
             if self.brought_up is None or self.faults == self.filed:
@@ -584,7 +611,10 @@ def subclass(upstream):
                     self.brought_up.data["sent"] = {"at": None, "to": 5}             # a look at the horns does not answer what the legs have read
                     self.brought_up.save()
                 if "floor" in new:
-                    self.brought_up.set_floor(WALK) if new["floor"] else self.brought_up.off_floor()
+                    if new["floor"]:
+                        self.brought_up.set_floor(WALK)
+                    elif not self.on_floor:              # that mark stays till this run has ended
+                        self.brought_up.off_floor()
             except OSError as exc:
                 self.controller.say(f"not written down ({exc}): after a repair, stages {1 if 'body' in new else 2} to 5 again")
 

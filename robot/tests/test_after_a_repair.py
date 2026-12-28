@@ -13,7 +13,7 @@ from test_stage_arm import bench, only
 from test_stage_robot import cleared, duck, in_a_walk, leg, servo, tail, take
 
 
-@pytest.mark.parametrize("question, first", [("no crack and no white line", 1), ("stay still under the nail", 1), ("without a knock or a click", 1), ("Are both whole", 2)])
+@pytest.mark.parametrize("question, first", [("no crack and no white line", 1), ("stay still under the nail", 1), ("free of any knock or click", 1), ("Are both whole", 2)])
 def test_a_part_that_cracked_takes_the_stages_back_that_its_change_undoes(tmp_path, question, first):
     """The same command, with a yes, gave PASS on the arm just put back on."""
     rig, _ = duck(tmp_path, 5)
@@ -167,7 +167,7 @@ def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert stage.sent_to(stage.Stop(what, do), 2) <= {"arm"} | ({"body"} if "[20]" in what else set())
 
 
-@pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items()])
+@pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items() if k != "fell"])
 def test_what_was_touched_takes_its_stages_back_and_what_was_not_takes_none(tmp_path, key, first):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
@@ -213,7 +213,7 @@ def test_the_walking_program_walks_only_a_robot_that_was_brought_up(tmp_path):
     for n in range(3, 6):
         kept.set_passed(n, f"day {n}")
     kept.ask("horn")
-    assert "Run stage 5: it asks" in why()
+    assert "bash robot/stage.sh walk asks" in why()
     kept.asked("horn")
     kept.set_floor(5)
     assert "on the floor" in why()
@@ -446,7 +446,7 @@ def test_an_arm_servo_that_dies_in_stage_2_is_asked_for_in_stage_2(tmp_path, ans
     kept.set_steps(2, ["set_up", "settings"])
     kept.ask("arm")
     real, asked = rig.hands.answer, []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "has the arm not been taken off the robot" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "did the arm stay on the robot all the time" in text else real(text)
     stage.run(2, only("set_up", "settings"), rig)
     assert len(asked) == 1 and any("passed before" in t for t in rig.said) is (answer == "y")
 
@@ -915,6 +915,88 @@ def test_an_inspection_during_the_bring_up_blames_nothing(tmp_path, monkeypatch)
     assert said[-1].startswith("It does not walk yet: stage 2 has not passed")
 
 
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_a_fall_that_only_the_floor_told_of_is_asked_about_after_a_new_stage_2_too(tmp_path, answer):
+    """The stop pressed in the fall, straight to stage 2 on the PC, and on the Duck the question was dropped: the robot walked on parts that nobody had looked at."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    kept, real = stage.Progress(rig.record, stage.program_digest()), rig.hands.answer
+    kept.set_floor(5)
+    found = {"after": kept.data["passed"]["1"], "passed": {"at": "the day after", "digest": stage.program_digest()}, "at": "the day after", "after_floor": True, "config": dict.fromkeys(handover.FOUND, 1)}
+    (rig.record / "stage2").mkdir(exist_ok=True)
+    (rig.record / "stage2" / handover.FILE).write_text(json.dumps(found))
+    assert handover.to_pi(rig.record, tmp_path / "c.json", kept) and kept.floor() is None and "fell" in kept.asks()
+    for n in (3, 4):
+        kept.set_passed(n, "a day later")
+    kept.ask("fell")
+    rig.hands.answer = lambda text: answer if "stage 2 has been taken since. Are you sure" in text else real(text)
+    assert take(rig, 5) == (answer == "n"), tail(rig)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    assert "fell" not in kept.asks() and bool(kept.data.get("look")) == (answer == "n") and kept.passed(4)
+    if answer == "n":
+        assert "the look after it is not recorded" in stage.not_brought_up(rig.record)
+
+
+def test_after_the_look_the_screen_asks_for_stage_2_and_not_for_the_look_again(tmp_path):
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    kept.set_fell(5)
+    assert "is looked over before anything else" in stage.not_brought_up(tmp_path)
+    kept.data["look"] = False
+    kept.save()
+    assert "Now stage 2" in stage.not_brought_up(tmp_path) and "looked over" not in stage.not_brought_up(tmp_path)
+    old = json.loads((tmp_path / "stages.json").read_text())
+    del old["look"]                                      # saved by a program from before the mark
+    (tmp_path / "stages.json").write_text(json.dumps(old))
+    assert stage.Progress(tmp_path, stage.program_digest()).data["look"] is True
+
+
+def test_a_look_that_is_due_comes_back_after_an_older_program_has_saved(tmp_path):
+    """The second PC's older program saves only what it knows: the fall, and not the mark. The PC reads the same file for stage 2."""
+    from soduck import handover
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in (1, 2):
+        kept.set_passed(n, f"day {n}")
+    kept.changed("fell")
+    assert kept.fell() is None and kept.passed(2)                            # stage 2's pass is as good as before
+    old = json.loads((tmp_path / "stages.json").read_text())
+    del old["look"]
+    (tmp_path / "stages.json").write_text(json.dumps(old))
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    assert kept.data["look"] is True and kept.fell() is None and kept.passed(2)
+    kept.data["look"] = False                                                # cli.cmd_inspected
+    kept.save()
+    assert stage.Progress(tmp_path, stage.program_digest()).data["look"] is False
+    kept.set_fell(4)
+    kept.changed("fell")
+    assert kept.fell() == 4                                                  # a fall that is open stays what it is
+
+
+@pytest.mark.parametrize("fell", ["in a stage", "in a walk", "before a new stage 2", "never"])
+def test_an_inspection_after_a_fall_asks_for_each_part_that_was_to_be_looked_at(tmp_path, monkeypatch, fell):
+    """One y to "mended, or it found nothing" passed an inspection that nobody had made, and nothing asks for the forearm link before a walk."""
+    from soduck import cli, upkeep
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    progress = stage.Progress(tmp_path, stage.program_digest())
+    progress.set_steps(3, ["set_up"])
+    hours = upkeep.Hours(tmp_path / "hours.json")
+    if fell in ("in a stage", "before a new stage 2"):
+        progress.set_fell(5)
+        if fell != "in a stage":
+            progress.set_passed(2, "the day after")
+            assert "the look after it is not recorded" in stage.not_brought_up(tmp_path)
+    elif fell == "in a walk":
+        hours.fell()
+    asked, said = [], []
+
+    def person(text):
+        asked.append(text)
+        return "n" if "It fell. Have you looked" in text else "y"
+    code = cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, SimpleNamespace(ask=person))
+    assert code == 0 and any("It fell. Have you looked" in t for t in asked) == (fell != "never")
+    assert bool(stage.Progress(tmp_path, stage.program_digest()).data.get("unmended")) == (fell != "never")
+    assert any("inspection recorded" in t for t in said) == (fell == "never"), said
+
+
 def test_an_inspection_after_a_fall_does_not_call_the_robot_ready(tmp_path, monkeypatch):
     from soduck import cli
     monkeypatch.setattr(stage, "RECORD", tmp_path)
@@ -1005,3 +1087,100 @@ def test_a_leg_horn_on_a_wrong_tooth_is_told_by_how_many(off, teeth):
     with pytest.raises(stage.Stop) as stop:
         stage_robot.one_zero("left_knee", {}, off, 11.2)
     assert f"its horn is {teeth} off" in stop.value.do and ("a quarter turn round" in stop.value.do) == (off == -92.0) and "prepare left_knee turns it" in stop.value.do
+
+
+def asked(monkeypatch, folder, *answers):
+    """`python -m soduck asked`, which `stage.sh walk` runs where something is open."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", folder)
+    left, questions, said = list(answers), [], []
+
+    def ask(text):
+        questions.append(text)
+        if not left:
+            raise EOFError
+        return left.pop(0)
+    code = cli.cmd_asked(cli.parser().parse_args(["asked"]), said.append, SimpleNamespace(ask=ask))
+    return code, questions, said, stage.Progress(folder, stage.program_digest())
+
+
+def up_to_5(folder):
+    kept = stage.Progress(folder, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    return kept
+
+
+def test_before_a_walk_what_a_repair_left_open_is_asked_at_once(tmp_path, monkeypatch):
+    """The refusal sent to stage 5, which had the stand moved to the floor before it asked, and then sent back to the table for stage 3."""
+    up_to_5(tmp_path).ask("horn", "cells")
+    code, questions, said, kept = asked(monkeypatch, tmp_path, "what", "y", "y")
+    assert code == 0 and len(questions) == 3 and "every pass stands" in said[-1] and not kept.asks() and stage.not_brought_up(tmp_path) is None
+    kept.ask("horn")
+    code, questions, said, kept = asked(monkeypatch, tmp_path, "n")
+    assert code == 0 and "stage 3 has not passed" in said[-1] and kept.passed(2) and not kept.passed(3)
+
+
+def test_a_question_without_an_answer_stays_open(tmp_path, monkeypatch):
+    up_to_5(tmp_path).ask("horn", "cells")
+    code, _, said, kept = asked(monkeypatch, tmp_path, "y")
+    assert code == 1 and "still to be answered" in said[-1] and kept.asks() == ["horn"] and stage.not_brought_up(tmp_path)
+
+
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_before_a_walk_a_robot_left_on_the_floor_is_asked_about(tmp_path, monkeypatch, answer):
+    up_to_5(tmp_path).set_floor(stage.WALK)
+    assert "stage.sh walk asks whether it fell" in stage.not_brought_up(tmp_path)
+    code, questions, said, kept = asked(monkeypatch, tmp_path, answer)
+    assert code == 0 and "Are you sure that the robot itself stayed without a fall" in questions[0] and len(questions) == 1
+    if answer == "y":
+        assert stage.not_brought_up(tmp_path) is None and kept.passed(5)
+    else:
+        assert kept.fell() == stage.WALK and "the robot fell in a walk" in said[-1] and "stage.sh inspected, before the first of the stages" in said[-1]
+
+
+def test_a_new_part_after_an_inspection_that_found_something_says_what_else_is_missing(tmp_path, monkeypatch):
+    """Stage 4 stopped for it, two evenings later and with the mat out."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept, said = up_to_5(tmp_path), []
+    args = cli.parser().parse_args(["changed", "mount", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_changed(args, said.append) == 0 and not any("stage.sh inspected" in t for t in said)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    kept.data["unmended"] = True
+    kept.save()
+    assert cli.cmd_changed(args, said.append) == 0 and any("now also bash robot/stage.sh inspected" in t for t in said)
+
+
+def test_new_cells_are_one_command_and_file_no_inspection(tmp_path, monkeypatch):
+    """The page sent to `inspected` for it, which began the inspection's hours anew although nobody had looked."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    up_to_5(tmp_path)
+    said, args = [], cli.parser().parse_args(["changed", "cells", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_changed(args, said.append) == 0 and "measures only what a walk needs of the new cells" in said[-1]
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    assert kept.passed(2) and not kept.passed(3) and [s.key for s in stage_robot.STAGES[3] if s.key not in kept.steps(3)] == ["voltage"]
+    assert not (tmp_path / "hours.json").exists()
+
+
+def test_an_inspection_after_a_stop_on_the_floor_asks_whether_it_fell_first(tmp_path, monkeypatch):
+    """It ended in: walk asks whether it fell. And the walk is set up on the floor, with the arm that had just come off."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    up_to_5(tmp_path).set_floor(5)
+    left, questions, said = ["n", "y", "y", "n", "y", "y", "y"], [], []
+    hands = SimpleNamespace(ask=lambda text: (questions.append(text), left.pop(0))[1])
+    assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, hands) == 0
+    assert "Are you sure that the robot itself stayed without a fall" in questions[0] and "stage 2 has" in said[-1]
+    assert stage.Progress(tmp_path, stage.program_digest()).floor() is None
+
+
+@pytest.mark.parametrize("key, clears", [("horn", True), ("cells", False)])
+def test_a_repair_answered_before_a_walk_gives_every_reach_another_try_too(tmp_path, monkeypatch, key, clears):
+    from soduck import armprep, cli
+    monkeypatch.setattr(cli, "HOME", tmp_path)
+    armprep.merge_config(tmp_path / "duck_config.json", left_out={"study": ["92"]})
+    up_to_5(tmp_path).ask(key)
+    asked(monkeypatch, tmp_path, "n")
+    assert bool(json.loads((tmp_path / "duck_config.json").read_text())["left_out"]) != clears

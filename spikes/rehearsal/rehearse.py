@@ -98,8 +98,8 @@ class Room:
         desk.write(self.folder / f"gate/cleared/{sha}.json", json.dumps(json.loads(cleared.read_text()), indent=1))
         shutil.move(cleared, self.pc / ".so-duck/policy.cleared.json")
 
-    def run(self, what, typed, slip="", answers=()):
-        """answers: typed one by one, each after another "Type y or n" is there, for what is typed ahead is no answer. `typed` comes after them."""
+    def run(self, what, typed, slip="", answers=(), first=""):
+        """first: typed at once. answers: typed one by one, each after another "Type y or n" is there, for what is typed ahead is no answer. `typed` comes after them."""
         for name in ("down",):                           # the Duck is switched on again
             (self.pi / name).unlink(missing_ok=True)
         env = os.environ | {"HOME": str(self.pc), "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}", "PI": str(self.pi), "FAULT": "", "SODUCK_WAIT": "1",
@@ -110,9 +110,13 @@ class Room:
         had = log.read_text().count("Type y or n") if log.exists() else 0
         with open(log, "a") as out:
             command = subprocess.Popen(["bash", str(ROBOT / "stage.sh"), *what.split()], stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, text=True, env=env)
+            command.stdin.write(first)
+            command.stdin.flush()
             for n, answer in enumerate(answers, had + 1):
                 while command.poll() is None and log.read_text().count("Type y or n") < n:
                     time.sleep(0.05)
+                if command.poll() is not None:        # it has ended, with fewer questions
+                    break
                 time.sleep(0.2)
                 command.stdin.write(answer)
                 command.stdin.flush()
@@ -127,7 +131,8 @@ TYPED = {"prepare": "", "1": "\n\ny\n", "2": "\n", "3": "\ny\n", "4": "\ny\n", "
 SLIPS = {"1": "Back to level", "2": "wrist_flex: take hold", "3": "Let the weight hang", "4": "Set it down on the floor", "5": "The robot is to walk", "6": "Pickup 3 of 5"}
 
 
-NOT_ALWAYS = {"The gamepad's link is lost"}               # only if it falls asleep
+NOT_ALWAYS = {"The gamepad's link is lost",               # only if it falls asleep
+              "press the stop and leave it pressed"}        # only if it was not pressed as stage 2 began
 
 
 def readings(room, stage):
@@ -158,11 +163,14 @@ def upkeep(room):
     for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "Nothing was changed, so every pass stands"), ("changed mount 1", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
         log = room.folder / f"{what.replace(' ', '_')}.log"
         before = len(log.read_text()) if log.exists() else 0
-        code, said = room.run(what, "\n\n", answers=("y\n",) * 6 if what == "inspected" else ())
+        code, said = room.run(what, "\n\n", **{"inspected": {"answers": ("y\n",) * 6}, "changed mount 1": {"answers": ("y\n",) * 6}, "walk": {"first": "\n", "answers": ("n\n",)}}.get(what, {}))      # to the walk: stage 1 has not been taken since the new mount went on
         if code != wanted or words not in said[before:]:
             print(what, code, said[before:][-1500:])
             return 1
-    return 0
+    code, said = room.run("1", TYPED["1"])           # what stage 3 has left on the Duck by now must not stop it
+    if code:
+        print("stage 1 once more", code, said[-1500:])
+    return code
 
 
 def walked(folder, code, before):
@@ -201,7 +209,7 @@ def main():
             before += 1
         if what == "upkeep":
             code = upkeep(room)
-            lines.append(f"the commands after a walk: {'an inspection, a new mount, and no walk on it before its stages' if code == 0 else 'NOT as they should be'}.")
+            lines.append(f"the commands after a walk: {'an inspection, a new mount, no walk on it before its stages, and stage 1 once more' if code == 0 else 'NOT as they should be'}.")
             print(lines[-1], f"({time.time() - began:.0f} s)", flush=True)
             failed += code
             continue

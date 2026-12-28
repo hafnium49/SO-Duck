@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import cli, config, controller, guard, library, modes, settle
+from soduck import cli, config, controller, guard, library, modes, policy, settle
 from soduck import feetech as ft
 from soduck import gamepad as gp
 from soduck.hwi import HWI
@@ -280,7 +280,7 @@ def test_a_typed_line_starts_no_free_control_while_the_arm_moves():
     assert run.c.machine.mode == "moving"
     for line in ("free", "move 0 0 30 25"):
         run.go(line, seconds=0.1)
-        assert run.said[-1] == "free control waits until the arm is at rest: stop, or wait, then again"
+        assert run.said[-1] == "free control waits until the arm is at rest: press B, or wait, then again"
     assert run.c.machine.mode == "moving" and run.c.machine.arm_mode == "stored" and not run.c.repeat
 
 
@@ -293,7 +293,7 @@ def test_a_typed_jog_does_not_wait_for_a_motion_and_then_start_by_itself():
     run.go("unpark", seconds=1)
     assert run.c.machine.mode == "moving"
     run.go("move 0 0 -30 500", seconds=0.1)
-    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said and not run.c.repeat
+    assert "free control waits until the arm is at rest: press B, or wait, then again" in run.said and not run.c.repeat
     run.go(seconds=20)
     assert run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold, run.c.machine.hub)
 
@@ -346,7 +346,7 @@ def test_a_line_typed_in_the_middle_of_a_jog_lets_the_arm_brake(line):
     faster = np.abs(np.diff(goals, n=2, axis=0)).max() / 0.02 ** 2
     assert faster <= math.radians(60.0) * 1.01, math.degrees(faster)
     assert m.mode == "arm" and m.arm_mode == "stored" and not run.c.repeat, run.said[-5:]
-    assert ("the arm still moves: stop, or wait, then again" in run.said) == (line == "go 13")
+    assert ("the arm still moves: press B, or wait, then again" in run.said) == (line == "go 13")
 
 
 def test_a_typed_jog_that_a_low_battery_refuses_does_not_start_later():
@@ -437,7 +437,7 @@ def test_a_typed_line_starts_no_free_control_while_a_motion_waits_for_the_jaw():
     run.go("go 13", seconds=0.06)
     assert run.c.machine.mode == "arm" and run.c.machine.pending is not None
     run.go("free", seconds=0.04)
-    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said
+    assert "free control waits until the arm is at rest: press B, or wait, then again" in run.said
     assert run.c.machine.arm_mode == "stored" and run.c.machine.pending is not None
 
 
@@ -449,7 +449,7 @@ def test_a_typed_jog_does_not_wait_behind_a_park_that_waits_for_the_jaw():
     run.go("park", seconds=0.06)
     assert m.mode == "arm" and m.parking and m.pending is None
     run.go("move 0 30 0 500", seconds=0.04)
-    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said and not run.c.repeat
+    assert "free control waits until the arm is at rest: press B, or wait, then again" in run.said and not run.c.repeat
 
 
 def test_free_control_waits_until_the_correction_is_out():
@@ -848,3 +848,395 @@ def test_the_program_takes_the_legs_sag_out_once_they_are_stiff_and_not_after_a_
     run.go(seconds=0.1)
     sent = np.array([run.c.hwi.goals[n] for n in config.STUDY_LEGS])
     assert np.allclose(sent, run.c.machine.hold[:10])
+
+
+# ------------------------------------------------------------------ the trunk, where only the IMU sees that it leans
+def ahead(up, degrees):
+    """The world's up in a trunk that leans so much further ahead."""
+    a = math.radians(degrees)
+    return np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]]) @ up
+
+
+def leaning(stance, hidden, seconds=20.0, reach=None):
+    """Upright on a robot whose trunk leans `hidden` deg beyond what its legs say, from the hub on. Returns it, and how far the trunk is from the posture at the end (deg)."""
+    legs, upright = settle.Legs(ARM), settle.Upright(ARM)
+    hub, target = stance.hub[:10], (stance.hub if reach is None else reach)[:10]
+    upright.stands(settle.up_in_trunk(ARM, hub), hub)
+    for _ in range(round(seconds / config.LOOP_S)):
+        seen = ahead(settle.up_in_trunk(ARM, target + upright.off), hidden)
+        upright.update(legs, target, seen)
+    seen = ahead(settle.up_in_trunk(ARM, target + upright.off), hidden)
+    return legs, upright, math.degrees(math.acos(min(1.0, seen @ settle.up_in_trunk(ARM, target))))
+
+
+@pytest.mark.parametrize("stance", SETS)
+@pytest.mark.parametrize("hidden", (-2.0, 1.0))
+def test_a_lean_that_only_the_imu_sees_is_taken_out_with_both_soles_planted(stance, hidden):
+    stance = SETS[stance]
+    _, upright, left = leaning(stance, hidden)
+    assert left < 0.1 and 0.5 < np.degrees(np.abs(upright.off)).max() < 4.0
+    apart = [np.linalg.inv(a) @ b for a, b in (armlib.sole_frames(ARM, stance.hub[:10] + off) for off in (0.0, upright.off))]
+    assert np.abs(apart[0] - apart[1])[:3, 3].max() < 0.001 and np.degrees(np.abs(apart[0] - apart[1])[:3, :3].max()) < 0.3
+
+
+def test_the_legs_lean_against_it_by_three_degrees_and_no_more():
+    _, upright, left = leaning(STUDY, -8.0, seconds=60.0)
+    assert np.degrees(np.abs(upright.lean)).max() == pytest.approx(3.0) and left == pytest.approx(5.0, abs=0.2)
+
+
+def rocking(seconds=20.0):
+    """The trunk rocks by 2 deg ahead and back, once in 2.2 s and hardly damped, as over the play in the gears: how far it still does at the end (deg)."""
+    legs, upright, hub = settle.Legs(ARM), settle.Upright(ARM), STUDY.hub[:10]
+    told = settle.up_in_trunk(ARM, hub)
+    upright.stands(told, hub)
+    tilt, speed, seen = 2.0, 0.0, []
+    for _ in range(round(seconds / config.LOOP_S)):
+        up = settle.up_in_trunk(ARM, hub + upright.update(legs, hub, ahead(told, tilt)))
+        led = math.degrees(math.atan2(told[0], told[2]) - math.atan2(up[0], up[2]))             # where the legs would have it
+        speed += config.LOOP_S * (-0.3 * speed - (2 * math.pi / 2.2) ** 2 * (tilt - led))
+        tilt += config.LOOP_S * speed
+        seen.append(tilt)
+    return max(abs(v) for v in seen[-round(3.0 / config.LOOP_S):])
+
+
+def test_a_slow_swing_of_the_trunk_is_taken_out_and_not_fed(monkeypatch):
+    assert rocking() < 0.05
+    monkeypatch.setattr(settle, "SWING_GAIN", 0.0)
+    assert rocking() > 2.0
+
+
+def test_a_swing_leaves_nothing_behind_and_lets_go_as_gently():
+    legs, upright, _ = leaning(STUDY, -2.0)
+    assert not np.degrees(np.abs(upright.swing)).max() > 0.01                       # a steady tilt is not its business
+    was = upright.off.copy()
+    for _ in range(3):
+        upright.update(legs, STUDY.hub[:10], ahead(settle.up_in_trunk(ARM, STUDY.hub[:10]), -1.0))
+    assert np.degrees(np.abs(upright.off - was)).max() > 0.3
+    was = upright.off.copy()
+    upright.forget()
+    assert np.degrees(np.abs(upright.update(legs, STUDY.hub[:10], None) - was)).max() < 0.2
+
+
+def test_with_no_reading_it_stays_and_off_the_floor_it_goes():
+    legs, upright, _ = leaning(STUDY, -2.0)
+    was = upright.off.copy()
+    assert np.array_equal(upright.update(legs, STUDY.hub[:10], None), was)
+    upright.stands(settle.up_in_trunk(ARM, STUDY.hub[:10]), STUDY.hub[:10])
+    assert np.array_equal(upright.update(legs, STUDY.hub[:10], None), was)          # back at the hub that is no new upright while it is still leant against
+    upright.forget()
+    steps = [was]
+    for _ in range(round(2.0 / config.LOOP_S)):
+        steps.append(upright.update(legs, STUDY.hub[:10], ahead(settle.up_in_trunk(ARM, STUDY.hub[:10]), -9.0)))
+    assert not steps[-1].any() and np.degrees(np.abs(np.diff(steps, axis=0))).max() < 0.2
+
+
+def imu_of(run, board=0.0, tips=lambda: 0.0):
+    """An IMU on the simulated robot: its board stands `board` deg off, and the trunk leans tips() deg further ahead than the legs say."""
+    rng, last = np.random.default_rng(3), [None]
+
+    def read():
+        up = ahead(settle.up_in_trunk(ARM, run.joints()[:10]), board + tips())
+        gyro, last[0] = np.zeros(3) if last[0] is None else np.cross(up, last[0]) / config.LOOP_S, up
+        return np.r_[gyro, 9.81 * up] + rng.normal(0, 0.003, 6)
+    run.c.imu = read
+
+
+def test_the_program_leans_against_it_on_a_reach_and_stands_as_before_at_the_hub():
+    run, tips = Run(), [0.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=5.0)
+    assert np.degrees(np.abs(run.c.upright.off)).max() < 0.01
+    run.go("go 13", seconds=1.0)
+    tips[0] = -2.0
+    run.go(seconds=20.0)
+    end = STUDY.library["hub_to_13"].postures[-1][:10]
+    assert run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold[:10], end), run.said
+    seen = ahead(settle.up_in_trunk(ARM, run.joints()[:10]), -2.0)
+    assert math.degrees(math.acos(min(1.0, seen @ settle.up_in_trunk(ARM, end)))) < 0.4
+    tips[0] = 0.0
+    run.c.inject.append(gp.Intent("go"))
+    run.go(seconds=30.0)
+    assert np.allclose(run.c.machine.hold, STUDY.hub) and np.degrees(np.abs(run.c.upright.off)).max() < 0.01, run.said
+
+
+def test_an_imu_whose_board_stands_crooked_moves_no_leg():
+    """Target 27 has the trunk 55 degrees over. What the board is off by at the hub it is off by there."""
+    run = Run()
+    imu_of(run, board=4.0)
+    run.go("start", seconds=5.0)
+    run.go("go 27", seconds=20.0)
+    assert np.allclose(run.c.machine.hold, STUDY.library["hub_to_27"].postures[-1]) and np.degrees(np.abs(run.c.upright.lean)).max() < 0.3, run.said
+
+
+def test_nothing_is_leant_against_while_an_imu_is_dead_or_the_robot_is_carried():
+    run, feet = Run(), [True, True]
+    imu_of(run, tips=lambda: -2.0 if run.t > 6.0 else 0.0)
+    run.c.feet = lambda: tuple(feet)
+    run.go("start", seconds=5.0)
+    run.go("go 13", seconds=15.0)
+    was = run.c.upright.off.copy()
+    assert np.degrees(np.abs(was)).max() > 0.5
+    feet[:] = False, False
+    run.go(seconds=3.0)
+    assert not run.c.upright.off.any() and run.c.upright.reference is None
+
+
+def true_lean(run):
+    """How far the legs lean the trunk from the posture they are given (deg)."""
+    up = [settle.up_in_trunk(ARM, legs[:10]) for legs in (run.joints(), run.c.machine.hold)]
+    return math.degrees(math.acos(min(1.0, up[0] @ up[1])))
+
+
+def test_a_trunk_that_a_hand_moves_is_not_taken_for_upright():
+    """The hand tips it by 2 degrees as "go 13" is typed, and lets go within a second: the whole reach leaned 1.9 degrees the other way, the gripper 12 mm low."""
+    run, tips = Run(), [0.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=4.0)
+    for i in range(50):
+        tips[0] = 2.0 * (i + 1) / 50
+        run.go(seconds=0.02)
+    run.go("go 13", seconds=0.5)
+    for i in range(50):
+        tips[0] = 2.0 - 2.0 * (i + 1) / 50
+        run.go(seconds=0.02)
+    run.go(seconds=20.0)
+    assert run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold, STUDY.library["hub_to_13"].postures[-1]), run.said
+    assert true_lean(run) < 0.2
+
+
+def test_a_hand_that_holds_it_as_it_starts_and_at_the_hub_moves_no_leg():
+    """The first mend took upright only from a still trunk and leaned against anything else: 2 degrees the wrong way once the hand was gone, there and on the reach."""
+    run, tips = Run(), [2.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=6.0)
+    assert run.c.upright.reference is not None
+    for tip in (2.0, 0.0), (0.0, 3.0), (3.0, 0.0):
+        for i in range(50):
+            tips[0] = tip[0] + (tip[1] - tip[0]) * (i + 1) / 50
+            run.go(seconds=0.02)
+            assert true_lean(run) < 0.2
+        run.go(seconds=0.7)
+        assert true_lean(run) < 0.2
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
+
+
+def test_just_after_a_hand_has_let_go_nothing_is_known_and_nothing_leant():
+    run, tips = Run(), [2.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=6.0)
+    for i in range(25):
+        tips[0] = 2.0 - 2.0 * (i + 1) / 25
+        run.go(seconds=0.02)
+    run.go(seconds=0.5)
+    assert run.c.upright.reference is None
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
+
+
+@pytest.mark.parametrize("after", (1.5, 5.0))
+def test_a_bad_reading_as_it_starts_does_not_become_its_upright(after):
+    run, bad = Run(), [0.0]
+    imu_of(run)
+    plain = run.c.imu
+
+    def read():
+        out, bad[0] = plain() + np.r_[0.0, bad[0], np.zeros(4)], 0.0
+        return out
+    run.c.imu = read
+    run.go("start", seconds=1.0)
+    bad[0] = 11.5
+    run.go(seconds=after)
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.4, run.said
+
+
+def test_what_is_leant_against_stays_at_the_hub_and_does_not_add_up():
+    """The trunk settles by 1.2 degrees more on each reach. Given back at the hub and taken as upright there, it was 5.2 degrees after the fourth."""
+    run, tips = Run(), [0.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=5.0)
+    for k in range(2):
+        run.go("go 13", seconds=10.0)
+        tips[0] -= 1.2
+        run.go(seconds=14.0)
+        run.c.inject.append(gp.Intent("go"))
+        run.go(seconds=30.0)
+        assert np.allclose(run.c.machine.hold, STUDY.hub), run.said
+    up = ahead(settle.up_in_trunk(ARM, run.joints()[:10]), tips[0])
+    assert math.degrees(math.acos(min(1.0, up @ settle.up_in_trunk(ARM, STUDY.hub[:10])))) < 0.3
+
+
+@pytest.mark.parametrize("size", (0.6, 1.5))
+@pytest.mark.parametrize("period", (1.6, 1.8, 2.0, 2.2, 2.4, 2.7))
+def test_a_trunk_that_never_stands_still_has_the_middle_of_its_swing_as_upright(size, period):
+    """With means over 2.2 s that had to agree within 0.06 degrees, only a swing of 2.2 s ever got one."""
+    run = Run()
+    imu_of(run, tips=lambda: size * math.sin(2 * math.pi * run.t / period))        # nothing damps this one: it is not the legs that make it
+    run.go("start", seconds=9.0)
+    assert run.c.upright.reference is not None
+    read, _ = run.c.upright.reference
+    assert math.degrees(math.acos(min(1.0, read @ settle.up_in_trunk(ARM, STUDY.hub[:10])))) < 0.3 * size
+
+
+@pytest.mark.parametrize("held, wait", ((2.0, 0.0), (2.0, 0.4), (0.9, 0.2), (0.9, 0.6)))
+def test_a_reach_typed_as_a_hand_lets_go_leans_against_nothing_wrong(held, wait):
+    run, tips = Run(), [held]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=4.0)
+    for i in range(10):
+        tips[0] = held * (1 - (i + 1) / 10)
+        run.go(seconds=0.02)
+    run.go(seconds=wait)
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
+
+
+def test_a_bad_reading_after_a_missing_one_is_bad_too():
+    run, wrong = Run(), []
+    imu_of(run)
+    plain = run.c.imu
+
+    def read():
+        out = plain()
+        return wrong.pop(0)(out) if wrong else out
+    run.c.imu = read
+    run.go("start", seconds=5.0)
+    run.go("go 13", seconds=22.0)
+    was, worst = run.c.upright.off.copy(), 0.0
+    wrong[:] = [lambda out: None, lambda out: out + np.r_[np.zeros(3), 3.0, 0.0, 0.0]]
+    for _ in range(round(3.0 / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        worst = max(worst, np.degrees(np.abs(run.c.upright.off - was)).max())
+    assert worst < 0.8, (worst, run.said)
+
+
+@pytest.mark.parametrize("target", ("13", "27"))
+def test_one_bad_reading_of_the_gyro_moves_no_leg(target):
+    """11.5 rad/s in one cycle are 13 degrees in what is seen as up: the legs' goals went by 3.5 degrees in one cycle, and the trunk by 3.8 within 0.06 s."""
+    run, bad = Run(), [0.0]
+    imu_of(run)
+    plain = run.c.imu
+
+    def read():
+        out, bad[0] = plain() + np.r_[0.0, bad[0], np.zeros(4)], 0.0
+        return out
+    run.c.imu = read
+    run.go("start", seconds=5.0)
+    run.go("go " + target, seconds=22.0)
+    was, worst = run.c.upright.off.copy(), 0.0
+    bad[0] = 11.5
+    for _ in range(round(5.0 / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        worst = max(worst, np.degrees(np.abs(run.c.upright.off - was)).max())
+    assert not run.c.fall.fallen and worst < 0.8, (worst, run.said)
+
+
+def test_after_a_jump_that_stays_it_leans_again():
+    legs, upright, _ = leaning(STUDY, 0.0, seconds=1.0)
+    hub, moved = STUDY.hub[:10], []
+    for _ in range(round(6.0 / config.LOOP_S)):
+        moved.append(np.abs(upright.update(legs, hub, ahead(settle.up_in_trunk(ARM, hub + upright.off), 2.0))).max())
+    assert max(moved[:round(1.9 / config.LOOP_S)]) < 1e-6 and math.degrees(moved[-1]) > 1.0
+
+
+@pytest.mark.parametrize("stance", SETS)
+def test_a_lean_asks_no_joint_beyond_its_end_nor_much_of_one(stance):
+    """Three degrees asked 11.6 of a knee at walking target 28, and put a hip 3.6 degrees past its end at the study's target 8."""
+    low, high = np.array(policy.LEG_RANGES).T
+    for name, motion in SETS[stance].library.items():
+        end = motion.postures[-1][:10]
+        if not name.startswith("hub_to_"):
+            continue
+        for lean in ((3, 0), (-3, 0), (0, 3), (0, -3), (3, 3), (3, -3), (-3, 3), (-3, -3)):
+            legs, upright = settle.Legs(ARM), settle.Upright(ARM)
+            upright.stands(settle.up_in_trunk(ARM, SETS[stance].hub[:10]), SETS[stance].hub[:10])
+            upright.lean = np.radians(lean).astype(float)
+            off = upright.update(legs, end, settle.turned(upright.reference[0], upright.reference[1], settle.up_in_trunk(ARM, end)))
+            assert np.degrees(np.abs(off)).max() < 6.01 and (end + off >= np.minimum(low, end) - 1e-9).all() and (end + off <= np.maximum(high, end) + 1e-9).all(), (name, lean)
+
+
+def fastest(run, seconds, was=None):
+    """How far a leg's goal went in one cycle at most (deg), run for so long. was: where the legs stand before the first goals."""
+    most = 0.0
+    for _ in range(round(seconds / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        now = np.array([run.c.hwi.goals.get(n, np.nan) for n in config.STUDY_LEGS])
+        if np.isfinite(now).all():
+            most, was = max(most, 0.0 if was is None else np.degrees(np.abs(now - was)).max()), now
+    return most
+
+
+def stood(at):
+    """The program begins with the joints there."""
+    run = Run()
+    for i, angle in zip([*config.LEG_IDS.values(), *config.ARM_IDS.values()], [*at[:10], *at[10:16]]):
+        run.put(i, angle)
+    run.c.start_checks()
+    return run
+
+
+@pytest.mark.parametrize("off", (1.8, 3.0))
+def test_a_start_with_legs_off_the_hub_eases_them_there(off):
+    """The last run leaned them so. They stepped by all of it in one cycle, and over 2 degrees off it was refused with "put the arm on its pad by hand first"."""
+    at = STUDY.hub.copy()
+    at[[2, 7]] += np.radians((off, -off))
+    run = stood(at)
+    run.c.lines.append("start")
+    assert fastest(run, 4.0, at[:10]) < 0.6 and run.said == ["started in Arm at the hub"]
+    assert np.allclose(run.joints()[:10], STUDY.hub[:10], atol=math.radians(0.3))
+
+
+def test_and_so_does_the_way_off_the_pad():
+    at = STUDY.library["hub_to_park"].postures[-1].copy()
+    at[[2, 7]] += np.radians((1.8, -1.8))
+    run = stood(at)
+    run.go("start", seconds=3.0)
+    assert run.said == ["started in Park"]
+    run.c.lines.append("unpark")
+    assert fastest(run, 20.0, np.array([run.c.hwi.goals[n] for n in config.STUDY_LEGS])) < 0.6 and run.c.machine.mode == "arm", run.said
+
+
+@pytest.mark.parametrize("ends", ("a fall", "the torque off"))
+def test_readings_are_plain_again_once_the_legs_are_not_held_so(ends):
+    """What the legs were moved by is taken off their readings wherever they are held against a posture: only while they are held."""
+    run = Run()
+    imu_of(run, tips=lambda: -2.0 if run.t > 6.0 else 0.0)
+    run.go("start", seconds=5.0)
+    run.go("go 13", seconds=21.0)
+    assert np.degrees(np.abs(run.c.lean_off())).max() > 0.5 and np.allclose(run.c.posture()[:10], run.c.machine.hold[:10], atol=math.radians(0.3))
+    if ends == "a fall":
+        run.c.machine.mode = "fallen"
+    else:
+        run.c._let_go(modes.Output())
+    assert not run.c.lean_off().any() and np.array_equal(run.c.posture(), run.c.hwi.posture16())
+
+
+def seen_by(up, turned=0.0, heavy=0.0, scale=1.0):
+    """What an IMU reads as up, and how much it reads: its board turned by so many deg about the vertical, m/s2 too much on its up axis, and all of it by a scale."""
+    a = math.radians(turned)
+    pull = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]) @ up * guard.G * scale + (0.0, 0.0, heavy)
+    return pull / np.linalg.norm(pull), np.linalg.norm(pull)
+
+
+@pytest.mark.parametrize("wrong", (dict(turned=7.0), dict(turned=-7.0), dict(heavy=0.9), dict(heavy=-0.9), dict(scale=1.08), dict(scale=0.92)))
+@pytest.mark.parametrize("target", ("27", "20", "66"))
+def test_what_the_imu_could_make_of_a_lean_by_itself_moves_no_leg(wrong, target):
+    """The nominal robot leaned 2.5 deg to a side for a board that sat 5 deg turned, and 4.6 deg back for an accelerometer that read 0.9 m/s2 too much."""
+    legs, upright, end = settle.Legs(ARM), settle.Upright(ARM), STUDY.library[f"hub_to_{target}"].postures[-1][:10]
+    upright.stands(*(lambda seen: (seen[0], STUDY.hub[:10], seen[1]))(seen_by(settle.up_in_trunk(ARM, STUDY.hub[:10]), **wrong)))
+    for _ in range(500):
+        upright.update(legs, end, seen_by(settle.up_in_trunk(ARM, end), **wrong)[0])
+    assert np.degrees(np.abs(upright.lean)).max() < 0.25
+
+
+@pytest.mark.parametrize("wrong", (dict(turned=7.0), dict(heavy=0.9), dict(scale=0.92), {}))
+def test_and_a_robot_that_leans_back_on_a_reach_is_still_held_with_such_an_imu(wrong):
+    legs, upright, end = settle.Legs(ARM), settle.Upright(ARM), STUDY.library["hub_to_20"].postures[-1][:10]
+    first = seen_by(settle.up_in_trunk(ARM, STUDY.hub[:10]), **wrong)
+    upright.stands(first[0], STUDY.hub[:10], first[1])
+    told = settle.up_in_trunk(ARM, end)
+    for _ in range(1000):
+        upright.update(legs, end, seen_by(ahead(settle.up_in_trunk(ARM, end + upright.off), -3.0), **wrong)[0])
+    left = math.degrees(math.acos(min(1.0, ahead(settle.up_in_trunk(ARM, end + upright.off), -3.0) @ told)))
+    assert left < 2.1, (left, np.degrees(upright.lean))

@@ -51,6 +51,17 @@ class Person:
         return out
 
 
+def rocks(rig):
+    """The hand at the gripper's tip, as stage 2 asks for it: two joints give by 0.9 degrees."""
+    def hand(port):
+        rig.held.run(0.3)
+        for joint in ("shoulder_pitch", "shoulder_yaw"):
+            port.servos[config.ARM_IDS[joint]].true_position += 10
+        rig.held.run(0.1)
+        return "y"
+    return hand
+
+
 class SimRig(stage.Rig):
     def __init__(self, tmp_path, port, person, **kwargs):
         self.now, self.said, self.sim, self.held_for, self.hold_until = 0.0, [], port, None, -1.0
@@ -120,6 +131,7 @@ def looked_over(rig):
     progress = stage.Progress(rig.record, stage.program_digest())
     if progress.fell() is not None:
         progress.data["passed"]["2"] = {"at": "after the fall"}
+        progress.data["look"] = False                        # cli.cmd_inspected
         progress.save()
 
 

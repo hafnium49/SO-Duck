@@ -8,19 +8,71 @@ import pytest
 
 from soduck import config, stage, stage_arm
 from soduck import feetech as ft
-from stage_rig import Person, Port, SimRig, arm_servos, deaf_to, ignores_writes, loses_one, passed, steps_at, stops_short, world
+from stage_rig import Person, Port, SimRig, arm_servos, deaf_to, ignores_writes, loses_one, passed, rocks, steps_at, stops_short, switch, world
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, swinger
+
+
+heard = stage_arm.heard
+
+
+@pytest.fixture(autouse=True)
+def the_stop_is_in_line(monkeypatch):
+    """Its servos have power from the start here, for most of these tests are of a later step. The rehearsal and one test below begin with the stop pressed."""
+    monkeypatch.setattr(stage_arm, "heard", lambda rig, ids: [])
 
 
 def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoulder_yaw",), stood=None, **load):
     port = Port(arm_servos(volts, stood))
     port.world = world(**load)
     act, swing = swinger(port)
-    rig = SimRig(tmp_path, port, Person(port, answers, swing, act))
+    by_the_stop = {"press the stop and leave it pressed": lambda p: switch(p, False), "Release the stop": lambda p: switch(p, True) if all(s.mute for s in p.servos.values()) else None}
+    rig = SimRig(tmp_path, port, Person(port, by_the_stop | (answers or {}), swing, act))
     rig.targets, rig.sweeps, rig.hold_s = targets, sweeps, 2.0
+    rig.hands.answers.setdefault("rock it gently", rocks(rig))
     (tmp_path / "duck_config.json").write_text(json.dumps({"start_paused": True}))
     passed(rig, 2)
     return rig, port
+
+
+@pytest.mark.parametrize("late", [True, False])
+def test_an_arm_whose_supply_goes_past_the_stop_is_not_moved(tmp_path, monkeypatch, late):
+    """Its plug fits the board without the adapter. The stage went through, and a press of the stop would have done nothing. late: it was only not pressed yet."""
+    rig, port = bench(tmp_path)
+    monkeypatch.setattr(stage_arm, "heard", heard)
+    if not late:
+        rig.hands.answers["press the stop and leave it pressed"] = ""
+    code = stage.run(2, [s for s in stage_arm.STEPS if s.key == "set_up"], rig)
+    asked = " ".join(rig.hands.asked)
+    assert "The arm's servos have power already" in asked and ("Release the stop" in asked) == late, rig.said[-4:]
+    if not late:
+        last, record = rig.verdict(2)
+        assert code == 1 and "the stop is pressed, and servo 40, 41, 42, 43, 44, 45, 46 still answers" in record["what"] and "mains plug" in record["do"]
+
+
+@pytest.mark.parametrize("first, asked", [(1, 1), (3, 3), (9, 3)])
+def test_a_y_that_no_joint_felt_is_asked_for_again(tmp_path, first, asked):
+    """Late in the evening a y costs nothing, and a loose horn came off in the twenty minutes after it. first: at which question the hand is really there."""
+    rig, port = at(tmp_path, "loose")
+    times = []
+
+    def hand(p):
+        times.append(1)
+        return rocks(rig)(p) if len(times) >= first else (rig.held.run(0.3), "y")[1]
+    rig.hands.answers["rock it gently"] = hand
+    assert stage.run(2, only("set_up", "loose", "steps") if first > 3 else only("set_up", "loose"), rig) == (first > 3), rig.said[-6:]
+    assert len(times) == asked and any("felt no hand" in t for t in rig.hands.asked) == (first > 1)
+    assert any("STOP: stage 2, a hand was felt as the arm was rocked: no" in t for t in rig.said) == (first > 3), rig.said[-6:]
+
+
+def test_an_arm_that_holds_itself_is_supported_before_the_stop_is_asked_for(tmp_path, monkeypatch):
+    """The command begun again after it was killed: the first thing it asked let a raised arm fall."""
+    rig, port = bench(tmp_path)
+    monkeypatch.setattr(stage_arm, "heard", heard)
+    for s in port.servos.values():
+        s.set("Torque_Enable", 1)
+    stage.run(2, only("set_up"), rig)
+    first = rig.hands.asked[0]
+    assert first.index("support it with one hand") < first.index("press the stop and leave it pressed"), first
 
 
 def test_stage_2_passes(tmp_path):
@@ -38,6 +90,15 @@ def test_stage_2_passes(tmp_path):
     assert set(data["saturation"]["max_error_deg"]) == set(config.ARM)
     assert not any(s.get("Torque_Enable") for s in port.servos.values())
     assert stage.Progress(rig.record, stage.program_digest()).passed(2)
+
+
+def test_stage_2_once_more_is_not_held_to_the_figures_that_it_measures_anew(tmp_path):
+    """A new mount or a new servo may lag more than the one before: the arm was stopped as held back before the step that measures it."""
+    rig, port = bench(tmp_path)
+    old = {"max_time_s": 0.2, "max_error_deg": dict.fromkeys(config.ARM, 0.3)}
+    rig.config.write_text(json.dumps({"start_paused": True, "saturation": old}))
+    assert stage.run(2, stage_arm.STEPS, rig) == 0, "\n".join(rig.said[-30:])
+    assert min(json.loads(rig.config.read_text())["saturation"]["max_error_deg"].values()) >= 3.0
 
 
 def test_the_friction_is_the_saturation_tools():
@@ -171,10 +232,24 @@ def test_an_arm_that_holds_itself_where_no_checked_way_begins_is_let_go_by_the_s
         for s in arm:
             s.power_cycle()
         stand_up(p)
-    rig.hands.answers["Press the stop, then release it, its yellow lever in"] = the_stop
+    rig.hands.answers["Press the stop, then release the stop, its yellow lever in"] = the_stop
     assert stage.run(2, only("set_up", "loose", "lower"), rig) == 0, "\n".join(rig.said[-20:])
-    asked = [t for t in rig.hands.asked if "Press the stop, then release it" in t or "Stand the arm upright by hand" in t]
+    asked = [t for t in rig.hands.asked if "Press the stop, then release the stop" in t or "Stand the arm upright by hand" in t]
     assert len(asked) == 2 and "Press the stop" in asked[0], asked
+
+
+def test_one_who_leaves_while_the_arm_holds_itself_is_told_that_it_drops(tmp_path):
+    """The program had not taken hold, so it said that no servo holds anything: a stage before it had left all seven holding."""
+    rig, port = at(tmp_path, "loose", stood={"shoulder_pitch": -40.0})
+    for i in config.ARM_IDS.values():
+        port.servos[i].set("Goal_Position", port.servos[i].get("Present_Position"))
+        port.servos[i].set("Torque_Enable", 1)
+
+    def leaves(p):
+        raise KeyboardInterrupt
+    rig.hands.answers["Press the stop, then release the stop, its yellow lever in"] = leaves
+    assert stage.run(2, only("set_up", "loose", "lower"), rig) == 1
+    assert any(stage.AT_STOP[2] in t for t in rig.said), rig.said[-6:]
 
 
 def test_a_joint_that_binds_fails_its_step(tmp_path):

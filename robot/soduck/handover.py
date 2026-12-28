@@ -27,7 +27,7 @@ def _read(path):
 
 def to_pc(fetched, config, progress):
     """Before stage 2, on the PC. fetched: the folder with the Pi's stages.json and duck_config.json as last copied from it.
-    What stage 2 itself has stored in `config` stays, unless stage 1 was passed anew since."""
+    What stage 2 itself has stored in `config` stays; a stage 2 that begins anew measures all of it again, and moves under the predicted figures till then."""
     known = _read(Path(fetched) / "stages.json") or {}
     first = (known.get("passed") or {}).get("1")
     theirs = _read(Path(fetched) / "duck_config.json")
@@ -45,6 +45,7 @@ def to_pc(fetched, config, progress):
         progress.ask(*(k for k in theirs_ask if k not in progress.data.get("known_asks", []) and (k in ("body", "mount") or progress.steps(2))))
         progress.data["known_asks"] = theirs_ask
         progress.save()
+    progress.data["look"] = bool(known.get("look", "fell" in known))      # said before the arm goes on (stage.run)
     progress.data["known_floor"] = known.get("floor") is not None               # for pack(): this stage 2 comes after what ended on the floor
     progress.save()
     own = _read(config) or {}
@@ -108,9 +109,10 @@ def to_pi(record, config, progress, say=print):
     if progress.sent().get("to") == 2:
         del progress.data["sent"]
     progress.asked("arm", "forearm", "shoulder")             # measured since
+    (Path(record) / "last_out.json").unlink(missing_ok=True)      # and the reach that tipped last was before it
     if progress.floor() is not None and found.get("after_floor"):        # it fell and the PC's stage 2 came at once: asked at stage 3, a fall would take this new pass back
         progress.off_floor()
-        progress.ask("body")
+        progress.ask("body", "fell")                     # and whether it did fall: nobody has asked
     progress.save()
     say("stage 2's zeros and figures are stored on the Duck")
     return True

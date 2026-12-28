@@ -29,7 +29,7 @@ ARM_IDS = [config.ARM_IDS[n] for n in config.ARM]
 LEG_IDS = [config.LEG_IDS[n] for n in config.STUDY_LEGS]
 JUMP_DEG = 3.0                       # in one cycle: the fastest motion takes 0.6
 # What the program says when nothing but a person can go on: each names the hand and the stop, or a restart.
-BY_HAND = ("by hand", "restart", "press the stop", "use the stop", "take hold")
+BY_HAND = ("by hand", "restart", "press the stop", "hold the body", "take hold")
 
 
 class Broken(AssertionError):

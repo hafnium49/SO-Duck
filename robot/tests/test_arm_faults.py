@@ -167,6 +167,22 @@ def test_the_robot_comes_back_from_a_pickup_whose_cube_is_too_large():
     assert off < 5.0, (round(off), Counter(run.said).most_common(5))
 
 
+@pytest.mark.parametrize("stopped", [False, True])
+def test_the_way_back_with_the_cube_does_not_ask_for_the_next_pickup(stopped):
+    """It said "press A again there": a person did, with a hand under the cube, and three seconds after the jaw was empty the arm set off."""
+    motion = STUDY.library["hub_to_pickup"]
+    run = begun("go pickup")
+    assert run.go(seconds=60, until=lambda: run.c.machine.player.motion is not None and run.c.machine.player.t > motion.widest_t + 0.5)
+    between_the_jaws(run, 3.3)                               # the 20 mm cube
+    if stopped:                                              # by B, on the lift
+        assert run.go(seconds=60, until=lambda: run.c.machine.player.motion is not None and run.c.machine.player.t > run.c.machine.player.motion.duration - 0.7)
+        run.go("stop", seconds=2.0)
+    assert run.go(seconds=60, until=lambda: run.c.machine.mode == "arm")
+    run.go("go pickup", seconds=30.0)
+    assert np.degrees(np.abs(run.joints() - STUDY.hub)).max() < 5.0
+    assert any("hands away until it stands there" in t for t in run.said) and not any("press A again" in t for t in run.said), Counter(run.said).most_common(5)
+
+
 # ------------------------------------------------------------------ 5: leaving the pad
 def off_the_pad_with_the_jaw_held():
     run = begun("park", seconds=16.0)
@@ -205,7 +221,7 @@ def test_the_hand_that_frees_the_jaw_gets_three_seconds_before_the_arm_sets_off(
     m = run.c.machine
     run.go(seconds=0.8 if where.endswith("reach") else 4.0)        # a quick hand, and a slow one
     take_out()
-    free = run.go(seconds=3.0, until=lambda: any("the jaw is free: hands away" in t for t in run.said))
+    free = run.go(seconds=3.0, until=lambda: any("hands away: the jaw is free" in t for t in run.said))
     at = run.joints()
     run.go(seconds=0.5)
     run.c.pad.buttons["X"] = True                            # an impatient press
@@ -224,7 +240,7 @@ def test_b_in_those_three_seconds_ends_the_wait():
     take_out = between_the_jaws(run, 9.0)
     run.go("go 13", seconds=4.0)
     take_out()
-    assert run.go(seconds=3.0, until=lambda: any("the jaw is free: hands away" in t for t in run.said))
+    assert run.go(seconds=3.0, until=lambda: any("hands away: the jaw is free" in t for t in run.said))
     run.go("stop", seconds=6.0)
     assert run.c.machine.mode == "arm" and run.c.machine.pending is None, run.said[-3:]
 
@@ -1226,7 +1242,7 @@ def test_a_park_that_the_legs_do_not_allow_says_what_to_do():
     run.go(seconds=2.0)
     n = len(run.said)
     run.go("park", seconds=2.0)
-    assert run.c.machine.mode == "arm" and any("by hand and use the stop" in t for t in run.said[n:]), run.said[n:]
+    assert run.c.machine.mode == "arm" and any("press the stop: the arm drops" in t for t in run.said[n:]), run.said[n:]
 
 
 @pytest.mark.parametrize("name", ["GRIPPER", "a leg", "the wrist"])
@@ -1245,7 +1261,7 @@ def test_with_a_servo_that_has_let_go_nothing_is_begun_and_the_hand_is_asked_for
     for line in ("park", "go 13", "move 10 0 20 100"):
         n = len(run.said)
         run.go(line, seconds=5.5)
-        assert any("Support the arm and the robot by hand and press the stop" in t for t in run.said[n:]), (line, run.said[n:])
+        assert any("hold the body (tied to its stand: the arm), press the stop: the arm drops" in t for t in run.said[n:]), (line, run.said[n:])
         assert m.mode == "arm" and np.degrees(np.abs(m.hold - hold)).max() < 0.1, line
 
 
@@ -1649,7 +1665,7 @@ def test_x_and_rb_get_a_word_while_the_arm_moves_and_while_it_has_paused(press):
     step(m, st, [gp.Intent("go")], 5)
     assert m.mode == "moving" and not m.player.paused
     value = {"jaw": "toggle", "arm_mode": "free"}[press]
-    assert "the arm still moves: stop, or wait, then again" in step(m, st, [gp.Intent(press, value)], 1)
+    assert "the arm still moves: press B, or wait, then again" in step(m, st, [gp.Intent(press, value)], 1)
     step(m, st, [gp.Intent("go")], 100)
     assert m.player.paused and "the arm has paused on its way: A goes on, B ends it" in step(m, st, [gp.Intent(press, value)], 1)
 
