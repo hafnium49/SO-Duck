@@ -959,6 +959,59 @@ def test_the_program_leans_against_it_on_a_reach_and_stands_as_before_at_the_hub
     assert np.allclose(run.c.machine.hold, STUDY.hub) and np.degrees(np.abs(run.c.upright.off)).max() < 0.01, run.said
 
 
+def test_a_trunk_that_rocks_round_at_the_hub_gets_its_upright():
+    """One axis was at its peak as the other passed zero: with the swing damped at the hub too it was never at rest, and upright was never taken. A reader found it."""
+    run, last = Run(), [None]
+
+    def read():
+        w = 2 * math.pi * run.t / 2.2
+        s = math.radians(0.8 * math.cos(w))
+        up = np.array([[1, 0, 0], [0, math.cos(s), math.sin(s)], [0, -math.sin(s), math.cos(s)]]) @ ahead(settle.up_in_trunk(ARM, run.joints()[:10]), 1.5 * math.sin(w))
+        gyro, last[0] = np.zeros(3) if last[0] is None else np.cross(up, last[0]) / config.LOOP_S, up
+        return np.r_[gyro, 9.81 * up]
+    run.c.imu = read
+    run.go("start", seconds=9.0)
+    assert run.c.upright.reference is not None, run.said
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_a_swing_that_is_no_longer_seen_is_not_leant_against_for_long(known):
+    """One bad reading of the gyro stopped the reading of the swing for up to two seconds, and what the legs leant just then stayed. A reader found it."""
+    hub = STUDY.hub[:10]
+    told, legs, upright = settle.up_in_trunk(ARM, hub), settle.Legs(ARM), settle.Upright(ARM)
+    if known:
+        upright.stands(told, hub)
+    cycle = config.LOOP_S
+    for k in range(round(3.1 / cycle)):                   # it swings by 3 degrees once a second
+        upright.update(legs, hub, ahead(told, 3.0 * math.sin(2 * math.pi * k * cycle)))
+    leant, stays = np.degrees(np.abs(upright.swing).max()), upright.lean.copy()
+    assert leant > 0.5
+    for _ in range(round(leant / 3.0 / cycle) + 2):
+        upright.update(legs, hub, ahead(told, 9.0))      # such a jump is no trunk's
+    assert upright.jumped is not None and not upright.swing.any() and (not known or np.allclose(upright.lean, stays))
+    for _ in range(settle.GAP + 1):                       # nor does it go on after a time without readings, as with the feet off the floor
+        upright.update(legs, hub, None)
+    assert upright.jumped is None
+
+
+def test_a_swing_is_damped_before_upright_is_known_and_no_lean_is_leant_against():
+    """A reach asked for at once after a walk: upright takes seconds to settle, and with 1 degree of play the robot rocked until it fell."""
+    run, t = Run(), [0.0]
+    imu_of(run, tips=lambda: 2.0 + 1.5 * math.sin(2 * math.pi * 0.8 * t[0]))        # 2 degrees of it stay: that may be the floor
+    run.go("start", seconds=0.5)
+    run.go("go 13", seconds=1.0)
+    swing, leans = [], []
+    for _ in range(round(5.0 / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        t[0] += config.LOOP_S
+        swing.append(math.sin(2 * math.pi * 0.8 * t[0]))
+        leans.append(np.degrees(run.c.upright.lean + run.c.upright.swing)[0])
+    assert run.c.upright.reference is None and run.c.machine.mode == "moving", run.said
+    swing, leans = np.array(swing[100:]), np.array(leans[100:])
+    assert np.corrcoef(swing, leans)[0, 1] > 0.8 and np.ptp(leans) > 0.8           # the legs lean it back as it swings ahead
+    assert abs(leans.mean()) < 0.1
+
+
 def test_an_imu_whose_board_stands_crooked_moves_no_leg():
     """Target 27 has the trunk 55 degrees over. What the board is off by at the hub it is off by there."""
     run = Run()

@@ -172,7 +172,8 @@ class Upright:
 
     def forget(self):
         """The policy walks, or the feet are off the floor: what was seen before holds no more, and the legs come back."""
-        self.reference, self.last, self.jumped = None, None, None
+        if self.reference is not None:                   # what was seen is told against something else from now on
+            self.reference, self.slow, self.last, self.jumped = None, None, None, None
 
     def away(self, seen, told):
         """How far the trunk leans beyond the posture (rad, ahead and to the left), less what the IMU itself could make of it. A board turned about the
@@ -208,22 +209,27 @@ class Upright:
         """One cycle. legs: the Legs, for the moves that leave the soles planted. seen: the world's up in the trunk by the IMU, or None: it stays as it is."""
         target, was = np.asarray(target, float), self.lean + self.swing
         if self.reference is None:
-            self.lean, self.slow, self.swing = self.lean + self.swing, None, np.zeros(2)
-            size = np.linalg.norm(self.lean)
-            self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
-        elif seen is not None:
-            away = self.away(np.asarray(seen, float), up_in_trunk(self.arm, target))
+            if seen is None:                             # off the floor, at the hub, or nothing is seen
+                self.lean, self.slow, self.swing = self.lean + self.swing, None, np.zeros(2)
+            self.lean = self._faded(self.lean)
+        if seen is not None:                             # a swing shows against anything that stays: it needs no upright
+            told = up_in_trunk(self.arm, target)
+            away = (np.asarray(seen, float) - told)[:2] if self.reference is None else self.away(np.asarray(seen, float), told)
             self.gap = 0
-            if not self._bad(away):
+            if self._bad(away):                          # the lean stays; what went with a swing that is no longer seen does not
+                self.swing = self._faded(self.swing)
+            else:
                 self.slow = away if self.slow is None else self.slow + self.dt / (SWING_S + self.dt) * (away - self.slow)
-                self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
+                if self.reference is not None:
+                    self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
                 self.swing = np.clip(self.lean - SWING_GAIN * (away - self.slow), -UPRIGHT_BOUND, UPRIGHT_BOUND) - self.lean
                 step = self.lean + self.swing - was
                 self.swing += was + step * min(1.0, UPRIGHT_SPEED * self.dt / max(np.linalg.norm(step), 1e-9)) - (self.lean + self.swing)
+                self.swing[np.abs(self.swing) < 1e-9] = 0.0
         else:
             self.gap += 1
             if self.gap > GAP:                           # after a long one nothing tells a jump
-                self.last = None
+                self.last = self.jumped = None
         lean = self.lean + self.swing
         if not lean.any():
             self.off = np.zeros(10)
@@ -238,6 +244,10 @@ class Upright:
         self.off = self.moves @ lean
         self.off = self.off * self._room(target, self.off)
         return self.off
+
+    def _faded(self, lean):
+        size = np.linalg.norm(lean)
+        return lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
 
     def _bad(self, away):
         """Whether this departure comes from a reading that no trunk can have made. One such reading of the gyro is in what is seen for a second or more."""

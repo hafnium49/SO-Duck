@@ -643,14 +643,14 @@ class Controller:
         if lifted:
             self.upright.forget()
         at_rest = np.abs(self.upright.lean + self.upright.swing).max() < settling.UPRIGHT_REST
-        if at_hub and at_rest:           # nothing is leant against here: a hand may hold it, and it is this stand that counts
+        if at_hub and (at_rest or self.upright.reference is None):    # nothing is leant against here: a hand may hold it, and it is this stand that counts
             self._take_upright(seen, target)
             return self.upright.update(self.legs, target, None)
         if self.hub_seen and not self.rocks and self.upright.reference is not None and \
                 np.abs(np.mean(list(self.hub_seen)[-5:], 0) - self.upright.reference[0]).max() > HUB_STILL:
             self.upright.forget()        # it leaves the hub just as something has moved it
         self.hub_seen.clear()
-        return self.upright.update(self.legs, target, seen if self.open_n == 0 else None)
+        return self.upright.update(self.legs, target, None if lifted or self.open_n else seen)
 
     def _take_upright(self, seen, target):
         """How it stands at the hub, once that is sure: while it stood still, or else as the middle of its swing."""

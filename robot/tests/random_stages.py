@@ -206,6 +206,8 @@ class Story:
             self.repair()
             self.todo.clear()
             stop, (code, last) = last, self.take()
+            if code and "stage 3 has not passed" in last and "run stage 3 again" in do:         # a horn may have slipped: that is what it told
+                return "stopped, and stage 3 is due again" + SEEN + stop.splitlines()[0]
             if code:
                 raise Broken("repaired, and yet: " + last)
             return "stopped, then passed" + SEEN + stop.splitlines()[0]

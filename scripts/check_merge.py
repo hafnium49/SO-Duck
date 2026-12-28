@@ -10,7 +10,7 @@ branch since. This fails on:
   - a check that fails on the merged files;
   - a commit whose author or committer is not a GitHub no-reply address: merging would put that
     address into main's public history. The address itself is not printed;
-  - a pull request that is a draft, or has a review comment nobody answered.
+  - a pull request that is a draft, whose review still runs, or that has a review comment nobody answered.
 It says which commit the last review read, and what has changed since.
 
 It changes nothing in this clone, pushes nothing, and does not decide a merge: that is the owner's
@@ -78,7 +78,12 @@ def pull_request(ref, needed=False):
     if asking := [who for who, state in verdicts.items() if state == "CHANGES_REQUESTED"]:
         wrong.append(f"#{number}: changes are requested by {', '.join(asking)}")
     read = [(r["submitted_at"], r["commit_id"]) for r in reviews if r.get("submitted_at") and r.get("body")]
-    read += [(c["updated_at"], m[1]) for c in talk if (m := re.search(r'"code_review":\{"commit_sha":"([0-9a-f]{40})"', c["body"] or ""))]
+    for c in talk:
+        if m := re.search(r'"code_review":\{"commit_sha":"([0-9a-f]{40})"[^}]*', c["body"] or ""):
+            if '"status":"running"' in m[0]:
+                wrong.append(f"#{number}: a review of {m[1][:7]} is still running")
+            else:
+                read.append((c["updated_at"], m[1]))
     if not read:
         return wrong, [f"#{number}: no review is recorded on it"]
     last = max(read)[1]

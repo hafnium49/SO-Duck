@@ -904,6 +904,48 @@ def test_a_robot_that_goes_over_as_its_walk_is_ended_is_asked_about(tmp_path, mo
 
 
 @needs_upstream
+@pytest.mark.parametrize("fills", ["before the walk", "as it stands again", "before a fall"])
+def test_a_card_that_is_full_ends_no_walk_and_what_is_not_written_is_said(tmp_path, monkeypatch, fills):
+    from soduck import stage
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    said, save = [], stage.Progress.save
+    monkeypatch.setattr(c, "say", said.append)
+    c.inject.append(gp.Intent("pause"))
+    for _ in range(250):
+        walker.once()
+    walker.brought_up, walker.alone = stage.Progress(tmp_path / "rec", "d"), True
+
+    def full(*_):
+        raise OSError(28, "No space left on device")
+    if fills == "before the walk":
+        monkeypatch.setattr(stage.Progress, "save", full)
+    walker.once()
+    c.inject.append(gp.Intent("pause"))
+    for _ in range(150):
+        walker.once()
+        c.inject.append(STICK)
+    assert c.machine.mode == "walk" and walker.last_commands[0] > 0 and any("not written down" in t and "if its power goes while it walks" in t for t in said) == (fills == "before the walk"), said
+    monkeypatch.setattr(stage.Progress, "save", full)
+    if fills == "before a fall":
+        c.fall.fallen = True
+        for _ in range(5):
+            walker.once()
+        assert c.machine.mode == "fallen" and sum("the fall is not written down" in t for t in said) == 1, said
+    walker.begin = lambda: None
+    once, n = walker.once, []
+
+    def turn():
+        n.append(1)
+        if len(n) == 1:
+            raise KeyboardInterrupt
+        return once()
+    walker.once = turn
+    walker.run()
+    assert fills != "as it stands again" or any("the next walk asks whether it fell" in t for t in said), said
+    monkeypatch.setattr(stage.Progress, "save", save)
+
+
+@needs_upstream
 def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys):
     """Upstream says it at every turn that takes too long: on a Pi that is a little too slow, fifty lines a second, and no other is seen."""
     walker, c = walked_to(tmp_path, monkeypatch, 240)

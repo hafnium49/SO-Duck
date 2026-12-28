@@ -223,6 +223,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | battery critical: the arm stops here, and then it parks | Below 6.6 V for three seconds, on the way out to a target | Nothing: it goes back to the hub and to its pad by itself |
 | battery critical: the arm parks after this motion | The same, on the way back to the hub | Nothing |
 | battery critical, hands away from the arm: press A, and it goes to its pad | Below 6.6 V while a motion waits, after A or a lost link. It does not set off by itself, for a hand may be in there | A, or Y held |
+| battery critical: hands away from the arm, it parks in … s | Below 6.6 V as the gamepad's link comes back. The press that brings it back moves nothing by itself | Hands away. B holds it ten seconds more, Y held parks at once. Then charge |
 | battery critical: the arm goes on, for it parks after this motion. B stops it | A pressed while the arm is on its way home. A does not pause it then | Nothing |
 | battery critical, and the link is lost: centre both sticks and press A, then hold Y to park. If the link does not come back, hold the robot by its body and press the stop | Nothing moves without the link, and the battery soon ends | As it says |
 | battery critical: jog back to the path, the arm parks from there | Below 6.6 V, in the middle of a jog out of a dead end: no park goes from there | Jog on to the arm's path. The park then starts by itself |

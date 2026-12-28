@@ -46,7 +46,10 @@ class Watch:
         self.known, self.hold = None, None
         self.quiet_since = 0.0
         self.said = 0
-        self.stopped_at = None
+        self.rest, self.stands = None, None
+
+    def rests(self, why, seconds=math.inf):
+        self.rest, self.stands = (why, self.run.t + 2.5, self.run.t + seconds), None
 
     def look(self):
         run, servos = self.run, self.run.port.servos
@@ -72,6 +75,12 @@ class Watch:
                 raise Broken(f"the arm goes on with no torque in {sorted(run.c.let_go)}")
         else:
             self.known = None
+        # after a B, or without the gamepad, the arm comes to rest and stays there: its goals, but for the few degrees of a hold taken anew from the readings
+        if self.rest is not None and m.mode in ("arm", "moving") and self.rest[1] < run.t < self.rest[2]:
+            if self.stands is None:
+                self.stands = hold.copy()
+            elif np.degrees(np.abs(hold - self.stands)[10:]).max() > 8.0:
+                raise Broken(f"{self.rest[0]}, and the arm goes on")
         # a flat battery with the arm off its pad is never left without a word
         if len(run.said) != self.said:
             self.said, self.quiet_since = len(run.said), run.t
@@ -129,6 +138,7 @@ class Story:
     # ------------------------------------------------------------ what a person does
     def command(self):
         r = self.random
+        self.watch.rest = None
         k = r.randrange(12)
         if k < 3:
             self.type(f"go {r.choice(self.run.c.machine.targets)}")
@@ -144,6 +154,7 @@ class Story:
             self.press("Y", r.choice([0.2, 1.2]))
         elif k == 8:
             self.press("B", r.choice([0.2, 1.2]))
+            self.watch.rests("B pressed", 9.0)           # on a flat battery it parks ten seconds after it
         elif k == 9:
             self.press("A", r.choice([0.2, 0.2, 1.2]))
         elif k == 10:
@@ -183,6 +194,7 @@ class Story:
         elif k == 0:
             run.c.pad.on = not run.c.pad.on
             self.note(f"gamepad {'back' if run.c.pad.on else 'lost'}")
+            self.watch.rests("the gamepad only back", 4.5) if run.c.pad.on else self.watch.rests("the gamepad lost")
         elif k == 1:
             self.dead = not self.dead
             self.note(f"IMU {'dead' if self.dead else 'back'}")
@@ -281,6 +293,7 @@ class Story:
         """Everything is well again, and a person who does what is said gets the arm onto its pad, or is told to take it by hand."""
         run, m = self.run, self.run.c.machine
         self.note("everything is well again")
+        self.watch.rest = None
         run.c.pad.on, self.dead, self.feet = True, False, (True, True)
         self.free()
         self.tilt = 0.0
@@ -372,7 +385,11 @@ class Modes:
                 between = getattr(m.player.motion, "between", False) or getattr(m.player.motion, "to_a_dead_end", False)
                 if between and not st.feet_off_ground and step[:10].max() > 1e-6:
                     raise Broken("the legs move between the stances, or on a way back that something held, with a foot on the ground")
-                self.rest_by = None if step.max() < 1e-9 else self.rest_by
+                if self.rest_by is not None and step.max() < 1e-9:          # it is at rest, and stays so for its time
+                    self.rest_by = min(self.rest_by, self.t)
+                elif self.rest_by is not None and self.rest_by < self.t < self.rest_until:
+                    raise Broken(f"{self.rest_why}, and it {'still' if self.moving_s else 'suddenly'} moves")
+                self.moving_s = self.moving_s + LOOP_S if step.max() >= 1e-9 else 0.0
             motion = m.player.motion
             if m.mode == "moving" and motion is not None and motion.jaw is not None and not jaw_inside(out.jaw, (motion.jaw[0] - 1e-9, motion.jaw[1] + 1e-9)):
                 raise Broken(f"the jaw's goal {math.degrees(out.jaw):.1f} deg is outside the range of {motion.name}")
@@ -385,11 +402,14 @@ class Modes:
             st.present = np.r_[walked + (np.radians(0.3) * np.random.default_rng(round(self.t * 50)).normal(size=10) if not m.held else 0.0), out.arm]
         if out.jaw is not None:
             st.jaw = float(np.clip(st.jaw + np.clip(out.jaw - st.jaw, -0.1, 0.1), self.blocked, 2.0))
-        if self.rest_by is not None and self.t > self.rest_by:
-            raise Broken("asked to stop, and it still moves")
         if m.mode == "arm" and st.battery == "critical" and not st.let_go and self.t - self.told > 45.0:       # of a servo without torque the controller tells once a second
             raise Broken("a flat battery, the arm off its pad and at rest, and nothing said for 45 s")
 
+    def rests(self, why, seconds=math.inf):
+        """From 2.5 s from now on nothing moves, and once it is at rest neither, for so long or until the next step."""
+        self.rest_by, self.rest_until, self.rest_why = self.t + 2.5, self.t + seconds, why
+
+    rest_until, moving_s = math.inf, 0.0
     silent_until = -1.0
     blocked = -0.2                       # rad: what lies between the fingers keeps the jaw this far open
 
@@ -414,6 +434,46 @@ class Modes:
     def act(self):
         r, m, st = self.random, self.m, self.st
         self.stick, self.rest_by = (), None
+        well = not (st.link_lost or st.let_go or st.leg_off or st.fallen or st.feet_off_ground or self.blocked > 0) and st.imu_ok and self.t > self.silent_until
+        if m.mode == "moving" and m.player.at_rest and any("press A, and it goes to its pad" in t for t in self.said[-1:]) and well and r.random() < 0.5:
+            self.press(r.choice(["go", "pause", "park"]))                 # the promise is kept, whatever the battery reads by now
+            self.go(90.0, until=lambda: m.mode in ("park", "arm") and m.pending is None and not m.parking and not m.stopping)
+            if m.mode != "park":
+                raise Broken(f"promised to its pad by the next press, and it ends in {m.mode}")
+            return
+        if m.mode == "arm" and not st.link_lost and not st.critical and r.random() < 0.2:
+            m.selected, m.dropped, m.arm_mode = r.randrange(len(m.targets)), None, "stored"
+            self.press("go")
+            self.go(r.uniform(0.5, 4.0))
+        if m.mode == "moving" and not m.player.paused and not st.link_lost and r.random() < 0.5:         # what comes together seldom, and left the arm without a stop once
+            if r.random() < 0.3:
+                self.press("park")
+            if r.random() < 0.5:
+                self.press("pause")
+            else:
+                st.link_lost, m.need_centre = True, True
+                self.note("the link is lost")
+            self.go(r.choice([0.1, 0.5, 3.0]))
+            st.battery, st.hot = r.choice([("critical", False), ("ok", True)])
+            self.note(f"battery {st.battery}{', a servo hot' if st.hot else ''}")
+            self.go(r.choice([0.1, 3.0]))
+            st.link_lost = False
+            self.go(1.0)
+            if r.random() < 0.3:
+                st.battery, st.hot = "ok", False
+                self.note("both are well again")
+                self.go(1.0)
+            if r.random() < 0.7 and m.mode in ("arm", "moving"):
+                self.press(r.choice(["go", "pause", "park"]))
+                self.go(r.choice([0.1, 0.5, 1.0]))
+                if r.random() < 0.5:
+                    self.press("stop")
+                    self.rests("asked to stop", 9.5 if st.critical else math.inf)
+                elif m.mode in ("arm", "moving"):
+                    st.link_lost, m.need_centre = True, True
+                    self.note("the link is lost")
+                    self.rests("the link lost")
+            return
         k = r.random()
         if k < 0.2:
             if m.jogging:                    # typed: controller._terminal
@@ -433,8 +493,8 @@ class Modes:
             self.stick = (gp.Intent("walk", (0.1 * way[0], 0.0, 0.0, False)),) if m.mode == "walk" else (gp.Intent("jog", {"move": way, "turn": (0.0, 0.0, 0.0)}),)
         elif k < 0.57:
             self.press("stop")
-            if m.mode in ("arm", "moving") and st.battery != "critical":
-                self.rest_by = self.t + 2.5
+            if m.mode in ("arm", "moving"):          # on a flat battery or a hot servo it parks ten seconds after a B
+                self.rests("asked to stop", 9.5 if st.critical else math.inf)
         elif k < 0.61:
             self.note("a watch trips")
             self.cycle(gp.Intent("stop", why="watch"))
@@ -454,9 +514,11 @@ class Modes:
             st.link_lost = not st.link_lost
             m.need_centre = m.need_centre or st.link_lost
             self.note("the link is lost" if st.link_lost else "the link is back")
+            if m.mode in ("arm", "moving"):          # the press that brings it back moves nothing, and a hot servo or a flat battery gives five seconds
+                self.rests("the link lost" if st.link_lost else "the link only back", math.inf if st.link_lost else 4.5)
         elif k < 0.92:
-            st.battery = r.choice(["ok", "ok", "low", "critical"])
-            self.note(f"battery {st.battery}")
+            st.battery, st.hot = r.choice(["ok", "ok", "low", "critical"]), r.random() < 0.2
+            self.note(f"battery {st.battery}{', a servo hot' if st.hot else ''}")
         elif k < 0.94:
             st.imu_ok = not st.imu_ok
             self.note(f"IMU {'back' if st.imu_ok else 'dead'}")
@@ -492,7 +554,7 @@ class Modes:
         m, st = self.m, self.st
         self.note("everything is well again")
         self.stick, self.rest_by, self.blocked = (), None, -0.2
-        st.link_lost, st.battery, st.imu_ok, st.let_go, st.leg_off, st.feet_off_ground, st.on_feet = False, "ok", True, (), False, False, True
+        st.link_lost, st.battery, st.hot, st.imu_ok, st.let_go, st.leg_off, st.feet_off_ground, st.on_feet = False, "ok", False, True, (), False, False, True
         self.go(3.0)
         n = len(self.said)
         for lifted in (False, False, True, True, False):

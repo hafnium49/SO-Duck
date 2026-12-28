@@ -180,6 +180,8 @@ def legs_home(drive):
     if drive.machine.mode != "park":
         return
     for attempt in (1, 2, 3):
+        if attempt > 1:
+            drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free: the hold-down cord off first where it is on, the tail lifted first, and the cord on again. Then hands off: on Enter the legs move.")
         drive.linked()
         drive.lines.append("legs")
         for _ in range(round(10 * config.LOOP_HZ)):
@@ -191,7 +193,6 @@ def legs_home(drive):
                 raise Stop("the legs stand too far from their stance", "Set both feet into their outlines on the blocks anew, before the stop is released")
             if any("the legs hold where" in t or "deg off" in t for t in drive.heard):
                 break
-        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free: the hold-down cord off first where it is on, the tail lifted first, and the cord on again. Then hands off: on Enter the legs move.")
     raise Stop("the legs did not reach their stance", "See that nothing is under the feet, and that no foot switch sticks")
 
 
@@ -856,6 +857,7 @@ def board_turn(seen, upright):
 
 FOOT = ("left foot's", "right foot's")
 DEAD_S = 3.0                            # (call) a foot in the air for so long would have tipped the robot
+HELD_OFF_DEG = 1.0                      # (call) on the floor the legs hold their stance within 0.6 degrees in simulation
 AGAIN = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
 SWITCH_OPEN = ("If that sole stands flat, it is its switch: the stop pressed, press the sole by hand, look for dirt under it, and check the switch's plug at the Pi (MAINTENANCE.md, Inside the body). "
                "If it does not stand flat, set the robot down anew")
@@ -1219,6 +1221,9 @@ def standing(rig, sheet, drive, stance):
         again = SWITCH_OPEN
     sheet.check("both foot switches are closed", shut, "yes" if shut else "no reading" if c.last_feet is None else " and ".join(f"the {n} open" for n, f in zip(FOOT, c.last_feet) if not f), again)
     again = AGAIN
+    stands = c.posture()                                 # parked, the legs hold another posture than the hub's, with the soles in the same place
+    if stands is not None and (off := np.degrees(np.abs(stands[:10] - c.machine.hold[:10]))).max() >= HELD_OFF_DEG:
+        again = f"The leg joint {config.STUDY_LEGS[int(off.argmax())]} stands {off.max():.1f} deg off its place: look whether a cable, a screw or something else holds it, and take that away. If nothing does: {AGAIN[0].lower()}{AGAIN[1:]}"
     sheet.reading("the feet from their stored places", mm, "mm", high=limit_mm, do=again)
     sheet.reading("and turned by", deg, "deg", high=limit_deg, do=again)
     if not walks:
@@ -1955,15 +1960,18 @@ def pickups(rig, sheet):
         drive.back()
         rig.ask(f"Pickup {n} of {times}: set the 20 mm cube into its square on the template. Hands clear.")
         level_floor(sheet, drive, f"before pickup {n}")
-        drive.rows.clear()
         corrected = []
         rig.leave = "Take the cube out of the jaw, if it holds it."        # whatever stops from here on says so
+        if drive.controller.link.lost:           # the gamepad has gone to sleep while the cube was set
+            drive.linked()
+            rig.ask("Hands clear of the arm and the cube, and nothing at the robot moved: on Enter the arm goes to the cube.")
         drive.stands(floor=True)
+        drive.rows.clear()
         drive.lines.append("go pickup")
         for _ in range(round(PICKUP_S * config.LOOP_HZ)):
             drive.cycle()
             corrected += [t for t in drive.heard if t.startswith("pickup corrected")]
-            why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low", t)), None)
+            why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low|^link lost", t)), None)
             if why is not None:
                 raise Stop(f"the pickup did not start: {why}", what_to_do(why, "See that the jaw is empty and closed at the start"))
             if drive.resting() and np.allclose(drive.machine.hold[10:], hub[10:], atol=1e-4):     # at the hub it rests too

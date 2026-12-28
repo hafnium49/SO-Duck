@@ -94,12 +94,12 @@ class Case:
         commit(self.repo, files, "main moves on")
         git(self.repo, "push", "-q", "origin", "main")
 
-    def github(self, name, comments=(), reviews=(), read="head", title="A title", **more):
+    def github(self, name, comments=(), reviews=(), read="head", title="A title", status="completed", **more):
         """GitHub's answers about pull request 7, of this branch: its inline comments, and the commit the last review read."""
         head = git(self.repo, "rev-parse", "origin/" + name)
         read = {"head": head}.get(read, read)
         pr = {"number": 7, "state": "open", "draft": False, "title": title, "head": {"ref": name, "sha": head}, "base": {"ref": "main"}, **more}
-        base, summary = "repos/someone/duck", f'<!-- x {{"code_review":{{"commit_sha":"{read}","has_any_findings":false}}}} -->'
+        base, summary = "repos/someone/duck", f'<!-- x {{"code_review":{{"commit_sha":"{read}","has_any_findings":false,"status":"{status}"}}}} -->'
         (self.dir / "answers.json").write_text(json.dumps({
             f"{base}/pulls?state=open&head=someone:{name}": [pr], f"{base}/pulls/7": pr,
             f"{base}/pulls/7/comments?per_page=100": list(comments), f"{base}/pulls/7/reviews?per_page=100": list(reviews),
@@ -211,12 +211,15 @@ def test_a_review_of_an_older_commit_is_told_with_what_changed_since():
         assert "no review is recorded" in tool("check_merge.py", c.repo, "origin/late")[1]
 
 
-def test_a_draft_and_a_review_comment_without_an_answer_are_not_ready():
+def test_a_draft_a_running_review_and_a_comment_without_an_answer_are_not_ready():
     with Case() as c:
         c.branch("open", {"c.txt": "new\n"})
         c.github("open", draft=True)
         code, out = tool("check_merge.py", c.repo, "origin/open")
         assert code == 1 and "#7 is a draft" in out, out
+        c.github("open", status="running")                                          # it was taken for a review that had read the commit
+        code, out = tool("check_merge.py", c.repo, "origin/open")
+        assert code == 1 and "is still running" in out and "read this commit" not in out, out
         asked = {"id": 1, "path": "c.txt"}
         c.github("open", [asked])
         code, out = tool("check_merge.py", c.repo, "origin/open")
@@ -460,6 +463,40 @@ def test_a_private_detail_in_a_file_name_or_a_message_is_not_pushed():
             commit(c.repo, files, message)
             code, out = tool("push_branch.py", c.repo)
             assert code == 1 and "e-mail" in out and "@" not in out and not pushed(c, "work"), out
+
+
+def test_the_owners_walking_policy_is_not_pushed_under_any_name():
+    """A browser's "(1)" was in no list of what git leaves out, and a renamed policy was only "not read". A reader found it."""
+    import hashlib
+    policy, contract = b"\0the policy\n", b'{"joints": []}\n'
+    named = json.dumps({"policy_sha256": hashlib.sha256(policy).hexdigest(), "contract_sha256": hashlib.sha256(contract).hexdigest()})
+    for name, data in (("walk.contract (1).json", b"{}"), ("a/policy.contract.json.part", b"{}"), ("policy.cleared.json", b"{}"), ("w.ONNX", b"x"), ("w.onnx (2)", b"x"),
+                       ("walk.bin", policy), ("notes.json", contract)):
+        with Case() as c:
+            new_work(c)
+            commit(c.repo, {"robot/soduck/data/cleared/x.json": named}, "what the program knows of it")
+            (c.repo / name).parent.mkdir(exist_ok=True)
+            (c.repo / name).write_bytes(data)
+            git(c.repo, "add", name)
+            git(c.repo, "-c", "user.name=x", "-c", "user.email=x@users.noreply.github.com", "commit", "-q", "-m", "a slip")
+            code, out = tool("push_branch.py", c.repo)
+            assert code == 1 and "walking policy or its contract" in out and not pushed(c, "work"), (name, out)
+
+
+def test_a_private_name_is_not_shown_beside_what_else_is_wrong_with_its_file():
+    """A contract named after a computer was refused, and the refusal showed that name. The review on GitHub found it."""
+    import hashlib
+    contract, name = b'{"joints": []}\n', "backup.duck-owner" + ".local"
+    named = json.dumps({"contract_sha256": hashlib.sha256(contract).hexdigest()})
+    for path, data in ((name + ".txt", contract), (name + ".bin", b"\0\1\2")):
+        with Case() as c:
+            new_work(c)
+            commit(c.repo, {"robot/soduck/data/cleared/x.json": named}, "what the program knows of it")
+            (c.repo / path).write_bytes(data)
+            git(c.repo, "add", path)
+            git(c.repo, "-c", "user.name=x", "-c", "user.email=x@users.noreply.github.com", "commit", "-q", "-m", "a slip")
+            code, out = tool("push_branch.py", c.repo)
+            assert code == 1 and "duck-owner" not in out and ("by its checksum" if path.endswith("txt") else "not read") in out, (path, out)
 
 
 def test_a_file_that_cannot_be_read_is_named():
