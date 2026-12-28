@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 62273,
-      "sha256": "18b5cd3b27859e8c3f30bc42c1a7271180cba4b0238226ac2c3854fe1221d7c9"
+      "bytes": 62443,
+      "sha256": "e66ad49b396f039d8313431016909ea556c75d2198a91a814e7419c5a9211f33"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 64333,
-      "sha256": "ad580f05877504ad2f95f27a6fdb8e3e59287a53fcaafaf8e2b7b3fb02ee98e8"
+      "bytes": 64783,
+      "sha256": "58fbbb0c6663734e96a95a2aa17d54c041a188441977846ae7d4a843209d02bd"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -1827,8 +1827,8 @@
     },
     {
       "path": "robot/soduck/armprep.py",
-      "bytes": 54872,
-      "sha256": "74f9db10e696481b756e124a386106b63f3f89f75617aff02788b47005a229c9"
+      "bytes": 55895,
+      "sha256": "76672dd8c29615fc19caa61f190d44b5909120b32a56aa64d304aa8beb4d6501"
     },
     {
       "path": "robot/soduck/bench.py",
@@ -2087,8 +2087,8 @@
     },
     {
       "path": "robot/tests/test_armprep.py",
-      "bytes": 52694,
-      "sha256": "73ff46fca87818322dbacff6f1fcdbd71a4c9b27249f7ae32eb606f3be589d8c"
+      "bytes": 53681,
+      "sha256": "d5f0502cf4a83b8a218406c9fb46a22692b9d63860ca00be8f61d852d8e8565b"
     },
     {
       "path": "robot/tests/test_boot.py",
@@ -3776,5 +3776,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124146149
+  "total_bytes": 124148779
 }
