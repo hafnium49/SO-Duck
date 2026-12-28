@@ -477,6 +477,20 @@ def test_results_left_on_the_duck_are_fetched_before_stage_2(desk):
     assert code == 0 and "still on the Duck" in out and (record / "duck_config.json").exists() and not (record / "not_fetched").exists(), out
 
 
+def test_results_that_three_tries_do_not_fetch_come_before_the_next_stage_that_needs_them(brought_up, tmp_path):
+    write(tmp_path / "bin/scp", SCP.replace("exec cp", '[[ "${args[*]}" != *"/so_duck_record/stage3 "* || ! -e $PI/no-link ]] || { echo x >> "$PI/tries"; exit 1; }\nexec cp'))
+    (brought_up.pi / "no-link").touch()
+    record = brought_up.pc / "so-duck-record/stages"
+    code, out = brought_up("3", "\n" * 6)
+    assert code == 0 and "The results are still on the Duck; they are fetched before they are needed." in out, out
+    assert (record / "not_fetched").read_text() == "3\n" and (brought_up.pi / "tries").read_text().count("x") == 3 and not (record / "stage3/reading.json").exists()
+    (brought_up.pi / "no-link").unlink()
+    (brought_up.pi / "down").unlink(missing_ok=True)
+    write(brought_up.pc / ".so-duck/venv/bin/python", PC_PYTHON)
+    code, out = brought_up("2", "\n\n\n")
+    assert "Stage 3's results are still on the Duck" in out and (record / "stage3/reading.json").exists() and not (record / "not_fetched").exists(), out
+
+
 def test_a_half_made_python_folder_is_made_anew(desk, tmp_path):
     """What a broken-off `python -m venv` leaves: the folder, without a python that runs."""
     (desk.pc / ".so-duck/venv/bin").mkdir(parents=True)
@@ -1341,6 +1355,28 @@ def test_the_zero_of_a_new_leg_servo_outlives_the_ducks_card(desk):
     write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.02}}))              # the same card, a stage taken on it: its own count
     code, out = desk("1", "\n\nn\n")
     assert code == 0 and "put back" not in out, out
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_a_card_that_nobody_has_a_copy_of_keeps_its_zeros_and_so_does_this_pc(desk, same):
+    """Without the first stage 1's copy of the card nobody can say which zeros are the newer ones: neither is lost, and it is said."""
+    here = desk.pc / "so-duck-record/stages"
+    write(here / "stages.json", "{}")
+    write(here / "duck_config.json", ours := json.dumps({"joints_offsets": {"left_knee": 0.12}}))
+    write(desk.home / "duck_config.json", ours if same else json.dumps({"joints_offsets": {"left_knee": 0.02}}))
+    code, out = desk("1", "\n\nn\n")
+    aside = here / "duck_config_before_this_card.json"
+    assert code == 0 and ("is not the one this PC last saw" in out) != same and aside.exists() != same and (same or aside.read_text() == ours), out
+    assert json.loads((desk.home / "duck_config.json").read_text())["joints_offsets"] == {"left_knee": 0.12 if same else 0.02}
+
+
+def test_a_link_lost_in_the_look_at_the_card_is_no_older_card(brought_up):
+    write(brought_up.pc / "so-duck-record/stages/stages.json", '{"saved": 5}')
+    write(brought_up.pi / "bin/python3", """#!/bin/bash
+said=$(/bin/cat); [[ $said != *stages_from_pc.json* ]] || exit 255
+exec """ + as_bash_has_it(sys.executable) + ' "$@" <<<"$said"\n')
+    code, out = brought_up("walk", "\n\n")
+    assert code == 1 and "the connection to the Duck was lost" in out and "older copy" not in out and not (brought_up.pi / "walked").exists(), out
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
