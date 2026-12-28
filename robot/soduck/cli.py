@@ -522,6 +522,11 @@ def cmd_hours(args, say=print):
 MOST_BETWEEN_H = 20.0                   # (call) twice doubled from 5 (MAINTENANCE.md, "Adjusting the interval"): 50 for 5 would be a slip of the hand
 
 
+# After a fall one y to "mended, or it found nothing" passed an inspection that nobody had made. The link has no look of its own before a walk
+LOOKED = ("It fell. Have you looked at all of this since, with the arm off: the mount, pressed with a thumb at both upper corners; the forearm link's two inner corners, a thumb pushing the arm's end; "
+          "the shoulder part and the wrist link; the legs, feet and shell; and both battery cells? n: not at all of it (MAINTENANCE.md, After any fall).")
+
+
 def cmd_inspected(args, say=print, hands=None):
     from . import armprep, stage
     from .upkeep import Hours
@@ -538,6 +543,8 @@ def cmd_inspected(args, say=print, hands=None):
             line = ""
             try:
                 whether_it_fell(progress, hands)
+                if (progress.fell() is not None or hours.data["fall"]) and not yes(hands, LOOKED):
+                    line = "n"
                 while line not in ("y", "yes", "n", "no"):
                     line = hands.ask("\n>>> Is everything mended that the inspection found? y: yes, or it found nothing. n: something still waits, and the robot neither walks nor picks up before.\n    Type y or n, then press Enter.").strip().lower()
             except (armprep.Refused, KeyboardInterrupt, EOFError):
@@ -546,7 +553,7 @@ def cmd_inspected(args, say=print, hands=None):
             if line[0] == "n":
                 progress.data["unmended"] = True
                 progress.save()
-                say("The inspection is not recorded, and the robot does not walk. Mend what was found, then the same command again")
+                say("The inspection is not recorded, and the robot does not walk. Look at what is left and mend what was found, then the same command again")
                 return 0
         interval = hours.inspected(args.interval)
     except ValueError as exc:
@@ -683,8 +690,8 @@ def cmd_changed(args, say=print):
     from . import stage
     progress = stage.Progress(stage.RECORD, stage.program_digest())
     progress.ask("mount" if "mount" in limits else args.part)
-    if progress.data.get("unmended"):
-        say("The last inspection found something that was still to be mended. If this part was it, now also bash robot/stage.sh inspected, y: before that no stage from 4 on begins.")
+    if progress.data.get("unmended") or hours.data["fall"]:
+        say("It fell, or the last inspection found something that was still to be mended. If this part was the last of it, now also bash robot/stage.sh inspected, y: before that no stage from 4 on begins.")
     say("An X on the old part, so that it never comes back. Then look into the drawer: a mount with its two brackets, a shoulder part and a forearm link, all new. If one is missing, print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
     say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in progress.asks() else
         "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")
