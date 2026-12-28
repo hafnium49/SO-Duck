@@ -63,7 +63,7 @@ def check_roadmap(text, others):
     if reused := items & codes(body.get("Codes taken off", "")):
         raise ValueError(f"{ROADMAP} lists {', '.join(sorted(reused))} as open and as taken off")
     b, w = (sum(code[0] == kind for code in items) for kind in "BW")
-    count = f"{b + w} items are left before the SO-Duck is ready to build: {b} for the builder (B) and {w} for the walking repository (W)."
+    count = f"{b + w} {'item is' if b + w == 1 else 'items are'} left before the SO-Duck is ready to build: {b} for the builder (B) and {w} for the walking repository (W)."
     if count not in text:
         raise ValueError(f"{ROADMAP} should say: {count}")
     for name, other in others:

@@ -8,6 +8,7 @@ import checks
 import params
 import parts
 import stock
+import strength
 
 YAW_TURN_DEG = range(-108, 109, 6)
 # The Duck's neck servo and its two horns leave the trunk: the mount takes their place.
@@ -92,26 +93,72 @@ def test_yaw_servo_is_held_where_the_model_has_it(mesh):
 @pytest.mark.parametrize("x, y, z", parts.YAW_SERVO_SCREWS_MM)
 def test_yaw_servo_is_screwed_from_below(mount, x, y, z):
     # an M2 screw through the shelf into the servo's tapped hole, and a 4 mm driver below it
-    assert checks.hole_is_open(mount, (x, y, z - 1.5), (0, 0, 1), radius=1.0, depth=2.6)
-    assert checks.hole_is_open(mount, (x, y, z - 33.5), (0, 0, 1), radius=2.0, depth=60.0)
+    assert checks.hole_is_open(mount, (x, y, z - 2.5), (0, 0, 1), radius=1.0, depth=4.6)
+    assert checks.hole_is_open(mount, (x, y, z - 35.5), (0, 0, 1), radius=2.0, depth=60.0)
 
 
-def test_shelf_screws_meet_the_servo_holes():
+def test_the_plastic_under_the_yaw_servos_screw_heads_is_what_the_strength_check_takes(mesh):
+    """The servo's way in passes between each head and the servo, so less is left there than the shelf's own thickness."""
+    turn = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    for pair, z, way in ((parts.YAW_SERVO_SCREWS_MM, strength.LOWER_HEAD_Z_MM, 1.0), (parts.YAW_SERVO_TOP_SCREWS_MM, strength.UPPER_HEAD_Z_MM, -1.0)):
+        for screw in pair:
+            start = np.c_[screw[0] + 1.9 * np.cos(turn), screw[1] + 1.9 * np.sin(turn), np.full(72, z + 0.05 * way)]
+            hits, rays, _ = mesh.ray.intersects_location(start, np.tile([0.0, 0.0, way], (72, 1)))
+            left = [np.abs(hits[rays == k, 2] - z).min() for k in range(72)]
+            assert np.mean(left) == pytest.approx(strength.under_head_mm(screw, z), abs=0.1), screw
+            assert np.mean(left) > 2.6 and min(left) > 0.8, screw
+
+
+def test_screws_meet_the_servo_holes():
     servo = stock.mesh("shoulder_yaw_case")
 
-    def first_surface(x, y):
-        hits, _, _ = servo.ray.intersects_location([[x, y, 100.0]], [[0.0, 0.0, 1.0]], multiple_hits=False)
+    def first_surface(x, y, below=True):
+        hits, _, _ = servo.ray.intersects_location([[x, y, 100.0 if below else 200.0]], [[0.0, 0.0, 1.0 if below else -1.0]], multiple_hits=False)
         return float(np.asarray(hits).reshape(-1, 3)[0, 2])
+
+    for x, y, z in parts.YAW_SERVO_TOP_SCREWS_MM:
+        assert first_surface(x, y, below=False) < z - 1.0, (x, y)  # a hole in the servo's horn face
 
     for x, y, z in parts.YAW_SERVO_SCREWS_MM:
         assert first_surface(x, y) > z + 1.0, (x, y)  # a hole in the servo's back face
         assert abs(first_surface(x + 3.0, y) - z) < 0.05  # and the face itself beside it
 
 
+def bare_yaw_servo():
+    """The yaw servo without its horn, a disc of 20 mm on the shaft: points of its surface in the trunk frame."""
+    servo = stock.mesh("shoulder_yaw_case")
+    points = np.asarray(trimesh.sample.sample_surface(servo, 6000, seed=0)[0])
+    axis = 1000 * np.asarray(params.FRAME["shoulder_yaw"][0][:2])
+    horn = (points[:, 2] > parts.YAW_SERVO_TOP_SCREWS_MM[0][2] + 0.2) & (np.hypot(*(points[:, :2] - axis).T) < 11.0)
+    shaft = np.hypot(*(points[:, :2] - axis).T) < 4.0
+    return points[~horn | shaft]
+
+
 def test_yaw_servo_can_be_inserted(mesh):
-    for out in range(4, 48, 4):  # lifted out of the sleeve
-        depth = checks.servo_penetration_mm(mesh, "shoulder_yaw_case", shift=(0, 0, out))
-        assert depth <= checks.SERVO_ALLOWANCE_MM, (out, depth)
+    """Without its horn it slides in from behind, through the rear wall's window; with the horn on it does not pass the bridge."""
+    servo = bare_yaw_servo()
+    for out in range(2, 80, 3):  # drawn out straight back
+        depth = checks._depth_inside(mesh, servo - [out, 0, 0])
+        assert depth <= 0.05, (out, depth)
+    assert checks.servo_penetration_mm(mesh, "shoulder_yaw_case", shift=stock.placement("shoulder_yaw_case")[:3, :3].T @ [-28.0, 0, 0]) > 1.0
+
+
+@pytest.mark.parametrize("x, y, z", parts.YAW_SERVO_TOP_SCREWS_MM)
+def test_yaw_servo_is_screwed_from_above(mount, x, y, z):
+    # an M2 screw through the bridge into the tapped hole beside the horn, and a 4 mm driver above it
+    assert checks.hole_is_open(mount, (x, y, z + 1.5), (0, 0, 1), radius=1.0, depth=2.6)
+    assert checks.hole_is_open(mount, (x, y, z + 18.0), (0, 0, 1), radius=2.0, depth=29.0)
+    assert not checks.hole_is_open(mount, (x, y, z + 1.5), (0, 0, 1), radius=1.6, depth=2.0)  # plastic under the head
+
+
+def test_the_holder_keeps_its_rear(mount):
+    """The donor's rear wall and ears are there, but for the window the servo comes in through."""
+    holder = parts._base_holder()
+    assert holder.BoundingBox().xmin < parts.HOLDER_REAR_MM + 0.1
+    rear = holder.intersect(parts._box(-100, -52, -100, 100, 0, 300))
+    for space in parts._servo_way():
+        rear = rear.cut(space)
+    assert rear.Volume() > 5000 and sum(solid.Volume() for solid in rear.cut(mount).Solids()) < 1.0
 
 
 def test_connectors_are_open(mount):

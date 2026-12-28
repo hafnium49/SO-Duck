@@ -26,9 +26,23 @@ def straight_wrist():
     return cq.importers.importStep(str(STRAIGHT_WRIST.with_suffix(".step"))).val()
 
 
+def wrist_gussets():
+    """The two side tapers and the rear one of this study: 45 degrees, from the straight bridge into the seat's underside.
+
+    The released link carried them until its bridge became the shaped arm of parts._wrist_arm.
+    """
+    back, end, half, low, high, lap = -12.5, 3.5, 14.0, 28.0, 35.0, 0.1
+    for sign in (-1, 1):
+        start = half - lap
+        profile = [(sign * start, low), (sign * (start + high - low), high), (sign * start, high)]
+        yield cq.Workplane("YZ", origin=(back, 0, 0)).polyline(profile).close().extrude(end - back).val()
+    low, high, start = 27.2, 35.6, back + lap
+    yield cq.Workplane("XZ").polyline([(start, low), (start - (high - low), high), (start, high)]).close().extrude(half, both=True).val()
+
+
 def trial_wrist(link, sides=True, back=True):
-    """Use the same side and rear tapers as the CAD generator, together or separately."""
-    left, right, rear = parts._wrist_gussets()
+    """Add the side and rear tapers, together or separately."""
+    left, right, rear = wrist_gussets()
     additions = [left, right] if sides else []
     if back:
         additions.append(rear)
