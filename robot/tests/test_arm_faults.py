@@ -913,7 +913,7 @@ def caught(run, name):
 
 
 @pytest.mark.parametrize("b", [False, True])
-@pytest.mark.parametrize("name, into_s", [("left_knee", 0.0), ("left_knee", 0.6), ("right_ankle", 0.6), ("left_hip_pitch", 1.0)])
+@pytest.mark.parametrize("name, into_s", [("left_knee", 0.0), ("left_knee", 0.6), ("right_ankle", 0.6), ("left_hip_pitch", 1.0), ("left_ankle", 0.3)])
 def test_a_finger_in_a_leg_joint_is_not_pressed_on(name, into_s, b):
     """Half of the joints travel too little for the ten degrees of a leg that gives way: they pushed on at full torque, after B too."""
     run = on_the_stand()
@@ -928,6 +928,38 @@ def test_a_finger_in_a_leg_joint_is_not_pressed_on(name, into_s, b):
     freed()
     run.go("stance walking", seconds=6.0)
     assert np.abs(run.joints()[:10] - SETS["walking"].hub[:10]).max() < math.radians(1.0) and run.c.machine.stance == "walking", run.said[n:]
+
+
+@pytest.mark.parametrize("name, into_s", [("right_ankle", 0.6), ("left_ankle", 1.0), ("right_ankle", 1.0), ("left_knee", 1.2), ("left_hip_yaw", 1.6)])
+@pytest.mark.parametrize("line", ["park", "stance walking", "stance study", None])
+def test_a_finger_that_is_still_there_is_not_pressed_on_by_the_next_command(name, into_s, line):
+    """The way back to the hub, the way to the pad, or the trim alone, for as long as nobody did anything, went on against it with ten degrees and more."""
+    run = on_the_stand()
+    run.go("stance walking", seconds=into_s)
+    pushes, _ = caught(run, name)
+    run.go(seconds=3.0)
+    run.go(*[line] * (line is not None), seconds=8.0)
+    assert pushes() < 3.5, (pushes(), run.said[-3:])
+
+
+def test_the_other_legs_go_on_carrying_what_they_carry_as_one_is_let_go():
+    run = on_the_stand()
+    run.c.legs.trim = np.zeros(10)
+    run.c.legs.trim[7] = math.radians(6.0)
+    out = SimpleNamespace(pose=run.c.machine.hold.copy())
+    out.pose[2] += math.radians(8.0)                         # the left hip's pitch, far behind
+    run.c.legs_went, run.c.caught_s = True, 2.0
+    assert run.c._caught(out) and run.c.legs.trim[7] == pytest.approx(math.radians(6.0)) and run.c.legs.trim[2] == 0.0
+
+
+def test_the_name_of_the_stance_in_use_leads_the_legs_home_and_not_the_arm():
+    run = on_the_stand()
+    run.go("stored", "go 13", seconds=27.0)
+    m = run.c.machine
+    at, n = m.hold.copy(), len(run.said)
+    assert not np.allclose(at[10:], m.hub[10:], atol=0.1)
+    run.go("stance study", seconds=3.0)
+    assert np.array_equal(at, m.hold) and any("already in the study stance" in t for t in run.said[n:]), run.said[n:]
 
 
 def test_a_finger_in_a_leg_joint_while_the_arm_lies_on_its_pad():
