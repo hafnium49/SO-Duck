@@ -408,6 +408,15 @@ def test_no_silent_leg_is_asked_whether_it_let_go(walks):
     assert len(set(asked)) == 14 and not set(asked) & {config.LEG_IDS[n] for n in gone}
 
 
+def test_the_steps_on_a_silent_leg_end_once_the_robot_is_in_the_hands(walks):
+    c, port, run = walks()
+    run(30, mute=("left_knee",))
+    assert c.machine.stepping_on
+    c.feet = lambda: (False, False)
+    run(round(2.5 / config.LOOP_S), mute=("left_knee",))
+    assert c.machine.held and not c.machine.stepping_on
+
+
 @pytest.mark.parametrize("walked", [True, False])
 def test_only_a_robot_in_its_stride_steps_on_as_the_program_ends(walks, walked):
     c, port, run = walks()
@@ -552,7 +561,7 @@ def test_a_flaky_plug_does_not_write_the_hours_at_every_cycle(tmp_path, monkeypa
     monkeypatch.setattr(upkeep, "time", types.SimpleNamespace(monotonic=lambda: now[0], strftime=upkeep.time.strftime))
     h, saves = upkeep.Hours(tmp_path / "h.json"), []
     save = h.save
-    h.save = lambda: saves.append(now[0]) or save()
+    h.save = lambda sync=True: saves.append(now[0]) or save(sync)
     for k in range(501):
         h.saw({}, {KNEE: "did not answer"} if k % 2 else {}, False)
         h.file()
@@ -603,6 +612,28 @@ def walked_to(tmp_path, monkeypatch, cycles, **options):
     return walker, c
 
 
+@needs_upstream
+def test_a_robot_in_somebodys_hands_does_not_balance_on_them(tmp_path, monkeypatch):
+    """Snatched up while it walked, the policy went on; and A pressed by a sleeve on the way to the floor began it."""
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    c.feet = lambda: (False, False)
+    for _ in range(round(4.0 * config.LOOP_HZ)):
+        c.inject.append(STICK)
+        walker.once()
+    assert held_up(walker, c) and sum("neither foot switch" in t for t in c.messages) == 1, list(c.messages)[-4:]
+    c.inject.append(gp.Intent("pause"))
+    walker.once()
+    for _ in range(50):
+        walker.once()
+    assert held_up(walker, c) and sum("neither foot switch" in t for t in c.messages) == 2
+    c.feet = lambda: (True, True)
+    for _ in range(20):
+        walker.once()
+    c.inject.append(gp.Intent("pause"))
+    walker.once()
+    assert not c.machine.paused
+
+
 def held_up(walker, c):
     return c.machine.mode == "walk" and c.machine.held and all(s.get("Torque_Enable") == 1 for s in walker.hwi.bus.port.servos.values())
 
@@ -622,8 +653,11 @@ def test_ctrl_c_brings_the_robot_to_a_stand(tmp_path, monkeypatch, again):
             os.kill(os.getpid(), signal.SIGINT)
         return once()
     walker.once, walker.begin = pressed, lambda: None
+    shook = []
+    c.shake = lambda: shook.append(held_up(walker, c))
     walker.run()
     assert held_up(walker, c) and n[0] > 20
+    assert shook[-1:] == [True]                              # whoever holds the gamepad does not see that the PC's line is gone
     after = signal.signal(signal.SIGINT, before)
     assert after is signal.default_int_handler
 

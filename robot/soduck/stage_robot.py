@@ -10,6 +10,7 @@ gives (gate()). Without that file stage 5 stops before anything moves. The polic
 in every live run (soduck/policy.py).
 """
 
+import contextlib
 import hashlib
 import itertools
 import json
@@ -35,7 +36,8 @@ from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
-from .stage import ALL_SILENT, BUILDER, LEG_HELD, OTHER_PAD, PLUGS, Step, Stop, learned_pad
+from .files import stored
+from .stage import ALL_SILENT, BUILDER, LEG_HELD, NOISE, OTHER_PAD, PLUGS, SILENCE, Sheet, Step, Stop, learned_pad, spread
 from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, keep_loads, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
@@ -81,6 +83,9 @@ LOADED_A = 0.15                         # (call) with less than this more from t
 FULL_V = 8.1                            # (call) what two full cells still read on the robot, 8.4 V by themselves: a walk that needs more could never start
 MEAN_A = 2.6                            # of the same walks the mean: what the cells give way by over a minute goes with it
 COOL_C = 18                             # (call) colder cells give way much more: a sound pack at 10 C may take twice what it takes at 25
+LEG_FEED_V = 0.8                        # (call) and one leg's servo lower than its twin in the other leg by: a plug on the way to it. The twins share the load over a step, not its sides
+WARMER_C = 12                           # (call) a leg's servo beside its twin: a joint that rubs. No criterion, for the robot leans to its left and turns
+FLICKERS = 20                           # (call) single open cycles of one foot switch while the robot stands: a dirty or loose contact
 LEGS_FEED_V = 0.6                       # (call) in a walk the legs' servos read lower than the arm's by the drop in the legs' own feed: some 0.3 V along sound cables, 1.5 with half an ohm in it
 REGULATOR_V = watches.REGULATOR_V
 AMP = 0.0065                            # A per count of Present_Current
@@ -132,7 +137,7 @@ def live(rig, drive):
     except policy.Refused as why:
         raise Stop(str(why), POLICY_FILES.format((gate(rig) or {"policy_sha256": "not named yet"})["policy_sha256"][:12])) from None
     walker = upstream_rlwalk(rig.scripts)(str(rig.policy), duck_config_path=str(rig.config), action_scale=0.25, pid=[30, 0, 0], control_freq=50,
-                                          pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say})
+                                          pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say, "every_reach": rig.stage == 3})
     walker.hwi.record_electrical = True
     drive.controller, drive.once, drive.walker = walker.controller, walker.once, walker
     rig._bus = walker.hwi.bus
@@ -329,7 +334,8 @@ def idle_volts(rig, sheet):
     sheet.reading(f"the coldest servo is {cold}", state[cold]["temperature"], "C", low=COLD_C, do=NO_WARMTH.format(cold))
     arm = statistics.median(idle[i] for i in config.ARM_IDS.values())
     worst = max(idle, key=lambda i: abs(idle[i] - arm))
-    sheet.reading(f"the servos' voltage readings agree within (the furthest is {worst})", round(abs(idle[worst] - arm), 2), "V", high=IDLE_V, do=BUILDER)
+    sheet.reading(f"the servos' voltage readings agree within (the furthest is {worst})", round(abs(idle[worst] - arm), 2), "V", high=IDLE_V,
+                  do=f"The Duck switched off, press home the plugs of servo {worst} and of the one before it (MAINTENANCE.md, Inside the body, for one inside it). If it reads the same again, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1))
     sheet.reading("the battery", arm, "V", low=7.0, high=8.6, do="Charge the battery")
     return idle
 
@@ -397,16 +403,12 @@ def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
     return True
 
 
-def _teeth(degrees):
-    n = max(1, round(abs(degrees) / armprep.TOOTH_DEG)) if math.isfinite(degrees) else 1
-    return "a tooth" if n == 1 else f"{n} teeth"
-
-
 def one_zero(name, table, by, most):
     was = math.degrees(float(table.get(name, 0.0)))
     if not (math.isfinite(by) and (abs(was + by) <= most or abs(was + by) <= abs(was) or abs(by) <= SEATED_DEG)):         # one that hardly moves was let through before
-        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is " + _teeth(was + by) + " off: the stop pressed and the Duck "
-                   "switched off, take that horn off its shaft, turn the shaft by as much and put it on again, the leg with its sole in the outline all the while. If it reads worse then, it was the other way round (MAINTENANCE.md, Changing a servo)")
+        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is " + armprep.teeth(was + by) + " off" +
+                   (", or the part sits on its horn a quarter turn round" if abs(abs(was + by) - 90.0) < 12.0 else "") + ": take that servo out once more, bash robot/stage.sh prepare " + name +
+                   " turns it to its place on the stand (Enter at the question about its number), and the horn goes on there (MAINTENANCE.md, Changing a servo, step 4)")
     return round(math.radians(was + by), 5)
 
 
@@ -713,6 +715,55 @@ def hold_up(rig, sheet):
     unpark(drive)
 
 
+TIPS = re.compile("the trunk leaned by|a sole off the floor for|^fallen|the robot fell")
+LEAVE_OUT, SURE_OF_THE_REST = 8, 4      # (call) reaches of a stance that may go; and how many others stood well before one is taken for the weak one: a slipped horn or a turned IMU shows at the first
+
+
+def leave_out(rig, sheet, stance, names):
+    """The last run stopped at a reach that tipped the robot: whether to leave it out for good. No robot is built like the drawing, and with its horns
+    half a tooth off and its trunk 2 degrees from its place every second one tips at some reach, each time anew (spikes/walking). Returns the names left."""
+    file = rig.record / "tipped.json"
+    try:
+        last = json.loads(file.read_text(encoding="utf-8"))
+        where, name, what = last["stance"], last["reach"], last["what"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return names
+    settings = armprep.load_config(rig.config)
+    gone = stored_motions.left_out(settings, stance)
+    if where != stance or name not in names or len(gone) >= LEAVE_OUT:
+        return names
+    try:
+        rig.yes(f"The last run stopped at the reach \"{name}\": {what}. Shall the arm leave this one out for good? It then never goes there again, and the {len(names) - 1} others stay. "
+                "n: a sole stood outside its outline, something touched the robot, or you have mended something since: it is tried once more.", Sheet(rig.say))
+    except Stop:
+        file.unlink()
+        return names
+    kept = settings.get("left_out") if isinstance(settings.get("left_out"), dict) else {}
+    armprep.merge_config(rig.config, left_out=kept | {stance: sorted({*gone, name})})
+    stored(rig.record / "last_out.json", json.dumps({stance: last.get("well")}))
+    file.unlink()
+    sheet.note(f"the {stance} stance's reaches left out", [*gone, name], ", ".join(sorted({*gone, name})))
+    return [t for t in names if t != name]
+
+
+def tipped(rig, drive, stance, name, what, well, leaned=math.inf):
+    """Written down for the next run (leave_out), if the reach itself is to blame."""
+    if "a sole off the floor" in what and leaned <= LIGHT_DEG:
+        return                                           # the trunk stood: a foot's switch, and no tip
+    if well >= SURE_OF_THE_REST and well != _last_out(rig, stance) and (TIPS.search(what) or drive.machine.mode == "fallen" and not SILENCE.search(what)):
+        with contextlib.suppress(OSError):
+            stored(rig.record / "tipped.json", json.dumps({"stance": stance, "reach": name, "what": what, "well": well}))
+
+
+def _last_out(rig, stance):
+    """How many had stood well when the last one of this stance was left out. No more than those now: two in a row that tip are no weak reach but a fault that
+    has begun meanwhile, a horn that slips or a board that comes loose, and it would be waved away reach by reach."""
+    try:
+        return json.loads((rig.record / "last_out.json").read_text(encoding="utf-8")).get(stance)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def play(rig, sheet, drive, stance, floor=False):
     """Every stored posture of one stance, from the hub and back."""
     names = [t for t in drive.machine.targets if t != "pickup"]
@@ -727,6 +778,7 @@ def play(rig, sheet, drive, stance, floor=False):
             arm.set_stance(q[:10])
             return -float(arm.balance(*arm.fk(q[10:], 0.0))[0])
         names.sort(key=margin)
+        names = leave_out(rig, sheet, stance, names)
     key = f"{stance}{' standing' if floor else ''} "
     upright, leaned, first = None, [], not any(key + n in rig.progress.parts(rig.stage) for n in names)
     board = None if rig.stage == 4 and stance == "study" and first else kept_board(rig)       # told once, by the first reaches that lean enough, and the same ever after
@@ -744,14 +796,20 @@ def play(rig, sheet, drive, stance, floor=False):
         if floor and upright is None:
             level_floor(sheet, drive, f"before {stance} {name}")
             drive.rows.clear()
-        drive.go(name)
-        sheet.reading(f"{stance} {name}: the arm off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do=TOUCH)
-        legs_reading(sheet, drive, f"{stance} {name}: the legs off theirs")
-        keep_loads(rig, f"{stance} {name}", drive.rows)
-        drive.back()
-        rows = list(drive.rows)
-        asked_twice(sheet, rows, f"{stance} {name}")
-        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig))
+        try:
+            drive.go(name)
+            sheet.reading(f"{stance} {name}: the arm off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do=TOUCH)
+            legs_reading(sheet, drive, f"{stance} {name}: the legs off theirs")
+            keep_loads(rig, f"{stance} {name}", drive.rows)
+            drive.back()
+            rows = list(drive.rows)
+            asked_twice(sheet, rows, f"{stance} {name}")
+            upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig))
+        except Stop as stop:
+            if floor:
+                tipped(rig, drive, stance, name, stop.what, sum(key + n in rig.progress.parts(rig.stage) for n in names),
+                       getattr(stop, "leaned", math.inf))
+            raise
         if floor and board is None and leans(leaned, upright) >= BOARD_INFO:
             board = board_turn(leaned, upright)
             sheet.reading("the IMU's board reads as turned about the vertical by", abs(board), "deg", high=BOARD_DEG, do="The next time, set both soles flat into their outlines. "
@@ -789,6 +847,12 @@ def board_turn(seen, upright):
     return math.degrees(math.atan2(across, along))
 
 
+FOOT = ("left foot's", "right foot's")
+DEAD_S = 3.0                            # (call) a foot in the air for so long would have tipped the robot
+AGAIN = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
+SWITCH_OPEN = ("If that sole stands flat, it is its switch: the stop pressed, press the sole by hand, look for dirt under it, and check the switch's plug at the Pi (MAINTENANCE.md, Inside the body). "
+               "If it does not stand flat, set the robot down anew")
+ON_THE_BLOCKS = (". If both soles stayed flat, run the same command again: on the blocks it tells whether a leg's horn has slipped, and on the floor whether the IMU's board has come loose")
 PI_BUSY = "The Pi did something else for a moment. Run the same command again. If it repeats, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1)
 SOLES_FLAT = "The next time, set both soles flat into their outlines, or at stage 5 on clear floor, the tether slack and nobody's hand on the robot"
 
@@ -832,12 +896,25 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
     # Far out, all the weight goes to one foot's toes. A switch that opens there while the trunk stands as its legs have it on flat soles is a foot
     # that presses lightly: the other one stays closed, and both are when the arm is back
     light = leaned_by <= LIGHT_DEG and all(feet[-1]) and longest_run(not any(f) for f in feet) * config.LOOP_S <= 0.1 and longest * config.LOOP_S <= LIGHT_S
+    each = [longest_run(not f[k] for f in feet) * config.LOOP_S for k in (0, 1)]
+    dead = max((0, 1), key=lambda k: each[k])
+    # a switch that opened and stayed so to the end, the arm back, while the trunk stands as its legs have it on two flat soles
+    if not feet[-1][dead] and each[dead] > DEAD_S and each[1 - dead] <= 0.1 and leaned_by <= LIGHT_DEG / 2:
+        sheet.reading(f"{what}: the {FOOT[dead]} switch open for", each[dead], "s", high=DEAD_S, do=SWITCH_OPEN)
+    ticks = [sum(1 for a, b, c in zip(feet, feet[1:], feet[2:]) if a[k] and not b[k] and c[k]) for k in (0, 1)]
+    if max(ticks) >= FLICKERS:
+        k = ticks.index(max(ticks))
+        sheet.note(f"{what}: the {FOOT[k]} switch opened for one cycle", ticks[k], f"{ticks[k]} times while the robot stood. Its contact is dirty or loose: before the first walk, press that sole by hand, and check the switch's plug at the Pi (MAINTENANCE.md, Inside the body)")
     if light and longest * config.LOOP_S > 0.1:
         sheet.note(f"{what}: a sole pressed lightly for", longest * config.LOOP_S, f"{longest * config.LOOP_S:.2f} s, the trunk where its legs have it")
     else:
-        sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
+        try:
+            sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
+        except Stop as stop:
+            stop.leaned = leaned_by
+            raise
     sheet.reading(f"{what}: the trunk leaned by", leaned_by, "deg", high=LEAN_DEG,
-                  do=SOLES_FLAT + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this. If it repeats at the same posture with both soles flat, start a session: the legs may bend more than their model", redo=redo)
+                  do=SOLES_FLAT + ON_THE_BLOCKS + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this. If it repeats at the same posture with both soles flat, answer y when the next run asks whether to leave that reach out. If nothing is asked, start a session: the legs may bend more than their model", redo=redo)
     return upright
 
 
@@ -855,6 +932,7 @@ def hub_at(rig, sheet, stance):
         drive.run(3.0)
         drive.type(f"stance {stance}", lambda: drive.resting() and drive.machine.stance == stance, f"the change to the {stance} stance",
                    do="See that the robot is on its stand and that nothing touches its soles")
+        drive.run(0.6)                                   # settled
         legs_reading(sheet, drive, f"at the {stance} stance, the legs off theirs")
     return drive
 
@@ -873,12 +951,17 @@ def voltage(rig, sheet):
     rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, so that the weight hangs 15 to 20 cm below it, and wind up what is over: longer, it lies on the table at the end or catches on the robot on the way. A turn of tape over the knot. The arm stands still meanwhile.")
     rig.ask("Let the weight hang. Hands clear: on Enter the arm goes to its heaviest posture, by itself.")
-    first = list(drive.run(1.0))                         # just before: the battery's own discharge since the start is not sag
-    drive.go("66")
-    rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
-    drive.linked()                                       # a gamepad that fell asleep over the question: woken before the clock runs
-    left = drive.rows[-1]["t"]
-    drive.back()
+    try:
+        first = list(drive.run(1.0))                     # just before: the battery's own discharge since the start is not sag
+        drive.go("66")
+        rig.yes("Does the weight hang free on its thread, touching nothing?", sheet, "Without the weight this step says nothing of the lead. Hang it on again")
+        drive.linked()                                   # a gamepad that fell asleep over the question: woken before the clock runs
+        left = drive.rows[-1]["t"]
+        drive.back()
+    except Stop as stop:                                 # too heavy a weight shows as a joint that is held back
+        if re.search("behind its target|held back|torque limit", stop.what):
+            stop.do = f"{stop.do.rstrip('.')}, and weigh what hangs on the jaw: 100 g with its thread, no more"
+        raise
     # what the battery gives is each motor's current times its duty, which the load reading is
     drawn = lambda r: AMP * sum((r["current_raw"][i] & 0x7FFF) * abs(r["load"][i]) / 1000 for i in config.ARM_IDS.values())      # noqa: E731
     from_battery = lambda some: statistics.mean(steady(map(drawn, some)))      # noqa: E731
@@ -1115,8 +1198,12 @@ def standing(rig, sheet, drive, stance):
             break
         rig.ask(f"The feet do not stand as they should. Lift the robot once more by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down anew{', each sole inside its outline' if stance == 'study' else ''}, "
                 "both soles flat, no cord or cable under them. Then hands off, clear of the arm.")
-    again = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
-    sheet.check("both foot switches are closed", c.last_feet == [True, True], c.last_feet, again)
+    again = AGAIN
+    shut = c.last_feet == [True, True]
+    if not shut and c.last_feet is not None and any(c.last_feet) and (floor_slope(drive) if walks else slope) <= modes_at.FLOOR_DEG:
+        again = SWITCH_OPEN
+    sheet.check("both foot switches are closed", shut, "yes" if shut else "no reading" if c.last_feet is None else " and ".join(f"the {n} open" for n, f in zip(FOOT, c.last_feet) if not f), again)
+    again = AGAIN
     sheet.reading("the feet from their stored places", mm, "mm", high=limit_mm, do=again)
     sheet.reading("and turned by", deg, "deg", high=limit_deg, do=again)
     if not walks:
@@ -1374,12 +1461,18 @@ def asked_twice(sheet, rows, what):
     sheet.reading(f"{what}: the coldest servo is {cold}", warmth[cold], "C", low=COLD_C, do=NO_WARMTH.format(cold))
     # the cycles, not the answers: one question lost on the wire silences all seventeen at once
     asked = [r.get("asked_again") or () for r in rows]
+    share = spread(asked, config.ALL_IDS, 4)
     few = Counter(i for ids in asked if len(ids) <= len(config.ALL_IDS) // 2 for i in ids).most_common(1)
     most = f", servo {few[0][0]} most often" if few and 2 * few[0][1] > sum(0 < len(ids) <= len(config.ALL_IDS) // 2 for ids in asked) else ""
     sheet.reading(f"{what}: cycles in which most had to be asked for twice", sum(len(ids) > len(config.ALL_IDS) // 2 for ids in asked), f"of {len(rows)}",
                   high=max(2, round(ASKED_ALL * len(rows))), digits=0, do=PLUGS)
     sheet.reading(f"{what}: cycles in which an answer had to be asked for twice", sum(map(bool, asked)), f"of {len(rows)}{most}",
-                  high=max(3, round(ASKED_SHARE * len(rows))), digits=0, do=PLUGS)
+                  high=max(3, round(ASKED_SHARE * len(rows))), digits=0, do=NOISE if share else PLUGS)
+    pairs = {i: warmth[i] - warmth.get(i + 10 if i < 20 else i - 10, math.nan) for i in config.LEG_IDS.values() if i in warmth}
+    hot = max(pairs, key=lambda i: pairs[i] if pairs[i] == pairs[i] else -math.inf, default=None)
+    if hot is not None and pairs[hot] >= WARMER_C:
+        sheet.note(f"{what}: servo {hot} is warmer than its twin in the other leg by", pairs[hot], f"{pairs[hot]:.0f} C. With the stage over and the stop pressed, turn that joint by hand: one that goes "
+                   "harder than its twin rubs somewhere: see that no cable or print touches it")
 
 
 def judge_walk(rig, sheet, rows, what):
@@ -1411,7 +1504,13 @@ def judge_walk(rig, sheet, rows, what):
         legs, arm = ([lost[i] for i in some.values() if i in lost] for some in (config.LEG_IDS, config.ARM_IDS))
         # the arm's lead leaves the supply before the board's two tails: what the legs lose beyond the arm, they lose in their own feed. The hanging legs of stage 3 draw nothing
         sheet.reading(f"{what}: the legs' servos read lower than the arm's by", statistics.mean(legs) - statistics.mean(arm) if legs and arm else math.nan, "V", high=LEGS_FEED_V,
-                      do="With the battery disconnected, see to the two tails at the servo board, their joints and screws, and press the plugs of both legs' cables home (WIRING.md)")
+                      do="With the battery disconnected, see to the two wires at the servo board, their joints, screws and the 10 A fuse, and press the plugs of both legs' cables home (WIRING.md; MAINTENANCE.md, Inside the body)")
+        twins = {i: lost[i] - lost[i + 10 if i < 20 else i - 10] for i in config.LEG_IDS.values() if i in lost and (i + 10 if i < 20 else i - 10) in lost}
+        # a weak plug takes as much from every servo behind it, and the steps of 0.1 V decide which reads the lowest: the first of them is next to it
+        low = min((i for i in twins if twins[i] >= max(twins.values()) - 0.3), default=None)
+        if low is not None:
+            sheet.reading(f"{what}: servo {low}, or one behind it, reads lower than its twin in the other leg by", max(twins.values()), "V", high=LEG_FEED_V,
+                          do="With the battery disconnected, press that servo's plugs home and those of the one before it, and look along the cable between them (MAINTENANCE.md, Inside the body, for one inside it)")
     # between two cycles in a row that both ran the policy: a pause has rows of its own, and a stall has none
     gaps = np.array([b["t"] - a["t"] for a, b in zip(rows, rows[1:]) if a.get("policy") and b.get("policy")] or [math.nan])
     sheet.reading(f"{what}: the longest wait for a cycle", float(gaps.max()), "s", high=LONGEST_S, do=PI_BUSY)
@@ -1479,7 +1578,7 @@ def look_ahead(rig, sheet, drive):
 def supported_stand(rig, sheet):
     drive = walk_mode(rig, sheet, board=True)
     look_ahead(rig, sheet, drive)
-    rig.ask(f"The stop beside the Enter key: you press it if the robot falls. Now {LOOSE}. Three seconds after Enter the policy runs, and the robot stands by itself for ten seconds: by then the other hand is at the stop.")
+    rig.ask(f"The stop beside the PC's Enter key. If the robot falls, press the stop, not Enter. Now {LOOSE}. Three seconds after Enter the policy runs, and the robot stands by itself for ten seconds: by then the other hand is at the stop.")
     rig.say("   the other hand to the stop: the policy runs in three seconds")
     drive.run(3.0)
     drive.rows.clear()
@@ -1513,7 +1612,7 @@ def hunting(rows, last_s=5.0):
     return config.STUDY_LEGS[k].replace("_", " "), float(swings[k])
 
 
-SAME_SLOPE = ("Two places read the same slope, so it is not the floor: the IMU's board sits tilted in the body, or both legs' zeros are off alike. " + BUILDER)
+SAME_SLOPE = ("Two places read the same slope, so it is not the floor: the IMU's board sits tilted in the body, or a leg's horn has slipped. Run the same command again: on the blocks it tells a slipped horn. If it finds none, see whether the IMU's board has come loose, and press it flat onto its place (MAINTENANCE.md, Inside the body). If it repeats, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1))
 
 
 def soles_judged(sheet, when, soles, floor, floor_was=None):
@@ -1622,14 +1721,14 @@ def steps_of(rows):
         lifts.append(len(re.findall("x(?=o{%d})" % controller_at.OPEN_READS, seen)))
     gyro = np.array([r["imu"][:3] for r in rows if r.get("imu") is not None]).reshape(-1, 3)
     quiet = float(np.subtract(*np.percentile(gyro, (95, 5), axis=0)).min()) if len(gyro) else math.nan
-    return {"lifts": min(lifts), "foot": ("left", "right")[lifts.index(min(lifts))], "gyro_rad_s": quiet, "turned_deg": math.degrees(float(gyro[:, 2].sum()) * config.LOOP_S)}
+    return {"lifts": min(lifts), "other": max(lifts), "foot": ("left", "right")[lifts.index(min(lifts))], "gyro_rad_s": quiet, "turned_deg": math.degrees(float(gyro[:, 2].sum()) * config.LOOP_S)}
 
 
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, " + (
         "the stop goes to the place that has it first, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
-        "first lay the stop beside the place that has it, then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, to where it has, soles flat. ") + BEHIND[command['axis'], sign] + " "
+        "first lay the stop beside a place that has it. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
@@ -1666,7 +1765,8 @@ def one_walk(rig, sheet, drive, command, k, sign):
     sheet.reading(f"{command['say']}: the legs stood still on it for", stood_s(told), "s", high=STOOD_S, do=further)
     did = steps_of(told)
     sheet.reading(f"{command['say']}: each foot left the floor", did["lifts"], f"times by the {did['foot']} one", low=LIFTS_S * command["seconds"], digits=0,
-                  do=further + " If it did walk: a foot switch stays closed. The stop pressed, press and let go each sole by hand, and check its plug at the Pi (MAINTENANCE.md, Inside the body)")
+                  do=(f"The other foot stepped as it should. If the {did['foot']} one dragged over the floor, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1) + ". If it stepped too, its switch stays closed: t" if did["other"] >= LIFTS_S * command["seconds"] else further + ". If it did walk, a foot switch stays closed: t")
+                  + "he stop pressed, press and let go that sole by hand, and check its plug at the Pi (MAINTENANCE.md, Inside the body)")
     sheet.reading(f"{command['say']}: about its quietest axis the trunk turned to and fro by", did["gyro_rad_s"], "rad/s", low=GYRO_RAD_S,
                   do="One axis of the IMU's gyro reads nothing: the program would not see a fall about it. Run stage 1 again. " + BUILDER)
     if k == 2:

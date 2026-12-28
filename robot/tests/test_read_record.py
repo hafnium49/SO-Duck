@@ -291,7 +291,7 @@ def test_what_a_servo_carried_is_read_before_it_let_go(tmp_path):
     said = [stage.by_evidence(stop, cycles(21, [load] * 200 + [0] * 500), servos, progress) for load in (30, 300, 900)]
     assert "Nothing blocked that servo" in said[0] and said[1:] == [None, None]
     assert stage.by_evidence(stop, cycles(21, [0] * 500), servos, progress) is None                             # nothing is left from before
-    assert "MAINTENANCE.md, Inside the body" in said[0] and stage.sent_to(stage.Stop(stop.what, said[0]), 4) == {"horn", "arm"}        # to reach its plugs the arm comes off
+    assert "MAINTENANCE.md, Inside the body" in said[0] and stage.sent_to(stage.Stop(stop.what, said[0]), 4) == {"horn", "arm", "body"}        # to reach its plugs the arm comes off, and for a new one the hips
 
 
 def test_a_servo_that_started_anew_or_a_cable_that_goes_silent_twice_is_sent_to_the_plugs(tmp_path):
@@ -400,3 +400,19 @@ def test_a_recording_that_ends_in_the_middle_is_read_up_to_there(tmp_path, how):
 def test_a_reading_that_was_no_number_keeps_its_limits():
     told = read_record.told({"step": "a", "name": "the lag", "value": None, "ok": False, "high": 40.0, "unit": "ms"}, {})
     assert told == "a: the lag: no number, at most 40 wanted"
+
+
+def test_lost_answers_from_every_servo_send_to_what_they_share(tmp_path):
+    ids = list(SOUND_ALL := {i: dict(SOUND) for i in stage.config.ALL_IDS.values()})
+    noise = [(ids[k % 17],) if k % 5 == 0 else () for k in range(400)]
+    one = [(23,) if k % 10 == 0 else (ids[k % 17],) if k % 5 == 0 else () for k in range(400)]
+    stop = stage.Stop("feedback stop: servos not answering: [20]", stage.PLUGS)
+    for asked, told in ((noise, True), (one, False), (noise[:100], False), ([()] * 400, False), ([tuple(ids)] * 400, False)):
+        drive = SimpleNamespace(controller=1, rows=[{"asked_again": a} for a in asked])
+        do = stage.by_evidence(stop, drive, SOUND_ALL, stage.Progress(tmp_path, "x"))
+        assert (do == stage.NOISE) == told
+        anew = SOUND_ALL | {20: SOUND | {"Torque_Enable": 0}}                                           # it started anew: its own plug
+        assert stage.by_evidence(stop, drive, anew, stage.Progress(tmp_path, "x")) is None
+    arm = SimpleNamespace(controller=1, rows=[{"asked_again": (43 + k % 4,)} for k in range(400)])       # stage 2, a plug before servo 43
+    assert stage.by_evidence(stop, arm, {i: dict(SOUND) for i in range(40, 47)} | {20: dict(SOUND)}, stage.Progress(tmp_path, "x")) != stage.NOISE
+    assert "arm" in stage.sent_to(stage.Stop(stop.what, stage.NOISE), 5)                                # the board is reached with the arm off

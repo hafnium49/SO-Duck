@@ -651,3 +651,16 @@ def test_the_kept_recording_leaves_out_the_time_parked_but_not_what_goes_wrong_t
     walker.controller.recorder.save(path)
     told = "\n".join(read_record.motion(path))
     assert "s are left out before" in told and "the longest 20 ms" in told, told
+
+
+@needs_upstream
+@pytest.mark.parametrize("walked_h, told", [(0.5, False), (0.9, True)])
+def test_a_walk_starts_with_the_word_for_the_next_plate(tmp_path, monkeypatch, walked_h, told):
+    """It takes a day to print, and the inspection's sum, which said it alone, comes hours apart."""
+    from soduck.upkeep import Hours
+    hours = Hours(tmp_path / "hours.json")
+    hours.data["walked_s"] = hours.data["cards"][hours.data["card"]] = walked_h * 3600
+    assert hours.save()
+    walker, said = live_walker(tmp_path, monkeypatch, 5, {2: "start"})
+    walker.run()
+    assert any("print the second plate again now" in line for line in said) == told, said

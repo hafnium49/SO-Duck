@@ -190,6 +190,8 @@ class RobotRig(SimRig):
         sets, restance, tolerance = self.loaded
         arm = load_arm()
         saved = SimpleNamespace(json_config=json.loads(self.config.read_text()))
+        if self.stage != 3:
+            sets = {k: s.without(library.left_out(saved.json_config, k)) for k, s in sets.items()}
         hwi = HWI(duck_config=saved, bus=self.bus())
         hwi.record_electrical = True
         pad = SimpleNamespace(latest=None)

@@ -196,14 +196,18 @@ def stop_check(sets, data, cleared):
 
 
 def build_controller(walker, motions=DATA / "motions.json", no_pad=False, contract=None, cleared=None, pad=None,
-                     terminal=None, say=heard, recorder=None, clock=None):
+                     terminal=None, say=heard, recorder=None, clock=None, every_reach=False):
     """The controller of a live run, wired to the walker's own HWI, IMU and foot switches.
-    contract, cleared: what soduck.policy says of the policy file."""
+    contract, cleared: what soduck.policy says of the policy file. every_reach: also those that tipped this robot, on its stand (stage 3)."""
     from . import library
     from .arm import FreeControl, load_arm
     from .com import HeadInputs
     from .commands import Terminal
+    from .hwi import _from_config
     sets, restance, data = library.load(Path(motions))
+    if not every_reach:
+        kept = {"left_out": _from_config(getattr(walker, "duck_config", None), "left_out")}
+        sets = {stance: s.without(library.left_out(kept, stance)) for stance, s in sets.items()}
     tolerance = library.feet_tolerance(data)         # each stance's own, from the search: none is assumed
     refusal = library.missing_feet_tolerance(motions, tolerance)
     if refusal:
@@ -356,7 +360,7 @@ def subclass(upstream):
                 self.start_checks(self.controller.say)
                 self.controller.say(self.hours.status()[1])
                 due, message = self.hours.parts_status()
-                if due:
+                if due or "print the second plate" in message:
                     self.controller.say(message)
             self.i = 0
             self.walked_t = None                # the time of the last cycle the policy ran, for the hours walked
@@ -496,6 +500,8 @@ def subclass(upstream):
         def finish(self):
             """After the last cycle: the hours, the recording and what upstream's script saves."""
             with deaf():
+                if self.controller is not None:
+                    self.controller.shake()                              # whoever holds the gamepad: from here on it moves and stops nothing
                 self.file_faults()
                 if self.hours is not None:
                     self.hours.save()

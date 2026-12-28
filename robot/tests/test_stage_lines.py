@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import config, stage, stage_robot
+from soduck import config, stage, stage_robot, watches
 from test_soles import patient, stage_5
 from test_stage_robot import LOADED, duck, servo, tail, take
 
@@ -61,7 +61,7 @@ def test_a_loose_joint_in_the_legs_own_feed_is_seen_in_a_walk():
     judge(fed(6.6, 6.7))                                 # a battery that sags is another matter
     with pytest.raises(stage.Stop, match="the legs' servos read lower than the arm's by") as stop:
         judge(fed(6.1, 7.4))
-    assert "two tails" in stop.value.do
+    assert "10 A fuse" in stop.value.do
 
 
 def test_a_joint_that_trails_as_worn_gears_do_is_said():
@@ -367,3 +367,78 @@ def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(t
     rig._bus = SimpleNamespace(port=SimpleNamespace(close=lambda: order.append("closed")))
     stage_robot.live(rig, SimpleNamespace(say=None))
     assert order == ["closed", "opened"] and rig._bus == "the script's"
+
+
+def test_one_servo_of_the_legs_with_a_weak_supply_is_seen_in_a_walk():
+    """A volt less at one servo moves the legs' mean by a tenth."""
+    def fed(servo, less):
+        volts = dict.fromkeys(config.ALL_IDS.values(), 7.4) | {servo: 7.4 - less}
+        return [r | {"voltage_by_id": volts} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])]
+    judge(fed(24, 0.75))
+    for servo in (24, 13):
+        with pytest.raises(stage.Stop, match=f"servo {servo}, or one behind it, reads lower than its twin in the other leg by") as stop:
+            judge(fed(servo, 0.85))
+        assert "the one before it" in stop.value.do
+    rows = fed(20, 0.0)                                  # a weak plug before the second servo of the leg: all behind it lose as much, and the last reads the lowest by a step
+    rows = [r | {"voltage_by_id": r["voltage_by_id"] | {21: 6.5, 22: 6.4, 23: 6.5, 24: 6.3}} for r in rows]
+    with pytest.raises(stage.Stop, match="servo 21, or one behind it"):
+        judge(rows)
+
+
+def test_a_leg_servo_warmer_than_its_twin_is_said():
+    for warm, said in ((41, False), (42, True)):
+        rows = [r | {"temperature": dict.fromkeys(config.ALL_IDS.values(), 30) | {13: warm}} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])]
+        sheet = stage.Sheet(lambda text: None)
+        stage_robot.asked_twice(sheet, rows, "forward")
+        assert any("servo 13 is warmer than its twin" in r["name"] for r in sheet.rows) == said
+
+
+def test_answers_lost_from_every_servo_send_to_the_board_and_not_to_a_plug():
+    ids = list(config.ALL_IDS.values())
+    for asked, do in (([(ids[k % 17],) for k in range(100)], stage.NOISE), ([(23,)] * 100, stage.PLUGS), ([(ids[k * 5 % 17],) for k in range(6)], stage.NOISE),
+                      ([(20 + k % 5,) for k in range(100)], stage.PLUGS), ([(23,) if k % 5 < 2 else (ids[k % 17],) for k in range(170)], stage.PLUGS)):
+        rows = [{"asked_again": a, "temperature": dict.fromkeys(ids, 30)} for a in asked]
+        with pytest.raises(stage.Stop, match="had to be asked for twice") as stop:
+            stage_robot.asked_twice(stage.Sheet(lambda text: None), rows, "forward")
+        assert stop.value.do == do
+
+
+def standing(feet):
+    drive_arm = armlib.load_arm()
+    hub = list(LOADED[0]["study"].hub)
+    up = stage_robot.settling.up_in_trunk(drive_arm, np.asarray(hub[:10], float))
+    return drive_arm, [{"feet": f, "imu": [0.0, 0.0, 0.0, *(9.81 * up)], "present": hub} for f in feet]
+
+
+@pytest.mark.parametrize("foot", ["left", "right"])
+def test_a_dead_foot_switch_is_told_from_a_foot_in_the_air(foot):
+    k = ("left", "right").index(foot)
+    shut, gone = (True, True), tuple(n != k for n in (0, 1))
+    arm, rows = standing([shut] * 20 + [gone] * 300)
+    with pytest.raises(stage.Stop, match=f"the {foot} foot's switch open for: 6.00 s") as stop:
+        stage_robot.floor_check(stage.Sheet(lambda text: None), rows, True, None, "study 20", arm)
+    assert stop.value.do == stage_robot.SWITCH_OPEN and "body" in stage.sent_to(stop.value)
+    for n, what in ((149, None), (151, "switch open for: 3.02")):
+        arm, some = standing([shut] * 20 + [gone] * n)
+        with pytest.raises(stage.Stop, match=what or "a sole off the floor for") as stop:
+            stage_robot.floor_check(stage.Sheet(lambda text: None), some, True, None, "study 20", arm)
+    # the trunk went over with it: a foot in the air. Both open: no switch. Closed again after nine seconds: a sole that pressed lightly
+    for rad in (0.3, math.radians(2.5)):
+        over = [r | {"imu": [0.0, 0.0, 0.0, *(watches.turned([0, 0, 1], [0, math.sin(rad), math.cos(rad)], r["imu"][3:6]) if n > 150 else r["imu"][3:6])]} for n, r in enumerate(rows)]
+        with pytest.raises(stage.Stop, match="a sole off the floor for") as stop:
+            stage_robot.floor_check(stage.Sheet(lambda text: None), over, True, None, "study 20", arm)
+        assert stop.value.do == stage_robot.SOLES_FLAT
+    arm, both = standing([shut] * 20 + [(False, False)] * 300)
+    with pytest.raises(stage.Stop, match="a sole off the floor for"):
+        stage_robot.floor_check(stage.Sheet(lambda text: None), both, True, None, "study 20", arm)
+    arm, light = standing([shut] * 20 + [gone] * 450 + [shut] * 20)
+    stage_robot.floor_check(stage.Sheet(lambda text: None), light, True, None, "study 20", arm)
+
+
+def test_a_foot_switch_that_flickers_is_said_and_stops_nothing():
+    for times, said in ((19, False), (20, True)):
+        arm, rows = standing([(k % 10 != 5 or k // 10 >= times, True) for k in range(400)])
+        for foot, some in (("left", rows), ("right", [r | {"feet": r["feet"][::-1]} for r in rows])):
+            sheet = stage.Sheet(lambda text: None)
+            stage_robot.floor_check(sheet, some, True, None, "study 20", arm)
+            assert any(f"the {foot} foot's switch opened for one cycle" in r["name"] for r in sheet.rows) == said

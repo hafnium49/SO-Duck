@@ -529,16 +529,35 @@ def cmd_inspected(args, say=print, hands=None):
     try:
         if args.interval is not None and args.interval > MOST_BETWEEN_H:
             raise ValueError(f"interval: {MOST_BETWEEN_H:g} hours at the most, not {args.interval:g} (MAINTENANCE.md)")
+        if args.interval is not None and not args.interval > 0:
+            raise ValueError(f"interval: a positive number of hours, not {args.interval!r}")
+        # A loose screw that waits for its day is no change, and five times y had said that all is well
+        progress = stage.Progress(stage.RECORD, stage.program_digest())
+        if progress.path.exists():
+            hands = hands or armprep.Hands(say=say)
+            line = ""
+            try:
+                while line not in ("y", "yes", "n", "no"):
+                    line = hands.ask("\n>>> Is everything mended that the inspection found? y: yes, or it found nothing. n: something still waits, and the robot neither walks nor picks up before.\n    Type y or n, then press Enter.").strip().lower()
+            except (armprep.Refused, KeyboardInterrupt, EOFError):
+                say("Nothing is recorded: the inspection's first question is still to be answered. The same command asks again")
+                return 1
+            if line[0] == "n":
+                progress.data["unmended"] = True
+                progress.save()
+                say("The inspection is not recorded, and the robot does not walk. Mend what was found, then the same command again")
+                return 0
         interval = hours.inspected(args.interval)
     except ValueError as exc:
         say(f"not recorded: {exc}")
         return 2
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
     # A screw that was tightened, or a servo's horn that was loose, has moved a zero, and nothing measures a zero as it walks.
-    progress = stage.Progress(stage.RECORD, stage.program_digest())
     keys = [k for k in ("horn", "arm", "lead", "cells", "body") if progress.passed(stage.TOUCHED[k][0]) or progress.steps(stage.TOUCHED[k][0])]          # half way too
+    if progress.data.pop("unmended", None) is not None and not keys:
+        progress.save()
     if keys:
-        progress.ask(*keys)
+        progress.ask(*keys)                              # in one write with the mark that goes
         hands = hands or armprep.Hands(say=say)
         try:
             for key in keys:
