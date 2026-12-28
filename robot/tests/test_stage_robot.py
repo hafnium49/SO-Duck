@@ -303,6 +303,21 @@ def test_the_arm_may_trail_its_goal_as_it_arrives_with_the_weight(tmp_path):
     assert take(rig, 3, "voltage") == 0, tail(rig)
 
 
+def test_a_weight_that_is_too_heavy_is_named(tmp_path):
+    rig, port = duck(tmp_path, 3)
+    rig.hands.answers["Let the weight hang"] = lambda p: setattr(p.world, "payload", 0.3)
+    assert take(rig, 3, "voltage") == 1
+    stopped(rig, 3, "servo 44 (wrist_flex): ", "weigh what hangs on the jaw")
+
+
+def test_a_dead_foot_switch_at_the_setting_down_is_named(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    soles = rig.soles_seen
+    rig.soles_seen = lambda: (False, soles()[1])
+    assert take(rig, 4, "template", "set_down") == 1
+    stopped(rig, 4, "both foot switches are closed: no (the left foot's open)", "it is its switch")
+
+
 @pytest.mark.parametrize("ohm, sound", [(0.12, True), (0.2, True), (0.45, False)])
 def test_the_batterys_resistance_is_read_as_the_arm_lifts(tmp_path, ohm, sound):
     """The arm rests in its heaviest posture on its gears' friction, and draws a third there of what it does as it sets off back. Read at rest,
@@ -997,9 +1012,9 @@ def test_a_foot_that_lifts_is_the_word_even_where_the_imu_is_silent(open_for, sa
 def test_a_sole_that_presses_lightly_far_out_is_said_and_not_stopped(tmp_path):
     """All the weight on the other foot, or on the toes: a switch opens, and the trunk stands where its legs have it on flat soles."""
     rig, _ = duck(tmp_path, 4)
-    when(rig, "study 20: the legs", lambda q: opens(q, (True, False), cycles=40))
+    when(rig, "study 20: the legs", lambda q: opens(q, (True, False), cycles=200))
     assert take(rig, 4) == 0, tail(rig)
-    assert any("a sole pressed lightly for: 0.80 s" in t for t in rig.said), [t for t in rig.said if "sole" in t][-5:]
+    assert any("a sole pressed lightly for: 4.00 s" in t for t in rig.said), [t for t in rig.said if "sole" in t][-5:]
 
 
 def test_after_a_fall_nothing_goes_on_before_stage_2_has_passed_anew(tmp_path):
@@ -1370,7 +1385,7 @@ def test_a_policy_that_stands_still_on_its_command_has_not_walked(tmp_path):
     cleared(rig)
     rig.steps = lambda commands: False
     assert take(rig, 5) == 1
-    stopped(rig, 5, "forward, slowly: each foot left the floor: 0 times")
+    stopped(rig, 5, "forward, slowly: each foot left the floor: 0 times", "Push the stick further over")
 
 
 def round_to_its_left(rig):
@@ -1391,7 +1406,7 @@ def test_a_walk_has_steps_and_an_imu_that_tells_of_them(tmp_path, change, words)
     rig.gate_file.write_text(walk)
     walking(rig, {"right_x": -0.9} if '"axis": "yaw"' in walk else {"left_y": -0.9}, 3.4)
     assert take(rig, 5) == 1, tail(rig)
-    stopped(rig, 5, words)
+    stopped(rig, 5, words, *["The other foot stepped as it should"] * (words == "each foot left the floor"))
 
 
 def jitter():

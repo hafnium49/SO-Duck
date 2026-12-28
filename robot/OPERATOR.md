@@ -217,7 +217,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 
 | Message | Means |
 | --- | --- |
-| servo N: too hot | Within 10 °C of its own protection limit, and an arm's at 55 °C, from where the printed plastic softens. In Arm the arm goes home and parks by itself, told as with a flat battery: "a servo is too hot: …" and the rest as at "battery critical: …". Then hold B, and ten minutes with the power off. If the arm does not park, support it and press the stop |
+| servo N: too hot | Within 10 °C of its own protection limit, and an arm's at 55 °C, from where the printed plastic softens. In Arm the arm goes home and parks by itself, told as with a flat battery: "a servo is too hot: …" and the rest as at "battery critical: …". Then hold B, and ten minutes with the power off. If the same joint alone gets hot again, turn it by hand, the stop pressed: one that goes harder than its neighbours rubs somewhere. If the arm does not park, support it and press the stop |
 | servo N: at its torque limit for … s | Saturated longer than the stop rule allows |
 | servo N: … deg behind its target | Position error above its figure: something holds the joint, or, if nothing touches the arm, the servo no longer pushes. Hold the robot by its body, support the arm and press the stop; release it only with the robot on its stand. If it comes again with nothing touching the arm, that servo gets [a new one](../MAINTENANCE.md#changing-a-servo), prepared first |
 | servo N: held back from its target | Its goal, with the correction for its sag, reached the bound of what a correction may add |

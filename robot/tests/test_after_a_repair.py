@@ -153,6 +153,8 @@ PLUGS = stage.PLUGS
     ("both foot switches close on the blocks: no", "If one switch stays open, check its plug at the Pi (MAINTENANCE.md, Inside the body)", ["arm", "body"]),
     ("forward: stands still after: nan s", stage_robot.TREMBLES, ["horn"]),
     ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "The next time, set both soles flat", []),
+    ("the floor slopes by: 3.90 deg", stage_robot.SAME_SLOPE, ["arm", "body"]), ("the left foot's switch open for: 4.00 s", stage_robot.SWITCH_OPEN, ["arm", "body"]),
+    ("standing: cycles in which an answer had to be asked for twice: 80 of 500", stage.NOISE, ["arm"]),
     ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert sorted(stage.sent_to(stage.Stop(what, do))) == keys
