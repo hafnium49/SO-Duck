@@ -89,7 +89,12 @@ def test_an_arm_that_was_touched_is_no_weak_reach(tmp_path):
     drive = SimpleNamespace(machine=SimpleNamespace(mode="arm"))
     stage_robot.tipped(rig, drive, "study", "92", "study 92: the arm off its target: 4.0 deg", 9)
     assert not (tmp_path / "tipped.json").exists()
-    for what, mode in (("study 92: a sole off the floor for: 0.4 s", "arm"), ("fallen: the IMU reads 50 deg", "arm"), ("anything", "fallen")):
+    drive.machine.mode = "fallen"
+    stage_robot.tipped(rig, drive, "study", "92", "servos not answering: [23]", 9)
+    drive.machine.mode = "arm"
+    stage_robot.tipped(rig, drive, "study", "92", "study 92: a sole off the floor for: 0.4 s", 9, leaned=1.0)       # a switch, the trunk where its legs have it
+    assert not (tmp_path / "tipped.json").exists()
+    for what, mode in (("study 92: a sole off the floor for: 0.4 s", "arm"), ("fallen: the IMU reads 50 deg", "arm"), ("servo 45: behind its target", "fallen")):
         drive.machine.mode = mode
         stage_robot.tipped(rig, drive, "study", "92", what, 4)
         assert json.loads((tmp_path / "tipped.json").read_text())["reach"] == "92"
@@ -121,3 +126,23 @@ def test_the_walking_program_leaves_it_out_too_and_stage_3_takes_it(every_reach)
     machine = walk.build_controller(walker, no_pad=True, terminal=types.SimpleNamespace(), every_reach=every_reach).machine
     assert ("84" in machine.sets["walking"].targets, "92" in machine.sets["study"].targets) == (every_reach, every_reach)
     assert "92" in machine.sets["walking"].targets
+
+
+def test_a_fault_that_begins_half_way_is_not_waved_away_reach_by_reach(tmp_path):
+    """A horn that slips at the fifth reach: with a y at every run stage 4 passed without one good reach since. A reviewer found it."""
+    names = (*NAMES[:4], "07", "92", "01", "00")
+    rig, port = duck(tmp_path, 4, targets=names)
+    tips_at(rig, ("07", "92", "01", "00"))
+    rig.hands.answers["leave this one out for good"] = lambda p: "y"
+    for _ in range(3):
+        assert take(rig, 4, "template", "set_down", "study") == 1, tail(rig)
+        again(rig, port)
+    assert len([t for t in rig.hands.asked if "leave this one out" in t]) == 1 and json.loads(rig.config.read_text())["left_out"] == {"study": ["07"]}
+
+
+def test_a_servo_changed_since_gives_every_reach_another_try(tmp_path):
+    from soduck import stage
+    file = tmp_path / "duck_config.json"
+    armprep.merge_config(file, left_out={"study": ["92"]}, x=1)
+    stage.nothing_left_out(file)
+    assert json.loads(file.read_text()) == {"left_out": {}, "x": 1}

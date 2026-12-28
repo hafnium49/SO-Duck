@@ -561,7 +561,7 @@ def test_a_flaky_plug_does_not_write_the_hours_at_every_cycle(tmp_path, monkeypa
     monkeypatch.setattr(upkeep, "time", types.SimpleNamespace(monotonic=lambda: now[0], strftime=upkeep.time.strftime))
     h, saves = upkeep.Hours(tmp_path / "h.json"), []
     save = h.save
-    h.save = lambda: saves.append(now[0]) or save()
+    h.save = lambda sync=True: saves.append(now[0]) or save(sync)
     for k in range(501):
         h.saw({}, {KNEE: "did not answer"} if k % 2 else {}, False)
         h.file()

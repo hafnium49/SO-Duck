@@ -70,7 +70,8 @@ def pack(config, progress, folder):
     if progress.data.pop("known_asks", None) is not None:    # answered for this pass. After the next one's fall it is asked anew
         progress.save()
     path = Path(folder) / FILE
-    stored(path, json.dumps({"after_floor": bool(progress.data.get("known_floor")), "after": progress.data["passed"]["1"], "passed": progress.data["passed"]["2"],
+    ends = (_read(path) or {}).get("ends", [])               # the passes that this one follows (begun), whatever the PC's clock says
+    stored(path, json.dumps({"ends": ends, "after_floor": bool(progress.data.get("known_floor")), "after": progress.data["passed"]["1"], "passed": progress.data["passed"]["2"],
                              "config": {k: data[k] for k in FOUND}}, indent=1))
     return path
 
@@ -95,8 +96,9 @@ def to_pi(record, config, progress, say=print):
         if not progress.passed(2):
             say("this PC's stage 2 came after another stage 1 than the one that the Duck has: it is not taken. Stage 2 comes again")
         return False
-    held, new = (p.get("at") if isinstance(p, dict) else None for p in (progress.data["passed"].get("2"), found["passed"]))
-    if held and new and str(new) < str(held):                 # never brought here, and another PC has taken stage 2 since
+    before = progress.data["passed"].get("2")
+    held, new = (p.get("at") if isinstance(p, dict) else None for p in (before, found["passed"]))
+    if held and new and str(new) < str(held) and before not in found.get("ends", ()):                 # never brought here, and another PC has taken stage 2 since
         say(f"this PC's stage 2 of {new} is older than the one that the Duck has, of {held}: it is not taken")
         return False
     armprep.merge_config(config, **{k: found["config"][k] for k in FOUND})
@@ -121,10 +123,10 @@ def servos_new(joints, record=None, config=None, on_pc=False):
     progress, keys = stage.Progress(record, stage.program_digest()), set()
     if not on_pc:
         to_pi(record, config or os.path.expanduser("~/duck_config.json"), progress)
-    for joint in joints:
+    for joint, _, measured in (j.partition(":") for j in joints):            # measured: stage 2 has passed since
         if joint in joints_of.LEG_IDS and not on_pc:
             keys.add("horn")
-        if (joint not in joints_of.LEG_IDS or "_hip_" in joint) and (not on_pc or progress.steps(2)):        # for a hip servo the arm comes off
+        if not measured and (joint not in joints_of.LEG_IDS or "_hip_" in joint) and (not on_pc or progress.steps(2)):        # for a hip servo the arm comes off
             keys.add("arm")
         if joint == "shoulder_yaw" or joint.endswith(("_hip_yaw", "_hip_roll")):          # the body is opened
             keys.add("body")
