@@ -119,27 +119,31 @@ def test_the_stops_trial_is_made_again_when_enter_came_early_or_the_board_was_ou
     assert code == 0, said[-3:]
 
 
-@pytest.mark.parametrize("what, done", [("goes with its supply", True), ("the cable was out", True), ("the cable is broken", False), ("not in line", False)])
+@pytest.mark.parametrize("what, done", [("goes with its supply", True), ("the cable was out", True), ("the cable is broken", False), ("not in line", False), ("not in line, the cable out", False), ("pressed too late", True), ("slow", True), ("left pressed", True), ("left pressed for good", False), ("left pressed for good, the cable late", False)])
 def test_a_board_that_goes_away_with_its_supply_and_a_cable_that_was_out(what, done):
     """Each opening of the port is its own: one that broke stays broken. A board that lives off the servos' supply would have ended every preparation."""
-    here = {"supply": True, "cable": True}
+    here, slow = {"supply": True, "cable": True}, []
 
     def opened():
         port = SimPort([SimServo(43)])
-        write, was = port.write, here["cable"] and (here["supply"] or what != "goes with its supply")
+        write, was = port.write, here["cable"] and (here["supply"] or what not in goes)
+        if what == "slow" and here["supply"] and len(asked) == 3 and len(slow) < 3:             # the PC takes its time to find it again
+            slow.append(1)
+            was = False
         if not was:
             raise OSError("no such device")
 
         def through(data):
             nonlocal was
-            was = was and here["cable"] and (here["supply"] or what != "goes with its supply")
+            was = was and here["cable"] and (here["supply"] or what not in goes)
             if not was:
                 raise OSError("device gone")
             port.servos[43].mute = not here["supply"]
             return write(data)
         port.write = through
         return Bus(port)
-    held, asked = {"bus": opened()}, []
+    goes, asked = ("goes with its supply", "slow", "pressed too late", "left pressed", "left pressed for good"), []
+    held = {"bus": opened()}
 
     class Lazy:
         def __getattr__(self, name):
@@ -148,21 +152,23 @@ def test_a_board_that_goes_away_with_its_supply_and_a_cable_that_was_out(what, d
     def ask(text):
         asked.append(text)
         if "Press the stop and leave" in text:
-            here["supply"] = what == "not in line"
-            here["cable"] = {"the cable was out": len(asked) > 1, "the cable is broken": False}.get(what, True)
+            here["supply"] = what.startswith("not in line")
+            here["cable"] = {"the cable was out": len(asked) > 1, "the cable is broken": False, "not in line, the cable out": False, "left pressed for good, the cable late": False}.get(what, True)
         elif "Release the stop" in text:
-            here["supply"] = True
-        elif "Press it again" in text:
-            here["supply"] = False
+            here["supply"], here["cable"] = not what.startswith("left pressed"), what != "the cable is broken"
+        elif "Nothing came back" in text:
+            here["supply"] = not what.startswith("left pressed for good")
+        elif "Press the stop again" in text:
+            here["supply"] = what.startswith("not in line") or what == "pressed too late" and "It is back" in text
     from types import SimpleNamespace
     trial = lambda: armprep.cuts_the_supply(Lazy(), [43], SimpleNamespace(ask=ask), lambda s: None, lambda: held.update(bus=opened()))  # noqa: E731
     if done:
         trial()
         assert not here["supply"]                                                    # the next prompt takes the servo off with the stop pressed
     else:
-        with pytest.raises(armprep.Refused, match="still answers" if what == "not in line" else "USB cable home"):
+        with pytest.raises(armprep.Refused, match={"the cable is broken": "USB cable home", "left pressed for good": "USB cable home", "left pressed for good, the cable late": "the servo does not answer"}.get(what, "still answers")):
             trial()
-    assert len(asked) == {"goes with its supply": 4, "the cable is broken": 3}.get(what, 2), asked
+    assert len(asked) == {"goes with its supply": 4, "slow": 4, "the cable is broken": 4, "not in line, the cable out": 5, "pressed too late": 5, "left pressed": 5, "left pressed for good": 4, "left pressed for good, the cable late": 4}.get(what, 2), asked
 
 
 def test_a_servo_that_something_holds_is_not_called_one_that_forgets_its_settings(tmp_path):
@@ -993,7 +999,7 @@ def test_the_servo_board_is_found_by_its_usb_chip(monkeypatch):
             bus.find_port(ports)
     said = []
     monkeypatch.setattr(bus, "find_port", lambda: (_ for _ in ()).throw(ValueError("no servo board is plugged in")))
-    assert cli.cmd_prepare(cli.parser().parse_args(["prepare"]), say=said.append) == 1 and said == ["STOP: no servo board is plugged in"]
+    assert cli.cmd_prepare(cli.parser().parse_args(["prepare"]), say=said.append) == 1 and said[0].startswith("STOP: no servo board is plugged in") and "with its supply on" in said[0]
 
 
 @pytest.mark.parametrize("line, means", [("ｙ\n", "y"), (" Ｎ \n", "N"), ("ん\n", "n"), ("はい\n", "y"), ("いいえ\n", "n"), ("１５．８\n", "15.8"), ("\n", ""), ("no\n", "no")])

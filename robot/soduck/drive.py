@@ -134,6 +134,7 @@ class Drive:
 
     def look_on(self, upright, seconds=3.0):
         """After the stop: whether the robot lies. The fall watch's own 35 degrees may be a robot that is carried nose down to its stand."""
+        self.before_look = list(self.rows)              # what led to the stop, for the advice
         fall = self.controller.fall
         before, self.watching = fall.fallen, False
         read = [row["imu"][3:6] for row in self.run(seconds) if row is not None and row.get("imu") is not None]

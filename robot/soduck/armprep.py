@@ -31,7 +31,7 @@ import numpy as np
 
 from . import config
 from . import feetech as ft
-from .bus import BusError
+from .bus import BusError, PortError
 
 FOLLOWER_IDS = dict(zip(("shoulder_yaw", "shoulder_pitch", "forearm_pitch", "wrist_flex", "wrist_roll", config.JAW),
                         range(1, 7)))       # an SO-101 follower's IDs, 1 at the base to 6 at the gripper
@@ -258,11 +258,42 @@ def cuts_the_supply(bus, ids, hands, wait, reconnect=None):
     if still:
         raise Refused(NOT_IN_LINE.format(", ".join(map(str, still))))
     hands.ask("Release the stop, still nothing unplugged, then press Enter: it is seen whether the board comes back with its supply.")
-    wait(1.0)
-    _anew(reconnect)
-    if heard(bus, ids) != list(ids):
-        raise Refused("the arm's board does not answer, so whether the stop cuts the supply is not known. Push the board's USB cable home at both ends, then run the same command again")
-    hands.ask("It does, and the stop works. Press it again and leave it pressed, then press Enter.")
+    back = _back(bus, ids, wait, reconnect)
+    if back != list(ids):
+        hands.ask("Nothing came back. " + ("Turn the stop's button until it springs out" if back == [] else "Turn the stop's button until it springs out, and push the board's USB cable home at both ends") + ", then press Enter.")
+        back = _back(bus, ids, wait, reconnect)
+    if back != list(ids):
+        raise Refused("with the stop released the servo does not answer, so whether the stop cuts the supply is not known. Press the stop, push the plugs of the stop, the supply and the servo home, then run the same command again" if back == [] else
+                      "the arm's board does not answer, so whether the stop cuts the supply is not known. Push the board's USB cable home at both ends, then run the same command again")
+    for again in ("It is back. ", "The servo still answers: the stop is not pressed yet. "):          # a cable that came home at the third step looks like a board that did
+        hands.ask(f"{again}Press the stop again and leave it pressed, then press Enter.")
+        wait(1.0)
+        if not (still := heard(bus, ids)):
+            return
+    raise Refused(NOT_IN_LINE.format(", ".join(map(str, still))))
+
+
+def _back(bus, ids, wait, reconnect):
+    """heard(), for a board that the PC may need some seconds to find again."""
+    for _ in range(LOOKS):
+        wait(1.0)
+        _anew(reconnect)
+        if (answer := heard(bus, ids)) == list(ids):
+            break
+    return answer
+
+
+def _found(bus, reconnect, wait):
+    """scan(), through the port opened anew. A board that went away with its supply is not there again at once."""
+    if reconnect is None:
+        return scan(bus)
+    for left in reversed(range(LOOKS)):
+        try:
+            return scan(reconnect())
+        except (PortError, OSError):
+            if not left:
+                raise
+            wait(1.0)
 
 
 def _anew(reconnect):
@@ -408,6 +439,7 @@ def _alone(bus, joint, found):
     return found[0]
 
 
+LOOKS = 5                                 # seconds that a board gets to show itself on the USB again
 NOT_IN_LINE = ("the stop is pressed, and servo {} still answers: it does not cut the supply. Pull the supply's mains plug. The short adapter with the stop goes between the 7.5 V supply and the arm's board "
                "(WIRING.md, Power for stage 2). Then run the same command again")
 ELBOW = " (the elbow)"                    # as hollow/BUILD.md calls it
@@ -439,10 +471,10 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
               "The board on dry wood or card, no wire end, screw or tool under or beside it. The stop between the supply and the board pressed: plug in only the new "
               "seventh servo, the one that was in no arm, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
               "and release the stop, then press Enter. It is the first power through your own wiring: if the servo or the board gets hot, smells or smokes, press the stop and pull the mains plug.")
-    found = scan(bus) if reconnect is None else scan(reconnect())
+    found = _found(bus, reconnect, wait)
     if not found:                               # mostly the stop, still pressed: that is no reason to begin again
         hands.ask("The servo does not answer. Press the stop, push the plug home at both ends, and see that the supply is on. Then release the stop and press Enter.")
-        found = scan(bus) if reconnect is None else scan(reconnect())
+        found = _found(bus, reconnect, wait)
     servo_id = _alone(bus, NEW_JOINT, found)
     if servo_id in FOLLOWER_IDS.values() and servo_id != 1:      # a new one answers on 1. Taken here, two would end as the seventh
         raise Refused(f"this servo has the follower's ID {servo_id}: it is one of its six. Press the stop, plug in the new one, that was in no arm, and run the same command again")
@@ -451,10 +483,10 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     one(NEW_JOINT, servo_id, last=True)
     cuts_the_supply(bus, [config.ARM_IDS[NEW_JOINT]], hands, wait, reconnect)
     hands.ask("Take that servo off, the stop still pressed, and plug the follower's six servos in one chain into the board. Lay them in a row, their shafts up, a flag of tape on each shaft: one after the other turns, and you write its number on it. Release the stop, then press Enter.")
-    found = scan(bus) if reconnect is None else scan(reconnect())
+    found = _found(bus, reconnect, wait)
     if not found:                               # seven servos one by one would be a poor way to find the stop still pressed
         hands.ask("No servo answers. Press the stop, push each plug of the chain home, and see that the supply is on. Then release the stop and press Enter.")
-        found = scan(bus) if reconnect is None else scan(reconnect())
+        found = _found(bus, reconnect, wait)
     chain = chain_of(found)
     if chain:
         _supply(bus, chain.values())
@@ -469,9 +501,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         rest = [j for j in config.ARM_IDS if j != NEW_JOINT]
     for k, joint in enumerate(rest):
         hands.ask(f"Press the stop, plug in only the servo that will be {joint}, release the stop, then press Enter.")
-        if reconnect is not None:
-            reconnect()
-        servo_id = _alone(bus, joint, scan(bus))
+        servo_id = _alone(bus, joint, _found(bus, reconnect, wait))
         _supply(bus, [servo_id])
         _kind(bus, [servo_id], hands)
         one(joint, servo_id, last=k == len(rest) - 1)
