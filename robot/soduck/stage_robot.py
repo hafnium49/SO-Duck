@@ -590,8 +590,10 @@ def soles_and_level(rig, sheet):
     off = off_zero(rig, hub_legs())
     pressed = twist_of(off)
     flat = "Clean both blocks and soles, and push both soles flat onto them"
-    if not abs(pressed - stage_3s_twist(rig)) <= SEATED_DEG:      # a foot not quite down, one time in ten: once more, as every other reading of the soles
-        rig.ask(f"The soles read {abs(pressed - stage_3s_twist(rig)):.1f} degrees otherwise than a moment ago. Press each heel and each toe down onto its block, one after the other, then lay a hand across both feet, and keep it there for the Enter.")
+    level = (0.0, 0.0, 1.0)
+    other = max(abs(pressed - stage_3s_twist(rig)), abs(alike_of(off, level) - alike_of(stage_3s_legs(rig), level)), key=lambda d: (not math.isfinite(d), d))
+    if not other <= SEATED_DEG:      # a foot not quite down, one time in ten, or both heels alike: once more, as every other reading of the soles
+        rig.ask(f"The soles read {other:.1f} degrees otherwise than a moment ago. Press each heel and each toe down onto its block, one after the other, then lay a hand across both feet, and keep it there for the Enter.")
         sheet.note("the soles' twist before it was read once more", round(pressed, 2), f"{pressed:.2f} deg")
         off = off_zero(rig, hub_legs())
         pressed = twist_of(off)

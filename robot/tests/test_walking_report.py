@@ -130,7 +130,7 @@ def test_the_walks_with_play_in_the_gears_are_the_records():
 
 def test_the_walks_with_zeros_off_alike_are_the_record():
     rows = [[c.strip() for c in line.strip("|\n ").split("|")] for line in (WALKING / "alike.txt").read_text(encoding="utf-8").splitlines() if " deg |" in line]
-    part = (WALKING / "REPORT.md").read_text(encoding="utf-8").split("### Leg zeros off alike in both legs")[1].split("\n## ")[0]
+    part = (WALKING / "REPORT.md").read_text(encoding="utf-8").split("### Leg zeros off alike in both legs")[1].split("\n### ")[0]
     count = lambda size, column, only="": [sum(int(r[column].split(" in ")[k]) for r in rows if size in r[1] and only in r[0]) for k in (0, 1)]      # noqa: E731
     table = [[c.strip() for c in line.strip("| ").split("|")] for line in part.splitlines() if re.match(r"\| (The|Hips|Knees)", line)]
     names = ["ankle", "knee", "hip pitch", "hip pitch, and the knee against it", "knee, and the ankle against it"]
