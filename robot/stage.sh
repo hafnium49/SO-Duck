@@ -87,7 +87,7 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
     echo "   If ssh asks whether to go on connecting, type yes."
     name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
-        stop "this PC did not get into the Duck" "If the Duck was only just switched on, wait two minutes and run the same command again. If the line above says \"Permission denied\", the user name is another one, or this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. That asks for the password of the Duck's own user, which came with the Duck, and shows nothing while you type. If it refuses it, look at the user name too. Then run the same command again. Otherwise see that the Duck and this PC are on the same network and that the address is right"
+        stop "this PC did not get into the Duck" "If the Duck was only just switched on, wait two minutes and run the same command again. If the line above says \"Permission denied\", the user name is another one, or this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. That asks for the password of the Duck's own user, which came with the Duck, and shows nothing while you type. If it refuses it, look at the user name too. It then offers to try a login: do not, for on the Duck as you bought it each login starts its walking program once more. Then run the same command again. Otherwise see that the Duck and this PC are on the same network and that the address is right"
     said=$(LC_ALL=C ssh "${opts[@]}" "$at" true < /dev/null 2>&1) || true
     [[ $said != *"Permission denied"* ]] ||                        # the first command could ask for the key's passphrase, and no later one does
         stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE${SODUCK_KEY:+ \"${SODUCK_KEY/#\~/$HOME}\"}   It holds as long as this window is open. Then run the same command again here."
@@ -185,6 +185,14 @@ send_program() {
     missing='' save_it=''                                # looked for again: the files can have been saved since the first look
     policy_files
     end_what_runs
+    local made theirs
+    made=$(git -C "$here" log -1 --format=%ct -- . 2>/dev/null) || made=''
+    theirs=$(remote <<<'cat ~/so_duck/made 2>/dev/null' 2>/dev/null) || theirs=''
+    if [[ $made =~ ^[0-9]+$ && $theirs =~ ^[0-9]+$ ]] && ((theirs > made)) && ! same_program; then       # a second PC, which nobody has brought up to date
+        printf "\n>>> The program on the Duck is newer than this PC's. The older one does not know everything that the newer one has written down.\n"
+        ! yes_or_no "Leave the newer one on the Duck, and bring this PC up to date first?" ||
+            stop "this PC's program is older than the Duck's" "The stop stays pressed. git switch main, then git pull, both in the repository's folder; then run the same command again."
+    fi
     if [[ ! -d $make ]]; then
         rm -rf "$make.part"
         git clone --quiet "${SODUCK_UPSTREAM:-$UPSTREAM}" "$make.part" || stop "upstream's runtime could not be fetched" "Check this PC's internet connection, then run it again."
@@ -196,6 +204,7 @@ send_program() {
     git -C "$make" -c core.autocrlf=false archive "$BASE" scripts mini_bdx_runtime | tar -xf - -C "$part/runtime"
     cp "$here/fork/soduck_walk.py" "$part/runtime/scripts/"
     tar -cf - -C "$here" --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests . | (mkdir "$part/robot" && tar -xf - -C "$part/robot")
+    [[ -z $made ]] || echo "$made" > "$part/made"
     for f in policy.onnx policy.contract.json policy.cleared.json; do [[ ! -f $own/$f ]] || cp "$own/$f" "$part/"; done
     tar -czf - -C "$part" . | ssh "${opts[@]}" "$target" 'rm -rf ~/so_duck.new && mkdir ~/so_duck.new && tar -xzf - -C ~/so_duck.new'
     rm -rf "$part"
@@ -240,15 +249,16 @@ mkdir -p ~/so_duck_record/stage1
 EOF
 }
 
+UNCOUNTED="note: the Duck's count of the hours walked could not be compared with this PC's copy. If it says less than you know, run the same command again"
 hours_kept() {  # the count of the hours that the printed parts have walked: a copy of it here, and back onto a card that lost it
     local kept=$HOME/so-duck-record/hours.json code=0
     if [[ -s $kept ]]; then
-        remote <<<'mkdir -p ~/so_duck_record' 2>/dev/null || return 0
-        copy "$kept" "$target:so_duck_record/hours_from_pc.json" 2>/dev/null || return 0
+        { remote <<<'mkdir -p ~/so_duck_record' && copy "$kept" "$target:so_duck_record/hours_from_pc.json"; } 2>/dev/null || { echo "$UNCOUNTED"; return 0; }
         remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck hours --kept ~/so_duck_record/hours_from_pc.json' 2>/dev/null || code=$?
         if ((code == 3)); then           # what is on the Duck does not replace it unseen
             mv "$kept" "$kept.not-taken"
         elif ((code)); then
+            echo "$UNCOUNTED"
             return 0
         fi
     fi
@@ -329,6 +339,7 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
         printf '\n>>> The Duck knows one Wi-Fi network. A second one, such as your phone'\''s hotspot, lets you reach it elsewhere.\n    Type its name, or only press Enter to go on without: '
     fi
     IFS= read -r name
+    [[ $ours != 1 || ! $name =~ ^([yY]|[yY]es)$ ]] || name=''      # the answer that every other question takes
     if [[ -z $name && $ours == 1 ]]; then net="$count networks known, a second one of yours among them"; return; fi
     if [[ -z $name ]]; then net="$count network$( ((count == 1)) || echo s) known, no other one wanted"; return; fi
     printf '    Its password (not shown; Enter alone for an open network): '
@@ -338,13 +349,15 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
     # and not in the Pi's log, where sudo writes what it was called with. nmcli has it as an argument for the moment it runs.
     add='IFS= read -r name; IFS= read -r pass; key=()
         [[ -z $pass ]] || key=(wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$pass")
+        nmcli connection delete so-duck-new >/dev/null 2>&1
+        nmcli connection add type wifi con-name so-duck-new ssid "$name" connection.autoconnect yes connection.autoconnect-priority -10 "${key[@]}" >/dev/null &&
+        [[ $(nmcli -g connection.autoconnect connection show so-duck-new) == yes ]] || exit 1
         nmcli connection delete so-duck-second >/dev/null 2>&1
-        nmcli connection add type wifi con-name so-duck-second ssid "$name" connection.autoconnect yes connection.autoconnect-priority -10 "${key[@]}" >/dev/null &&
-        [[ $(nmcli -g connection.autoconnect connection show so-duck-second) == yes ]]'
+        nmcli connection modify so-duck-new connection.id so-duck-second'         # the old one goes once the new one is taken
     if printf '%s\n%s\n' "$name" "$pass" | ssh "${opts[@]}" "$target" "sudo -n bash -c $(printf %q "$add")"; then
         net="a second network is stored; the Duck joins it when the first is not there"
     else
-        net="not added: the Pi refused it. Going on without; nothing in the bring-up needs it"
+        net="not added: the Pi refused it (a password has 8 characters or more). What it knew before, it still knows; nothing in the bring-up needs more"
     fi
 }
 
@@ -711,6 +724,8 @@ if [[ $what == inspect* || $what == changed ]]; then
     if [[ $what != inspection ]]; then
         room
         ! older_card || stop "$OLD_CARD" "$SINCE"         # it would answer for another robot, and this PC would take over what it knows
+        [[ ${part:-} != cells ]] || remote <<<'grep -q "args.part == .cells." ~/so_duck/robot/soduck/cli.py' ||
+            stop "the Duck's program is from before new cells could be written down" "No walk with the new cells yet. bash robot/stage.sh 3 comes first, which measures them, with the new program or with the Duck's own, and then the stages after it to 5."
     fi
     hours_kept
     code=0
@@ -725,7 +740,7 @@ fi
 if [[ $what == off ]]; then
     reach                                                # it may ask for the address: nothing is typed with the robot in the other hand
     first_look
-    pause "The Pi goes off now. The servos let go at the stop, or at the power switch if there is no stop yet. If the robot hangs, stands or holds its arm up, hold it by its body with one hand until the power switch is off; the arm drops. Press the stop with the other."
+    pause "The Pi goes off now. The legs stay stiff: the servos let go only at the stop, or at the power switch if there is no stop yet. With a stop: if the robot hangs, stands or holds its arm up, hold it by its body with one hand, and press the stop with the other: the arm drops. Without one, wait for the line that says to switch the power off, and take it by its body then."
     switch_off
     ended=yes
     exit 0

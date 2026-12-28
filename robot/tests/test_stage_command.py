@@ -60,12 +60,15 @@ if [[ $FAULT == full ]]; then echo "/dev/root 15000000 14900000 23456 100% /"; e
     "touch": "#!/bin/bash\n[[ $FAULT != read-only || $1 != */.so_duck_room ]] || { echo 'Read-only file system' >&2; exit 1; }\nexec /bin/touch \"$@\"\n",
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
+file() { if [[ $1 == so-duck-second ]]; then echo "$PI/added"; else echo "$PI/net.$1"; fi; }
 case $* in
     *"NAME,TYPE connection show") printf 'the shop:802-11-wireless\\nlo:loopback\\nhome 5:802-11-wireless\\n';;
     *"NAME connection show") [[ ! -e $PI/added ]] || echo so-duck-second;;
     *"TYPE connection show") /bin/cat "$PI/networks";;
     *"802-11-wireless.ssid connection show"*) grep -A1 -x ssid "$PI/added" | tail -1;;
-    *"connection add"*) printf '%s\\n' "$@" > "$PI/added";;
+    *"connection add"*) [[ $* != *wifi-sec.psk* || $(printf %s "${@: -1}" | wc -c) -ge 8 ]] || exit 2; printf '%s\\n' "$@" > "$(file "$6")";;
+    "connection delete"*) rm -f "$(file "$3")";;
+    "connection modify"*) mv "$(file "$3")" "$(file "$5")";;
     *"-g connection.autoconnect"*) echo yes;;
 esac
 """,
@@ -225,6 +228,9 @@ def test_a_mistyped_password_of_the_second_network_can_be_typed_anew(desk):
     code, out = desk("1", "\nphone\nsecret 123\nn\n")
     added = (desk.pi / "added").read_text().splitlines()
     assert code == 0 and "a second network is stored" in out and added[added.index("wifi-sec.psk") + 1] == "secret 123", out
+    for typed in ("\nphone\nshort\nn\n", "\ny\nn\n"):            # one that the Pi refuses took the good one with it, and a y became a network's name
+        code, out = desk("1", typed)
+        assert code == 0 and (desk.pi / "added").read_text().splitlines()[1:] == added[1:] and ("the Pi refused it" in out) == ("short" in typed), out
 
 
 def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
@@ -542,7 +548,7 @@ def test_a_pc_that_the_duck_does_not_let_in_says_what_to_do(desk):
     (desk.pc / ".so-duck/sitting.env").unlink()
     (desk.pi / "down").touch()
     code, out = desk("3", "\ntest@pi\n")
-    assert code == 1 and "ssh-copy-id test@pi" in out and not (desk.pc / ".so-duck/sitting.env").exists()
+    assert code == 1 and "ssh-copy-id test@pi" in out and "offers to try a login: do not" in out and not (desk.pc / ".so-duck/sitting.env").exists()
 
 
 def test_the_inspection_and_the_help(desk):
@@ -683,7 +689,7 @@ def test_the_ducks_computer_is_looked_at_before_it_is_taken_apart(desk):
     """The first contact comes while the head is still on; what stage 1 takes for granted was read only once the body was closed again."""
     code, out = desk("off", "\n")
     assert code == 0 and "differs from what the plan expects" in out and "- upstream's program is not in ~/Open_Duck_Mini_Runtime" in out, out
-    assert out.index("show it these lines") < out.index("Switch the power off now") and (desk.pi / "down").exists()
+    assert out.index("show it these lines") < out.index("The legs stay stiff") < out.index("wait for the line that says to switch the power off") < out.index("Switch the power off now, one hand on the robot's body") and (desk.pi / "down").exists()
     assert "BEST_WALK_ONNX_2.onnx is not beside" not in out and "imu_calib_data.pkl is not" not in out         # these two it has
     (desk.pi / "down").unlink()
     write(desk.home / "so_duck/robot/soduck/__init__.py", "")
@@ -811,6 +817,11 @@ def test_the_parts_hours_outlive_the_ducks_card(brought_up):
     code, out = brought_up("inspection", "\n")
     assert "is not taken: the count of hours walked" in out and on_pc.with_name("hours.json.not-taken").read_text() == "half a fi", out
     assert json.loads(on_pc.read_text())["walked_s"] == 7560.0
+    assert "could not be compared" not in out
+    shutil.rmtree(brought_up.home / "so_duck/robot/soduck")                             # the card's program cannot answer: said, and the PC's copy stays
+    on_duck.unlink()
+    code, out = brought_up("inspection", "\n")
+    assert "the Duck's count of the hours walked could not be compared with this PC's copy" in out and json.loads(on_pc.read_text())["walked_s"] == 7560.0, out
 
 
 def test_a_walk_says_that_this_pc_has_another_version(brought_up):
@@ -837,6 +848,36 @@ def test_a_newer_program_is_not_put_on_the_duck_before_the_stages_that_it_ends_a
     (brought_up.home / "so_duck_record/stages.json").write_text(json.dumps({"steps": {}, "passed": {"1": old, "2": old}}))
     code, out = brought_up("3", "\nn\n")
     assert "come again" not in out, out                                                 # nothing is ended: no question
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck there has no Python")
+def test_an_older_pc_does_not_replace_a_newer_program_unseen(brought_up):
+    """A second PC, last used weeks ago, put its program over the newer one, and a look due after a fall was forgotten with it."""
+    write(brought_up.pc / ".so-duck/policy.onnx", "the cleared policy")
+    there, made = brought_up.home / "so_duck/robot/soduck/stage.py", brought_up.home / "so_duck/made"
+    write(there, "a newer version")
+    write(made, "4102444800\n")
+    for number in "13":
+        code, out = brought_up(number, "\ny\nn\nn\nn\n")
+        assert code == 1 and "STOP: this PC's program is older than the Duck's" in out and "git pull" in out and there.read_text() == "a newer version", out
+    code, out = brought_up("3", "\nn\nn\nn\n")                                        # on purpose
+    assert "older than the Duck's" not in out and there.read_text(encoding="utf-8") != "a newer version" and 1.7e9 < int(made.read_text()) < 4e9, out
+    code, out = brought_up("3", "\nn\nn\n")
+    assert "newer than this PC's" not in out, out                                       # its own
+    write(made, "1700000000\n")
+    write(there, "an older version")
+    code, out = brought_up("3", "\nn\nn\n")
+    assert "newer than this PC's" not in out and there.read_text(encoding="utf-8") != "an older version", out
+
+
+def test_new_cells_on_a_duck_whose_program_does_not_know_them_are_a_stop(brought_up):
+    """After a git pull `changed cells` ended in Python's own words, and the walk asked nothing."""
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'choices=("all", *PARTS), keys = [*keys, "cells", "body"]')
+    code, out = brought_up("changed cells", "n\n")
+    assert code == 1 and "STOP: the Duck's program is from before new cells could be written down" in out and "stage.sh 3 comes first" in out, out
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'if args.part == "cells":')
+    code, out = brought_up("changed cells", "n\n")
+    assert "from before new cells" not in out, out
 
 
 def test_another_pc_fetches_stage_1_before_stage_2(desk):

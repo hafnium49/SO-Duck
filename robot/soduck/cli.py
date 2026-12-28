@@ -675,8 +675,8 @@ def cmd_gamepad(args, say=print, rig=None):
     return code
 
 
-def cmd_changed(args, say=print):
-    from .upkeep import Hours
+def cmd_changed(args, say=print, hands=None):
+    from .upkeep import LOOK_EVERY_S, Hours
     if args.part == "cells":                             # no printed part, and no hours of their own
         from . import stage
         progress = stage.Progress(stage.RECORD, stage.program_digest())
@@ -687,15 +687,32 @@ def cmd_changed(args, say=print):
         say("Now stage 3, which measures only what a walk needs of the new cells, and stages 4 and 5 after it, and 6 before the next pickup." if progress.steps(3) else "Stage 3 measures them.")
         return 0
     hours = Hours(args.file)
+    parts = list(PARTS) if args.part == "all" else [args.part]
+    if not hours.problem:                                # typed twice, or for one part too many, a worn one would get a new life
+        from . import armprep
+        hands = hands or armprep.Hands(say=say)
+        try:
+            for part in [p for p in parts if LOOK_EVERY_S / 3600.0 < hours.part_h(p) < hours.part_limit_h(p)]:
+                if not yes(hands, f"By the count the {PARTS[part][0]} has walked {hours.part_h(part):.1f} h of its {hours.part_limit_h(part):.1f} h. Is a new one on the robot since? n: it keeps its count."):
+                    parts.remove(part)
+        except (armprep.Refused, KeyboardInterrupt, EOFError):
+            say("Nothing is recorded. The same command asks again")
+            return 1
+    if not parts:
+        say("Nothing is recorded: the count goes on as it was")
+        return 0
     try:
-        limits = hours.changed(args.part, args.limit)
+        limits = {}
+        for part in ["all"] if len(parts) == len(PARTS) else parts:
+            limits |= hours.changed(part, args.limit if part in (args.part, "mount") else None)      # with all of them it is the mount's
     except ValueError as exc:
         say(f"not recorded: {exc}")
         return 2
-    say(f"recorded at {hours.data['walked_s'] / 3600:.1f} h walked: " + "; ".join(f"a new {PARTS[part][0]}, to be changed after {h:.1f} h more" for part, h in limits.items()))
+    say(f"recorded at {hours.data['walked_s'] / 3600:.1f} h walked: " + "; ".join(f"a new {PARTS[part][0]}, to be changed after {h:.1f} h more" for part, h in limits.items()) +
+        ". If it has walked since, type this again with the hours that are left, as in: bash robot/stage.sh changed " + next(iter(limits)) + " 1.5")
     from . import stage
     progress = stage.Progress(stage.RECORD, stage.program_digest())
-    progress.ask("mount" if "mount" in limits else args.part)
+    progress.ask(*(["mount"] if "mount" in limits else limits))
     if "mount" in limits:                                # the legs, the hips and the mount were out
         stage.nothing_left_out(HOME / "duck_config.json", stage.RECORD)
     if progress.data.get("unmended") or progress.data.get("look") or hours.data["fall"]:
