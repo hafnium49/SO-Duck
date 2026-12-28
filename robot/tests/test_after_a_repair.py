@@ -950,6 +950,27 @@ def test_after_the_look_the_screen_asks_for_stage_2_and_not_for_the_look_again(t
     assert stage.Progress(tmp_path, stage.program_digest()).data["look"] is True
 
 
+def test_a_look_that_is_due_comes_back_after_an_older_program_has_saved(tmp_path):
+    """The second PC's older program saves only what it knows: the fall, and not the mark. The PC reads the same file for stage 2."""
+    from soduck import handover
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in (1, 2):
+        kept.set_passed(n, f"day {n}")
+    kept.changed("fell")
+    assert kept.fell() is None and kept.passed(2)                            # stage 2's pass is as good as before
+    old = json.loads((tmp_path / "stages.json").read_text())
+    del old["look"]
+    (tmp_path / "stages.json").write_text(json.dumps(old))
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    assert kept.data["look"] is True and kept.fell() is None and kept.passed(2)
+    kept.data["look"] = False                                                # cli.cmd_inspected
+    kept.save()
+    assert stage.Progress(tmp_path, stage.program_digest()).data["look"] is False
+    kept.set_fell(4)
+    kept.changed("fell")
+    assert kept.fell() == 4                                                  # a fall that is open stays what it is
+
+
 @pytest.mark.parametrize("fell", ["in a stage", "in a walk", "before a new stage 2", "never"])
 def test_an_inspection_after_a_fall_asks_for_each_part_that_was_to_be_looked_at(tmp_path, monkeypatch, fell):
     """One y to "mended, or it found nothing" passed an inspection that nobody had made, and nothing asks for the forearm link before a walk."""

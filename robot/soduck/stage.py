@@ -194,7 +194,8 @@ def program_digest(folder=None):
 
 UNMENDED = ("something that the last inspection found is not mended", "Mend it, then bash robot/stage.sh inspected (MAINTENANCE.md, Inspection)")
 
-UNLOOKED = ("the robot fell, and the look after it is not recorded", "Do it with the arm off (MAINTENANCE.md, After any fall), then bash robot/stage.sh inspected")
+UNLOOKED = ("the robot fell, and the look after it is not recorded", "Do it with the arm off (MAINTENANCE.md, After any fall), then bash robot/stage.sh inspected. If an older version of the program took that down already, after this fall, that command alone is missing")
+AGAIN = "If it says no more than this once more, this PC has an older version than the Duck: git pull in the repository's folder, then the same command"
 
 
 def place(where):
@@ -207,7 +208,7 @@ def not_brought_up(record):
     if kept.fell() is not None:
         return f"{kept.where_it_fell()}, and stage 2 has not been passed since. {FELL if kept.data.get('look') else LOOKED_NOW}"
     if kept.floor() is not None:
-        return f"{place(kept.floor()).lower()} stopped with the robot on the floor. bash robot/stage.sh walk asks whether it fell, and says what comes next"
+        return f"{place(kept.floor()).lower()} stopped with the robot on the floor. bash robot/stage.sh walk asks whether it fell, and says what comes next. {AGAIN}"
     if kept.data.get("unmended"):
         return f"{UNMENDED[0]}. {UNMENDED[1]}"
     if kept.data.get("look"):
@@ -217,7 +218,7 @@ def not_brought_up(record):
         return (f"stage {missing[0]} passed with another version of the program or its motions. Run it again, and those after it to stage 5 (BRINGUP.md)" if str(missing[0]) in kept.data["passed"] else
                 f"stage {missing[0]} has not passed, or has been taken back since. Run it, and those after it to stage 5 (BRINGUP.md)")
     if kept.asks():
-        return "after a stop or a new part some stages may have to come again. bash robot/stage.sh walk asks, and says which"
+        return f"after a stop or a new part some stages may have to come again. bash robot/stage.sh walk asks, and says which. {AGAIN}"
     if sent := kept.sent():
         return (f"stage {sent['at']} stopped and named stage {sent['to']}. Do what it said, and run stage {sent['at']} again: once it passes, or stage {sent['to']} and those after it to stage 5, it walks" if sent.get("at") else
                 f"in the last walk the soles read otherwise than the bring-up left them. Run stage {sent['to']} again: it reads them on the blocks")
@@ -323,6 +324,8 @@ class Progress:
         """Something of TOUCHED is not as it was: the stage that measures it comes again, for cells and a lead with the one step that does."""
         if key == "fell":                                # after a new stage 2: its pass is as good as before, the parts are not
             self.data["look"] = True
+            if self.fell() is None:
+                self.data["fell"] = {"stage": WALK, "two": "taken since"}      # an older version on a second PC drops the mark, and keeps this: the mark comes back with it
             self.save()
             return
         first = TOUCHED[key][0]
@@ -737,6 +740,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     rig.progress, rig.stage = progress, stage
     sheet = Sheet(say, rig.clock)
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
+    if not again and not done and progress.data["steps"].get(str(stage), {}).get("done") and progress.data["steps"][str(stage)].get("digest") != progress.digest:
+        say("The program is another one than the one that began this stage, so it starts from its first step")
     began = now()
     verdict, stop, begun = "STOP", None, False
     stands, sent = False, progress.sent().get("to") == stage             # the last stop told to take this one again: its pass does not stand

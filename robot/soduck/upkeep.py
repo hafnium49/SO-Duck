@@ -198,7 +198,7 @@ class Hours:
         inspected = next((x.data["inspections"] for x in (self, theirs) if x.data["inspections"] and x.data["inspections"][-1] is last), [])
         # what one file found or saw fall is over if the other's inspection came after all that it knew
         live = [x.data for x in (self, theirs) if last is None or x.data["inspections"] is inspected or
-                x.data["inspections"] and x.data["inspections"][-1]["at"] == last["at"] or not _knows(last["at"], x.data["cards"])]
+                x.data["inspections"] and (x.data["inspections"][-1]["at"], x.data["inspections"][-1].get("typed")) == (last["at"], last.get("typed")) or not _knows(last["at"], x.data["cards"])]
         found = [x["since"] for x in live]
         return {"walked_s": total, "fall": any(x["fall"] for x in live), "inspections": [now(i) for i in inspected], "parts": parts, "card": self.data["card"], "cards": cards,
                 "since": {"hottest": {i: max(f["hottest"].get(i, -99.0) for f in found) for f in found for i in f["hottest"]},
@@ -265,7 +265,9 @@ class Hours:
 
     def parts_status(self):
         """(names due, message) of the parts' own hours. With a file that cannot be read nothing is known of them, and status() says so."""
-        due = [] if self.problem else [part for part in PARTS if not self.part_h(part) < self.part_limit_h(part)]
+        if self.problem:
+            return [], "how long the printed parts have walked is not known"
+        due = [part for part in PARTS if not self.part_h(part) < self.part_limit_h(part)]
         if not due:
             left = min(self.part_limit_h(part) - self.part_h(part) for part in PARTS)
             return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS) + (
@@ -291,7 +293,7 @@ class Hours:
             hours[which[0]] = h                  # the mount is the first of them all
         on = self.data.setdefault("parts", {})
         if limit_h is None:                      # typed again with no walk between: the shorter life that was given to it stays, and a number of hours says otherwise
-            hours.update({p: min(h, on[p]["limit_h"]) for p, h in hours.items() if p in on and self.data["walked_s"] - on[p]["walked_s"] < 1.0})
+            hours.update({p: min(h, on[p]["limit_h"]) for p, h in hours.items() if p in on and self.data["walked_s"] - on[p]["walked_s"] < LOOK_EVERY_S})
         on.update({p: {**self.stamp(), "limit_h": h, "typed": on.get(p, {}).get("typed", 0) + 1} for p, h in hours.items()})
         if not self.save():
             raise ValueError(self.problem)
@@ -352,7 +354,7 @@ class Hours:
         h = _finite(interval_h)
         if h is None or not (h > 0):
             raise ValueError(f"interval: a positive number of hours, not {interval_h!r}")
-        self.data["inspections"].append({**self.stamp(), "interval_h": h,
+        self.data["inspections"].append({**self.stamp(), "interval_h": h, "typed": (self.data["inspections"] or [{}])[-1].get("typed", 0) + 1,
                                          "time": time.strftime("%Y-%m-%d %H:%M", time.localtime(now())), "found": self.data["since"]})
         self.data["fall"], self.data["since"] = False, _summary(None)
         if not self.save():

@@ -115,6 +115,8 @@ class Room:
             for n, answer in enumerate(answers, had + 1):
                 while command.poll() is None and log.read_text().count("Type y or n") < n:
                     time.sleep(0.05)
+                if command.poll() is not None:        # it has ended, with fewer questions
+                    break
                 time.sleep(0.2)
                 command.stdin.write(answer)
                 command.stdin.flush()
@@ -160,7 +162,7 @@ def upkeep(room):
     for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "Nothing was changed, so every pass stands"), ("changed mount 1", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
         log = room.folder / f"{what.replace(' ', '_')}.log"
         before = len(log.read_text()) if log.exists() else 0
-        code, said = room.run(what, "\n\n", **{"inspected": {"answers": ("y\n",) * 6}, "walk": {"first": "\n", "answers": ("n\n",)}}.get(what, {}))      # to the walk: stage 1 has not been taken since the new mount went on
+        code, said = room.run(what, "\n\n", **{"inspected": {"answers": ("y\n",) * 6}, "changed mount 1": {"answers": ("y\n",) * 6}, "walk": {"first": "\n", "answers": ("n\n",)}}.get(what, {}))      # to the walk: stage 1 has not been taken since the new mount went on
         if code != wanted or words not in said[before:]:
             print(what, code, said[before:][-1500:])
             return 1

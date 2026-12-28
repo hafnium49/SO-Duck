@@ -780,10 +780,8 @@ def play(rig, sheet, drive, stance, floor=False):
         names.sort(key=margin)
     key = f"{stance}{' standing' if floor else ''} "
     first = not any(key + n in rig.progress.parts(rig.stage) for n in names)
-    if floor and first:                                  # a new run through them, perhaps on a robot that was apart: how the one before went counts for nothing
-        (rig.record / "last_out.json").unlink(missing_ok=True)
-        if rig.stage == 4 and stance == "study":
-            (rig.record / "stage4" / "board.json").unlink(missing_ok=True)
+    if floor and first and rig.stage == 4 and stance == "study":      # a new run through them, perhaps on a robot whose board was unplugged. last_out.json stays: a stop begins them anew too
+        (rig.record / "stage4" / "board.json").unlink(missing_ok=True)
     if floor:
         names = leave_out(rig, sheet, stance, names)
     upright, leaned = None, []

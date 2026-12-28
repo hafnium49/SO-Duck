@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from soduck import armprep, library, stage_robot
+from soduck import armprep, handover, library, stage, stage_robot
 
 from test_stage_robot import duck, port_at_start, stopped, switch, tail, take
 
@@ -134,14 +134,13 @@ def test_a_fault_that_begins_half_way_is_not_waved_away_reach_by_reach(tmp_path)
     rig, port = duck(tmp_path, 4, targets=names)
     tips_at(rig, ("07", "92", "01", "00"))
     rig.hands.answers["leave this one out for good"] = lambda p: "y"
-    for _ in range(3):
+    for _ in range(6):                                                                       # the fourth run let the next one out once
         assert take(rig, 4, "template", "set_down", "study") == 1, tail(rig)
         again(rig, port)
     assert len([t for t in rig.hands.asked if "leave this one out" in t]) == 1 and json.loads(rig.config.read_text())["left_out"] == {"study": ["07"]}
 
 
 def test_a_servo_changed_since_gives_every_reach_another_try(tmp_path):
-    from soduck import stage
     file = tmp_path / "duck_config.json"
     armprep.merge_config(file, left_out={"study": ["92"]}, x=1)
     for name in ("tipped.json", "last_out.json"):
@@ -155,6 +154,12 @@ def test_the_same_reach_count_after_a_new_mount_is_no_fault_that_has_begun(tmp_p
     names = (*NAMES[:4], "07", "92")
     rig, port = duck(tmp_path, 4, targets=names)
     (rig.record / "last_out.json").write_text(json.dumps({"study": 4}))                    # as the bring-up before this one left it
+    kept = stage.Progress(rig.record, stage.program_digest())
+    (rig.record / "stage2").mkdir(exist_ok=True)
+    (rig.record / "stage2" / handover.FILE).write_text(json.dumps({"after": kept.data["passed"]["1"], "passed": {"at": "the day after", "digest": stage.program_digest()}, "at": "the day after",
+                                                                   "config": {k: json.loads(rig.config.read_text()).get(k, 1) for k in handover.FOUND}}))
+    assert handover.to_pi(rig.record, tmp_path / "c.json", kept) and not (rig.record / "last_out.json").exists()       # stage 2 comes with every new mount
+    kept.set_passed(3, "the day after")
     (rig.record / "stage4").mkdir(exist_ok=True)
     (rig.record / "stage4" / "board.json").write_text("-7.0")                              # and how its IMU's board sat, which was unplugged since
     tips_at(rig, ("07",))
