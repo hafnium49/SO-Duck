@@ -164,7 +164,10 @@ def upkeep(room):
         if code != wanted or words not in said[before:]:
             print(what, code, said[before:][-1500:])
             return 1
-    return 0
+    code, said = room.run("1", TYPED["1"])           # what stage 3 has left on the Duck by now must not stop it
+    if code:
+        print("stage 1 once more", code, said[-1500:])
+    return code
 
 
 def walked(folder, code, before):
@@ -203,7 +206,7 @@ def main():
             before += 1
         if what == "upkeep":
             code = upkeep(room)
-            lines.append(f"the commands after a walk: {'an inspection, a new mount, and no walk on it before its stages' if code == 0 else 'NOT as they should be'}.")
+            lines.append(f"the commands after a walk: {'an inspection, a new mount, no walk on it before its stages, and stage 1 once more' if code == 0 else 'NOT as they should be'}.")
             print(lines[-1], f"({time.time() - began:.0f} s)", flush=True)
             failed += code
             continue

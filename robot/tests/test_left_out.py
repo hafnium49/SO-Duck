@@ -144,5 +144,19 @@ def test_a_servo_changed_since_gives_every_reach_another_try(tmp_path):
     from soduck import stage
     file = tmp_path / "duck_config.json"
     armprep.merge_config(file, left_out={"study": ["92"]}, x=1)
-    stage.nothing_left_out(file)
-    assert json.loads(file.read_text()) == {"left_out": {}, "x": 1}
+    for name in ("tipped.json", "last_out.json"):
+        (tmp_path / name).write_text("{}")
+    stage.nothing_left_out(file, tmp_path)
+    assert json.loads(file.read_text()) == {"left_out": {}, "x": 1} and not list(tmp_path.glob("*t*ed.json")) + list(tmp_path.glob("last_out.json"))
+
+
+def test_the_same_reach_count_after_a_new_mount_is_no_fault_that_has_begun(tmp_path):
+    """Left out after four good ones in the first bring-up. After the next, another tipped after four again: the STOP promised a question that never came."""
+    names = (*NAMES[:4], "07", "92")
+    rig, port = duck(tmp_path, 4, targets=names)
+    (rig.record / "last_out.json").write_text(json.dumps({"study": 4}))                    # as the bring-up before this one left it
+    (rig.record / "stage4").mkdir(exist_ok=True)
+    (rig.record / "stage4" / "board.json").write_text("-7.0")                              # and how its IMU's board sat, which was unplugged since
+    tips_at(rig, ("07",))
+    assert take(rig, 4, "template", "set_down", "study") == 1, tail(rig)
+    assert (rig.record / "tipped.json").exists() and not (rig.record / "last_out.json").exists() and stage_robot.kept_board(rig) != -7.0
