@@ -580,7 +580,7 @@ STAGE_3 = [
     ("nothing recorded", ("delays",), lambda r: None, ("each arm joint's delay is measured", "shoulder_yaw")),
     ("feet anywhere are the walking stance", ("modes",), lambda r: when(r, "Walk, Arm and Park", takes_any_feet), ("Walk is refused in the study's stance",)),
     ("a closed jaw is an open one", ("modes",), lambda r: when(r, "Walk is refused in the study's stance: yes", takes_any_jaw), ("Walk is refused with the jaw closed",)),
-    ("Walk begins to walk", ("modes",), lambda r: when(r, "   . Walk mode, paused", lambda q: q.body.presses.append(("A", {}, 0.1))), ("Walk starts paused",)),
+    ("Walk begins to walk", ("modes",), lambda r: when(r, "   . Walk mode, paused", lambda q: (setattr(q.body, "feet", (True, False)), q.body.presses.append(("A", {}, 0.1)))), ("Walk starts paused",)),
     ("the arm held short of its hub after Walk", ("modes",), lambda r: when(r, "Walk starts paused", lambda q: gives_way(servo(q, 40), 1.5)), ("Arm after Walk: the arm off its hub",)),
     ("the arm slides off its pad", ("modes",), lambda r: once_parked(r, lambda: gives_way(servo(r, 40), 3.0)), ("parked on the pad",)),
     ("a leg sags while the arm is parked", ("modes",), lambda r: when(r, "parked on the pad: yes", lambda q: gives_way(leg(q, "left_knee"), 3.0)), ("back at the hub",)),
@@ -1675,6 +1675,13 @@ def test_an_answer_lost_alone_costs_no_stage(tmp_path, number, i, words, keys):
     when(rig, words, lambda r: misses(r, i, 400))
     assert take(rig, number, *keys) == 0, tail(rig)
     assert rig.bus().stats["asked_again"] > 0
+
+
+def test_an_a_pressed_on_the_stand_starts_no_policy(tmp_path):
+    """Both feet hang free there, as in somebody's hands."""
+    rig, _ = duck(tmp_path, 3)
+    when(rig, "   . Walk mode, paused", lambda q: q.body.presses.append(("A", {}, 0.1)))
+    assert take(rig, 3, "modes") == 0 and any("neither foot switch reads a floor" in t for t in rig.said), tail(rig)
 
 
 @pytest.mark.parametrize("number, i, words, keys", [(3, 45, "both feet hang free: yes", ("study",)), (4, 45, "both foot switches are closed", ("template", "set_down", "study")), (6, 12, "both foot switches are closed", ())])
