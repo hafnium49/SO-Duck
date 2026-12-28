@@ -2312,8 +2312,8 @@
     },
     {
       "path": "robot/tests/test_walking_report.py",
-      "bytes": 14267,
-      "sha256": "82ce89f12972b0bc1f754919b53f48c329aba010315f3e355d93b93f38ee56e6"
+      "bytes": 14265,
+      "sha256": "075d5658f2b7cfa1265eabce4a06fa801357d491eb072f1dc9fb3630785d82ab"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3317,8 +3317,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 65368,
-      "sha256": "3b3f395254f79e0585bc8628427dc48c67342f27d7a3b8f8606f392101896033"
+      "bytes": 65366,
+      "sha256": "a57ba4cd61837d35bd0c194bd4327c54f3404eee2430f5e43004324d11fd9cfe"
     },
     {
       "path": "spikes/walking/alike.py",
@@ -3397,8 +3397,8 @@
     },
     {
       "path": "spikes/walking/levelled.txt",
-      "bytes": 1382,
-      "sha256": "62ead8386e102be82b91acfabcd04a98cb03ae214a69e5db217d5e9897efa032"
+      "bytes": 1378,
+      "sha256": "89490b2ec15419fe183e4135c3849df2ebc15a257da2346cab480f281d82f990"
     },
     {
       "path": "spikes/walking/levelled_reach.txt",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124143894
+  "total_bytes": 124143886
 }
