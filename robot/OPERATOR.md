@@ -75,15 +75,17 @@ For another walk, set it back on its stand after step 7 and let it rest there, h
 
 **If it falls: press the stop at once, with the hand that has it, and let it lie.** Do not catch it, and do not reach for it before the stop is pressed. Everything is loose then: with one hand fold the arm by its forearm onto the roof and hold it there, the other round the body, no finger between two links or at the hips, and lift it onto its stand. Then [after any fall](../MAINTENANCE.md#inspection). **If something was only odd:** let the stick go, take it by its body, then press the stop. The program keeps its last two minutes, without the time that it lay parked, and they lie on the PC in `so-duck-record/walks`, by date, once it has ended, or after the next walk's command if the connection was gone. That file is for a session.
 
-**A pickup** is the other thing that it can do, once stage 6 has passed. The mat, the board and the A3 template on it, not the bare floor.
+**A pickup** is the other thing that it can do, once stage 6 has passed, and again after every repair that brought stages back, for this command does not ask about stage 6. The mat, the board and the A3 template on it, not the bare floor. Before the first one of a day: the sheet lies flat, taped at its corners, its two 100 mm bars right by a ruler; the board is level and does not rock on a seam of the mat.
 
 1. Steps 1 to 3 above, with the stand beside the mat. Leave out `stance walking`: a pickup is stored for the first stance only.
-2. Set it down as in step 5, each sole inside its outline on the template. Hands off, clear of the arm.
-3. The 20 mm cube into its square, the jaw empty and closed. Hands clear, then type `go pickup`. The arm goes down, takes the cube and comes back to its hub with it.
-4. A hand under the cube, then **X** opens the jaw. The hand out, then **X** closes it. From here the next pickup can follow.
+2. Set it down as in step 5, each sole inside its outline on the template, no cord, lead or fold under it. Hands off, clear of the arm. If you bump the robot or the board later, set it down anew.
+3. The 20 mm cube into its square, the jaw empty and closed. Hands clear, then type `go pickup`. The arm goes down, closes on the cube, lifts it a little and stops there, stretched out low. Your hands stay away: X does nothing there. Once it has stood still for some seconds with the cube in its jaw, type `go pickup` once more: now it brings the cube back to its hub. One more would ask for the next pickup.
+4. Only when the arm stands folded at its hub: a hand under the cube, then **X** opens the jaw. The hand out, then **X** closes it. From here the next pickup can follow.
 5. **Hold Y** and the arm goes to its pad. Then step 8.
 
-Another thing than that cube at that place needs the arm steered by hand, with the sticks ([Gamepad](#gamepad)), or a new stored motion from a session.
+**If the jaw comes up empty, or the cube slips, tips or falls:** touch nothing under the arm. The screen does not say so: "pickup corrected" speaks of the arm's place alone. If the arm still moves, press **B** and wait until it stands. Then `go pickup` takes it back to its hub. Only there pick up the cube, close the jaw with X if it is open, and set the cube into its square anew, turned as the square is. If it misses twice in a row, look whether each sole still lies in its outline; if they do, stage 6 again. **If the robot leans or a sole lifts:** one hand at its body, the other presses the stop, and the arm drops.
+
+**`go pickup` is for the 20 mm cube at that place only:** a smaller thing falls out, and with a bigger one the arm waits low over the floor for the jaw (B, then the stop as above). Anything else needs the arm steered by hand, with the sticks ([Gamepad](#gamepad)), on the mat, or a new stored motion from a session. It is at most 100 g, for which the arm's limits are made, and at least 18 mm thick, since the jaw closes to 16 mm and no further; nothing sharp, hot, full or breakable.
 
 ## Commands (terminal)
 
@@ -245,6 +247,7 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | arm: free, arm: stored | Free control or stored motions. Into stored motions away from the hub, the jaw stays where free control left it: X does nothing until a stored motion or the hub gives it a range. A and Park retrace each jog. RB in the middle of a jog: the stick jogs no more, the arm brakes to a stop, and then this comes |
 | selected … | The picked target |
 | back to the hub first: press A again there | The arm goes back to the hub; press A there to go on |
+| back to the hub with what the jaw holds: hands away until it stands there | A or `go pickup` after a pickup. At the hub X opens the jaw, a hand under the cube |
 | the feet read as the … stance: its set is in use now | On the way back to the hub the feet stand in the other stance's place: that stance's set is used, and the legs settle to its hub |
 | pickup corrected by … mm | At the cube the arm made up for its own sag by that much, then went on |
 | waiting for the jaw before … (press B first, then empty the gripper) | The motion waits for the jaw. Once the jaw is free the arm gives your hand three seconds, says so, and sets off by itself. Better: end the wait first, empty the gripper with the arm at rest, and ask again. At the hub X opens the jaw |

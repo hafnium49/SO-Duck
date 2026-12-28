@@ -1410,8 +1410,11 @@ class ModeMachine:
                 self._say(out, f"selected {self.targets[self.selected]}")
             if "go" in kinds and self.targets:
                 if not _near(status.at, self.hub):
-                    if self._back_to_hub(status, out):
-                        self._say(out, "back to the hub first: press A again there")
+                    pickup = self.library.get("hub_to_pickup")
+                    with_it = pickup is not None and _near(status.at, pickup.postures[-1])
+                    if self._back_to_hub(status, out):     # from a pickup nobody wants the next one: the second A would ask for it
+                        self._say(out, "back to the hub with what the jaw holds: hands away until it stands there" if with_it else
+                                  "back to the hub first: press A again there")
                 elif self.dropped is not None:   # said at the hub, before anything moves to a target
                     self._say(out, f"{self.dropped} is not stored at the {self.stance} stance: {self.targets[self.selected]} "
                                    "is selected now; press A again to go there", True)

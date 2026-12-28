@@ -1811,7 +1811,8 @@ def test_stage_6_passes(tmp_path):
     pytest.param(lambda r: on_the_way_to(r, "pickup", lambda q: gives_way(leg(q, "left_knee"), 7.0), from_s=22.0), ("pickup 1: the legs off their posture",), id="a leg gives way under the cube"),
     pytest.param(lambda r: when(r, "the jaw stands open on the cube", lambda q: q.free_jaw()), ("pickup 1: still held at the hub",), id="the cube is lost on the way"),
     pytest.param(lambda r: r.hands.answers.update({"The jaw opens on Enter": lambda p: None}), ("the jaw closes: not done", "between the jaws"), id="the cube is not taken away"),
-    pytest.param(lambda r: r.hands.answers.update({"Is the cube in the gripper": "n"}), ("cube in the gripper",), id="it touched something")])
+    pytest.param(lambda r: r.hands.answers.update({"Is the cube in the gripper": "n"}), ("cube in the gripper", "Set the cube into its square anew"), id="no cube in it"),
+    pytest.param(lambda r: r.hands.answers.update({"Did the arm touch nothing but the cube": "n"}), ("Did the arm touch nothing", "pick up nothing more"), id="it touched something")])
 def test_stage_6_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 6)
     change(rig)
