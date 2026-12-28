@@ -860,7 +860,7 @@ DEAD_S = 3.0                            # (call) a foot in the air for so long w
 HELD_OFF_DEG = 1.0                      # (call) on the floor the legs hold their stance within 0.6 degrees in simulation
 AGAIN = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
 SWITCH_SHUT = ("If nothing touches that sole, its switch sticks: the stop pressed, press and let go that sole by hand, look for dirt at it, and check the switch's plug at the Pi "
-               "(MAINTENANCE.md, Inside the body). The reaches are taken again, for with it a foot that leaves the floor is not seen")
+               "(MAINTENANCE.md, Inside the body). What it was measured with is measured again, for with it a foot that leaves the floor is not seen")
 SWITCH_OPEN = ("If that sole stands flat, it is its switch: the stop pressed, press the sole by hand, look for dirt under it, and check the switch's plug at the Pi (MAINTENANCE.md, Inside the body). "
                "If it does not stand flat, set the robot down anew")
 ON_THE_BLOCKS = (". If both soles stayed flat, run the same command again: on the blocks it tells whether a leg's horn has slipped, and on the floor whether the IMU's board has come loose")
@@ -1376,13 +1376,20 @@ def on_its_stand(rig, drive, how):
         if carried and lies in ("y", "yes") and all(row.get("feet") == [False, False] for row in last):
             rig.on_floor = None
             rig.progress.off_floor()
+            if shut and any(shut[-1]) and not rig.hold_ask("\n>>> A foot switch read closed a moment ago, with the robot carried. Was something under that sole, which you took away? Type y or n, then press Enter.").lower().startswith("y"):
+                stuck_shut(rig, shut[-1])
             return True
         if carried and lies in ("y", "yes"):
             shut.append([all((row.get("feet") or [False, False])[side] for row in last) for side in (0, 1)])
         again = "Both feet did not hang free. " if carried else "The robot was not seen to move. "
     if len(shut) > 1 and any(stuck := [all(s) for s in zip(*shut)]):
-        raise Stop(f"the {' and the '.join(f for f, s in zip(FOOT, stuck) if s)} switch reads closed with that foot in the air", SWITCH_SHUT, redo="study")       # what was measured with it on the floor is measured again
+        stuck_shut(rig, stuck)
     return False
+
+
+def stuck_shut(rig, feet):
+    """What was measured on the floor since the switches were last seen to open is measured again: in a walk each foot is counted as it lifts."""
+    raise Stop(f"the {' and the '.join(f for f, s in zip(FOOT, feet) if s)} switch reads closed with that foot in the air", SWITCH_SHUT, redo={5: "after", 6: "pickups"}.get(rig.stage, "study"))
 
 
 # ------------------------------------------------------------------ stage 5

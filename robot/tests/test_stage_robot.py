@@ -493,8 +493,8 @@ def leg(rig, name):
     return servo(rig, config.LEG_IDS[name])
 
 
-def short_of(rig, target, stance="study", by_deg=1.5):
-    """The arm's first joint is stopped so far before that posture: less than the watch of what holds the arm back acts on (2 degrees)."""
+def short_of(rig, target, stance="study", by_deg=1.1):
+    """The arm's first joint is stopped so far before that posture: less than the watch of what holds the arm back acts on (1.2 degrees)."""
     end = LOADED[0][stance].library[f"hub_to_{target}"].postures[-1][10]
     stops_short(servo(rig, 40), 2048 + end * 4096 / (2 * math.pi), by_deg)
 
@@ -992,15 +992,19 @@ def test_stage_4_stops(tmp_path, change, words):
     assert any("Then lift the robot by its sides" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
 
 
-def test_a_switch_that_sticks_closed_costs_the_reaches_that_it_was_blind_for(tmp_path):
+@pytest.mark.parametrize("frees_itself", [False, True])
+def test_a_switch_that_sticks_closed_costs_the_reaches_that_it_was_blind_for(tmp_path, frees_itself):
     """The stage named no switch, and the reaches counted: with the switch mended the same command passed, over a foot that had been off the floor."""
     rig, port = duck(tmp_path, 4, targets=("20",))
     starts, seen, stuck = {i: s.true_position for i, s in port.servos.items()}, rig.soles_seen, []
     rig.soles_seen = lambda: (bool(stuck) or seen()[0], seen()[1])
     when(rig, "study 20: the legs", lambda r: stuck.append(1))
+    if frees_itself:                                     # as the robot is lifted once more
+        rig.hands.answers = {"Both feet did not hang free": lambda p: stuck.clear() or "y", "Was something under that sole": "n", **rig.hands.answers}
     assert take(rig, 4) == 1
-    stopped(rig, 4, "the left foot's switch reads closed with that foot in the air", "The reaches are taken again")
+    stopped(rig, 4, "the left foot's switch reads closed with that foot in the air", "is measured again")
     assert "study" not in rig.progress.steps(4) and not rig.progress.parts(4)
+    assert frees_itself == any("Was something under that sole" in t for t in rig.hands.asked)
     stuck.clear()
     switch(port, False)
     rig.held, rig.on_floor, rig.body.feet = None, None, (True, True)
@@ -1008,6 +1012,15 @@ def test_a_switch_that_sticks_closed_costs_the_reaches_that_it_was_blind_for(tmp
         s.true_position = starts[i]
     rig.said.clear()
     assert take(rig, 4) == 0 and any("study 20: the arm off its target" in t for t in rig.said), tail(rig)
+
+
+def test_a_block_that_was_under_a_sole_costs_nothing(tmp_path):
+    rig, _ = duck(tmp_path, 4, targets=("20",))
+    seen, touches = rig.soles_seen, []
+    rig.soles_seen = lambda: (bool(touches) or seen()[0], seen()[1])
+    when(rig, "study 20: the legs", lambda r: touches.append(1))
+    rig.hands.answers = {"Both feet did not hang free": lambda p: touches.clear() or "y", "Was something under that sole": "y", **rig.hands.answers}
+    assert take(rig, 4) == 0 and any("Was something under that sole" in t for t in rig.hands.asked), tail(rig)
 
 
 @pytest.mark.parametrize("tries, passes", [(1, True), (3, False)])
@@ -1060,7 +1073,7 @@ def test_a_robot_that_was_picked_up_again_at_once_has_fallen_all_the_same(tmp_pa
 
 
 def test_a_robot_that_goes_over_and_whose_arm_is_held_as_it_lands_has_fallen(tmp_path):
-    """Its STOP was the arm's, "held back from its target": put upright again, the same command went on to its PASS with nobody asking about the fall."""
+    """Its STOP was the arm's, "held back from its target", or that it lies on its side: put upright again, the same command went on to its PASS with nobody asking about the fall."""
     rig, _ = duck(tmp_path, 3, targets=("20",))
     tipping(rig)
 
@@ -1078,7 +1091,7 @@ def test_a_robot_that_goes_over_and_whose_arm_is_held_as_it_lands_has_fallen(tmp
     assert take(rig, 3, "soles", "study") == 1
     assert stage.Progress(rig.record, stage.program_digest()).fell() == 3
     record = rig.verdict(3)[1]
-    assert "held back" in record["what"] and record["what"].endswith("; and the robot fell") and record["do"].startswith(stage.FELL), record
+    assert "lies on its side" in record["what"] and record["what"].endswith("; and the robot fell") and record["do"].startswith(stage.FELL), record
 
 
 def test_after_the_stop_the_look_at_the_trunk_moves_nothing_and_starts_nothing(tmp_path):

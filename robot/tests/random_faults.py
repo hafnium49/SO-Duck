@@ -612,10 +612,14 @@ class WalkWatch(Watch):
         super().look()
         run, c = self.run, self.run.c
         m, step = c.machine, run.step
-        goals = np.degrees([math.nan if config.LEG_IDS[n] in self.excused | c.hwi.no_goals else c.hwi.goals.get(n, math.nan) for n in config.STUDY_LEGS])
-        if getattr(self, "goals", None) is not None and np.nanmax(np.abs(goals - self.goals), initial=0.0) > 7.0 and m.mode != "park":
-            raise Broken(f"a leg's goal jumped {np.nanmax(np.abs(goals - self.goals)):.1f} deg in one cycle")
-        self.goals = goals
+        goals = np.degrees([math.nan if config.LEG_IDS[n] in self.excused else c.hwi.goals.get(n, math.nan) for n in config.STUDY_LEGS])
+        none = np.array([config.LEG_IDS[n] in c.hwi.no_goals for n in config.STUDY_LEGS])
+        if getattr(self, "goals", None) is not None:
+            goals = np.where(none, self.goals, goals)        # what it was sent last. One that was silent as the robot stepped on may be a stride behind
+            most = np.where(self.none, 15.0, 7.0)
+            if np.nanmax(np.abs(goals - self.goals) - most, initial=-1.0) > 0.0 and m.mode != "park":
+                raise Broken(f"a leg's goal jumped {np.nanmax(np.abs(goals - self.goals)):.1f} deg in one cycle")
+        self.goals, self.none = goals, none
         walks = step is not None and step.policy and any(step.commands[:3])
         if step is not None and step.policy:                # parked, the arm would strike the legs, and its shaking tires the neck mount in minutes (hollow/STRENGTH.md)
             off = max((abs(ft.steps_to_rad(run.port.servos[i].get("Goal_Position")) - angle) for i, angle in zip(ARM_IDS, SETS["walking"].hub[10:]) if i not in c.hwi.no_goals | self.limp), default=0.0)      # a limp one is sent none
@@ -682,6 +686,7 @@ class LoosePlug:
     def __init__(self, seed, *more):
         super().__init__(seed, *more)
         self.lights = ["on"] if seed % 2 else []
+        self.drags = seed >= 6000 and seed % 4 > 1       # (below that are the stories that the tests know)
         for i in ARM_IDS + LEG_IDS:
             self.falls(self.run.port.servos[i], math.inf if i in ARM_IDS else 15.0)
 
@@ -719,6 +724,13 @@ class LoosePlug:
         for i in behind:
             servos[i].power_cycle()
             servos[i].mute = True
+        if self.drags:                                   # it pulls the data line down as well
+            deaf = [servo for servo in servos.values() if not servo.mute]
+            for servo in deaf:
+                servo.mute = True
+            self.go(min(seconds or 1.0, 0.1))
+            for servo in deaf:
+                servo.mute = False
         self.go(seconds or 1.0)
         if (seconds or 1.0) >= 1.0 and run.c.powered and not any(f"servo {behind[0]}" in t for t in run.said[said:]):
             raise Broken(f"no word of servo {behind[0]}: {run.said[said:]}")

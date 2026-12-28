@@ -57,7 +57,7 @@ ON_TARGET = 4.5 * 2 * math.pi / 4096                   # rad: four steps, settle
 PAD_DEAD, PAD_PUSH = math.radians(1.0), math.radians(4.0)      # rad: on the pad, near enough; and the most that the trim may change there,
 PAD_S = 3.0                                            # s: for so long
 WAITS_S = 20.0                                         # (call) s: for so long at most. What held it may be gone, and its gears' friction keep it off
-HELD_BACK = math.radians(1.0)                          # rad off target with the trim at its bound: something holds it, and is pushed as hard as the servo can
+HELD_BACK = math.radians(1.2)                          # rad off target with the trim at its bound: something holds it, and is pushed as hard as the servo can
 
 
 def stiffness(volts, p=None):
