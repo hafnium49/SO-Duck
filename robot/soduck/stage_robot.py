@@ -1220,7 +1220,8 @@ def standing(rig, sheet, drive, stance):
         again = SWITCH_OPEN
     sheet.check("both foot switches are closed", shut, "yes" if shut else "no reading" if c.last_feet is None else " and ".join(f"the {n} open" for n, f in zip(FOOT, c.last_feet) if not f), again)
     again = AGAIN
-    if present is not None and (off := np.degrees(np.abs(present[:10] - c.hubs[stance][:10]))).max() >= HELD_OFF_DEG:
+    stands = c.posture()                                 # parked, the legs hold another posture than the hub's, with the soles in the same place
+    if stands is not None and (off := np.degrees(np.abs(stands[:10] - c.machine.hold[:10]))).max() >= HELD_OFF_DEG:
         again = f"The leg joint {config.STUDY_LEGS[int(off.argmax())]} stands {off.max():.1f} deg off its place: look whether a cable, a screw or something else holds it, and take that away. If nothing does: {AGAIN[0].lower()}{AGAIN[1:]}"
     sheet.reading("the feet from their stored places", mm, "mm", high=limit_mm, do=again)
     sheet.reading("and turned by", deg, "deg", high=limit_deg, do=again)

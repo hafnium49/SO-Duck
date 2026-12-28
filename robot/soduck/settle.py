@@ -211,13 +211,14 @@ class Upright:
         if self.reference is None:
             if seen is None:                             # off the floor, at the hub, or nothing is seen
                 self.lean, self.slow, self.swing = self.lean + self.swing, None, np.zeros(2)
-            size = np.linalg.norm(self.lean)
-            self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
+            self.lean = self._faded(self.lean)
         if seen is not None:                             # a swing shows against anything that stays: it needs no upright
             told = up_in_trunk(self.arm, target)
             away = (np.asarray(seen, float) - told)[:2] if self.reference is None else self.away(np.asarray(seen, float), told)
             self.gap = 0
-            if not self._bad(away):
+            if self._bad(away):                          # the lean stays; what went with a swing that is no longer seen does not
+                self.swing = self._faded(self.swing)
+            else:
                 self.slow = away if self.slow is None else self.slow + self.dt / (SWING_S + self.dt) * (away - self.slow)
                 if self.reference is not None:
                     self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
@@ -228,7 +229,7 @@ class Upright:
         else:
             self.gap += 1
             if self.gap > GAP:                           # after a long one nothing tells a jump
-                self.last = None
+                self.last = self.jumped = None
         lean = self.lean + self.swing
         if not lean.any():
             self.off = np.zeros(10)
@@ -243,6 +244,10 @@ class Upright:
         self.off = self.moves @ lean
         self.off = self.off * self._room(target, self.off)
         return self.off
+
+    def _faded(self, lean):
+        size = np.linalg.norm(lean)
+        return lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
 
     def _bad(self, away):
         """Whether this departure comes from a reading that no trunk can have made. One such reading of the gyro is in what is seen for a second or more."""
