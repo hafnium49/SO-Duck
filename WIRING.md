@@ -4,7 +4,7 @@ The wiring document of [DESIGN.md](DESIGN.md) 7.3 and BUILD_PLAN section 4 ("Pow
 
 Each figure is marked as one of:
 - **computed**, from the model, with its script in [spikes/electrical](spikes/electrical);
-- **assumed**, from a datasheet or upstream's parts list, until a measurement in bring-up confirms it. Nothing is read off a label ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10));
+- **assumed**, from a datasheet or upstream's parts list, until a measurement in bring-up confirms it. Nothing is read off a label but the print on the cells, from a photograph ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10));
 - **measured**, in bring-up, with the stage named.
 
 Where BUILD_PLAN section 0 leaves a decision open, its recommended option is used and marked *(decision n)*.
@@ -122,7 +122,7 @@ The whole loop drops an estimated 0.47 to 0.58 V at the 16.8 A budget: 0.45 V in
 **For the servos' preparation only step 7 and the paragraph "For stage 2 and the preparation" are done,** with the strip lengths of step 2. Steps 1 to 6 are done in the Duck, at step 7 of the [conversion](CONVERSION.md#steps), and not before.
 
 1. The battery is disconnected.
-2. At the Duck's servo board, the original + wire comes out of the screw terminal and goes into one side of a WAGO 221-612. One wire of the XT60 pigtail goes into the other side. If *two* wires come out of that terminal, or a plug sits in the board's round jack, one of them feeds the regulator: then the original wires and the pigtail's go together into the spare 221-613 in place of the 221-612. The Pi has to stay on when the stop is pressed, and the conversion's [step 9](CONVERSION.md#steps) tries that before the body is closed.
+2. At the Duck's servo board, the original + wire comes out of the screw terminal and goes into one side of a WAGO 221-612. One wire of the XT60 pigtail goes into the other side. If *two* wires come out of that terminal, or a plug sits in the board's round jack, one of them feeds the regulator: then the original wires and the pigtail's go together into the spare 221-613 in place of the 221-612. The Pi has to stay on when the stop is pressed, and the [conversion](CONVERSION.md#steps) measures that at step 7 and tries it with the Pi at step 9, before the body is closed.
    Every wire into a 221-612 or 221-613 is stripped 12 to 14 mm, into a 221-413 11 mm. Pull at each one, and at each in the board's terminals: a − that slips out sends the servos' current home through the USB cable and the Pi.
 3. The pigtail's other wire goes into a WAGO 221-613. From there **the legs' fuse holder, with a 10 A fuse in it,** goes into the board's + terminal, where the original was, one of its leads at each end; the third place is for the arm's lead (below). Its leads are cut to what it takes to have the connectors at the place of step 5: 50 to 100 mm in all with the board where upstream's CAD has it, the holder in it. If the holder does not find room there, keep more of its leads and tie it beside the connectors. In the board's terminals a wire is stripped 6 mm and twisted, and no strand stands out: + and − are a few millimetres apart.
 4. The original − wire comes out of its terminal into a second 221-613, with a tail of 16 AWG of the same length to the board's − terminal and the third place for the arm. If *two* wires come out there, one is the regulator's: the battery's goes into the connector, the regulator's back into the board's − terminal together with the tail, for the connector has no place left. The battery's is the one that leads into the tail. The − of a barrel plug's cable (below) counts as one of the two: it goes into the connector, and the regulator's back into the board. Without its − the Pi stays dark.
@@ -281,7 +281,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | The same, three places | 3 | WAGO 221-613: + and − at the servo board, one spare |
 | Lever connectors for the servo wire | 4 | WAGO 221-413 (three wires, 0.14 to 4 mm²): the arm's +, − and signal, one spare |
 | Holders for a blade fuse, in the wire, with a lead on each side, one for the arm and one for the legs; and fuses for them, whatever fuse comes in them | 2; 3 of 5 A, 3 of 10 A | Littelfuse 0FHA0001ZXJ (16 AWG, leads of 10 cm, for ATO fuses up to 20 A), and 0287005.PXCN and 0287010.PXCN (ATOF, 32 V). Any for full-size blade fuses with leads of 0.75 to 2 mm² does: 平型ヒューズホルダー, コード付き, and 平型ヒューズ 5A and 10A, from any car shop |
-| Barrel jack, and barrel plug, with screw terminals | 1 each, and 1 jack to spare | SparkFun PRT-10288 (jack) and PRT-10287 (plug), both 5.5 × 2.1 mm. Akizuki has the same as 108849 and 108847 |
+| Barrel jack, and barrel plug, with screw terminals | 1 each | SparkFun PRT-10288 (jack) and PRT-10287 (plug), both 5.5 × 2.1 mm. Akizuki has the same as 108849 and 108847 |
 
 **MonotaRO** (ships free above ¥3,500, but for the wood, which has a freight of its own: buy that at a home centre). About ¥52,000 with tax on 2026-12-26, a third of it the stop. The 100 g weight comes within nine days, the stop within five. What the table below gives a code for, as code and count:
 

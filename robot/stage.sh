@@ -5,7 +5,7 @@
 #                                    with a joint's name, one spare servo for that joint, of the arm or of a leg (MAINTENANCE.md)
 #   bash robot/stage.sh 1            stage 1; then 2, 3, 4, 5 and 6. Stage 2 runs on this PC, the others on the Duck
 #   bash robot/stage.sh walk         every walk after stage 5: the walking program on the Duck, with the gamepad (robot/OPERATOR.md)
-#   bash robot/stage.sh off          switches the Duck's Pi off, so that its power can go off
+#   bash robot/stage.sh off          switches the Duck's Pi off, so that its power can go off; before the conversion it first says whether its computer is as the plan expects
 #   bash robot/stage.sh inspection   what the robot's runs since the last inspection showed (MAINTENANCE.md)
 #   bash robot/stage.sh inspected    the inspection is done; with a number, the hours of walking to the next one
 #   bash robot/stage.sh changed all      the printed parts that walking tires are new (or one: mount, forearm, shoulder); with a number after it, the hours that the mount, or that one, may walk

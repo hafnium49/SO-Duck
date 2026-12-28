@@ -55,7 +55,7 @@ The [offline review](docs/STAGE_REVIEW.md) separates the program checks from the
 
 ## Before the conversion: the Duck as it is
 
-**Nothing is required here.** A record taken before the conversion once held up everything after it. Its readings are now taken in stages that are run anyway, because the legs, their servos, the Pi and its card stay in the robot and the conversion writes nothing to any of them. Each stage's command judges its own readings. Only one look at the computer comes earlier, by itself: `bash robot/stage.sh off` says once, with the head still on, whether it differs from what stage 1 takes for granted ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Nothing is required here.** A record taken before the conversion once held up everything after it. Its readings are now taken in stages that are run anyway, because the legs, their servos, the Pi and its card stay in the robot and the conversion writes nothing to any of them. Each stage's command judges its own readings. Only one look at the computer comes earlier, by itself: `bash robot/stage.sh off` says with the head still on whether it differs from what stage 1 takes for granted, and once more at the conversion's step 9 ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 | Reading | Who needs it | Where it comes from now |
 | --- | --- | --- |
