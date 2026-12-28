@@ -1133,6 +1133,32 @@ def test_a_second_ctrl_c_does_not_lose_the_fall(tmp_path):
     assert stage.Progress(rig.record, stage.program_digest()).fell() == 3
 
 
+def test_an_imu_whose_plug_goes_as_the_robot_falls_does_not_say_that_it_stands(tmp_path):
+    """Upstream's gives its last reading for ever, and that was one of a robot that stood."""
+    rig, _ = duck(tmp_path, 3, targets=("20",))
+
+    def go(port):
+        last = port.body.imu()
+        port.body.imu = lambda: last
+        raise KeyboardInterrupt
+    on_the_way_to(rig, "20", go)
+    assert take(rig, 3, "soles", "study") == 1
+    assert rig.verdict(3)[1]["what"] == stage.BY_HAND and stage.Progress(rig.record, stage.program_digest()).floor() == 3
+
+
+def test_a_start_check_that_stops_stage_3_asks_nothing_about_a_fall(tmp_path):
+    """No servo holds yet. For a calibration file that was not there the next command asked whether the robot had fallen."""
+    rig, _ = duck(tmp_path, 3)
+    plain = rig.robot
+
+    def robot(drive):
+        plain(drive)
+        drive.controller.start_checks_ok, drive.controller.start_failed = False, "IMU calibration: no such file"
+    rig.robot = robot
+    assert take(rig, 3, "soles", "study") == 1 and "start check failed" in rig.verdict(3)[1]["what"]
+    assert stage.Progress(rig.record, stage.program_digest()).floor() is None
+
+
 def test_stage_3_asks_whether_it_fell_where_the_imu_could_not_tell(tmp_path):
     """It goes over with its stand and the IMU's plug comes loose: nothing in the readings said so, and nobody was asked."""
     rig, _ = duck(tmp_path, 3, targets=("20",))
