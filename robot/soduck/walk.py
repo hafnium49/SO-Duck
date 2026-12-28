@@ -508,7 +508,7 @@ def subclass(upstream):
                     self.tell_hours()
                     if self.hours.walked and not self.hours.quiet:
                         self.controller.say(f"It has walked. Set it on its stand, press the stop, and {upkeep.LOOK}. "
-                                            "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
+                                            "Then the forearm link, at the paint lines on its round end and on the arm that leaves it, and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
                 if self.controller is not None and self.record:
                     try:                                                 # what a session has to know of a walk, that has no other record
                         self.controller.recorder.rows[0]["run"] = {"program": program_digest(), "policy_sha256": hashlib.sha256(Path(self.onnx_model_path).read_bytes()).hexdigest(),

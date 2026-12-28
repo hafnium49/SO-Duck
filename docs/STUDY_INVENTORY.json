@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 62616,
-      "sha256": "2116f91585e539b7177d2aee22943883ac473d242bcd24fea8c8fc05a7a648fe"
+      "bytes": 62660,
+      "sha256": "dbde5eecd42e4b37c68d4200da4bc8308fa819dd5928eaa6e656d9724e62b9a4"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 39565,
-      "sha256": "6edb97c5986eca862fdb35b8d94375c638b8b5fdb54d5ebd90c5bea44095ed1f"
+      "bytes": 39625,
+      "sha256": "da50da9a779b857ffc67a42fa560fe288e2548f4cb3f4345a8f662849f2d306b"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 60688,
-      "sha256": "03512ec166a82944c044199a341034819e9fdab3ea4962535275fa972628de39"
+      "bytes": 62593,
+      "sha256": "6fa41dda04bb12cbae3304126b8ef2da3c8e511bb3f84ad1f663a520838cd773"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -872,8 +872,8 @@
     },
     {
       "path": "hollow/LINK_STRENGTH.md",
-      "bytes": 10539,
-      "sha256": "dae29c8ce753b09905aeaaaae1627ca8dad0799a04ae132c3420ad68a2e57555"
+      "bytes": 10584,
+      "sha256": "c8cce6ee27f87557a5760445144abaec396213459123427a2a7fc2355780749a"
     },
     {
       "path": "hollow/LOCAL_CORE.md",
@@ -2002,8 +2002,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 150684,
-      "sha256": "67ba67e223d61ad4ebf9d7251f7fdcbcb6934055cf4d99e3220c08df500c99e3"
+      "bytes": 150728,
+      "sha256": "66cb7ae042c4e2de44a5d5af5c0bdee2d2a77c3491691b4f26519ef035c73288"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "robot/soduck/walk.py",
-      "bytes": 41984,
-      "sha256": "394c3cf6ed180f852f18460d69719c5c54ad43b3237e5fc56a8e4fc2a948a67a"
+      "bytes": 41997,
+      "sha256": "10eeeac6a86a69d9db21cf84e25ec84356512076c4338428255bf8b3103448ff"
     },
     {
       "path": "robot/soduck/watches.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124163651
+  "total_bytes": 124165762
 }
