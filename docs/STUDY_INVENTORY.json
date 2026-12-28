@@ -2032,8 +2032,8 @@
     },
     {
       "path": "robot/tests/conftest.py",
-      "bytes": 618,
-      "sha256": "5ee22c0324715d40048f7f3a70fbd43f8abc3615b526c556b6125c7f8929564a"
+      "bytes": 1469,
+      "sha256": "745ad838b79d7640350de8576cd278af31b477871a660c7347f8510594473fdf"
     },
     {
       "path": "robot/tests/criteria.py",
@@ -3761,5 +3761,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124088618
+  "total_bytes": 124089469
 }
