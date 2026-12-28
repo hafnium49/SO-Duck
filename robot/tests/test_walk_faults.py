@@ -955,7 +955,12 @@ def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys)
     def slow(obs):
         walk.time.now += 0.024                           # s, of the 0.020 that a turn has
         return infer(obs)
+
+    def sleeps(seconds):                                 # for no longer than it is told to
+        walk.time.now += seconds
+        walk.time.port.step(0.024 + seconds)
     walker.policy.infer = slow
+    monkeypatch.setattr(walk.time, "sleep", sleeps)
     capsys.readouterr()
     began = walk.time.now
     for _ in range(turns):
@@ -964,6 +969,24 @@ def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys)
     told = [line for line in capsys.readouterr().out.splitlines() if "budget exceeded" in line]
     assert 2 <= len(told) <= (walk.time.now - began) / 5 + 1, told
     assert "exceeded by 0.004" in told[0] and "times since the last such line" in told[-1]
+    assert not c.machine.held                            # a little late: it walks on
+
+
+@needs_upstream
+def test_a_walk_ends_on_a_computer_that_is_far_too_slow(tmp_path, monkeypatch):
+    """At 40 ms a turn a fall was seen at 64 degrees, at 60 ms at 84, and nothing but a line on the PC said so."""
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    from soduck import walk
+    infer = walker.policy.infer
+
+    def slow(obs):
+        walk.time.now += 0.024                           # and the simulated sleep takes a whole turn more
+        return infer(obs)
+    walker.policy.infer = slow
+    for _ in range(100):
+        c.inject.append(STICK)
+        walker.once()
+    assert c.machine.held and sum("the computer is late" in t for t in c.messages) == 1, list(c.messages)[-4:]
 
 
 def test_the_servos_follow_without_a_ramp_of_their_own_from_every_start(tmp_path):

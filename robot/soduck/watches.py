@@ -144,6 +144,9 @@ class LetGoWatch:
         return out
 
 
+SAME_READS = 3                       # (call)
+
+
 class ImuWatch:
     """Dead or frozen IMU: all-zero readings, an accelerometer that reads nothing at all, or readings that do not change for `frozen_s`.
     Upstream's reader keeps returning its last reading after an error, so a frozen value is the symptom.
@@ -160,7 +163,7 @@ class ImuWatch:
     def __init__(self, frozen_s=0.5, eps=1e-6):
         self.frozen_s, self.eps = frozen_s, eps
         self.last = None
-        self.same_s = 0.0
+        self.same_s, self.same_n = 0.0, 0
         self.axis_s = np.zeros(3)        # for how long each axis of the gyro has kept its value in a walk
 
     def update(self, dt, reading, frozen_s=None, steps=False):
@@ -169,14 +172,14 @@ class ImuWatch:
         if not np.any(np.abs(r) > self.eps) or len(r) == 6 and not np.any(np.abs(r[3:]) > self.eps):
             return "all zero"
         if self.last is not None and np.all(np.abs(r - self.last) <= self.eps):
-            self.same_s += dt
+            self.same_s, self.same_n = self.same_s + dt, self.same_n + 1
         else:
-            self.same_s = 0.0
+            self.same_s, self.same_n = 0.0, 0
         if len(r) == 6:
             moved = self.last is None or np.abs(r[:3] - self.last[:3]) > self.eps
             self.axis_s = np.where(moved, 0.0, np.where(steps | (self.axis_s >= self.AXIS_S - 1e-9), self.axis_s + dt, 0.0))
         self.last = r
-        if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9:
+        if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9 and self.same_n >= SAME_READS:       # one long turn of the loop says nothing
             return "frozen"
         dead = np.flatnonzero(self.axis_s >= self.AXIS_S - 1e-9)
         return f"the gyro's {'xyz'[dead[0]]} axis is dead" if len(dead) else None

@@ -992,6 +992,24 @@ def test_stage_4_stops(tmp_path, change, words):
     assert any("Then lift the robot by its sides" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
 
 
+def test_a_switch_that_sticks_closed_costs_the_reaches_that_it_was_blind_for(tmp_path):
+    """The stage named no switch, and the reaches counted: with the switch mended the same command passed, over a foot that had been off the floor."""
+    rig, port = duck(tmp_path, 4, targets=("20",))
+    starts, seen, stuck = {i: s.true_position for i, s in port.servos.items()}, rig.soles_seen, []
+    rig.soles_seen = lambda: (bool(stuck) or seen()[0], seen()[1])
+    when(rig, "study 20: the legs", lambda r: stuck.append(1))
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "the left foot's switch reads closed with that foot in the air", "The reaches are taken again")
+    assert "study" not in rig.progress.steps(4) and not rig.progress.parts(4)
+    stuck.clear()
+    switch(port, False)
+    rig.held, rig.on_floor, rig.body.feet = None, None, (True, True)
+    for i, s in port.servos.items():
+        s.true_position = starts[i]
+    rig.said.clear()
+    assert take(rig, 4) == 0 and any("study 20: the arm off its target" in t for t in rig.said), tail(rig)
+
+
 @pytest.mark.parametrize("tries, passes", [(1, True), (3, False)])
 def test_a_robot_that_sits_crooked_on_its_stand_keeps_its_torque(tmp_path, tries, passes):
     """A y to "does its belly lie on the plate", and it slid off as everything let go, with the mark of the floor already gone."""
