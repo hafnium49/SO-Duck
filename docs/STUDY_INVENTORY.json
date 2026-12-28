@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 39625,
-      "sha256": "da50da9a779b857ffc67a42fa560fe288e2548f4cb3f4345a8f662849f2d306b"
+      "bytes": 39882,
+      "sha256": "cdbad40a52463404e7d630bfc1da9148185577254717e670566ad87bdcd64847"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 64783,
-      "sha256": "58fbbb0c6663734e96a95a2aa17d54c041a188441977846ae7d4a843209d02bd"
+      "bytes": 66266,
+      "sha256": "b4bf2a3c9027e621c64c7db158896e0cc14dd46d8ab38f5b802b51c44fbb5a89"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124175281
+  "total_bytes": 124177021
 }
