@@ -811,6 +811,11 @@ def test_the_parts_hours_outlive_the_ducks_card(brought_up):
     code, out = brought_up("inspection", "\n")
     assert "is not taken: the count of hours walked" in out and on_pc.with_name("hours.json.not-taken").read_text() == "half a fi", out
     assert json.loads(on_pc.read_text())["walked_s"] == 7560.0
+    assert "could not be compared" not in out
+    shutil.rmtree(brought_up.home / "so_duck/robot/soduck")                             # the card's program cannot answer: said, and the PC's copy stays
+    on_duck.unlink()
+    code, out = brought_up("inspection", "\n")
+    assert "the Duck's count of the hours walked could not be compared with this PC's copy" in out and json.loads(on_pc.read_text())["walked_s"] == 7560.0, out
 
 
 def test_a_walk_says_that_this_pc_has_another_version(brought_up):

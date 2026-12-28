@@ -240,15 +240,16 @@ mkdir -p ~/so_duck_record/stage1
 EOF
 }
 
+UNCOUNTED="note: the Duck's count of the hours walked could not be compared with this PC's copy. If it says less than you know, run the same command again"
 hours_kept() {  # the count of the hours that the printed parts have walked: a copy of it here, and back onto a card that lost it
     local kept=$HOME/so-duck-record/hours.json code=0
     if [[ -s $kept ]]; then
-        remote <<<'mkdir -p ~/so_duck_record' 2>/dev/null || return 0
-        copy "$kept" "$target:so_duck_record/hours_from_pc.json" 2>/dev/null || return 0
+        { remote <<<'mkdir -p ~/so_duck_record' && copy "$kept" "$target:so_duck_record/hours_from_pc.json"; } 2>/dev/null || { echo "$UNCOUNTED"; return 0; }
         remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck hours --kept ~/so_duck_record/hours_from_pc.json' 2>/dev/null || code=$?
         if ((code == 3)); then           # what is on the Duck does not replace it unseen
             mv "$kept" "$kept.not-taken"
         elif ((code)); then
+            echo "$UNCOUNTED"
             return 0
         fi
     fi

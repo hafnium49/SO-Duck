@@ -413,3 +413,61 @@ def test_a_limit_typed_again_is_not_undone_by_the_pcs_copy(tmp_path):
     assert duck.take_kept(copy) is None and Hours(duck.path).part_limit_h("mount") == 2.0
     kept = Hours(copy)                                               # the other way round: a card with the old word gets the newer one
     assert kept.take_kept(duck.path) and Hours(copy).part_limit_h("mount") == 2.0
+
+
+def test_an_inspection_before_any_walk_is_not_undone_by_the_pcs_copy(tmp_path):
+    """It fell while it was switched on, before a step. The inspection was recorded, and the PC's copy of a minute before brought the fall back."""
+    pc = tmp_path / "pc.json"
+    duck = card(tmp_path / "duck.json", 3600)
+    duck.inspected()
+    duck.fell()
+    pc.write_bytes((tmp_path / "duck.json").read_bytes())
+    duck.inspected()
+    duck = Hours(tmp_path / "duck.json")
+    assert duck.take_kept(pc) is None and not duck.data["fall"] and len(duck.data["inspections"]) == 2
+    duck.fell()                                             # and one after it counts, from either side
+    pc.write_bytes((tmp_path / "duck.json").read_bytes())
+    other = Hours(tmp_path / "new.json")
+    other.take_kept(pc)
+    assert other.data["fall"]
+
+
+@pytest.mark.parametrize(("part", "typed", "kept"), [("mount", "n", ["mount"]), ("mount", "y", []), ("all", "n", ["mount", "forearm", "shoulder"]), ("all", "y", [])])
+def test_a_part_that_is_not_due_is_new_only_on_a_y(tmp_path, monkeypatch, part, typed, kept):
+    """Typed twice, or `all` for a mount alone: the worn ones got a new life, and nothing said so."""
+    from types import SimpleNamespace
+    from soduck import stage
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    monkeypatch.setattr(cli, "HOME", tmp_path)
+    card(tmp_path / "h.json", 3600)
+    asked, said = [], []
+    args = cli.parser().parse_args(["changed", part, "--file", str(tmp_path / "h.json")])
+    assert cli.cmd_changed(args, said.append, SimpleNamespace(ask=lambda text: asked.append(text) or typed)) == 0
+    hours = Hours(tmp_path / "h.json")
+    assert [p for p in upkeep.PARTS if hours.part_h(p) > 0.9 and p in (kept or upkeep.PARTS)] == (kept or [p for p in upkeep.PARTS if part != "all" and p != part])
+    assert len(asked) == (3 if part == "all" else 1) and "has walked 1.0 h of its" in asked[0]
+    assert ("Nothing is recorded" in said[0]) == (typed == "n") and stage.Progress(tmp_path, stage.program_digest()).asks() == ([] if typed == "n" else ["mount"])
+    said.clear()
+    if typed == "y":                                        # at once again: nothing to ask, and the shorter life stays
+        asked.clear()
+        assert cli.cmd_changed(args, said.append, SimpleNamespace(ask=lambda text: asked.append(text) or "n")) == 0 and not asked
+    (tmp_path / "h.json").write_text("half a fi")
+    assert Hours(tmp_path / "h.json").parts_status() == ([], "how long the printed parts have walked is not known")
+
+
+def test_only_the_new_ones_of_all_are_recorded_and_whoever_leaves_records_none(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from soduck import armprep, stage
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    monkeypatch.setattr(cli, "HOME", tmp_path)
+    card(tmp_path / "h.json", 3600)
+    args = cli.parser().parse_args(["changed", "all", "--limit", "1", "--file", str(tmp_path / "h.json")])
+
+    def leaves(text):
+        raise armprep.Refused("no answer")
+    before = (tmp_path / "h.json").read_bytes()
+    assert cli.cmd_changed(args, lambda text: None, SimpleNamespace(ask=leaves)) == 1 and (tmp_path / "h.json").read_bytes() == before
+    assert cli.cmd_changed(args, lambda text: None, SimpleNamespace(ask=lambda text: "n" if "neck mount" in text else "y")) == 0
+    hours = Hours(tmp_path / "h.json")
+    assert [hours.part_h(p) > 0.9 for p in ("mount", "forearm", "shoulder")] == [True, False, False] and hours.part_limit_h("forearm") == upkeep.PARTS["forearm"][1]
+    assert stage.Progress(tmp_path, stage.program_digest()).asks() == ["forearm", "shoulder"]
