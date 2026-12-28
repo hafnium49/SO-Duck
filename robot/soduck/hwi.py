@@ -135,6 +135,7 @@ class HWI:
         self.record_electrical = False
         self.state = {}          # id -> decoded state of the last good read
         self.missing = []        # ids that did not answer the last read, asked twice
+        self.passed_over = set()             # ids whose last reading stands in for the one they missed (Controller._one_missed)
         self.all_asked = -math.inf           # the read in which all were asked once more
         self.quiet, self.reads = {}, 0       # id -> reads in a row without its answer, and the reads so far
         self.asked_again, self.asked_ids = 0, []     # how many had to be asked twice, and which
@@ -327,24 +328,27 @@ class HWI:
         """Goals for the ten legs in the study's order (left five, then right five), as the stored motions give them."""
         self.set_position_all(dict(zip(config.STUDY_LEGS, legs)))
 
+    def _unread(self, i):
+        return i not in self.state or i in self.missing and i not in self.passed_over
+
     def posture16(self):
         """The ten legs (study order) and six arm joints from the last read, rad; None if any is missing."""
         out = []
         for name in config.STUDY_LEGS:
             i = self.joints[name]
-            if i in self.missing or i not in self.state:
+            if self._unread(i):
                 return None
             out.append(ft.steps_to_rad(self.state[i]["position"]) - self.joints_offsets[name])
         for name in config.ARM:
             i = config.ARM_IDS[name]
-            if i in self.missing or i not in self.state:
+            if self._unread(i):
                 return None
             out.append(self._arm_angle(name, self.state[i]["position"]))
         return np.array(out)
 
     def jaw(self):
         i = config.ARM_IDS[config.JAW]
-        if i in self.missing or i not in self.state:
+        if self._unread(i):
             return None
         return self._arm_angle(config.JAW, self.state[i]["position"])
 

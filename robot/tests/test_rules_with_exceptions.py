@@ -422,3 +422,208 @@ def test_a_robot_that_goes_over_with_both_switches_open_is_told_at_rest_too(walk
     s.tilt, n = 90.0, len(s.run.said)
     s.go(3.0)
     assert len(told(s, n, "the robot lies on its side: press the stop")) == 1
+
+
+# ------------------------------------------------------------------ the way home for a flat battery or a hot servo, with a servo that misses answers
+def on_its_way_home(why, joint, every=25):
+    """The arm on its way to the pad by itself, and that joint's servo misses one answer in so many (two a second, or never)."""
+    s = out(Story(1))
+    s.run.world.gears = friction_nm
+    if why == "hot":
+        s.run.port.servos[ARM_IDS[1]].set("Present_Temperature", 72)
+    else:
+        volts(s.run, 64)
+    servo, turns, step = s.run.port.servos[config.ARM_IDS.get(joint, config.LEG_IDS.get(joint))], [0], s.run.port.step
+
+    def stepped(dt):
+        turns[0] += 1
+        if every and turns[0] % every < 2:
+            servo.mute = turns[0] % every == 0
+        step(dt)
+    s.run.port.step = stepped
+    m = s.run.c.machine
+    for _ in range(40 * 50):
+        s.go(0.02)
+        if m.mode == "moving" and m.heading == "pad" and 1.0 < m.player.t:
+            return s, servo, turns
+    raise AssertionError(s.run.said[-8:])
+
+
+@pytest.mark.parametrize("why", ["hot", "flat"])
+@pytest.mark.parametrize("joint", ["wrist_flex", "gripper", "left_knee"])
+def test_the_arm_comes_home_by_itself_though_a_servo_misses_two_answers_a_second(why, joint):
+    """Each missed answer stopped it, and nobody presses on that way: it had to set off anew twice a second, and after a minute and a half it was still out."""
+    s, _, _ = on_its_way_home(why, joint)
+    n = len(s.run.said)
+    for _ in range(20):
+        s.go(1.0)
+        if s.run.c.machine.mode == "park":
+            break
+    assert s.run.c.machine.mode == "park" and told(s, n, "did not answer")
+
+
+def test_a_missed_answer_still_stops_the_arm_on_any_other_way():
+    s = out(Story(1))
+    s.run.go("go " + s.run.c.machine.targets[1], seconds=0.1)
+    s.go(1.0)
+    assert s.run.c.machine.mode == "moving"
+    servo = s.run.port.servos[config.ARM_IDS["wrist_flex"]]
+    servo.mute = True
+    s.go(0.02)
+    servo.mute = False
+    s.go(0.1)
+    assert s.run.c.machine.mode == "arm" and not s.run.c.hwi.passed_over
+
+
+@pytest.mark.parametrize("joint", ["wrist_flex", "left_knee"])
+def test_a_servo_that_goes_silent_for_good_stops_the_way_home(joint):
+    s, servo, _ = on_its_way_home("hot", joint, every=0)
+    servo.mute = True
+    s.go(0.2)
+    assert s.run.c.machine.mode == "arm" and not s.run.c.hwi.passed_over
+
+
+@pytest.mark.parametrize("held, flaky", [(1, "wrist_flex"), (3, "wrist_flex"), (2, "left_knee")])
+def test_what_holds_a_joint_stops_the_way_home_as_soon_with_a_servo_that_misses_answers(held, flaky):
+    after = []
+    for every in (0, 25):
+        s, _, _ = on_its_way_home("hot", flaky, every)
+        servo = s.run.port.servos[ARM_IDS[held]]
+        kept(servo, servo.true_position)
+        turns = 0
+        while s.run.c.machine.mode == "moving" and turns < 400:
+            s.go(0.02)
+            turns += 1
+        after.append(turns)
+    assert after[1] <= after[0] + 1 < 400, after
+
+
+def test_a_leg_that_gives_way_is_seen_as_soon_with_a_servo_that_misses_answers():
+    after = []
+    for every in (0, 25):
+        s, _, _ = on_its_way_home("flat", "wrist_flex", every)
+        n, servo = len(s.run.said), s.run.port.servos[config.LEG_IDS["left_knee"]]
+        kept(servo, servo.true_position + 14 * STEPS)
+        turns = 0
+        while not told(s, n, "left_knee") and turns < 400:
+            s.go(0.02)
+            turns += 1
+        after.append(turns)
+    assert after[1] <= after[0] + 1 < 400, after
+
+
+def test_b_stops_the_way_home_in_the_turn_of_a_missed_answer():
+    s, servo, _ = on_its_way_home("hot", "wrist_flex", every=0)
+    servo.mute = True
+    s.press("B", 0.02)
+    servo.mute = False
+    s.go(1.0)
+    assert s.run.c.machine.mode == "arm" and told(s, 0, "stopped: holding")
+
+
+def test_a_servo_that_comes_back_limp_stops_the_way_home():
+    s, servo, _ = on_its_way_home("hot", "wrist_flex", every=0)
+    servo.mute = True
+    s.go(0.02)
+    servo.set("Torque_Enable", 0)
+    servo.mute = False
+    s.go(0.1)
+    assert s.run.c.machine.mode == "arm" and not servo.get("Torque_Enable")
+
+
+@pytest.mark.parametrize("silent_next", [False, True])
+def test_a_servo_that_comes_back_limp_is_asked_again_when_the_question_got_lost(silent_next):
+    """The program knew that it was limp, lost its second answer in that turn, and asked again a second later: the arm went on for so long."""
+    s, servo, _ = on_its_way_home("hot", "wrist_flex", every=0)
+    port, words, answer = s.run.port, [], s.run.port._answer
+    servo.mute = True
+    s.go(0.02)
+    servo.set("Torque_Enable", 0)
+    servo.mute = False
+
+    def one_word_more(which, error=0, data=b""):
+        words.extend([1] if which is servo else [])
+        if which is not servo or len(words) <= 2:        # its state, and that it is limp
+            answer(which, error, data)
+    port._answer = one_word_more
+    s.go(0.02)
+    port._answer = answer
+    assert len(words) > 2 and servo.id in s.run.c.let_go
+    servo.mute = silent_next
+    s.go(0.02)
+    servo.mute = False
+    s.go(0.06)
+    assert s.run.c.machine.mode == "arm"
+
+
+def test_the_arm_comes_home_on_a_battery_that_reads_better_on_the_way():
+    s, _, _ = on_its_way_home("flat", "wrist_flex")
+    volts(s.run, 68)
+    for _ in range(20):
+        s.go(1.0)
+        if s.run.c.machine.mode == "park":
+            break
+    assert s.run.c.battery.level != "critical" and s.run.c.machine.mode == "park"
+
+
+def test_the_arm_comes_home_though_a_plug_in_its_chain_misses_two_answers_a_second():
+    s, _, _ = on_its_way_home("hot", "wrist_roll", every=0)
+    last = [s.run.port.servos[config.ARM_IDS[n]] for n in ("wrist_roll", "gripper")]
+    for _ in range(40):
+        for servo in last:
+            servo.mute = True
+        s.go(0.02)
+        for servo in last:
+            servo.mute = False
+        s.go(0.48)
+        if s.run.c.machine.mode == "park":
+            break
+    assert s.run.c.machine.mode == "park"
+
+
+def test_the_whole_arm_silent_stops_it_at_once():
+    s, _, _ = on_its_way_home("hot", "wrist_roll", every=0)
+    for i in ARM_IDS:
+        s.run.port.servos[i].mute = True
+    s.go(0.04)
+    assert s.run.c.machine.mode == "arm" and not s.run.c.hwi.passed_over
+
+
+def test_a_limp_servo_that_never_says_so_again_costs_the_loop_no_more_than_a_question_a_second():
+    s = out(Story(1))
+    bus, servo, asked = s.run.c.hwi.bus, s.run.port.servos[ARM_IDS[3]], [0]
+    servo.set("Torque_Enable", 0)
+    s.go(1.1)
+    assert servo.id in s.run.c.let_go
+    read = bus.read_each
+
+    def deaf(ids, register):
+        said = read(ids, register)
+        if register == "Torque_Enable" and servo.id in ids:
+            asked[0] += 1
+            said.pop(servo.id, None)
+        return said
+    bus.read_each = deaf
+    s.go(10.0)
+    assert 10 <= asked[0] <= 25 and servo.id in s.run.c.let_go
+
+
+def test_a_motion_of_a_persons_own_stops_at_a_missed_answer_once_the_battery_reads_well_again():
+    """The way back to the hub for another target, begun by a person: a dip of the battery on that way must not take the stop from it."""
+    s = out(Story(1))
+    m = s.run.c.machine
+    s.run.go("go " + m.targets[1], seconds=0.1)
+    assert m.mode == "moving" and m.heading is not None
+    volts(s.run, 64)
+    while s.run.c.battery.level != "critical":
+        s.go(0.02)
+    volts(s.run, 78)
+    while s.run.c.battery.level != "ok" and m.mode == "moving":
+        s.go(0.02)
+    assert m.mode == "moving" and m.heading is not None and not m.parking
+    servo = s.run.port.servos[config.ARM_IDS["wrist_flex"]]
+    servo.mute = True
+    s.go(0.02)
+    servo.mute = False
+    s.go(0.02)
+    assert m.mode == "arm"
