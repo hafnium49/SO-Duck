@@ -109,8 +109,7 @@ ASKED = ("go", "park", "unpark", "mode", "stance", "start", "shutdown", "legs", 
 ASKED_AT_REST = ("jaw", "jaw_to", "arm_mode", "select")    # X, RB and the d-pad: they act where the arm rests, and are answered where it does not
 STARTED, START_FIRST = "it is started already", "start first: hold A, or type start"
 HANDS_AWAY = "the jaw is free: hands away, the arm sets off in three seconds"
-KEPT_AGAIN = "something keeps the jaw from its range again: the arm waits. Empty the gripper"
-OR_B, OR_HOLD_B = ", or B", ", or hold B to stay on the pad"
+KEPT_AGAIN = "something keeps the jaw from its range again: the arm waits. Press B first, then empty the gripper"
 STILL_WAITS = "it waits for the jaw still: B first, then empty the gripper"
 NOT_IN_PARK = "that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off"
 NOT_IN_WALK = "that does nothing in Walk: Y (arm) first"
@@ -504,7 +503,7 @@ class ModeMachine:
                 self._jaw_kept |= self._still_s > KEPT_S or self._waited_s > WORKED_S
                 if self._outside_s > KEPT_S and self._hand_s:
                     self._hand_s = 0.0           # it was told that the arm sets off, and that is no longer so
-                    self._say(out, KEPT_AGAIN + self._way_out())
+                    self._say(out, KEPT_AGAIN.replace("Press B", "Hold B") if self.mode == "park" else KEPT_AGAIN)
             return False
         self._outside_s = 0.0
         if self._jaw_kept and self._hand_s < HAND_S:
@@ -518,9 +517,6 @@ class ModeMachine:
     def _no_wait_for_the_jaw(self):
         self._jaw_kept, self._jaw_at = False, None
         self._still_s = self._waited_s = self._outside_s = self._hand_s = 0.0
-
-    def _way_out(self):
-        return OR_HOLD_B if self.mode == "park" else OR_B
 
     def _hands_away(self):
         return HANDS_AWAY + (" (hold B to stay on the pad)" if self.mode == "park" else "")
