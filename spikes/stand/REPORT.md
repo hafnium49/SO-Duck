@@ -111,7 +111,7 @@ The stand held the robot by its weight and by two strips of tape whose pull is a
 
 ## Clear of the legs and the arm
 
-Over every stored motion of both stances and the moves between them, 28,959 postures, with the feet free:
+Over every stored motion of both stances and the moves between them, 28,934 postures, with the feet free:
 
 | Piece | Nearest leg | Nearest arm |
 | --- | ---: | ---: |
@@ -129,7 +129,7 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 | --- | ---: |
 | in one way | 10.6 mm |
 | in two ways at once | 9.4 mm |
-| in three ways at once | 7.5 mm |
+| in three ways at once | 7.6 mm |
 | in all five ways at once | 2.5 mm |
 
 **Setting it down and lifting it off.** Straight up and down, with the arm parked and the legs at either stance, the legs keep 18.9 mm.
