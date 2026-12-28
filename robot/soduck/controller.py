@@ -591,8 +591,14 @@ class Controller:
         self.legs_held = True
         self.hwi.set_legs(goals)
 
-    def _lean_off(self):
-        return np.zeros(10) if self.upright is None else self.upright.off
+    def lean_off(self):
+        """What the legs' targets are moved by now (settle.Upright): their readings lie so far off the posture on purpose."""
+        return self.upright.off if self.upright is not None and self.legs_held and self.machine.mode != "fallen" else np.zeros(10)
+
+    def posture(self):
+        """What the joints read, the legs without that: to hold against a posture. None while a servo is silent."""
+        reading = self.hwi.posture16()
+        return None if reading is None else np.r_[reading[:10] - self.lean_off(), reading[10:]]
 
     def _leant(self, target, lifted):
         """What the legs' targets are moved by against a lean that only the IMU sees. How it stood is taken at the hub, after a second there."""
@@ -917,7 +923,7 @@ class Controller:
         if reading is None or not held or out.pose is None:
             self.leg_off_s = 0.0
             return
-        off = np.degrees(np.abs(reading[:10] - self._lean_off() - out.pose[:10]))
+        off = np.degrees(np.abs(reading[:10] - self.lean_off() - out.pose[:10]))
         self.leg_off_s = self.leg_off_s + config.LOOP_S if off.max() > LEG_OFF_DEG else 0.0
         self.leg_told = self.leg_told and off.max() > LEG_OFF_DEG / 2
         if self.leg_off_s >= LEG_OFF_S and not self.leg_told:
@@ -950,7 +956,7 @@ class Controller:
         if not self.legs_went or reading is None or out.pose is None:
             self.caught_s = 0.0
             return False
-        off = np.degrees(np.abs(reading[:10] - self._lean_off() - out.pose[:10]))
+        off = np.degrees(np.abs(reading[:10] - self.lean_off() - out.pose[:10]))
         self.caught_s = self.caught_s + config.LOOP_S if off.max() > (CAUGHT_DEG if m.legs_move else LEFT_DEG) else 0.0
         self.legs_went = m.legs_move or off.max() > LEFT_DEG / 2
         if self.caught_s < (CAUGHT_S if m.legs_move else LEFT_S):
@@ -1068,9 +1074,8 @@ class Controller:
         self._untwist()
         reading, jaw = self.hwi.posture16(), self.hwi.jaw()
         present = reading                # as the stored motions have it: without the pickup's correction
-        leant = self._lean_off()
-        if reading is not None and (self.shift.any() or leant.any()):
-            present = np.r_[reading[:10] - leant, reading[10:] - self.shift]
+        if reading is not None and (self.shift.any() or self.lean_off().any()):
+            present = np.r_[reading[:10] - self.lean_off(), reading[10:] - self.shift]
         intents, controls, lost = self._gamepad(t)
         if any(i.kind == "arm_mode" and i.value == "free" for i in intents) and self._corrected():
             intents = [i for i in intents if i.kind != "arm_mode"]
@@ -1140,7 +1145,7 @@ class Controller:
             if out.pose is not None and self.powered:
                 if not self.hwi.fixture:
                     self._send_legs(out.pose[:10], reading, status.feet_off_ground)
-                self._correct(reading)
+                self._correct(None if reading is None else np.r_[present[:10], reading[10:]])     # where the soles are seen from: the lean that the legs take back is none of the trunk's
                 self._send_arm(out.pose[10:], out.jaw, reading, out.pose)
             elif out.arm is not None:
                 self.legs_held, self.told_up = False, None
