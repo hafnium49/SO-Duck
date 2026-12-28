@@ -4,6 +4,21 @@ This is the whole list of what a person must do for the SO-Duck. Everything else
 
 **Where to begin:** [print and buy](#3-print-and-buy). First the two looks at the Duck, a quarter of an hour. Then both can start, in either order. How this list is kept is [at its end](#how-this-list-is-kept).
 
+**How long it takes.** The program's times are measured with simulated servos. The hours of work by hand are guesses, for nobody has done it yet:
+
+| What | Your hands | Waiting |
+| --- | --- | --- |
+| The two looks, the orders, the room measured | An evening | The servo cables up to three weeks, the rest mostly within ten days |
+| The two plates | A quarter of an hour each, and the supports out | About a day each |
+| The stand | An afternoon | A night for the glue |
+| The stop's lead, the seven servos prepared | An evening | |
+| The arm built on the table | Two evenings | |
+| The body converted | A weekend. You can stop for the night after any step | The Duck charged the day before |
+| Stages 1 to 4 | Three evenings: the program alone runs [25, 70 and 62 minutes](BRINGUP.md#how-a-stage-is-run) in stages 2, 3 and 4 | A charge between two stages |
+| Stages 5 and 6 | An evening each | |
+
+So the first steps on the floor come some four to five weeks after the order, and the parcels are the longest part of it.
+
 ## 3. Print and buy
 
 One print job, one list to buy, a wooden stand, and the stop's lead. The files and the list are final. **First bring this repository up to date on your PC (`git pull`)** and look at one servo of the follower arm: it has to be a 7.4 V one ([why](WIRING.md#when-the-parcels-come)). After the two looks below nothing has to be tried or reported in between.
