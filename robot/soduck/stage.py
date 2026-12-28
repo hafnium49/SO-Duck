@@ -65,10 +65,10 @@ UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it 
 SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
 TOUCHED = {
     "horn": (3, "Since stage 3 measured them, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
-    "arm": (2, "Since stage 2 measured it, has the arm not been taken off the robot, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "arm": (2, "Since stage 2 measured it, has the arm not been taken off the robot, not for a look either, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
     "lead": (3, "Since stage 3 measured it, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
     "cells": (3, "Since stage 3 measured it, is the battery as it was: the same cells, the same holder and protection board?" + SAME),
-    "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? A board or a plug pressed home does not count." + SAME),
+    "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? The Pi's board or a USB plug pressed home does not count. An IMU's board that was loose, or a foot switch's plug that was out or half out, does: n." + SAME),
     "mount": (1, "Has stage 1 been taken since the new neck mount went on? n: it comes now, and those after it."),
     "forearm": (2, "Has stage 2 been taken since the arm went back on with the new forearm link? n: it comes now, and those after it."),
     "shoulder": (2, "Has stage 2 been taken since the arm went back on with the new shoulder part? n: it comes now, and those after it."),
