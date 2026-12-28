@@ -142,6 +142,7 @@ def controller(rig, drive, stored, saved, arm, hub_name="study"):
     from .controller import Controller
     hwi = ArmOnly(rig.bus(), SimpleNamespace(json_config=saved), stored.hub[:10])
     hwi.record_electrical = True
+    hwi.saturation = None                                # measured here: under the figures of an earlier stage 2 a new part could stop before it is
     settle = Settle.predicted(arm, saturation_data())
     made = Controller(hwi, {hub_name: stored}, {}, arm=arm, free=FreeControl(arm, margins=ON_STAND), terminal=drive, say=drive.say, settle=settle,
                       clock=rig.clock, feet_tolerance={hub_name: (2.0, 1.0)})

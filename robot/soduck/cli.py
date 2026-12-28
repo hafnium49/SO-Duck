@@ -594,7 +594,7 @@ def what_changed(progress, keys, hands):
         if not yes(hands, stage.TOUCHED[key][1]):
             progress.changed(key)
             if key in ("horn", "body"):                  # as a stage does that asks it (stage.run)
-                stage.nothing_left_out(HOME / "duck_config.json")
+                stage.nothing_left_out(HOME / "duck_config.json", stage.RECORD)
         progress.asked(key)
         progress.save()
 
@@ -696,6 +696,8 @@ def cmd_changed(args, say=print):
     from . import stage
     progress = stage.Progress(stage.RECORD, stage.program_digest())
     progress.ask("mount" if "mount" in limits else args.part)
+    if "mount" in limits:                                # the legs, the hips and the mount were out
+        stage.nothing_left_out(HOME / "duck_config.json", stage.RECORD)
     if progress.data.get("unmended") or progress.data.get("look") or hours.data["fall"]:
         say(INSPECT_TOO)
     say("An X on the old part, so that it never comes back. Then look into the drawer: a mount with its two brackets, a shoulder part and a forearm link, all new. If one is missing, print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
