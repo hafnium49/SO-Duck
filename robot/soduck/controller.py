@@ -59,6 +59,7 @@ STILL_S = 0.5                        # s: all that for this long, with the walki
 FALLEN_KEPT_S = 10.0
 ASIDE_S = 5.0
 SILENT_S = 0.2                       # a servo that has not answered for this long ends a walk (ASSUMED)
+UNSAID = 10                          # (call) turns: as long as SILENT_S. After so many lost questions in a row a limp servo is asked once a second again, for each costs the loop its time
 ASKED_AFTER = 3                      # so many have to say whether they kept their torque
 DARK_S = SILENT_S                    # all of them silent for longer: the stop, as a rule, and no goal is sent until one has said that it kept its torque. Until then a walk goes on as it did
 JAW_OPEN_TOLERANCE = math.radians(3.0)
@@ -372,6 +373,7 @@ class Controller:
         self.still = StillWatch()
         self.missed, self.strode = {}, False         # per servo, for how long it has not answered (counted as silent_s), and whether it was told to walk then
         self.homeward = False                        # the arm is on its way home by itself (_one_missed)
+        self.unsaid = {}                             # how often on end a limp servo has not said whether it is so still
         self.silent_s, self.silent_t = 0.0, None     # for how long some servo has not answered, and the last count's time
         self.arm_seen = None             # the arm's and the jaw's last whole reading
         self.battery = BatteryWatch()
@@ -1008,7 +1010,8 @@ class Controller:
             enabled = self.hwi.bus.read_each(asked, "Torque_Enable")
             off = LetGoWatch.check(enabled, asked, self.hwi.errors) | self._gives_way()
             trips.update(off)
-            if any(enabled.get(i) is None and self.missed.get(i, 0.0) < SILENT_S for i in self.let_go):      # known to be limp, and the question was lost: asked in the next turn, and no second later
+            self.unsaid = {i: self.unsaid.get(i, 0) + 1 for i in self.let_go if enabled.get(i) is None}
+            if any(n <= UNSAID for n in self.unsaid.values()):       # known to be limp, and the question was lost: asked in the next turn, and no second later
                 self.next_let_go = t
             self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
         for i in self.hwi.missing:
@@ -1038,7 +1041,7 @@ class Controller:
         one that was missed, for every watch too, and SILENT_S of such turns, counted as everywhere, stop the arm as before. All of the arm's joints at once are its supply."""
         gone, ends, m = set(self.hwi.missing), config.LOOP_S if self.silent_t is None else min(t - self.silent_t, 5 * config.LOOP_S), self.machine
         self.homeward = self.battery.level == "critical" or self.hot_s >= HOT_S - 1e-9 or \
-            self.homeward and (m.mode == "moving" or m.mode == "arm" and m.parking)              # a battery may read better on the way
+            self.homeward and m.parking and m.mode in ("arm", "moving")              # a battery may read better on the way
         if not self.homeward or self.hwi.fixture or m.heading is None or gone >= {config.ARM_IDS[n] for n in config.ARM} or self.silent_s + ends >= SILENT_S - 1e-9:
             return set()
         return gone

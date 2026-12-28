@@ -587,3 +587,43 @@ def test_the_whole_arm_silent_stops_it_at_once():
         s.run.port.servos[i].mute = True
     s.go(0.04)
     assert s.run.c.machine.mode == "arm" and not s.run.c.hwi.passed_over
+
+
+def test_a_limp_servo_that_never_says_so_again_costs_the_loop_no_more_than_a_question_a_second():
+    s = out(Story(1))
+    bus, servo, asked = s.run.c.hwi.bus, s.run.port.servos[ARM_IDS[3]], [0]
+    servo.set("Torque_Enable", 0)
+    s.go(1.1)
+    assert servo.id in s.run.c.let_go
+    read = bus.read_each
+
+    def deaf(ids, register):
+        said = read(ids, register)
+        if register == "Torque_Enable" and servo.id in ids:
+            asked[0] += 1
+            said.pop(servo.id, None)
+        return said
+    bus.read_each = deaf
+    s.go(10.0)
+    assert 10 <= asked[0] <= 25 and servo.id in s.run.c.let_go
+
+
+def test_a_motion_of_a_persons_own_stops_at_a_missed_answer_once_the_battery_reads_well_again():
+    """The way back to the hub for another target, begun by a person: a dip of the battery on that way must not take the stop from it."""
+    s = out(Story(1))
+    m = s.run.c.machine
+    s.run.go("go " + m.targets[1], seconds=0.1)
+    assert m.mode == "moving" and m.heading is not None
+    volts(s.run, 64)
+    while s.run.c.battery.level != "critical":
+        s.go(0.02)
+    volts(s.run, 78)
+    while s.run.c.battery.level != "ok" and m.mode == "moving":
+        s.go(0.02)
+    assert m.mode == "moving" and m.heading is not None and not m.parking
+    servo = s.run.port.servos[config.ARM_IDS["wrist_flex"]]
+    servo.mute = True
+    s.go(0.02)
+    servo.mute = False
+    s.go(0.02)
+    assert m.mode == "arm"
