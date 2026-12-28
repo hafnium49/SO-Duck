@@ -1027,6 +1027,39 @@ def test_a_fall_that_ends_after_the_stop_was_pressed_is_seen(tmp_path, lies, fel
     assert ("After any fall" in record["do"]) == fell
 
 
+def test_a_robot_that_was_picked_up_again_at_once_has_fallen_all_the_same(tmp_path):
+    """Whoever sees it lie there takes it up within two seconds: only the last half second of three was judged."""
+    rig, port = duck(tmp_path, 4, targets=("20",))
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 9.81])
+    when(rig, "study 20: the legs", lambda q: (switch(q.sim, False), setattr(q.body, "tilt", 4.0), setattr(q, "tips", 85.0)))
+    tipping(rig, 100)
+    assert take(rig, 4) == 1
+    assert stage.Progress(rig.record, stage.program_digest()).fell() == 4, tail(rig)[-600:]
+
+
+def tipping(rig, picked_up=None):
+    """The trunk goes over once rig.tips is set, and stands again after so many readings."""
+    plain, n = rig.body.imu, []
+
+    def imu():
+        if getattr(rig, "tips", None):
+            n.append(1)
+            rig.body.tilt = min(rig.tips, rig.body.tilt + 2.0) if picked_up is None or len(n) < picked_up else 3.0
+        return plain()
+    rig.body.imu = imu
+
+
+@pytest.mark.parametrize("stopped", [True, False])
+def test_a_robot_that_goes_over_with_its_stand_has_fallen(tmp_path, stopped):
+    """At stage 3 no word of a floor is kept, and nothing asked about it: it was to be pressed onto its tape again."""
+    rig, port = duck(tmp_path, 3, targets=("20",))
+    tipping(rig)
+    on_the_way_to(rig, "20", lambda q: (stopped and switch(port, False), setattr(q, "tips", 85.0)))
+    assert take(rig, 3, "soles", "study") == 1
+    last, record = rig.verdict(3)
+    assert stage.Progress(rig.record, stage.program_digest()).fell() == 3 and "After any fall" in record["do"], record
+
+
 def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_path):
     """The other foot is up while the trunk leans: fitted to that the board seemed turned, the trunk stood where the legs have it, and the sole pressed lightly. A stage breaker found it."""
     rig, _ = duck(tmp_path, 4, targets=("20", "27"))

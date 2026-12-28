@@ -35,9 +35,9 @@ from . import library as stored_motions
 from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
-from .drive import Drive, Unheard, what_to_do
+from .drive import LIES_DEG, Drive, Unheard, what_to_do
 from .files import stored
-from .stage import ALL_SILENT, BUILDER, LEG_HELD, NOISE, OTHER_PAD, PLUGS, SILENCE, Sheet, Step, Stop, learned_pad, spread
+from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, NOISE, OTHER_PAD, PLUGS, SILENCE, Sheet, Step, Stop, learned_pad, spread
 from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, keep_loads, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
@@ -879,6 +879,8 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         read = [r["imu"][3:6] for r in rows if r.get("imu") is not None]
         if stand and len(read) >= 25:                    # with the feet in the air no watch looks at the trunk
             by = max(lean(np.mean(read[i:i + 25], axis=0), stand) for i in range(0, len(read) - 24, 5))
+            if by > LIES_DEG:
+                raise Stop(f"fallen: {what}, the trunk lay {by:.0f} degrees over", FELL)
             sheet.reading(f"{what}: the trunk leaned on its stand by", by, "deg", high=OFF_PLATE_DEG,
                           do="One hand at the body, and press the stop with the other: the arm drops. The belly has come off the plate, and with the arm further out the robot goes over. "
                              "Press it onto its tape again and pull the cord over it tight")
@@ -1361,7 +1363,7 @@ def on_its_stand(rig, drive, how):
             last = drive.run(0.5)
         crooked = lies in ("y", "yes") and not sits(rig, last)
         if crooked:
-            again = "It leans otherwise than it sat on its stand in stage 3, or a hand still moves it. "
+            again = "It leans otherwise than it sat on its stand in stage 3, or a hand still moves it: hands off, and the stand onto a level place if the floor slopes. "
             continue
         if carried and lies in ("y", "yes") and all(row.get("feet") == [False, False] for row in last):
             rig.on_floor = None
