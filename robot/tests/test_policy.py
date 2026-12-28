@@ -65,6 +65,33 @@ def test_an_unknown_or_impossible_value_is_refused(tmp_path, change):
         policy.load(files(tmp_path, **change))
 
 
+@pytest.mark.parametrize("sha", [7, "", "abc", OFFICIAL[:-1], OFFICIAL.upper(), OFFICIAL[:-1] + "g"])
+def test_a_contract_whose_checksum_is_none_is_refused(tmp_path, sha):
+    with pytest.raises(policy.Refused, match="not a SHA-256"):
+        policy.load(files(tmp_path, policy_sha256=sha))
+
+
+@pytest.mark.parametrize("text, words", [("", "not read"), ('{"policy_sha256": ', "not read"), ("[1, 2]", "not a JSON object"), ("null", "not a JSON object")])
+def test_a_contract_or_a_clearance_that_was_cut_off_is_refused(tmp_path, text, words):
+    path = files(tmp_path)
+    known = policy.load(path)
+    (tmp_path / "walk.contract.json").write_text(text, encoding="utf-8")
+    with pytest.raises(policy.Refused, match="contract .*" + words):
+        policy.load(path)
+    (tmp_path / "walk.cleared.json").write_text(text, encoding="utf-8")
+    with pytest.raises(policy.Refused, match="clearance .*" + words):
+        policy.load_cleared(path, known)
+
+
+def test_a_policy_file_that_is_not_there_is_refused(tmp_path):
+    path = files(tmp_path)
+    known = policy.load(path)
+    path.unlink()
+    for load in (lambda: policy.load(path), lambda: policy.load_cleared(path, known)):
+        with pytest.raises(policy.Refused, match="policy file .*walk.onnx: not read"):
+            load()
+
+
 def test_the_official_policys_contract_ships_with_the_program():
     c = policy.shipped()[OFFICIAL]
     assert not c.phase_first and c.target_speed is None

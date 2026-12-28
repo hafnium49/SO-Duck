@@ -1,6 +1,8 @@
 """Exercise live entry points with simulated devices only."""
 import io
 import json
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -192,6 +194,12 @@ def test_recording_captures_current_and_sag_without_reusing_silent_ids(tmp_path)
     c.cycle(now=.04)
     c.recorder.save(tmp_path / "record.jsonl")
     row = json.loads((tmp_path / "record.jsonl").read_text().splitlines()[-1])
+    c.recorder.save(tmp_path / "record.jsonl.gz")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import latency
+    assert latency.load(tmp_path / "record.jsonl.gz") == latency.load(tmp_path / "record.jsonl") and latency.load(tmp_path / "record.jsonl.gz")[-1] == row
+    assert (tmp_path / "record.jsonl.gz").stat().st_size * 2 < (tmp_path / "record.jsonl").stat().st_size
+    assert max(abs(a - b) for a, b in zip(row["present"], c.recorder.rows[-1]["present"])) < 1e-6
     assert row["missing"] == [46]
     assert "46" not in row["current_raw"] and "46" not in row["voltage_by_id"]
 
@@ -224,7 +232,8 @@ def test_park_feedback_stop_still_allows_shutdown(tmp_path, fault):
 
     sets, rest, _ = library.load(motions_file(tmp_path))
     port, bus = cli.sim_bus(sets)
-    c = controller.Controller(HWI(bus=bus), sets, rest, say=lambda _: None)
+    said = []
+    c = controller.Controller(HWI(bus=bus), sets, rest, say=said.append)
     c.start_checks()
     c.lines.append("start")
     c.cycle(now=0.)
@@ -236,6 +245,12 @@ def test_park_feedback_stop_still_allows_shutdown(tmp_path, fault):
     c.lines.append("unpark")
     assert not c.cycle(now=.02).halt
     assert c.machine.mode == "park" and c.powered and c.feedback_fault
+    said.clear()
+    c.cycle(now=.03)
+    assert not [text for text in said if "feedback stop" in text]    # told once, and again to a press that does nothing for it
+    c.lines.append("unpark")
+    c.cycle(now=.035)
+    assert len([text for text in said if "feedback stop" in text]) == 1
     c.lines.append("shutdown")
     assert c.cycle(now=.04).halt
     assert not c.powered

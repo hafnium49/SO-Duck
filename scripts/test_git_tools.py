@@ -147,6 +147,17 @@ def test_a_conflict_in_the_generated_inventory_alone_is_regenerated():
         assert code == 0 and "inventory conflicts" in out, out
 
 
+def test_a_git_that_remembers_how_a_conflict_was_solved_does_not_stop_the_second_try():
+    with Case() as c:
+        git(c.repo, "config", "rerere.enabled", "true")
+        git(c.repo, "config", "rerere.autoupdate", "true")
+        c.branch("left", {"a.txt": "longer text\n"})
+        c.main({"a2.txt": "more\n", "a1.txt": "more\n"})
+        for _ in range(2):
+            code, out = tool("check_merge.py", c.repo, "origin/left")
+            assert code == 0 and "inventory conflicts" in out, out
+
+
 def test_two_branches_that_each_pass_but_clash_together():
     with Case() as c:
         c.branch("first", {"a.txt": "two\n"})
@@ -324,6 +335,13 @@ def pushed(c, name):
 def new_work(c, name="work"):
     git(c.repo, "checkout", "-q", "-b", name, "origin/main")
     commit(c.repo, {"w.txt": "w\n"}, "work")
+
+
+def test_a_push_that_is_asked_for_help_pushes_nothing():
+    with Case() as c:
+        new_work(c)
+        code, out = tool("push_branch.py", c.repo, "--help")
+        assert code and "takes no arguments" in out and not pushed(c, "work"), out
 
 
 def test_a_checked_branch_is_pushed():

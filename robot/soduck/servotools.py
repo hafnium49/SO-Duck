@@ -18,7 +18,7 @@ was, head included, and so cannot run on the converted robot:
   records position, speed, load and current as fast as the bus allows, steps it back, and files the
   record with its rise time, overshoot and error.
 
-Gains written by on and step go in with the servo's lock on: they act at once and are not saved
+Gains written by on go in with the servo's lock on: they act at once and are not saved
 through a power cycle (the Waveshare memory table; soduck.simbus models it).
 """
 
@@ -50,7 +50,7 @@ def deg(steps):
 # ------------------------------------------------------------------ status
 def status(bus, ids=GROUPS["all"]):
     """(rows, summary). Reads only."""
-    state, missing, errors = bus.read_state(ids)
+    state, missing, errors = bus.read_twice(ids)
     rows = []
     for i in ids:
         row = {"id": i, "joint": NAMES.get(i, "?"), "answered": i in state}
@@ -98,7 +98,7 @@ def status_lines(rows, summary):
 # ------------------------------------------------------------------ on and off
 def turn_on(bus, ids, wait=time.sleep):
     """Torque on where each servo is: goal = present, low P, torque on, then each servo's own P back."""
-    state, missing, _ = bus.read_state(ids)
+    state, missing, _ = bus.read_twice(ids)
     if missing:
         raise RuntimeError(f"servos not answering: {missing}; nothing switched on")
     own_p = {i: bus.read_register(i, "P_Coefficient") for i in ids}
@@ -107,6 +107,13 @@ def turn_on(bus, ids, wait=time.sleep):
     bus.sync_write("Torque_Enable", {i: 1 for i in ids})
     wait(LOW_P_S)
     bus.sync_write("P_Coefficient", own_p)
+    # a write to all is never answered: each is asked whether it holds, before a hand lets go of it
+    for i in ids:
+        for name, want in (("P_Coefficient", own_p[i]), ("Torque_Enable", 1)):
+            if bus.read_register(i, name) != want:
+                bus.write_register(i, name, want)
+                if bus.read_register(i, name) != want:
+                    raise RuntimeError(f"servo {i} does not take its {name}: it may not hold")
     return own_p
 
 
@@ -191,7 +198,7 @@ def step_test(bus, servo_id, step_deg=None, hold_s=1.0, now=time.monotonic, wait
     joint = NAMES.get(servo_id)
     if joint not in config.ARM_IDS:
         raise ValueError(f"servo {servo_id} is not an arm servo (40 to 46): the step test is for the arm on the bench")
-    state, missing, _ = bus.read_state([servo_id])
+    state, missing, _ = bus.read_twice([servo_id])
     if missing:
         raise RuntimeError(f"servo {servo_id} does not answer")
     problem = config.supply_problem([state[servo_id]["voltage"]])

@@ -9,9 +9,13 @@
 # observations are written, stops the log and reads the servos again; step 1 goes on without an IMU
 # calibration file; the record, which holds a copy of the Duck's card, is open to its owner alone.
 set -euo pipefail
+# Started in the background (&, nohup), it is handed an ignored SIGINT, and bash cannot take that back: no walk would stop. An ssh login has none.
+[[ -n ${SIGINT_WORKS:-} ]] || SIGINT_WORKS=1 exec python3 -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execvp("bash", ["bash", *sys.argv[1:]])' "$0" "$@"
 here=$(cd "$(dirname "$0")" && pwd)
 t=$(mktemp -d)
-trap 'pkill -f "$t/" 2>/dev/null || true; rm -rf "$t"' EXIT
+stand_ins() { for p in $(pgrep -f v2_rl_walk_mujoco.py); do case $(readlink "/proc/$p/cwd" 2>/dev/null) in "$t"/*) kill "$p" 2>/dev/null;; esac; done; }   # a failed run's walk would fail the next one
+trap 'stand_ins; pkill -f "$t/" 2>/dev/null || true; rm -rf "$t"' EXIT
+if pgrep -f v2_rl_walk_mujoco.py > /dev/null; then echo "FAIL: a walking program, or another run of this test, is running on this computer: the steps would find it. End it first"; exit 1; fi
 fake=$t/home
 mkdir -p "$fake/Open_Duck_Mini_Runtime/scripts" "$fake/.virtualenvs/open-duck-mini-runtime/bin" "$t/bin" "$t/stubs"
 echo '{}' > "$fake/duck_config.json"

@@ -23,6 +23,9 @@ Families:
   imu     what the program can do when the IMU dies while walking.
   pause   what it can do when the walk is paused or the gamepad's link is lost while walking.
   react   what it does now in all three cases, on the four robots with every fault at once.
+  zeros   legs whose ankles read wrong by up to 6 deg, with how far the soles then read off level.
+  servo   a leg's servo that goes silent while walking: a stop, or slow steps on.
+  servo_end  the same to the end: a stop, or steps for 3 or 10 s and then the stop.
 """
 
 import argparse
@@ -41,8 +44,9 @@ import sim  # noqa: E402
 from sim import DT, REPO, Robot, replace  # noqa: E402
 from soduck import config  # noqa: E402
 from soduck import policy as policylib  # noqa: E402
-from soduck.controller import StillWatch  # noqa: E402
-from soduck.modes import HOLD_AFTER_S  # noqa: E402
+from soduck.arm import LegGyro, soles_off  # noqa: E402
+from soduck.controller import SILENT_S, StillWatch  # noqa: E402
+from soduck.modes import HOLD_AFTER_S, STEP_ON  # noqa: E402
 from soduck.motions import MAX_ACCEL, MAX_SPEED  # noqa: E402
 
 STAND_S, WATCH_S = 2.0, 6.0
@@ -141,21 +145,36 @@ def trial(job):
     held = None
     tilt, clearance, arm_error, at_limit, leg_limit, headings, moving = 0.0, math.inf, 0.0, 0, np.zeros(10), [], 0
     late, frozen, standing, still, last = [], None, [], StillWatch(), sim.HOME[sim.LEG]
+    stood, soles = [], {}                        # the legs as read in the last half second before the walk, and what the soles read then
     start = None
+    leg_gyro = LegGyro(guard)
+    silent, stuck = job.get("silent"), None      # (leg joint, at_s): its servo answers nothing more and holds its last goal
+    joint = None if silent is None else [sim.JOINTS[k] for k in sim.LEG].index(silent[0])
+    silent_step = None if silent is None else begin + round(silent[1] / DT)
     for i in range(total):
         if r.fell():
-            return dict(fell=True, t_s=round(i * DT, 2), direction=r.fall_direction(),
+            return soles | dict(fell=True, t_s=round(i * DT, 2), direction=r.fall_direction(),
                         phase="stand" if i < begin else "walk" if i < end else "after")
         if i == begin:
             start = (r.d.qpos[:2].copy(), r.heading())
+            if job.get("soles"):                 # without the 1.3 that is added for the policy alone
+                up = np.mean(standing, axis=0)[3:] - (robot.accel_bias, 0, 0)
+                soles = dict(soles_deg=[round(v, 1) for v in soles_off(guard, np.mean(stood, axis=0), up)])
         reading = r.read()
         if begin - 25 <= i < begin:
             standing.append(reading[0])
+            stood.append(reading[1])
         dead = fault_step is not None and i >= fault_step
         if dead:
             if frozen is None:
                 frozen = np.zeros(6) if fault[0] == "zero" else reading[0].copy()
             reading = (frozen, *reading[1:])
+        mute = silent_step is not None and i >= silent_step
+        if mute:                                     # the policy goes on with that servo's last reading, as upstream's get_obs is given it
+            stuck = (reading[1][joint], last[joint]) if stuck is None else stuck
+            legs, speeds = reading[1].copy(), reading[2].copy()
+            legs[joint], speeds[joint] = stuck[0], 0.0
+            reading = (reading[0], legs, speeds, *reading[3:])
         paused = job.get("pause")                    # (what the program does, at_s): "hold" the legs at once, or "stop" first
         if paused and i * DT - STAND_S >= paused[1]:
             since, reaction = i * DT - STAND_S - paused[1], paused[0]
@@ -164,19 +183,30 @@ def trial(job):
         # What the program notices: all zeros at once, a frozen reading after `notice_s` (watches.ImuWatch), and what it does then.
         if since is None:
             since = (i - fault_step) * DT - (0.0 if fault[0] == "zero" else job.get("notice_s", NOTICE_S)) if dead else -1.0
+            since = (i - silent_step) * DT - SILENT_S if mute else since
         told = command if begin <= i < end else np.zeros(3)
         if since >= 0 and reaction is not None:
             told = np.zeros(3)
-            if reaction.startswith("stop, told"):          # the policy is told something better than the dead reading
+            steps_s = 0.0 if not reaction.startswith("step on") else float(reaction[8:-2] or "inf")          # "step on", or "step on 3 s" and then a stop
+            if since < steps_s:
+                told = np.array(STEP_ON[:3])
+            since_stop = since - steps_s
+            if reaction == "stop, told how the legs turn":  # what the program does: the gyro worked out from the legs, gravity as it stood
+                turn = leg_gyro.rate(reading[1], reading[4], DT)
+                reading = (np.r_[turn, np.mean(standing, axis=0)[3:]], *reading[1:])
+            elif reaction.startswith("stop, told"):          # the policy is told something better than the dead reading
                 reading = (np.zeros(6) if reaction == "stop, told zeros" else np.r_[0, 0, 0, np.mean(standing, axis=0)[3:]], *reading[1:])
         # The legs are held as the program does it (modes._policy_off): at the last goals, once they stand still as read,
         # or after HOLD_AFTER_S.
-        stands = still.update(i * DT, reading[1], since >= 0 and reaction is not None)
-        if reaction == "hold" and since >= 0 or (reaction or "").startswith("stop") and (stands or since > HOLD_AFTER_S):
+        stopping = since >= 0 and reaction is not None and since_stop >= 0
+        stands = still.update(i * DT, reading[1], stopping)
+        if stopping and (reaction == "hold" or stands or since_stop > HOLD_AFTER_S):
             if held is None:
                 held, held_s = last, since
         if held is None:
             last = w.step(reading, told, gait if i >= begin else 1.0)
+        if stuck is not None:
+            last = np.where(np.arange(10) == joint, stuck[1], last)
         r.write_legs(last)
         if mover is not None:
             t = i * DT - STAND_S - move[2]
@@ -203,7 +233,7 @@ def trial(job):
     if start is None:
         start = (r.d.qpos[:2].copy(), headings[-1])
     h = np.unwrap(headings)
-    out = dict(fell=False, tilt_deg=round(tilt, 1), leg_limit_share=round(float(leg_limit.max()) / max(total - begin, 1), 4))
+    out = soles | dict(fell=False, tilt_deg=round(tilt, 1), leg_limit_share=round(float(leg_limit.max()) / max(total - begin, 1), 4))
     if walk_s:
         d = r.d.qpos[:2] - start[0]
         c, s = math.cos(start[1]), math.sin(start[1])
@@ -335,7 +365,7 @@ def load():
 
 def imu():
     for what in ("zero", "frozen"):
-        for reaction in ("hold", "stop", "stop, told zeros", "stop, told standing"):
+        for reaction in ("hold", "stop", "stop, told zeros", "stop, told standing", "stop, told how the legs turn"):
             if what == "zero" and reaction == "stop, told zeros":
                 continue                                    # the same as "stop"
             for notice in (NOTICE_S,) if what == "zero" else (NOTICE_S, 0.5):
@@ -365,10 +395,42 @@ def react():
                     trial_of = dict(robot=robot, arm=CARRY, command=c, gait=gait, walk_s=8, watch_s=1)
                     yield f"pause; {name}, gait {gait}, {kind}, {at} s", trial_of | dict(pause=("stop", at))
                     for what in ("zero", "frozen"):
-                        yield f"IMU {what}; {name}, gait {gait}, {kind}, {at} s", trial_of | dict(fault=(what, at), reaction="stop, told standing")
+                        yield f"IMU {what}; {name}, gait {gait}, {kind}, {at} s", trial_of | dict(fault=(what, at), reaction="stop, told how the legs turn")
 
 
-FAMILIES = dict(score=score, carry=carry, stop=stop, command=command, sensor=sensor, body=body, arm_off=arm_off, load=load, imu=imu, pause=pause, react=react)
+def servo():
+    """A leg's servo goes silent in stride and holds its last goal, at twelve moments of the stride, watched for ten seconds more."""
+    for name, robot in ({"nominal": Robot()} | WORST).items():
+        for n, joint in enumerate(sim.JOINTS[k] for k in sim.LEG):
+            for k in range(12):
+                kind, c = list(COMMANDS.items())[(k + n) % len(COMMANDS)]
+                at = 4.0 + k * 0.045 + 0.54 * (k % 3)
+                for reaction in ("stop", "step on"):
+                    yield (f"{joint}, {reaction}; {name}, {kind}, {at:.3f} s",
+                           dict(robot=robot, arm=CARRY, command=c, walk_s=at + 1, watch_s=9, silent=(joint, at), reaction=reaction))
+
+
+def servo_end():
+    """The same moments to the end, 16 s after the servo goes: a stop at once, or the steps that a stage and the operator get and then the stop."""
+    for name, job in servo():
+        if ", stop;" in name:
+            for reaction, walk_s, watch_s in (("stop", 1, 15), ("step on 3 s", 12, 4), ("step on 10 s", 12, 4)):
+                yield name.replace(", stop;", f", {reaction};"), dict(job, reaction=reaction, walk_s=job["silent"][1] + walk_s, watch_s=watch_s)
+
+
+def zeros():
+    """Ankles that read wrong, both or one, and how far each sole reads off level while it stands."""
+    for name, robot in ({"nominal": Robot()} | WORST).items():
+        for which, degrees in (("both ankles", (-6, -5, -4, -3, 3, 4, 5, 6)), ("the left ankle", (-6, -5, -4, 4, 5, 6))):
+            for deg in degrees:
+                offset = dict(robot.leg_offset_deg)
+                for joint in ("left_ankle", "right_ankle")[:2 if which == "both ankles" else 1]:
+                    offset[joint] = offset.get(joint, 0) + deg
+                for kind, c in COMMANDS.items():
+                    yield f"{which} {deg:+d} deg; {name}, {kind}", dict(robot=replace(robot, leg_offset_deg=tuple(offset.items())), arm=CARRY, command=c, walk_s=8, watch_s=4, soles=True)
+
+
+FAMILIES = dict(score=score, carry=carry, stop=stop, command=command, sensor=sensor, body=body, arm_off=arm_off, load=load, imu=imu, pause=pause, react=react, servo=servo, servo_end=servo_end, zeros=zeros)
 
 
 def run(spec, families, jobs):

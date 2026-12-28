@@ -28,7 +28,7 @@ import numpy as np
 
 from . import config
 from . import feetech as ft
-from .bus import Bus
+from .bus import Bus, hurried
 
 SPEED_RAD_PER_STEP = 2 * math.pi / 4095      # rustypot 0.1.0's conversion of present speed, kept for parity
 
@@ -43,6 +43,9 @@ def _from_config(duck_config, *names):
         if value is not None:
             return value
     return None
+
+
+SOLES, SOLES_MOST_DEG = "soles_untwist_deg", 2.0         # duck_config.json: half the twist between the soles, as stage 3 or 5 last read it
 
 
 def validate_calibration(data, *, bench=False):
@@ -70,11 +73,17 @@ def validate_calibration(data, *, bench=False):
             raise ValueError("ambiguous leg offsets")
         key = "joints_offsets" if "joints_offsets" in data else "joints_offset"
         table(key, config.STUDY_LEGS, lambda v: number(v) and abs(v) < math.pi, data)
+        if not number(data.get(SOLES, 0.0)) or abs(data.get(SOLES, 0.0)) > SOLES_MOST_DEG:
+            raise ValueError(f"invalid {SOLES}")
     if not bench or "saturation" in data:
         sat = data.get("saturation")
         if not isinstance(sat, dict) or not number(sat.get("max_time_s")) or sat["max_time_s"] <= 0:
             raise ValueError("missing or invalid saturation max_time_s")
         table("max_error_deg", config.ARM, lambda v: number(v) and v > 0, sat)
+
+
+QUIET_READS = 5
+GOAL_NEAR = math.radians(20.0)       # a servo that answers again is taken at its word on its goal only so near to where it stands (assumed)
 
 
 class HWI:
@@ -90,6 +99,9 @@ class HWI:
         self.joints_offsets = {name: 0.0 for name in config.POLICY_JOINTS}
         cfg_offsets = {} if self.fixture else (_from_config(duck_config, "joints_offset", "joints_offsets") or offsets or {})
         self.joints_offsets.update({k: v for k, v in cfg_offsets.items() if k in self.joints_offsets})
+        # what the bring-up found the soles twisted by, out of the ankles' zeros: the Duck's own offsets in the file stay as they are
+        self.untwisted = 0.0 if self.fixture else float(_from_config(duck_config, SOLES) or 0.0)
+        self.untwist(self.untwisted)
         self.init_pos = {name: 0.0 for name in config.POLICY_JOINTS}
         self.init_pos.update({"left_hip_yaw": 0.002, "left_hip_roll": 0.053, "left_hip_pitch": -0.63, "left_knee": 1.368,
                               "left_ankle": -0.784, "right_hip_yaw": -0.003, "right_hip_roll": -0.065,
@@ -101,9 +113,13 @@ class HWI:
             from .bus import open_serial
             bus = Bus(open_serial(usb_port))
         self.bus = bus
+        bus.forgiving = True             # a port that fails is one that brings no answer: the loop holds the robot up meanwhile.
+                                         # Stage 2's bus wraps the real one (bench.ArmBus), which goes on raising: a hand is beside that arm
         self.ids = list(config.ALL_IDS.values())
         self.head_targets = {name: 0.0 for name in config.HEAD}
-        self.goals = {}                  # the legs' goals as last sent, rad; none before the first
+        self.goals = {}                  # the legs' goals as last sent, rad; none before the first. One that no longer answers keeps the one
+                                         # it seems to have got, and is asked for it when it answers again (read): what went on from another would jump
+        self.unasked = set()             # leg servos that answer again and have not said their goal yet
         self.arm_offsets = {name: 0.0 for name in config.ARM_IDS}
         self.arm_offsets.update(_from_config(duck_config, "arm_offsets") or arm_offsets or {})
         self.arm_signs = dict(config.ARM_SIGNS)
@@ -111,11 +127,19 @@ class HWI:
         self.saturation = _from_config(duck_config, "saturation")    # stage 2's stop figures, once measured
         self.record_electrical = False
         self.state = {}          # id -> decoded state of the last good read
-        self.missing = []        # ids that did not answer the last read
+        self.missing = []        # ids that did not answer the last read, asked twice
+        self.all_asked = -math.inf           # the read in which all were asked once more
+        self.quiet, self.reads = {}, 0       # id -> reads in a row without its answer, and the reads so far
+        self.asked_again = 0     # how many had to be asked twice
         self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
         self._fresh = False      # a read() not yet used by get_present_positions
+
+    def untwist(self, deg):
+        """Moves the ankles' zeros against each other, the left one up by so much and the right one down."""
+        self.joints_offsets["left_ankle"] += math.radians(deg)
+        self.joints_offsets["right_ankle"] -= math.radians(deg)
 
     # ---------------------------------------------------------------- gains and torque
     def _legs(self):
@@ -160,7 +184,8 @@ class HWI:
 
     def set_position_all(self, joints_positions):
         goals = {}
-        self.goals.update((n, float(p)) for n, p in joints_positions.items() if n in self.joints and n not in self.head_targets)
+        self.goals.update((n, float(p)) for n, p in joints_positions.items()
+                          if n in self.joints and n not in self.head_targets and (self.quiet.get(self.joints[n], 0) < 2 or n not in self.goals))
         for name, pos in joints_positions.items():
             if name in self.head_targets:
                 self.head_targets[name] = float(pos)
@@ -170,10 +195,40 @@ class HWI:
             self.bus.sync_write("Goal_Position", goals)
 
     # ---------------------------------------------------------------- reads
+    def hurried(self):
+        """Within the loop's turn: no waiting for late answers, or an arm whose plug comes loose holds the legs' next goals up for a fifth of a second."""
+        return hurried(self.bus)
+
     def read(self):
-        """One sync read of all seventeen. Returns True when every servo answered."""
-        start = time.perf_counter()
-        state, missing, errors = self.bus.read_state(self.ids, electrical=self.record_electrical)
+        """One sync read of all seventeen, and a second one of whoever did not answer it, unless it did not the last time either.
+        Returns True when every servo answered."""
+        with self.hurried():
+            return self._read()
+
+    def _read(self):
+        start, before = time.perf_counter(), self.bus.stats["asked_again"]
+        # each servo that stays silent costs the read its whole timeout, 13 ms of the loop's 20: it is asked in every fifth cycle only
+        self.reads += 1
+        ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
+        state, missing, errors = self.bus.read_twice(ask, electrical=self.record_electrical, gone=self.missing) if ask else ({}, [], {})
+        # None is heard, and a moment ago all were: the computer or the servo board was busy. All are asked once more, for one long turn, before the arm
+        # stops for it. Once in a second: a plug that flickers would make most turns long, and nobody would see that the servos are silent
+        if len(missing) == len(self.ids) and not self.missing and self.bus.port_error is None and self.reads - self.all_asked > config.LOOP_HZ:
+            self.all_asked = self.reads
+            self.bus.wait_out()
+            self.bus.stats["asked_again"] += len(ask)
+            state, missing, errors = self.bus.read_state(ask, self.record_electrical)
+        back = {i: n for n, i in self._legs() if (self.quiet.get(i, 0) >= 2 or i in self.unasked) and i in state and n in self.goals}
+        self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
+        if back:                                         # one question for all of them, for this is in the middle of a step: who does not answer is asked in the next cycle
+            got = self.bus.sync_read(back, *ft.REGISTERS["Goal_Position"])[0]
+            self.unasked = self.unasked - set(back) | set(back) - set(got)
+            for i, raw in got.items():
+                goal = ft.steps_to_rad(ft.decode("Goal_Position", raw))
+                if abs(goal - ft.steps_to_rad(state[i]["position"])) < GOAL_NEAR:       # not one that lost its power, and its goal with it
+                    self.goals[back[i]] = goal - self.joints_offsets[back[i]]
+        missing = list(self.quiet)
+        self.asked_again = self.bus.stats["asked_again"] - before
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)
         self.missing, self.errors = missing, errors
