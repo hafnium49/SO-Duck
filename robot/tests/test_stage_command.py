@@ -785,10 +785,11 @@ def test_a_recording_that_went_off_with_its_walk_is_fetched_before_the_next(brou
 def test_a_recording_that_cannot_be_fetched_is_not_written_over_by_the_next_walk(brought_up, tmp_path):
     """The PC's disk was full: the last two minutes before a fall were gone, and nothing was said. A reader found it."""
     write(brought_up.home / "so_duck_record/walk.jsonl", "the fall")
+    os.utime(brought_up.home / "so_duck_record/walk.jsonl", (1.6e9, 1.6e9))              # its name goes by the second it ended in
     write(tmp_path / "bin/scp", SCP.replace("exec cp", '[[ "${args[*]}" != *"/walk.jsonl "* ]] || { echo "scp: write: No space left on device" >&2; exit 1; }\nexec cp'))
     code, out = brought_up("walk", "\n\n")
     aside = list((brought_up.home / "so_duck_record").glob("walk-*.jsonl"))
-    assert code == 0 and "the fall" in [p.read_text() for p in aside] and aside[0].name in out and "could not be copied to this PC" in out, out
+    assert code == 0 and "the fall" in [p.read_text() for p in aside] and all(p.name in out for p in aside) and "could not be copied to this PC" in out, out
     assert not list((brought_up.pc / "so-duck-record/walks").glob("*.jsonl"))
 
 
