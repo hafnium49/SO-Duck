@@ -1713,8 +1713,8 @@ def steps_of(rows):
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, " + (
-        "the stop goes to the place that has it first, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
-        "first lay the stop beside a place that has it. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
+        "the stop goes to the place that has it first, and the PC near it, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
+        "first lay the stop beside a place that has it, and bring the PC near it. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
@@ -1817,6 +1817,7 @@ def walks(rig, sheet):
         stood_still(sheet, data, say, stopped, trembles)
         judge_walk(rig, sheet, rows, say)
         if k < 2:                                        # nothing on the robot sees how far it goes: one that steps on its spot reads like one that walks
+            rig.say("   The legs hold it now: the cord, the stop and the gamepad may lie on the floor beside it while you type")
             rig.yes(f"Did it go {say.split(',')[0]}, by the length of its foot at least?", sheet, "Push the stick further over. If it steps on its spot all the same: " + BUILDER)
         soles_since(rig, sheet, drive, say, soles)
         rig.progress.add_part(rig.stage, "walk " + say)

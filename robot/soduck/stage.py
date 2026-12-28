@@ -520,13 +520,13 @@ class Rig:
 
 
 # ------------------------------------------------------------------ the run
+ARM_DOWN = "Lower the arm by hand onto the roof before you let go of it, no finger between two links."
 AT_STOP = {                                 # what to do with the robot itself when a stage stops half way
     1: "The robot is safe as it stands: its servos have no power.",
-    2: "If the arm holds itself, support it with one hand, then press the stop.",
-    3: "The stand holds the body. If anything holds itself, support the arm with one hand, then press the stop.",
-    4: "Hold the robot by its body, then press the stop. The arm drops.",
-    5: "Hold the robot by its body, then press the stop. The arm drops.",
-    6: "Hold the robot by its body, then press the stop. The arm drops.",
+    2: "If the arm holds itself, support it with one hand, then press the stop. " + ARM_DOWN,
+    3: "The stand holds the body. If anything holds itself, support the arm with one hand, then press the stop. " + ARM_DOWN,
+    **dict.fromkeys((4, 5, 6), "If it stands by itself, first lift it onto its stand with both hands, its legs stiff as they are. Then hold the robot by its body with one hand and press the stop with the "
+                               "other: the arm drops. If it leans, or a leg has let go, press the stop where it is, and fold the arm onto the roof before you lift it."),
 }
 
 
@@ -662,7 +662,7 @@ def by_evidence(stop, drive, servos, progress):
         k, seen = ARM_PLACE[i], [r for r in seen[-config.LOOP_HZ // 2:] if r.get("arm_goal") is not None and r.get("present") is not None]
         apart = min((abs(float(r["arm_goal"][k]) - float(r["present"][len(config.LEG_IDS) + k])) for r in seen), default=0.0)
         if apart > math.radians(3.0) and max(abs(r["load"][i]) for r in seen) < 0.5 * min(limit, 1000 * settle.DUTY_PER_RAD_P * (now["P_Coefficient"] or 0) * apart):
-            return ("See that nothing touches the arm. But that servo hardly pushed, so more likely nothing held it: hold the robot by its body, support the arm and press the stop. The stop starts the servo anew. "
+            return ("See that nothing touches the arm. But that servo hardly pushed, so more likely nothing held it: hold the robot by its body with one hand and press the stop with the other: the arm drops. The stop starts the servo anew. "
                     "If it stays behind once more, it gets a new one, prepared first, off the robot (MAINTENANCE.md, Changing a servo)")
     return None
 

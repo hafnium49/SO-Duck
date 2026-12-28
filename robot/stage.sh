@@ -172,7 +172,7 @@ stages() {
     done
 }
 end=$((SECONDS + 20))
-for p in $(stages); do echo "   ending what still ran on the Duck, up to 20 s. If the robot stands or holds its arm up, hold it by its body, support the arm, and press the stop once it stands still"; kill -INT "$p" 2>/dev/null || true; done
+for p in $(stages); do echo "   ending what still ran on the Duck, up to 20 s. If the robot stands or holds its arm up, hold it by its body with one hand, and press the stop with the other once it stands still: the arm drops"; kill -INT "$p" 2>/dev/null || true; done
 while [[ -n $(stages) ]]; do
     ((SECONDS < end)) || { echo "STOP: an earlier stage or walk is still running on the Duck. Switch the Duck off and on again."; exit 1; }
     sleep 1
@@ -632,10 +632,10 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     ended=yes
     if ((code == 255)); then
         asks_kept lost
-        printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off. The recording is fetched before the next walk.\nIf not: hold the robot by its body, support the arm and press the stop. Then run the same command again.\n' >&2
+        printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off. The recording is fetched before the next walk.\nIf not: hold the robot by its body with one hand and press the stop with the other: the arm drops. Then run the same command again.\n' >&2
         exit 1
     elif ((code > 2)) || ((code == 1)); then
-        printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body, support the arm and press the stop. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
+        printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body with one hand and press the stop with the other: the arm drops. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
     fi
     walk_record it
     hours_kept
@@ -675,7 +675,8 @@ if [[ $what == [1-3] && $(cat "$begun" 2>/dev/null) == "$what" ]]; then
     If something was unplugged or moved: $before"
 fi
 [[ $what != [1-6] && $what != walk && $what != inspected && $what != changed && $what != prepare && $what != gamepad ]] || rm -f "$begun"
-[[ $what != [2-6] ]] || before="Glasses on, no child, pet or visitor in the room, the full bucket by the door. $before"
+[[ $what != [2-6] ]] || before="Glasses on, no child, pet or visitor in the room, the full bucket by the door. The PC on its mains lead, its lid open and its sleep switched off: if it falls asleep, the servos go on holding and nobody watches them. $before
+    If you have to leave the room in the middle: Ctrl-C, then what it says. The same command goes on from there, also another day."
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
 ended=

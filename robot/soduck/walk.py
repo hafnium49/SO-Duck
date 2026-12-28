@@ -550,16 +550,16 @@ def subclass(upstream):
                 on = c.hwi.bus.read_each(c.hwi.ids, "Torque_Enable")
                 hold = any(on.values()) or getattr(c.hwi.bus, "port_error", None) is not None
             if hold:
-                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop")
+                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body with one hand and press the stop with the other: the arm drops")
             elif c is None or not c.powered:
                 heard("TURNING OFF")
             elif self.dark:
-                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body, support the arm and press it now. "
+                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body with one hand and press it with the other now: the arm drops. "
                       "Then leave it pressed: the walk's command says when to release it. If the robot fell, look it over first (MAINTENANCE.md, After any fall)")
             elif c.hwi.missing or c.let_go or c.fall.fallen:
-                heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
+                heard("ended, and not every servo holds. Hold the robot by its body with one hand and press the stop with the other: the arm drops")
             else:
-                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body, support the arm and press the stop")
+                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body with one hand and press the stop with the other: the arm drops")
 
         def see_faults(self):
             """Keep what this cycle shows that a person may repair before the next command."""
