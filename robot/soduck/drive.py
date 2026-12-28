@@ -200,10 +200,10 @@ class Drive:
         m = self.machine
         return m.mode == "arm" and m.pending is None and not m.stopping
 
-    def go(self, target):
+    def go(self, target, floor=False):
         """To a stored target, from the hub. The arm rests at the hub just as it does at a target, on its goal and with nothing
         waiting, so a reach that the program refused would look like one that arrived: the goal must be the target's own."""
-        self.stands()
+        self.stands(floor)
         self.type(f"go {target}", self.resting, f"motion to {target}")
         motion, hold = self.machine.library.get(f"hub_to_{target}"), self.machine.hold
         if motion is None or hold is None or not np.allclose(hold[10:], motion.postures[-1][10:], atol=1e-4):
@@ -211,14 +211,16 @@ class Drive:
             raise Stop(f"motion to {target}: {why}", what_to_do(why, BUILDER))
         self.settle(target)
 
-    def stands(self, seconds=6.0):
+    def stands(self, floor, seconds=6.0):
         """Until it is known how the trunk stands at the hub, or a reach that the stage judges goes without what the legs lean against
-        afterwards (Controller._take_upright). A trunk that rocks takes five seconds. Off the floor, or without an IMU, it is never known."""
+        afterwards (Controller._take_upright). A trunk that rocks takes five seconds. floor: it should stand on both feet: no reach begins on one."""
         c = self.controller
         for _ in range(round(seconds * config.LOOP_HZ)):
-            if c.upright is None or c.upright.reference is not None or c.open_n or not c.imu_seen or not self.at_hub():
+            if not c.open_n and (c.upright is None or c.upright.reference is not None or not c.imu_seen or not self.at_hub()) or c.open_n and not floor:
                 return
             self.cycle()
+        if c.open_n:
+            raise Stop("a sole is off the floor", "Hold the robot by its body, look what lies under its feet, and set it down flat on both")
 
     def back(self):
         """To the hub, along the path that led here."""
