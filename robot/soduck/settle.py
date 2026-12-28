@@ -143,6 +143,10 @@ BOARD_TURN = math.radians(8.0)                         # the IMU's board may sit
 HEAVY = 1.0                                            # m/s2: and its accelerometer may read so much too much or too little of gravity
 UPRIGHT_REST = math.radians(0.1)                       # rad: back at the hub, with no more than this left, it stands as it stands
 UPRIGHT_FADE = math.radians(3.0)                       # rad/s: how fast it is given back once the robot is off its feet or nothing is known
+UPRIGHT_SPEED = math.radians(10.0)                     # rad/s: and how fast it changes at most. A swing of 2 degrees, once in 2 s, asks 6
+UPRIGHT_JUMP = math.radians(1.5)                       # (call) rad: further from one reading to the next, 75 deg/s, is one bad reading of the gyro and not the trunk
+JUMP_BACK, JUMP_S = math.radians(1.0), 2.0             # rad, s: then nothing changes until the departure is back so near to where it was, or for so long
+LEANT_JOINT = math.radians(6.0)                        # (call) rad: no leg joint is moved further for it. Near walking target 28, 3 degrees to a side would ask 12 of a knee
 
 
 class Upright:
@@ -150,10 +154,13 @@ class Upright:
     the IMU read as up, and what the legs' targets have as up."""
 
     def __init__(self, arm, dt=config.LOOP_S):
+        from .policy import LEG_RANGES
         self.arm, self.dt = arm, dt
+        self.low, self.high = np.array(LEG_RANGES).T
         self.reference, self.lean, self.off = None, np.zeros(2), np.zeros(10)
         self.at, self.moves, self.heavy = None, None, 0.0
         self.slow, self.swing = None, np.zeros(2)     # the departure without its quick part, and what is leant against that part
+        self.last, self.jumped, self.jumped_s = None, None, 0.0      # the departure a cycle ago; the one before a bad reading, and since when
 
     def stands(self, seen, target, pull=guard.G):
         """It stands at the hub on both feet: this is upright, once next to nothing is leant against any more. pull: what the accelerometer reads there, m/s2."""
@@ -163,7 +170,7 @@ class Upright:
 
     def forget(self):
         """The policy walks, or the feet are off the floor: what was seen before holds no more, and the legs come back."""
-        self.reference = None
+        self.reference, self.last, self.jumped = None, None, None
 
     def away(self, seen, told):
         """How far the trunk leans beyond the posture (rad, ahead and to the left), less what the IMU itself could make of it. A board turned about the
@@ -197,16 +204,19 @@ class Upright:
 
     def update(self, legs, target, seen):
         """One cycle. legs: the Legs, for the moves that leave the soles planted. seen: the world's up in the trunk by the IMU, or None: it stays as it is."""
-        target = np.asarray(target, float)
+        target, was = np.asarray(target, float), self.lean + self.swing
         if self.reference is None:
             self.lean, self.slow, self.swing = self.lean + self.swing, None, np.zeros(2)
             size = np.linalg.norm(self.lean)
             self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
         elif seen is not None:
             away = self.away(np.asarray(seen, float), up_in_trunk(self.arm, target))
-            self.slow = away if self.slow is None else self.slow + self.dt / (SWING_S + self.dt) * (away - self.slow)
-            self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
-            self.swing = np.clip(self.lean - SWING_GAIN * (away - self.slow), -UPRIGHT_BOUND, UPRIGHT_BOUND) - self.lean
+            if not self._bad(away):
+                self.slow = away if self.slow is None else self.slow + self.dt / (SWING_S + self.dt) * (away - self.slow)
+                self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
+                self.swing = np.clip(self.lean - SWING_GAIN * (away - self.slow), -UPRIGHT_BOUND, UPRIGHT_BOUND) - self.lean
+                step = self.lean + self.swing - was
+                self.swing += was + step * min(1.0, UPRIGHT_SPEED * self.dt / max(np.linalg.norm(step), 1e-9)) - (self.lean + self.swing)
         lean = self.lean + self.swing
         if not lean.any():
             self.off = np.zeros(10)
@@ -216,8 +226,27 @@ class Upright:
             self.at, up = legs.at, up_in_trunk(self.arm, legs.at)
             by = np.array([(up_in_trunk(self.arm, legs.at + SMALL * move) - up)[:2] / SMALL for move in free.T]).T
             self.moves = free @ np.linalg.pinv(by, rcond=0.05)
+        self.lean = self.lean * self._room(target, self.moves @ self.lean)       # what the joints have no room for is not saved up
+        lean = self.lean + self.swing
         self.off = self.moves @ lean
+        self.off = self.off * self._room(target, self.off)
         return self.off
+
+    def _bad(self, away):
+        """Whether this departure comes from a reading that no trunk can have made. One such reading of the gyro is in what is seen for a second or more."""
+        if self.jumped is None and self.last is not None and np.abs(away - self.last).max() > UPRIGHT_JUMP:
+            self.jumped, self.jumped_s = self.last, 0.0
+        self.last = away
+        if self.jumped is not None:
+            self.jumped_s += self.dt
+            if np.abs(away - self.jumped).max() <= JUMP_BACK or self.jumped_s >= JUMP_S:
+                self.jumped = None
+        return self.jumped is not None
+
+    def _room(self, target, off):
+        """The share of these moves that the joints have room for: none further than LEANT_JOINT, and none beyond its end."""
+        room = np.maximum(np.where(off > 0, self.high - target, target - self.low), 0.0)
+        return min(1.0, float((np.minimum(room, LEANT_JOINT) / np.maximum(np.abs(off), 1e-9)).min()))
 
 
 class Settle:

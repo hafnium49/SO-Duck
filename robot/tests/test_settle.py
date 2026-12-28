@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import cli, config, controller, guard, library, modes, settle
+from soduck import cli, config, controller, guard, library, modes, policy, settle
 from soduck import feetech as ft
 from soduck import gamepad as gp
 from soduck.hwi import HWI
@@ -909,7 +909,8 @@ def test_a_swing_leaves_nothing_behind_and_lets_go_as_gently():
     legs, upright, _ = leaning(STUDY, -2.0)
     assert not np.degrees(np.abs(upright.swing)).max() > 0.01                       # a steady tilt is not its business
     was = upright.off.copy()
-    upright.update(legs, STUDY.hub[:10], ahead(settle.up_in_trunk(ARM, STUDY.hub[:10]), 1.0))
+    for _ in range(3):
+        upright.update(legs, STUDY.hub[:10], ahead(settle.up_in_trunk(ARM, STUDY.hub[:10]), -1.0))
     assert np.degrees(np.abs(upright.off - was)).max() > 0.3
     was = upright.off.copy()
     upright.forget()
@@ -944,7 +945,7 @@ def test_the_program_leans_against_it_on_a_reach_and_stands_as_before_at_the_hub
     run, tips = Run(), [0.0]
     imu_of(run, tips=lambda: tips[0])
     run.go("start", seconds=5.0)
-    assert not run.c.upright.off.any()
+    assert np.degrees(np.abs(run.c.upright.off)).max() < 0.01
     run.go("go 13", seconds=1.0)
     tips[0] = -2.0
     run.go(seconds=20.0)
@@ -955,7 +956,7 @@ def test_the_program_leans_against_it_on_a_reach_and_stands_as_before_at_the_hub
     tips[0] = 0.0
     run.c.inject.append(gp.Intent("go"))
     run.go(seconds=30.0)
-    assert np.allclose(run.c.machine.hold, STUDY.hub) and not run.c.upright.off.any(), run.said
+    assert np.allclose(run.c.machine.hold, STUDY.hub) and np.degrees(np.abs(run.c.upright.off)).max() < 0.01, run.said
 
 
 def test_an_imu_whose_board_stands_crooked_moves_no_leg():
@@ -978,6 +979,102 @@ def test_nothing_is_leant_against_while_an_imu_is_dead_or_the_robot_is_carried()
     feet[:] = False, False
     run.go(seconds=3.0)
     assert not run.c.upright.off.any() and run.c.upright.reference is None
+
+
+def true_lean(run):
+    """How far the legs lean the trunk from the posture they are given (deg)."""
+    up = [settle.up_in_trunk(ARM, legs[:10]) for legs in (run.joints(), run.c.machine.hold)]
+    return math.degrees(math.acos(min(1.0, up[0] @ up[1])))
+
+
+def test_a_trunk_that_a_hand_moves_is_not_taken_for_upright():
+    """The hand tips it by 2 degrees as "go 13" is typed, and lets go within a second: the whole reach leaned 1.9 degrees the other way, the gripper 12 mm low."""
+    run, tips = Run(), [0.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=4.0)
+    for i in range(50):
+        tips[0] = 2.0 * (i + 1) / 50
+        run.go(seconds=0.02)
+    run.go("go 13", seconds=0.5)
+    for i in range(50):
+        tips[0] = 2.0 - 2.0 * (i + 1) / 50
+        run.go(seconds=0.02)
+    run.go(seconds=20.0)
+    assert run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold, STUDY.library["hub_to_13"].postures[-1]), run.said
+    assert true_lean(run) < 0.2
+
+
+def test_a_wrong_upright_does_not_stay_at_the_hub():
+    """The hand held it still, so nothing told it from a robot that stands so. It leaned 2 degrees for as long as it stood there, and on every reach from there."""
+    run, tips = Run(), [2.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=6.0)
+    assert run.c.upright.reference is not None
+    for i in range(50):
+        tips[0] = 2.0 - 2.0 * (i + 1) / 50
+        run.go(seconds=0.02)
+    run.go(seconds=5.0)
+    assert true_lean(run) > 1.0                                                     # as it was: this is what it leans against
+    steps = [run.joints()[:10]]
+    for _ in range(round(12.0 / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        steps.append(run.joints()[:10])
+    assert true_lean(run) < 0.2 and run.c.upright.reference is not None and np.degrees(np.abs(np.diff(steps, axis=0))).max() < 0.4
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
+
+
+def test_a_trunk_that_never_stands_still_has_the_middle_of_its_swing_as_upright():
+    run = Run()
+    imu_of(run, tips=lambda: 1.0 * math.sin(2 * math.pi * run.t / 2.2))            # nothing damps this one: it is not the legs that make it
+    run.go("start", seconds=8.0)
+    read, _ = run.c.upright.reference
+    assert math.degrees(math.acos(min(1.0, read @ settle.up_in_trunk(ARM, STUDY.hub[:10])))) < 0.4
+
+
+@pytest.mark.parametrize("target", ("13", "27"))
+def test_one_bad_reading_of_the_gyro_moves_no_leg(target):
+    """11.5 rad/s in one cycle are 13 degrees in what is seen as up: the legs' goals went by 3.5 degrees in one cycle, and the trunk by 3.8 within 0.06 s."""
+    run, bad = Run(), [0.0]
+    imu_of(run)
+    plain = run.c.imu
+
+    def read():
+        out, bad[0] = plain() + np.r_[0.0, bad[0], np.zeros(4)], 0.0
+        return out
+    run.c.imu = read
+    run.go("start", seconds=5.0)
+    run.go("go " + target, seconds=22.0)
+    was, worst = run.c.upright.off.copy(), 0.0
+    bad[0] = 11.5
+    for _ in range(round(5.0 / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        worst = max(worst, np.degrees(np.abs(run.c.upright.off - was)).max())
+    assert not run.c.fall.fallen and worst < 0.8, (worst, run.said)
+
+
+def test_after_a_jump_that_stays_it_leans_again():
+    legs, upright, _ = leaning(STUDY, 0.0, seconds=1.0)
+    hub, moved = STUDY.hub[:10], []
+    for _ in range(round(6.0 / config.LOOP_S)):
+        moved.append(np.abs(upright.update(legs, hub, ahead(settle.up_in_trunk(ARM, hub + upright.off), 2.0))).max())
+    assert max(moved[:round(1.9 / config.LOOP_S)]) < 1e-6 and math.degrees(moved[-1]) > 1.0
+
+
+@pytest.mark.parametrize("stance", SETS)
+def test_a_lean_asks_no_joint_beyond_its_end_nor_much_of_one(stance):
+    """Three degrees asked 11.6 of a knee at walking target 28, and put a hip 3.6 degrees past its end at the study's target 8."""
+    low, high = np.array(policy.LEG_RANGES).T
+    for name, motion in SETS[stance].library.items():
+        end = motion.postures[-1][:10]
+        if not name.startswith("hub_to_"):
+            continue
+        for lean in ((3, 0), (-3, 0), (0, 3), (0, -3), (3, 3), (3, -3), (-3, 3), (-3, -3)):
+            legs, upright = settle.Legs(ARM), settle.Upright(ARM)
+            upright.stands(settle.up_in_trunk(ARM, SETS[stance].hub[:10]), SETS[stance].hub[:10])
+            upright.lean = np.radians(lean).astype(float)
+            off = upright.update(legs, end, settle.turned(upright.reference[0], upright.reference[1], settle.up_in_trunk(ARM, end)))
+            assert np.degrees(np.abs(off)).max() < 6.01 and (end + off >= np.minimum(low, end) - 1e-9).all() and (end + off <= np.maximum(high, end) + 1e-9).all(), (name, lean)
 
 
 @pytest.mark.parametrize("ends", ("a fall", "the torque off"))
