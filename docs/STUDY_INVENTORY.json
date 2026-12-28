@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 64269,
-      "sha256": "fd37b0890366f346036cb3900389d118de014a5d6885d14dda6176652c06deaa"
+      "bytes": 64333,
+      "sha256": "ad580f05877504ad2f95f27a6fdb8e3e59287a53fcaafaf8e2b7b3fb02ee98e8"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -3776,5 +3776,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124127195
+  "total_bytes": 124127259
 }
