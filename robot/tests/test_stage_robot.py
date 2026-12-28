@@ -272,7 +272,7 @@ def test_what_the_program_says_of_a_leg_a_servo_or_the_battery_has_its_own_advic
                          ("no torque in servo 42: nothing moves until a restart", "let it cool"), ("the battery reads 7.1 V, and by stage 3's reading", "Charge"),
                          ("battery critical: the arm stops here, and then it parks", "Charge"), ("the feet are off their place: hold Y to park", "holds a leg joint"),
                          ("servo 41 (shoulder_pitch): torque off by itself (overload)", "let it cool"),
-                         ("servo 23: torque off by itself. Take hold of the robot by its body", "Hold the robot by its body, support the arm"),
+                         ("servo 23: torque off by itself. Take hold of the robot by its body", "Hold the robot by its body with one hand"),
                          ("no torque in servo 23: nothing moves until a restart", "Hold the robot by its body"),
                          ("no step test: 12.1 V at the servos, above 8.8 V: a 12 V supply harms 7.4 V servos. Switch it off now", "mains plug"), ("servo 41 does not answer", "plugs"),
                          ("no step test: 6.2 V at the servos, below 6.6 V", "check its plugs")):
@@ -984,7 +984,7 @@ def test_stage_4_stops(tmp_path, change, words):
     change(rig)
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
-    assert any("Hold the robot by its body, then press the stop" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+    assert any("first lift it onto its stand with both hands" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
 
 
 def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_path):

@@ -94,7 +94,7 @@ LEFT_DEG, LEFT_S = 1.5, 1.0           # the same once they have arrived: they se
 AIR_TRIM = math.radians(1.0)          # (call) that is 0.4 N m at the legs' stiffness; a leg that hangs asks 0.3 at the hip
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
-LIMP_LEG = ". Take hold of the robot by its body, support the arm too and press the stop"
+LIMP_LEG = ". Take hold of the robot by its body with one hand and press the stop with the other: the arm drops"
 SETTLED_S = 0.3                      # the arm on its targets for this long: settled, for the pickup's correction
 
 
