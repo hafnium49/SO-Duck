@@ -23,6 +23,7 @@ STANDIN = {
     "verify_study.py": INVENTORY + "raise SystemExit((R / 'docs/SHA256SUMS.txt').read_text() != text)\n",
     "verify_repository.py": "print('ok')\n",
     "check_owner_tasks.py": "print('no such check yet')\n",
+    "run_checks.py": (HERE / "run_checks.py").read_text(encoding="utf-8"),
 }
 
 
@@ -133,6 +134,20 @@ def test_a_green_branch_that_fails_a_check_main_has_gained():
         c.main({"scripts/check_owner_tasks.py": strict})
         code, out = tool("check_merge.py", c.repo, "origin/green")
         assert code == 1 and "check_owner_tasks.py FAILED" in out and "a task" in out, out
+
+
+def test_a_line_that_the_workflows_python_cannot_read_does_not_land():
+    """Two such lines did, on 2026-12-28: the checks of a merge ran with this computer's newer Python alone."""
+    flow = "jobs:\n  one:\n    steps:\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '%s'\n      - run: true\n"
+    with Case() as c:
+        c.main({".github/workflows/one.yml": flow % "%d.%d" % sys.version_info[:2]})
+        c.branch("old", {"tool.py": "x = = 1\n"})
+        code, out = tool("check_merge.py", c.repo, "origin/old")
+        assert code == 1 and "run_checks.py --read FAILED" in out and "tool.py:1" in out, out
+        c.main({".github/workflows/one.yml": flow % "3.99"})
+        c.branch("unknown", {"b.txt": "two\n"})
+        code, out = tool("check_merge.py", c.repo, "origin/unknown")
+        assert code == 0 and "not run: no python3.99 here" in out, out          # it cannot be told here, and that is said
 
 
 def test_a_conflict_is_named():
