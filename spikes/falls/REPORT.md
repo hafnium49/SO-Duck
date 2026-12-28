@@ -20,7 +20,7 @@ The choice is the owner's. This spike gives the evidence for it from simulation,
 - the firmware's P controller gives a duty cycle, capped by the servo's `Torque_Limit`;
 - the motor turns that duty into torque, `kt/R (duty V − kt speed)`, with Rhoban's BAM m6 figures (the same as `spikes/accuracy` and `robot/tools/saturation.py`);
 - the legs hold at P 32;
-- the arm holds at P 16 with the program's torque limits. The yaw servo's was 473; with the parts of 2026-12-27 it is 480, 1.5 % more, and the falls were not run again for that.
+- the arm holds at P 16 with the program's torque limits. The yaw servo's was 473; with the parts of 2026-12-27 it is 479, 1.3 % more, and the falls were not run again for that.
 
 **The options.** When the trunk has tilted 35° (the fall watch, an assumed figure), the arm does one of four things:
 

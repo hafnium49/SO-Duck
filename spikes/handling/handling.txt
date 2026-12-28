@@ -24,7 +24,7 @@ left side's top edge over the centre of mass, line 60 deg out          36.6    6
 right side's top edge over the centre of mass, line 60 deg out         46.8    65.1   33.6
 front top, line 45 deg forward                                          0.1    35.7   78.1
 straight up over the centre of mass                                     0.0     0.6   70.3
-post straight down under the belly at x -40, y 0                      160.3   162.3   13.7
+post straight down under the belly at x -40, y 0                      160.2   162.3   13.7
 post straight down under the belly at x -80, y 0                      155.3   155.3   10.3
 post straight down under the belly at x -100, y 0                     153.5   153.5   13.1
 post straight down under the belly at x -120, y 0                     154.3   154.3   14.3

@@ -4,7 +4,7 @@ import trimesh
 
 import postures
 import viewer_build
-from inspect_viewer import EXPECTED_FRAMES, HERE, PART_MESHES, decode_mesh, load_viewer, read_stl
+from inspect_viewer import EXPECTED_FRAMES, HERE, PART_MESHES, decode_mesh, grazes, load_viewer, read_stl
 
 
 @pytest.fixture(scope="module")
@@ -62,3 +62,23 @@ def test_viewer_script_is_untouched_but_for_five_texts(robot):
     html = (HERE / "viewer.html").read_text(encoding="utf-8")
     assert viewer_build.shell_sha256(html) == viewer_build.SHELL_SHA256
     assert viewer_build.split_page(html)[1] == viewer_build.texts(robot)
+
+
+def test_only_a_touch_within_the_viewers_rounding_is_let_go():
+    """The viewer's corners are rounded to 0.1 mm: two boxes that overlap by 0.05 mm may stand apart in truth, by 0.3 mm not."""
+    fcl = pytest.importorskip("fcl")
+    box = trimesh.creation.box((0.02, 0.02, 0.02))
+
+    def body(at):
+        shape = fcl.BVHModel()
+        shape.beginModel(len(box.vertices), len(box.faces))
+        shape.addSubModel(np.array(box.vertices), np.array(box.faces))
+        shape.endModel()
+        return fcl.CollisionObject(shape, fcl.Transform(np.eye(3), np.array(at)))
+
+    still = body((0, 0, 0))
+    for overlap, let_go in ((0.05e-3, True), (0.3e-3, False), (3e-3, False)):
+        near = body((0.02 - overlap, 0.001, 0.002))
+        assert fcl.collide(near, still, fcl.CollisionRequest(), fcl.CollisionResult())
+        assert grazes(near, still) is let_go, overlap
+        assert np.allclose(near.getTranslation(), (0.02 - overlap, 0.001, 0.002))
