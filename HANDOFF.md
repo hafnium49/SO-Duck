@@ -279,7 +279,7 @@ What the workflows run, and for how long, so that a long wait is not read as a s
 
 | Workflow | What it runs | Here | GitHub |
 | --- | --- | --- | --- |
-| `hollow` | the parts rebuilt and checked, `hollow/tests`, the guard against the exact meshes, the viewer, the postures, the stiffness table | about 33 min: the tests 18 min 38 s, the stiffness check 11 min 31 s, the guard check 1 min, the rest under 2 min | 27 min on #35 (2026-12-09), limit 40 |
+| `hollow` | the parts rebuilt and checked, `hollow/tests`, the guard against the exact meshes, the viewer, the postures, the stiffness table | about 33 min: the tests 18 min 38 s, the stiffness check 11 min 31 s, the guard check 1 min, the rest under 2 min | 27 min on #35 (2026-12-09). On 2026-12-28 the tests alone took 30 min there, and the limit of 40 cut it off in its last step, the stiffness check: it is 90 now |
 | `coverage` | `coverage/replay.py` | 70 s | not recorded |
 | `centered-stow` | `stow/verify.py` and the diff with `stow/results` | 44 s | not recorded |
 | `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |
