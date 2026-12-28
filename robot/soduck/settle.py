@@ -136,6 +136,8 @@ def up_in_trunk(arm, legs):
 
 UPRIGHT_GAIN = 0.4                                     # 1/s: the share of the trunk's departure that is taken up. At 0.7 and more a robot with play in its gears began to swing, and two of 120 reaches tipped for it
 UPRIGHT_BOUND = math.radians(3.0)                      # rad of the trunk, ahead or to a side
+BOARD_TURN = math.radians(8.0)                         # the IMU's board may sit turned about the vertical by so much (stage_robot.BOARD_DEG)
+HEAVY = 1.0                                            # m/s2: and its accelerometer may read so much too much or too little of gravity
 UPRIGHT_REST = math.radians(0.1)                       # rad: back at the hub, with no more than this left, it stands as it stands
 UPRIGHT_FADE = math.radians(3.0)                       # rad/s: how fast it is given back once the robot is off its feet or nothing is known
 
@@ -147,17 +149,47 @@ class Upright:
     def __init__(self, arm, dt=config.LOOP_S):
         self.arm, self.dt = arm, dt
         self.reference, self.lean, self.off = None, np.zeros(2), np.zeros(10)
-        self.at, self.moves = None, None
+        self.at, self.moves, self.heavy = None, None, 0.0
 
-    def stands(self, seen, target):
-        """It stands at the hub on both feet: this is upright, once next to nothing is leant against any more."""
+    def stands(self, seen, target, pull=guard.G):
+        """It stands at the hub on both feet: this is upright, once next to nothing is leant against any more. pull: what the accelerometer reads there, m/s2."""
         if seen is not None and np.abs(self.lean).max() < UPRIGHT_REST:
             self.lean = np.zeros(2)
-            self.reference = np.array(seen, float), up_in_trunk(self.arm, target)
+            self.reference, self.heavy = (np.array(seen, float), up_in_trunk(self.arm, target)), min(max(float(pull) - guard.G, -HEAVY), HEAVY)
 
     def forget(self):
         """The policy walks, or the feet are off the floor: what was seen before holds no more, and the legs come back."""
         self.reference = None
+
+    def away(self, seen, told):
+        """How far the trunk leans beyond the posture (rad, ahead and to the left), less what the IMU itself could make of it. A board turned about the
+        vertical reads a lean ahead as one to a side as well, and an accelerometer that reads too much along its up axis reads every lean as smaller:
+        at the hub neither shows, and the further the posture leans the trunk, the more they do."""
+        read, before = self.reference
+        ahead = (told - before)[:2]
+        size = np.linalg.norm(ahead)
+        if size < 1e-3:
+            return (seen - turned(read, before, told))[:2]
+        ahead, turn = ahead / size, 0.0
+        for _ in range(2):                               # the turn of the board that explains the most of it
+            off = seen - self._read(told, turn)
+            turn = min(max(turn + float(ahead[0] * off[1] - ahead[1] * off[0]) / size, -BOARD_TURN), BOARD_TURN)
+        told = self._read(told, turn)
+        off = (seen - told)[:2]
+        along = float(off @ ahead)
+        aside = off - along * ahead
+        if self.heavy:
+            s = self.heavy * seen[2] + math.sqrt(guard.G ** 2 - self.heavy ** 2 * (1.0 - seen[2] ** 2))
+            other = float(((s * seen - (0.0, 0.0, self.heavy)) / guard.G - told)[:2] @ ahead)
+            along = 0.0 if along * other <= 0 else min(along, other, key=abs)
+        return aside + along * ahead
+
+    def _read(self, told, turn):
+        """What the IMU should read as up with the trunk so, if its board sits turned by so much and is off as it was at the hub."""
+        c, s = math.cos(turn), math.sin(turn)
+        read, before = self.reference
+        before, told = (np.array([c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]]) for v in (before, told))
+        return turned(told, before, read)
 
     def update(self, legs, target, seen):
         """One cycle. legs: the Legs, for the moves that leave the soles planted. seen: the world's up in the trunk by the IMU, or None: it stays as it is."""
@@ -166,8 +198,7 @@ class Upright:
             size = np.linalg.norm(self.lean)
             self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
         elif seen is not None:
-            away = np.asarray(seen, float) - turned(self.reference[0], self.reference[1], up_in_trunk(self.arm, target))
-            self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away[:2], -UPRIGHT_BOUND, UPRIGHT_BOUND)
+            self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * self.away(np.asarray(seen, float), up_in_trunk(self.arm, target)), -UPRIGHT_BOUND, UPRIGHT_BOUND)
         if not self.lean.any():
             self.off = np.zeros(10)
             return self.off

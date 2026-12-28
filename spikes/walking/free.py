@@ -138,7 +138,7 @@ def jog(job):
     q0, jaw0 = way[-1]
     for k, (q, jaw) in enumerate(way):
         if k == round(2.0 / config.LOOP_S):
-            upright.stands(tilt.up, hub[:10])
+            upright.stands(tilt.up, hub[:10], np.linalg.norm(tilt.filtered))
         if hold(q, jaw):
             tipped = "before the jog"
             break
