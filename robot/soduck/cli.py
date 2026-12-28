@@ -685,7 +685,7 @@ def cmd_changed(args, say=print):
     progress.ask("mount" if "mount" in limits else args.part)
     if progress.data.get("unmended"):
         say("The last inspection found something that was still to be mended. If this part was it, now also bash robot/stage.sh inspected, y: before that no stage from 4 on begins.")
-    say("Print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
+    say("An X on the old part, so that it never comes back. Then look into the drawer: a mount with its two brackets, a shoulder part and a forearm link, all new. If one is missing, print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
     say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in progress.asks() else
         "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")
     return 0
