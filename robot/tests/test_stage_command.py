@@ -935,6 +935,117 @@ def test_another_gamepad_is_learned_by_one_command(brought_up, fault, ends):
     assert ("for_a_session.zip" in out) == bool(fault) and (brought_up.pc / "so-duck-record/gamepad/stage1/for_a_session.zip").exists() == bool(fault)
 
 
+def on_the_duck(brought_up):
+    """The program itself on the stand-in Duck, not only what a walk starts."""
+    shutil.copytree(ROBOT / "soduck", brought_up.home / "so_duck/robot/soduck", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    return stage.Progress(brought_up.home / "so_duck_record", stage.program_digest())
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("joint, asks", [("left_knee", ["horn"]), ("right_hip_yaw", ["arm", "body", "horn"]), ("wrist_flex", ["arm"]), ("shoulder_yaw", ["arm", "body"])])
+def test_a_servo_prepared_anew_is_asked_about_before_the_next_walk(brought_up, joint, asks):
+    """Nothing on the Duck knew of it: the walk went on with the old servo's zero."""
+    progress = on_the_duck(brought_up)
+    progress.data["passed"] = {str(n): {"digest": stage.program_digest(), "at": "2026-12-20 20:00:00"} for n in range(1, 6)}
+    progress.save()
+    write(brought_up.pc / "so-duck-record/prepared", f"{joint}\n{joint}\n")
+    code, out = brought_up("walk", "\n\n")
+    kept = json.loads((brought_up.home / "so_duck_record/stages.json").read_text())
+    assert sorted(kept["asks"]) == asks and not (brought_up.pc / "so-duck-record/prepared").exists(), out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_a_servo_that_the_duck_was_not_told_of_is_told_the_next_time(brought_up):
+    write(brought_up.pc / "so-duck-record/prepared", "left_knee\n")            # the program on it is too old to know, or its card is full
+    code, out = brought_up("walk", "\n\n")
+    assert code == 1 and "could not be told which servos were prepared anew (left_knee" in out and not (brought_up.pi / "walked").exists(), out
+    assert (brought_up.pc / "so-duck-record/prepared").read_text() == "left_knee\n"
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("passed, says", [('{"1": {"at": "x"}}', "the Duck's card is an older copy"), ("{}", None)])
+def test_a_card_without_passes_does_not_wipe_what_this_pc_has_seen(brought_up, passed, says):
+    kept = brought_up.pc / "so-duck-record/stages/stages.json"
+    write(kept, '{"saved": 12, "steps": {}, "passed": %s}' % passed)
+    code, out = brought_up("walk", "\n\n")
+    assert (code == 1) == bool(says) and (not says or says in out), out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_this_pcs_copy_that_cannot_be_read_gets_a_word_and_stops_nothing(brought_up):
+    write(brought_up.pc / "so-duck-record/stages/stages.json", '{"saved": 1')
+    write(brought_up.home / "so_duck_record/stages.json", '{"saved": 3}')
+    code, out = brought_up("walk", "\n\n")
+    assert code == 0 and "cannot be read" in out and json.loads((brought_up.pc / "so-duck-record/stages/stages.json").read_text()) == {"saved": 3}, out
+
+
+@pytest.mark.parametrize("what", ["walk", "3", "inspected", "changed mount"])
+def test_a_connection_that_drops_as_the_card_is_looked_at_is_not_a_card_that_is_fine(brought_up, what):
+    """It read as: not an older copy."""
+    write(brought_up.pc / "so-duck-record/stages/stages.json", '{"saved": 12}')
+    write(brought_up.home / "so_duck_record/stages.json", '{"saved": 12}')
+    ssh = brought_up.pi.parent / "bin" / "scp"
+    write(ssh, SCP.replace("[[ ! -e $PI/down ]]", '[[ ${args[*]} != *stages_from_pc* ]]'))
+    code, out = brought_up(what, "\n\n\n")
+    assert code != 0 and "the connection to the Duck was lost" in out and not (brought_up.pi / "walked").exists(), out
+
+
+@pytest.mark.parametrize("breaks", [255, 1])
+def test_a_program_that_does_not_start_on_the_duck_does_not_take_the_place_of_the_old_one(brought_up, breaks):
+    """No answer read as: no pass is lost."""
+    write(brought_up.home / "so_duck/robot/soduck/stage.py", "the old one")
+    write(brought_up.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV.replace("    *undone_by_this*) ", f"    *undone_by_this*) exit {breaks};;\n    *undone_by_this*) "))
+    code, out = brought_up("3", "\nn\n")
+    assert code == 1 and ("the connection to the Duck was lost" if breaks == 255 else "the one that is on it stays") in out, out
+    assert (brought_up.home / "so_duck/robot/soduck/stage.py").read_text() == "the old one"
+
+
+@pytest.mark.parametrize("fault", ["superseded", "cut"])
+def test_a_policy_copied_here_does_not_stand_in_the_way_of_the_next_one(desk, tmp_path, fault):
+    """A copy that broke off half way, and the one from before the last git pull, were taken for the owner's own and went onto the Duck."""
+    import hashlib
+    shas = [hashlib.sha256(text.encode()).hexdigest() for text in ("the first policy", "the second policy")]
+    for n, name in enumerate(("first", "second")):
+        write(desk.pc / f"Downloads/{name}.onnx", f"the {name} policy")
+        write(desk.pc / f"Downloads/{name}.contract.json", json.dumps({"policy_sha256": shas[n]}))
+    (desk.pi / "walking").unlink()
+    gate = {"SODUCK_GATE": as_bash_has_it(tmp_path / "walk_gate.json")}
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[0]}))
+    if fault == "cut":
+        real = shutil.which("cp")
+        write(tmp_path / "bin/cp", f'#!/bin/bash\n[[ $2 != */policy.onnx* ]] || {{ printf "the fir" > "$2"; exit 1; }}\nexec {real} "$@"\n')
+        code, out = desk("3", "\nn\n", **gate)
+        assert code == 1 and not (desk.pc / ".so-duck/policy.onnx").exists(), out
+        (tmp_path / "bin/cp").unlink()
+    code, out = desk("3", "\nn\n", **gate)
+    assert code == 0 and (desk.home / "so_duck/policy.onnx").read_text() == "the first policy", out
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    code, out = desk("3", "\nn\n", **gate)
+    assert code == 0 and (desk.home / "so_duck/policy.onnx").read_text() == "the second policy", out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_a_copy_that_breaks_off_leaves_this_pcs_passes_and_zeros_as_they_were(brought_up):
+    """A full disk, or a connection lost between the two files: the newer passes stood beside the older zeros."""
+    here = brought_up.pc / "so-duck-record/stages"
+    write(here / "stages.json", '{"saved": 12}')
+    write(here / "duck_config.json", '{"joints_offsets": {"left_knee": 0.12}}')
+    write(brought_up.home / "so_duck_record/stages.json", '{"saved": 13}')
+    (brought_up.home / "duck_config.json").unlink()
+    code, out = brought_up("walk", "\n\n")
+    assert json.loads((here / "stages.json").read_text()) == {"saved": 12} and "0.12" in (here / "duck_config.json").read_text(), out
+    assert (here / "not_fetched").exists() and not list(here.glob("new.*")), out
+
+
+@pytest.mark.parametrize("what", ["walk", "inspected", "changed mount", "gamepad"])
+def test_a_command_that_ends_before_its_end_says_so(brought_up, what):
+    """It ended without a word, as a finished one does."""
+    write(brought_up.home / "so_duck/robot/soduck/stage_pi.py", "")
+    write(brought_up.pi / "bin" / "bash", '#!/bin/bash\n[[ $* == -s ]] || exec /bin/bash "$@"\nscript=$(/bin/cat)\n[[ $script != *"stages() {"* ]] || exit 1\nexec /bin/bash -s <<<"$script"\n')
+    code, out = brought_up(what, "\n\n\n")
+    assert code != 0 and "STOP: the command did not get to its end" in out, out
+
+
 def test_a_walk_takes_stage_2s_findings_to_the_duck(brought_up):
     write(brought_up.pc / "so-duck-record/arm/stage2/for_the_duck.json", '{"passed": null}')
     code, out = brought_up("walk", "\n\n\n")

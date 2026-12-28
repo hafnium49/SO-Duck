@@ -66,7 +66,11 @@ prepare() {
     (umask 077 && mkdir -p "$HOME/so-duck-record/servos")
     cd "$here"
     "$py" -u -m soduck prepare ${1:+"$1"} --dir "$HOME/so-duck-record/servos" || stop "$not prepared (see above)" "Do what the line above says, then run it again."
-    [[ -z ${1:-} ]] || { printf '\nPASS: the servo for %s is prepared.\n' "$1"; return; }
+    if [[ -n ${1:-} ]]; then
+        echo "$1" >> "$HOME/so-duck-record/prepared"                 # the next stage or walk asks whether it went in (servos_to_duck)
+        printf '\nPASS: the servo for %s is prepared.\n' "$1"
+        return
+    fi
     printf '\nPASS: the seven servos are prepared. Next: CONVERSION.md.\n'
 }
 if [[ $what == prepare ]]; then prepare "${2:-}"; exit 0; fi
@@ -116,11 +120,13 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     [[ -s $gate ]] || return 0
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
+    # policy.found: whose copy it is. One put there by hand has none and is left alone; one from before the last git pull makes room
+    [[ ! -s $own/policy.found || $(cat "$own/policy.found") == "$want" ]] || rm -f "$own/policy.onnx" "$own/policy.found"
     if [[ ! -f $own/policy.onnx ]]; then
         echo "== looking for the walking policy on this PC; with many files that takes some minutes"
         while IFS= read -r -d '' f; do
             [[ $(sum256 < "$f") == "$want "* ]] || continue
-            cp "$f" "$own/policy.onnx"
+            cp "$f" "$own/policy.onnx.part" && echo "$want" > "$own/policy.found" && mv "$own/policy.onnx.part" "$own/policy.onnx"
             echo "== the walking policy: $f"
             break
         done < <(find "$HOME" -name '*.onnx' -type f -size -50M -print0 2>/dev/null)
@@ -134,7 +140,7 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
             echo "== looking for its contract file"
             while IFS= read -r -d '' f; do
                 its_contract "$f" || continue
-                cp "$f" "$own/policy.contract.json"
+                cp "$f" "$own/policy.contract.json.part" && mv "$own/policy.contract.json.part" "$own/policy.contract.json"
                 echo "== its contract: $f"
                 break
             done < <(find "$HOME" -name '*.contract*.json' -type f -size -1000k -print0 2>/dev/null)
@@ -185,8 +191,10 @@ send_program() {
     tar -czf - -C "$part" . | ssh "${opts[@]}" "$target" 'rm -rf ~/so_duck.new && mkdir ~/so_duck.new && tar -xzf - -C ~/so_duck.new'
     rm -rf "$part"
     # A pass from stage 3 on is the program's that took it (stage.py, passed): the newer one is not put there before that is said.
-    local lost
-    lost=$(remote <<<'cd ~/so_duck.new/robot && [[ -f ~/so_duck/robot/soduck/stage.py ]] && PYTHONPATH=~/so_duck.new/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; from pathlib import Path; print(stage.undone_by_this(stage.RECORD, Path.home() / \"so_duck/robot/soduck\"))" 2>/dev/null') || lost=""
+    local lost code=0
+    lost=$(remote <<<'cd ~/so_duck.new/robot || exit 1; [[ -f ~/so_duck/robot/soduck/stage.py ]] || exit 0; PYTHONPATH=~/so_duck.new/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import stage; from pathlib import Path; print(stage.undone_by_this(stage.RECORD, Path.home() / \"so_duck/robot/soduck\"))" 2>/dev/null') || code=$?
+    ((code != 255)) || stop "the connection to the Duck was lost"
+    ((code == 0)) || stop "the program of this PC does not start on the Duck, so the one that is on it stays" "Start a session on this repository and show it these lines."
     if [[ -n $lost && $what == [3-6] ]]; then
         printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings.\n' "$lost"
         yes_or_no "Take the new ones? n goes on with those on the Duck." || { remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0; }
@@ -320,20 +328,31 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
 older_card() {  # whether the Duck's card is an older copy than what this PC last saw: its passes are of another robot then
     local kept=$HOME/so-duck-record/stages/stages.json
     [[ -s $kept ]] || return 1
-    remote <<<'mkdir -p ~/so_duck_sitting' && copy "$kept" "$target:so_duck_sitting/stages_from_pc.json" 2>/dev/null || return 1
     local code=0
+    remote <<<'mkdir -p ~/so_duck_sitting' && copy "$kept" "$target:so_duck_sitting/stages_from_pc.json" 2>/dev/null || stop "the connection to the Duck was lost"
     remote <<'EOF' || code=$?
 python3 - <<'PY'
 import json, os, sys
 own, kept = os.path.expanduser("~/so_duck_record/stages.json"), os.path.expanduser("~/so_duck_sitting/stages_from_pc.json")
 try:
-    older = json.load(open(own)).get("saved", 0) + 2 < json.load(open(kept)).get("saved", 0)       # one or two may be a power cut while the card still wrote
+    seen = json.load(open(kept))
+    seen, passed = seen.get("saved", 0) + 0, bool(seen.get("passed"))
 except (OSError, ValueError, AttributeError, TypeError):
-    older = False
-sys.exit(7 if older else 0)
+    sys.exit(8)
+try:
+    has = json.load(open(own)).get("saved", 0) + 0
+except (OSError, ValueError, AttributeError, TypeError):
+    sys.exit(9 if passed else 0)
+sys.exit(7 if has + 2 < seen else 0)                         # one or two may be a power cut while the card still wrote
 PY
 EOF
-    ((code == 7))
+    case $code in
+        0) return 1 ;;
+        7) return 0 ;;
+        8) echo "   note: this PC's own copy of what the Duck has passed cannot be read: $kept. It is made anew after this command"; return 1 ;;
+        9) [[ $what != 1 ]] ;;                               # a card without passes, and this PC has seen some: stage 1 begins there, nothing else
+        *) stop "the connection to the Duck was lost" ;;
+    esac
 }
 
 count_on() {  # stage 1 on a card without passes: its count goes on from this PC's, or after a lost connection it would look like an older card itself
@@ -373,7 +392,7 @@ own, kept = os.path.expanduser("~/duck_config.json"), os.path.expanduser("~/so_d
 data, old, card = (json.load(open(p)) for p in (own, kept, os.path.expanduser("~/so_duck_sitting/duck_config_of_the_card.json")))
 zeros, old, card = data.setdefault("joints_offsets", {}), old.get("joints_offsets") or {}, card.get("joints_offsets") or {}
 new = {k: v for k, v in old.items() if abs(v - zeros.get(k, 0.0)) > 1e-6}
-older = os.path.expanduser("~/so_duck_sitting/older_card")
+older = os.path.expanduser("~/so_duck_record/older_card")
 if new and zeros != card and not os.path.exists(older):           # neither the copy of the card nor this PC's: a hand has set them since
     print("   note: the leg servos' zeros on the Duck are not those that this PC last saw (" + ", ".join(sorted(new)) + "). They stay as they are; stage 3 looks at them")
 elif new:
@@ -403,7 +422,7 @@ EOF
     remote <<<'cd ~/so_duck_sitting && python3 duck_capture.py > /dev/null && mv ~/so_duck_capture.json .' || stop "the Pi's system could not be listed"
     mkdir -p "$rec/stage1"
     if older_card; then
-        remote <<<'cd ~/so_duck_record && mv stages.json "stages_of_an_older_card_$(date +%s).json" && touch ~/so_duck_sitting/older_card' || stop "the Duck does not answer"
+        remote <<<'cd ~/so_duck_record && mv stages.json "stages_of_an_older_card_$(date +%s).json" && touch older_card' || stop "the Duck does not answer"
         echo "   this card is an older copy than what this PC last saw of the Duck: the passes on it are put aside, and the stages begin anew"
     fi
     leg_zeros_back
@@ -411,6 +430,7 @@ EOF
     copy "$target:so_duck_sitting/so_duck_capture.json" "$target:duck_config.json" "$rec/stage1/"
     echo "== putting the program beside the seller's"
     send_program
+    servos_to_duck
     found=$(remote <<<'cd ~/so_duck/robot && python3 -m soduck.boot off') || refused $? "$found" "Start a session on this repository and give it this line."
     echo "   $found"
     if [[ $found == *"switched off in"* ]] || ! remote <<<'[[ -f ~/so_duck_record/stage1/boot_checked ]]'; then
@@ -428,11 +448,21 @@ EOF
 }
 
 # ------------------------------------------------------------------ a stage
+both_from_duck() {  # its passes and its configuration into this folder: both or neither, for a card written anew has no passes and an older configuration
+    local new ok=1
+    new=$(mktemp -d "$1/new.XXXXXX") || return 1
+    if copy -p "$target:so_duck_record/stages.json" "$target:duck_config.json" "$new/" 2>/dev/null && [[ -s $new/stages.json && -s $new/duck_config.json ]] &&
+        mv "$new/stages.json" "$new/duck_config.json" "$1/"; then ok=0; fi
+    rm -f "$new/stages.json" "$new/duck_config.json"
+    rmdir "$new" 2>/dev/null || true
+    return "$ok"
+}
+
 fetch() {  # the stage's results, and what stage 2 needs on this PC
     local try
     rm -f "$rec/stage$1"/{for_a_session.zip,until_the_stop.jsonl.gz,said.txt,pi.json,at_stop.json}      # an earlier stop's, unless the Duck still has them
     for try in 1 2 3; do
-        if copy -p -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
+        if copy -p -r "$target:so_duck_record/stage$1" "$rec/" 2>/dev/null && both_from_duck "$rec"; then
             rm -f "$rec/not_fetched"
             return 0
         fi
@@ -443,16 +473,10 @@ fetch() {  # the stage's results, and what stage 2 needs on this PC
 }
 
 asks_kept() {  # what the Duck knows after a walk, an inspection or a new part, for stage 2, which runs without it: passes taken back, and what is to be asked
-    local to=$HOME/so-duck-record/stages new
-    mkdir -p "$to" && new=$(mktemp -d "$to/new.XXXXXX") || new=
-    # both or neither: a card written anew has no passes, and an older configuration
-    if [[ -n $new && ${1:-} != lost ]] && copy -p "$target:so_duck_record/stages.json" "$target:duck_config.json" "$new/" 2>/dev/null &&
-        mv "$new/stages.json" "$new/duck_config.json" "$to/"; then
-        :
-    elif [[ ! -e $to/not_fetched ]]; then
-        echo 1 > "$to/not_fetched" || true
-    fi
-    [[ -z $new ]] || { rm -f "$new/stages.json" "$new/duck_config.json"; rmdir "$new" 2>/dev/null; } || true
+    local to=$HOME/so-duck-record/stages
+    mkdir -p "$to" || return 0
+    if [[ ${1:-} != lost ]] && both_from_duck "$to"; then return 0; fi
+    [[ -e $to/not_fetched ]] || echo 1 > "$to/not_fetched" || true
 }
 
 for_a_session() {  # the folder of the stage's results on this PC: names the one file that a session needs, if the stop left one
@@ -490,10 +514,14 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
         switch_off
     fi
     pause "$before"
-    local mine=$HOME/so-duck-record/arm code=0
+    local mine=$HOME/so-duck-record/arm code=0 list=$HOME/so-duck-record/prepared
     mkdir -p "$mine"
     echo 2 > "$begun"
     cd "$here"
+    if [[ -s $list ]] && ! cmp -s "$list" "$mine/prepared_asked"; then         # once each
+        "$py" -c 'import sys; from soduck import handover; handover.servos_new(open(sys.argv[2]).read().split(), sys.argv[1], on_pc=True)' "$mine" "$list"
+        cp "$list" "$mine/prepared_asked"
+    fi
     "$py" -u -m soduck stage 2 --record "$mine" --config "$mine/duck_config.json" --fetched "$rec" || code=$?
     ended=yes
     ((code <= 1)) || printf '\nSTOP: the program ended by itself (%s).\nWhat to do: Support the arm with one hand and press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
@@ -501,6 +529,7 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     for_a_session "$mine/stage2"
     ((code == 0)) || exit 1
     rm -f "$begun"
+    [[ ! -s $list ]] || { grep -e _hip_ -e _knee -e _ankle -e shoulder_yaw "$list" > "$list.new"; mv "$list.new" "$list"; }        # the arm's others are measured now
     printf '\n>>> Press the stop, and pull the supply'\''s mains plug. The Duck takes over what was found when stage 3 starts.\n'
     exit 0
 }
@@ -540,28 +569,39 @@ walk_record() {  # the last walk's recording, from the Duck; one that went off w
     echo "The last two minutes of $1: $kept/$at.jsonl"
 }
 
+servos_to_duck() {  # the servos that `prepare JOINT` has prepared here since: a new one has another zero, and nothing on the Duck knows of it
+    local list=$HOME/so-duck-record/prepared names
+    [[ -s $list ]] || return 0
+    names=$(sort -u "$list" | tr '\n' ' ')
+    remote <<<"cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c \"from soduck import handover; handover.servos_new('$names'.split())\"" ||
+        stop "the Duck could not be told which servos were prepared anew ($names)"
+    rm -f "$list"
+}
+
 arm_to_duck() {  # what stage 2 found on this PC, or that it was begun again and has not passed: the Duck takes it over before a later stage or a walk
     local mine=$HOME/so-duck-record/arm/stage2
-    [[ -s $mine/for_the_duck.json ]] || return 0
+    [[ -s $mine/for_the_duck.json ]] || { servos_to_duck; return 0; }
     remote <<<'mkdir -p ~/so_duck_record/stage2'
     copy "$mine/for_the_duck.json" "$target:so_duck_record/stage2/"
     [[ ! -s $mine/bus_arm.json ]] || copy "$mine/bus_arm.json" "$target:so_duck_record/stage2/"
     [[ ! -s $mine/loads.json ]] || copy "$mine/loads.json" "$target:so_duck_record/stage2/"
+    servos_to_duck
 }
 
 walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer one would have to be brought up first
     local code=0 why
     remote <<<'[[ -f ~/so_duck/runtime/scripts/soduck_walk.py && -f ~/so_duck/policy.onnx ]]' ||
         stop "the walking program is not on the Duck, or the Duck does not answer" "The stages come first, from bash robot/stage.sh 1 on (BRINGUP.md). If they have passed, see that the Duck is on, and run it again."
+    end_what_runs
     arm_to_duck
     why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
     [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Do what it says, then run it again."          # before anything more is done by hand; the program itself looks too
-    end_what_runs
     walk_record "the walk before"
     hours_kept
     same_program || echo "note: this PC has another version of the program than the Duck, which walks with the one that it was brought up with. Any stage from 3 on offers to change it, and says which stages then come again."
     sellers_program
     on_pi robot -m soduck hours || true
+    ended=yes                                            # Ctrl-C from here on is a person's end of it
     pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows, something moves, it knocks, or the lines above ask for an inspection or new parts, end here with Ctrl-C: no walk, and no pickup either. So too if it was carried to another place since its last walk: the inspection first (MAINTENANCE.md, Taking it elsewhere). The Duck stays on then: bash robot/stage.sh off, before you open anything.
     Glasses on, no child or pet in the room, nobody who has not been told what to do (MAINTENANCE.md, Taking it elsewhere), the full bucket by the door. Smoke or hissing from the tail: everybody out, the door shut, 119.
     Then release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
@@ -616,6 +656,8 @@ fi
 [[ $what != [2-6] ]] || before="Glasses on, no child, pet or visitor in the room, the full bucket by the door. $before"
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
+ended=
+trap '[[ -n $ended ]] || printf "\nSTOP: the command did not get to its end (see above).\nWhat to do: Press the stop, then run the same command again.\n" >&2' EXIT
 if [[ $what == inspect* || $what == changed ]]; then
     asked="soduck hours"
     if [[ $what != inspection ]]; then
@@ -631,7 +673,10 @@ if [[ $what == inspect* || $what == changed ]]; then
     fi
     reach
     [[ $what == inspection ]] || end_what_runs          # a walk that still runs would write down again what it knew at its start
-    [[ $what == inspection ]] || ! older_card || stop "$OLD_CARD" "$SINCE"             # it would answer for another robot, and this PC would take over what it knows
+    if [[ $what != inspection ]]; then
+        room
+        ! older_card || stop "$OLD_CARD" "$SINCE"         # it would answer for another robot, and this PC would take over what it knows
+    fi
     hours_kept
     code=0
     on_pi robot -m "$asked" || code=$?
@@ -639,6 +684,7 @@ if [[ $what == inspect* || $what == changed ]]; then
     ((code != 255)) || stop "the connection to the Duck was lost"
     hours_kept
     offer_off
+    ended=yes
     exit "$code"
 fi
 if [[ $what == off ]]; then
@@ -646,11 +692,12 @@ if [[ $what == off ]]; then
     first_look
     pause "The Pi goes off now, and the servos let go with it. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm. Press the stop."
     switch_off
+    ended=yes
     exit 0
 fi
 if [[ $what == gamepad ]]; then
-    ended=yes
     reach
+    room
     ! older_card || stop "$OLD_CARD" "$SINCE"
     remote <<<'[[ -f ~/so_duck/robot/soduck/stage_pi.py ]]' || stop "the program is not on the Duck yet" "bash robot/stage.sh 1 puts it there. It asks for the gamepad about half an hour later: end it there with Ctrl-C if the gamepad does not join, and run this again."
     end_what_runs
@@ -662,28 +709,26 @@ if [[ $what == gamepad ]]; then
     ((code != 255)) || stop "the connection to the Duck was lost"
     if ((code)) && mkdir -p "$kept" && copy -p -r "$target:so_duck_record/gamepad/stage1" "$kept/" 2>/dev/null; then for_a_session "$kept/stage1"; fi
     offer_off
+    ended=yes
     exit "$code"
 fi
 if [[ $what == walk ]]; then
-    ended=yes
     reach
-    ! older_card || stop "$OLD_CARD" "$SINCE"
     room
+    ! older_card || stop "$OLD_CARD" "$SINCE"
     walk
     exit 0
 fi
 record_folder "$HOME/so-duck-record/stages"
-ended=
 [[ $what != [13] ]] || echo "$what" > "$begun"
-trap '[[ -n $ended ]] || printf "\nSTOP: the command did not get to its end (see above).\nWhat to do: Press the stop, then run the same command again.\n" >&2' EXIT
 if [[ $what == 2 ]]; then
     arm_on_pc
 elif [[ $what == 1 ]]; then
     stage1_pc
 else
     reach
-    ! older_card || stop "$OLD_CARD" "$SINCE"
     room
+    ! older_card || stop "$OLD_CARD" "$SINCE"
     echo "== bringing the program on the Duck up to date"
     send_program
     hours_kept
