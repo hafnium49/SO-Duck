@@ -1686,7 +1686,7 @@ def test_a_stage_drives_the_walking_script_itself(tmp_path, monkeypatch):
     assert stage.run(5, steps, rig) == 0, tail(rig)
     walked = filed(rig.folder / "stand.jsonl.gz")
     assert sum(r["policy"] for r in walked) >= 45 and set(seen) == {OBS_SIZE}
-    assert any("walked 0.0 h since the last inspection" in t for t in rig.said)
+    assert any("walked 0.0 h since the last inspection" in t for t in rig.said) and not any("Before you walk" in t or "It has walked." in t for t in rig.said)
     assert json.loads((tmp_path / "soduck_hours.json").read_text())["walked_s"] == pytest.approx(sum(r["policy"] for r in walked) * config.LOOP_S, abs=0.1)     # saved as the drive closes
     assert Path.cwd() == rig.scripts                                        # upstream's script reads files of its own by their bare names
 

@@ -8,9 +8,17 @@ watch found is marked there too. A recording (--record) keeps only the last two 
 count is kept apart from it, and kept whether or not the run is recorded.
 
 At start-up the walking script says how long the robot has walked since the last inspection, and
-says plainly when one is due. It does not refuse to start: the inspection is the operator's.
+says plainly when one is due. The shaking of the walk tires the neck mount (hollow/STRENGTH.md), so the
+script asks for a look at it: at start-up when no inspection is due, after a new mount's first three minutes,
+after every five minutes walked, and at the end of every run that walked. A mount that has walked its two hours
+is to be changed. The count runs while the policy has the legs, standing included: more than was walked, never
+less. It does not refuse to start: the inspection is the operator's. In a stage the looks are left out
+(quiet), since the stage has prompts and a look of its own.
 
-    python -m soduck hours                   the count and whether an inspection is due
+    python -m soduck hours                   the count and whether an inspection or a new mount is due
+    python -m soduck mount-changed [--limit H]
+        a new neck mount is on: its hours start from here. --limit sets how many it may walk, as MAINTENANCE.md's
+        look at the old one says; 2 h without it
     python -m soduck inspected [--interval H]
         an inspection was done: the count starts again from here. The first interval is 1 h and
         the next ones 5 h; --interval sets this and the following ones, as MAINTENANCE.md's
@@ -41,6 +49,13 @@ FIRST_INTERVAL_H = 1.0          # MAINTENANCE.md: after the first hour of walkin
 INTERVAL_H = 5.0                # then every 5 hours of walking
 SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
 HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
+LOOK = ("look at the mount from behind, at the two upper corners of the opening that holds the servo: a crack, a white line or a broken paint line means no walking. "
+        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but not knock (MAINTENANCE.md)")
+LOOK_FIRST_S = 180.0            # (call) walked seconds until a new mount's first look
+LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half the holder's shortest life in hollow/walk_strength.txt, since those hours are good to a factor of two. Two lives in
+                                # the other outputs are shorter: 3.8 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 4.6 for the worst screw's hole
+                                # (walk_foot.txt). A bar that has cracked through still holds the arm for longer than this, and a worn hole only knocks (hollow/STRENGTH.md)
+MOUNT_H = 2.0                   # (call) hours of walking until the mount is changed even if it passes: its design life, 2.2 h as designed (hollow/STRENGTH.md)
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
 
@@ -78,6 +93,9 @@ class Hours:
         self.path = Path(path) if path is not None else PATH      # PATH read here, so a test can move it
         self.problem = None
         self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, -math.inf
+        self.unlooked_s = 0.0                                     # each start asks for a look, so this begins anew
+        self.walked = False                                       # in this run
+        self.quiet = False                                        # a stage asks for its own looks
         self.data = self._load()
         self.data["since"] = _summary(self.data.get("since"))
         self.trips, self.critical = {}, False
@@ -98,11 +116,17 @@ class Hours:
                 and all(isinstance(i, dict) and _finite(i.get("walked_s")) is not None
                         and _finite(i.get("interval_h")) is not None and i["interval_h"] > 0
                         and not (i["walked_s"] > walked) and _summary(i.get("found")) is not None for i in inspections)
-                and _summary(data.get("since")) is not None)
+                and _summary(data.get("since")) is not None and self._mount(data.get("mount"), walked))
         if not good:
             self.problem = f"the count of hours walked ({self.path}) holds a figure that is not a number of hours"
             return empty
         return data
+
+    @staticmethod
+    def _mount(x, walked):
+        """Whether x says when a mount was put on, and how many hours it may walk. None: the robot's first."""
+        return x is None or (isinstance(x, dict) and _finite(x.get("walked_s")) is not None and not (x["walked_s"] > walked)
+                             and _finite(x.get("limit_h")) is not None and x["limit_h"] > 0)
 
     def save(self):
         """Write the file whole and then put it in place, so a cut power leaves the old one or the new one.
@@ -136,8 +160,43 @@ class Hours:
         s = min(s, LONGEST_CYCLE_S)
         self.data["walked_s"] += s
         self.unsaved_s += s
+        self.unlooked_s += s
+        self.walked = True
         if not (self.unsaved_s < SAVE_EVERY_S):
             self.save()
+
+    def look(self):
+        """The words that ask for a look at the mount, once after every LOOK_EVERY_S walked in this run. None until then.
+        A mount that has walked less than that in all is looked at after LOOK_FIRST_S."""
+        if self.quiet or self.unlooked_s < (LOOK_FIRST_S if 3600 * self.mount_h() < LOOK_EVERY_S else LOOK_EVERY_S):
+            return None
+        walked, self.unlooked_s = self.unlooked_s / 60, 0.0
+        return f"walked {walked:.0f} minutes since the last look: let it stand, set it on its stand, press the stop, and {LOOK}"
+
+    # ------------------------------------------------------------ the mount
+    def mount_h(self):
+        """The hours that this mount has walked."""
+        return (self.data["walked_s"] - (self.data.get("mount") or {"walked_s": 0.0})["walked_s"]) / 3600.0
+
+    def mount_status(self):
+        """(due, message) of the mount's own hours. With a file that cannot be read nothing is known of them, and status() says so."""
+        walked, limit = self.mount_h(), (self.data.get("mount") or {"limit_h": MOUNT_H})["limit_h"]
+        if self.problem or walked < limit:
+            return False, f"this mount has walked {walked:.1f} h of its {limit:.1f} h"
+        return True, (f"MOUNT DUE: this mount has walked {walked:.1f} h. Change it even if it looks whole (hollow/BUILD.md, Changing the mount), "
+                      "then type on the PC: bash robot/stage.sh mount-changed")
+
+    def mount_changed(self, limit_h=None):
+        """A new mount is on. Returns the hours that it may walk."""
+        if self.problem:
+            raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
+        h = _finite(MOUNT_H if limit_h is None else limit_h)
+        if h is None or not (h > 0):
+            raise ValueError(f"limit: a positive number of hours, not {limit_h!r}")
+        self.data["mount"] = {"walked_s": self.data["walked_s"], "limit_h": h}
+        if not self.save():
+            raise ValueError(self.problem)
+        return h
 
     def fell(self):
         if not self.data["fall"]:
@@ -222,4 +281,4 @@ class Hours:
             return True, (f"INSPECTION DUE: walked {since:.1f} h since the last inspection{first}, "
                           f"the interval is {interval:.1f} h; {after}")
         return False, (f"walked {since:.1f} h since the last inspection{first}; "
-                       f"the next is due after {interval:.1f} h")
+                       f"the next is due after {interval:.1f} h" + ("" if self.quiet else f". Before you walk, {LOOK}"))

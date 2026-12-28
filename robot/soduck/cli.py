@@ -43,6 +43,8 @@
         The hours walked since the last inspection, and whether one is due (MAINTENANCE.md).
     inspected [--interval H] [--file F]
         An inspection was done: the count starts again. --interval sets the hours to the next ones.
+    mount-changed [--limit H] [--file F]
+        A new neck mount is on: its hours start again. --limit sets how many it may walk.
 
 Nothing moves until start (A held, or `start` typed), and only from the pad or a hub.
 """
@@ -469,10 +471,12 @@ def cmd_hours(args, say=print):
     hours = Hours(args.file)
     due, message = hours.status()
     say(message)
+    old, message = hours.mount_status()
+    say(message)
     clean, lines = hours.summary()
     for line in lines:
         say(line)
-    return 1 if due or not clean else 0
+    return 1 if due or old or not clean else 0
 
 
 def cmd_inspected(args, say=print):
@@ -484,6 +488,18 @@ def cmd_inspected(args, say=print):
         say(f"not recorded: {exc}")
         return 2
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
+    return 0
+
+
+def cmd_mount_changed(args, say=print):
+    from .upkeep import Hours
+    hours = Hours(args.file)
+    try:
+        limit = hours.mount_changed(args.limit)
+    except ValueError as exc:
+        say(f"not recorded: {exc}")
+        return 2
+    say(f"new mount recorded at {hours.data['walked_s'] / 3600:.1f} h walked; it is changed after {limit:.1f} h more")
     return 0
 
 
@@ -567,6 +583,9 @@ def parser():
     s = sub.add_parser("inspected")
     s.add_argument("--interval", type=float, help="hours of walking to the next inspection")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
+    s = sub.add_parser("mount-changed")
+    s.add_argument("--limit", type=float, help="hours of walking until this mount is changed too")
+    s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     return p
 
 
@@ -578,4 +597,4 @@ def main(argv=None):
         return 0
     return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "prepare": cmd_prepare, "legs": cmd_legs,
             "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "on": cmd_on,
-            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected}[args.command](args)
+            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "mount-changed": cmd_mount_changed}[args.command](args)
