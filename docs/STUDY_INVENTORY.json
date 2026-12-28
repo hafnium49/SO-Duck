@@ -122,8 +122,8 @@
     },
     {
       "path": "DESIGN.md",
-      "bytes": 86892,
-      "sha256": "a40ec471dfcf4a6fc94cf233cf65f57d37287a4da5c479ea7e29122dd47bf6b9"
+      "bytes": 86903,
+      "sha256": "376030f73f31c7a31b07f789acd772bc36971187115f33da5b979c79cc6f71ba"
     },
     {
       "path": "HANDOFF.md",
@@ -1772,8 +1772,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 54936,
-      "sha256": "7c83721da9d090e39fac32805be450fd581a6cf492effffc9878c2140ec933c5"
+      "bytes": 55258,
+      "sha256": "0ac4c69b32243f1b85e8fdfb625f83b09a4517a84852a3d826b815ebfd08c36d"
     },
     {
       "path": "robot/README.md",
@@ -1952,8 +1952,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 120502,
-      "sha256": "663eb528afb82eb29d76a017dd427b752a4f826d1f6eca0e3f703a4b8fbcb397"
+      "bytes": 120428,
+      "sha256": "fb8052df3988dcfe7b4443ca6aecbb3d2dd3eee2172d6a7eb7b88db5f3216eb0"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -2157,8 +2157,8 @@
     },
     {
       "path": "robot/tests/test_program.py",
-      "bytes": 75449,
-      "sha256": "feebb5323455768dcb39a4659ec0da91e9dc5903cdb3f0e9e53b3e35f568bb4c"
+      "bytes": 75446,
+      "sha256": "c50596db36fcf934a8691f7eac2fd4b65ff7f8f6c2368306f91a600fbc846f59"
     },
     {
       "path": "robot/tests/test_random_faults.py",
@@ -3761,5 +3761,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124088362
+  "total_bytes": 124088618
 }
