@@ -244,7 +244,7 @@ def walking():
     return s
 
 
-@pytest.mark.parametrize("turn", [0.02, 0.04, 0.06])
+@pytest.mark.parametrize("turn", [0.02, 0.04, 0.06, 0.1])
 def test_a_fall_is_seen_as_soon_on_a_late_computer(turn):
     """Every turn counted as 20 ms, however long it took: at 60 ms a fall at 200 degrees a second was seen at 84 degrees."""
     s = walking()
@@ -320,6 +320,57 @@ def test_a_plug_that_takes_the_others_answers_with_it_costs_its_own_chain_alone(
     assert set(behind) == s.run.c.let_go and not s.run.c.cut and told(s, n, "torque off by itself")
     assert max(abs(servos[i].true_position - was[i]) for i in behind) < 1
     assert all(bool(servo.get("Torque_Enable")) == (i not in behind) for i, servo in servos.items())
+
+
+def deaf_to_the_question(s, servo, times=math.inf):
+    """This servo answers what it reads, and not whether it kept its torque."""
+    ask, asked = s.run.c.hwi.bus.read_each, []
+
+    def read_each(ids, name):
+        out = ask(ids, name)
+        if name == "Torque_Enable" and servo in out:
+            asked.append(1)
+            if len(asked) <= times:
+                del out[servo]
+        return out
+    s.run.c.hwi.bus.read_each = read_each
+
+
+def test_a_servo_that_does_not_say_whether_it_kept_its_torque_gets_no_goal_after_a_dark_moment(monkeypatch):
+    """It got that turn's, went back at full speed, and the arm reached out."""
+    monkeypatch.setattr(simbus, "GOAL", "on")
+    s = Story(1)
+    s.watch.look = lambda: None
+    s.go(1.0)
+    servos, knee = s.run.port.servos, LEFT[3]
+    for servo in servos.values():
+        servo.mute = True
+    servos[knee].power_cycle()
+    s.go(0.1)
+    servos[knee].true_position -= 15 * STEPS
+    was = servos[knee].true_position
+    deaf_to_the_question(s, knee, times=1)
+    for servo in servos.values():
+        servo.mute = False
+    s.go(1.0)
+    assert abs(servos[knee].true_position - was) < 1 and s.run.c.let_go == {knee}
+
+
+def test_a_servo_that_never_says_it_counts_as_silent():
+    """It stayed without goals and without a word, and the arm set off without it."""
+    s = Story(1)
+    s.watch.look = lambda: None
+    s.go(1.0)
+    elbow = ARM_IDS[2]
+    deaf_to_the_question(s, elbow)
+    s.run.port.servos[elbow].mute = True
+    s.go(0.02)
+    s.run.port.servos[elbow].mute = False
+    s.go(3.0)
+    there, n = s.run.joints().copy(), len(s.run.said)
+    s.run.c.lines.append("go " + s.run.c.machine.targets[0])
+    s.go(5.0)
+    assert told(s, n, f"servo {elbow}: did not answer") and np.degrees(np.abs(s.run.joints() - there)).max() < 1.0
 
 
 @pytest.mark.parametrize("cycles", [1, 2])

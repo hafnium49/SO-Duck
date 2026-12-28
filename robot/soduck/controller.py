@@ -77,7 +77,8 @@ LEG_SAG_DEG = 5.0                    # how far a held leg may rest off its goal 
 LOW_P, LOW_P_S = 2, 1.0              # stiffness at start-up and how long it is kept, as upstream's turn_on
 NO_SERVO = "no servo answers"
 SLOW_S, SLOW_TURNS = 0.03, 13        # (call) so many turns of a walk's last fifty over 30 ms end it: stage 5 lets one in twenty take over 25
-FALL_TURN_S = 0.06                   # (call) for longer no single reading of the gyro turns the trunk: a garbage one would make a fall
+FALL_TURN_S = 0.06                   # (call) for longer no single long turn's reading of the gyro turns the trunk: a garbage one would make a fall
+UNHEARD = 5                          # (call)
 LEG_QUIET = 3                        # (call) reads on end without an answer: from then on a leg's servo gets no goals in a walk until it has said that it kept its torque. One that misses a read or two walks on
 FLAT_AGAIN_S = 20.0                  # (call) a flat battery is told at least so often, whatever else is wrong
 FLAT = "battery critical: hold the robot by its body, or set it on its stand. If the arm is on its pad hold B, else hold Y, and if that is refused press the stop: the arm drops. Then charge it"
@@ -415,6 +416,7 @@ class Controller:
         self.lies_s = self.arm_off_s = 0.0          # for how long the robot has lain on its side with its feet off the floor; and the arm stood off in a walk
         self.limp = set()                # servos that came back without their torque
         self.gone = set()                # ... and those that did not answer in the last cycle
+        self.unheard = {}                # and how often one did not say whether it kept its torque
         self.turn_s, self.turned_t, self.turns = config.LOOP_S, None, deque(maxlen=50)       # how long the last turn of the loop took, when it began, and those of a walk's last second
         self.let_go = set()              # servos last read without their torque: nobody walks on them
         self.unconfirmed = False         # a shutdown was asked for that the servos could not hear
@@ -711,10 +713,17 @@ class Controller:
             return
         self.hwi.no_goals |= {i for i in gone if i in arm or self.hwi.quiet.get(i, 0) >= (LEG_QUIET if self.stepping else 1)}
         back, self.gone = (self.gone | self.hwi.no_goals) - gone - self.limp, gone
-        for i, on in (self.hwi.bus.read_each(sorted(back), "Torque_Enable") if back else {}).items():
-            if on is None:
-                self.gone.add(i)         # asked again
-            elif on:
+        said = self.hwi.bus.read_each(sorted(back), "Torque_Enable") if back else {}
+        for i in sorted(back):
+            on = said.get(i)
+            if on is None:               # asked again, and one that never says is as good as silent
+                self.gone.add(i)
+                self.unheard[i] = self.unheard.get(i, 0) + 1
+                if self.unheard[i] > UNHEARD:
+                    self.hwi.missing.append(i)
+                continue
+            self.unheard.pop(i, None)
+            if on:
                 self.hwi.no_goals.discard(i)
                 if i not in arm and self.low_p_until is None:
                     self.hwi.gains([i])  # a goal may have switched it on after all, and it would hold with the gains that it starts with
@@ -775,8 +784,8 @@ class Controller:
             self.pad.rumble()
 
     def _status(self, t, present, jaw, controls, lost):
-        self.turn_s = config.LOOP_S if self.turned_t is None else min(max(t - self.turned_t, config.LOOP_S), 5 * config.LOOP_S)
-        self.turned_t = t
+        before, self.turn_s = self.turn_s, config.LOOP_S if self.turned_t is None else min(max(t - self.turned_t, config.LOOP_S), 5 * config.LOOP_S)
+        self.turned_t, self.fall_turn_s = t, self.turn_s if before > FALL_TURN_S else min(self.turn_s, FALL_TURN_S)
         self._ask_who_is_back()
         state = self.hwi.state
         legs = [config.LEG_IDS[n] for n in config.STUDY_LEGS]
@@ -871,7 +880,7 @@ class Controller:
                 self.stood_s = 0.0
                 self.seen_soles.clear()
             if reading is not None and status.imu_ok:
-                status.fallen = self.fall.update(min(self.turn_s, FALL_TURN_S), reading[3:6], status.standing_still and on_a_foot,
+                status.fallen = self.fall.update(self.fall_turn_s, reading[3:6], status.standing_still and on_a_foot,
                                                  lifted=status.feet_off_ground, gyro=reading[:3])
             else:
                 status.fallen = self.fall.fallen
@@ -1175,6 +1184,7 @@ class Controller:
         silent = set(self.hwi.missing)
         if silent >= set(self.hwi.ids):
             self.dark_s += config.LOOP_S
+            self.hwi.no_goals |= silent                  # whoever sends them: a policy that steps on over a silent servo goes on for a moment
             return False
         if not self.dark_s:
             return True
@@ -1188,6 +1198,7 @@ class Controller:
         if not self.cut:
             self._leave_limp({i for i, v in on.items() if not v})
             self.gone |= set(self.hwi.ids) - set(on)     # they are asked as they come back
+            self.hwi.no_goals = set(self.hwi.ids) - {i for i, v in on.items() if v}
         if self.cut:
             self._tell("the servos had no power for a moment, and nothing is sent to them any more: they stay limp. Leave the stop pressed and start anew", True)
         return not self.cut
