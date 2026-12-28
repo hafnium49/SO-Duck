@@ -262,6 +262,11 @@ class Drive:
             self.controller.pad.stop()                   # the stage's next drive has a reader of its own, and two take the news of a pad that went from each other
 
 
+def pad_gone(controller):
+    """No gamepad is heard: its link is lost, or none has come since the program began."""
+    return controller.pad is not None and (controller.link.lost or not controller.pad_seen)
+
+
 class Unheard:
     """An A that fell into a moment in which the loop rested is lost, and the robot just stands. A is a switch: whoever is asked for it again has
     to hear at once that it came, or the next press ends the walk. Once the policy has run, a person has stopped it, and for a reason."""
@@ -280,4 +285,5 @@ class Unheard:
             self.asked += 1
             self.rig.say("\n>>> The robot does not walk yet. If nothing above says why, " + (
                 "the gamepad's link was lost: press A to bring it back and let it go, and a second time for the walk, then as before." if self.drive.controller.link.lost else
+                "no gamepad is heard: switch it on, or put fresh batteries in it. Then press A and let it go, and go on as before." if pad_gone(self.drive.controller) else
                 "the A was not heard: press it once more and let it go, then as before."))
