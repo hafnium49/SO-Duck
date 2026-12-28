@@ -1401,7 +1401,7 @@ def judge_walk(rig, sheet, rows, what):
         legs, arm = ([lost[i] for i in some.values() if i in lost] for some in (config.LEG_IDS, config.ARM_IDS))
         # the arm's lead leaves the supply before the board's two tails: what the legs lose beyond the arm, they lose in their own feed. The hanging legs of stage 3 draw nothing
         sheet.reading(f"{what}: the legs' servos read lower than the arm's by", statistics.mean(legs) - statistics.mean(arm) if legs and arm else math.nan, "V", high=LEGS_FEED_V,
-                      do="With the battery disconnected, see to the two tails at the servo board, their joints, screws and the 10 A fuse, and press the plugs of both legs' cables home (WIRING.md)")
+                      do="With the battery disconnected, see to the two wires at the servo board, their joints, screws and the 10 A fuse, and press the plugs of both legs' cables home (WIRING.md)")
         twins = {i: lost[i] - lost[i + 10 if i < 20 else i - 10] for i in config.LEG_IDS.values() if i in lost and (i + 10 if i < 20 else i - 10) in lost}
         # a weak plug takes as much from every servo behind it, and the steps of 0.1 V decide which reads the lowest: the first of them is next to it
         low = min((i for i in twins if twins[i] >= max(twins.values()) - 0.3), default=None)
