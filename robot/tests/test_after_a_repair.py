@@ -167,7 +167,7 @@ def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert stage.sent_to(stage.Stop(what, do), 2) <= {"arm"} | ({"body"} if "[20]" in what else set())
 
 
-@pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items()])
+@pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items() if k != "fell"])
 def test_what_was_touched_takes_its_stages_back_and_what_was_not_takes_none(tmp_path, key, first):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
@@ -913,6 +913,41 @@ def test_an_inspection_during_the_bring_up_blames_nothing(tmp_path, monkeypatch)
     said = []
     cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, SimpleNamespace(ask=lambda text: "y"))
     assert said[-1].startswith("It does not walk yet: stage 2 has not passed")
+
+
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_a_fall_that_only_the_floor_told_of_is_asked_about_after_a_new_stage_2_too(tmp_path, answer):
+    """The stop pressed in the fall, straight to stage 2 on the PC, and on the Duck the question was dropped: the robot walked on parts that nobody had looked at."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    kept, real = stage.Progress(rig.record, stage.program_digest()), rig.hands.answer
+    kept.set_floor(5)
+    found = {"after": kept.data["passed"]["1"], "passed": {"at": "the day after", "digest": stage.program_digest()}, "at": "the day after", "after_floor": True, "config": dict.fromkeys(handover.FOUND, 1)}
+    (rig.record / "stage2").mkdir(exist_ok=True)
+    (rig.record / "stage2" / handover.FILE).write_text(json.dumps(found))
+    assert handover.to_pi(rig.record, tmp_path / "c.json", kept) and kept.floor() is None and "fell" in kept.asks()
+    for n in (3, 4):
+        kept.set_passed(n, "a day later")
+    kept.ask("fell")
+    rig.hands.answer = lambda text: answer if "stage 2 has been taken since. Are you sure" in text else real(text)
+    assert take(rig, 5) == (answer == "n"), tail(rig)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    assert "fell" not in kept.asks() and bool(kept.data.get("look")) == (answer == "n") and kept.passed(4)
+    if answer == "n":
+        assert "the look after it is not recorded" in stage.not_brought_up(rig.record)
+
+
+def test_after_the_look_the_screen_asks_for_stage_2_and_not_for_the_look_again(tmp_path):
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    kept.set_fell(5)
+    assert "is looked over before anything else" in stage.not_brought_up(tmp_path)
+    kept.data["look"] = False
+    kept.save()
+    assert "Now stage 2" in stage.not_brought_up(tmp_path) and "looked over" not in stage.not_brought_up(tmp_path)
+    old = json.loads((tmp_path / "stages.json").read_text())
+    del old["look"]                                      # saved by a program from before the mark
+    (tmp_path / "stages.json").write_text(json.dumps(old))
+    assert stage.Progress(tmp_path, stage.program_digest()).data["look"] is True
 
 
 @pytest.mark.parametrize("fell", ["in a stage", "in a walk", "before a new stage 2", "never"])

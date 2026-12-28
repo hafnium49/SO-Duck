@@ -45,6 +45,7 @@ def to_pc(fetched, config, progress):
         progress.ask(*(k for k in theirs_ask if k not in progress.data.get("known_asks", []) and (k in ("body", "mount") or progress.steps(2))))
         progress.data["known_asks"] = theirs_ask
         progress.save()
+    progress.data["look"] = bool(known.get("look"))      # said before the arm goes on (stage.run)
     progress.data["known_floor"] = known.get("floor") is not None               # for pack(): this stage 2 comes after what ended on the floor
     progress.save()
     own = _read(config) or {}
@@ -110,7 +111,7 @@ def to_pi(record, config, progress, say=print):
     progress.asked("arm", "forearm", "shoulder")             # measured since
     if progress.floor() is not None and found.get("after_floor"):        # it fell and the PC's stage 2 came at once: asked at stage 3, a fall would take this new pass back
         progress.off_floor()
-        progress.ask("body")
+        progress.ask("body", "fell")                     # and whether it did fall: nobody has asked
     progress.save()
     say("stage 2's zeros and figures are stored on the Duck")
     return True
