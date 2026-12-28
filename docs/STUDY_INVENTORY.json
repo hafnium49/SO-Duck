@@ -1922,8 +1922,8 @@
     },
     {
       "path": "robot/soduck/drive.py",
-      "bytes": 17170,
-      "sha256": "ff84d31c15e2fc2638a36b3ad8f1205827461607ef6e70fd81f835be69c06857"
+      "bytes": 17758,
+      "sha256": "39806f62abca22cf76454ad6e9c60988b5e490215b33261bbfaa788b6c1852e6"
     },
     {
       "path": "robot/soduck/feetech.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 154635,
-      "sha256": "2a16025b14c64c7afdfbe67da6126eb62de1ff558a53c1871a17a92ad3f6e2e8"
+      "bytes": 154658,
+      "sha256": "11136e58aacb8a1ddda1888a35d486575d0b35c53ec58ba81ed6dabbeeffbe45"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2277,8 +2277,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 147523,
-      "sha256": "1f8c82ccc8a2f240a38ceaf3903160e8fcda162b3372538d906114be4877a671"
+      "bytes": 148593,
+      "sha256": "1b5b9ae62d56fe659e5a45b862ec03325f5267cb9586344b6427c3a40ac853c1"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124430819
+  "total_bytes": 124432500
 }

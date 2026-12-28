@@ -2005,6 +2005,24 @@ def test_stage_5_goes_on_after_a_stop_in_its_last_step(tmp_path):
     assert not any("walk it" in t or "Lift the robot" in t for t in rig.hands.asked) and any("Push the blocks under its feet" in t for t in rig.hands.asked)
 
 
+@pytest.mark.parametrize("number", (4, 6))
+def test_no_reach_that_is_judged_begins_before_it_is_known_how_the_trunk_stands(tmp_path, monkeypatch, number):
+    """The stages typed their reaches 0.7 to 1.6 s after the arm had come to its hub. The legs then lean against nothing on that reach, and did so on none
+    of them: a robot that the owner's reaches keep up by it was judged, and could tip over, without."""
+    from soduck import controller
+    knew, leant = [], controller.Controller._leant
+
+    def watched(self, target, lifted):
+        waits, out = bool(self.hub_seen), leant(self, target, lifted)
+        if waits and not self.hub_seen and self.machine.mode == "moving" and self.machine.heading != "pad" and not lifted and not self.open_n:
+            knew.append(self.upright.reference is not None)
+        return out
+    monkeypatch.setattr(controller.Controller, "_leant", watched)
+    rig, _ = duck(tmp_path, number, **({"targets": ("20", "27")} if number == 4 else {}))
+    assert take(rig, number) == 0, tail(rig)
+    assert knew and all(knew), knew
+
+
 def test_stage_6_passes(tmp_path):
     rig, port = duck(tmp_path, 6)
     goals = []

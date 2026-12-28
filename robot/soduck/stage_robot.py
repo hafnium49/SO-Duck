@@ -1958,6 +1958,7 @@ def pickups(rig, sheet):
         drive.rows.clear()
         corrected = []
         rig.leave = "Take the cube out of the jaw, if it holds it."        # whatever stops from here on says so
+        drive.stands()
         drive.lines.append("go pickup")
         for _ in range(round(PICKUP_S * config.LOOP_HZ)):
             drive.cycle()
