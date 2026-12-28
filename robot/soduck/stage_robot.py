@@ -1960,11 +1960,13 @@ def pickups(rig, sheet):
         drive.back()
         rig.ask(f"Pickup {n} of {times}: set the 20 mm cube into its square on the template. Hands clear.")
         level_floor(sheet, drive, f"before pickup {n}")
-        drive.rows.clear()
         corrected = []
         rig.leave = "Take the cube out of the jaw, if it holds it."        # whatever stops from here on says so
+        if drive.controller.link.lost:           # the gamepad has gone to sleep while the cube was set
+            drive.linked()
+            rig.ask("Hands clear of the arm and the cube, and nothing at the robot moved: on Enter the arm goes to the cube.")
         drive.stands(floor=True)
-        drive.linked()                           # the gamepad may have gone to sleep while the cube was set
+        drive.rows.clear()
         drive.lines.append("go pickup")
         for _ in range(round(PICKUP_S * config.LOOP_HZ)):
             drive.cycle()

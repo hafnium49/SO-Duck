@@ -293,8 +293,7 @@ class Player:
         if self.motion is None or self.paused:
             return
         self.paused = True
-        if self.rate > 0.0:
-            self.slope = -self.rate / self._ramp_s()
+        self.slope = -self.rate / self._ramp_s() if self.rate > 0.0 else 0.0         # a resume() in the same cycle must not go on under it
 
     def resume(self):
         if self.motion is None or not self.paused:
