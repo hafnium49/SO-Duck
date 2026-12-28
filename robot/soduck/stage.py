@@ -82,10 +82,13 @@ SENT_TO = (("horn", re.compile("horn slips on the servo|horn that turns on its s
            ("arm", re.compile("nside the body")))              # for that the arm comes off (MAINTENANCE.md)
 
 
-def nothing_left_out(config):
+def nothing_left_out(config, record):
+    """The robot was apart, so what tipped it before may stand now: every reach is tried again, and the last tip is not asked about."""
     from .armprep import load_config, merge_config       # which imports from here
     if load_config(config).get("left_out"):
         merge_config(config, left_out={})
+    for name in ("tipped.json", "last_out.json"):
+        (Path(record) / name).unlink(missing_ok=True)
 
 
 def sent_to(stop, stage=5):
@@ -289,6 +292,8 @@ class Progress:
         before = copy.deepcopy(self.data)
         self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
         self.data["steps"][str(stage)] = {"digest": self.digest, "done": [], "parts": []}
+        if stage == 1:                                   # every plug was in a hand since: a lost answer from before is no second one
+            self.data.pop("lost", None)
         self.stopped_at(stage)
         if self.sent().get("at") == stage:              # it stopped here, and now it did not
             del self.data["sent"]
@@ -600,7 +605,8 @@ def hand_in(rig, drive=None):
     files = [p for p in sorted(rig.record.rglob("*")) if p.is_file() and not p.name.startswith("new_") and p.name != HANDED]
     recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: (p != last, -p.stat().st_mtime))         # the stop's own first: a Pi without a network has no clock to sort by
     with zipfile.ZipFile(new, "w", zipfile.ZIP_DEFLATED, compresslevel=1, strict_timestamps=False) as pack:      # a Pi without a network starts in 1970
-        for path in [p for p in files if p not in recordings] + recordings:
+        # the stop's own first, and of the small ones the newest: after some thirty rounds of new mounts they alone would fill it
+        for path in [p for p in recordings if p == last] + sorted((p for p in files if p not in recordings), key=lambda p: -p.stat().st_mtime) + [p for p in recordings if p != last]:
             size = path.stat().st_size
             if size <= left:
                 left -= size
@@ -670,7 +676,7 @@ def by_evidence(stop, drive, servos, progress):
         while seen and not seen[-1]["load"][i]:                                         # after it let go: a leg's is noticed only seconds later
             seen.pop()
         if seen and max(abs(r["load"][i]) for r in seen[-3 * config.LOOP_HZ:]) < 0.25 * limit:
-            return ("If the robot stands, hold it by its body. Support the arm, press the stop. Nothing blocked that servo: it was cool and hardly loaded. So push its plugs home at both ends, the Duck switched off, "
+            return ("If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Nothing blocked that servo: it was cool and hardly loaded. So push its plugs home at both ends, the Duck switched off, "
                     "and look along its cable. For one inside the body: MAINTENANCE.md, Inside the body. If it lets go once more without a load, it gets a new one, prepared first, off the robot (MAINTENANCE.md, Changing a servo)")
     if "behind its target" in stop.what and i in ARM_PLACE:
         # Its load register is the drive that its P makes of its distance to the goal as sent, which is not the target: the sag's correction lies between
@@ -766,7 +772,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                 except Stop:
                     progress.changed(key)
                     if key in ("horn", "body"):          # mended or built anew: what tipped it before may stand now (stage_robot.leave_out)
-                        nothing_left_out(rig.config)
+                        nothing_left_out(rig.config, rig.record)
                     done = done if first > stage else [] if again else progress.steps(stage)
                 progress.asked(key)
                 progress.save()

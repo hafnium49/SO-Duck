@@ -778,10 +778,16 @@ def play(rig, sheet, drive, stance, floor=False):
             arm.set_stance(q[:10])
             return -float(arm.balance(*arm.fk(q[10:], 0.0))[0])
         names.sort(key=margin)
-        names = leave_out(rig, sheet, stance, names)
     key = f"{stance}{' standing' if floor else ''} "
-    upright, leaned, first = None, [], not any(key + n in rig.progress.parts(rig.stage) for n in names)
-    board = None if rig.stage == 4 and stance == "study" and first else kept_board(rig)       # told once, by the first reaches that lean enough, and the same ever after
+    first = not any(key + n in rig.progress.parts(rig.stage) for n in names)
+    if floor and first:                                  # a new run through them, perhaps on a robot that was apart: how the one before went counts for nothing
+        (rig.record / "last_out.json").unlink(missing_ok=True)
+        if rig.stage == 4 and stance == "study":
+            (rig.record / "stage4" / "board.json").unlink(missing_ok=True)
+    if floor:
+        names = leave_out(rig, sheet, stance, names)
+    upright, leaned = None, []
+    board = kept_board(rig)                              # told once, by the first reaches that lean enough, and the same ever after
     if first:
         drop_rows(rig, f"{stance}_*.jsonl.gz")
     drive.rows.clear()                                   # only what these motions did counts below

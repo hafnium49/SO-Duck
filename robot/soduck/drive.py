@@ -27,7 +27,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"^neither foot switch", "Set the robot on both feet. If it stands on them, a foot switch or its plug is at fault: stage 1 names it"),
     (r"feet are off their place", LEG_HELD),
     (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body with one hand and press the stop with the other: the arm drops. Then clear what blocked that servo and let it cool for ten minutes"),
-    (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body. Support the arm, press the stop, then clear what blocked that servo and let it cool for ten minutes"),
+    (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", ALL_SILENT),
     (r"d(id|oes) not answer|servos not answering|not read from", PLUGS),
     (r"^another gamepad", OTHER_PAD),
@@ -39,8 +39,8 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", FELL),
-    (r"close the jaw by hand", "If the robot stands, hold it by its body. Support the arm, press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
-    (r"on its pad by hand", "If the robot stands, hold it by its body. Support the arm, press the stop and lay the arm on its pad, the joint that it names turned back by so much. If the joint stands right to the eye and reads more than some 5 degrees off, its zero has moved: take stage 2 again"),
+    (r"close the jaw by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
+    (r"on its pad by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then lay the arm on its pad, the joint that it names turned back by so much. If the joint stands right to the eye and reads more than some 5 degrees off, its zero has moved: take stage 2 again"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0

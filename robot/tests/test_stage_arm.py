@@ -40,6 +40,15 @@ def test_stage_2_passes(tmp_path):
     assert stage.Progress(rig.record, stage.program_digest()).passed(2)
 
 
+def test_stage_2_once_more_is_not_held_to_the_figures_that_it_measures_anew(tmp_path):
+    """A new mount or a new servo may lag more than the one before: the arm was stopped as held back before the step that measures it."""
+    rig, port = bench(tmp_path)
+    old = {"max_time_s": 0.2, "max_error_deg": dict.fromkeys(config.ARM, 0.3)}
+    rig.config.write_text(json.dumps({"start_paused": True, "saturation": old}))
+    assert stage.run(2, stage_arm.STEPS, rig) == 0, "\n".join(rig.said[-30:])
+    assert min(json.loads(rig.config.read_text())["saturation"]["max_error_deg"].values()) >= 3.0
+
+
 def test_the_friction_is_the_saturation_tools():
     import sys
     from conftest import ROBOT
