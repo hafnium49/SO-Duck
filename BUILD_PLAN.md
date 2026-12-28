@@ -196,9 +196,9 @@ The follower arm supplies five stock parts: `Motor_holder_SO101_Base`, `Upper_ar
 - Servo cables of 26 AWG: six in the lengths section 4 gives, one for the signal, and three of 40 cm for the arm's own lead (300 mm to the yaw servo) and stage 2.
 - Screws: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 with heads no wider than 5.4 mm.
 - The thread-locker of [MAINTENANCE.md](MAINTENANCE.md), spacers for the Pi's expansion board, a heatsink, cable ties and the parking pad's glue.
-- The [independent stop](WIRING.md#the-independent-stop) of decision 9 with its wire and plugs, the fuse of the arm's lead, and [stage 2's supply](WIRING.md#power-for-stage-2).
+- The [independent stop](WIRING.md#the-independent-stop) of decision 9 with its wire and plugs, the fuses of the arm's lead and of the legs' cables, and [stage 2's supply](WIRING.md#power-for-stage-2).
 - The wood, tape and cord of the [stand and the tether](spikes/stand/REPORT.md), and for the stages on the floor a mat to fall on and a board under the feet.
-- For the readings: an angle gauge, a 100 g weight, a 20 mm cube, and the two A3 sheets printed at 100 %. No voltmeter; a multimeter only for the plug of the arm's supply, before its first use ([WIRING.md](WIRING.md#the-independent-stop)).
+- For the readings: an angle gauge, a 100 g weight, a 20 mm cube, and the two A3 sheets printed at 100 %. A multimeter for + and − before first power, and for the cells ([WIRING.md](WIRING.md#the-multimeter)).
 
 A second bus board and a micro-USB OTG hub are bought only if the bus timing fails at stage 3 (7.3).
 

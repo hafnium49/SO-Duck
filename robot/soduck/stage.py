@@ -48,7 +48,7 @@ RECORD = HOME / "so_duck_record"
 LEG_HELD = ("The stop pressed and the robot on its stand, see whether something holds a leg joint: the stand, a cable, a sole that touches. If nothing does, look for a horn that turns "
             "on its servo, and tighten its screw (MAINTENANCE.md)")
 ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. If it was not, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, "
-              "of the stop, and of the lead to the first servo")
+              "of the stop, and of the lead to the first servo, and look at the legs' fuse (MAINTENANCE.md, Inside the body)")
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
 HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
@@ -96,7 +96,7 @@ def sent_to(stop, stage=5):
 
 OTHER_PAD = ("Switch the other gamepad on again, and this one off. Or keep this one: end here, and bash robot/stage.sh gamepad learns its controls, a few minutes with the robot on its stand. No stage comes again for it. "
              "The same gamepad on its cable and without it may count as two")
-PLUGS = ("Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, its fuse has blown: find the bare cable first. "
+PLUGS = ("Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, or the legs' ten, their fuse has blown: find the bare cable first. "
          "For one inside the body: MAINTENANCE.md, Inside the body. A new servo is prepared first, off the robot (MAINTENANCE.md, Changing a servo), and has another zero: the next command asks")
 NOISE = ("No one servo stands out, so it is what they all share: the Duck switched off, press home the servo board's USB plug and the first plugs at that board, and see that no servo cable "
          "runs along a power cable (MAINTENANCE.md, Inside the body)")

@@ -509,7 +509,7 @@ def build():
             source="spikes/stand/REPORT.md and stand.txt", note="Loose. In place at stage 2 only, so that the feet set the leg angles." if "block" in name else "")
 
     connectors = np.array(plugs["pos_mm"])
-    add("connectors", "Lever connectors of the stop and the arm's lead, and its fuse", "wiring", "trunk_assembly", [dict(shape=marker(connectors, 8.0))], approx=True, number="WAGO 221-612, 221-613, 221-413; 5 A blade fuse",
+    add("connectors", "Lever connectors of the stop and the arm's lead, and the two fuses", "wiring", "trunk_assembly", [dict(shape=marker(connectors, 8.0))], approx=True, number="WAGO 221-612, 221-613, 221-413; 5 A and 10 A blade fuses",
         mass=f"{plugs['grams']:.0f} g with their wires, estimated", source="WIRING.md, The independent stop, step 5", size="No size in the repository", note="Tied within 40 mm fore and aft of the neck socket. The marker is the mass model's point.")
     roof = np.array([-110.0, -40.0, 100.0])                       # spikes/electrical/extra_mass.py, "the roof's right rear"
     add("xt60", "XT60 plug of the stop", "wiring", "trunk_assembly", [dict(shape=marker(roof + [0, 0, 14], 6.0))], approx=True, number="XT60, 12 AWG", mass="In the connectors' 45 g",
