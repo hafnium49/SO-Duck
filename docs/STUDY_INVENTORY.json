@@ -3322,8 +3322,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 67069,
-      "sha256": "5f6191738279ad6ce9f9219350e04e54108db608306a2c5d8a7cd120c0949900"
+      "bytes": 67247,
+      "sha256": "76bb5e9bdb52448148b6c6cb5480c5667e49434195384764cbe090efe3b6c178"
     },
     {
       "path": "spikes/walking/alike.py",
@@ -3442,8 +3442,8 @@
     },
     {
       "path": "spikes/walking/play.txt",
-      "bytes": 3233,
-      "sha256": "9c5ab8780da77a587646bb283e1b4cddcd1cbbc73bd34c5a0178f7fc2c3f6f75"
+      "bytes": 3440,
+      "sha256": "10b9bc2be152f70a01a367778baae47c7622a643cbcfa6304eec367785f69bc0"
     },
     {
       "path": "spikes/walking/play_reach.txt",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124437897
+  "total_bytes": 124438282
 }
