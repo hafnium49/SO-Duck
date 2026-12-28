@@ -600,7 +600,31 @@ def soles_and_level(rig, sheet):
     v = np.median([r["imu"][3:6] for r in drive.run(0.5) if r["imu"] is not None] or [[math.nan] * 3], axis=0)
     sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG,
                   do="See that the belly lies on the stand's plate and the tail on the shelf, and the stand as the gauge asks. If it stays, the IMU reads so, or its board sits tilted in the body: " + BUILDER)
+    both_alike(rig, sheet, off, v)
     armprep.merge_config(rig.config, stage_3_up=[round(float(a), 3) for a in v])         # on a floor that slopes the other way than the IMU's board the two would hide each other
+
+
+def alike_of(off, v):
+    """How far both soles read nose up alike (deg) on level blocks: hip, knee and ankle add up to it, wherever the trunk stands on the plate.
+    Once by a trunk that lies level, once by the accelerometer. The one takes the trunk's lean along, the other the lean of the IMU's
+    board: neither is known apart, so the middle of the two."""
+    arm, legs = armlib.load_arm(), hub_legs() + np.radians(off)
+    return float(np.mean([armlib.soles_off(arm, legs, up) for up in ((0.0, 0.0, 1.0), v)]))
+
+
+def both_alike(rig, sheet, off, v):
+    """Zeros that are off alike in both legs, out of the ankles: no comparison of the legs shows them. With both ankles 2.5 deg off
+    one way, and play and friction in the gears, robots with every other fault as well fell in one walk of eight (spikes/walking/together.py). Which of the three joints is off does not show, and
+    need not: hip or knee off, and the ankle against it, walks as a sound leg does."""
+    alike = alike_of(off, v)
+    sheet.reading("both soles nose up or down alike by", abs(alike), "deg", high=hwi_at.ALIKE_MOST_DEG,
+                  do="Hold the gauge to the plate and to both blocks. If they are level, both legs' zeros are off alike. " + BUILDER, redo="zeros")
+    if abs(alike) <= hwi_at.ALIKE_MOST_DEG:
+        alike = round(alike, 2) + 0.0
+        was = armprep.load_config(rig.config).get(hwi_at.ALIKE, 0.0)
+        armprep.merge_config(rig.config, **{hwi_at.ALIKE: alike})
+        rig.held.controller.hwi.level_soles(alike - was)               # the program runs already, with the value of before; no servo has torque
+        sheet.note("both ankles' zeros moved alike", alike, f"{alike:+.2f} deg")
 
 
 def too_heavy(rig):
