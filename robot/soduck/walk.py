@@ -496,6 +496,8 @@ def subclass(upstream):
         def finish(self):
             """After the last cycle: the hours, the recording and what upstream's script saves."""
             with deaf():
+                if self.controller is not None:
+                    self.controller.shake()                              # whoever holds the gamepad: from here on it moves and stops nothing
                 self.file_faults()
                 if self.hours is not None:
                     self.hours.save()

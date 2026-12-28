@@ -267,7 +267,8 @@ def test_a_stop_with_the_weight_on_the_arm_says_to_take_it_off(tmp_path):
 def test_what_the_program_says_of_a_leg_a_servo_or_the_battery_has_its_own_advice():
     from soduck.drive import what_to_do
     from soduck.modes import LEG_OFF
-    for text, advice in (("servo 23: left_knee stands 12 deg off its goal. Take hold", "horn slips"), (LEG_OFF, "horn slips"),
+    for text, advice in (("something holds servo 23: left_knee, so the legs stay", "turn freely by hand"), ("neither foot switch reads a floor", "on both feet"),
+                         ("servo 23: left_knee stands 12 deg off its goal. Take hold", "horn slips"), (LEG_OFF, "horn slips"),
                          ("no torque in servo 42: nothing moves until a restart", "let it cool"), ("the battery reads 7.1 V, and by stage 3's reading", "Charge"),
                          ("battery critical: the arm stops here, and then it parks", "Charge"), ("the feet are off their place: hold Y to park", "holds a leg joint"),
                          ("servo 41 (shoulder_pitch): torque off by itself (overload)", "let it cool"),
