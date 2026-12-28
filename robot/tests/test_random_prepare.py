@@ -21,8 +21,8 @@ def test_a_stop_that_is_still_pressed_does_not_send_them_through_one_by_one(tmp_
 
     def pressed_at_first(servos):
         plug(servos)
-        tries.append(len(servos))
-        if len(tries) == pressed:
+        tries.extend([len(servos)] * bool(servos))           # and none while the stop is tried
+        if servos and len(tries) == pressed:
             for s in servos:
                 s.mute = True
     ask = story.ask

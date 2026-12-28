@@ -44,6 +44,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0
+LIES_COS = 0.5                       # (call) 60 degrees over: nobody carries it so within three seconds of pressing the stop, and one that lies reads 70 to 90
 
 
 def what_to_do(text, otherwise="See that nothing touches the arm"):
@@ -130,6 +131,16 @@ class Drive:
             return
         self.watching = False
         to_a_stand(self.controller, self.cycle, self.rig.say, seconds)
+
+    def look_on(self, upright, seconds=3.0):
+        """After the stop: whether the robot lies. The fall watch's own 35 degrees may be a robot that is carried nose down to its stand."""
+        fall = self.controller.fall
+        before, self.watching = fall.fallen, False
+        read = [row["imu"][3:6] for row in self.run(seconds) if row is not None and row.get("imu") is not None][-25:]
+        fall.fallen = before
+        if read:
+            v, u = np.mean(read, axis=0), np.asarray(upright, float)
+            fall.fallen = before or float(v @ u) < LIES_COS * float(np.linalg.norm(v) * np.linalg.norm(u))
 
     def linked(self):
         """A gamepad that went to sleep between two steps is woken before anything is asked of the arm."""

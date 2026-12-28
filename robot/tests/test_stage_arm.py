@@ -8,19 +8,64 @@ import pytest
 
 from soduck import config, stage, stage_arm
 from soduck import feetech as ft
-from stage_rig import Person, Port, SimRig, arm_servos, deaf_to, ignores_writes, loses_one, passed, steps_at, stops_short, world
+from stage_rig import Person, Port, SimRig, arm_servos, deaf_to, ignores_writes, loses_one, passed, steps_at, stops_short, switch, world
 from test_armprep import TRUE_SIGNS, TRUE_ZERO_DEG, swinger
+
+
+heard = stage_arm.heard
+
+
+@pytest.fixture(autouse=True)
+def the_stop_is_in_line(monkeypatch):
+    """Its servos have power from the start here, for most of these tests are of a later step. The rehearsal and one test below begin with the stop pressed."""
+    monkeypatch.setattr(stage_arm, "heard", lambda rig, ids: [])
 
 
 def bench(tmp_path, answers=None, volts=75, targets=("02", "20"), sweeps=("shoulder_yaw",), stood=None, **load):
     port = Port(arm_servos(volts, stood))
     port.world = world(**load)
     act, swing = swinger(port)
-    rig = SimRig(tmp_path, port, Person(port, answers, swing, act))
+    by_the_stop = {"Press the stop, and leave it pressed": lambda p: switch(p, False), "Release the stop": lambda p: switch(p, True) if all(s.mute for s in p.servos.values()) else None}
+    rig = SimRig(tmp_path, port, Person(port, by_the_stop | (answers or {}), swing, act))
     rig.targets, rig.sweeps, rig.hold_s = targets, sweeps, 2.0
     (tmp_path / "duck_config.json").write_text(json.dumps({"start_paused": True}))
     passed(rig, 2)
     return rig, port
+
+
+@pytest.mark.parametrize("late", [True, False])
+def test_an_arm_whose_supply_goes_past_the_stop_is_not_moved(tmp_path, monkeypatch, late):
+    """Its plug fits the board without the adapter. The stage went through, and a press of the stop would have done nothing. late: it was only not pressed yet."""
+    rig, port = bench(tmp_path)
+    monkeypatch.setattr(stage_arm, "heard", heard)
+    if not late:
+        rig.hands.answers["Press the stop, and leave it pressed"] = ""
+    code = stage.run(2, [s for s in stage_arm.STEPS if s.key == "set_up"], rig)
+    asked = " ".join(rig.hands.asked)
+    assert "the arm's servos have power already" in asked and ("Release the stop" in asked) == late, rig.said[-4:]
+    if not late:
+        last, record = rig.verdict(2)
+        assert code == 1 and "the stop is pressed, and servo 40, 41, 42, 43, 44, 45, 46 still answers" in record["what"] and "mains plug" in record["do"]
+
+
+@pytest.mark.parametrize("rocks, asked", [(1, 1), (3, 3), (9, 3)])
+def test_a_y_that_no_joint_felt_is_asked_for_again(tmp_path, rocks, asked):
+    """Late in the evening a y costs nothing, and a loose horn came off in the twenty minutes after it. rocks: at which question the hand is really there."""
+    rig, port = at(tmp_path, "loose")
+    times = []
+
+    def hand(p):
+        times.append(1)
+        rig.held.run(0.3)
+        if len(times) >= rocks:
+            for j in ("shoulder_pitch", "shoulder_yaw"):
+                p.servos[config.ARM_IDS[j]].true_position += 10                # 0.9 degrees
+            rig.held.run(0.1)
+        return "y"
+    rig.hands.answers["rock it gently"] = hand
+    assert stage.run(2, only("set_up", "loose"), rig) == 0, rig.said[-6:]
+    assert len(times) == asked and any("felt no hand" in t for t in rig.hands.asked) == (rocks > 1)
+    assert any("its joints read no hand, three times" in t for t in rig.said) == (rocks > 3)
 
 
 def test_stage_2_passes(tmp_path):

@@ -506,7 +506,7 @@ def subclass(upstream):
                     self.controller.shake()                              # whoever holds the gamepad: from here on it moves and stops nothing
                 self.file_faults()
                 m = self.controller.machine if self.controller is not None else None
-                stands = m is None or m.mode != "walk" or m.held or self.dark       # else it ended in the middle of a step, and nobody sees how that goes on
+                stands = m is None or m.mode != "walk" or m.held       # else it ended in the middle of a step, and nobody sees how that goes on
                 if self.on_floor and stands and self.brought_up is not None and not self.faults.get("floor"):
                     try:
                         self.brought_up.off_floor()
@@ -586,11 +586,10 @@ def subclass(upstream):
             """Written while it still stands, before it walks: if the battery or its plug ends the walk, nothing else is written, and the next command asks whether it fell."""
             if self.alone and not self.on_floor and self.brought_up is not None and self.controller.machine.mode == "walk":
                 self.on_floor = True
-                if self.brought_up.floor() is None:
-                    try:
-                        self.brought_up.set_floor(WALK)
-                    except OSError as exc:
-                        self.controller.say(f"not written down ({exc}): if its power goes while it walks, the next walk does not ask whether it fell")
+                try:
+                    self.brought_up.set_floor(WALK)
+                except OSError as exc:
+                    self.controller.say(f"not written down ({exc}): if its power goes while it walks, the next walk does not ask whether it fell")
 
         def file_faults(self):
             """Write that down, for the next command to ask."""
