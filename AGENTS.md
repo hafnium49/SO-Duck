@@ -23,6 +23,6 @@ Read [HANDOFF.md](HANDOFF.md) first. It has where the work stands, the owner's r
 - **Check a document's instructions against the code** that carries them out.
 - **Before calling a list complete,** go through it item by item and name what is not done.
 
-For a question about progress, run `python scripts/check_handoff.py`. Report offline coverage separately from measured [stage results](docs/STAGE_REVIEW.md). State the tested revision, failed limits and what remains open. Progress reports are not kept in this repository; the handoff is ([skill](.claude/skills/so-duck-handoff/SKILL.md)).
+For a question about progress, run `python scripts/check_handoff.py`. Report offline coverage separately from measured [stage results](docs/STAGE_REVIEW.md). State the tested revision, failed limits and what remains open. What is current is in the handoff ([skill](.claude/skills/so-duck-handoff/SKILL.md)). A progress report is written when the owner asks for one, as `docs/Progress_Report_<date>.md`; [the first](docs/Progress_Report_2026-12-23.md) stands as it was written.
 
 The [review workflow](.claude/skills/so-duck-review/SKILL.md) maps claims to checks. `python scripts/run_checks.py --list --all` prints every check there is. For the guard alone use `python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py --check`. See [setup and running times](HANDOFF.md#setting-up-on-another-pc). On Windows use WSL for MuJoCo tests if the model path contains non-ASCII characters.
