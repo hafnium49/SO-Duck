@@ -169,7 +169,7 @@ class RobotRig(SimRig):
     def __init__(self, tmp_path, port, person, sets, restance, tolerance):
         super().__init__(tmp_path, port, person)
         self.body, self.loaded, self.probe_s = Body(), (sets, restance, tolerance), 0.05
-        self.say = lambda text: (self.said.append(text), self.heard(text))
+        self.say = lambda text: (self.log.append((self.now, text)), self.said.append(text), self.heard(text))
         self.on_say = {}
 
     def heard(self, text):

@@ -71,6 +71,7 @@ UPSTREAM_SCRIPT = "v2_rl_walk_mujoco.py"
 # removed: the seller's copy differs from upstream's only in its last line ending (DESIGN section 5).
 UPSTREAM_SHA256 = "43bc123368aa3d8e2295ad9de6807d7f6b465486b5679dee40984f889b301392"
 HEAD_KP = 8                       # upstream's start() lowers the head's four P gains; they go to no servo here
+OVER_S = 3.0                      # without power at any servo for so long, the run is over: a fall that led to the stop has been seen by then
 DATA = Path(__file__).resolve().parent / "data"
 BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
 BNO055_FUSION_RUNNING = 5
@@ -251,7 +252,8 @@ def subclass(upstream):
                 validate_calibration(json.loads(path.read_text(encoding="utf-8")))
             self.serial_port = serial_port
             self.controller = None
-            self.halted = False
+            self.halted = self.dark = False
+            self.alone = False                   # the walking program itself, and no stage, which has its own word for the stop
             self.ahead = None                   # a list: look() fills it while the policy is off
             self.record = None
             self.hours = None
@@ -391,7 +393,10 @@ def subclass(upstream):
                 if step.halt:
                     self.halted = True
                     return False
-                if not step.policy:
+                if self.alone and (self.controller.cut or self.controller.dark_s >= OVER_S and self.hwi.bus.port_error is None):
+                    self.dark = True                     # it sends nothing more, and its last two minutes are the ones to keep
+                    return False
+                if not step.policy or self.controller.dark():
                     self.walked_t = None
                     if self.ahead is not None and step.paused:
                         self.look(step)
@@ -440,6 +445,8 @@ def subclass(upstream):
             self.i += 1
 
             took = time.monotonic() - t
+            if self.controller is not None:
+                self.controller.recorder.note(turn_s=took)       # with the policy: cycle_s is the controller's alone
             if (1 / self.control_freq - took) < 0:       # upstream's words, at most every five seconds: fifty lines a second would hide every other
                 self.over, self.over_most = self.over + 1, max(self.over_most, took - 1 / self.control_freq)
                 if t - self.over_told >= 5.0:
@@ -497,6 +504,11 @@ def subclass(upstream):
                         self.controller.say(f"It has walked. Set it on its stand, press the stop, and {upkeep.LOOK}. "
                                             "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
                 if self.controller is not None and self.record:
+                    try:                                                 # what a session has to know of a walk, that has no other record
+                        self.controller.recorder.rows[0]["run"] = {"program": program_digest(), "policy_sha256": hashlib.sha256(Path(self.onnx_model_path).read_bytes()).hexdigest(),
+                                                                   "said": list(self.controller.messages), "ended": time.strftime("%Y-%m-%d %H:%M:%S")}
+                    except Exception:                                    # a help and no more: the recording and the last words come all the same
+                        pass
                     try:
                         self.controller.recorder.save(self.record)
                         heard(f"recorded: {self.record}")
@@ -508,6 +520,8 @@ def subclass(upstream):
 
         def run(self):
             self.begin()
+            if self.controller is not None:
+                self.controller.eventful = self.alone
             try:
                 heard("Starting")
                 while self.once():
@@ -533,6 +547,9 @@ def subclass(upstream):
                 heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop")
             elif c is None or not c.powered:
                 heard("TURNING OFF")
+            elif self.dark:
+                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body, support the arm and press it now. "
+                      "Then leave it pressed: the walk's command says when to release it. If the robot fell, look it over first (MAINTENANCE.md, After any fall)")
             elif c.hwi.missing or c.let_go or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
             else:
@@ -542,7 +559,7 @@ def subclass(upstream):
             """Keep what this cycle shows that a person may repair before the next command."""
             c = self.controller
             quiet = {i for i, s in c.missed.items() if s >= SILENT_S - 1e-9}      # all of them: the stop or the supply, and no servo by itself
-            gone = (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
+            gone = set() if c.dark_s or c.cut else (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
             legs, blind = set(config.LEG_IDS.values()), "IMU fault" in str(c.feedback_fault)
             self.faults.update(dict.fromkeys(({"horn", "arm"} if legs & gone else set()) | ({"arm"} if gone - legs else set()) |
                                              ({"horn"} if c.leg_told or c.horn_moved else set()) | ({"soles"} if c.horn_moved else set()) |
@@ -641,7 +658,7 @@ def _walk(rlwalk, args, halt):
                     soduck={"motions": args.motions, "no_pad": args.no_pad,
                             "record": args.record, "hours": args.hours})
     if args.replay_obs is None:
-        walker.brought_up = Progress(RECORD, program_digest())
+        walker.brought_up, walker.alone = Progress(RECORD, program_digest()), True
     from .cli import _end_as_by_hand
     _end_as_by_hand()                                    # a lost ssh ends it as Ctrl-C does
     walker.run()

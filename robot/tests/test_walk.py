@@ -480,6 +480,102 @@ def test_a_fall_in_a_walk_is_written_down_for_the_mount_and_the_end_says_what_to
         assert last in capsys.readouterr().out.splitlines()[-1]
 
 
+def cut_run(tmp_path, monkeypatch, happens, goal=("on",), alone=True, cycles=900):
+    """A walk in which happens[n](servos, walker) is done after cycle n. Returns the walker, what it said and where the servos stood at the last of them."""
+    from soduck import simbus
+    monkeypatch.setattr(simbus, "GOAL", goal)
+    stood = {}
+
+    class Hand(Clock):
+        def sleep(self, seconds):
+            super().sleep(seconds)
+            if self.count in happens:
+                happens[self.count](self.port.servos)
+                stood.update((i, s.true_position) for i, s in self.port.servos.items())
+    walker, said = live_walker(tmp_path, monkeypatch, cycles, START, clock_class=Hand)
+    walker.alone = alone
+    walker.run()
+    return walker, said, stood
+
+
+def mute(*ids):
+    return lambda servos: [setattr(s, "mute", True) for i, s in servos.items() if not ids or i in ids]
+
+
+def back(*ids, off=True, parted=20.0):
+    """Released again: each servo starts anew, and both hips hang elsewhere by then."""
+    def release(servos):
+        from soduck import feetech as ft
+        for i, s in servos.items():
+            if ids and i not in ids:
+                continue
+            if off:
+                s.power_cycle()
+                s.true_position += parted * ft.STEPS_PER_TURN / 360 * (i in (12, 22))
+            s.mute = False
+    return release
+
+
+def held(walker):
+    return sum(bool(s.get("Torque_Enable")) for s in walker.hwi.bus.port.servos.values())
+
+
+@needs_upstream
+@pytest.mark.parametrize("goal", [(), ("on",)])
+@pytest.mark.parametrize("alone, happens", [
+    (True, {400: mute(), 430: back()}), (False, {400: mute(), 430: back()}), (False, {400: mute(), 415: back()}),
+    (True, {400: mute(), 409: back(parted=5.0)}),                                        # a tap
+    (True, {400: mute(12), 401: mute(), 430: back(10), 431: back(11), 440: back()}),       # neither gone nor back in one cycle
+], ids=["program", "stage", "stage, short", "tap", "one by one"])
+def test_a_released_stop_moves_no_leg(tmp_path, monkeypatch, goal, alone, happens):
+    """The look in the middle of a walk: the stop pressed, the legs hang elsewhere, the stop released while a program still runs. On a servo whose goal switches
+    its torque on, both hips swung back by 20 degrees, with a hand at them."""
+    walker, said, stood = cut_run(tmp_path, monkeypatch, happens, goal, alone)
+    assert sum("nothing is sent to them any more" in line for line in said) == 1, said[-8:]
+    assert {i: (s.get("Torque_Enable"), round(s.true_position - stood[i])) for i, s in walker.hwi.bus.port.servos.items()} == dict.fromkeys(stood, (0, 0))
+    assert not walker.faults.get("horn") and not walker.faults.get("arm")                                # the next walk is not refused for a stop that was pressed
+
+
+@needs_upstream
+def test_the_stop_ends_the_walking_program_and_a_moment_of_silence_does_not(tmp_path, monkeypatch, capsys):
+    for n, (happens, last, torque, ended) in enumerate((
+            ({400: mute()}, "ended, for no servo answers", 17, True),
+            ({400: mute(), 401: back(off=False)}, "every servo still holds", 17, False), ({400: mute(), 450: back(off=False)}, "every servo still holds", 17, False),
+            ({395: lambda servos: servos[21].set("Torque_Enable", 0), 400: mute(), 430: back(off=False)}, "not every servo holds", 16, False),
+            ({300: lambda servos: [servos[i].let_go() for i in (44, 45, 46)], 400: mute(), 401: back(off=False)}, "not every servo holds", 14, False))):          # those that are asked first
+        folder = tmp_path / str(n)
+        folder.mkdir()
+        walker, said, _ = cut_run(folder, monkeypatch, happens, goal=())
+        told = capsys.readouterr().out.splitlines()[-1]
+        assert last in told and held(walker) == torque and walker.dark is ended and not walker.controller.cut, (n, told, held(walker), said[-5:])
+        assert not ended or "they may still hold: hold the robot by its body" in told and "After any fall" in told
+        assert not ended or not walker.faults.get("arm")
+
+
+@needs_upstream
+def test_a_supply_that_fails_with_the_port_is_seen_when_the_port_is_back(tmp_path, monkeypatch):
+    def port(fails):
+        def change(servos):
+            bus = here["walker"].hwi.bus
+            if fails:
+                def gone(*_, **__):
+                    raise OSError("the USB port is gone")
+                bus.port.write = bus.port.read = gone
+                [s.power_cycle() for s in servos.values()]
+            else:
+                del bus.port.write, bus.port.read
+        return change
+    here = {}
+    run = live_walker
+
+    def keep(*args, **kwargs):
+        here["walker"], said = run(*args, **kwargs)
+        return here["walker"], said
+    monkeypatch.setitem(globals(), "live_walker", keep)
+    walker, said, stood = cut_run(tmp_path, monkeypatch, {400: port(True), 450: port(False)})
+    assert walker.controller.cut and held(walker) == 0, said[-6:]
+
+
 @needs_upstream
 def test_a_dead_imu_never_reaches_the_policy(tmp_path, monkeypatch):
     class Dying(FakeImu):
@@ -525,3 +621,33 @@ def test_a_pi_that_slowed_itself_down_for_its_warmth_says_so_at_the_walks_end(mo
     assert (said is not None) == says and (not says or "82 C now" in said and "heatsink" in said)
     monkeypatch.setattr(stage_pi, "temperature", lambda: (_ for _ in ()).throw(OSError("no such file")))
     assert walk.heat(lambda: flags) is None
+
+
+@needs_upstream
+def test_the_kept_recording_leaves_out_the_time_parked_but_not_what_goes_wrong_there(tmp_path, monkeypatch):
+    """Two minutes are kept, and making a robot safe after something odd takes longer: it was gone by then."""
+    from tools import latency, read_record
+
+    class Slips(Clock):
+        def sleep(self, seconds):
+            super().sleep(seconds)
+            if self.count == 1500:
+                self.port.servos[43].let_go()
+    seen = {}
+    for alone in (False, True):
+        folder = tmp_path / str(alone)
+        folder.mkdir()
+        walker, _ = live_walker(folder, monkeypatch, 1800, {2: "start", 5: "unpark", 300: "park"}, clock_class=Slips)
+        walker.alone = alone
+        walker.run()
+        seen[alone] = list(walker.controller.recorder.rows)
+    whole, kept = seen[False], seen[True]
+    assert {r["mode"] for r in whole} >= {"park", "moving", "arm"} and len(kept) < len(whole) - 200
+    assert [r["t"] for r in kept if r["mode"] != "park"] == [r["t"] for r in whole if r["mode"] != "park"] and kept[-1]["t"] == whole[-1]["t"]
+    gaps = [r["gap"] for r in kept if r.get("gap")]
+    assert sum(gaps) == pytest.approx((len(whole) - len(kept)) * 0.02 + 0.02 * len(gaps)) and 1 <= len(gaps) <= 2
+    assert latency.analyse(kept)["timing"]["period_ms"]["max"] < 25
+    path = tmp_path / "walk.jsonl"
+    walker.controller.recorder.save(path)
+    told = "\n".join(read_record.motion(path))
+    assert "s are left out before" in told and "the longest 20 ms" in told, told

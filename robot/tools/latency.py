@@ -78,6 +78,8 @@ def series(rows):
     present = np.full((n, 16), np.nan)
     current = np.full(16, np.nan)
     for k, row in enumerate(rows):
+        if row.get("gap"):                             # the walking program leaves out the time parked: what was sent before it is long past
+            current = np.full(16, np.nan)
         goal[k] = current                              # what was sent before this cycle's read
         if row.get("present") is not None:
             present[k] = np.asarray(row["present"], float)
@@ -163,7 +165,7 @@ def timing(rows):
                                              "max": float(values.max()), "over_period": int((values > PERIOD_S * 1000).sum())}
     t = np.array([r["t"] for r in rows], float)
     if len(t) > 1:
-        gaps = np.diff(t) * 1000
+        gaps = np.diff(t)[[not r.get("gap") for r in rows[1:]]] * 1000
         out["period_ms"] = {"median": float(np.median(gaps)), "p99": float(np.percentile(gaps, 99)), "max": float(gaps.max())}
     return out
 

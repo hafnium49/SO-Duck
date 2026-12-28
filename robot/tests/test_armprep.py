@@ -881,10 +881,33 @@ def test_a_spare_gets_its_number_and_its_middle_and_a_legs_nothing_else(tmp_path
     spare.power_cycle()
     want, table = armprep.plan(joint, armprep.torque_limits())
     assert spare.id == want == (config.ARM_IDS | config.LEG_IDS)[joint] and {n: spare.get(n) for n in table} == table
-    assert abs(spare.get("Present_Position") - ft.CENTRE) <= 2 and not spare.get("Torque_Enable")
     leg = joint in config.LEG_IDS
+    from soduck import library
+    stands = ft.rad_to_steps(library.load()[0]["study"].hub[config.STUDY_LEGS.index(joint)]) if leg else ft.CENTRE        # a leg's, as its joint is on the stand: the horn goes on there
+    assert abs(spare.get("Present_Position") - stands) <= 3 and not spare.get("Torque_Enable")
     assert not leg or (spare.get("Max_Torque_Limit"), spare.get("Overload_Torque")) == limits
-    assert ("nearest to its twin" in said[-1]) == leg and f"Write {want} on it" in said[-1]
+    assert ("both soles in their outlines" in said[-1]) == leg and f"Write {want} on it" in said[-1] and ("Then stage 1" in said[-1]) == ("hip_yaw" in joint)
+
+
+def test_a_legs_spare_that_was_a_grippers_gets_its_torque_back(tmp_path):
+    """With LeRobot's limits for a gripper it holds half and lets go at a quarter, and it was taken for a knee without a word."""
+    weak = SimServo(1, position=900, Max_Torque_Limit=500, Torque_Limit=500, Protection_Current=250, Overload_Torque=25)
+    code, said, _ = run_prepare(tmp_path, Recorder([weak]), lambda text: None, "left_knee")
+    weak.power_cycle()
+    assert code == 0 and any("set up weaker" in line for line in said), said
+    assert [weak.get(n) for n in ("Max_Torque_Limit", "Torque_Limit", "Protection_Current", "Overload_Torque")] == [1000, 1000, 500, 80]
+
+
+@pytest.mark.parametrize("typed, code", [("n", 1), ("", 0)])
+def test_a_servo_that_has_the_number_already_may_be_the_old_one(tmp_path, typed, code):
+    old = SimServo(42, position=900)
+    asked = []
+
+    def answer(text):
+        asked.append(text)
+        return typed if "has the number 42 already" in text else None
+    got, said, _ = run_prepare(tmp_path, Recorder([old]), answer, "elbow")                  # by the name that the build guide has for it
+    assert got == code and sum("has the number 42 already" in t for t in asked) == 1 and ("cross its number out" in said[-1]) == bool(code), said
 
 
 @pytest.mark.parametrize("servos, joint, why", [([42], "left_knee", "prepared for the arm|already prepared"), ([23], "right_knee", "already prepared as left_knee"), ([1, 30], "left_knee", "one servo wanted"),

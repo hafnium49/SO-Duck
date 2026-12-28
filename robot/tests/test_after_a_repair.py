@@ -146,7 +146,7 @@ PLUGS = stage.PLUGS
 
 
 @pytest.mark.parametrize("what, do, keys", [
-    ("all seventeen servos answer: no (silent: [20])", PLUGS, ["arm", "horn"]), ("servo 20: torque off by itself", "Let it cool", ["horn"]), ("servo 42 did not answer for 0.25 s", PLUGS, ["arm"]),
+    ("all seventeen servos answer: no (silent: [20])", PLUGS, ["arm", "body", "horn"]), ("servo 20: torque off by itself", "Let it cool", ["horn"]), ("servo 42 did not answer for 0.25 s", PLUGS, ["arm"]),
     ("all seventeen servos answer: no (silent: [40, 41, 42, 43, 44, 45, 46])", PLUGS, ["arm", "lead"]), ("no servo answers", stage.ALL_SILENT, []),
     ("standing: cycles in which an answer had to be asked for twice: 80 of 500", PLUGS, ["arm", "horn"]), ("walking 20: servo 42 did not answer", PLUGS, ["arm"]),
     ("the drop along the arm: 0.50 V", "make the arm's lead anew from a spare cable", ["lead"]), ("the servo board's USB port fails", stage.USB_CABLE, ["arm", "body"]),
@@ -932,3 +932,19 @@ def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tm
     kept = stage.Progress(tmp_path, stage.program_digest())
     assert [n for n in range(1, 6) if kept.passed(n)] == list(range(1, passes + 1)) and not kept.asks() and words in said[-1], said
     assert (stage.not_brought_up(tmp_path) is None) == (passes == 5)
+
+
+@pytest.mark.parametrize("servo, asks", [(12, {"horn", "arm"}), (42, {"arm"}), (40, {"arm", "body"}), (10, {"horn", "arm", "body"}), (20, {"horn", "arm", "body"})])
+def test_a_servo_that_goes_in_with_the_hips_out_asks_for_stage_1_too(servo, asks):
+    """The foot switches are unplugged for it, and only stage 1 looks at them."""
+    for what, do in ((f"feedback stop: servos not answering: [{servo}]", stage.PLUGS), (f"servo {servo}: torque off by itself", "push its plugs home at both ends. If it comes again, it gets a new one")):
+        assert stage.sent_to(stage.Stop(what, do), 5) == asks
+    every = sorted(config.ARM_IDS.values())
+    assert "body" not in stage.sent_to(stage.Stop(f"servos not answering: {every}", stage.PLUGS), 5)          # the fuse
+
+
+@pytest.mark.parametrize("off, teeth", [(-22.9, "2 teeth"), (71.6, "5 teeth"), (14.0, "a tooth")])
+def test_a_leg_horn_on_a_wrong_tooth_is_told_by_how_many(off, teeth):
+    with pytest.raises(stage.Stop) as stop:
+        stage_robot.one_zero("left_knee", {}, off, 11.2)
+    assert f"its horn is {teeth} off" in stop.value.do and "Changing a servo" in stop.value.do
