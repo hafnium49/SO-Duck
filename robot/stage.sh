@@ -87,7 +87,7 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
     echo "   If ssh asks whether to go on connecting, type yes."
     name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
-        stop "this PC did not get into the Duck" "If the Duck was only just switched on, wait two minutes and run the same command again. If the line above says \"Permission denied\", the user name is another one, or this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. That asks for the password of the Duck's own user, which came with the Duck, and shows nothing while you type. If it refuses it, look at the user name too. Then run the same command again. Otherwise see that the Duck and this PC are on the same network and that the address is right"
+        stop "this PC did not get into the Duck" "If the Duck was only just switched on, wait two minutes and run the same command again. If the line above says \"Permission denied\", the user name is another one, or this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. That asks for the password of the Duck's own user, which came with the Duck, and shows nothing while you type. If it refuses it, look at the user name too. It then offers to try a login: do not, for on the Duck as you bought it each login starts its walking program once more. Then run the same command again. Otherwise see that the Duck and this PC are on the same network and that the address is right"
     said=$(LC_ALL=C ssh "${opts[@]}" "$at" true < /dev/null 2>&1) || true
     [[ $said != *"Permission denied"* ]] ||                        # the first command could ask for the key's passphrase, and no later one does
         stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE${SODUCK_KEY:+ \"${SODUCK_KEY/#\~/$HOME}\"}   It holds as long as this window is open. Then run the same command again here."
@@ -737,7 +737,7 @@ fi
 if [[ $what == off ]]; then
     reach                                                # it may ask for the address: nothing is typed with the robot in the other hand
     first_look
-    pause "The Pi goes off now. The servos let go at the stop, or at the power switch if there is no stop yet. If the robot hangs, stands or holds its arm up, hold it by its body with one hand until the power switch is off; the arm drops. Press the stop with the other."
+    pause "The Pi goes off now. The legs stay stiff then: the servos let go at the stop, or at the power switch if there is no stop yet. If the robot hangs, stands or holds its arm up, hold it by its body with one hand until the power switch is off; the arm drops. Press the stop with the other."
     switch_off
     ended=yes
     exit 0
