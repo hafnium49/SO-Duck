@@ -5,16 +5,16 @@ trunk_top as 0.9 mm of wall, 15 % infill and 0.6 mm of end layers, printed flat.
 Walking at full stick, all commands together: design hours, which nine in ten outlast, then those that half outlast
 | Robot | How it is held | The trunk's plate and socket | at | Its plate under the servo screws' heads | at | The brackets | The mount's foot | A neck screw's mean and largest shear N | A bracket screw's into the mount |
 | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: |
-| the mount gives way | both legs, gaps as drawn | 21, 290 | [15, 16, 55] | 89, 1100 | [-51, -22, 85] | 55, 680 | 170, 2000 | 15, 78 | 17, 80 |
-| the mount gives way | both legs, gaps closed | 130, 1600 | [-9, -22, 61] | 140, 1600 | [-51, -23, 84] | 24, 320 | 190, 2200 | 11, 58 | 16, 73 |
-| the mount gives way | one leg in every step, gaps as drawn | 3.2, 49 | [15, 16, 55] | 23, 330 | [-51, 22, 85] | 53, 670 | 160, 1900 | 14, 73 | 14, 79 |
-| the mount gives way | one leg in every step, gaps closed | 21, 310 | [15, 16, 55] | 47, 630 | [-51, 22, 85] | 7.5, 110 | 160, 1900 | 9, 54 | 13, 70 |
-| the mount gives way | both legs, the socket cracked: neither it nor the neck screws hold | 37, 520 | [-32, 23, 81] | 9.1, 130 | [-51, -22, 85] | 7.5, 110 | 49, 630 | 0, 0 | 29, 151 |
-| all together 3 | both legs, gaps as drawn | 3.8, 57 | [15, 16, 55] | 18, 240 | [-51, -22, 85] | 9.6, 140 | 30, 380 | 19, 99 | 21, 119 |
-| all together 3 | both legs, gaps closed | 17, 230 | [-9, -22, 61] | 27, 360 | [-51, -23, 84] | 4.7, 69 | 34, 430 | 14, 75 | 20, 109 |
-| all together 3 | one leg in every step, gaps as drawn | 0.58, 9.7 | [15, 16, 55] | 4.3, 65 | [-51, 22, 85] | 5.2, 82 | 30, 380 | 18, 94 | 19, 106 |
-| all together 3 | one leg in every step, gaps closed | 2.8, 46 | [15, 16, 55] | 8.4, 120 | [-51, 22, 85] | 1.2, 20 | 29, 380 | 12, 73 | 17, 94 |
-| all together 3 | both legs, the socket cracked: neither it nor the neck screws hold | 5.5, 83 | [-32, 23, 81] | 1.8, 28 | [-51, -22, 85] | 1.2, 26 | 8.2, 120 | 0, 0 | 36, 151 |
+| the mount gives way | both legs, gaps as drawn | 33, 410 | [15, 16, 55] | 120, 1400 | [-51, -22, 85] | 75, 900 | 260, 2900 | 14, 68 | 16, 78 |
+| the mount gives way | both legs, gaps closed | 170, 2000 | [-9, -22, 61] | 180, 2000 | [-51, -23, 84] | 33, 420 | 300, 3300 | 10, 51 | 15, 73 |
+| the mount gives way | one leg in every step, gaps as drawn | 4.9, 71 | [15, 16, 55] | 33, 430 | [-51, 22, 85] | 72, 910 | 240, 2700 | 13, 67 | 14, 87 |
+| the mount gives way | one leg in every step, gaps closed | 42, 510 | [-9, 23, 49] | 69, 870 | [-51, 22, 85] | 10, 150 | 230, 2600 | 9, 47 | 13, 75 |
+| the mount gives way | both legs, the socket cracked: neither it nor the neck screws hold | 59, 730 | [-32, -23, 85] | 12, 170 | [-51, -22, 85] | 11, 160 | 75, 910 | 0, 0 | 29, 139 |
+| all together 3 | both legs, gaps as drawn | 4.8, 69 | [15, 16, 55] | 21, 280 | [-51, -22, 85] | 12, 160 | 38, 470 | 19, 95 | 20, 101 |
+| all together 3 | both legs, gaps closed | 20, 270 | [-9, -22, 61] | 33, 420 | [-51, -23, 84] | 5.6, 81 | 43, 530 | 14, 73 | 19, 92 |
+| all together 3 | one leg in every step, gaps as drawn | 0.72, 12 | [15, 16, 55] | 5, 74 | [-51, 22, 85] | 7, 110 | 37, 460 | 17, 81 | 18, 93 |
+| all together 3 | one leg in every step, gaps closed | 3.9, 61 | [15, 16, 55] | 10, 140 | [-51, 22, 85] | 1.5, 24 | 35, 450 | 12, 61 | 16, 81 |
+| all together 3 | both legs, the socket cracked: neither it nor the neck screws hold | 7.2, 110 | [-32, 23, 81] | 2.1, 33 | [-51, -22, 85] | 1.5, 24 | 11, 150 | 0, 0 | 35, 151 |
 
 Falls all round, one by one, both legs, gaps as drawn
 | Contacts | Part | Falls | Under 1 | Lowest factor | at | One in ten under | Half under | Largest shear on a neck screw N, on a bracket's |
