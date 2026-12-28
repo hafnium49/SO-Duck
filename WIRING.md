@@ -147,6 +147,8 @@ The black lead in the socket COM, the red one in the socket marked V, **never in
 
 **A cell** is measured alone, out of the holder, on something that is not metal: red on its + end, black on the other. A sound one shows +3.0 to +4.2 V, and the two of a pair are within 0.1 V of each other. Between 2.5 and 3.0 V a cell that was in use is only empty: both go in, and are charged with you in the room. Under 2.5 V: [Charging](MAINTENANCE.md#charging). A pack with a wire instead of two cells is measured at its plug: +6.0 to +8.4 V. With a minus sign the ends are the other way round from what you thought: mark the + end now.
 
+**A blade fuse** is pulled out of its holder with the switch off and the cells out. A sound one has a metal strip from blade to blade in its clear window, and shows near 0 on Ω between them. A blown one has the strip broken or the window black, and shows no connection. First the bare or turned wire is found that blew it, then one with the same number goes in.
+
 ## The arm's lead
 
 The arm's current must not cross a leg's chain ([below](#voltage-drop-to-the-arm)), nor share the few centimetres of thin wire and the one small plug at a port of the board with a leg. So its + and − come from the two lever connectors of the stop's step 3 and 4, and only its signal wire comes from the board. The board has two ports, one for each leg, so the signal is joined in there. One 40 cm servo cable of the purchase list is cut, and one of 20 or 40 cm, and no original.
